@@ -493,6 +493,8 @@ namespace hsvr
         flag("pose_grab_weapon_handles_only", c.pose_grab_weapon_handles_only);
         flag("pose_body_size_strength", c.pose_body_size_strength);
         flag("pose_hold_flat_arm", c.pose_hold_flat_arm);
+        num("pose_hold_flat_gain_small", c.pose_hold_flat_gain_small);
+        num("pose_hold_flat_gain_big", c.pose_hold_flat_gain_big);
         num("pose_hold_hanging_damping", c.pose_hold_hanging_damping);
         num("pose_slide_ring_max_len_cm", c.pose_slide_ring_max_len_cm);
         num("pose_slide_ring_max_width_cm", c.pose_slide_ring_max_width_cm);
