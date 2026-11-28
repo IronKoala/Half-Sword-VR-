@@ -5142,6 +5142,7 @@ namespace
     bool scabbard_held(int side);
     void scabbard_before_tick(UObject* pawn);
     void scabbard_tick(UObject* pawn, const hsvr::Config& cfg);
+    double g_swing_P = 0.0; // the swing speed proxy the hands built up (the game's own integrator)
     double g_swing_want = 0.0, g_swing_written = 0.0, g_swing_keep = 0.89, g_swing_last_t = -1.0;
     hsvr::Vec3 g_swing_rel[2];
     double g_swing_v[2] = {0.0, 0.0};
@@ -5199,6 +5200,7 @@ namespace
         if (cfg.pose_swing_from_chest)
             if (UObject* mesh = object_property(pawn, STR("Mesh"))) body = socket_location(mesh, bone_fname("spine_03"));
         double fastest = 0.0;
+        bool any_holds = false;
         for (int side = 0; side < 2; ++side)
         {
             Vec3 rel = g_pose.target[side] - body;
@@ -5211,14 +5213,24 @@ namespace
             else g_swing_v[side] = 0.0;
             g_swing_rel[side] = rel;
             bool holds = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R")) != nullptr;
-            if (holds) fastest = (std::max)(fastest, g_swing_v[side]);
+            if (holds) fastest = (std::max)(fastest, g_swing_v[side]), any_holds = true;
         }
-        double lo = cfg.pose_swing_speed_lo, hi = (std::max)(lo + 0.1, cfg.pose_swing_speed_hi);
-        double want = fastest <= lo ? 0.0 : (std::min)(75.0, (fastest - lo) / (hi - lo) * 75.0);
-        // Rises at once, falls like the game's own (a swing's speed lingers ~0.1-0.2 s).
-        if (want >= g_swing_want || dt <= 0.0) g_swing_want = want;
-        else g_swing_want += (want - g_swing_want) * (1.0 - std::exp(-dt / (std::max)(0.01, cfg.pose_swing_speed_fall_s)));
-        if (g_swing_want < 0.5) g_swing_want = 0.0;
+        // The game's own build-up, with your hand as the aim: each tick
+        //   proxy = clamp(FInterpTo(proxy + 0.3 x |Aim Velocity| x g, 0, dt, decay), 0, 75), Aim Swing Speed = MRC(proxy, 25..75 -> 0..75)
+        // Aim Velocity is aim units per tick; the aim disc is 90 units across his reach from the centre (~0.7 m), so a hand at
+        // v m/s is v x 90 / 0.7 units/s, at most the game's own aim cap 175 units/s (full stamina). g = 1.5 (the middle of its
+        // 0.1..2 by aim place and direction, which a VR hand doesn't have); decay = 1.4 while a weapon is held (the game's
+        // 1.25..1.5 with the attack button down), else 10. So one fast swing no longer reads 75 at once: it takes ~1 s of
+        // sustained swinging, as in flat (playtest 2026-11-28 2:08 PM: one mace hit read 75, x85 swing burn, the bar 100 -> 30).
+        // (Before: the hand's speed was mapped straight to 0..75, rising at once.)
+        double lo = cfg.pose_swing_speed_lo;
+        double v_aim = fastest <= lo ? 0.0 : (std::min)(175.0, fastest * 90.0 / 0.7);
+        if (dt > 0.0 && dt < 0.1)
+        {
+            double decay = any_holds ? 1.4 : 10.0;
+            g_swing_P = (std::min)(75.0, (std::max)(0.0, (g_swing_P + 0.3 * v_aim * dt * 1.5) * (1.0 - (std::min)(1.0, dt * decay))));
+        }
+        g_swing_want = g_swing_P <= 25.0 ? 0.0 : (g_swing_P - 25.0) * 1.5; // the Aim Swing Speed it gives
         if (any_draw())
         {
             // A draw breaks free at Length x MRC(Aim Swing Speed 0..75 -> 0.85..0): kept at the
@@ -5228,7 +5240,7 @@ namespace
         }
         if (g_swing_want <= 0.0) return; // the game's own (0 at rest, or the mouse's)
         double proxy_now = number_property(pawn, g_swing_proxy);
-        double p = (25.0 + g_swing_want / 1.5) / (std::max)(0.1, g_swing_keep);
+        double p = g_swing_P / (std::max)(0.1, g_swing_keep);
         if (p <= proxy_now) return; // the mouse already swings harder
         set_variable(pawn, STR("Swing Velocity proxy"), p, nullptr, nullptr);
         g_swing_written = p;
@@ -7085,9 +7097,11 @@ namespace
         }
     }
 
+    void hang_watch_tick();
     void drop_trace(UObject* pawn)
     {
         resume_guard_tick(pawn);
+        hang_watch_tick();
         for (int side = 0; side < 2; ++side)
         {
             DropTrace& d = g_drop_trace[side];
@@ -17416,6 +17430,24 @@ namespace
                     hs.back().fixed = true;
                     hs.back().fixed_t = (std::min)(1.0, (std::max)(0.0, (0.0 - g0) / (g1 - g0))); // the game's grip point
                 }
+                // One-handed mace (Matthew 2026-11-28 2:06 PM: "should have a fixed grab point"): a mace by the game's
+                // own data (a casted grip module, or a mace grip module/icon) whose game grip type is one-handed is held at
+                // the game's grip point (its "Grip R Hand Default Pos" scene), any angle round it, never slid. Its shaft
+                // reads as a haft (cast grip -5.5..32.5 cm), which is why it slid. One-handed axes/hammers still slide.
+                bool mace = !sword && !dagger && grip_type >= 0.0 && !two_hand_type &&
+                            (grip_cls.find(STR("Casted")) != std::wstring::npos || grip_cls.find(STR("Mace")) != std::wstring::npos ||
+                             icon.find(STR("Mace")) != std::wstring::npos);
+                HSVR_LOG("Handles: %ls: game grip type %.0f%s", item->GetName().c_str(), grip_type, mace ? " -> one-handed mace: fixed grip" : "");
+                if (mace && cfg.pose_slide_fixed_1h_sword && g1 - g0 > 1e-3)
+                {
+                    double gz = 0.0;
+                    if (UObject* gp = object_property(item, STR("Grip R Hand Default Pos")))
+                        gz = component_rotation(base).inverse().rotate(component_location(gp) - component_location(base)).z;
+                    hs.back().fixed = true;
+                    hs.back().fixed_t = (std::min)(1.0, (std::max)(0.0, (gz - g0) / (g1 - g0)));
+                    HSVR_LOG("Handles: %ls: mace grip point %.1f cm on the grip %.1f..%.1f", item->GetName().c_str(), gz, g0, g1);
+                    hafted = false; // its shaft is no further haft handle: one hand, one place
+                }
                 if (dagger)
                 {
                     // A dagger (Matthew 2026-11-21): one fixed zone at the game's grip point, taken by a touch
@@ -17558,7 +17590,11 @@ namespace
                 {
                     // c = the item in the hand's frame: the forearm in the item's frame is c^-1 (forearm_h).
                     fit[i] = dot(c.inverse().rotate(forearm_h), hd.seat_forearm) + 0.5 * dot(c.inverse().rotate(thumb_h), fwd);
-                    cost = -fit[i];
+                    // The turn nearest how it was (B&S), only never one with the forearm over the stock (Matthew
+                    // 2026-11-23: wrist up, forearm in his sight). Taking the best forearm fit alone turned the
+                    // crossbow 170 deg in his hand (playtest 2026-11-28 14:04:01: fits -0.02 / 1.41 / -1.43 / 0.04,
+                    // "I can only grab the crossbow upside down").
+                    cost = fit[i] < -0.5 ? 1e6 - fit[i] : ang;
                 }
                 if (cost < best_cost)
                 {
@@ -18709,8 +18745,12 @@ namespace
         f.I_hand = 17e-4 * ms;
         UObject* mesh = object_property(pawn, STR("Mesh"));
         double ut, ua, ft, fa, hh;
-        if (arm_bone_inertia(mesh, side, ut, ua, ft, fa, hh))
-            f.I_up_t = ut, f.I_up_a = ua, f.I_fore = ft, f.I_fore_a = fa, f.I_hand = hh, f.live = true;
+        // His bodies' own values are read for the log only: GetInertiaTensor on his posed (kinematic) arm bodies is not the
+        // body the game simulates (playtest 2026-11-28 1:54 PM: a small Willie read 18 kg cm^2, a big one 871-1707, 48x apart
+        // where their sizes give 5x; in tests 55 / 75 / 110 after Gain Muscle, 349 at launch). Using them made a small
+        // Willie's arm pull a sword with 4-80 N/m (sagged 15-55 cm, arm stretched x2). The shapes above scale as the game
+        // scales the bodies (Character Scale^3 x size^2, Mass Scale); at a default body ~100 kg cm^2 vs 75 read after Gain Muscle.
+        if (arm_bone_inertia(mesh, side, ut, ua, ft, fa, hh)) f.live = true;
         hsvr::Vec3 sh, el, wr;
         if (mesh && bone_location(mesh, side == 0 ? "upperarm_l" : "upperarm_r", sh) && bone_location(mesh, side == 0 ? "lowerarm_l" : "lowerarm_r", el) &&
             bone_location(mesh, side == 0 ? "hand_l" : "hand_r", wr))
@@ -18831,6 +18871,16 @@ namespace
     JointLoad g_hold_load[2];
     double g_flat_k[2] = {-1.0, -1.0}, g_flat_m[2] = {-1.0, -1.0}; // test measures: the last flat-arm K (1/s^2), arm mass at the hand (kg)
     double g_flat_pull[2] = {-1.0, -1.0}; // test measure: the whole-arm pull's softest axis (N/m)
+    // The part of the turn `q` (world) about the unit axis `a` (world): its twist (swing-twist split).
+    hsvr::Quat twist_about(const hsvr::Quat& q, const hsvr::Vec3& a)
+    {
+        hsvr::Vec3 r{q.x, q.y, q.z};
+        double d = hsvr::dot(r, a);
+        hsvr::Quat t{a.x * d, a.y * d, a.z * d, q.w};
+        double n = std::sqrt(t.x * t.x + t.y * t.y + t.z * t.z + t.w * t.w);
+        if (n < 1e-9) return hsvr::Quat{};
+        return t.normalized();
+    }
     // The whole arm's pull along the joint's X / Y / Z (item frame axes joint_in_item, item turned by rot), at grip (world, cm).
     void flat_pull_axes(const FlatArm& f, const hsvr::Vec3& grip, const hsvr::Quat& rot, const hsvr::Quat& joint_in_item, hsvr::Vec3& k, hsvr::Vec3& c)
     {
@@ -18964,7 +19014,7 @@ namespace
                            side == 0 ? "left" : "right", weapon->GetName().c_str(), h.free.handle.empty() ? "grip" : h.free.handle.c_str(), length(stretch),
                            length(err_l) * 57.2958, fd.over_deg, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, fd.edge * 100.0, jl.force_n, jl.torque_nm,
                            pk.x, pk.y, pk.z, fa.bones ? "" : "; his bones not found: the cap", fa.K, fa.C,
-                           fa.tonus, fa.upper, fa.extra, fa.dislocated ? " x dislocated" : "", fa.k, fa.M, fa.all, fa.stamina, fa.m_arm, fa.live ? "his bodies'" : "default shapes",
+                           fa.tonus, fa.upper, fa.extra, fa.dislocated ? " x dislocated" : "", fa.k, fa.M, fa.all, fa.stamina, fa.m_arm, "body shapes",
                            fa.I_hand * 1e4, fa.I_fore * 1e4, fa.I_fore_a * 1e4, fa.I_up_t * 1e4, fa.I_up_a * 1e4,
                            g_body_dims.mass_scale, g_body_dims.scale, mass, item_inertia_about(I, err_l) * 1e4);
             return out;
@@ -19030,6 +19080,8 @@ namespace
         FlatArm fa1, fa2;
         FlatDrive fd1, fd2;
         Vec3 pk1, pc1, pk2, pc2;
+        Quat target_rot_eff = target_rot, rot2_eff = rot2;
+        bool shaft_roll = false;
         if (flat)
         {
             fa1 = flat_arm(pawn, side, cfg);
@@ -19038,6 +19090,23 @@ namespace
             g_flat_k[s2] = fa2.K, g_flat_m[s2] = fa2.m_arm;
             double sm = fa1.m_arm + fa2.m_arm, sh = fa1.I_hand + fa2.I_hand, sf = fa1.I_fore + fa2.I_fore;
             double st = fa1.I_fore_a + fa1.I_up_a + fa2.I_fore_a + fa2.I_up_a;
+            // Both hands on one shaft (playtest 2026-11-28 2:01 PM): the two grips set the shaft's line, so each hand turns it
+            // only about the shaft (its roll) and the second hand's pull doesn't hold its spot along the shaft. Before, each hand
+            // turned the whole pole toward its own pose and both pulls held their spots 62 cm apart while the hands were 38-50 cm
+            // apart: the left wrist sat 93-111 deg off (up to 31 past its limit), the joint read up to 524 N m and the bar
+            // emptied on gentle swings. As in flat, where both hands are locked to the pole and its line is where both arms put it.
+            if (same && length(h.free.hb - h.free.ha) > 1e-3)
+            {
+                Vec3 ax_w = normalized(rot.rotate(normalized(h.free.hb - h.free.ha)));
+                Quat r1 = twist_about((target_rot * rot.inverse()).normalized(), ax_w) * rot;
+                Quat r2 = twist_about((rot2 * rot.inverse()).normalized(), ax_w) * rot;
+                target_rot_eff = r1.normalized();
+                rot2_eff = r2.normalized();
+                set_component_transform(m.sphere, target_pivot - target_rot_eff.rotate(pivot), target_rot_eff, false);
+                err_l = rot.inverse().rotate(scaled_axis((target_rot_eff * rot.inverse()).normalized()));
+                err2_l = rot.inverse().rotate(scaled_axis((rot2_eff * rot.inverse()).normalized()));
+                shaft_roll = true;
+            }
             fd1 = flat_drive(fa1, mass, item_inertia_about(I, err_l), sm, sh, sf, st, rot.rotate(err_l), forearm_axis(side));
             fd2 = flat_drive(fa2, mass, item_inertia_about(I, err2_l), sm, sh, sf, st, rot.rotate(err2_l), forearm_axis(s2));
             flat_pull_axes(fa1, pivot_world, rot, m.joint_in_item, pk1, pc1);
@@ -19065,11 +19134,15 @@ namespace
         if (o.con)
         {
             o.touched = true;
-            set_component_transform(o.sphere, pos2, rot2, false);
+            if (shaft_roll)
+                set_component_transform(o.sphere, g_two.bs_p2 - rot2_eff.rotate(g_two.bs_local), rot2_eff, false);
+            else
+                set_component_transform(o.sphere, pos2, rot2, false);
             double slide2 = g_two.sliding && g_two.has_handle ? g_two.slide_c : -1.0;
             if (flat)
             {
                 flat_pull_axes(fa2, at_world, rot, o.joint_in_item, pk2, pc2);
+                if (shaft_roll) pk2.x = 0.0; // along the shaft: the first hand holds it there (damper kept)
                 fd2.pos_k = (pk2.x + pk2.y + pk2.z) / 3.0, fd2.pos_c = (pc2.x + pc2.y + pc2.z) / 3.0;
                 g_flat_pull[s2] = (std::min)((std::min)(pk2.x, pk2.y), pk2.z);
                 bs_drive_joint(o, mass, I, com_l, o.made_at, o.joint_in_item, fd2.pos_k, fd2.pos_c, fd2.pos_max, fd2.rot_k, fd2.rot_c, fd2.rot_max, slide2, err2_l, &pk2, &pc2);
@@ -22518,6 +22591,59 @@ namespace
     // weapon for that one call and put back as it was (cross_sheathe.md §2-3; hs_draw_sheathe_calls.md
     // Addendum 2). Create Sheath Constraint writes Weapon Slot <T> x, the constraint, the weights and runs
     // Sheathed Mode; then the holding hand lets go, as the game's no-scabbard sheathe does (SURHW None).
+    // A hung weapon, watched for 2 s (playtest 2026-11-28 13:59:25: a Baurnwehr hung across the body on Sheath_Slot_L_1,
+    // "locked", went round in circles about its tip, 8.7 rad/s; cause not known yet). Logs its BaseMesh's body (simulating,
+    // collision, mass: an unwelded 0.05 kg dummy means its parts came apart), its spin, and where the slot's point is along
+    // the weapon (cm from its grip point) at 0.1, 0.5, 1 and 2 s.
+    struct HangWatch
+    {
+        UObject* w = nullptr;
+        UObject* base = nullptr;
+        UObject* mesh = nullptr;
+        std::string socket;
+        double t0 = -1.0;
+        int next = 0;
+    };
+    HangWatch g_hang_watch;
+    bool g_hang_watch_tracked = on_freed([] {
+        if (gone(g_hang_watch.w) || gone(g_hang_watch.base) || gone(g_hang_watch.mesh)) g_hang_watch = HangWatch{};
+    });
+    void hang_watch_start(UObject* pawn, UObject* w, const std::string& socket)
+    {
+        g_hang_watch = HangWatch{};
+        UObject* base = w ? object_property(w, STR("BaseMesh")) : nullptr;
+        UObject* mesh = pawn ? object_property(pawn, STR("Mesh")) : nullptr;
+        if (!base || !mesh) return;
+        g_hang_watch = HangWatch{w, base, mesh, socket, hsvr::now_seconds(), 0};
+    }
+    void hang_watch_tick()
+    {
+        using namespace hsvr;
+        HangWatch& h = g_hang_watch;
+        if (!h.w) return;
+        static const double at[4] = {0.1, 0.5, 1.0, 2.0};
+        double age = now_seconds() - h.t0;
+        if (h.next >= 4 || !object_alive(h.w) || !object_alive(h.base))
+        {
+            h = HangWatch{};
+            return;
+        }
+        if (age < at[h.next]) return;
+        ++h.next;
+        Call av(h.base, STR("GetPhysicsAngularVelocityInRadians"));
+        Vec3 wv = av.run() ? av.vec() : Vec3{};
+        Quat r = component_rotation(h.base);
+        Vec3 b = component_location(h.base);
+        Vec3 sp = socket_location(h.mesh, bone_fname(h.socket.c_str()));
+        Vec3 sl = r.inverse().rotate(sp - b);
+        Vec3 wl = r.inverse().rotate(wv);
+        Call cm(h.base, STR("GetCenterOfMass"));
+        Vec3 c = cm.run() ? r.inverse().rotate(cm.vec() - b) : Vec3{};
+        HSVR_LOG("Holster watch %.1f s: %ls on %s: BaseMesh %s; spin %.2f rad/s, about its own (%.2f, %.2f, %.2f); slot point at (%.1f, %.1f, %.1f) cm in its frame (along the weapon %.1f), centre of mass (%.1f, %.1f, %.1f)",
+                 age, h.w->GetName().c_str(), h.socket.c_str(), body_state(h.base).c_str(), length(wv), length(wv) > 1e-3 ? wl.x / length(wv) : 0.0,
+                 length(wv) > 1e-3 ? wl.y / length(wv) : 0.0, length(wv) > 1e-3 ? wl.z / length(wv) : 0.0, sl.x, sl.y, sl.z, sl.z, c.x, c.y, c.z);
+    }
+
     bool holster_across(int side, int ts, UObject* pawn, UObject* w, const std::string& socket, uint8_t slot, double d, double kind)
     {
         using namespace hsvr;
@@ -22556,6 +22682,7 @@ namespace
         if (!locked)
             HSVR_LOG("Holster: %ls is on %s, but the game's Check %ls did not lock it: it can slide until that hand is empty", w->GetName().c_str(), socket.c_str(), T);
         drop_weapon(side, pawn, false);
+        hang_watch_start(pawn, w, socket);
         controllers_buzz(side, 0.4f);
         HSVR_LOG("Holster: %s hand let go of %ls %.0f cm from %s at %.1f m/s: hung across the body (SheathSlot %.0f, slot %ls %d, %s, other hand %s; concrete R %.0f L %.0f)%s",
                  hand, w->GetName().c_str(), d, socket.c_str(), g_hand_world_v[side], kind, T, (int)slot + 1, locked ? "locked" : "NOT locked",
@@ -22694,6 +22821,7 @@ namespace
         make.byte(STR("Slot"), (uint8_t)slot);
         bool made = make.run();
         drop_weapon(side, pawn, false);
+        hang_watch_start(pawn, w, socket);
         controllers_buzz(side, 0.4f);
         HSVR_LOG("Holster: %s hand let go of %ls %.0f cm from %s at %.1f m/s: hung on the belt (SheathSlot %.0f, game slot %.0f, constraint %s; concrete R %.0f L %.0f)",
                  hand, w->GetName().c_str(), d, socket.c_str(), g_hand_world_v[side], kind, slot, made ? "made" : "NOT made",
@@ -33764,12 +33892,30 @@ namespace
             if (g_fake_squeeze[h].load() > 0.5f || g_fake_trigger[h].load() > 0.5f) ctl = true;
         if (ctl) last_ctl = now;
         bool kbm_press = g_fake_kbm_use.exchange(false);
+        // The click that brings the game window to the front is Windows' activation, not game input (playtest
+        // 2026-11-28 14:11:35: each click back into the window after Alt-Tab read as a mouse press, switched him to
+        // mouse and keyboard, the plain game, and he dropped; 9 times that session). A key or button already down
+        // as the window comes to the front is no press, and mouse buttons are not read for 0.5 s after.
+        static bool was_front = false;
+        static double front_since = -1e9;
+        if (front && !was_front)
+        {
+            front_since = now;
+            for (int vk = 1; vk < 256; ++vk) key_was[vk] = (GetAsyncKeyState(vk) & 0x8000) != 0;
+        }
+        was_front = front;
+        bool focus_click = now - front_since < 0.5;
         for (int vk = 1; vk < 256; ++vk)
         {
             bool down = front && (GetAsyncKeyState(vk) & 0x8000) != 0;
             bool edge = down && !key_was[vk];
             key_was[vk] = down;
             if (!edge) continue;
+            if (focus_click && (vk == VK_LBUTTON || vk == VK_RBUTTON || vk == VK_MBUTTON || vk == VK_XBUTTON1 || vk == VK_XBUTTON2))
+            {
+                HSVR_LOG("Input: a mouse click %.2f s after the game window came to the front: the window's activation, not a press", now - front_since);
+                continue;
+            }
             switch (vk)
             {
             case VK_ESCAPE: case VK_TAB: case VK_LWIN: case VK_RWIN: case VK_APPS: case VK_SNAPSHOT:
