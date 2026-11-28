@@ -6,7 +6,7 @@
 0.7:hsvr.passport_set Weight 0.1
 0.7:hsvr.passport_set Height 0.5
 0.8:hsvr.player_event Set Character Height
-0.9:hsvr.player_event Rescale Character
+0.9:hsvr.pawn_call Event Gain Muscle
 2.2:hsvr.expect var:Muscle_Rate > -5 (record) his Muscle Rate
 2.2:hsvr.expect var:Mass_Scale_(Set_in_BP) > 0 (record) his Mass Scale (strength: 0.75 small, 1.5 big)
 1:hsvr.squeeze 0 1
