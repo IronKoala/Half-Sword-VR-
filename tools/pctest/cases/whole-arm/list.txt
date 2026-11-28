@@ -1,0 +1,12 @@
+# Whole arm from the shoulder (pose_hold_flat_arm, Matthew 2026-11-28 18:25Z). Small / default / big Willie, set by
+# hsvr.passport_set + Set Character Height. Compare the records across sizes; flat_staff_* is the flat game's own arm.
+staff_one_small|steps-staff_one_small.txt
+staff_one_default|steps-staff_one_default.txt
+staff_one_big|steps-staff_one_big.txt
+staff_two_small|steps-staff_two_small.txt
+staff_two_big|steps-staff_two_big.txt
+sword_waggle_small|steps-sword_waggle_small.txt
+sword_waggle_big|steps-sword_waggle_big.txt
+flat_staff_small|steps-flat_staff_small.txt
+flat_staff_default|steps-flat_staff_default.txt
+flat_staff_big|steps-flat_staff_big.txt

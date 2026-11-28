@@ -18487,7 +18487,8 @@ namespace
     // handle) is sliding: spring 0, that damper (N s/m). com_l / anchor_l: item frame, cm. err_l: the turn still to make,
     // item frame (its axis picks the inertia).
     void bs_drive_joint(JointHand& j, double mass, const hsvr::Vec3& I, const hsvr::Vec3& com_l, const hsvr::Vec3& anchor_l, const hsvr::Quat& joint_in_item,
-                        double pos_k, double pos_c, double pos_max, double rot_k, double rot_c, double rot_max, double slide_c, const hsvr::Vec3& err_l)
+                        double pos_k, double pos_c, double pos_max, double rot_k, double rot_c, double rot_max, double slide_c, const hsvr::Vec3& err_l,
+                        const hsvr::Vec3* axis_k = nullptr, const hsvr::Vec3* axis_c = nullptr)
     {
         using namespace hsvr;
         if (!j.con) return;
@@ -18498,7 +18499,10 @@ namespace
         for (int i = 0; i < 3; ++i)
         {
             double im = bs_point_inv_mass(mass, I, r, axes[i]); // 1/kg: the Chaos drive multiplies by 1/im, so divide by it
-            double k = pos_k * im, c = pos_c * im, fmax = pos_max * 100.0 * im; // N/m = kg/s^2 (cm-free); N -> kg cm/s^2
+            // axis_k / axis_c: this axis's own spring and damper (the whole-arm pull differs along the joint's X, Y, Z)
+            double pk = axis_k ? (i == 0 ? axis_k->x : i == 1 ? axis_k->y : axis_k->z) : pos_k;
+            double pc = axis_c ? (i == 0 ? axis_c->x : i == 1 ? axis_c->y : axis_c->z) : pos_c;
+            double k = pk * im, c = pc * im, fmax = pos_max * 100.0 * im; // N/m = kg/s^2 (cm-free); N -> kg cm/s^2
             if (i == 0 && slide_c >= 0.0) k = 0.0, c = slide_c * im;
             ok &= nested_set_number(j.con, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearDrive"), drive_names[i], STR("Stiffness")}, k);
             ok &= nested_set_number(j.con, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearDrive"), drive_names[i], STR("Damping")}, c);
@@ -18587,16 +18591,78 @@ namespace
     //    The wrist is taken straight at the hand's pose (the item's turn off your hand counts as the wrist's bend from there).
     //  - Muscle Rate acts only through Mass Scale here, as in flat (the drive is per unit of mass); his grip's slip threshold
     //    (Muscle Rate x1..1.5) only drops an item still seating, which the hold never forces out.
+    // WHOLE ARM FROM THE SHOULDER (Matthew 2026-11-28 18:25Z chose "Whole arm from shoulder" after the 11:45-12:07 playtest:
+    // a big Willie emptied the bar in one mace swing, a polehammer circled, two-handed weapons were easy for a small Willie).
+    // Flat's physical animation drives each arm bone toward its WORLD rotation (bIsLocalSimulation false), in acceleration
+    // mode, so each bone resists being turned with kappa = I_bone x K (N m/rad, I about the bone's own centre as the solver
+    // has it: GetInertiaTensor of that body, read live) and damps with I_bone x C. A load on the item therefore:
+    //  - moves the grip by turning the upper arm about the shoulder, the forearm about the elbow and the hand about the wrist:
+    //    compliance along n  c(n) = sum over bones (|r|^2 - (r.n)^2) / kappa (r = elbow-shoulder, wrist-elbow, grip-wrist),
+    //    so the pull's spring along each of the joint's axes is 1 / c(axis) (static: what flat's arm sags under that weight),
+    //    damper x C/K like every bone; capped by the arm's mass at the hand x K (the dynamic share, as before);
+    //  - turns the item against the hand's own drive until the wrist's limit (swing 45, twist 85 deg about the forearm), past
+    //    it against the forearm's own drive (swing: its crosswise inertia; twist: its and the upper arm's lengthwise), with the
+    //    limit's edge rounded over 10 deg so the stiffness never steps from one tick to the next, and the damper following the
+    //    stiffness the edge has reached (the old step put the forearm's whole damper on the whole spin at once).
+    // Everything scales with his body as the game's own does: bigger and stronger bones have more inertia (Character Scale^5,
+    // Mass Scale from Muscle Rate), the item's weight doesn't. The turn's share of each drive is part x item / (parts + item):
+    // the mod's joint moves the item alone, in flat the drive moves its bone with the item locked to it.
     struct FlatArm
     {
         double K = 3000.0, C = 300.0, a_max = 10000.0; // 1/s^2, 1/s, rad/s^2
-        double m_arm = 1.9;                            // kg, the arm's mass at the hand
-        double I_hand = 17e-4, I_fore = 0.11;          // kg m^2: the hand about its centre, forearm + hand about the elbow
+        double m_arm = 1.9;                            // kg, the arm's mass at the hand (dynamic cap of the pull)
+        double I_hand = 17e-4;                         // kg m^2, the hand about its centre (mean of its principal values)
+        double I_up_t = 0.0099, I_up_a = 0.0017;       // upper arm: crosswise, lengthwise (kg m^2)
+        double I_fore = 0.0082, I_fore_a = 0.0012;     // forearm: crosswise, lengthwise
+        bool live = false;                             // inertias read from his bodies (else from the default shapes)
+        hsvr::Vec3 shoulder, elbow, wrist;
+        bool bones = false;
         double reach_m = 0.55;
         double k = 1.0, M = 2.0;
         double tonus = -1.0, upper = -1.0, extra = -1.0, all = -1.0, stamina = -1.0; // -1 = not found (then 1 / 100)
         bool dislocated = false;
     };
+    // His arm bodies' inertia (kg m^2; GetInertiaTensor gives kg cm^2, principal, as the solver has them), once a second a side.
+    bool arm_bone_inertia(UObject* mesh, int side, double& up_t, double& up_a, double& fo_t, double& fo_a, double& hand)
+    {
+        static double last[2] = {-10.0, -10.0};
+        static double cache[2][5] = {};
+        static bool ok[2] = {false, false};
+        double now = hsvr::now_seconds();
+        if (now - last[side] < 1.0 && ok[side])
+        {
+            up_t = cache[side][0], up_a = cache[side][1], fo_t = cache[side][2], fo_a = cache[side][3], hand = cache[side][4];
+            return true;
+        }
+        last[side] = now;
+        ok[side] = false;
+        if (!mesh) return false;
+        const char* bones[3] = {side == 0 ? "upperarm_l" : "upperarm_r", side == 0 ? "lowerarm_l" : "lowerarm_r", side == 0 ? "hand_l" : "hand_r"};
+        hsvr::Vec3 I[3];
+        for (int i = 0; i < 3; ++i)
+        {
+            Call it(mesh, STR("GetInertiaTensor"));
+            it.name(STR("BoneName"), bone_fname(bones[i]));
+            if (!it.run()) return false;
+            I[i] = it.vec();
+            if (!(I[i].x > 0.0 && I[i].y > 0.0 && I[i].z > 0.0)) return false;
+        }
+        auto most = [](const hsvr::Vec3& v) { return (std::max)((std::max)(v.x, v.y), v.z); };
+        auto least = [](const hsvr::Vec3& v) { return (std::min)((std::min)(v.x, v.y), v.z); };
+        cache[side][0] = most(I[0]) * 1e-4, cache[side][1] = least(I[0]) * 1e-4;
+        cache[side][2] = most(I[1]) * 1e-4, cache[side][3] = least(I[1]) * 1e-4;
+        cache[side][4] = (I[2].x + I[2].y + I[2].z) / 3.0 * 1e-4;
+        ok[side] = true;
+        static bool logged[2] = {false, false};
+        if (!logged[side])
+        {
+            logged[side] = true;
+            HSVR_LOG("Hold: %s arm bodies' inertia (kg cm^2, principal): upper arm %.0f/%.0f/%.0f, forearm %.0f/%.0f/%.0f, hand %.1f/%.1f/%.1f",
+                     side == 0 ? "left" : "right", I[0].x, I[0].y, I[0].z, I[1].x, I[1].y, I[1].z, I[2].x, I[2].y, I[2].z);
+        }
+        up_t = cache[side][0], up_a = cache[side][1], fo_t = cache[side][2], fo_a = cache[side][3], hand = cache[side][4];
+        return true;
+    }
     FlatArm flat_arm(UObject* pawn, int side, const hsvr::Config& cfg)
     {
         FlatArm f;
@@ -18626,19 +18692,57 @@ namespace
         double I_sh = mu * L1 * L1 / 3.0 + mf * (L1 * L1 + L1 * L2 + L2 * L2 / 3.0) + mh * R * R;
         f.reach_m = R;
         f.m_arm = I_sh / (R * R);
-        f.I_fore = mf * L2 * L2 / 3.0 + mh * L2 * L2;
+        // Default shapes (capsules of radius 5.5 / 4.5 cm x scale, the 15 x 7.5 x 5 cm hand box) until his bodies answer.
+        double r1 = 0.055 * sc / 0.9375, r2 = 0.045 * sc / 0.9375;
+        f.I_up_t = mu * (L1 * L1 / 12.0 + r1 * r1 / 4.0), f.I_up_a = mu * r1 * r1 / 2.0;
+        f.I_fore = mf * (L2 * L2 / 12.0 + r2 * r2 / 4.0), f.I_fore_a = mf * r2 * r2 / 2.0;
         f.I_hand = 17e-4 * ms;
+        UObject* mesh = object_property(pawn, STR("Mesh"));
+        double ut, ua, ft, fa, hh;
+        if (arm_bone_inertia(mesh, side, ut, ua, ft, fa, hh))
+            f.I_up_t = ut, f.I_up_a = ua, f.I_fore = ft, f.I_fore_a = fa, f.I_hand = hh, f.live = true;
+        hsvr::Vec3 sh, el, wr;
+        if (mesh && bone_location(mesh, side == 0 ? "upperarm_l" : "upperarm_r", sh) && bone_location(mesh, side == 0 ? "lowerarm_l" : "lowerarm_r", el) &&
+            bone_location(mesh, side == 0 ? "hand_l" : "hand_r", wr))
+            f.shoulder = sh * 0.01, f.elbow = el * 0.01, f.wrist = wr * 0.01, f.bones = true; // m
         return f;
     }
-    // One hand's share of the flat arm's drive on the item. arms_m / arms_I: the sum over every arm holding it (one or two).
-    // ang: the item's turn still to make (rad, world axis e_w); fa: his forearm's axis (world, unit; zero = unknown).
+    // The arm's spring on its grip along n (world, unit): 1 / compliance from the shoulder (N/m), at most the dynamic cap.
+    // grip: world, cm. The hand's own turn is taken at the wrist's limit (hand + forearm): a sustained load sits there.
+    double flat_pull_k(const FlatArm& f, const hsvr::Vec3& grip, const hsvr::Vec3& n)
+    {
+        using namespace hsvr;
+        double cap = f.K * f.m_arm;
+        if (!f.bones || f.K <= 0.0) return cap;
+        Vec3 g = grip * 0.01;
+        Vec3 r[3] = {f.elbow - f.shoulder, f.wrist - f.elbow, g - f.wrist};
+        double kap[3] = {f.I_up_t * f.K, f.I_fore * f.K, (f.I_hand + f.I_fore) * f.K};
+        double c = 0.0;
+        for (int i = 0; i < 3; ++i)
+        {
+            double rn = dot(r[i], n);
+            c += (std::max)(0.0, dot(r[i], r[i]) - rn * rn) / (std::max)(1e-6, kap[i]);
+        }
+        return c > 1e-9 ? (std::min)(cap, 1.0 / c) : cap;
+    }
+    // One hand's share of the flat arm's drive on the item. arms_*: the sum over every arm holding it (one or two).
+    // e_w: the item's turn still to make (rad, world axis); fa: his forearm's axis (world, unit; zero = unknown).
     struct FlatDrive
     {
         double pos_k = 0, pos_c = 0, pos_max = 0, rot_k = 0, rot_c = 0, rot_max = 0;
-        double mu_m = 0, mu_h = 0, mu_f = 0, over_deg = 0;
+        double mu_m = 0, mu_h = 0, mu_f = 0, over_deg = 0, edge = 0; // edge: how far into the wrist's limit (0..1)
     };
-    FlatDrive flat_drive(const FlatArm& f, double item_mass, double item_I, double arms_m, double arms_h, double arms_f, const hsvr::Vec3& e_w,
-                         const hsvr::Vec3& fa)
+    // The wrist limit's rounded edge: x = how far past the limit (rad); ramp(x) is the turn the forearm takes, ramp'(x) its share.
+    double wrist_ramp(double x, double& slope)
+    {
+        const double d = 10.0 / 57.2958;
+        if (x <= -d) { slope = 0.0; return 0.0; }
+        if (x >= d) { slope = 1.0; return x; }
+        slope = (x + d) / (2.0 * d);
+        return (x + d) * (x + d) / (4.0 * d);
+    }
+    FlatDrive flat_drive(const FlatArm& f, double item_mass, double item_I, double arms_m, double arms_h, double arms_f, double arms_tw,
+                         const hsvr::Vec3& e_w, const hsvr::Vec3& fa)
     {
         using namespace hsvr;
         FlatDrive d;
@@ -18646,23 +18750,32 @@ namespace
         d.mu_m = f.m_arm * mw / (arms_m + mw);
         d.mu_h = f.I_hand * Iw / (arms_h + Iw);
         d.mu_f = f.I_fore * Iw / (arms_f + Iw);
-        d.pos_k = f.K * d.mu_m;
-        d.pos_c = f.C * d.mu_m;
+        double mu_t = (f.I_fore_a + f.I_up_a) * Iw / (arms_tw + Iw);
         d.pos_max = f.a_max * f.reach_m * d.mu_m;
         double ang = length(e_w);
+        Vec3 torque = e_w * (f.K * d.mu_h);
+        double damp = d.mu_h, cap = d.mu_h;
         double over = 0.0;
         if (ang > 1e-4)
         {
-            double tw = length(fa) > 0.5 ? dot(e_w, fa) : 0.0;
-            double sw = length(e_w - fa * tw);
-            double tw_over = (std::max)(0.0, std::fabs(tw) - 85.0 / 57.2958), sw_over = (std::max)(0.0, sw - 45.0 / 57.2958);
-            over = std::sqrt(tw_over * tw_over + sw_over * sw_over);
+            bool has_fa = length(fa) > 0.5;
+            double tw = has_fa ? dot(e_w, fa) : 0.0;
+            Vec3 swv = has_fa ? e_w - fa * tw : e_w;
+            double sw = length(swv);
+            double s_sw, s_tw;
+            double r_sw = wrist_ramp(sw - 45.0 / 57.2958, s_sw), r_tw = has_fa ? wrist_ramp(std::fabs(tw) - 85.0 / 57.2958, s_tw) : (s_tw = 0.0, 0.0);
+            if (sw > 1e-6) torque = torque + swv * (f.K * d.mu_f * r_sw / sw);
+            if (has_fa) torque = torque + fa * (f.K * mu_t * r_tw * (tw < 0.0 ? -1.0 : 1.0));
+            damp += d.mu_f * s_sw + mu_t * s_tw;
+            cap += d.mu_f * s_sw + mu_t * s_tw;
+            d.edge = (std::max)(s_sw, s_tw);
+            double o_sw = (std::max)(0.0, sw - 45.0 / 57.2958), o_tw = has_fa ? (std::max)(0.0, std::fabs(tw) - 85.0 / 57.2958) : 0.0;
+            over = std::sqrt(o_sw * o_sw + o_tw * o_tw);
         }
         d.over_deg = over * 57.2958;
-        double torque = f.K * (d.mu_h * ang + d.mu_f * over);
-        d.rot_k = ang > 1e-4 ? torque / ang : f.K * d.mu_h;
-        d.rot_c = f.C * (d.mu_h + (over > 0.0 ? d.mu_f : 0.0));
-        d.rot_max = f.a_max * (d.mu_h + (over > 0.0 ? d.mu_f : 0.0));
+        d.rot_k = ang > 1e-4 ? (std::max)(f.K * d.mu_h, dot(torque, e_w) / (ang * ang)) : f.K * d.mu_h;
+        d.rot_c = f.C * damp;
+        d.rot_max = f.a_max * cap;
         return d;
     }
     // The item's inertia (kg m^2) about its centre for a turn about err_l (item frame), from the joint's view of it (kg cm^2).
@@ -18707,6 +18820,18 @@ namespace
     // What each hand's hold joint(s) carried last physics step, for that hand's stamina (flat-arm hold).
     JointLoad g_hold_load[2];
     double g_flat_k[2] = {-1.0, -1.0}, g_flat_m[2] = {-1.0, -1.0}; // test measures: the last flat-arm K (1/s^2), arm mass at the hand (kg)
+    double g_flat_pull[2] = {-1.0, -1.0}; // test measure: the whole-arm pull's softest axis (N/m)
+    // The whole arm's pull along the joint's X / Y / Z (item frame axes joint_in_item, item turned by rot), at grip (world, cm).
+    void flat_pull_axes(const FlatArm& f, const hsvr::Vec3& grip, const hsvr::Quat& rot, const hsvr::Quat& joint_in_item, hsvr::Vec3& k, hsvr::Vec3& c)
+    {
+        using namespace hsvr;
+        double v[3];
+        Vec3 ax[3] = {Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}};
+        for (int i = 0; i < 3; ++i) v[i] = flat_pull_k(f, grip, normalized(rot.rotate(joint_in_item.rotate(ax[i]))));
+        k = Vec3{v[0], v[1], v[2]};
+        double r = f.K > 0.0 ? f.C / f.K : 0.1;
+        c = k * r;
+    }
     bool g_hold_load_two = false; // the hand's load came from a two-hand hold
 
     // The hand's stamina burn with the flat-arm hold: the game's own (R Hand Stamina Burn Rate, UG @441248-442576), read off
@@ -18805,10 +18930,14 @@ namespace
         if (!two && flat)
         {
             FlatArm fa = flat_arm(pawn, side, cfg);
-            FlatDrive fd = flat_drive(fa, mass, item_inertia_about(I, err_l), fa.m_arm, fa.I_hand, fa.I_fore, rot.rotate(err_l), forearm_axis(side));
+            FlatDrive fd = flat_drive(fa, mass, item_inertia_about(I, err_l), fa.m_arm, fa.I_hand, fa.I_fore, fa.I_fore_a + fa.I_up_a, rot.rotate(err_l), forearm_axis(side));
+            Vec3 pk, pc;
+            flat_pull_axes(fa, pivot_world, rot, m.joint_in_item, pk, pc);
+            fd.pos_k = (pk.x + pk.y + pk.z) / 3.0, fd.pos_c = (pc.x + pc.y + pc.z) / 3.0;
             g_flat_k[side] = fa.K;
             g_flat_m[side] = fa.m_arm;
-            bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, slide_c, err_l);
+            g_flat_pull[side] = (std::min)((std::min)(pk.x, pk.y), pk.z);
+            bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, slide_c, err_l, &pk, &pc);
             JointLoad jl = joint_load(m.con, h.dt);
             g_hold_load[side] = jl;
             g_hold_load_two = false;
@@ -18818,12 +18947,15 @@ namespace
             out.force_capped = jl.force_n >= fd.pos_max * 0.999;
             out.torque_capped = jl.torque_nm >= fd.rot_max * 0.999;
             HSVR_LOG_EVERY(0.5, "Hold: %s %ls (flat arm, one hand on its %s): grip %.1f cm / %.0f deg off (%.0f past the wrist's limit); pull %.0f N/m, %.0f N s/m (cap %.0f N), "
-                                "turn %.1f N m/rad, %.2f N m s/rad (cap %.0f N m); carried %.0f N, %.1f N m | arm: K %.0f, C %.0f (tonus %.2f x upper body %.2f x extra %.2f%s = %.2f; x %.2f "
-                                "from All Body Tonus %.0f, stamina %.0f), arm mass at the hand %.2f kg, hand %.0f kg cm^2, forearm %.0f kg cm^2 (Mass Scale %.3f, scale %.4f); "
-                                "item %.2f kg, %.0f kg cm^2 about this turn",
+                                "turn %.1f N m/rad, %.2f N m s/rad (cap %.0f N m; %.0f%% into the wrist's edge); carried %.0f N, %.1f N m | pull along the joint's X/Y/Z %.0f/%.0f/%.0f N/m "
+                                "(whole arm from the shoulder%s) | arm: K %.0f, C %.0f (tonus %.2f x upper body %.2f x extra %.2f%s = %.2f; x %.2f "
+                                "from All Body Tonus %.0f, stamina %.0f), arm mass at the hand %.2f kg, inertia %s: hand %.1f, forearm %.0f/%.0f, upper arm %.0f/%.0f kg cm^2 "
+                                "(Mass Scale %.3f, scale %.4f); item %.2f kg, %.0f kg cm^2 about this turn",
                            side == 0 ? "left" : "right", weapon->GetName().c_str(), h.free.handle.empty() ? "grip" : h.free.handle.c_str(), length(stretch),
-                           length(err_l) * 57.2958, fd.over_deg, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, jl.force_n, jl.torque_nm, fa.K, fa.C,
-                           fa.tonus, fa.upper, fa.extra, fa.dislocated ? " x dislocated" : "", fa.k, fa.M, fa.all, fa.stamina, fa.m_arm, fa.I_hand * 1e4, fa.I_fore * 1e4,
+                           length(err_l) * 57.2958, fd.over_deg, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, fd.edge * 100.0, jl.force_n, jl.torque_nm,
+                           pk.x, pk.y, pk.z, fa.bones ? "" : "; his bones not found: the cap", fa.K, fa.C,
+                           fa.tonus, fa.upper, fa.extra, fa.dislocated ? " x dislocated" : "", fa.k, fa.M, fa.all, fa.stamina, fa.m_arm, fa.live ? "his bodies'" : "default shapes",
+                           fa.I_hand * 1e4, fa.I_fore * 1e4, fa.I_fore_a * 1e4, fa.I_up_t * 1e4, fa.I_up_a * 1e4,
                            g_body_dims.mass_scale, g_body_dims.scale, mass, item_inertia_about(I, err_l) * 1e4);
             return out;
         }
@@ -18887,6 +19019,7 @@ namespace
         // its own pose (no dominant hand); each arm's share is its part of both arms' with the item.
         FlatArm fa1, fa2;
         FlatDrive fd1, fd2;
+        Vec3 pk1, pc1, pk2, pc2;
         if (flat)
         {
             fa1 = flat_arm(pawn, side, cfg);
@@ -18894,9 +19027,13 @@ namespace
             g_flat_k[side] = fa1.K, g_flat_m[side] = fa1.m_arm;
             g_flat_k[s2] = fa2.K, g_flat_m[s2] = fa2.m_arm;
             double sm = fa1.m_arm + fa2.m_arm, sh = fa1.I_hand + fa2.I_hand, sf = fa1.I_fore + fa2.I_fore;
-            fd1 = flat_drive(fa1, mass, item_inertia_about(I, err_l), sm, sh, sf, rot.rotate(err_l), forearm_axis(side));
-            fd2 = flat_drive(fa2, mass, item_inertia_about(I, err2_l), sm, sh, sf, rot.rotate(err2_l), forearm_axis(s2));
-            bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, fd1.pos_k, fd1.pos_c, fd1.pos_max, fd1.rot_k, fd1.rot_c, fd1.rot_max, slide_c, err_l);
+            double st = fa1.I_fore_a + fa1.I_up_a + fa2.I_fore_a + fa2.I_up_a;
+            fd1 = flat_drive(fa1, mass, item_inertia_about(I, err_l), sm, sh, sf, st, rot.rotate(err_l), forearm_axis(side));
+            fd2 = flat_drive(fa2, mass, item_inertia_about(I, err2_l), sm, sh, sf, st, rot.rotate(err2_l), forearm_axis(s2));
+            flat_pull_axes(fa1, pivot_world, rot, m.joint_in_item, pk1, pc1);
+            fd1.pos_k = (pk1.x + pk1.y + pk1.z) / 3.0, fd1.pos_c = (pc1.x + pc1.y + pc1.z) / 3.0;
+            g_flat_pull[side] = (std::min)((std::min)(pk1.x, pk1.y), pk1.z);
+            bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, fd1.pos_k, fd1.pos_c, fd1.pos_max, fd1.rot_k, fd1.rot_c, fd1.rot_max, slide_c, err_l, &pk1, &pc1);
         }
         else
             bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, 10000.0 * mk, pc * mc, 6000.0 * mk, main_turns ? 2200.0 * rot_scale * mk : 0.0,
@@ -18921,7 +19058,12 @@ namespace
             set_component_transform(o.sphere, pos2, rot2, false);
             double slide2 = g_two.sliding && g_two.has_handle ? g_two.slide_c : -1.0;
             if (flat)
-                bs_drive_joint(o, mass, I, com_l, o.made_at, o.joint_in_item, fd2.pos_k, fd2.pos_c, fd2.pos_max, fd2.rot_k, fd2.rot_c, fd2.rot_max, slide2, err2_l);
+            {
+                flat_pull_axes(fa2, at_world, rot, o.joint_in_item, pk2, pc2);
+                fd2.pos_k = (pk2.x + pk2.y + pk2.z) / 3.0, fd2.pos_c = (pc2.x + pc2.y + pc2.z) / 3.0;
+                g_flat_pull[s2] = (std::min)((std::min)(pk2.x, pk2.y), pk2.z);
+                bs_drive_joint(o, mass, I, com_l, o.made_at, o.joint_in_item, fd2.pos_k, fd2.pos_c, fd2.pos_max, fd2.rot_k, fd2.rot_c, fd2.rot_max, slide2, err2_l, &pk2, &pc2);
+            }
             else
                 bs_drive_joint(o, mass, I, com_l, o.made_at, o.joint_in_item, 10000.0 * mk2, pc * mc2, 6000.0 * mk2, !main_turns ? 2200.0 * rot_scale * mk2 : 0.0,
                                !main_turns ? 90.0 * rot_scale * mc2 : 0.0, !main_turns ? 500.0 * rot_scale * mk2 : 0.0, slide2, err2_l);
@@ -30628,6 +30770,7 @@ namespace
         else if (w == "arm_trace_weapon_deg") value = g_arm_trace_weapon;
         else if (w == "flat_k_l" || w == "flat_k_r") value = g_flat_k[w.back() == 'l' ? 0 : 1];       // flat-arm hold: K (1/s^2), -1 = not run
         else if (w == "flat_arm_kg_l" || w == "flat_arm_kg_r") value = g_flat_m[w.back() == 'l' ? 0 : 1]; // its arm mass at the hand (kg)
+        else if (w == "flat_pull_l" || w == "flat_pull_r") value = g_flat_pull[w.back() == 'l' ? 0 : 1]; // whole-arm pull, softest axis (N/m)
         else if (w == "hold_n_l" || w == "hold_n_r") value = g_hold_load[w.back() == 'l' ? 0 : 1].force_n; // what that hand's joint carried (N)
         else if (w == "own_scab_l" || w == "own_scab_r")
         {
@@ -31211,6 +31354,33 @@ namespace
                 double value = atof(rest.c_str() + sp + 1);
                 bool ok = set_variable(pawn, name.c_str(), value, nullptr, nullptr);
                 HSVR_LOG("Script: hsvr.pawn_set %ls = %g (%s)", name.c_str(), value, ok ? "set" : "NOT FOUND");
+                continue;
+            }
+            if (entry.command.rfind("hsvr.passport_set ", 0) == 0)
+            {
+                // Test: "hsvr.passport_set Height 1": sets a number in his Character Passport by the member's name before its
+                // _<n>_<guid> suffix (Height, Weight, ...). Then "hsvr.player_event Set Character Height" sizes him from it.
+                std::string rest = entry.command.substr(18);
+                size_t sp = rest.find_last_of(' ');
+                UObject* pawn = nullptr;
+                find_pawn_mesh(&pawn);
+                if (sp == std::string::npos || !pawn) continue;
+                std::wstring want(rest.begin(), rest.begin() + sp);
+                double value = atof(rest.c_str() + sp + 1);
+                bool ok = false;
+                if (FProperty* pp = prop_chain(pawn, STR("Character Passport")))
+                    if (UScriptStruct* st = struct_type(pp))
+                        for (FProperty* member : st->ForEachProperty())
+                        {
+                            std::wstring n = member->GetName();
+                            if (n.rfind(want + STR("_"), 0) != 0) continue;
+                            uint8_t* at = reinterpret_cast<uint8_t*>(pawn) + pp->GetOffset_Internal() + member->GetOffset_Internal();
+                            auto kind = member->GetClass().GetName();
+                            if (kind == STR("DoubleProperty")) *reinterpret_cast<double*>(at) = value, ok = true;
+                            else if (kind == STR("FloatProperty")) *reinterpret_cast<float*>(at) = (float)value, ok = true;
+                            break;
+                        }
+                HSVR_LOG("Script: hsvr.passport_set %ls = %g (%s)", want.c_str(), value, ok ? "set" : "NOT FOUND");
                 continue;
             }
             if (entry.command.rfind("hsvr.player_event ", 0) == 0)
