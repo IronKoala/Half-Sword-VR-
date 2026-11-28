@@ -17642,9 +17642,11 @@ namespace
                 {
                     // c = the item in the hand's frame: the forearm in the item's frame is c^-1 (forearm_h).
                     fit[i] = dot(c.inverse().rotate(forearm_h), hd.seat_forearm) + 0.5 * dot(c.inverse().rotate(thumb_h), fwd);
-                    // Back to the best forearm fit (Matthew 2026-11-28 3:39 PM: with the nearest turn instead, 867a315, he
-                    // "can't angle and aim the crossbow anymore"; it aimed right with this before).
-                    cost = -fit[i];
+                    // The turn nearest how it was (B&S), never one with the forearm over the stock (Matthew 2026-11-23: wrist up,
+                    // forearm in his sight). The best forearm fit alone turned it 170 deg in his hand ("I can only grab the crossbow
+                    // upside down", 2026-11-28 2:04 PM) and in PC run 2c3e851 put the front hand's pose 173-180 deg from the rear's,
+                    // two-handed aim 46-87 deg off. Two-handed aim itself: see xbow_line in bs_hold_joint.
+                    cost = fit[i] < -0.5 ? 1e6 - fit[i] : ang;
                 }
                 if (cost < best_cost)
                 {
@@ -18931,6 +18933,7 @@ namespace
     JointLoad g_hold_load[2];
     double g_flat_k[2] = {-1.0, -1.0}, g_flat_m[2] = {-1.0, -1.0}; // test measures: the last flat-arm K (1/s^2), arm mass at the hand (kg)
     double g_flat_pull[2] = {-1.0, -1.0}; // test measure: the whole-arm pull's softest axis (N/m)
+    double g_flat_gain[2] = {1.0, 1.0};   // the tuning gain (pose_hold_flat_gain_*) on each hand's drive this tick
     // The part of the turn `q` (world) about the unit axis `a` (world): its twist (swing-twist split).
     hsvr::Quat twist_about(const hsvr::Quat& q, const hsvr::Vec3& a)
     {
@@ -18986,7 +18989,11 @@ namespace
         double ed = read_number_variable(pawn, side == 0 ? STR("Elbow_L Twist Dot") : STR("Elbow_R Twist Dot"));
         bool has_tw = hd != -1.0 && ed != -1.0;
         double tw = has_tw ? map_range(hd + ed, 2.0, 1.0, 1.0, two ? 0.5 : 1.0) : 1.0;
-        double game = (l.lin + l.ang) * sel * strength * tw;
+        // The tuning gain makes his arm stronger, not more tired: what the joint carries is read as the flat arm's share of it
+        // (PC run 2c3e851: big Willie's axe waggle carried up to 1792 N m with the gain x17.5 and emptied the bar in 10 s, where
+        // 867a315 peaked at 284 N m and ended at 54). A fist's punch is not on the hold's drive.
+        double gain = fist ? 1.0 : (std::max)(1.0, g_flat_gain[side]);
+        double game = (l.lin + l.ang) / gain * sel * strength * tw;
         double burn = game >= cfg.pose_stamina_gate ? game * cfg.pose_stamina_scale : 0.0;
         const TCHAR* name = side == 0 ? STR("L Hand Stamina Burn Rate") : STR("R Hand Stamina Burn Rate");
         bool ok = set_variable(pawn, name, burn, nullptr, nullptr);
@@ -18998,11 +19005,11 @@ namespace
             bool has_swing = false;
             double swing = number_var(pawn, side == 0 ? STR("Stamina Burn Swing L") : STR("Stamina Burn Swing R"), has_swing);
             HSVR_LOG("Stamina: %s hand (flat arm%s%s): bar %.1f, burn %.2f%s = joint %.0f + %.0f (%s; %.0f N, %.1f N m) x %.3g%s x Muscle Rate %s%.2f -> %.2f x twist %.2f%s "
-                     "(gate %.0f) x %.1f; game's swing burn %.2f a second, Stamina Burn %.2f, Aim Swing Speed %.0f",
+                     "(gate %.0f) x %.1f, joint read / tuning gain %.2f; game's swing burn %.2f a second, Stamina Burn %.2f, Aim Swing Speed %.0f",
                      side == 0 ? "left" : "right", fist ? ", fist" : "", g_hold_load_two ? ", two hands" : "", read_number_variable(pawn, STR("Stamina")), burn,
                      ok ? "" : " (NOT WRITTEN: variable not found)", l.lin, l.ang, l.ok ? "read" : "NOT READ", l.force_n, l.torque_nm, sel,
                      fist ? (rigidity < 0.0 ? " (Hands Rigidity (Gauntlets) NOT FOUND)" : " (rigidity x fisting)") : "", has_mr ? "" : "(not found) ", mr, strength, tw,
-                     has_tw ? "" : " (twist dots not found)", cfg.pose_stamina_gate, cfg.pose_stamina_scale, has_swing ? swing : -1.0,
+                     has_tw ? "" : " (twist dots not found)", cfg.pose_stamina_gate, cfg.pose_stamina_scale, gain, has_swing ? swing : -1.0,
                      read_number_variable(pawn, STR("Stamina Burn")), read_number_variable(pawn, STR("Aim Swing Speed")));
         }
     }
@@ -19056,6 +19063,7 @@ namespace
             fd.pos_k = (pk.x + pk.y + pk.z) / 3.0, fd.pos_c = (pc.x + pc.y + pc.z) / 3.0;
             g_flat_k[side] = fa.K;
             g_flat_m[side] = fa.m_arm;
+            g_flat_gain[side] = fa.gain;
             g_flat_pull[side] = (std::min)((std::min)(pk.x, pk.y), pk.z);
             bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, slide_c, err_l, &pk, &pc);
             JointLoad jl = joint_load(m.con, h.dt);
@@ -19148,6 +19156,7 @@ namespace
             fa2 = flat_arm(pawn, s2, cfg);
             g_flat_k[side] = fa1.K, g_flat_m[side] = fa1.m_arm;
             g_flat_k[s2] = fa2.K, g_flat_m[s2] = fa2.m_arm;
+            g_flat_gain[side] = fa1.gain, g_flat_gain[s2] = fa2.gain;
             double sm = fa1.m_arm + fa2.m_arm, sh = fa1.I_hand + fa2.I_hand, sf = fa1.I_fore + fa2.I_fore;
             double st = fa1.I_fore_a + fa1.I_up_a + fa2.I_fore_a + fa2.I_up_a;
             // Both hands on one shaft (playtest 2026-11-28 2:01 PM): the two grips set the shaft's line, so each hand turns it
@@ -19168,6 +19177,14 @@ namespace
                 set_component_transform(m.sphere, target_pivot - target_rot_eff.rotate(pivot), target_rot_eff, false);
                 err_l = rot.inverse().rotate(scaled_axis((target_rot_eff * rot.inverse()).normalized()));
                 err2_l = rot.inverse().rotate(scaled_axis((rot2_eff * rot.inverse()).normalized()));
+                // The crossbow's front hand doesn't turn it at all: the rear (trigger) hand sets its roll, the line through both grips
+                // its aim, as a crossbow is held (Matthew 2026-11-23: "exactly how one would expect"; 2026-11-28 3:39 PM each hand turned
+                // it to its own pose and it sat 34-37 deg off the rear hand).
+                if (xbow_line)
+                {
+                    rot2_eff = rot;
+                    err2_l = Vec3{0, 0, 0};
+                }
                 shaft_roll = true;
             }
             fd1 = flat_drive(fa1, mass, item_inertia_about(I, err_l), sm, sh, sf, st, rot.rotate(err_l), forearm_axis(side));
