@@ -1,0 +1,34 @@
+# Whole arm from the shoulder: a war staff in both hands, left hand 60 cm up the shaft, held still; big Willie
+# (Muscle Rate 2, Height 1.5). Two-handed weight: small Willie's two arms must give far more than the old ~1 cm.
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+0.7:hsvr.pawn_set Muscle Rate 2
+0.7:hsvr.passport_set Weight 2
+0.7:hsvr.passport_set Height 1.5
+0.8:hsvr.player_event Set Character Height
+2.2:hsvr.expect var:Muscle_Rate > -5 (record) his Muscle Rate
+1:hsvr.squeeze 0 1
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 0 0
+1.5:hsvr.squeeze 1 0
+2.4:hsvr.expect held_r = 0 right hand empty
+2.5:hsvr.arm_move 1
+2.6:hsvr.pawn_call Event Clear Sheathed Weapon Slots
+3:hsvr.squeeze 1 1
+3.5:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/ModularWeaponBP_WarStaff_A.ModularWeaponBP_WarStaff_A_C
+5.5:hsvr.expect held_r = 1 staff in the right hand
+6:hsvr.arm_move 7 60 1
+7.7:hsvr.arm_move 7 60 1
+8:hsvr.squeeze 0 1
+8.8:hsvr.if_free 0 hsvr.squeeze 0 0
+9:hsvr.if_free 0 hsvr.arm_move 7 60 1
+9.3:hsvr.if_free 0 hsvr.squeeze 0 1
+10:hsvr.expect two_hand = 1 second hand took it 60 cm up
+10.5:hsvr.two_reset
+10.5:hsvr.mark
+14.5:hsvr.expect two_hand = 1 still held in both hands
+14.5:hsvr.expect two_lag_mean >= 0 (record) mean grip lag, cm
+14.5:hsvr.expect two_line_max >= 0 (record) worst grip line off the hands' line, deg
+14.5:hsvr.expect flat_pull_r >= -1 (record) right arm's pull, N/m
+14.5:hsvr.expect flat_pull_l >= -1 (record) left arm's pull, N/m
+14.5:hsvr.expect stamina >= 0 (record) the bar after holding it still two-handed
