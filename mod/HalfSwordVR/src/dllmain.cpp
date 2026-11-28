@@ -18709,7 +18709,8 @@ namespace
     {
         double K = 3000.0, C = 300.0, a_max = 10000.0; // 1/s^2, 1/s, rad/s^2
         double m_arm = 1.9;                            // kg, the arm's mass at the hand (dynamic cap of the pull)
-        double gain = 1.0;                             // pose_hold_flat_gain_* for his size (already in K, C, a_max)
+        double gain = 1.0;                             // pose_hold_flat_gain_* for his size (already in K and C)
+        double K_cap = 3000.0;                         // K before the gain: the pull's cap is K_cap x m_arm (flat's own)
         double I_hand = 17e-4;                         // kg m^2, the hand about its centre (mean of its principal values)
         double I_up_t = 0.0099, I_up_a = 0.0017;       // upper arm: crosswise, lengthwise (kg m^2)
         double I_fore = 0.0082, I_fore_a = 0.0012;     // forearm: crosswise, lengthwise
@@ -18788,9 +18789,13 @@ namespace
             double t = (std::min)(1.0, (std::max)(0.0, (size - 0.58) / (1.75 - 0.58)));
             double g0 = (std::max)(0.01, cfg.pose_hold_flat_gain_small), g1 = (std::max)(0.01, cfg.pose_hold_flat_gain_big);
             f.gain = std::exp(std::log(g0) + (std::log(g1) - std::log(g0)) * t);
+            // Stiffness and damping only: the limits stay flat's own (a_max, and the pull's cap K x arm mass, kept at K_cap), so
+            // the gain makes him follow your hand closely without giving his wrist superhuman torque (Matthew 2026-11-28 5:16 PM:
+            // "a mere flick of my wrist with the warhammer is enough to take an enemy down"; ff50bbb x29.9 put the turn cap at
+            // 676-730 N m and the pull cap at 181 kN, so a 1247 deg/s flick of the controller swung the hammer head 1:1).
+            f.K_cap = f.K;
             f.K *= f.gain;
             f.C *= f.gain;
-            f.a_max *= f.gain;
         }
         double sc = g_body_dims.scale, ms = g_body_dims.mass_scale, s3 = sc * sc * sc;
         double mu = 1.39 * s3 * ms, mf = 1.22 * s3 * ms, mh = 1.0 * ms;
@@ -18824,7 +18829,7 @@ namespace
     double flat_pull_k(const FlatArm& f, const hsvr::Vec3& grip, const hsvr::Vec3& n)
     {
         using namespace hsvr;
-        double cap = f.K * f.m_arm;
+        double cap = f.K_cap * f.m_arm;
         if (!f.bones || f.K <= 0.0) return cap;
         Vec3 g = grip * 0.01;
         Vec3 r[3] = {f.elbow - f.shoulder, f.wrist - f.elbow, g - f.wrist};
@@ -19177,14 +19182,13 @@ namespace
                 set_component_transform(m.sphere, target_pivot - target_rot_eff.rotate(pivot), target_rot_eff, false);
                 err_l = rot.inverse().rotate(scaled_axis((target_rot_eff * rot.inverse()).normalized()));
                 err2_l = rot.inverse().rotate(scaled_axis((rot2_eff * rot.inverse()).normalized()));
-                // The crossbow's front hand doesn't turn it at all: the rear (trigger) hand sets its roll, the line through both grips
-                // its aim, as a crossbow is held (Matthew 2026-11-23: "exactly how one would expect"; 2026-11-28 3:39 PM each hand turned
-                // it to its own pose and it sat 34-37 deg off the rear hand).
-                if (xbow_line)
-                {
-                    rot2_eff = rot;
-                    err2_l = Vec3{0, 0, 0};
-                }
+                // The second hand doesn't turn it at all: the first hand sets its roll (the edge), the line through both grips its
+                // direction, as hands on one rigid grip work (a wrist gives; two can't each twist the grip their own way). Both rolling
+                // it to their own poses, the controllers 40 deg apart in twist, the two 217 N m/rad springs fought at their caps
+                // (1233-2187 N, 955-1705 N m carried) and the blade sat 30 deg off both (playtest 2026-11-28 5:18 greatsword "edge way
+                // off alignment", 5:21 hand-and-a-half sword, 5:23 crossbow "sluggish, slow motion" two-handed).
+                rot2_eff = rot;
+                err2_l = Vec3{0, 0, 0};
                 shaft_roll = true;
             }
             fd1 = flat_drive(fa1, mass, item_inertia_about(I, err_l), sm, sh, sf, st, rot.rotate(err_l), forearm_axis(side));
