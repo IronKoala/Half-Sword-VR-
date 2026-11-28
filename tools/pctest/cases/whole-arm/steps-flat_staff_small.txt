@@ -5,7 +5,9 @@
 0.7:hsvr.passport_set Weight -1
 0.7:hsvr.passport_set Height 0
 0.8:hsvr.player_event Set Character Height
+0.9:hsvr.player_event Rescale Character
 2.2:hsvr.expect var:Muscle_Rate > -5 (record) his Muscle Rate
+2.2:hsvr.expect var:Mass_Scale_(Set_in_BP) > 0 (record) his Mass Scale (strength: 0.75 small, 1.5 big)
 1.0:hsvr.player_immortal
 1.0:hsvr.input_mode keyboard
 2.5:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/ModularWeaponBP_WarStaff_A.ModularWeaponBP_WarStaff_A_C

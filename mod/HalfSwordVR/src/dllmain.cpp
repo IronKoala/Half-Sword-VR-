@@ -17794,7 +17794,7 @@ namespace
     {
         static UObject* last_pawn = nullptr;
         static bool last_pawn_tracked = track_freed(&last_pawn);
-        static double last = 1.0, last_mass_scale = -1.0;
+        static double last = 1.0, last_mass_scale = -1.0, last_scale = -1.0;
         // Mass Scale grows with his strength (the game's Gain Muscle -> Rescale Character sets it again from
         // Muscle Rate mid-fight), so it is read every time and the factor redone when it changes, not kept
         // per pawn (before 2026-11-21 a strength gain only reached the hold after a respawn).
@@ -17802,7 +17802,16 @@ namespace
         {
             FProperty* mp = prop_chain(pawn, STR("Mass Scale (Set in BP)"));
             double ms_now = mp ? number_property(pawn, mp) : last_mass_scale;
-            if (std::fabs(ms_now - last_mass_scale) < 1e-4) return last;
+            // His height too (Set Character Height changes Character Scale without touching Mass Scale).
+            double sc_now = last_scale;
+            if (FProperty* sp = prop_chain(pawn, STR("Character Scale (Set in BP)")))
+                if (sp->GetClass().GetName() == STR("StructProperty"))
+                {
+                    double v[3] = {0, 0, 0};
+                    read_three(reinterpret_cast<uint8_t*>(pawn) + sp->GetOffset_Internal(), sp, v);
+                    sc_now = v[0];
+                }
+            if (std::fabs(ms_now - last_mass_scale) < 1e-4 && std::fabs(sc_now - last_scale) < 1e-4) return last;
         }
         double scale = -1.0, mass_scale = -1.0;
         if (FProperty* p = prop_chain(pawn, STR("Character Scale (Set in BP)")))
@@ -17824,6 +17833,7 @@ namespace
         last_pawn = pawn;
         last = f;
         last_mass_scale = mass_scale;
+        last_scale = scale;
         HSVR_LOG("Strength: body size: Character Scale %.4f, Mass Scale %.3f -> arm mass %.2f kg vs %.2f kg for a default body -> hold x%.2f", scale, mass_scale,
                  arm(scale, mass_scale), arm(0.9375, 1.125), f);
         return f;
@@ -18653,10 +18663,10 @@ namespace
         cache[side][2] = most(I[1]) * 1e-4, cache[side][3] = least(I[1]) * 1e-4;
         cache[side][4] = (I[2].x + I[2].y + I[2].z) / 3.0 * 1e-4;
         ok[side] = true;
-        static bool logged[2] = {false, false};
-        if (!logged[side])
+        static double logged[2] = {-1.0, -1.0}; // logged again when his arm changes (a strength gain, another body)
+        if (std::fabs(cache[side][0] - logged[side]) > 0.01 * cache[side][0])
         {
-            logged[side] = true;
+            logged[side] = cache[side][0];
             HSVR_LOG("Hold: %s arm bodies' inertia (kg cm^2, principal): upper arm %.0f/%.0f/%.0f, forearm %.0f/%.0f/%.0f, hand %.1f/%.1f/%.1f",
                      side == 0 ? "left" : "right", I[0].x, I[0].y, I[0].z, I[1].x, I[1].y, I[1].z, I[2].x, I[2].y, I[2].z);
         }
