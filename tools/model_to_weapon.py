@@ -1355,6 +1355,11 @@ def main(argv=None):
     ab[flipab] = 1 - ab[flipab]
     tv = tri_v[pick]
     samples = tv[:, 0] + ab[:, :1] * (tv[:, 1] - tv[:, 0]) + ab[:, 1:] * (tv[:, 2] - tv[:, 0])
+    if hafted and not shield and args.type not in ("flail", "crossbow"):
+        # A spear point: from 120 cm the weapon takes the spear grip (game spears start at 140 cm; a 139 cm
+        # hoe is a two-handed tool), tools/weapon_class.py. Measured in Preview too (no damage points there).
+        if dp.head_kind(np.vstack([frame_pos, samples]), numbers, {"head": args.head_kind} if args.head_kind else None) == "spear":
+            numbers["spear_head"] = 1
     if args.preview:
         dpts, dinfo = [], dict(kind="preview")  # worked out at Install
     elif args.type == "crossbow":
