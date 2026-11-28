@@ -12598,6 +12598,8 @@ namespace
     // player took hits (limb health, cuts, dismemberment) but never lost Health from them. While
     // his own Get Damage runs, IsSimulatingPhysics on his mesh answers yes: the flat game's answer.
     UFunction* g_get_damage_fn = nullptr;
+    bool g_pd_own_weapon = false; // this Get Damage's hit came from his own hand's weapon or one he is taking (player_get_damage_pre)
+    bool own_or_taking(UObject* pawn, UObject* weapon_actor);
     std::atomic<uint64_t> g_player_damage_overrides{0};
     int g_in_player_get_damage = 0; // game thread only: depth of his Get Damage calls
     UObject* g_pd_pawn = nullptr;   // whose Get Damage set it (compared only, never read through)
@@ -12630,8 +12632,6 @@ namespace
     // 3:44 PM: "I grabbed a war staff out of an enemy NPC's hands, and for some reason I took damage ... nothing hit me": his own
     // tug swung the staff into his head while its owner was still the NPC, 100 -> 46 health, consciousness 100 -> 54). As in
     // flat, where a weapon in his hand never touches his own body (the game's NewFunction_0, UG @97167).
-    bool g_pd_own_weapon = false;
-    bool own_or_taking(UObject* pawn, UObject* weapon_actor);
     // Logs what each Get Damage on him did to his Health and Consciousness (once per hit).
     UObject* g_player_hit_pawn = nullptr;
     double g_player_hit_h0 = 0.0, g_player_hit_c0 = 0.0;
