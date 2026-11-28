@@ -18763,7 +18763,8 @@ namespace
         up_t = cache[side][0], up_a = cache[side][1], fo_t = cache[side][2], fo_a = cache[side][3], hand = cache[side][4];
         return true;
     }
-    FlatArm flat_arm(UObject* pawn, int side, const hsvr::Config& cfg)
+    // tuned: the hand holds a weapon (not a fist or the empty hand's ball), so pose_hold_flat_gain_* applies.
+    FlatArm flat_arm(UObject* pawn, int side, const hsvr::Config& cfg, bool tuned = true)
     {
         FlatArm f;
         if (!pawn) return f;
@@ -18788,7 +18789,9 @@ namespace
             double size = body_size_factor(pawn);
             double t = (std::min)(1.0, (std::max)(0.0, (size - 0.58) / (1.75 - 0.58)));
             double g0 = (std::max)(0.01, cfg.pose_hold_flat_gain_small), g1 = (std::max)(0.01, cfg.pose_hold_flat_gain_big);
-            f.gain = std::exp(std::log(g0) + (std::log(g1) - std::log(g0)) * t);
+            // Not on a fist or the empty hand (PC read of 5:14 PM: an empty hand pushing at 15-22 kN/m shot a loose buckler away; fist
+            // wrist x30): there flat's own arm.
+            f.gain = tuned ? std::exp(std::log(g0) + (std::log(g1) - std::log(g0)) * t) : 1.0;
             // Stiffness and damping only: the limits stay flat's own (a_max, and the pull's cap K x arm mass, kept at K_cap), so
             // the gain makes him follow your hand closely without giving his wrist superhuman torque (Matthew 2026-11-28 5:16 PM:
             // "a mere flick of my wrist with the warhammer is enough to take an enemy down"; ff50bbb x29.9 put the turn cap at
@@ -19061,7 +19064,7 @@ namespace
         bool flat = cfg.pose_hold_flat_arm;
         if (!two && flat)
         {
-            FlatArm fa = flat_arm(pawn, side, cfg);
+            FlatArm fa = flat_arm(pawn, side, cfg, !is_fist(weapon));
             FlatDrive fd = flat_drive(fa, mass, item_inertia_about(I, err_l), fa.m_arm, fa.I_hand, fa.I_fore, fa.I_fore_a + fa.I_up_a, rot.rotate(err_l), forearm_axis(side));
             Vec3 pk, pc;
             flat_pull_axes(fa, pivot_world, rot, m.joint_in_item, pk, pc);
@@ -19157,8 +19160,8 @@ namespace
         bool shaft_roll = false;
         if (flat)
         {
-            fa1 = flat_arm(pawn, side, cfg);
-            fa2 = flat_arm(pawn, s2, cfg);
+            fa1 = flat_arm(pawn, side, cfg, !is_fist(weapon));
+            fa2 = flat_arm(pawn, s2, cfg, !is_fist(weapon));
             g_flat_k[side] = fa1.K, g_flat_m[side] = fa1.m_arm;
             g_flat_k[s2] = fa2.K, g_flat_m[s2] = fa2.m_arm;
             g_flat_gain[side] = fa1.gain, g_flat_gain[s2] = fa2.gain;
