@@ -55,7 +55,7 @@ PARTS = ("pommel", "grip", "guard", "blade")
 # Damage stats (tools/damage_points.py): "Detect" lets the converter read them from the model's shape.
 EDGES = [("Detect", None), ("Both edges", "double"), ("One edge (side from the model)", "single"),
          ("One edge (the other side)", "single_other"), ("No edge (blunt)", "none")]
-HELD = [("Detect (by length)", None), ("One hand (like a mace)", "one"), ("Two hands (like a great axe)", "two"),
+HELD = [("Detect (by length and weight)", None), ("One hand (like a mace)", "one"), ("Two hands (like a great axe)", "two"),
         ("Spear grip", "spear")]
 HEADS = [("Detect", None), ("Spear point", "spear"), ("Axe blade", "axe"), ("Blunt (mace, hammer)", "blunt")]
 # Which of the game's swords carries a sword (pack.txt carrier=): its grip, hand spots and how many hands the
@@ -1447,7 +1447,7 @@ class App:
 
     def sword_class_text(self, info, it=None):
         """For a sword: which game sword carries it (the choice, or what the mod picks by itself: kind_for in
-        mod/HalfSwordCustomWeapon/src/main.cpp, 55 cm overall and the 14 cm two_hand_grip_cm default)."""
+        mod/HalfSwordCustomWeapon/src/main.cpp; the same rule is in tools/weapon_class.py)."""
         if info.get("type") in ("hafted", "double"):
             names = {"one": "held in one hand (mace carrier)", "two": "held in two hands (great axe carrier)",
                      "spear": "spear grip (spear carrier)"}
@@ -1457,8 +1457,10 @@ class App:
                 return f", {names[chosen]}"
             zn = info["zones_cm"]
             total = zn["tip"] - zn["pommel_end"]
-            k = "one" if total < 90 else "spear" if info["type"] == "double" or total >= 160 else "two"
-            return f", {names[k]} (detected by length; change it under Held with)"
+            import weapon_class
+            k = weapon_class.hafted_kind(total, info.get("mass_kg"), spear_head=bool(zn.get("spear_head")),
+                                           mass_estimated=info.get("mass_note") != "given")
+            return f", {names[k]} (detected; change it under Held with)"
         if info.get("type") != "sword":
             return ""
         names = {"dagger": "dagger", "arming": "one-handed sword", "bastard": "bastard sword",
@@ -1469,7 +1471,8 @@ class App:
             return f", game class {names[chosen]}"
         zn = info["zones_cm"]
         total, grip = zn["tip"] - zn["pommel_end"], -zn.get("handle_bottom", zn["pommel_end"])
-        k = "dagger" if total < 55 else "arming" if grip < 14 else "bastard" if grip < 20 else "longsword"
+        import weapon_class
+        k = weapon_class.sword_kind(total, grip)
         return f", game class {names[k]} (detected)"
 
     def damage_text(self, info):

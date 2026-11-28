@@ -2575,17 +2575,22 @@ namespace
         double grip = -num("handle_bottom"), total = num("tip") - num("pommel_end");
         if (!hafted)
         {
-            if (total < 55) return K_DAGGER;
+            if (total < 55 || (total < 65 && grip < 10)) return K_DAGGER; // Grip_8 short swords/daggers run to ~57 cm
             if (grip < g_settings.two_hand_grip_cm) return K_ARMING;
-            return grip < 20 ? K_BASTARD : K_LONGSWORD;
+            return grip < 17.5 ? K_BASTARD : K_LONGSWORD; // game grips 15 and 20 cm (Grip_20 measures 19.5)
         }
+        // The same rule as tools/weapon_class.py. Game hafted weapons are one-handed (grip type 1) up to about
+        // 69 cm (old Axe, Tool_Axe_C, hammers, hurlbats, maces) and two-handed (10) from about 70 cm (Tool_Axe_A
+        // 70 cm, Axe_1..6, Axe2H, Tool_Axe_B); short heavy ones too (maul 62 cm 1.5 kg, pickaxes 61 cm). The
+        // old rule (one hand under 90 cm) put 70-90 cm two-handed axes on the mace.
         int held = (int)std::lround(num("held")); // the converter's "Held with" choice
         if (held == 1) return K_MACE;
         if (held == 2) return K_AXE2H;
         if (held == 3) return K_SPEAR;
-        if (num("double") > 0.5) return total < 90 ? K_MACE : K_SPEAR; // the lower head rides on the haft part
-        if (total < 90) return K_MACE;
-        return total < 160 ? K_AXE2H : K_SPEAR;
+        if (total >= 160 || (num("spear_head") > 0.5 && total >= 120)) return K_SPEAR; // game spears 140 cm up; a 139 cm hoe is two-handed
+        bool typed_kg = num("mass_estimated") < 0.5; // an estimate from the model's volume is too rough to decide by
+        if (total >= 70 || (typed_kg && total >= 55 && num("mass_kg") >= 1.4)) return K_AXE2H; // a double-ended one's lower head rides on the haft
+        return K_MACE;
     }
 
     // Every weapons\<id>\pack.txt in the mod folder (written by WeaponConverter's Install).

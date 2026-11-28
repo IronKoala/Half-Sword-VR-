@@ -154,6 +154,28 @@ def sword_points(pos, numbers, over):
     return pts, info
 
 
+def head_kind(pos, numbers, over=None):
+    """A hafted head (z > 0) by shape: "spear" (long, narrow, centred), "axe" (reaches out to one side with a
+    thin edge or as a flat slab) or "blunt" (hammer, mace); None when there is no head."""
+    kind = (over or {}).get("head")
+    if kind is not None:
+        return kind
+    head = pos[pos[:, 2] > 0.5]
+    if len(head) < 4:
+        return None
+    x0, x1 = float(head[:, 0].min()), float(head[:, 0].max())
+    head_len, width = numbers["tip"], x1 - x0
+    if head_len > 2.5 * width and abs(x0 + x1) < 0.3 * width:
+        return "spear"
+    far = x1 if abs(x1) >= abs(x0) else x0
+    edge_band = head[np.abs(head[:, 0] - far) < 1.0]
+    thin = float(np.ptp(edge_band[:, 1])) if len(edge_band) > 1 else 99.0
+    # A flat head is a blade even when the model gives it no thin edge (stylised and low-poly
+    # axes are slabs): maces and hammers are about as thick as they are wide.
+    flat = float(np.ptp(head[:, 1])) <= 0.3 * width
+    return "axe" if abs(far) > 4.0 and (thin < 1.2 or flat) else "blunt"
+
+
 def hafted_points(pos, numbers, over):
     """The head (z > 0) by shape: spear (long, narrow, centred), axe (reaches out to one side with a thin
     edge), hammer/mace (thick); a narrow pointed part on the other side is a beak or spike."""
@@ -162,21 +184,9 @@ def hafted_points(pos, numbers, over):
     if len(head) < 4:
         return [], {}
     x0, x1 = float(head[:, 0].min()), float(head[:, 0].max())
-    head_len = tip - 0.0
     width = x1 - x0
     pts = []
-    kind = over.get("head")
-    if kind is None:
-        if head_len > 2.5 * width and abs(x0 + x1) < 0.3 * width:
-            kind = "spear"
-        else:
-            far = x1 if abs(x1) >= abs(x0) else x0
-            edge_band = head[np.abs(head[:, 0] - far) < 1.0]
-            thin = float(np.ptp(edge_band[:, 1])) if len(edge_band) > 1 else 99.0
-            # A flat head is a blade even when the model gives it no thin edge (stylised and low-poly
-            # axes are slabs): maces and hammers are about as thick as they are wide.
-            flat = float(np.ptp(head[:, 1])) <= 0.3 * width
-            kind = "axe" if abs(far) > 4.0 and (thin < 1.2 or flat) else "blunt"
+    kind = head_kind(pos, numbers, over)
     info = dict(kind=kind)
     if kind == "spear":
         pr = PRESETS["spear"]
