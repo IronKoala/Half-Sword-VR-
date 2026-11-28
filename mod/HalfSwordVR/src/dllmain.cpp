@@ -9209,8 +9209,9 @@ namespace
         // Not a blade on its way into or out of a scabbard (playtest 02:44: the off hand reaching for
         // the scabbard took the sheathing sword's blade, and the two holds froze it).
         if (g_draw[other].active && g_draw[other].weapon == weapon) return false;
-        // Held by its rear strap a pavise is held in one hand (its strap passes: pavise_pass).
-        if (cfg.pose_pavise_strap && held_by_strap(other, weapon)) return false;
+        // Held by its rear strap, the other hand on that strap passes it (pavise_pass, tried first); on any other handle the
+        // second hand takes that handle as on any shield (Matthew 2026-11-28 3:38 PM: "I can grab the shield, whichever handles I
+        // want, in whatever order I want"; 7 squeezes on it were refused while the left hand held it by the long strap).
         UObject* base = object_property(weapon, STR("BaseMesh"));
         if (!base) return false;
         Vec3 at = hand_grab_point(mesh, side);
@@ -9226,6 +9227,28 @@ namespace
                          weapon->GetName().c_str(), touch_d);
                 touch_d = d2;
                 at = g_free_palm_unstopped[side];
+            }
+        }
+        // A shield's handles stand off its board (the heavy pavise's centre handle and side bar), and the free hand is held off the
+        // board by its collision: the hand on a handle read 10-12 cm from the shield's surface and was refused (playtest 2026-11-28
+        // 3:37-3:38 PM, 5 refusals: "I can't grab the handles ... There should never be a reason why I can't grab the handles").
+        // The handles themselves count as the shield's surface.
+        if (class_name_starts(weapon, STR("Shield")))
+        {
+            Vec3 bp0 = component_location(base);
+            Quat bq0 = component_rotation(base);
+            const std::vector<Handle>& hs0 = item_handles(weapon, base);
+            for (const Vec3& p : {at, g_free_palm_valid[side] ? g_free_palm_unstopped[side] : at})
+            {
+                double t0 = 0.0, d0 = 1e9;
+                int i0 = nearest_handle(hs0, bq0.inverse().rotate(p - bp0), t0, d0);
+                if (i0 >= 0 && (touch_d < 0.0 || d0 < touch_d))
+                {
+                    HSVR_LOG("Two hands: %s grip %.1f cm from the %s of %ls (its surface %.1f)", side == 0 ? "left" : "right", d0, hs0[i0].name.c_str(),
+                             weapon->GetName().c_str(), touch_d);
+                    touch_d = d0;
+                    at = p;
+                }
             }
         }
         if (touch_d < 0.0 || touch_d > cfg.pose_grab_touch_cm)
@@ -11345,6 +11368,11 @@ namespace
                 }
             bool forward = fwd >= 0 && fwd_d <= cfg.pose_mount_forward_cm && cfg.pose_mount_fist_grip == 1;
             if (forward) hi = fwd, t = fwd_t, d = fwd_d;
+            // Any other handle by the hand (not a strap) is put in the palm the same way (Matthew 2026-11-28 3:35 PM, heavy pavise
+            // on the left forearm: the fist closed on the side bar 4.5 cm from the palm, so the fingers closed on air beside it and
+            // bent round nothing: "I still can't grab the handle"). Still strapped on.
+            if (!forward && cfg.pose_mount_fist_grip == 1 && hi >= 0 && d <= cfg.pose_mount_forward_cm && hs[hi].name.find("strap") == std::string::npos)
+                forward = true;
             if (forward)
             {
                 Vec3 ab = hs[hi].b - hs[hi].a;
@@ -12589,10 +12617,21 @@ namespace
         if (!context.Context || context.Context != g_pose.mesh || !g_pose_active.load() || !context.RESULT_DECL) return;
         g_pd_sim_on_mesh.fetch_add(1);
         if (!hsvr::config().player_takes_damage) return;
+        if (g_pd_own_weapon)
+        {
+            *static_cast<bool*>(context.RESULT_DECL) = false;
+            return;
+        }
         *static_cast<bool*>(context.RESULT_DECL) = true;
         g_player_damage_overrides.fetch_add(1);
     }
 
+    // A hit on him by the weapon his own hand is taking off an enemy (disarm) or already holds does not count (Matthew 2026-11-28
+    // 3:44 PM: "I grabbed a war staff out of an enemy NPC's hands, and for some reason I took damage ... nothing hit me": his own
+    // tug swung the staff into his head while its owner was still the NPC, 100 -> 46 health, consciousness 100 -> 54). As in
+    // flat, where a weapon in his hand never touches his own body (the game's NewFunction_0, UG @97167).
+    bool g_pd_own_weapon = false;
+    bool own_or_taking(UObject* pawn, UObject* weapon_actor);
     // Logs what each Get Damage on him did to his Health and Consciousness (once per hit).
     UObject* g_player_hit_pawn = nullptr;
     double g_player_hit_h0 = 0.0, g_player_hit_c0 = 0.0;
@@ -12621,6 +12660,7 @@ namespace
         g_player_hit_pawn = pawn;
         // What hit him, for the "Player hit:" line.
         g_player_hit_what.clear();
+        g_pd_own_weapon = false;
         if (uint8_t* locals = context.TheStack.Locals(); locals && g_get_damage_fn)
         {
             double raw = -1.0, cut = -1.0;
@@ -12643,12 +12683,14 @@ namespace
                         Call oc(o, STR("GetOwner"));
                         if (oc.run()) owner = oc.object_result();
                         s = (owner ? owner->GetName() + STR(".") : std::wstring()) + o->GetName();
+                        if (n == STR("Hit By Component") && owner && own_or_taking(pawn, owner)) g_pd_own_weapon = true;
                     }
                     (n == STR("Damaged Mesh") ? mesh : by) = s;
                 }
             }
             wchar_t buf[512];
-            swprintf(buf, 512, L"bone %ls, raw %.0f, cut %.1f, by %ls, on %ls", bone.c_str(), raw, cut, by.c_str(), mesh.c_str());
+            swprintf(buf, 512, L"bone %ls, raw %.0f, cut %.1f, by %ls, on %ls%ls", bone.c_str(), raw, cut, by.c_str(), mesh.c_str(),
+                     g_pd_own_weapon ? L" (his own hand's weapon or one he is taking: not counted)" : L"");
             g_player_hit_what = buf;
         }
         g_player_hit_h0 = read_number_variable(pawn, STR("Health"));
@@ -12657,6 +12699,7 @@ namespace
     void player_get_damage_post(Unreal::UnrealScriptFunctionCallableContext& context, void*)
     {
         if (g_in_player_get_damage > 0 && context.Context && context.Context == g_pd_pawn) --g_in_player_get_damage;
+        if (g_in_player_get_damage <= 0) g_pd_own_weapon = false;
         UObject* pawn = g_player_hit_pawn;
         g_player_hit_pawn = nullptr;
         if (!pawn || context.Context != pawn) return;
@@ -16343,6 +16386,16 @@ namespace
     Disarm g_disarm[2];
     bool g_regrab[2] = {false, false}; // look again at once, as if the grip had just closed
     void disarm_end(int side) { g_disarm[side] = Disarm{}; }
+    bool own_or_taking(UObject* pawn, UObject* weapon_actor)
+    {
+        if (!pawn || !weapon_actor) return false;
+        for (int side = 0; side < 2; ++side)
+        {
+            if (g_disarm[side].weapon == weapon_actor) return true;
+            if (object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R")) == weapon_actor) return true;
+        }
+        return false;
+    }
 
     bool disarm_start(int side, UObject* pawn, UObject* weapon, UObject* taker, int taker_side, UObject* part, const hsvr::Vec3& point)
     {
@@ -17430,14 +17483,13 @@ namespace
                     hs.back().fixed = true;
                     hs.back().fixed_t = (std::min)(1.0, (std::max)(0.0, (0.0 - g0) / (g1 - g0))); // the game's grip point
                 }
-                // One-handed mace (Matthew 2026-11-28 2:06 PM: "should have a fixed grab point"): a mace by the game's
-                // own data (a casted grip module, or a mace grip module/icon) whose game grip type is one-handed is held at
-                // the game's grip point (its "Grip R Hand Default Pos" scene), any angle round it, never slid. Its shaft
-                // reads as a haft (cast grip -5.5..32.5 cm), which is why it slid. One-handed axes/hammers still slide.
-                bool mace = !sword && !dagger && grip_type >= 0.0 && !two_hand_type &&
-                            (grip_cls.find(STR("Casted")) != std::wstring::npos || grip_cls.find(STR("Mace")) != std::wstring::npos ||
-                             icon.find(STR("Mace")) != std::wstring::npos);
-                HSVR_LOG("Handles: %ls: game grip type %.0f%s", item->GetName().c_str(), grip_type, mace ? " -> one-handed mace: fixed grip" : "");
+                // One-handed mace by its shape (Matthew 2026-11-28): the cast mace (one cast piece, a guard and one place for the
+                // hand: grip module Weapon_Module_Casted_Grip_*) is held at the game's grip point, never slid ("it had a guard, for
+                // crying out loud"); a mace on a plain shaft (Weapon_Part_Mace_Grip_*: "basically just a straight piece of stick",
+                // 3:30 PM) slides like any haft.
+                bool mace = !sword && !dagger && grip_type >= 0.0 && !two_hand_type && grip_cls.find(STR("Casted")) != std::wstring::npos;
+                HSVR_LOG("Handles: %ls: game grip type %.0f, guard %s%s", item->GetName().c_str(), grip_type, weapon_has_guard(item) ? "measured" : "none measured",
+                         mace ? " -> cast one-handed mace: fixed grip" : "");
                 if (mace && cfg.pose_slide_fixed_1h_sword && g1 - g0 > 1e-3)
                 {
                     double gz = 0.0;
@@ -17590,11 +17642,9 @@ namespace
                 {
                     // c = the item in the hand's frame: the forearm in the item's frame is c^-1 (forearm_h).
                     fit[i] = dot(c.inverse().rotate(forearm_h), hd.seat_forearm) + 0.5 * dot(c.inverse().rotate(thumb_h), fwd);
-                    // The turn nearest how it was (B&S), only never one with the forearm over the stock (Matthew
-                    // 2026-11-23: wrist up, forearm in his sight). Taking the best forearm fit alone turned the
-                    // crossbow 170 deg in his hand (playtest 2026-11-28 14:04:01: fits -0.02 / 1.41 / -1.43 / 0.04,
-                    // "I can only grab the crossbow upside down").
-                    cost = fit[i] < -0.5 ? 1e6 - fit[i] : ang;
+                    // Back to the best forearm fit (Matthew 2026-11-28 3:39 PM: with the nearest turn instead, 867a315, he
+                    // "can't angle and aim the crossbow anymore"; it aimed right with this before).
+                    cost = -fit[i];
                 }
                 if (cost < best_cost)
                 {
@@ -18657,6 +18707,7 @@ namespace
     {
         double K = 3000.0, C = 300.0, a_max = 10000.0; // 1/s^2, 1/s, rad/s^2
         double m_arm = 1.9;                            // kg, the arm's mass at the hand (dynamic cap of the pull)
+        double gain = 1.0;                             // pose_hold_flat_gain_* for his size (already in K, C, a_max)
         double I_hand = 17e-4;                         // kg m^2, the hand about its centre (mean of its principal values)
         double I_up_t = 0.0099, I_up_a = 0.0017;       // upper arm: crosswise, lengthwise (kg m^2)
         double I_fore = 0.0082, I_fore_a = 0.0012;     // forearm: crosswise, lengthwise
@@ -18729,7 +18780,16 @@ namespace
         f.K = 1500.0 * f.k * f.M;
         f.C = 150.0 * f.k * f.M;
         f.a_max = 5000.0 * f.M;
-        body_size_factor(pawn); // reads Character Scale and Mass Scale into g_body_dims
+        // The tuning gain by his size (pose_hold_flat_gain_*): x0.58 (smallest) .. x1.75 (biggest) of a default body's arm.
+        {
+            double size = body_size_factor(pawn);
+            double t = (std::min)(1.0, (std::max)(0.0, (size - 0.58) / (1.75 - 0.58)));
+            double g0 = (std::max)(0.01, cfg.pose_hold_flat_gain_small), g1 = (std::max)(0.01, cfg.pose_hold_flat_gain_big);
+            f.gain = std::exp(std::log(g0) + (std::log(g1) - std::log(g0)) * t);
+            f.K *= f.gain;
+            f.C *= f.gain;
+            f.a_max *= f.gain;
+        }
         double sc = g_body_dims.scale, ms = g_body_dims.mass_scale, s3 = sc * sc * sc;
         double mu = 1.39 * s3 * ms, mf = 1.22 * s3 * ms, mh = 1.0 * ms;
         const ArmCalibration& a = g_pose.arm[side];
@@ -19009,12 +19069,12 @@ namespace
             HSVR_LOG_EVERY(0.5, "Hold: %s %ls (flat arm, one hand on its %s): grip %.1f cm / %.0f deg off (%.0f past the wrist's limit); pull %.0f N/m, %.0f N s/m (cap %.0f N), "
                                 "turn %.1f N m/rad, %.2f N m s/rad (cap %.0f N m; %.0f%% into the wrist's edge); carried %.0f N, %.1f N m | pull along the joint's X/Y/Z %.0f/%.0f/%.0f N/m "
                                 "(whole arm from the shoulder%s) | arm: K %.0f, C %.0f (tonus %.2f x upper body %.2f x extra %.2f%s = %.2f; x %.2f "
-                                "from All Body Tonus %.0f, stamina %.0f), arm mass at the hand %.2f kg, inertia %s: hand %.1f, forearm %.0f/%.0f, upper arm %.0f/%.0f kg cm^2 "
+                                "from All Body Tonus %.0f, stamina %.0f; x %.2f tuning gain for his size), arm mass at the hand %.2f kg, inertia %s: hand %.1f, forearm %.0f/%.0f, upper arm %.0f/%.0f kg cm^2 "
                                 "(Mass Scale %.3f, scale %.4f); item %.2f kg, %.0f kg cm^2 about this turn",
                            side == 0 ? "left" : "right", weapon->GetName().c_str(), h.free.handle.empty() ? "grip" : h.free.handle.c_str(), length(stretch),
                            length(err_l) * 57.2958, fd.over_deg, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, fd.edge * 100.0, jl.force_n, jl.torque_nm,
                            pk.x, pk.y, pk.z, fa.bones ? "" : "; his bones not found: the cap", fa.K, fa.C,
-                           fa.tonus, fa.upper, fa.extra, fa.dislocated ? " x dislocated" : "", fa.k, fa.M, fa.all, fa.stamina, fa.m_arm, "body shapes",
+                           fa.tonus, fa.upper, fa.extra, fa.dislocated ? " x dislocated" : "", fa.k, fa.M, fa.all, fa.stamina, fa.gain, fa.m_arm, "body shapes",
                            fa.I_hand * 1e4, fa.I_fore * 1e4, fa.I_fore_a * 1e4, fa.I_up_t * 1e4, fa.I_up_a * 1e4,
                            g_body_dims.mass_scale, g_body_dims.scale, mass, item_inertia_about(I, err_l) * 1e4);
             return out;
@@ -19095,9 +19155,12 @@ namespace
             // turned the whole pole toward its own pose and both pulls held their spots 62 cm apart while the hands were 38-50 cm
             // apart: the left wrist sat 93-111 deg off (up to 31 past its limit), the joint read up to 524 N m and the bar
             // emptied on gentle swings. As in flat, where both hands are locked to the pole and its line is where both arms put it.
-            if (same && length(h.free.hb - h.free.ha) > 1e-3)
+            // The crossbow the same way along the line through its two grips (playtest 2026-11-28 3:39 PM: two-handed, each fixed
+            // pose turned it toward its own pose and the bow sat 34-37 deg off the right hand, "I can't angle and aim the crossbow").
+            bool xbow_line = is_crossbow(weapon) && length(g_two.bs_local - pivot) > 5.0;
+            if ((same && length(h.free.hb - h.free.ha) > 1e-3) || xbow_line)
             {
-                Vec3 ax_w = normalized(rot.rotate(normalized(h.free.hb - h.free.ha)));
+                Vec3 ax_w = xbow_line ? normalized(rot.rotate(g_two.bs_local - pivot)) : normalized(rot.rotate(normalized(h.free.hb - h.free.ha)));
                 Quat r1 = twist_about((target_rot * rot.inverse()).normalized(), ax_w) * rot;
                 Quat r2 = twist_about((rot2 * rot.inverse()).normalized(), ax_w) * rot;
                 target_rot_eff = r1.normalized();

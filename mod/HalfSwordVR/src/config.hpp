@@ -483,6 +483,12 @@ namespace hsvr
         // StrengthMultiplier per unit of the arm's own mass, from tonus, stamina and Muscle Rate through Mass Scale), shared
         // with the item, and the hand's stamina burn is the game's own formula on that joint's force. 0 = the B&S hold.
         bool pose_hold_flat_arm = true;
+        // Tuning on the flat arm's drive (Matthew 2026-11-28 3:32-3:44 PM: max Willie far too weak, "one-handed weapons should move
+        // 1-to-1 with his hands" for max height and weight; "maybe instead of completely reconstructing ... just tune the values"):
+        // the whole drive (wrist turn, pull, their caps and damping) times this gain, from pose_hold_flat_gain_small for the smallest
+        // body (hold size x0.58) to pose_hold_flat_gain_big for the biggest (x1.75), evenly on a log scale between. 1 / 1 = flat's own.
+        double pose_hold_flat_gain_small = 3.0;
+        double pose_hold_flat_gain_big = 30.0;
         // Test switch: linear and angular damping set on those hanging parts once held (0 = the game's own).
         double pose_hold_hanging_damping = 0.0;
         // Thin bits on a haft the hand slides over: a wide stretch no longer than ring_max_len_cm along the
