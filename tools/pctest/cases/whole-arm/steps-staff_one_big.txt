@@ -1,0 +1,29 @@
+# Whole arm from the shoulder (Matthew 2026-11-28): a war staff held still in the right hand by its end, big Willie
+# (Muscle Rate 2, passport Height 1.5). Records how far the grip sags and turns off the hand, the whole arm's pull and
+# what the joint carries. Expected: the small Willie's sags most, the big one's least (bone inertia x size^5 x Mass Scale).
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+0.7:hsvr.pawn_set Muscle Rate 2
+0.7:hsvr.passport_set Weight 2
+0.7:hsvr.passport_set Height 1.5
+0.8:hsvr.player_event Set Character Height
+0.9:hsvr.pawn_call Event Gain Muscle
+2.2:hsvr.expect var:Muscle_Rate > -5 (record) his Muscle Rate
+2.2:hsvr.expect var:Mass_Scale_(Set_in_BP) > 0 (record) his Mass Scale (strength: 0.75 small, 1.5 big)
+1:hsvr.squeeze 0 1
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 0 0
+1.5:hsvr.squeeze 1 0
+2.4:hsvr.expect held_r = 0 right hand empty
+2.5:hsvr.arm_move 1
+2.6:hsvr.pawn_call Event Clear Sheathed Weapon Slots
+3:hsvr.squeeze 1 1
+3.5:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/ModularWeaponBP_WarStaff_A.ModularWeaponBP_WarStaff_A_C
+5.5:hsvr.expect held_r = 1 staff in the right hand
+8.0:hsvr.mark
+12.0:hsvr.expect held_r = 1 still held after 4 s
+12.0:hsvr.expect lag_r >= 0 (record) worst grip lag, cm
+12.0:hsvr.expect flat_pull_r >= -1 (record) whole-arm pull, softest axis, N/m
+12.0:hsvr.expect hold_n_r >= 0 (record) what the joint carried, N
+12.0:hsvr.expect stamina >= 0 (record) the bar after holding it still
+12.0:hsvr.expect strength_r >= 0 (record) strength

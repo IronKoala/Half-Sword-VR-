@@ -1,0 +1,32 @@
+# Whole arm from the shoulder: Matthew's recorded sword motion with a knight sword in the right hand, 10 s, big Willie
+# (Muscle Rate 2, Height 1.5). The 11-28 playtest emptied a big Willie's bar in one mace swing (the forearm step);
+# now the bar must not empty, and the big Willie must keep more of it than the small one (compare the records).
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+0.7:hsvr.pawn_set Muscle Rate 2
+0.7:hsvr.passport_set Weight 2
+0.7:hsvr.passport_set Height 1.5
+0.8:hsvr.player_event Set Character Height
+0.9:hsvr.pawn_call Event Gain Muscle
+2.2:hsvr.expect var:Muscle_Rate > -5 (record) his Muscle Rate
+2.2:hsvr.expect var:Mass_Scale_(Set_in_BP) > 0 (record) his Mass Scale (strength: 0.75 small, 1.5 big)
+0.8:hsvr.player_immortal
+1:hsvr.squeeze 0 1
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 0 0
+1.5:hsvr.squeeze 1 0
+2.4:hsvr.expect held_r = 0 right hand empty
+2.5:hsvr.arm_move 1
+2.6:hsvr.pawn_call Event Clear Sheathed Weapon Slots
+3:hsvr.squeeze 1 1
+3.5:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 5
+5.5:hsvr.expect held_r = 1 weapon in the right hand
+6:hsvr.ctl_replay C:\dev\hsvr-3ducxs\tools\pctest\lists\two-hand\tracks\sword2h-waggle.csv 0.5
+7.3:hsvr.two_reset
+7.3:hsvr.spin_reset 1
+17.3:hsvr.expect held_r = 1 his motion: still held
+17.3:hsvr.expect stamina > 5 (record) ten seconds of his swinging don't empty the bar
+17.3:hsvr.expect one_gap_r_mid < 1000 (report) median cm 1-3 m/s
+17.3:hsvr.expect one_turn_r_mid < 1000 (report) median deg 1-3 m/s
+17.3:hsvr.expect held_spin_max_r < 100000 (report) worst sustained spin deg/s
+17.4:hsvr.ctl_replay off
