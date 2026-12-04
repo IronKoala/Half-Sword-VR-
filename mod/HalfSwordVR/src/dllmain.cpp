@@ -19173,6 +19173,7 @@ namespace
             HSVR_LOG("Two hands (B&S%s): %ls %s: %s hand turns it (thumbs along the handle: %s %.2f at %.1f cm, %s %.2f at %.1f cm)", flat ? ", flat arms" : "",
                      weapon->GetName().c_str(), why, turner == 0 ? "left" : "right", side == 0 ? "left" : "right", h.two_up1, h.two_a1, s2 == 0 ? "left" : "right", h.two_up2, h.two_a2);
         }
+        const double kTwoPullK = 2.0, kTwoPullC = 1.5; // forceSpringDamper2HNoDomMult (flat arms, below)
         double pc = same ? 150.0 : 100.0; // forceSpringDamper2HNoDomMult {2, 1.5} vs forcePositionSpringDamper2HMult {2, 1}
         // The main hand's joint.
         bool main_turns = turner == side;
@@ -19231,6 +19232,12 @@ namespace
                 fdo.rot_k = 0.0, fdo.rot_c = 0.0, fdo.rot_max = 0.0, fdo.over_deg = 0.0, fdo.edge = 0.0;
             }
             flat_pull_axes(fa1, pivot_world, rot, m.joint_in_item, pk1, pc1);
+            // B&S's two-hand pull on each hand (SetJointToTwoHanded: forceSpringDamper2HNoDomMult {2, 1.5} on both hands' x/y/z
+            // drives, and the force cap x its x; Creature_HumanMale.json, Handle.cs 1798-1799 / SetJointConfig 1951-1955). The flat
+            // port kept each arm's one-hand pull, so a long item's two grips were held half as hard as B&S holds them while the
+            // turning hand drove it at x2 (war staff 1caa1c5: grips 24-28 cm behind on average, the second hand's 41 cm at rest).
+            pk1 = pk1 * kTwoPullK, pc1 = pc1 * kTwoPullC;
+            fd1.pos_max *= kTwoPullK;
             fd1.pos_k = (pk1.x + pk1.y + pk1.z) / 3.0, fd1.pos_c = (pc1.x + pc1.y + pc1.z) / 3.0;
             g_flat_pull[side] = (std::min)((std::min)(pk1.x, pk1.y), pk1.z);
             bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, fd1.pos_k, fd1.pos_c, fd1.pos_max, fd1.rot_k, fd1.rot_c, fd1.rot_max, slide_c, err_l, &pk1, &pc1);
@@ -19263,7 +19270,12 @@ namespace
             if (flat)
             {
                 flat_pull_axes(fa2, at_world, rot, o.joint_in_item, pk2, pc2);
-                if (shaft_roll || same) pk2.x = 0.0; // along the shaft: the first hand holds it there (damper kept)
+                pk2 = pk2 * kTwoPullK, pc2 = pc2 * kTwoPullC; // B&S's two-hand pull (above)
+                fd2.pos_max *= kTwoPullK;
+                // Along the shaft B&S pulls the second hand's spot like the rest (its x drive is the same; only a slide frees it). The
+                // crossbow's rear hand alone holds it along its line. (489d901 also freed it on one shared handle: the staff's second grip
+                // then sat 41 cm from that hand with the hands still, 1caa1c5 run cache4.)
+                if (shaft_roll) pk2.x = 0.0;
                 fd2.pos_k = (pk2.x + pk2.y + pk2.z) / 3.0, fd2.pos_c = (pc2.x + pc2.y + pc2.z) / 3.0;
                 g_flat_pull[s2] = (std::min)((std::min)(pk2.x, pk2.y), pk2.z);
                 bs_drive_joint(o, mass, I, com_l, o.made_at, o.joint_in_item, fd2.pos_k, fd2.pos_c, fd2.pos_max, fd2.rot_k, fd2.rot_c, fd2.rot_max, slide2, err2_l, &pk2, &pc2);
