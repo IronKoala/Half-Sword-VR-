@@ -6624,6 +6624,12 @@ namespace
         double last_blocked_cm = -1.0; // last tick's blocked_cm (a weapon still coming is not stuck)
         int two_turner = -1;            // two hands (B&S): which hand's joint turns it (for the log)
         const char* two_why = nullptr;
+        int two_take = -1;              // the take (and slide state) that decision was made for (B&S: on grab, let-go, slide)
+        bool two_slid = false;
+        int two_turner_kept = 1;
+        double two_scale_kept = 1.0;
+        const char* two_why_kept = nullptr;
+        double two_up1 = 0, two_up2 = 0, two_a1 = 0, two_a2 = 0;
         // The slide: how far the hand has moved along the weapon (cm along its +Z from the game's grip
         // point), and the grip zone it may move in (found once per weapon).
         double slide = 0.0;
@@ -8951,8 +8957,10 @@ namespace
         hsvr::Vec3 bs_p2, bs_vel, bs_local;
         bool bs_valid = false;
         double slide_c = 300.0; // its slide damper (N s/m) this tick, from its trigger (B&S 300 .. 20)
+        int take = 0;           // which take this is (B&S decides the turning hand when a hand grabs, lets go or slides)
     };
     TwoHand g_two;
+    int g_two_takes = 0;
     bool two_hands_hold(UObject* weapon) { return g_two.active && g_two.weapon == weapon; }
     bool is_crossbow(UObject* w);
     // Both hands on this weapon, held as B&S holds two hands (pose_two_hand_bs, on the joint hold): every two-hand weapon but the
@@ -9162,6 +9170,7 @@ namespace
         if (is_fist(object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R")))) remove_fist(side, pawn, "the hand takes a weapon in two hands");
         g_two = TwoHand{};
         g_two.active = true;
+        g_two.take = ++g_two_takes;
         g_two.main = other;
         g_two.second = side;
         g_two.weapon = weapon;
@@ -9343,6 +9352,7 @@ namespace
         if (is_fist(object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R")))) remove_fist(side, pawn, "the hand takes a weapon in two hands");
         g_two = TwoHand{};
         g_two.active = true;
+        g_two.take = ++g_two_takes;
         g_two.main = other;
         g_two.second = side;
         g_two.weapon = weapon;
@@ -19117,36 +19127,51 @@ namespace
         Quat rot2 = (g_pose.hand_rot[s2] * g_two.rel).normalized();
         Vec3 pos2 = g_two.bs_p2 - rot2.rotate(g_two.bs_local);
         bool same = h.free.set && h.free.has_handle && g_two.has_handle && length(h.free.ha - g_two.ha) < 0.5 && length(h.free.hb - g_two.hb) < 0.5;
-        // Which hand turns it, and how much.
-        int turner = 1; // different handles: the creature's dominant hand (B&S default: right)
-        double rot_scale = 1.0;
-        const char* why = "different handles: the dominant (right) hand turns it";
-        if (same)
+        // Which hand turns it, and how much. B&S decides this in Handle.RefreshJointDrive, which only OnGrab, OnUnGrab and
+        // SetSliding call (Handle.cs 1469, 1625, 968/980), from the two grips as they took hold (gripInfo, fixed on the handle);
+        // so here once per take and slide, not every tick from the live hands (489d901: the rig's hold_rebase re-turned the
+        // first grip mid-hold and the war staff's decision flipped from "front (left) hand" to "opposite ways, x0.1").
+        bool slid = g_two.sliding || slide_c >= 0.0;
+        if (h.two_take != g_two.take || h.two_slid != slid)
         {
-            Vec3 ax = normalized(h.free.hb - h.free.ha);
-            double up1 = dot(bs_grip_up(side, g_pose.hand_rot[side], hand_to_item), ax);
-            double up2 = dot(bs_grip_up(s2, g_pose.hand_rot[s2], g_two.rel), ax);
-            double a1 = dot(pivot - h.free.ha, ax), a2 = dot(g_two.bs_local - h.free.ha, ax);
-            if (up1 * up2 >= 0.0)
+            h.two_take = g_two.take;
+            h.two_slid = slid;
+            h.two_turner_kept = 1; // different handles: the creature's dominant hand (B&S default: right)
+            h.two_scale_kept = 1.0;
+            h.two_why_kept = "different handles: the dominant (right) hand turns it";
+            h.two_up1 = h.two_up2 = h.two_a1 = h.two_a2 = 0.0;
+            if (same)
             {
-                // Both grips face the same way: facing up the handle, the hand further up turns it; facing down, the one further down.
-                bool first_front = up1 > 0.0 ? a1 > a2 : a1 < a2;
-                turner = first_front ? side : s2;
-                why = "same handle, grips face the same way: the front hand turns it";
-            }
-            else
-            {
-                turner = 1;
-                rot_scale = 0.1;
-                why = "same handle, grips face opposite ways: the dominant (right) hand turns it at x0.1";
+                Vec3 ax = normalized(h.free.hb - h.free.ha);
+                double up1 = dot(bs_grip_up(side, g_pose.hand_rot[side], hand_to_item), ax);
+                double up2 = dot(bs_grip_up(s2, g_pose.hand_rot[s2], g_two.rel), ax);
+                double a1 = dot(pivot - h.free.ha, ax), a2 = dot(g_two.bs_local - h.free.ha, ax);
+                h.two_up1 = up1, h.two_up2 = up2, h.two_a1 = a1, h.two_a2 = a2;
+                if (up1 * up2 >= 0.0)
+                {
+                    // Both grips face the same way: facing up the handle, the hand further up turns it; facing down, the one further down.
+                    bool first_front = up1 > 0.0 ? a1 > a2 : a1 < a2;
+                    h.two_turner_kept = first_front ? side : s2;
+                    h.two_why_kept = "same handle, grips face the same way: the front hand turns it";
+                }
+                else
+                {
+                    h.two_turner_kept = 1;
+                    h.two_scale_kept = 0.1;
+                    h.two_why_kept = "same handle, grips face opposite ways: the dominant (right) hand turns it at x0.1";
+                }
             }
         }
+        int turner = h.two_turner_kept;
+        double rot_scale = h.two_scale_kept;
+        const char* why = h.two_why_kept;
         bool xbow_line = flat && is_crossbow(weapon) && length(g_two.bs_local - pivot) > 5.0;
         if (!xbow_line && (h.two_turner != turner || h.two_why != why))
         {
             h.two_turner = turner;
             h.two_why = why;
-            HSVR_LOG("Two hands (B&S%s): %ls %s: %s hand turns it", flat ? ", flat arms" : "", weapon->GetName().c_str(), why, turner == 0 ? "left" : "right");
+            HSVR_LOG("Two hands (B&S%s): %ls %s: %s hand turns it (thumbs along the handle: %s %.2f at %.1f cm, %s %.2f at %.1f cm)", flat ? ", flat arms" : "",
+                     weapon->GetName().c_str(), why, turner == 0 ? "left" : "right", side == 0 ? "left" : "right", h.two_up1, h.two_a1, s2 == 0 ? "left" : "right", h.two_up2, h.two_a2);
         }
         double pc = same ? 150.0 : 100.0; // forceSpringDamper2HNoDomMult {2, 1.5} vs forcePositionSpringDamper2HMult {2, 1}
         // The main hand's joint.
@@ -19580,6 +19605,16 @@ namespace
             g_hold_rebase_for[side] = weapon;
             HSVR_LOG("Script: hsvr.hold_rebase: %s hand keeps %ls turned as it is now (%.0f deg from its grab)", side == 0 ? "left" : "right",
                      weapon->GetName().c_str(), length(scaled_axis(g_hold_rebase[side])) * 57.2958);
+            // Both hands on it: the second hand takes it as it is now too, so both grips are his two replayed hands' (as his real
+            // hands took it). Rebasing only the first left the rig's grab turn on the second: the replayed war staff's grips then
+            // faced opposite ways (first grip turned 100 deg, second still the rig's) and B&S's rule gave it x0.1 (run 489d901).
+            if (g_two.active && g_two.main == side && g_two.weapon == weapon && g_pose.hand_valid[g_two.second])
+            {
+                Quat old_rel = g_two.rel;
+                g_two.rel = (g_pose.hand_rot[g_two.second].inverse() * component_rotation(base)).normalized();
+                HSVR_LOG("Script: hsvr.hold_rebase: %s hand (second) keeps it turned as it is now too (%.0f deg from its grab)", g_two.second == 0 ? "left" : "right",
+                         length(scaled_axis((old_rel.inverse() * g_two.rel).normalized())) * 57.2958);
+            }
         }
         Quat rebase = g_hold_rebase_for[side] == weapon ? g_hold_rebase[side] : Quat{};
         Quat target_rot = (hand_rot * rebase * f2 * f1.inverse()).normalized();
