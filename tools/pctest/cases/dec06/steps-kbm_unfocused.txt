@@ -1,0 +1,15 @@
+# Playtest 2026-12-06 618.6 / 710.6 s: a click while the headset's own view had input (VR session not focused) switched
+# him to mouse and keyboard, the plain game, and he fell. Unfocused: no switch; focused again (after 0.5 s): a press switches.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+1.0:hsvr.player_immortal
+2.0:hsvr.expect input_kbm = 0 starts on the controllers
+2.1:hsvr.fake_unfocused 1
+2.5:hsvr.kbm_use
+3.5:hsvr.expect input_kbm = 0 a press while the headset view has input: no switch
+3.5:hsvr.expect posed = 1 still posed
+3.6:hsvr.fake_unfocused 0
+3.8:hsvr.kbm_use
+4.5:hsvr.expect input_kbm = 0 within 0.5 s of focus returning: no switch
+5.0:hsvr.kbm_use
+5.1:hsvr.wait input_kbm = 1 1 0 focused: a press switches as before
+6:quit

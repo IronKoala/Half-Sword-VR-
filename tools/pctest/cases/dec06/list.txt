@@ -1,0 +1,12 @@
+# Playtest 2026-12-06 fixes (thread "Fix Dec 6 playtest bugs").
+kbm_unfocused|steps-kbm_unfocused.txt
+holster_loose_sword|steps-holster_loose_sword.txt
+park_ls|steps-park_ls.txt
+park_ls_m20|steps-park_ls_m20.txt
+park_ls_p20|steps-park_ls_p20.txt
+pass_park_ls|steps-park_ls.txt|pose_hold_free_hand_collides=0
+pass_park_ls_m20|steps-park_ls_m20.txt|pose_hold_free_hand_collides=0
+pass_park_ls_p20|steps-park_ls_p20.txt|pose_hold_free_hand_collides=0
+grab_chest|steps-grab_chest.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+grab_neck|steps-grab_neck.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+grab_chest_off|steps-grab_chest.txt|pose_grab_neck_precise=0;test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
