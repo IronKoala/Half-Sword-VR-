@@ -264,6 +264,32 @@ def lin_to_srgb(x):
     return np.where(x <= 0.0031308, x * 12.92, 1.055 * np.power(x, 1 / 2.4) - 0.055)
 
 
+def srgb_to_lin(x):
+    x = np.clip(x, 0, 1)
+    return np.where(x <= 0.04045, x / 12.92, np.power((x + 0.055) / 1.055, 2.4))
+
+
+def halve_png(path, normal=False):
+    """Halves a texture written by save_rgb (every map is stored sRGB-encoded): each 2x2 block averaged in
+    linear values, then encoded again. A normal map's x and y are averaged and z rebuilt, so it stays unit
+    length. 4096 -> 2048 is a quarter of the pixels: the game loads it about 4x faster and it uses a quarter of
+    the video memory. Returns the new size, or None when it is too small to halve."""
+    from PIL import Image
+    img = Image.open(path).convert("RGB")
+    w, h = img.size
+    if w < 2 or h < 2:
+        return None
+    a = srgb_to_lin(np.asarray(img).astype(np.float64)[: h // 2 * 2, : w // 2 * 2] / 255.0)
+    a = 0.25 * (a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2])
+    if normal:
+        xy = a[..., :2] * 2 - 1
+        z = np.sqrt(np.clip(1 - (xy ** 2).sum(-1), 0, 1))
+        a = np.dstack([xy * 0.5 + 0.5, z * 0.5 + 0.5])
+    a = lin_to_srgb(a)
+    Image.fromarray((a * 255 + 0.5).astype(np.uint8), "RGB").save(path, compress_level=1)
+    return a.shape[1], a.shape[0]
+
+
 def save_rgb(path, a, encode):
     from PIL import Image
     a = np.clip(a, 0, 1)
