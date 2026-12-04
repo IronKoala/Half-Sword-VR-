@@ -164,6 +164,15 @@ def write_pack(mod_dir, it):
                 scab = "fit"
         lines.append("scabbard=" + scab)
     open(os.path.join(folder, "pack.txt"), "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
+    if it.get("half_textures"):
+        # Only the installed copy is halved; the converted full-size maps stay, so unticking and installing
+        # again gives full size back without converting again.
+        import weapon_parts as wp
+        for f in sorted(os.listdir(folder)):
+            if f.endswith(("_BaseColor.png", "_Normal.png", "_ORM.png")):
+                size = wp.halve_png(os.path.join(folder, f), normal=f.endswith("_Normal.png"))
+                if size:
+                    print(f"{f}: halved to {size[0]}x{size[1]}")
 
 
 def load_settings():
@@ -514,6 +523,11 @@ class App:
         ttk.Combobox(game3, textvariable=self.class_var, values=[t for t, _ in SWORD_CLASSES], state="readonly",
                      width=34).pack(side="left")
         self.class_var.trace_add("write", lambda *_: self.class_changed())
+        self.half_tex_var = tk.BooleanVar(value=False)
+        game4 = ttk.Frame(game_rows)
+        game4.pack(anchor="w", pady=(4, 0))
+        ttk.Checkbutton(game4, text="Half-size textures (spawns faster, less video memory, a bit softer)",
+                        variable=self.half_tex_var).pack(side="left")
         ttk.Label(game2, text="Progression: sold from rank").pack(side="left", padx=(0, 3))
         self.rank_var = tk.StringVar(value=RANKS[3])
         ttk.Combobox(game2, textvariable=self.rank_var, values=RANKS, state="readonly", width=12).pack(side="left", padx=(0, 10))
@@ -733,6 +747,7 @@ class App:
         it["scabbard"] = dict(SCABBARDS).get(self.scab_var.get(), "fit")
         it["scabbard_flip"] = self.scab_flip_var.get()
         it["sword_class"] = dict(SWORD_CLASSES).get(self.class_var.get())
+        it["half_textures"] = self.half_tex_var.get()
         try:
             it["price"] = max(0, int(float(self.price_var.get().replace(",", "."))))
         except ValueError:
@@ -768,6 +783,7 @@ class App:
         self.scab_flip_var.set(bool(it.get("scabbard_flip")))
         self.class_var.set(next((t for t, v in SWORD_CLASSES if v == it.get("sword_class")), SWORD_CLASSES[0][0]))
         self.price_var.set(str(it["price"]) if it.get("price") else "")
+        self.half_tex_var.set(bool(it.get("half_textures")))
         st = it.get("stats", {})
         self.edges_var.set(next(t for t, v in EDGES if v == st.get("edges")))
         self.head_var.set(next(t for t, v in HEADS if v == st.get("head")))
