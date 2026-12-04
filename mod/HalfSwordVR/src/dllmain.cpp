@@ -2252,6 +2252,7 @@ namespace
     std::atomic<bool> g_fake_x{false};        // test: hsvr.press_x 1 holds left X (jump)
     std::atomic<int> g_kbm_force{-1};         // test: hsvr.input_mode auto|controllers|keyboard (-1 = the ini)
     std::atomic<bool> g_fake_kbm_use{false};  // test: hsvr.kbm_use: one mouse-and-keyboard press
+    std::atomic<bool> g_fake_unfocused{false}; // test: hsvr.fake_unfocused 1: read the VR session as not focused (the headset's own view has input)
     std::atomic<bool> g_fake_ctl_use{false};  // test: hsvr.controller_use: one controller button press
     std::atomic<bool> g_mouse_off_now{false};  // turn_body: the mouse is ignored this tick (hsvr.expect mouse_off)
     double g_floor_miss_until = -1.0;         // test: hsvr.floor_miss <s>: the capsule's floor traces (middle and feet) find nothing until then
@@ -5263,6 +5264,8 @@ namespace
 
     void fist_flags_before_tick(UObject* pawn);
     void body_grab_before_tick(UObject* pawn);
+    void neck_snap_before_tick(UObject* pawn);
+    void neck_snap_after_tick(UObject* pawn);
     void fist_flags_after_tick(UObject* pawn);
     void body_grab_after_tick(UObject* pawn);
     void body_hit_watch(UObject* pawn);
@@ -5503,6 +5506,7 @@ namespace
             { HSVR_SUB("before:swing_speed_before_tick"); swing_speed_before_tick(context); }
             { HSVR_SUB("before:fist_flags_before_tick"); fist_flags_before_tick(context); }
             { HSVR_SUB("before:body_grab_before_tick"); body_grab_before_tick(context); }
+            { HSVR_SUB("before:neck_snap_before_tick"); neck_snap_before_tick(context); }
             for (int side = 0; side < 2; ++side)
                 if (g_draw[side].active) set_bool_property(context, side == 0 ? STR("Grab L Target Found") : STR("Grab R Target Found"), false);
             { HSVR_SUB("before:scabbard_before_tick"); scabbard_before_tick(context); }
@@ -13297,6 +13301,52 @@ namespace
             if (want != g_body_blocking[side])
                 HSVR_LOG("Body grab: %s hand's slip rule %s (his grip T %.0f)", side == 0 ? "left" : "right", want ? "held off" : "back to the game's", b.grip_t);
             g_body_blocking[side] = want;
+        }
+    }
+
+    // pose_grab_neck_precise: while a body grab the mod handed to the game waits for its latch and the
+    // mod's own pick is not the neck or head, "R/L Hand Active" reads 1 for Willie's tick, so his neck
+    // snap (Grab Bone -> neck_02 when the held spot is within 30/20 cm of the throat, 10 with an aimed
+    // hand) uses the aimed-hand 10 cm. Put back to what it was right after his tick.
+    bool g_neck_aimed[2] = {false, false};
+    bool g_neck_aimed_was[2] = {false, false};
+    bool neck_bone(const FName& b)
+    {
+        std::wstring n = b.ToString();
+        for (auto& ch : n) ch = static_cast<wchar_t>(towlower(ch));
+        return n.rfind(STR("neck"), 0) == 0 || n == STR("head");
+    }
+    void neck_snap_before_tick(UObject* pawn)
+    {
+        if (!hsvr::config().pose_grab_neck_precise) return;
+        for (int side = 0; side < 2; ++side)
+        {
+            bool L = side == 0;
+            const ObjectGrab& g = g_object_grab[side];
+            bool waiting = g.component && g.character && g.since >= 0.0 && !g.fallback_tried && !neck_bone(g.bone) &&
+                           !bool_property(pawn, L ? STR("Grabbed L") : STR("Grabbed R"));
+            g_neck_aimed[side] = false;
+            if (!waiting) continue;
+            const TCHAR* active = L ? STR("L Hand Active") : STR("R Hand Active");
+            g_neck_aimed_was[side] = bool_property(pawn, active);
+            if (g_neck_aimed_was[side]) continue;
+            set_bool_property(pawn, active, true);
+            g_neck_aimed[side] = true;
+        }
+    }
+    void neck_snap_after_tick(UObject* pawn)
+    {
+        for (int side = 0; side < 2; ++side)
+        {
+            if (!g_neck_aimed[side]) continue;
+            bool L = side == 0;
+            set_bool_property(pawn, L ? STR("L Hand Active") : STR("R Hand Active"), false);
+            g_neck_aimed[side] = false;
+            FName now_bone;
+            if (FName* b = value_ptr<FName>(pawn, L ? STR("Grab Bone L") : STR("Grab Bone R"))) now_bone = *b;
+            if (bool_property(pawn, L ? STR("Grabbed L") : STR("Grabbed R")))
+                HSVR_LOG("Grab: %s hand: the game latched bone %ls (the mod picked %ls; neck only within the aimed-hand 10 cm)", L ? "left" : "right",
+                         now_bone.ToString().c_str(), g_object_grab[side].bone.ToString().c_str());
         }
     }
 
@@ -22834,6 +22884,45 @@ namespace
         return true;
     }
 
+    // A sword whose scabbard is not on him, let go near a free sword slot on that hand's hip: the blade is put all the way into
+    // where its scabbard will hang (BaseMesh +Z along the slot's +Z, guard 1 cm short of the socket), the sheathe started (Assign +
+    // Create Sheath Constraint, which brings the scabbard there and pins it), and the let-go then seats it (c9600e4).
+    bool first_sheathe(int side, UObject* pawn, UObject* mesh, UObject* w, const hsvr::Config& cfg)
+    {
+        using namespace hsvr;
+        const char* hand = side == 0 ? "left" : "right";
+        UObject* base = object_property(w, STR("BaseMesh"));
+        Vec3 mouth, ax;
+        const char* sock = "";
+        if (!base || !belt_mouth(side, pawn, mouth, ax, &sock))
+        {
+            HSVR_LOG("Holster: %s hand let go of %ls (its scabbard not on him): no free sword slot on that hip; dropped", hand, w->GetName().c_str());
+            return false;
+        }
+        double pd = length(hand_grab_point(mesh, side) - mouth);
+        double id = cfg.pose_holster_by_item ? closest_on_weapon(w, mouth) : -1.0;
+        double d = id >= 0.0 && id < pd ? id : pd;
+        if (d > cfg.pose_holster_zone_cm)
+        {
+            HSVR_LOG("Holster: %s hand let go of %ls (its scabbard not on him) %.0f cm from %s (needs %.0f; palm %.0f, item %.0f): dropped", hand,
+                     w->GetName().c_str(), d, sock, cfg.pose_holster_zone_cm, pd, id);
+            return false;
+        }
+        if (g_hand_world_v[side] > cfg.pose_holster_max_speed)
+        {
+            HSVR_LOG("Holster: %s hand let go of %ls by %s too fast (a throw); dropped", hand, w->GetName().c_str(), sock);
+            return false;
+        }
+        Vec3 z = normalized(ax), xh = std::fabs(z.z) < 0.9 ? Vec3{0, 0, 1} : Vec3{1, 0, 0};
+        Vec3 x = normalized(xh - z * dot(xh, z));
+        set_component_transform(base, mouth - z * 1.0, quat_from_axes(x, cross(z, x), z), true);
+        g_hold[side].settle_until = -1.0;
+        bool ok = sheathe_begin(side, pawn, w);
+        HSVR_LOG("Holster: %s hand let go of %ls %.0f cm from %s: its first sheathe, sword and scabbard onto the belt %s", hand, w->GetName().c_str(), d, sock,
+                 ok ? "(sheathe started; the let-go seats it)" : "NOT started; dropped");
+        return ok;
+    }
+
     bool holster_snap(int side, UObject* pawn, UObject* mesh, UObject* w, const hsvr::Config& cfg)
     {
         using namespace hsvr;
@@ -22843,7 +22932,23 @@ namespace
             HSVR_LOG("Holster: %s hand let go of %ls: no holster (%s)", hand, w->GetName().c_str(), why);
             return false;
         };
-        if (own_scabbard(w)) return no("it has its own scabbard: the physical sheathe");
+        // Its own scabbard is for the physical sheathe only while that scabbard is on him: pinned on his belt or in his other hand.
+        // Off him (the game takes it off the belt when its sword is dropped; one laid on a table keeps it loose, attached to
+        // nothing) the sword could neither be sheathed (two-hand sheathe needs the scabbard in the other hand) nor holstered
+        // (playtest 2026-12-06 1058.2 / 1109.8 s: a two-handed sword with its scabbard "attached to nothing" dropped both times).
+        // A hip sword whose scabbard is off him goes onto the belt WITH its scabbard (c9600e4's first sheathe, 2026-11-23, Matthew "no scabbard
+        // spawned on my hip"; reverted with f8341f7 a minute later and never put back); another kind hangs bare like any weapon.
+        if (UObject* scab = own_scabbard(w))
+        {
+            if (scabbard_pin(scab) || held_scabbard(1 - side) == scab) return no("its own scabbard is on him: the physical sheathe");
+            UObject* at = object_property(scab, STR("AttachParent"));
+            HSVR_LOG("Holster: %s hand's %ls: its own scabbard is not on him (attached to %ls)", hand, w->GetName().c_str(), at ? at->GetName().c_str() : STR("nothing"));
+            if (read_number_variable(w, STR("SheathSlot")) == 0.0)
+            {
+                first_sheathe(side, pawn, mesh, w, cfg);
+                return false; // the let-go goes on and drops it from the hand; a started sheathe is seated by the game (draw_tick's seat watch)
+            }
+        }
         if (g_two.active && g_two.weapon == w) return no("held in two hands");
         if (g_draw[side].active) return no("mid draw or sheathe");
         if (g_hand_world_v[side] > cfg.pose_holster_max_speed) return no("hand too fast: a throw");
@@ -25708,6 +25813,7 @@ namespace
             { HSVR_SUB("after:weapon_spring_after_tick"); weapon_spring_after_tick(context); }
             { HSVR_SUB("after:swing_speed_after_tick"); swing_speed_after_tick(context); }
             { HSVR_SUB("after:fist_flags_after_tick"); fist_flags_after_tick(context); }
+            { HSVR_SUB("after:neck_snap_after_tick"); neck_snap_after_tick(context); }
             // The game's 'Lawnmower Rate' (mouse waggle spam, Willie @628040-630154) integrates up at 2/s
             // whenever Aim Swing Speed >= 30..70 and |Aim Vector| < 30. In VR Aim Vector stays 0, so every
             // fast real swing counted as spam: x up to 10 on the swing stamina burn and x0.5 on the grip
@@ -30693,6 +30799,7 @@ namespace
         g_fake_x.store(false);
         g_kbm_force.store(-1);
         g_fake_kbm_use.store(false);
+        g_fake_unfocused.store(false);
         g_fake_ctl_use.store(false);
         g_kbm.store(false);
         g_floor_miss_until = -1.0;
@@ -33073,6 +33180,12 @@ namespace
                 HSVR_LOG("Script: hsvr.input_mode %s", m.c_str());
                 continue;
             }
+            if (entry.command.rfind("hsvr.fake_unfocused ", 0) == 0)
+            {
+                g_fake_unfocused.store(entry.command.substr(20) == "1");
+                HSVR_LOG("Script: %s", entry.command.c_str());
+                continue;
+            }
             if (entry.command == "hsvr.kbm_use" || entry.command == "hsvr.controller_use")
             {
                 (entry.command == "hsvr.kbm_use" ? g_fake_kbm_use : g_fake_ctl_use).store(true);
@@ -34034,7 +34147,20 @@ namespace
         for (int h = 0; h < 2; ++h)
             if (g_fake_squeeze[h].load() > 0.5f || g_fake_trigger[h].load() > 0.5f) ctl = true;
         if (ctl) last_ctl = now;
+        // While the headset's own system view has input (OpenXR session running but not focused: the Steam
+        // Frame desktop or dashboard), a click or key goes to that view, not to his arms; nor for 0.5 s after
+        // focus returns (playtest 2026-12-06 618.6 s and 710.6 s: session state 4 since 614.9 / 707.7, the game
+        // window in front all along, one click switched him to mouse and keyboard, the plain game, and he fell).
+        static double headset_busy_until = -1e9;
+        if ((state.active && !state.focused) || g_fake_unfocused.load()) headset_busy_until = now + 0.5;
+        const bool headset_busy = now < headset_busy_until;
+        static bool busy_logged = false;
         bool kbm_press = g_fake_kbm_use.exchange(false);
+        if (kbm_press && headset_busy)
+        {
+            HSVR_LOG("Input: a mouse-and-keyboard press while the headset's own view has input (VR session not focused): not a switch to mouse and keyboard");
+            kbm_press = false;
+        }
         // The click that brings the game window to the front is Windows' activation, not game input (playtest
         // 2026-11-28 14:11:35: each click back into the window after Alt-Tab read as a mouse press, switched him to
         // mouse and keyboard, the plain game, and he dropped; 9 times that session). A key or button already down
@@ -34070,6 +34196,14 @@ namespace
             if (vk == cfg.recenter_key || vk == cfg.toggle_ui_key || vk == cfg.toggle_view_key || vk == cfg.toggle_mode_key || vk == cfg.input_mode_key)
                 continue;
             if (menu_up) continue; // menus take clicks and keys from the VR pointer and from you alike
+            if (headset_busy)
+            {
+                if (!busy_logged)
+                    HSVR_LOG("Input: a mouse-and-keyboard press while the headset's own view has input (VR session not focused): not a switch to mouse and keyboard");
+                busy_logged = true;
+                continue;
+            }
+            busy_logged = false;
             kbm_press = true;
         }
         bool flip = key_pressed_once(front ? cfg.input_mode_key : 0, flip_down);

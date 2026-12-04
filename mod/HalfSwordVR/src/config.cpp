@@ -735,6 +735,7 @@ namespace hsvr
         num("pose_grab_body_max", c.pose_grab_body_max);
         num("pose_grab_body_cap_per_t", c.pose_grab_body_cap_per_t);
         flag("pose_grab_body_no_slip", c.pose_grab_body_no_slip);
+        flag("pose_grab_neck_precise", c.pose_grab_neck_precise);
         num("pose_grab_body_slip_below_t", c.pose_grab_body_slip_below_t);
         num("pose_grab_body_let_go_cm", c.pose_grab_body_let_go_cm);
         flag("input_hand_tracking", c.input_hand_tracking);

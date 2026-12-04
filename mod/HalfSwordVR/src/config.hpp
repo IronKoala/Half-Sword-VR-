@@ -966,6 +966,13 @@ namespace hsvr
         // lets go instead when pulled pose_grab_body_let_go_cm off its hold (B&S). His grip strength T
         // still counts: below pose_grab_body_slip_below_t (a broken or numb arm) the game's slip applies.
         bool pose_grab_body_no_slip = true;
+        // A body grab the mod hands to the game takes his neck only when your hand is at it. The game moves
+        // any grab within 30 cm of the throat (20 for other bones) onto neck_02 unless the hand is aimed
+        // ("R/L Hand Active", then 10 cm; Willie_BP UG @519295-519931 / @531492-531606), and in VR the hand
+        // is never "active": a chest grab 21 cm from the neck landed on the throat (playtest 2026-12-06).
+        // While the mod's own pick (the body nearest your palm) is not the neck or head, that hand reads as
+        // aimed for Willie's ticks until the game latches, so the game's own aimed-hand 10 cm applies.
+        bool pose_grab_neck_precise = true;
         double pose_grab_body_slip_below_t = 20.0;
         // Eating and drinking: grabbed food within pose_eat_cm of your mouth is bitten (the game's
         // Bite Event); a held bottle at your mouth with its neck below pose_drink_tip (the dot of its
