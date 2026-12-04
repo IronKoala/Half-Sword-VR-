@@ -1,0 +1,5 @@
+rp_sword_dec01a|steps-rp_sword_dec01a.txt
+rp_sword_dec01b|steps-rp_sword_dec01b.txt
+rp_sword_waggle|steps-rp_sword_waggle.txt
+rp_polearm|steps-rp_polearm.txt
+rp_mace2h|steps-rp_mace2h.txt
