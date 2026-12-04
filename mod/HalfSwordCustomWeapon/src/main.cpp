@@ -78,6 +78,15 @@ namespace
         g_dir = p + L"\\";
     }
 
+    double now_ms()
+    {
+        static LARGE_INTEGER freq{};
+        if (!freq.QuadPart) QueryPerformanceFrequency(&freq);
+        LARGE_INTEGER t;
+        QueryPerformanceCounter(&t);
+        return double(t.QuadPart) * 1000.0 / double(freq.QuadPart);
+    }
+
     void log(const char* format, ...)
     {
         if (!g_log) g_log = _wfopen((g_dir + L"CustomWeapon.log").c_str(), L"w");
@@ -756,6 +765,7 @@ namespace
     // The visible model: a ProceduralMeshComponent on the weapon, snapped onto the Head, no collision.
     UObject* build_visual(UObject* weapon, UObject* head, const Model& m, UObject* material)
     {
+        double visual_t0 = now_ms();
         UObject* proc = add_proc(weapon);
         log("  new procedural mesh component (visual): %s", name_of(proc).c_str());
         if (!proc) return nullptr;
@@ -837,7 +847,7 @@ namespace
             section.array(STR("Tangents"), tangents.Data, tangents.Num);
         if (!section.run()) return nullptr;
         Call sections(proc, STR("GetNumSections"));
-        if (sections.run()) log("  procedural mesh sections: %d", sections.ret_i32());
+        if (sections.run()) log("  procedural mesh sections: %d (visual built in %.0f ms)", sections.ret_i32(), now_ms() - visual_t0);
 
         if (material)
         {
@@ -898,11 +908,48 @@ namespace
         }
     }
 
-    // A PNG/JPG file loaded as a runtime texture (KismetRenderingLibrary ImportFileAsTexture2D).
+    uint64_t file_stamp(const std::wstring& path);
+
+    // Textures already made this session, by file. ImportFileAsTexture2D decodes the PNG and makes a new
+    // uncompressed texture with no mips on every call: for the converter's 4096 x 4096 maps that measured
+    // 100-180 ms each (3 per weapon) and 64 MB each, at every spawn (CustomWeapon.log of 2026-11-22: 122
+    // spawns, median 0.58 s). Each file is now loaded once and the texture put in the root set
+    // (FUObjectItem RootSet, UE4SS UObject::SetRootSet) so garbage collection keeps it for the session;
+    // every later spawn reuses it. A changed file (new stamp) is loaded again and the old one unrooted.
+    // The texture's outer is /Engine/Transient (logged full names, e.g. Texture2D /Engine/Transient.Texture2D_...),
+    // not the world, so keeping it rooted holds no level in memory.
+    struct CachedTexture
+    {
+        UObject* texture = nullptr;
+        uint64_t stamp = 0;
+    };
+    std::map<std::wstring, CachedTexture> g_textures;
+
+    UObject* import_texture(UObject* world_context, const std::wstring& path);
+
     UObject* load_texture(UObject* world_context, const std::wstring& path)
     {
-        if (FILE* f = _wfopen(path.c_str(), L"rb")) fclose(f);
-        else return nullptr;
+        uint64_t stamp = file_stamp(path);
+        if (!stamp) return nullptr;
+        auto it = g_textures.find(path);
+        if (it != g_textures.end() && it->second.stamp == stamp && it->second.texture)
+        {
+            if (!it->second.texture->IsRootSet()) log("  ! cached texture %s lost its root flag", name_of(it->second.texture).c_str());
+            log("  texture reused: %s", name_of(it->second.texture).c_str());
+            return it->second.texture;
+        }
+        if (it != g_textures.end() && it->second.texture) it->second.texture->ClearRootSet();
+        double t0 = now_ms();
+        UObject* t = import_texture(world_context, path);
+        if (t) t->SetRootSet();
+        g_textures[path] = CachedTexture{t, stamp};
+        log("  texture loaded once and kept: %.0f ms", now_ms() - t0);
+        return t;
+    }
+
+    // A PNG/JPG file loaded as a runtime texture (KismetRenderingLibrary ImportFileAsTexture2D).
+    UObject* import_texture(UObject* world_context, const std::wstring& path)
+    {
         static UObject* rl = find(STR("/Script/Engine.Default__KismetRenderingLibrary"));
         Call c(rl, STR("ImportFileAsTexture2D"));
         c.object(STR("WorldContextObject"), world_context);
@@ -960,7 +1007,12 @@ namespace
             log("  ! material %s not found; keeping the game's material", narrow(g_settings.own_material).c_str());
             return;
         }
-        log_material_params(material);
+        static std::vector<UObject*> logged;
+        if (std::find(logged.begin(), logged.end(), material) == logged.end())
+        {
+            logged.push_back(material);
+            log_material_params(material);
+        }
         Call mid_call(proc, STR("CreateDynamicMaterialInstance"));
         mid_call.i32(STR("ElementIndex"), 0).object(STR("SourceMaterial"), material);
         UObject* mid = mid_call.run() ? mid_call.ret_object() : nullptr;
@@ -1902,6 +1954,7 @@ namespace
         UObject* mesh = build_box_mesh(weapon, lo, hi);
         if (!mesh) return nullptr;
 
+        double cook_t0 = now_ms();
         UObject* cooker = add_proc(weapon);
         if (!cooker) return nullptr;
         // Complex-as-simple would make the body a triangle mesh, which cannot simulate.
@@ -1915,7 +1968,8 @@ namespace
             add.run();
         }
         UObject* body = object_property(cooker, STR("ProcMeshBodySetup"));
-        log("  %s: %zu convex pieces cooked into %s", narrow(slot->GetName()).c_str(), pieces.size(), name_of(body).c_str());
+        log("  %s: %zu convex pieces cooked into %s (%.0f ms)", narrow(slot->GetName()).c_str(), pieces.size(), name_of(body).c_str(),
+            now_ms() - cook_t0);
         if (!body) return nullptr;
 
         // Keep the old part's physical material (surface type for hit sounds and effects).
@@ -3694,6 +3748,7 @@ namespace
             }
         }
         log("---- %s spawned: \"%s\" from weapons\\%s ----", name_of(actor).c_str(), narrow(pk->title).c_str(), narrow(pk->id).c_str());
+        double spawn_t0 = now_ms();
         load_settings();
         double mass_was = g_settings.mass_kg;
         g_settings.mass_kg = 0; // the pack's own mass (from the converter)
@@ -3714,6 +3769,7 @@ namespace
         // converter's numbers as they are (weapon_damage_points.md).
         uint8_t quality = 1;
         if (!byte_property(actor, STR("Quality"), true, quality)) log("  ! could not set Quality");
+        log("  spawn work took %.0f ms", now_ms() - spawn_t0);
     }
 
     // When the player takes a converted weapon, its hands are fitted (grip type, hand spots, slide).
