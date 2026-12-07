@@ -23,6 +23,7 @@
 //     which is only right for a box centred on the origin.
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdarg>
 #include <cstdint>
@@ -46,6 +47,7 @@
 #include <Unreal/UFunction.hpp>
 #include <Unreal/UObject.hpp>
 #include <Unreal/UObjectGlobals.hpp>
+#include <Unreal/UObjectArray.hpp>
 #include <Unreal/UFunctionStructs.hpp>
 #include <Unreal/Core/HAL/UnrealMemory.hpp>
 
@@ -925,6 +927,57 @@ namespace
     };
     std::map<std::wstring, CachedTexture> g_textures;
 
+    // The root flag did not keep them (crash 2026-12-06 19:43:39: after a level change, with the game freeing 10441 and 5197
+    // objects between two spawns, the cache handed out "Texture2D /Engine/Transient.None" and the next texture set crashed
+    // in the engine on the freed object). The engine tells each delete listener what it frees: a freed cached texture is
+    // struck off here and loaded from its file again at the next spawn. The listener runs for every freed object, maybe
+    // off the game thread, so it only compares pointers against this small list.
+    constexpr int kTexWatch = 64;
+    std::atomic<const void*> g_tex_watch[kTexWatch];
+    std::atomic<int> g_tex_freed{0};
+    struct TextureFreedListener : Unreal::FUObjectDeleteListener
+    {
+        void NotifyUObjectDeleted(const Unreal::UObjectBase* object, int32_t) override
+        {
+            for (auto& w : g_tex_watch)
+            {
+                const void* p = w.load(std::memory_order_relaxed);
+                if (p && p == object && w.compare_exchange_strong(p, nullptr)) g_tex_freed.fetch_add(1);
+            }
+        }
+        void OnUObjectArrayShutdown() override { Unreal::FUObjectArray::RemoveUObjectDeleteListener(this); }
+    };
+    TextureFreedListener g_tex_listener;
+    bool g_tex_listening = false;
+    bool tex_watched(const void* t)
+    {
+        for (auto& w : g_tex_watch)
+            if (w.load() == t) return true;
+        return false;
+    }
+    void tex_watch(const void* t)
+    {
+        if (!g_tex_listening)
+        {
+            Unreal::FUObjectArray::AddUObjectDeleteListener(&g_tex_listener);
+            g_tex_listening = true;
+        }
+        for (auto& w : g_tex_watch)
+        {
+            const void* none = nullptr;
+            if (w.compare_exchange_strong(none, t)) return;
+        }
+        log("  ! more than %d cached textures: this one is not watched for being freed", kTexWatch);
+    }
+    void tex_unwatch(const void* t)
+    {
+        for (auto& w : g_tex_watch)
+        {
+            const void* p = t;
+            w.compare_exchange_strong(p, nullptr);
+        }
+    }
+
     UObject* import_texture(UObject* world_context, const std::wstring& path);
 
     UObject* load_texture(UObject* world_context, const std::wstring& path)
@@ -932,16 +985,29 @@ namespace
         uint64_t stamp = file_stamp(path);
         if (!stamp) return nullptr;
         auto it = g_textures.find(path);
+        if (it != g_textures.end() && it->second.texture && !tex_watched(it->second.texture))
+        {
+            log("  ! cached texture for %s was freed by the game (rooted or not; %d freed so far): loading it again", narrow(path).c_str(), g_tex_freed.load());
+            it->second.texture = nullptr;
+        }
         if (it != g_textures.end() && it->second.stamp == stamp && it->second.texture)
         {
             if (!it->second.texture->IsRootSet()) log("  ! cached texture %s lost its root flag", name_of(it->second.texture).c_str());
             log("  texture reused: %s", name_of(it->second.texture).c_str());
             return it->second.texture;
         }
-        if (it != g_textures.end() && it->second.texture) it->second.texture->ClearRootSet();
+        if (it != g_textures.end() && it->second.texture)
+        {
+            tex_unwatch(it->second.texture);
+            it->second.texture->ClearRootSet();
+        }
         double t0 = now_ms();
         UObject* t = import_texture(world_context, path);
-        if (t) t->SetRootSet();
+        if (t)
+        {
+            t->SetRootSet();
+            tex_watch(t);
+        }
         g_textures[path] = CachedTexture{t, stamp};
         log("  texture loaded once and kept: %.0f ms", now_ms() - t0);
         return t;
