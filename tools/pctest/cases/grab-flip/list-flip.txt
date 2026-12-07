@@ -1,0 +1,2 @@
+flip_sword|steps-flip_sword.txt
+flip_sword_2|steps-flip_sword.txt
