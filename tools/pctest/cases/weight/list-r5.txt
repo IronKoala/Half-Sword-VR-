@@ -1,0 +1,5 @@
+big_gs1h|steps-big_gs1h.txt|pose_hold_flat_gain_big=30
+big_gs1h_old|steps-big_gs1h.txt|pose_hold_flat_gain_big=30;pose_hold_flat_weight_power=0;pose_hold_flat_weight_cap_power=0
+big_gs1h_p1|steps-big_gs1h.txt|pose_hold_flat_gain_big=30;pose_hold_flat_weight_power=1
+big_gs1h_p2|steps-big_gs1h.txt|pose_hold_flat_gain_big=30;pose_hold_flat_weight_power=2
+big_gs1h_p4|steps-big_gs1h.txt|pose_hold_flat_gain_big=30;pose_hold_flat_weight_power=4

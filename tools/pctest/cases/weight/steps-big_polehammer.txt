@@ -1,5 +1,5 @@
 # Matthew 2026-12-06 10:23 PM: a max height / max weight Willie swings the greatswords 1:1. His own two-handed sword swing
-# (sword2h-dec01a, 12-01 8:02 PM mark). Big Willie, Knight passport 0 (polehammer): how much more it lags than the longsword.
+# (the Dec 6 7:38 PM flurry track; the Dec 1 sword track is nearly still, median 10 cm/s). Big Willie, Knight passport 0 (polehammer): how much more it lags than the longsword.
 0.5:hsvr.fake_head_drop 0
 0.6:hsvr.fake_look 0
 0.7:hsvr.pawn_set Muscle Rate 2
@@ -31,7 +31,7 @@
 9.85:hsvr.if_free 0 hsvr.squeeze 0 1
 10:hsvr.expect two_hand = 1 second hand took it
 10.2:hsvr.expect stamina > 90 (record) the bar before his flurry
-10.2:hsvr.ctl_replay C:\dev\hsvr-weak\tools\pctest\lists\two-hand\tracks\sword2h-dec01a.csv 0.5
+10.2:hsvr.ctl_replay C:\dev\hsvr-weak\tools\pctest\cases\tier\polearm-flurry-dec06.csv 0.5
 11.3:hsvr.hold_rebase 1
 11.5:hsvr.two_reset
 12.5:hsvr.expect stamina >= 0 (record) the bar 2 s into his flurry

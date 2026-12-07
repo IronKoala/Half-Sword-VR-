@@ -502,11 +502,21 @@ namespace hsvr
         // weight is the arm's share of the arm + weapon's swing inertia about the shoulder, I_arm / (I_arm + I_weapon)
         // (flat_hs_weight_vs_hold.md); the gain above was tuned on the game's arming sword (pose_hold_flat_weight_ref_*), so on
         // a weapon heavier than that only (that share / the sword's) ^ pose_hold_flat_weight_power of the gain past x1 is kept.
-        // 0 = the whole gain on every weapon (before).
-        double pose_hold_flat_weight_power = 0.5;
+        // 0 = the whole gain on every weapon (as before; default: on his own longsword swings even x0.25 of the gain moved it
+        // under 1 cm / 2 deg, while the stamina read, joint load / gain, rose).
+        double pose_hold_flat_weight_power = 0.0;
         // The same share ^ this on the arm's pull cap (K x arm mass), which is what holds a two-handed weapon (the gain alone
-        // left a big Willie's two-handed longsword at 5 cm / 3 deg behind his swing). 0 = the cap as before.
-        double pose_hold_flat_weight_cap_power = 1.0;
+        // left a big Willie's two-handed longsword at 5 cm / 3 deg behind his swing). 0 = the cap as before (default: it did not move
+        // the longsword, and on a small Willie's polehammer, x0.15, the second hand could no longer take it).
+        double pose_hold_flat_weight_cap_power = 0.0;
+        // The same share ^ this on the arm's strength limits (its top acceleration a_max: the most force and turn it can put into
+        // the weapon), never below pose_hold_flat_weight_max_floor. This is what slows a heavy blade's turn: the gain and the pull
+        // cap above moved a big Willie's longsword on his own swings by under 1 cm / 1 deg (tests 2026-12-07), x0.20 strength
+        // took its turn from 3.9 to 8.6 deg behind. Unfloored, a polehammer (share 0.20) got x0.04 and trailed 90 deg. The power is
+        // x how far he is from a default body (0) to the biggest (1); a default or smaller one is untouched: at x0.20 a default
+        // Willie's two-handed longsword trailed 37 deg (14 before), and a small one already pays by weapon tier. 0 = off.
+        double pose_hold_flat_weight_max_power = 4.0;
+        double pose_hold_flat_weight_max_floor = 0.25;
         double pose_hold_flat_weight_ref_kg = 1.56;  // the arming sword (Blade_F_60): mass,
         double pose_hold_flat_weight_ref_I = 471.0;  // its inertia about its centre (kg cm^2, crosswise),
         double pose_hold_flat_weight_ref_com = 11.4; // its centre of mass from the grip (cm)
