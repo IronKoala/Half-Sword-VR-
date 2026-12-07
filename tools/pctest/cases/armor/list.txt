@@ -10,3 +10,4 @@ disarm_yield|steps-disarm_yield.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Ce
 disarm_palm|steps-disarm_palm.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;test_room_tier=3
 helmet_on_over|steps-helmet_on_over.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
 helmet_on_over_off|steps-helmet_on_over.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;pose_hold_ignore_own_helmet=0
+armet_one_hold|steps-armet_one_hold.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar

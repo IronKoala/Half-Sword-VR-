@@ -1,0 +1,8 @@
+# Neck grab (Matthew 12-07 13:40): hand stays at the skin, one hand never snaps, two hands on the head do
+neck_deep|steps-grab_neck_deep.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck_deep_old|steps-grab_neck_deep.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;pose_grab_body_no_sink=0
+one_hand_wrench|steps-one_hand_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+one_hand_wrench_old|steps-one_hand_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;joint_break_neck_two_hands_head=0
+two_hand_head|steps-two_hand_head_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck10|../grab-flip/steps-grab_neck10.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+chest10|../grab-flip/steps-grab_chest10.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
