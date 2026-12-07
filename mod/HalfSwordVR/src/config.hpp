@@ -406,6 +406,12 @@ namespace hsvr
         // in reach then stops committing to an attack regardless (AI_BP Being Threatened -> Attack Anyway off).
         bool pose_vr_stance = true;
         double pose_vr_stance_deg = 30.0;
+        // Foes parry your real blade (Matthew 2026-12-07 23:17Z): the game's own parry cue (Send Threat Location R,
+        // switched off in the shipped game) sent to a foe when a held blade within pose_vr_parry_cm of his chest moves
+        // at him at >= pose_vr_parry_cms, at where the blade is heading.
+        bool pose_vr_parry = true;
+        double pose_vr_parry_cm = 150.0;
+        double pose_vr_parry_cms = 100.0;
         double pose_stamina_force_cap_n = 250.0;  // playtest 2026-11-21: clean holds p90 60 N, real swings 36-216 N, snags up to 1019 N
         double pose_stamina_torque_cap_nm = 30.0; // clean holds p90 26.5 N m, swings 8-32, snags up to 290
         // (A blade in a wound is held by the same joint as ever, B&S. This switch only keeps the wound bookkeeping.)
@@ -631,6 +637,8 @@ namespace hsvr
         // forearm strap grip is kept (not moved into the hand) where the game has one for that hand
         // (light pavise both hands, heavy pavise left hand). Overrides pose_shield_in_hand for pavises.
         bool pose_pavise_forearm = true;
+        // A pavise the game puts in a hand by itself (spawn loadout), with that grip open, is strapped on that forearm at once.
+        bool pose_pavise_spawn_on_forearm = true;
         // Pavises by their rear strap (Matthew 2026-11-22), instead of pose_pavise_forearm: off the back
         // only with the hand across from the strap and held by it, passed by it, mounted on the other
         // forearm when let go within pose_pavise_mount_cm of that forearm's back (that hand stays free),
@@ -740,7 +748,9 @@ namespace hsvr
         // Drawing from a scabbard: a squeeze within this distance of a sheathed weapon's grip draws it
         // (pulled out along the scabbard; the game releases it at 85%), eased into the hand over settle_s.
         bool pose_draw = true;
-        double pose_draw_touch_cm = 10.0;
+        // 15, not 10: a reach across the body for the left-hip falchion was refused at 14.0 cm (evening playtest 2026-12-07,
+        // marker 1, t 409.3); B&S grabs reach up to 25 cm from a handle (bs_full_measured.md).
+        double pose_draw_touch_cm = 15.0;
         // A weapon WITHOUT a scabbard (axe, mace, hammer on the belt) or a shield on the back is taken off
         // the body B&S-style (its HolderHips/HolderBack: playerGrabFromHandle false, the holder's touch
         // zone, Interactable.touchRadius 0.1 m): a squeeze within this distance of any part of it takes it,
@@ -858,6 +868,9 @@ namespace hsvr
         bool disarm = true;
         double disarm_grip_scale = 3.0;
         double disarm_hold_s = 0.25;
+        // An item in a downed (Fallen/Downed/Give Up/Asleep/dead) foe's weapon slot comes off him when your hand takes it
+        // (his slot freed like your own draw frees yours; Matthew 2026-12-07 PM).
+        bool pose_take_from_downed = true;
         double disarm_stronger_ratio = 1.5;
         double disarm_yield_force_n = 30.0;
         double disarm_yield_hold_s = 0.1;
@@ -1088,6 +1101,10 @@ namespace hsvr
         double pose_drink_sip_s = 1.0;
         // A tipped bottle pours out at most this much a second (the game loses 0.1 a tick; a wine bottle holds 0.5).
         double pose_bottle_pour_per_s = 0.15;
+        // A tipped bottle drinks when your mouth is in its stream: up to pose_drink_pour_drop_cm below its opening and within
+        // pose_drink_pour_cm of straight under it (0 = only the pose_eat_cm touch).
+        double pose_drink_pour_cm = 12.0;
+        double pose_drink_pour_drop_cm = 45.0;
         bool pose_drink_vr_mouth = true;
         double pose_mouth_fwd_cm = 3.0;
         double pose_mouth_down_cm = 9.0;
@@ -1105,6 +1122,10 @@ namespace hsvr
         // belly, neck...), cm. The *_cm keys below are the old bone-centre distances, used only where no
         // bone of the slot has a shape (a shirt measured from the spine bones needed the hand inside the chest).
         double armor_equip_surface_cm = 15.0;
+        // Shoes (the Feet slot) go on from farther: the feet are hard to reach in a headset (Matthew 2026-12-07 evening: "shoes
+        // are kind of annoying to put on"; 763.7 s read 26 cm from the foot, needing 15). Putting on checks only the carried
+        // piece's own slot, so this overlaps nothing; taking off keeps armor_take_surface_cm.
+        double armor_equip_feet_surface_cm = 35.0;
         double armor_take_surface_cm = 8.0;
         double armor_strip_surface_cm = 12.0;
         double armor_equip_cm = 30.0;
@@ -1239,10 +1260,7 @@ namespace hsvr
         double body_step_height_cm = 8.0;
         double body_foot_spacing_cm = 24.0;
         double body_moving_cms = 100.0;        // B&S: at this speed the legs are all gait, none balance steps
-        // Torso lean (Matthew 2026-11-25: "keep the torso leaning, it's immersive"): standing, his feet stay and
-        // his spine bends to put his head at yours, up to this far (cm) of hip offset; further, he steps. 0 = off.
-        double body_lean_max_cm = 35.0;
-        double body_lean_upright_cm = 6.0; // standing upright the lean holds his hips at most this far off from under your head (Matthew 12-07: spine not aligned with his)
+        double body_turn_head_min_deg = 20.0;  // body turns toward your view past this (B&S headMinAngle 30; Matthew 2026-12-07 23:04Z: "make it 20 degrees")
         bool body_loco_from_input = true; // Matthew 12-07 "he kept readjusting his legs": the walk clips play from the stick, stick turn and room walking, not capsule creep or his root following your head
         double body_floor_cms = 200.0;
         // 1 = moving, his legs play Blade & Sorcery's own walk/run/crouch-walk clips (bs-crouch folder), as B&S does;
