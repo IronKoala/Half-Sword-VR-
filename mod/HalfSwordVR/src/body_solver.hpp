@@ -61,7 +61,7 @@ namespace hsvr::body
         // Feet and legs.
         double foot_spacing = 24.0, step_threshold = 40.0, step_reach = 0.55, step_angle_deg = 50.0;
         double step_time_min = 0.22, step_time_max = 0.33, leg_cross_guard = 20.0, step_height = 8.0;
-        double support_margin = 3.0, settle_distance = 10.0, settle_delay = 1.0;
+        double support_margin = 3.0, settle_distance = 20.0, settle_delay = 1.0;
         double gait_start_speed = 50.0, gait_stop_speed = 29.0, gait_step_time_min = 0.28, gait_step_time_max = 0.5, gait_spacing = 0.5;
         double knee_max_flexion_deg = 150.0, fold_bend_dps = 240.0, heel_lift_max_deg = 35.0, leg_stretch = 1.02, hip_release_tau = 0.15;
         double root_dead_zone_deg = 25.0;
@@ -171,6 +171,7 @@ namespace hsvr::body
         bool have_capsule_ = false;
         double still_time_ = 0;
         double midfoot_ahead() const;
+        double foot_half_width() const;
         double dbg_outside_ = 0, dbg_fwd_ = 0, dbg_side_ = 0, dbg_dist_[2] = {0, 0};
         int best_why_ = -1, step_why_ = -1; // why the last balance step started (Output::step_why)
         Vec3 com_, com_vel_;
