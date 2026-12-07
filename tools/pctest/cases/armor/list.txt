@@ -7,3 +7,4 @@ armor_shirt_off_on|steps-armor_shirt_off_on.txt|test_room_map=/Game/Maps/Arenas/
 # Disarm: foes from tier 3 so he has a weapon.
 disarm_standing|steps-disarm_standing.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;test_room_tier=3
 disarm_yield|steps-disarm_yield.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;test_room_tier=3;test_room_respawn=0
+disarm_palm|steps-disarm_palm.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;test_room_tier=3
