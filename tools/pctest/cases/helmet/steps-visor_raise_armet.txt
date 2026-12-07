@@ -2,7 +2,7 @@
 # right hand must be empty), right palm to the visor's front, squeeze, swing up about the hinge by 70 deg, let
 # go (stays up), then take it again and push it shut.
 0.5:hsvr.wait room_ready = 1 6 0 room revealed
-0.7:hsvr.fake_head_pose 1
+0.7:hsvr.fake_head_pose 2
 0.8:hsvr.player_immortal
 1.0:hsvr.squeeze 1 1
 1.5:hsvr.squeeze 1 0

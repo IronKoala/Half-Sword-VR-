@@ -1384,6 +1384,7 @@ namespace
     // Test: hsvr.fake_head_pose 1 = with no tracked headset (dev_fake_headset), a still head at the view's
     // anchor (where your eyes were at recentring), looking straight ahead; the tilt above applies to it.
     std::atomic<bool> g_fake_head_pose{false};
+    std::atomic<bool> g_fake_head_drives{false}; // hsvr.fake_head_pose 2: that still head also poses his head and runs the helmet late move (dev_pose_fake_tracking)
     // Test: hsvr.fake_head_wobble <deg> <hz> nods the head (tracked or fake) up and down by that much,
     // live from the clock, so the pose and the view's late copy see different head poses (as a moving
     // real head does a frame apart).
@@ -5107,7 +5108,8 @@ namespace
         {
             Vec3 head_world;
             Quat head_rot;
-            bool have = !cfg.dev_pose_fake_tracking && head_pose_world(cfg, state, head_world, head_rot);
+            const bool head_real = !cfg.dev_pose_fake_tracking || g_fake_head_drives.load();
+            bool have = head_real && head_pose_world(cfg, state, head_world, head_rot);
             if (!have && cfg.dev_pose_fake_tracking)
             {
                 // Made-up path: looks left and right, and up and down.
@@ -5117,7 +5119,7 @@ namespace
                     head_rot = (quat_from_yaw_deg(g_turn_yaw + 80.0 * std::sin(t * 0.25)) * rot_to_quat(20.0 * std::sin(t * 0.7), 0.0, 0.0)).normalized();
                 have = true;
             }
-            g_head_used.valid = have && !cfg.dev_pose_fake_tracking;
+            g_head_used.valid = have && head_real;
             g_head_used.at = head_world;
             g_head_used.rot = head_rot;
             g_head_used.pawn = pawn;
@@ -33021,6 +33023,7 @@ namespace
         g_fake_tilt_roll.store(0.0);
         g_fake_tilt_drop.store(0.0);
         g_fake_head_pose.store(false);
+        g_fake_head_drives.store(false);
         g_fake_wobble_deg.store(0.0);
         g_fake_wobble_hz.store(1.0);
         g_fake_shift_fwd.store(0.0);
@@ -36025,8 +36028,11 @@ namespace
             }
             if (entry.command.rfind("hsvr.fake_head_pose ", 0) == 0)
             {
-                g_fake_head_pose.store(atoi(entry.command.c_str() + 20) != 0);
-                HSVR_LOG("Script: hsvr.fake_head_pose %d (a still head at the view anchor when no headset is tracked)", g_fake_head_pose.load() ? 1 : 0);
+                int fhp = atoi(entry.command.c_str() + 20);
+                g_fake_head_pose.store(fhp != 0);
+                g_fake_head_drives.store(fhp == 2);
+                HSVR_LOG("Script: hsvr.fake_head_pose %d (a still head at the view anchor when no headset is tracked%s)", fhp,
+                         fhp == 2 ? "; it also poses his head and the helmet late move runs, as with a headset" : "");
             }
             if (entry.command.rfind("hsvr.fake_head_tilt ", 0) == 0)
             {
