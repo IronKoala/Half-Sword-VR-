@@ -737,7 +737,9 @@ namespace hsvr
         // Drawing from a scabbard: a squeeze within this distance of a sheathed weapon's grip draws it
         // (pulled out along the scabbard; the game releases it at 85%), eased into the hand over settle_s.
         bool pose_draw = true;
-        double pose_draw_touch_cm = 10.0;
+        // 15, not 10: a reach across the body for the left-hip falchion was refused at 14.0 cm (evening playtest 2026-12-07,
+        // marker 1, t 409.3); B&S grabs reach up to 25 cm from a handle (bs_full_measured.md).
+        double pose_draw_touch_cm = 15.0;
         // A weapon WITHOUT a scabbard (axe, mace, hammer on the belt) or a shield on the back is taken off
         // the body B&S-style (its HolderHips/HolderBack: playerGrabFromHandle false, the holder's touch
         // zone, Interactable.touchRadius 0.1 m): a squeeze within this distance of any part of it takes it,
