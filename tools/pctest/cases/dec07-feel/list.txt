@@ -1,0 +1,11 @@
+# Matthew 2026-12-07 playtest (weapon feel). New cases only.
+# One-handed axe, medium Willie: the heavy-weapon cut now only on two-handers held in one hand; _was = the installed rule.
+med_axe|steps-med_axe.txt
+med_axe_was|steps-med_axe.txt|pose_hold_flat_weight_one_handers=1
+# The one-handed longsword keeps its cut (two-handed type): must match the installed numbers.
+med_ls1h|steps-med_ls1h.txt
+# Pole arm two-handed, medium Willie: x1.1 drive; _was = x1.0.
+med_halberd|steps-med_halberd.txt
+med_halberd_was|steps-med_halberd.txt|pose_two_hand_far_strength=1
+# Forward ice-pick flip.
+flip_sword|../grab-flip/steps-flip_sword.txt

@@ -402,7 +402,6 @@ namespace hsvr
         // for stab_yank_s (0 = never).
         double stab_yank_cm = 35.0;
         double stab_yank_s = 0.25;
-        int grip_flip_dir = 1; // which way round the flip into the reverse grip turns (1 or -1; back out turns the other way). 12-07: 1 now turns the blade over the back of the hand (Matthew: the old way clipped through the hand)
         double grip_flip_open_hand = 1.0; // Matthew 2026-12-07: the hand opens as the flip starts, closed by its end (0 = off, 1 = fully open mid-turn)
         double grip_flip_s = 0.4; // Matthew 2026-11-21: 0.3 flipped too fast, 25% slower
         double grip_flip_tap_s = 0.4;
@@ -512,6 +511,8 @@ namespace hsvr
         double pose_hold_flat_weight_max_from = 0.86;
         double pose_hold_flat_weight_max_floor = 0.2;
         double pose_hold_flat_weight_two_cm = 25.0;
+        bool pose_hold_flat_weight_one_handers = false; // 1 = the heavy-weapon cut on the game's one-handed weapons too (0: two-handers held in one hand only; Matthew 2026-12-07 axe)
+        double pose_two_hand_far_strength = 1.1;        // x both arms' drive on a hafted weapon held with the hands far apart (Matthew 2026-12-07: pole arms "about 10% easier")
         double pose_hold_flat_weight_ref_kg = 1.56;  // the arming sword (Blade_F_60): mass,
         double pose_hold_flat_weight_ref_I = 471.0;  // its inertia about its centre (kg cm^2, crosswise),
         double pose_hold_flat_weight_ref_com = 11.4; // its centre of mass from the grip (cm)

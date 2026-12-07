@@ -505,6 +505,8 @@ namespace hsvr
         num("pose_hold_flat_weight_max_from", c.pose_hold_flat_weight_max_from);
         num("pose_hold_flat_weight_max_floor", c.pose_hold_flat_weight_max_floor);
         num("pose_hold_flat_weight_two_cm", c.pose_hold_flat_weight_two_cm);
+        flag("pose_hold_flat_weight_one_handers", c.pose_hold_flat_weight_one_handers);
+        num("pose_two_hand_far_strength", c.pose_two_hand_far_strength);
         num("pose_hold_flat_weight_ref_kg", c.pose_hold_flat_weight_ref_kg);
         num("pose_hold_flat_weight_ref_I", c.pose_hold_flat_weight_ref_I);
         num("pose_hold_flat_weight_ref_com", c.pose_hold_flat_weight_ref_com);
@@ -612,7 +614,6 @@ namespace hsvr
         num("stab_yank_s", c.stab_yank_s);
         num("grip_flip_s", c.grip_flip_s);
         num("grip_flip_open_hand", c.grip_flip_open_hand);
-        integer("grip_flip_dir", c.grip_flip_dir);
         num("grip_flip_tap_s", c.grip_flip_tap_s);
         num("stab_wound_settle_s", c.stab_wound_settle_s);
         num("stab_wound_settle_max_s", c.stab_wound_settle_max_s);

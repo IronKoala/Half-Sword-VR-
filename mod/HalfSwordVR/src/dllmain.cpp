@@ -2258,10 +2258,9 @@ namespace
     // and how many ticks it turned back.
     std::atomic<double> g_grab_yank[2] = {0.0, 0.0}, g_grab_speed[2] = {0.0, 0.0}, g_flip_step[2] = {0.0, 0.0}, g_grab_off[2] = {0.0, 0.0};
     std::atomic<int> g_flip_backs[2] = {0, 0};
-    // Flips into the reverse grip: how far the hand's thumb-side line (the blade's way in a forward grip),
-    // carried round by the weapon's turn in the hand, swung toward the palm (1 = straight through the
-    // fingers, -1 = over the back of the hand). Matthew 2026-12-07: the flip "clips through the hand".
-    std::atomic<double> g_flip_palm[2] = {-2.0, -2.0}, g_flip_back[2] = {2.0, 2.0};
+    // Since 12-07 (forward flip): flip_fwd = the most the tip points along his fingers during a flip (1 = straight out over the
+    // fingertips), flip_side = the most it points through the palm or the back of the hand (0 = never, 1 = straight through).
+    std::atomic<double> g_flip_fwd[2] = {-2.0, -2.0}, g_flip_side[2] = {0.0, 0.0};
     // (test baseline foe_settle_moved: how far the last hsvr.foe_bone_at_hand bone moves in the 0.7 s after hsvr.foe_freeze 0, cm)
     UObject* g_settle_mesh = nullptr;
     std::string g_settle_bone;
@@ -6780,8 +6779,9 @@ namespace
         bool flipped = false;          // turned end for end by the grip flip (for the log)
         // The grip flip's turn: the grip it started from, when, how long, on which weapon (the hold's target
         // turns from it to the new grip about one fixed axis, eased, instead of jumping there).
-        double flip_t0 = -1.0, flip_s = 0.4, flip_dir = 1.0;
+        double flip_t0 = -1.0, flip_s = 0.4;
         hsvr::Quat flip_from_rel;
+        hsvr::Vec3 flip_axis{1.0, 0.0, 0.0}; // the flip's turn axis, the weapon's own frame (square to its length)
         UObject* flip_weapon = nullptr;
         bool drag_capped = false;      // dragging a body by a stuck weapon with all the hand's strength
         double drag_slip_since = -1.0; // ... since when, with the grip past reach (the grip slipping)
@@ -18035,6 +18035,15 @@ namespace
         auto f = g_item_kind.find(item);
         return f != g_item_kind.end() ? f->second : ItemKind::Other;
     }
+    // A hafted weapon (a grip stretch of 30 cm or more that is not a sword's, not a cast one-handed mace): polearms, war
+    // staves, long axes and hammers. Set by item_handles.
+    std::unordered_map<UObject*, bool> g_item_hafted;
+    bool g_item_hafted_tracked = on_freed([] { erase_gone_keys(g_item_hafted); });
+    bool item_hafted(UObject* item)
+    {
+        auto f = g_item_hafted.find(item);
+        return f != g_item_hafted.end() && f->second;
+    }
     // The name of what a plain object or class property points at; empty when it is not one (a soft
     // reference holds no plain pointer) or is unset. Read once per weapon (item_handles is cached).
     std::wstring object_name_or_empty(UObject* owner, const TCHAR* prop)
@@ -18195,6 +18204,7 @@ namespace
                     HSVR_LOG("Handles: %ls: mace grip point %.1f cm on the grip %.1f..%.1f", item->GetName().c_str(), gz, g0, g1);
                     hafted = false; // its shaft is no further haft handle: one hand, one place
                 }
+                g_item_hafted[item] = hafted && !dagger;
                 if (dagger)
                 {
                     // A dagger (Matthew 2026-11-21): one fixed zone at the game's grip point, taken by a touch
@@ -19622,11 +19632,13 @@ namespace
         l.over = (std::max)(0.0, w.tier - l.body);
         l.drive = std::pow(1.0 + l.over, -cfg.pose_tier_drive_power);
         l.stamina = 1.0 + cfg.pose_tier_stamina_gain * std::pow(l.over, cfg.pose_tier_stamina_power);
-        static UObject* logged_w = nullptr;
-        static double logged_mr = -99.0;
-        if (logged_w != weapon || std::fabs(logged_mr - l.mr) > 0.05)
+        // Once per weapon and Muscle Rate step. (One last-logged weapon for both hands logged twice a tick whenever his two
+        // hands held different weapons: 72k lines in the 12-07 playtest log.)
+        static std::unordered_map<UObject*, double> logged_mr;
+        auto it = logged_mr.find(weapon);
+        if (it == logged_mr.end() || std::fabs(it->second - l.mr) > 0.05)
         {
-            logged_w = weapon, logged_mr = l.mr;
+            logged_mr[weapon] = l.mr;
             HSVR_LOG("Tier: his Muscle Rate %.2f reaches %s (%.2f on the ladder); %ls is %s: %.2f tiers over him -> arm's drive on it x%.2f, its stamina x%.2f",
                      l.mr, k_tier_names[(std::min)(8, (int)l.body)], l.body, weapon->GetName().c_str(), k_tier_names[w.tier], l.over, l.drive, l.stamina);
         }
@@ -19772,10 +19784,44 @@ namespace
     // under 1 cm / 2 deg on his own swings, and the pull cap cut broke a small Willie's two-handed polehammer). two_far: two
     // hands far apart on it (a polearm's levers turn it there; the share above is from the one grip): no cut.
     // mass kg, I_c its inertia about its centre (kg cm^2, crosswise), com_cm its centre from the grip.
+    // The game's own grip type for a weapon (Grip R Hand Default, copied from its grip module), read once per weapon; -1 = none.
+    // The game makes types 10-16 two-handed, every other one is one-handed.
+    double game_grip_type(UObject* weapon)
+    {
+        static std::unordered_map<UObject*, double> types;
+        static bool tracked = on_freed([] { erase_gone_keys(types); });
+        (void)tracked;
+        auto f = types.find(weapon);
+        if (f != types.end()) return f->second;
+        double t = weapon ? read_number_variable(weapon, STR("Grip R Hand Default")) : -1.0;
+        return types[weapon] = t;
+    }
+    bool game_one_handed(UObject* weapon)
+    {
+        double t = game_grip_type(weapon);
+        return t >= 0.0 && !(t >= 10.0 && t <= 16.0);
+    }
     void flat_item_weight(FlatArm& f, UObject* weapon, double mass, double I_c, double com_cm, const hsvr::Config& cfg, bool two_far = false)
     {
         double pm = cfg.pose_hold_flat_weight_max_power;
         if (pm <= 0.0 || f.gain <= 1.0 || mass <= 0.0) return;
+        // A weapon the game makes for one hand is never "too heavy to turn" in one hand (Matthew 2026-12-07: a medium Willie's
+        // one-handed axe "moved really sluggish, really slow ... way too difficult to use"). Its swing share can't tell it from a
+        // greatsword: the 1.28 kg axe, its head 43 cm out, slid to the end of its 46 cm haft, has the same pull on his shoulder
+        // as a two-handed sword in one hand (x0.26, its turn cap 5 N m under the 6.8 N m that only holds it level), so the cut
+        // goes by the game's own one- or two-handed type (pose_hold_flat_weight_one_handers=1: every weapon, as 8d783f9 did).
+        // His strength against its tier still weighs on it (tier_load).
+        if (!cfg.pose_hold_flat_weight_one_handers && game_one_handed(weapon))
+        {
+            static const void* logged1[2] = {nullptr, nullptr};
+            if (f.side >= 0 && f.side < 2 && logged1[f.side] != weapon)
+            {
+                logged1[f.side] = weapon;
+                HSVR_LOG("Weight: %s hand, %ls: the game's one-handed weapon (grip type %.0f): no heavy-weapon cut", f.side == 0 ? "left" : "right",
+                         weapon ? weapon->GetName().c_str() : STR("?"), game_grip_type(weapon));
+            }
+            return;
+        }
         double R = f.reach_m, I_sh = f.m_arm * R * R;
         auto share = [&](double m, double I, double d) {
             double l = R + (std::max)(0.0, d) * 0.01;
@@ -20166,6 +20212,21 @@ namespace
                 bool two_apart = length(g_two.bs_local - pivot) > cfg.pose_hold_flat_weight_two_cm;
                 flat_item_weight(fa1, weapon, mass, Ic, length(com_l - pivot), cfg, two_apart);
                 flat_item_weight(fa2, weapon, mass, Ic, length(com_l - pivot), cfg, two_apart);
+                // A pole arm in both hands, wide apart: both arms' drive x pose_two_hand_far_strength (Matthew 2026-12-07, medium
+                // Willie: "it needs to be about 10% easier to wield pole arms ... the two-handed sword was perfectly fine"). Pull and
+                // turn, spring, damper and their caps alike, as a stronger arm has them; swords (one grip) are left as they are.
+                double fs = cfg.pose_two_hand_far_strength;
+                if (two_apart && item_hafted(weapon) && fs > 0.0 && std::fabs(fs - 1.0) > 1e-6)
+                {
+                    for (FlatArm* fa : {&fa1, &fa2}) fa->K *= fs, fa->C *= fs, fa->a_max *= fs, fa->K_cap *= fs;
+                    static const void* logged_fs = nullptr;
+                    if (logged_fs != weapon)
+                    {
+                        logged_fs = weapon;
+                        HSVR_LOG("Weight: %ls in both hands %.0f cm apart (a pole arm): both arms' drive x%.2f", weapon->GetName().c_str(),
+                                 length(g_two.bs_local - pivot), fs);
+                    }
+                }
             }
             g_flat_k[side] = fa1.K, g_flat_m[side] = fa1.m_arm;
             g_flat_k[s2] = fa2.K, g_flat_m[s2] = fa2.m_arm;
@@ -20581,8 +20642,8 @@ namespace
                 if (h.flip_weapon != weapon || u >= 1.0) h.flip_t0 = -1.0;
                 else
                 {
-                    double turn = 3.14159265358979 * wrap_smooth((std::max)(0.0, u)) * h.flip_dir * (config().grip_flip_dir < 0 ? 1.0 : -1.0);
-                    f2 = (h.flip_from_rel * quat_axis_angle(Vec3{1.0, 0.0, 0.0}, turn)).normalized();
+                    double turn = 3.14159265358979 * wrap_smooth((std::max)(0.0, u));
+                    f2 = (h.flip_from_rel * quat_axis_angle(h.flip_axis, turn)).normalized();
                 }
             }
         }
@@ -23031,8 +23092,8 @@ namespace
 
     // ---- Reverse grip flip (Saints & Sinners' knife, stabbing_and_ss_reference.md section 6) ----
     // A tap of the holding hand's B (right) / Y (left) turns a one-handed weapon end for end in the
-    // hand at the same spot on its handle: forward grip <-> ice-pick grip, the edge kept as it was
-    // (the seat's "blade reversed" flip, a half turn about the seat's X). The weapon is not snapped:
+    // hand at the same spot on its handle: forward grip <-> ice-pick grip, a half turn forward, out over the
+    // fingertips (Matthew 2026-12-07; the edge then faces the other way). The weapon is not snapped:
     // the hold glides it to the new grip over grip_flip_s (S&S: 200 cm/s and 500 deg/s, ~0.36 s for
     // the half turn), with a short buzz. Not while it is stuck in someone or held in two hands, and
     // not while the other hand's B/Y is held too (both together is the recenter/calibration chord).
@@ -23073,24 +23134,23 @@ namespace
                         prev_q[side] = q;
                         prev_turned[side] = turned;
                     }
-                    double palmward = 0.0;
+                    double fwd = 0.0, through = 0.0;
                     if (g_pose.mesh)
                     {
-                        Quat hq = socket_rotation(g_pose.mesh, bone_fname(side == 0 ? "hand_l" : "hand_r"));
-                        static Quat rel0[2];
-                        static double rel0_at[2] = {-1.0, -1.0};
-                        Quat rel = (hq.inverse() * q).normalized();
-                        if (rel0_at[side] != flip_at[side]) rel0_at[side] = flip_at[side], rel0[side] = (hq.inverse() * flip_from[side]).normalized();
-                        Vec3 v = (rel * rel0[side].inverse()).normalized().rotate(Vec3{0, 1, 0});
-                        palmward = -v.z;
-                        if (g_hold[side].flipped) // into the reverse grip
-                        {
-                            if (palmward > g_flip_palm[side].load()) g_flip_palm[side].store(palmward);
-                            if (palmward < g_flip_back[side].load()) g_flip_back[side].store(palmward);
-                        }
+                        std::string sx = side == 0 ? "_l" : "_r";
+                        Vec3 hp = socket_location(g_pose.mesh, bone_fname("hand" + sx));
+                        Quat hq = socket_rotation(g_pose.mesh, bone_fname("hand" + sx));
+                        Vec3 fingers = normalized(socket_location(g_pose.mesh, bone_fname("middle_01" + sx)) - hp);
+                        Vec3 palm = normalized(hq.rotate(Vec3{0, 0, -1}));
+                        Vec3 tip = q.rotate(Vec3{0, 0, 1});
+                        fwd = dot(tip, fingers);
+                        through = dot(tip, palm);
+                        if (fwd > g_flip_fwd[side].load()) g_flip_fwd[side].store(fwd);
+                        if (std::fabs(through) > g_flip_side[side].load()) g_flip_side[side].store(std::fabs(through));
                     }
-                    HSVR_LOG("Flip: %s +%.3f s: turned %.0f of 180 deg, hold %.1f cm / %.0f deg behind; thumb-side line palmward %.2f, hand open %.2f", side == 0 ? "left" : "right", now - flip_at[side], turned,
-                             g_hold[side].lag, g_hold[side].turn_deg, palmward, grip_flip_hand_open(side, now));
+                    HSVR_LOG("Flip: %s +%.3f s: turned %.0f of 180 deg, hold %.1f cm / %.0f deg behind; tip along the fingers %.2f, through the palm %.2f, hand open %.2f",
+                             side == 0 ? "left" : "right", now - flip_at[side], turned, g_hold[side].lag, g_hold[side].turn_deg, fwd, through,
+                             grip_flip_hand_open(side, now));
                 }
             }
             bool b = state.active && state.hand[side].secondary;
@@ -23137,10 +23197,32 @@ namespace
             }
             UObject* base = object_property(weapon, STR("BaseMesh"));
             if (!base) continue;
+            // The turn is a forward flip (Matthew 2026-12-07: "instead of it flipping from my right to my left or left to my
+            // right, it flips forward. So when going from ice pick to hammer grip, it'll flip upwards and away from me. And when
+            // going from hammer to ice pick, it'll flip downwards away from me"): the tip turns in the plane of the blade and his
+            // fingers, out over the fingertips, about blade x fingers (a turn about a x b carries a toward b). Taken in the
+            // weapon's own frame and kept square to its length, so the half turn puts it exactly end for end and the axis turns
+            // with the hand during the flip. Both ways go out over the fingers, so no direction setting is needed.
+            Vec3 axis_l{1.0, 0.0, 0.0};
+            {
+                Quat wq = component_rotation(base);
+                Vec3 tip = wq.rotate(Vec3{0.0, 0.0, 1.0});
+                Vec3 fingers;
+                bool have_f = false;
+                if (g_pose.mesh)
+                {
+                    std::string sx = side == 0 ? "_l" : "_r";
+                    fingers = normalized(socket_location(g_pose.mesh, bone_fname("middle_01" + sx)) - socket_location(g_pose.mesh, bone_fname("hand" + sx)));
+                    have_f = length(fingers) > 0.5;
+                }
+                Vec3 a = have_f ? wq.inverse().rotate(cross(tip, fingers)) : Vec3{};
+                a.z = 0.0;
+                if (length(a) > 0.1) axis_l = normalized(a);
+                else HSVR_LOG("Flip: %s hand: blade lies along the fingers (or no hand bones): turns about its own X", side == 0 ? "left" : "right");
+            }
+            h.flip_axis = axis_l;
             h.flip_from_rel = h.free.rel;
-            h.free.rel = (h.free.rel * Quat{1.0, 0.0, 0.0, 0.0}).normalized();
-            // Into the reverse grip one way round, back out of it the other (the way it came).
-            h.flip_dir = h.flipped ? -1.0 : 1.0;
+            h.free.rel = (h.free.rel * quat_axis_angle(axis_l, 3.14159265358979)).normalized();
             h.flip_t0 = now;
             h.flip_s = (std::max)(0.05, cfg.grip_flip_s);
             h.flip_weapon = weapon;
@@ -32361,10 +32443,10 @@ namespace
         else if (w == "grab_speed_l" || w == "grab_speed_r") value = g_grab_speed[w.back() == 'l' ? 0 : 1].load();
         else if (w == "flip_step_l" || w == "flip_step_r" || w == "flip_backs_l" || w == "flip_backs_r")
             value = w[6] == 't' ? g_flip_step[w.back() == 'l' ? 0 : 1].load() : (double)g_flip_backs[w.back() == 'l' ? 0 : 1].load();
-        else if (w.rfind("flip_", 0) == 0 && (w.back() == 'l' || w.back() == 'r') && (w.rfind("flip_palm_", 0) == 0 || w.rfind("flip_back_", 0) == 0 || w.rfind("flip_open_", 0) == 0))
+        else if (w.rfind("flip_", 0) == 0 && (w.back() == 'l' || w.back() == 'r') && (w.rfind("flip_fwd_", 0) == 0 || w.rfind("flip_side_", 0) == 0 || w.rfind("flip_open_", 0) == 0))
         {
             int sd = w.back() == 'l' ? 0 : 1;
-            value = w[5] == 'p' ? g_flip_palm[sd].load() : w[5] == 'b' ? g_flip_back[sd].load() : g_flip_open_shown[sd];
+            value = w[5] == 'f' ? g_flip_fwd[sd].load() : w[5] == 's' ? g_flip_side[sd].load() : g_flip_open_shown[sd];
         }
         else if (w == "hand_floor_l" || w == "hand_floor_r")
         {
