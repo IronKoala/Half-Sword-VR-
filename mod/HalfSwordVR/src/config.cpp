@@ -717,6 +717,7 @@ namespace hsvr
         num("pose_grab_body_pull_min_kg", c.pose_grab_body_pull_min_kg);
         flag("pose_grab_body_in_place", c.pose_grab_body_in_place);
         num("pose_grab_body_in_place_slack_cm", c.pose_grab_body_in_place_slack_cm);
+        flag("pose_grab_body_in_place_ride", c.pose_grab_body_in_place_ride);
         flag("pose_grab_ride", c.pose_grab_ride);
         flag("pose_grab_ride_objects", c.pose_grab_ride_objects);
         num("pose_grab_ride_from_cm", c.pose_grab_ride_from_cm);

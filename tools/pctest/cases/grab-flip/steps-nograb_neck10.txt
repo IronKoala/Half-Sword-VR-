@@ -1,0 +1,20 @@
+# Matthew 2026-12-06 night: grabbing a Willie made him bounce and a throat grab snapped him to the player. Right hand
+# closes on his neck_02 with the bone 10 cm off the hand; he must stay where he is (held bone moved < 5 cm in 0.6 s).
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.expect room_foes = 1 the one passive foe
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 0 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+1.9:hsvr.expect held_r = 0 right hand empty
+2.0:hsvr.arm_move 1
+2.6:hsvr.foe_bone_at_hand 1 10 neck_02
+2.65:hsvr.foe_freeze 1
+2.7:hsvr.foe_bone_at_hand 1 10 neck_02
+3.55:hsvr.foe_bone_at_hand 1 10 neck_02
+3.6:hsvr.foe_freeze 0
+5.0:hsvr.expect grab_yank_r >= 0 (record) held bone moved (cm)
+5.0:hsvr.expect grab_speed_r >= 0 (record) held bone top speed after the grab (cm/s)
+5.0:hsvr.expect grab_off_r >= 0 (record) held bone from its hold place (cm)
+5.0:hsvr.expect foe_settle_moved >= 0 (record) held bone moved in 0.7 s from the unfreeze (cm)
+5.5:quit

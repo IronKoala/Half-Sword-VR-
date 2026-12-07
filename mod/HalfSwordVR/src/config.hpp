@@ -911,6 +911,7 @@ namespace hsvr
         // from there. The pull keeps this much slack (cm).
         bool pose_grab_body_in_place = true;
         double pose_grab_body_in_place_slack_cm = 2.0;
+        bool pose_grab_body_in_place_ride = false; // the drawn hand rides onto the held spot (and the game joint's hand end with it)
         // His drawn hand rides a held body (his framework): it stays with the palm on the held spot, fully
         // once the body is ride_full_cm from where your hand wants it (from ride_from_cm). If the body gets
         // ride_max_cm further away than its closest since the grab, for pose_grab_slip_s, the grip slips.
