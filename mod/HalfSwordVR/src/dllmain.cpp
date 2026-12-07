@@ -2220,8 +2220,15 @@ namespace
     // Test measures (hsvr.expect grab_yank_<s>, grab_speed_<s>, flip_step_<s>, flip_backs_<s>): how far the held bone moved
     // in the 0.6 s after a body grab seated (cm) and its top speed then (cm/s); a grip flip's biggest turn in one tick (deg)
     // and how many ticks it turned back.
-    std::atomic<double> g_grab_yank[2] = {0.0, 0.0}, g_grab_speed[2] = {0.0, 0.0}, g_flip_step[2] = {0.0, 0.0};
+    std::atomic<double> g_grab_yank[2] = {0.0, 0.0}, g_grab_speed[2] = {0.0, 0.0}, g_flip_step[2] = {0.0, 0.0}, g_grab_off[2] = {0.0, 0.0};
     std::atomic<int> g_flip_backs[2] = {0, 0};
+    // (test baseline foe_settle_moved: how far the last hsvr.foe_bone_at_hand bone moves in the 0.7 s after hsvr.foe_freeze 0, cm)
+    UObject* g_settle_mesh = nullptr;
+    std::string g_settle_bone;
+    hsvr::Vec3 g_settle_start;
+    double g_settle_t0 = -1.0;
+    std::atomic<double> g_settle_moved{0.0};
+    std::atomic<double> g_grab_close[2] = {0.0, 0.0}; // (test: most the held bone came closer to his hand bone than at the seat, cm: the snap to you)
     std::atomic<int> g_count_neck_snaps{0}, g_count_joint_breaks{0}; // joint_break_tick's snaps / all breaks (hsvr.expect neck_snaps, joint_breaks)
     std::atomic<int> g_count_sheathe_back{0}, g_count_sheathe_seated{0}; // test: hsvr.expect sheathe_backs / sheathes_seated
     std::atomic<int> g_count_whooshes{0}; // test: hsvr.expect whooshes: swing whooshes of your weapons since hsvr.mark
@@ -14453,6 +14460,7 @@ namespace
         bool in_place = false;
         bool yank_base_set = false; // (test measure grab_yank: the held bone's place when it seated)
         hsvr::Vec3 yank_base;
+        double close_base = 0.0;
         hsvr::Vec3 hold_pos;
         hsvr::Quat hold_rot;
         hsvr::Vec3 f1_spot, f1_palm;
@@ -14982,8 +14990,11 @@ namespace
         dt = (std::min)(dt, 0.05);
         Quat hq = g_pose.hand_rot[side];
         Vec3 hp = g_pose.target[side];
-        if (!g.body)
+        if (!g.body || g.in_place)
         {
+            // (An in-place body grab too: the game's joint holds the spot on his drawn hand, and a pull toward
+            // your controller instead fought it whenever his hand was off your controller: 15 cm, 921 N against a
+            // joint 1 cm off in test grab_neck10, 12-07.)
             // A loose object goes to his DRAWN hand (where the seat measured it from): at full reach his
             // hand stops short of your controller, and the cup sat 29 cm beside his hand (11:35:08).
             std::string sx = L ? "_l" : "_r";
@@ -15010,7 +15021,7 @@ namespace
             double t_grip = g_body_grab[side].on ? g_body_grab[side].grip_t : 121.0;
             double fmax = cfg.pose_grab_body_pull_n * 100.0 * (std::min)(2.0, (std::max)(0.1, t_grip / 121.0)); // kg cm/s^2
             double w = 2.0 * 3.14159265 * (std::max)(0.5, cfg.pose_grab_body_pull_hz);
-            Vec3 hv = (g_pose.target[side] - g.last_hand) * (1.0 / dt);
+            Vec3 hv = (hp - g.last_hand) * (1.0 / dt);
             if (!g.have_last_hand) hv = Vec3{0, 0, 0};
             double tl = length(to), slack = (std::max)(0.0, g.in_place ? cfg.pose_grab_body_in_place_slack_cm : cfg.pose_grab_body_pull_slack_cm);
             Vec3 to_pull = tl > slack ? to * ((tl - slack) / tl) : Vec3{0, 0, 0};
@@ -15115,7 +15126,7 @@ namespace
             }
         }
         if (!g.body && g.have_last_hand) g.hand_v = (hp - g.last_hand) * (1.0 / dt);
-        g.last_hand = g.body ? g_pose.target[side] : hp;
+        g.last_hand = hp;
         g.have_last_hand = true;
     }
 
@@ -15150,6 +15161,7 @@ namespace
         if (!g.world)
         {
             if (!g.body && !g.passenger && !cfg.pose_grab_ride_objects) return false;
+            if (g.in_place && !cfg.pose_grab_body_in_place_ride) return false;
             if (!bool_property(g_pose.pawn, side == 0 ? STR("Grabbed L") : STR("Grabbed R"))) return false;
         }
         Vec3 bp = g.boned ? socket_location(g.comp, g.bone) : component_location(g.comp);
@@ -15332,11 +15344,23 @@ namespace
                     if (cfg.log_wrap) HSVR_LOG("Wrap: %s hand now carries %ls (the other hand let go)", L ? "left" : "right", g.comp->GetName().c_str());
                 }
             }
+            if (side == 0 && g_settle_t0 >= 0.0)
+            {
+                if (now - g_settle_t0 > 0.7 || !object_alive(g_settle_mesh)) g_settle_t0 = -1.0;
+                else
+                {
+                    double mv = hsvr::length(socket_location(g_settle_mesh, bone_fname(g_settle_bone)) - g_settle_start);
+                    if (mv > g_settle_moved.load()) g_settle_moved.store(mv);
+                }
+            }
             if (comp && g.on && g.seated && g.in_place) body_in_place_tick(side, pawn, g);
             if (comp && g.on && g.seated && g.body && now - g.seated_at <= 0.6)
             {
                 hsvr::Vec3 bp = g.boned ? socket_location(g.comp, g.bone) : component_location(g.comp);
-                if (!g.yank_base_set) g.yank_base = bp, g.yank_base_set = true;
+                hsvr::Vec3 hbp = g_pose.mesh ? socket_location(g_pose.mesh, bone_fname(side == 0 ? "hand_l" : "hand_r")) : bp;
+                if (!g.yank_base_set) g.yank_base = bp, g.yank_base_set = true, g.close_base = hsvr::length(bp - hbp);
+                double closer = g.close_base - hsvr::length(bp - hbp);
+                if (closer > g_grab_close[side].load()) g_grab_close[side].store(closer);
                 double moved = hsvr::length(bp - g.yank_base);
                 if (moved > g_grab_yank[side].load()) g_grab_yank[side].store(moved);
                 Call lv(g.comp, STR("GetPhysicsLinearVelocity"));
@@ -15344,6 +15368,13 @@ namespace
                 lv.run();
                 double sp = hsvr::length(lv.vec());
                 if (sp > g_grab_speed[side].load()) g_grab_speed[side].store(sp);
+                // (grab_off: the held bone from where the hold keeps it relative to your controller hand, in-place grabs)
+                if (g.in_place && g_pose.mesh)
+                {
+                    std::string hsx = side == 0 ? "hand_l" : "hand_r";
+                    double off = hsvr::length(bp - (socket_location(g_pose.mesh, bone_fname(hsx)) + socket_rotation(g_pose.mesh, bone_fname(hsx)).rotate(g.hold_pos)));
+                    if (off > g_grab_off[side].load()) g_grab_off[side].store(off);
+                }
             }
             if (comp && g.on && g.seated && g.drive && cfg.pose_grab_drive) grab_drive(side, pawn, g, cfg);
             if (!comp && g.on && g.drive && !g.body && g.seated && g.comp && object_alive(g.comp))
@@ -15562,9 +15593,8 @@ namespace
             g.f1_spot = hq.inverse().rotate(spot - hp);
             g.f1_u = 0.0;
             f1 = g.f1_spot;
-            Quat cq = g_pose.hand_rot[side];
-            g.hold_pos = cq.inverse().rotate(bp - g_pose.target[side]);
-            g.hold_rot = (cq.inverse() * bq).normalized();
+            g.hold_pos = hq.inverse().rotate(bp - hp);
+            g.hold_rot = (hq.inverse() * bq).normalized();
         }
         Call a(joint, STR("SetConstraintReferencePosition"));
         Call b(joint, STR("SetConstraintReferencePosition"));
@@ -15608,7 +15638,7 @@ namespace
     void body_in_place_tick(int side, UObject* pawn, WrapGrab& g)
     {
         using namespace hsvr;
-        if (!g.in_place || !g.seated || !g.on) return;
+        if (!g.in_place || !g.seated || !g.on || !hsvr::config().pose_grab_body_in_place_ride) return;
         double u = (std::max)(0.0, (std::min)(1.0, g.ride));
         if (std::fabs(u - g.f1_u) < 0.02) return;
         UObject* joint = object_property(pawn, side == 0 ? STR("PhysicsConstraint L Hand") : STR("PhysicsConstraint R Hand"));
@@ -31814,6 +31844,9 @@ namespace
         else if (w == "letgo") value = g_count_letgo.load();
         else if (w == "neck_snaps") value = g_count_neck_snaps.load();
         else if (w == "grab_yank_l" || w == "grab_yank_r") value = g_grab_yank[w.back() == 'l' ? 0 : 1].load();
+        else if (w == "foe_settle_moved") value = g_settle_moved.load();
+        else if (w == "grab_close_l" || w == "grab_close_r") value = g_grab_close[w.back() == 'l' ? 0 : 1].load();
+        else if (w == "grab_off_l" || w == "grab_off_r") value = g_grab_off[w.back() == 'l' ? 0 : 1].load();
         else if (w == "grab_speed_l" || w == "grab_speed_r") value = g_grab_speed[w.back() == 'l' ? 0 : 1].load();
         else if (w == "flip_step_l" || w == "flip_step_r") value = g_flip_step[w.back() == 'l' ? 0 : 1].load();
         else if (w == "flip_backs_l" || w == "flip_backs_r") value = g_flip_backs[w.back() == 'l' ? 0 : 1].load();
@@ -32726,6 +32759,12 @@ namespace
                     sim.first_flag(!freeze);
                     sim.run();
                     hsvr::Vec3 p = socket_location(fm, pelvis_bone);
+                    if (!freeze && fm == g_settle_mesh && !g_settle_bone.empty())
+                    {
+                        g_settle_start = socket_location(fm, bone_fname(g_settle_bone));
+                        g_settle_t0 = hsvr::now_seconds();
+                        g_settle_moved.store(0.0);
+                    }
                     HSVR_LOG("Script: hsvr.foe_freeze %d: %ls, pelvis (%.0f, %.0f, %.0f)", (int)freeze, foe->GetName().c_str(), p.x, p.y, p.z);
                 }
                 continue;
@@ -33125,6 +33164,8 @@ namespace
                     still.three(STR("NewVel"), 0.0, 0.0, 0.0);
                     still.run();
                     Vec3 after = point();
+                    g_settle_mesh = fm;
+                    g_settle_bone = b1;
                     HSVR_LOG("Script: hsvr.foe_bone_at_hand %d %s %s: %ls bone point now (%.0f, %.0f, %.0f), hand at (%.0f, %.0f, %.0f)", side, b1.c_str(), b2.c_str(),
                              foe->GetName().c_str(), after.x, after.y, after.z, hand.x, hand.y, hand.z);
                 }

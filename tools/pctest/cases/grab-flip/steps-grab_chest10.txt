@@ -10,11 +10,16 @@
 1.9:hsvr.expect held_r = 0 right hand empty
 2.0:hsvr.arm_move 1
 2.6:hsvr.foe_bone_at_hand 1 10 spine_05
+2.65:hsvr.foe_freeze 1
 2.7:hsvr.foe_bone_at_hand 1 10 spine_05
-2.7:hsvr.squeeze 1 1
-2.8:hsvr.wait grabbed_r = 1 2 0 something on him is held
-4.0:hsvr.expect grab_yank_r < 5 held bone moved after the grab (cm)
-4.0:hsvr.expect grab_yank_r >= 0 (record) held bone moved (cm)
-4.0:hsvr.expect grab_speed_r >= 0 (record) held bone top speed after the grab (cm/s)
-4.0:hsvr.expect grabbed_r = 1 still held
-4.5:quit
+3.55:hsvr.foe_bone_at_hand 1 10 spine_05
+3.6:hsvr.foe_freeze 0
+3.62:hsvr.squeeze 1 1
+3.7:hsvr.wait grabbed_r = 1 2 0 something on him is held
+5.0:hsvr.expect grab_yank_r >= 0 (record) held bone moved (cm)
+5.0:hsvr.expect grab_speed_r >= 0 (record) held bone top speed after the grab (cm/s)
+5.0:hsvr.expect grab_off_r >= 0 (record) held bone from its hold place (cm)
+5.0:hsvr.expect foe_settle_moved >= 0 (record) held bone moved in 0.7 s from the unfreeze (cm)
+5.0:hsvr.expect grab_close_r < 4 held bone came closer to his hand (the snap to you, cm)
+5.0:hsvr.expect grabbed_r = 1 still held
+5.5:quit

@@ -1,0 +1,9 @@
+# Settled foe: grab vs no grab (baseline: his own sag after the unfreeze) vs the old pull
+grab_neck10|steps-grab_neck10.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+grab_neck10_off|steps-grab_neck10.txt|pose_grab_body_in_place=0;test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+grab_chest10|steps-grab_chest10.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+grab_chest10_off|steps-grab_chest10.txt|pose_grab_body_in_place=0;test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+grab_neck10_2|steps-grab_neck10.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+grab_neck10_off_2|steps-grab_neck10.txt|pose_grab_body_in_place=0;test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+grab_chest10_2|steps-grab_chest10.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+grab_chest10_off_2|steps-grab_chest10.txt|pose_grab_body_in_place=0;test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
