@@ -33,6 +33,7 @@ static std::vector<std::string> split(const std::string& s)
     return out;
 }
 
+static int why_n[5] = {0, 0, 0, 0, 0};
 int main(int argc, char** argv)
 {
     if (argc < 3) { std::printf("replay_solve <replay.csv> <lopoly.csv> [--frames out.csv]\n"); return 1; }
@@ -67,7 +68,10 @@ int main(int argc, char** argv)
             ref[c[in]] = Vec3{std::atof(c[iy].c_str()), -std::atof(c[ix].c_str()), std::atof(c[iz].c_str())};
         }
     }
+    double lean_sum = 0, lean_st = 0; int lean_n = 0;
     body::Solver solver;
+    if (getenv("BAL_LEAN")) solver.p.balance_by_lean = atoi(getenv("BAL_LEAN")) != 0;
+    if (getenv("MIDFOOT")) solver.p.com_over_midfoot = atoi(getenv("MIDFOOT")) != 0;
     solver.skel.scale = 1.0;
     for (int j = 0; j < body::J_COUNT; ++j)
     {
@@ -138,6 +142,25 @@ int main(int argc, char** argv)
             in.hand[s] = {x, num((p + "_ctl_y").c_str()), num((p + "_ctl_z").c_str())};
         }
         in.capsule = {num("actor_x"), num("actor_y"), num("actor_z")};
+        if (getenv("LOCO_INPUT"))
+        {
+            // The game's stick walk only (the replay has no CharacterMovement velocity): the capsule's own motion while
+            // the left stick is pushed, nothing otherwise (room walking is not told apart here).
+            static Vec3 last_cap;
+            static bool have_last = false;
+            double sx = num("l_stick_x"), sy = num("l_stick_y");
+            bool stick = !std::isnan(sx) && std::sqrt(sx * sx + sy * sy) > 0.15;
+            Vec3 d = have_last ? in.capsule - last_cap : Vec3{};
+            d.z = 0;
+            in.have_loco_vel = true;
+            in.loco_vel = (stick && in.dt > 1e-4) ? d * (1.0 / in.dt) : Vec3{};
+            // Turning: the replay has no turn yaw; with the right stick idle there is no locomotion turn, pushed the
+            // solver's own root turn stands in for it.
+            double rx = num("r_stick_x");
+            if (std::isnan(rx) || std::fabs(rx) < 0.5) in.have_loco_turn = true, in.loco_turn_dps = 0.0;
+            last_cap = in.capsule;
+            have_last = true;
+        }
         // The floor: where the recorded (traced) feet stood, the lower foot, less his ankle height, held
         // at the lowest of the last 0.3 s (a lifted foot is not the floor). The capsule's own height jumps
         // with the game's step-ups and stairs.
@@ -153,6 +176,8 @@ int main(int argc, char** argv)
         }
         in.floor_z[0] = in.floor_z[1] = floor;
         body::Output o = solver.solve(in);
+        { static int ln = 0; lean_sum += o.lean_cm; if (o.locomotion_weight > 0.98) { lean_st += o.lean_cm; ++ln; lean_n = ln; } }
+        if (o.step_why >= 0 && o.step_why < 5) { static const char* wn[5] = {"off balance", "overreach", "far from spot", "turned", "settling"}; ++why_n[o.step_why]; if (getenv("STEP_LOG")) std::printf("step %.2f %s weight %.2f capsule %.0f cm/s turn %.0f deg/s outside %.1f fwd %.1f side %.1f leanshort %.1f comv %.0f dist %.1f/%.1f\n", t, wn[o.step_why], o.weight_now, o.loco_speed_now, o.loco_turn_now, o.dbg_outside, o.dbg_fwd, o.dbg_side, o.dbg_lean_short, o.dbg_com_vel, o.dbg_dist[0], o.dbg_dist[1]); }
         if (!o.valid) continue;
         // The view itself jumped (the capsule stepping onto a body or a stair and back): the body follows
         // the eyes, so those frames say nothing about the solver; counted apart.
@@ -239,5 +264,7 @@ int main(int argc, char** argv)
     std::printf("frames %d: knee worst %.0f deg; dk %.1f deg; dpos %.1f cm; slide mean %.2f cm/s worst %.0f; jerk mean %.2f worst %.1f cm (old %.2f / %.1f); twitches %d (old %d)\n",
                 frames, worst_knee, worst_dknee, worst_kneepos, slide_n ? slide_sum / slide_n : 0.0, slide_worst,
                 acc_n ? acc_sum / acc_n : 0.0, acc_worst, acc_n ? old_acc_sum / acc_n : 0.0, old_acc_worst, twitch, old_twitch, frames_skipped);
+    std::printf("lean standing mean %.1f cm\n", lean_n ? lean_st / lean_n : 0.0);
+    std::printf("balance steps: off balance %d, overreach %d, far from spot %d, turned %d, settling %d\n", why_n[0], why_n[1], why_n[2], why_n[3], why_n[4]);
     return 0;
 }

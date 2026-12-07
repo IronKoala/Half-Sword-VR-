@@ -1,0 +1,14 @@
+# Matthew 2026-12-07: the Spit 2.0 "I can't use the entirety of the handle. I can only use a little bit of the handle choked up
+# against the guard" (its slide stopped at -10.5 cm on the carrier's hidden pommel part at -15; its own handle runs 0 .. -44.2).
+# Needs the Spit pack as the only pack in the copy's HalfSwordCustomWeapon\weapons (gi -1 = it), as spit-draw does.
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2.5:hsvr.clear_belt
+3:hsvr.call Set Up Free Mode Inventory
+3.5:hsvr.give_weapon passport gi -1
+5.5:hsvr.expect held_r = 1 the Spit in the right hand
+6:hsvr.expect handle_lo_r < -38 the grip runs down the whole handle (cm; it stopped at -10.5)
+6:hsvr.expect handle_hi_r < 6 and not onto the guard (cm)
+6.5:quit

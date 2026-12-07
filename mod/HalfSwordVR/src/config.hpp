@@ -27,9 +27,14 @@ namespace hsvr
         // What "straight ahead" follows in first person: "aim" (where the player aims with the
         // mouse; steady) or "camera" (the game's own camera, which trails the aim and shakes).
         std::string heading = "aim";
-        // Offset from the head bone to between the eyes, in cm, along the body's forward and up.
-        double eye_forward_cm = 9.0;
-        double eye_up_cm = 7.0;
+        // Offset from the head bone to between the eyes, in cm, along the head's forward and up.
+        // Willie's own eyes (SK_Head_Willie reference pose, head bone at z 162.99): eyeball centres
+        // (+-3.07, 9.54, 171.49), cornea front y 10.64, so the eye's nodal point (~0.7 cm behind the
+        // cornea) is 9.9 forward and 8.5 up. Every helmet's eye slit is cut for that spot (slit
+        // centres 7.1-9.0 cm up, median 8.3, helmet_eye_slits.md). The old 9 / 7 was never measured
+        // and sat 1.5 cm under the slits.
+        double eye_forward_cm = 9.9;
+        double eye_up_cm = 8.5;
         // Seconds of smoothing on the head anchor (0 = none). Takes the physics jitter out.
         double anchor_smoothing = 0.06;
         // Controllers and headset placed in the world from the view anchor as it will be this frame
@@ -331,6 +336,26 @@ namespace hsvr
         // Walking speed at Health 0 (x of a whole body's); between it scales with his Health, as the game's own walk speed does with
         // stamina. 1 = health doesn't slow him.
         double pose_move_health_min = 0.5;
+        // Walk and run (see sprint_before_tick, move_speed_after_tick in dllmain.cpp). The stick walks at the game's
+        // "Walk Speed Rate Run" = pose_move_walk_rate (1 = the flat game's walk, its CapsLock state; 2 = its default run;
+        // 0 = leave the game's own value). Swinging your arms (Blade & Sorcery's run) blends up to the game's
+        // "Running Speed Rate": each hand's up-and-down speed pose_sprint_min_ms..max_ms (m/s) -> 0..1, averaged,
+        // eased at pose_sprint_smoothing per second, only while walking within acos(pose_sprint_run_dot) of your body's
+        // facing, never with both hands on one item.
+        double pose_move_walk_rate = 1.0;
+        bool pose_sprint = true;
+        double pose_sprint_min_ms = 0.5;
+        double pose_sprint_max_ms = 2.0;
+        double pose_sprint_smoothing = 2.0;
+        double pose_sprint_run_dot = 0.75;
+        // The game's backward/sideways slow-down (x0.75) read from the stick against your body's facing instead of from
+        // where his ragdoll hips sit under the capsule.
+        bool pose_move_dir = true;
+        // What you carry (held, belted, on the back, strapped pavise; the game's "Mass Default") slows the walk:
+        // x MapRange(kg / FClamp(MapRange(Muscle Rate 0..1 -> 20..40), 1) 0..1 -> 1..pose_move_weight_floor), the game's
+        // legs-armour strength cap and its full-load floor (0.25).
+        bool pose_move_weight = true;
+        double pose_move_weight_floor = 0.25;
         // Weapon in hand: the game's hand joint becomes a spring toward your hand (1) instead of
         // locked (0). pose_grip_strength_kg is the most it can hold up (kg weight), pose_grip_hz how
         // briskly it follows (natural frequency), pose_grip_damping the damping ratio (Chaos solves
@@ -402,7 +427,7 @@ namespace hsvr
         // for stab_yank_s (0 = never).
         double stab_yank_cm = 35.0;
         double stab_yank_s = 0.25;
-        int grip_flip_dir = 1; // which way round the flip into the reverse grip turns (1 or -1; back out turns the other way)
+        double grip_flip_open_hand = 1.0; // Matthew 2026-12-07: the hand opens as the flip starts, closed by its end (0 = off, 1 = fully open mid-turn)
         double grip_flip_s = 0.4; // Matthew 2026-11-21: 0.3 flipped too fast, 25% slower
         double grip_flip_tap_s = 0.4;
         double stab_wound_settle_s = 0.2; // no pulling out for this long after it goes in
@@ -511,6 +536,8 @@ namespace hsvr
         double pose_hold_flat_weight_max_from = 0.86;
         double pose_hold_flat_weight_max_floor = 0.2;
         double pose_hold_flat_weight_two_cm = 25.0;
+        bool pose_hold_flat_weight_one_handers = false; // 1 = the heavy-weapon cut on the game's one-handed weapons too (0: two-handers held in one hand only; Matthew 2026-12-07 axe)
+        double pose_two_hand_far_strength = 1.1;        // x both arms' drive on a hafted weapon held with the hands far apart (Matthew 2026-12-07: pole arms "about 10% easier")
         double pose_hold_flat_weight_ref_kg = 1.56;  // the arming sword (Blade_F_60): mass,
         double pose_hold_flat_weight_ref_I = 471.0;  // its inertia about its centre (kg cm^2, crosswise),
         double pose_hold_flat_weight_ref_com = 11.4; // its centre of mass from the grip (cm)
@@ -654,6 +681,8 @@ namespace hsvr
         // The capsule's height as his body and the view use it, smoothed over this time (s): walking, the
         // game's capsule hops ~2 cm about once a second. 0 = the capsule's own height.
         double pose_actor_z_smooth_s = 0.08;
+        // Height changes up to this (cm) are smoothed (a stair step); bigger ones (a teleport) are taken at once.
+        double pose_actor_z_smooth_max_cm = 50.0;
         // The game's swing speed (Aim Swing Speed) fed from the controllers: the faster hand that holds
         // something, lo..hi m/s relative to the body -> 0..75; falls with this time constant.
         bool pose_feed_swing_speed = true;
@@ -705,6 +734,9 @@ namespace hsvr
         // and the hand lands on its nearest handle (Matthew 2026-11-21: "I can't grab weapons off my hip").
         double pose_draw_zone_cm = 10.0;
         double pose_draw_settle_s = 0.15;
+        bool pose_draw_fit_length = true;
+        double pose_draw_fit_margin_cm = -1.0;
+        bool pose_holster_free_spot = true;
         double pose_draw_step_cm = 6.0; // the most it moves along the scabbard per tick
         // With the drawn hand on the weapon during a draw/sheathe too (pose_hold_hand_follows_draw), the
         // game's hand joint no longer pulls the blade along (it follows the hand, which is on the blade),
@@ -883,6 +915,10 @@ namespace hsvr
         bool pose_body_wall_stop = true;
         double pose_body_wall_step_cm = 35.0;
         double pose_body_wall_radius_share = 1.0;
+        double pose_body_wall_radius_max_cm = 24.0; // Matthew 12-07: his body's half width, not the game's 32 cm capsule (0 = no cap)
+        bool pose_body_wall_head_top = true;        // the wall sweep reaches only to the top of his head (crouch under a low doorway)
+        double pose_body_wall_head_above_cm = 14.0; // head joint to the top of his head (helmet)
+        bool body_floor_skip_items = true;          // Matthew 12-07: the feet never stand on gear, bottles or what the hands hold
         double pose_finger_mcp_lag = 0.25;
         double pose_finger_pip_full = 0.75;
         // Procedural finger wrap (his framework's grasp): fingers of a hand the game's grab holds a body or
@@ -1032,6 +1068,9 @@ namespace hsvr
         double pose_drink_tip = 0.0;
         // Seconds between sips while the bottle stays tipped at your mouth.
         double pose_drink_sip_s = 1.0;
+        bool pose_drink_vr_mouth = true;
+        double pose_mouth_fwd_cm = 3.0;
+        double pose_mouth_down_cm = 9.0;
         // Armour on and off with your hands: grip held and the trigger held armor_hold_s. A carried piece
         // within armor_equip_cm of its spot on your body is put on (the game's Equip Armor rules); a held
         // person is stripped where you hold him (the game's own rule: only when he is down, Fallen); an
@@ -1133,6 +1172,13 @@ namespace hsvr
         // Every tick: the capsule never more than 15 cm under standing height over the floor (one trace),
         // and above it he falls with gravity (pits, ledges). Stops the running sink-into-the-floor collapse.
         bool pose_capsule_keep_on_floor = true;
+        // His capsule's height is the mod's own (pose_capsule_own_height): standing on the floor traced under it, stepping
+        // up and down up to pose_capsule_step_cm (the game's own CharacterMovement MaxStepHeight, 45) in one tick,
+        // falling with gravity off anything higher, and the game's own height only while jumping. The game's height
+        // (his lower foot's step end, made for a ragdoll that trails the capsule) put him on the lowest stair under a
+        // foot, folded his legs and set off the fall scream (Matthew 2026-12-07).
+        bool pose_capsule_own_height = true;
+        double pose_capsule_step_cm = 45.0;
         // The game sets the capsule's height to (lower foot's step end) + half height + clamp(Step Height 2,
         // +-10). Step Height 2 sinks to about -4 cm through each step and snaps back to 0 as a foot lands,
         // so walking the capsule (and the view and his body on it) dropped and hopped ~2 times a second
@@ -1167,6 +1213,7 @@ namespace hsvr
         // Torso lean (Matthew 2026-11-25: "keep the torso leaning, it's immersive"): standing, his feet stay and
         // his spine bends to put his head at yours, up to this far (cm) of hip offset; further, he steps. 0 = off.
         double body_lean_max_cm = 35.0;
+        bool body_loco_from_input = true; // Matthew 12-07 "he kept readjusting his legs": the walk clips play from the stick, stick turn and room walking, not capsule creep or his root following your head
         double body_floor_cms = 200.0;
         // 1 = moving, his legs play Blade & Sorcery's own walk/run/crouch-walk clips (bs-crouch folder), as B&S does;
         // 0 = the solver's computed gait.
@@ -1267,26 +1314,18 @@ namespace hsvr
         // it; it still casts its shadow and is there for the game (hits, other characters). Helmets
         // and other headwear stay visible.
         bool hide_own_head = true;
-        // Your worn helmet in your own view: 0 drawn (real, blocks the view), 1 the helmet hidden from
-        // you, 2 everything on your head hidden from you (helmet and hood/coif/cap), 3 a clear window:
-        // the parts within helmet_window_cm of your eyes aren't drawn. Others still see it and it
-        // still protects you.
+        // Your worn helmet in your own view. 0 = Realistic: drawn, it blocks your view like a real one
+        // and you look out through its eye slits. 1 = Invisible: everything worn on your head is not
+        // drawn in your view (Blade & Sorcery's rule). 2 = see-through (faded, helmet_fade_*) and
+        // 3 = clear window (parts within helmet_window_cm of your eyes not drawn): middle-ground
+        // candidates. Others always see it and it always protects you.
         int helmet_view = 0;
         double helmet_window_cm = 7.0;
-        // helmet_view 4 (experiment): the helmet half see-through for you. helmet_see_through is how
-        // much you see through (0..1). helmet_see_through_mode 0 = screen door through the helmet
-        // material's texture parameter helmet_see_through_param (our own render target, dithered;
-        // helmet_see_through_test 1 fills it white, 2 black, to find what drives the opacity mask),
-        // 1 = the helmet hidden from you on alternate frames.
-        double helmet_see_through = 0.5;
-        int helmet_see_through_mode = 0;
-        std::string helmet_see_through_param = "RT_Damage";
-        int helmet_see_through_test = 0;
-        // helmet_view 5: your helmet faded in your view (an only-you-see copy drawn with a translucent
+        // helmet_view 2: your helmet faded in your view (an only-you-see copy drawn with a translucent
         // material the game ships). helmet_fade_see_through 0 = solid, 1 = invisible. The material has
         // no colour texture: helmet_fade_tint is the metal colour "r,g,b" (0-1).
         double helmet_fade_see_through = 0.5;
-        // Which head pieces helmet_view 5 fades: those in front of your eyes (built-in list measured
+        // Which head pieces helmet_view 2 fades: those in front of your eyes (built-in list measured
         // from the meshes: helmet_fade_face.md). Comma lists of mesh names to always / never fade.
         std::string helmet_fade_always = "";
         std::string helmet_fade_never = "";
