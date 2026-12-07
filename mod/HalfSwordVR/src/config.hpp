@@ -399,7 +399,8 @@ namespace hsvr
         // for stab_yank_s (0 = never).
         double stab_yank_cm = 35.0;
         double stab_yank_s = 0.25;
-        int grip_flip_dir = 1; // which way round the flip into the reverse grip turns (1 or -1; back out turns the other way)
+        int grip_flip_dir = 1; // which way round the flip into the reverse grip turns (1 or -1; back out turns the other way). 12-07: 1 now turns the blade over the back of the hand (Matthew: the old way clipped through the hand)
+        double grip_flip_open_hand = 1.0; // Matthew 2026-12-07: the hand opens as the flip starts, closed by its end (0 = off, 1 = fully open mid-turn)
         double grip_flip_s = 0.4; // Matthew 2026-11-21: 0.3 flipped too fast, 25% slower
         double grip_flip_tap_s = 0.4;
         double stab_wound_settle_s = 0.2; // no pulling out for this long after it goes in
@@ -882,6 +883,10 @@ namespace hsvr
         bool pose_body_wall_stop = true;
         double pose_body_wall_step_cm = 35.0;
         double pose_body_wall_radius_share = 1.0;
+        double pose_body_wall_radius_max_cm = 24.0; // Matthew 12-07: his body's half width, not the game's 32 cm capsule (0 = no cap)
+        bool pose_body_wall_head_top = true;        // the wall sweep reaches only to the top of his head (crouch under a low doorway)
+        double pose_body_wall_head_above_cm = 14.0; // head joint to the top of his head (helmet)
+        bool body_floor_skip_items = true;          // Matthew 12-07: the feet never stand on gear, bottles or what the hands hold
         double pose_finger_mcp_lag = 0.25;
         double pose_finger_pip_full = 0.75;
         // Procedural finger wrap (his framework's grasp): fingers of a hand the game's grab holds a body or

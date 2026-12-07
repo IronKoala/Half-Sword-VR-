@@ -1675,6 +1675,22 @@ namespace
                 }
             }
             bool look_through = actor && (actor == pawn || actor == g_ground_ignore || is_a(actor, STR("ModularWeaponBP_C")) || is_a(actor, STR("Pawn")));
+            // Matthew 2026-12-07 (crypt, 1:00, putting on trousers): "his knee and foot were way too high in the
+            // air". The trousers he held by his legs were the floor under a foot (knee 145-150 deg, heels 35).
+            // Worn or carried gear, shields and bottles are not floor, nor is anything his hands hold.
+            if (actor && !look_through && hsvr::config().body_floor_skip_items)
+            {
+                std::wstring cls = actor->GetClassPrivate() ? actor->GetClassPrivate()->GetName() : std::wstring();
+                if (cls.find(STR("Armor")) != std::wstring::npos || cls.find(STR("Shield")) != std::wstring::npos || cls.find(STR("Consumable")) != std::wstring::npos ||
+                    cls.find(STR("Weapon")) != std::wstring::npos || cls.find(STR("Scabbard")) != std::wstring::npos)
+                    look_through = true;
+                for (int side = 0; side < 2 && !look_through; ++side)
+                {
+                    UObject* gc = object_property(pawn, side == 0 ? STR("Grab Component L") : STR("Grab Component R"));
+                    if (gc && object_alive(gc) && bool_property(pawn, side == 0 ? STR("Grabbed L") : STR("Grabbed R")))
+                        { Call oc(gc, STR("GetOwner")); if (oc.run() && oc.object_result() == actor) look_through = true; }
+                }
+            }
             if (!look_through)
             {
                 ground_z = hit_z;
@@ -1813,9 +1829,21 @@ namespace
         { Call c(cyl, STR("GetScaledCapsuleRadius")); if (c.run()) r = c.number(); }
         { Call c(cyl, STR("GetScaledCapsuleHalfHeight")); if (c.run()) h = c.number(); }
         r = (std::max)(5.0, r * cfg.pose_body_wall_radius_share);
+        // Matthew 2026-12-07 (crypt, 1:04): "this little doorway ... even when I'm crouched in-game, plus
+        // crouched in real life, I still can't get through it". The sweep was the game's whole capsule: 32 cm
+        // round (64 cm across, wider than his shoulders) and standing height whatever he did. Now it is his
+        // body's width (pose_body_wall_radius_max_cm) and reaches only to the top of his head as drawn.
+        if (cfg.pose_body_wall_radius_max_cm > 0.0) r = (std::min)(r, (std::max)(5.0, cfg.pose_body_wall_radius_max_cm));
         double lift = (std::min)(cfg.pose_body_wall_step_cm, h); // the bottom: this far above his feet
-        double half = (std::max)(r, h - lift * 0.5);
-        double dz = lift * 0.5;
+        double bottom = to.z - h + lift, top = to.z + h;
+        if (cfg.pose_body_wall_head_top && g_pose.mesh)
+        {
+            double head_top = socket_location(g_pose.mesh, bone_fname("head")).z + cfg.pose_body_wall_head_above_cm;
+            if (head_top > bottom + 10.0 && head_top < top) top = head_top;
+        }
+        r = (std::min)(r, (std::max)(5.0, (top - bottom) * 0.5));
+        double half = (std::max)(r, (top - bottom) * 0.5);
+        double dz = (top + bottom) * 0.5 - to.z;
         auto flat = [](Vec3 v) { v.z = 0.0; double l = length(v); return l > 1e-6 ? v * (1.0 / l) : Vec3{}; };
         // Already touching or inside something: only the part of the move out of it is allowed.
         auto out_of = [&](const Vec3& m, const Vec3& n_raw) {
@@ -2222,6 +2250,10 @@ namespace
     // and how many ticks it turned back.
     std::atomic<double> g_grab_yank[2] = {0.0, 0.0}, g_grab_speed[2] = {0.0, 0.0}, g_flip_step[2] = {0.0, 0.0}, g_grab_off[2] = {0.0, 0.0};
     std::atomic<int> g_flip_backs[2] = {0, 0};
+    // Flips into the reverse grip: how far the hand's thumb-side line (the blade's way in a forward grip),
+    // carried round by the weapon's turn in the hand, swung toward the palm (1 = straight through the
+    // fingers, -1 = over the back of the hand). Matthew 2026-12-07: the flip "clips through the hand".
+    std::atomic<double> g_flip_palm[2] = {-2.0, -2.0}, g_flip_back[2] = {2.0, 2.0};
     // (test baseline foe_settle_moved: how far the last hsvr.foe_bone_at_hand bone moves in the 0.7 s after hsvr.foe_freeze 0, cm)
     UObject* g_settle_mesh = nullptr;
     std::string g_settle_bone;
@@ -6686,6 +6718,21 @@ namespace
     HoldState g_hold[2];
     bool hand_has_weapon(int side) { return g_hold[side].weapon != nullptr && !is_fist(g_hold[side].weapon); }
     UObject* held_weapon_of(int side) { return g_hold[side].weapon; }
+    // How open the hand is during the grip flip (0 = the grip, 1 = open): sin(pi u) over the turn.
+    double g_flip_open_shown[2] = {0.0, 0.0};
+    double grip_flip_hand_open(int side, double now)
+    {
+        const HoldState& h = g_hold[side];
+        double a = (std::max)(0.0, (std::min)(1.0, hsvr::config().grip_flip_open_hand));
+        double o = 0.0;
+        if (a > 0.0 && h.flip_t0 >= 0.0 && h.weapon && h.flip_weapon == h.weapon)
+        {
+            double u = (now - h.flip_t0) / (std::max)(0.05, h.flip_s);
+            if (u > 0.0 && u < 1.0) o = a * std::sin(3.14159265358979 * u);
+        }
+        g_flip_open_shown[side] = (std::max)(g_flip_open_shown[side], o);
+        return o;
+    }
     bool hand_is_fist(int side) { return is_fist(g_hold[side].weapon); }
 
     // The game's off-hand search: with a two-handed weapon (longswords) in one hand and the other
@@ -14173,7 +14220,7 @@ namespace
     // bend to the pose's own (the game's open hand, the framework's rest pose). Axes from the hand
     // bone (hand_bones.md: fingers +X on hand_l / -X on hand_r, thumb +Y, palm -Z), checked against
     // the knuckles' own geometry in the log.
-    bool pose_hand_fingers(XForm96* B, int side, const double curl[5], double splay, bool log, const double (*joint_curl)[3] = nullptr, int only = -1)
+    bool pose_hand_fingers(XForm96* B, int side, const double curl[5], double splay, bool log, const double (*joint_curl)[3] = nullptr, int only = -1, double blend = 1.0)
     {
         using namespace hsvr;
         FingerRig& R = g_frig;
@@ -14224,7 +14271,7 @@ namespace
             double sp = (std::max)(0.0, (std::min)(1.0, splay)) * (1.0 - (std::max)(0.0, (std::min)(1.0, cj[0])));
             double spread_now = bend_about(along, seg(0), splay_axis);
             double spread_turn = thumb ? (sp - 0.3) * g_finger_spread[0] : sp * g_finger_spread[f] - spread_now;
-            turn_subtree(B, R.subtree[side][f][0], P(b0), quat_axis_angle(splay_axis, spread_turn));
+            turn_subtree(B, R.subtree[side][f][0], P(b0), quat_axis_angle(splay_axis, spread_turn * blend));
             Vec3 d0 = seg(0);
             Vec3 toward = thumb ? normalized(palm * 0.6 - thumbward) : palm;
             Vec3 axis = cross(d0, toward);
@@ -14238,7 +14285,8 @@ namespace
                 double c = cj[j];
                 double turn = (j == 0 && thumb) ? c * g_finger_full[0][0] : c * g_finger_full[f][j] * (thumb ? 1.0 : g_finger_joint_scale[j].load()) - bend;
                 before[j] = bend;
-                turn_subtree(B, R.subtree[side][f][j], P(ch[f][j]), quat_axis_angle(axis, turn));
+                // blend < 1: part way from the pose's own bend (the game's grip) to this curl.
+                turn_subtree(B, R.subtree[side][f][j], P(ch[f][j]), quat_axis_angle(axis, turn * blend));
                 after[j] = bend_about(prev, seg(j), axis);
             }
             // Joints at the finger's middle: each bone (and what it carries) moved so its pivot
@@ -14248,7 +14296,7 @@ namespace
                 {
                     int b = ch[f][j], pa = R.parent[b];
                     if (pa < 0) break;
-                    Vec3 d = (P(pa) + xf_rot(B[pa]).rotate(kPivotC[side][f - 1][j])) - (P(b) + xf_rot(B[b]).rotate(kPivotV[side][f - 1][j]));
+                    Vec3 d = ((P(pa) + xf_rot(B[pa]).rotate(kPivotC[side][f - 1][j])) - (P(b) + xf_rot(B[b]).rotate(kPivotV[side][f - 1][j]))) * blend;
                     for (int i : R.subtree[side][f][j]) B[i].tx += d.x, B[i].ty += d.y, B[i].tz += d.z;
                 }
             if (log && at < (int)sizeof(line) - 160)
@@ -15764,6 +15812,17 @@ namespace
                 pose_hand_fingers(a->data, side, w.curl, w.splay, log, own);
             }
             else pose_hand_fingers(a->data, side, w.curl, w.splay, log);
+        }
+        // Matthew 2026-12-07: the ice-pick flip opens the hand as it starts and closes it by the end.
+        // The weapon hand's fingers are the game's grip; they bend part way to an open hand and back.
+        for (int side = 0; side < 2; ++side)
+        {
+            double open = grip_flip_hand_open(side, now);
+            if (open > 0.0)
+            {
+                const double curl[5] = {0.05, 0.0, 0.0, 0.0, 0.0};
+                pose_hand_fingers(a->data, side, curl, 0.5, log, nullptr, -1, open);
+            }
         }
     }
 
@@ -20261,7 +20320,7 @@ namespace
                 if (h.flip_weapon != weapon || u >= 1.0) h.flip_t0 = -1.0;
                 else
                 {
-                    double turn = 3.14159265358979 * wrap_smooth((std::max)(0.0, u)) * h.flip_dir * (config().grip_flip_dir < 0 ? -1.0 : 1.0);
+                    double turn = 3.14159265358979 * wrap_smooth((std::max)(0.0, u)) * h.flip_dir * (config().grip_flip_dir < 0 ? 1.0 : -1.0);
                     f2 = (h.flip_from_rel * quat_axis_angle(Vec3{1.0, 0.0, 0.0}, turn)).normalized();
                 }
             }
@@ -22737,8 +22796,24 @@ namespace
                         prev_q[side] = q;
                         prev_turned[side] = turned;
                     }
-                    HSVR_LOG("Flip: %s +%.3f s: turned %.0f of 180 deg, hold %.1f cm / %.0f deg behind", side == 0 ? "left" : "right", now - flip_at[side], turned,
-                             g_hold[side].lag, g_hold[side].turn_deg);
+                    double palmward = 0.0;
+                    if (g_pose.mesh)
+                    {
+                        Quat hq = socket_rotation(g_pose.mesh, bone_fname(side == 0 ? "hand_l" : "hand_r"));
+                        static Quat rel0[2];
+                        static double rel0_at[2] = {-1.0, -1.0};
+                        Quat rel = (hq.inverse() * q).normalized();
+                        if (rel0_at[side] != flip_at[side]) rel0_at[side] = flip_at[side], rel0[side] = (hq.inverse() * flip_from[side]).normalized();
+                        Vec3 v = (rel * rel0[side].inverse()).normalized().rotate(Vec3{0, 1, 0});
+                        palmward = -v.z;
+                        if (g_hold[side].flipped) // into the reverse grip
+                        {
+                            if (palmward > g_flip_palm[side].load()) g_flip_palm[side].store(palmward);
+                            if (palmward < g_flip_back[side].load()) g_flip_back[side].store(palmward);
+                        }
+                    }
+                    HSVR_LOG("Flip: %s +%.3f s: turned %.0f of 180 deg, hold %.1f cm / %.0f deg behind; thumb-side line palmward %.2f, hand open %.2f", side == 0 ? "left" : "right", now - flip_at[side], turned,
+                             g_hold[side].lag, g_hold[side].turn_deg, palmward, grip_flip_hand_open(side, now));
                 }
             }
             bool b = state.active && state.hand[side].secondary;
@@ -31900,6 +31975,9 @@ namespace
         else if (w == "grab_speed_l" || w == "grab_speed_r") value = g_grab_speed[w.back() == 'l' ? 0 : 1].load();
         else if (w == "flip_step_l" || w == "flip_step_r") value = g_flip_step[w.back() == 'l' ? 0 : 1].load();
         else if (w == "flip_backs_l" || w == "flip_backs_r") value = g_flip_backs[w.back() == 'l' ? 0 : 1].load();
+        else if (w == "flip_palm_l" || w == "flip_palm_r") value = g_flip_palm[w.back() == 'l' ? 0 : 1].load();
+        else if (w == "flip_back_l" || w == "flip_back_r") value = g_flip_back[w.back() == 'l' ? 0 : 1].load();
+        else if (w == "flip_open_l" || w == "flip_open_r") value = g_flip_open_shown[w.back() == 'l' ? 0 : 1];
         else if (w == "hand_floor_l" || w == "hand_floor_r")
         {
             // his hand bone's height above the floor he stands on (capsule bottom), cm

@@ -604,6 +604,7 @@ namespace hsvr
         num("stab_yank_cm", c.stab_yank_cm);
         num("stab_yank_s", c.stab_yank_s);
         num("grip_flip_s", c.grip_flip_s);
+        num("grip_flip_open_hand", c.grip_flip_open_hand);
         integer("grip_flip_dir", c.grip_flip_dir);
         num("grip_flip_tap_s", c.grip_flip_tap_s);
         num("stab_wound_settle_s", c.stab_wound_settle_s);
@@ -698,6 +699,10 @@ namespace hsvr
         flag("pose_body_wall_stop", c.pose_body_wall_stop);
         num("pose_body_wall_step_cm", c.pose_body_wall_step_cm);
         num("pose_body_wall_radius_share", c.pose_body_wall_radius_share);
+        num("pose_body_wall_radius_max_cm", c.pose_body_wall_radius_max_cm);
+        flag("pose_body_wall_head_top", c.pose_body_wall_head_top);
+        num("pose_body_wall_head_above_cm", c.pose_body_wall_head_above_cm);
+        flag("body_floor_skip_items", c.body_floor_skip_items);
         num("pose_finger_mcp_lag", c.pose_finger_mcp_lag);
         num("pose_finger_pip_full", c.pose_finger_pip_full);
         flag("pose_wrap", c.pose_wrap);
