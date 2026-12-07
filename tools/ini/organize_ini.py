@@ -466,6 +466,8 @@ LAYOUT = [
         ('pose_tier_stamina_gain', 'Stamina cost of a weapon above his tier: x (1 + this x tiers over^pose_tier_stamina_power).'),
         ('pose_tier_stamina_power', 'How the stamina cost grows with tiers over him (below 1: steep at the first tier, flatter after).'),
         ('pose_no_lawnmower', '1 = no mouse-waggle spam penalty for your VR swings (it multiplied stamina cost up to 10x).'),
+        ('pose_vr_stance', '1 = foes see a threatening stance when your blade points at them (or thrusts at them).'),
+        ('pose_vr_stance_deg', 'How close to straight at the foe the blade must point for a threatening stance (degrees).'),
         ('pose_stamina_force_cap_n', "Hold force counted for stamina is capped here (N; snags don't drain you)."),
         ('pose_stamina_torque_cap_nm', 'Hold torque counted for stamina is capped here (N m).'),
     ]),

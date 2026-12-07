@@ -370,6 +370,12 @@ namespace hsvr
         // 1 = the game's 'Lawnmower Rate' (mouse waggle spam penalty) kept at 0 for your player: with
         // Aim Vector always 0 in VR it read every fast real swing as spam (x10 stamina, x0.5 grip).
         bool pose_no_lawnmower = true;
+        // Foes read your threatening stance from your real blade (Willie_BP "Threatening Stance", which the flat game
+        // sets from the attack button + centred mouse aim or a thrust; VR never set it): a held weapon, its arm not
+        // broken, the blade pointed at the nearest foe within pose_vr_stance_deg, or thrust at him. A foe facing you
+        // in reach then stops committing to an attack regardless (AI_BP Being Threatened -> Attack Anyway off).
+        bool pose_vr_stance = true;
+        double pose_vr_stance_deg = 30.0;
         double pose_stamina_force_cap_n = 250.0;  // playtest 2026-11-21: clean holds p90 60 N, real swings 36-216 N, snags up to 1019 N
         double pose_stamina_torque_cap_nm = 30.0; // clean holds p90 26.5 N m, swings 8-32, snags up to 290
         // (A blade in a wound is held by the same joint as ever, B&S. This switch only keeps the wound bookkeeping.)
