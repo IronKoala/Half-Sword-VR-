@@ -17803,8 +17803,32 @@ namespace
                     };
                     if (RawArray* tips = value_ptr<RawArray>(item, STR("Tips")); tips && tips->Data)
                         for (int32_t i = 0; i < tips->Num; ++i) consider(static_cast<UObject*>(tips->Data[i]));
+                    int listed = 0, named = 0;
+                    if (RawArray* tips = value_ptr<RawArray>(item, STR("Tips")); tips && tips->Data) listed = tips->Num;
+                    {
+                        // Also its "Tip..." scene parts under the BaseMesh (a knife's Tips list may be empty: the
+                        // custom-weapons mod moves the Tip1-3 markers themselves onto a push dagger's blade).
+                        Call kids(base, STR("GetChildrenComponents"));
+                        kids.flag(STR("bIncludeAllDescendants"), true);
+                        FProperty* cp = kids.param(STR("Children"));
+                        if (kids.run() && cp)
+                        {
+                            struct Kids { UObject** data; int32_t num, max; };
+                            Kids* arr = reinterpret_cast<Kids*>(kids.buffer.data() + cp->GetOffset_Internal());
+                            for (int32_t i = 0; arr->data && i < arr->num && i < 128; ++i)
+                                if (UObject* k = arr->data[i]; k && k->GetName().rfind(STR("Tip"), 0) == 0)
+                                {
+                                    ++named;
+                                    consider(k);
+                                }
+                            cp->DestroyValue(kids.buffer.data() + cp->GetOffset_Internal());
+                        }
+                    }
                     if (length(tipl) < 1e-3) consider(object_property(item, STR("TippyTipScene")));
                     double side_cm = std::sqrt(tipl.x * tipl.x + tipl.y * tipl.y);
+                    if (dagger || side_cm >= cfg.pose_grip_fist_blade_min_cm)
+                        HSVR_LOG("Handles: %ls: farthest tip marker (%.1f, %.1f, %.1f) cm (Tips list %d, Tip parts %d)", item->GetName().c_str(), tipl.x, tipl.y, tipl.z,
+                                 listed, named);
                     if (side_cm >= cfg.pose_grip_fist_blade_min_cm && side_cm > 2.0 * std::fabs(tipl.z))
                     {
                         hs[0].fist_blade = normalized(Vec3{tipl.x, tipl.y, 0.0});
