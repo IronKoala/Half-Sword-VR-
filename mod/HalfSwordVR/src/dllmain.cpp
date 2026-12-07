@@ -22887,6 +22887,7 @@ namespace
     // A sword whose scabbard is not on him, let go near a free sword slot on that hand's hip: the blade is put all the way into
     // where its scabbard will hang (BaseMesh +Z along the slot's +Z, guard 1 cm short of the socket), the sheathe started (Assign +
     // Create Sheath Constraint, which brings the scabbard there and pins it), and the let-go then seats it (c9600e4).
+    bool sheathe_begin(int side, UObject* pawn, UObject* w);
     bool first_sheathe(int side, UObject* pawn, UObject* mesh, UObject* w, const hsvr::Config& cfg)
     {
         using namespace hsvr;
