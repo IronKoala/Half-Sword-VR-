@@ -3,12 +3,13 @@
 // redone ... create our own. Look to Blade and Sorcery and Chasm's VR framework").
 //
 // The solve follows Chasm's VR Framework (crates/ik, MIT licence, (c) 2026 chasmlol), itself after
-// VRIK/FRIK and Parger et al. 2018: the head joint hangs from the eyes; the torso turns from the
-// head and both hands; the spine pitches by how far and how the head dropped (crouching with a
-// level gaze bends the knees, looking down bends the spine); the hips never go lower than the knees
+// VRIK/FRIK and Parger et al. 2018: the head joint hangs from the eyes; the hips never go lower than the knees
 // can fold (past that the spine bends instead), nor higher than the legs reach; feet are planted in
 // the world and step only when balance needs it, lifting, travelling and landing on eased curves;
 // the knee always points between the foot and the hips' facing, so it can never flip.
+//
+// The spine and the body's turn are Blade & Sorcery's (2026-12-07): Final IK's VRIK spine as ThunderRoad sets it
+// up and its IkController.UpdateBodyRotation (see Params).
 //
 // Blade & Sorcery's split decides the legs (ThunderRoad Player.cs: VRIK's locomotion weight is
 // 1 - clamp(speed / 1 m/s + turn / 30 deg/s)): standing still, balance steps; moving, a gait.
@@ -51,13 +52,22 @@ namespace hsvr::body
 
     struct Params
     {
-        // Torso (Chasm BodyParams, metres there; centimetres here).
-        double torso_yaw_clamp_deg = 80.0, torso_yaw_blend = 0.7, torso_yaw_tau = 0.08, torso_yaw_tau_head_only = 0.5;
-        double face_radius = 15.0, above_head_range = 29.0, hand_cross_range = 70.0;
-        // Spine.
-        double spine_bend_deg = 120.0, spine_bend_head_pitch = 0.2, bend_gaze_start_deg = 10.0, bend_gaze_full_deg = 40.0;
-        double pelvis_back = 0.5, min_head_height = 80.0, spine_tau = 0.05;
-        double twist_share_hips = 0.3; // of the chest's twist over the feet, the hips take this much
+        // Spine: Blade & Sorcery's (Final IK's VRIK as ThunderRoad sets it up, IKControllerFIK.Setup; the rest are
+        // VRIK's defaults). Matthew 2026-12-07: "Willie's spine still doesn't stay aligned with mine. The hip will step
+        // forward or backward". The Chasm spine it replaces bent from your head's pitch (looking down swung his hips
+        // 20 cm back while crouched) and leaned his hips toward his feet (they moved when a foot stepped).
+        // In VRIK the hips are driven from the head only: his standing pose under your head, the pelvis moved
+        // bodyPosStiffness of your head's move from there and pushed back moveBodyBackWhenCrouching x head height x
+        // drop; the spine aimed from that point at your head (never shorter: FABRIK with min distance 1) and moved so
+        // the head is exactly yours. Your head's rotation turns only the head (neckStiffness 0, chest bend off).
+        double body_pos_stiffness = 0.5, move_body_back_when_crouching = 0.5, min_head_height = 80.0;
+        double body_rot_stiffness = 0.2, chest_clamp_weight = 0.5;
+        // The body's turn: B&S IkController.UpdateBodyRotation with Creature's defaults. Toward your head only past
+        // head_min_angle (fully at head_max_angle), else toward between your hands (each by its reach); walking
+        // faster than hand_turn_max_velocity within hand_turn_max_angle of your view, fully your head.
+        double head_min_angle_deg = 20.0, head_max_angle_deg = 80.0, turn_speed = 6.0;
+        double hand_turn_max_velocity = 200.0, hand_turn_max_angle_deg = 30.0, shoulder_half = 17.0;
+        bool turn_relative_to_hand = true;
         // Feet and legs.
         double foot_spacing = 24.0, step_threshold = 40.0, step_reach = 0.55, step_angle_deg = 50.0;
         double step_time_min = 0.22, step_time_max = 0.33, leg_cross_guard = 20.0, step_height = 8.0;
@@ -67,13 +77,7 @@ namespace hsvr::body
         double root_dead_zone_deg = 25.0;
         double gait_stride_share = 0.8, gait_step_time_floor = 0.16; // stride held to the legs' reach (see feet_update)
         double hips_pull_max_cm = 12.0;
-        double lean_max_cm = 35.0, lean_tau = 0.1;
-        // Standing upright (head level and at standing height) his hips stay within this of under your head; the full
-        // lean_max_cm only as you bend over (look down or drop your head). Matthew 12-07: "Willie's spine is very rarely
-        // properly aligned with mine": the lean held his hips 7 cm (a quarter of the time over 10) off while he stood.
-        double lean_upright_cm = 6.0, lean_bend_pitch_deg[2] = {15.0, 40.0}, lean_bend_drop_cm[2] = {10.0, 30.0};
         bool com_over_midfoot = true; // standing, his centre of mass belongs over the middle of the feet, not over the ankles (6 cm from the heels' edge)
-        bool balance_by_lean = false; // (work in progress, off) standing with the lean on, a balance step only once the lean can't reach (Matthew 12-07: "he kept readjusting his legs") // torso lean: most hip offset it takes back, smoothing
         double loco_speed = 100.0, loco_turn_dps = 30.0; // B&S ikLocomotionSpeedThreshold (1 m/s), ...AngularSpeedThreshold // the hips come down at most this far to keep a foot on the floor
         // Chasm: the hips (the button crouch, a recentre) never move faster than this, cm/s.
         double hips_max_speed = 250.0;
@@ -111,14 +115,14 @@ namespace hsvr::body
         double torso_yaw_deg = 0;      // chest's yaw
         double hips_short_cm = 0;      // how far the hips were held up by the knees (spine bent instead)
         double hips_pulled_cm = 0;     // how far the hips were pulled down to reach the feet
-        double lean_fwd_cm = 0, lean_side_cm = 0; // the lean's hip shift along where you face (+ forward) and to your right
-        double lean_cm = 0;            // the torso lean: how far it carries the hips back over the feet
+        double hips_off_cm = 0;        // his pelvis from under your head joint, across the floor
+        double back_cm = 0;            // B&S: how far crouching put his hips behind your head (moveBodyBackWhenCrouching)
         bool clips = false;            // the moving legs are B&S's clips
         double heel_deg[2] = {0, 0};
         double lift_cm[2] = {0, 0};
         bool stepping[2] = {false, false};
         double loco_speed_now = 0, loco_turn_now = 0, weight_now = 1; // what set the B&S weight this frame
-        double dbg_fwd = 0, dbg_side = 0, dbg_outside = 0, dbg_lean_short = 0, dbg_com_vel = 0, dbg_dist[2] = {0, 0}; // balance step diagnostics (replay tool)
+        double dbg_fwd = 0, dbg_side = 0, dbg_outside = 0, dbg_com_vel = 0, dbg_dist[2] = {0, 0}; // balance step diagnostics (replay tool)
         int step_why = -1;             // a balance step started this frame: 0 off balance, 1 overreach, 2 far from its spot, 3 turned, 4 settling
         bool walking = false;
         double locomotion_weight = 1.0; // B&S: 1 still (balance steps) .. 0 moving
@@ -150,22 +154,13 @@ namespace hsvr::body
             bool stepping = false;
             Step step;
         };
-        struct Spring
-        {
-            double value = 0, speed = 0;
-            void step(double error, double dt, double tau);
-        };
         bool have_state_ = false;
-        double torso_yaw_ = 0, root_yaw_ = 0;
-        Spring torso_follow_, pitch_;
+        double root_yaw_ = 0, pitch_ = 0;
         Foot feet_[2];
         int gait_ = -1; // (unused: the moving legs are the gait cycle)
         double gait_phase_ = 0.0, last_root_yaw_ = 0.0, turn_rate_ = 0.0;
         Vec3 gait_dir_{1, 0, 0};
-        Vec3 last_capsule_, capsule_vel_, lean_vec_;
-        double last_weight_ = 1.0, stood_s_ = 1.0;
-        double lean_short_ = 0.0; // standing: how far past the lean's reach the hips would have to go (cm)
-        bool lean_holds_ = false; // standing, the lean on and settled: it keeps him balanced
+        Vec3 last_capsule_, capsule_vel_;
         double clip_phase_ = 0.0, clip_hip_yaw_ = 0.0, clip_hip_shown_ = 0.0, clip_weight_ = 0.0;
         Vec3 clip_knee_[2];
         bool have_capsule_ = false;
@@ -180,12 +175,10 @@ namespace hsvr::body
         Vec3 last_hips_;
         bool have_hips_ = false;
         int steps_ = 0;
-        double prev_raw_hand_yaw_ = 0;
-        bool have_prev_raw_ = false, flipped_ = false;
 
-        double torso_update(const Input& in, double head_yaw, const Vec3& head_joint, double dt);
+        double root_turn(const Input& in, double head_yaw, const Vec3& head_joint, double dt);
         double foot_lift(const Foot& f) const;
-        void feet_update(const Input& in, double dt, const Vec3& com, const Vec3& com_home, double root_yaw, double hips_yaw, const Vec3 hip_joints[2]);
+        void feet_update(const Input& in, double dt, const Vec3& com, double root_yaw, double hips_yaw, const Vec3 hip_joints[2]);
         bool advance(Foot& f, const Vec3& target, double yaw);
         Vec3 spot(const Vec3& center, double yaw, int side, double spacing) const;
         Vec3 cross_guard(const Vec3& target, const Vec3& other, double yaw, int side) const;
