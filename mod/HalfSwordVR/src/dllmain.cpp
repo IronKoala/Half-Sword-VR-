@@ -2219,6 +2219,7 @@ namespace
     std::atomic<int> g_count_letgo{0}, g_count_kicks{0};
     std::atomic<int> g_count_neck_snaps{0}, g_count_joint_breaks{0}; // joint_break_tick's snaps / all breaks (hsvr.expect neck_snaps, joint_breaks)
     std::atomic<int> g_count_sheathe_back{0}, g_count_sheathe_seated{0}; // test: hsvr.expect sheathe_backs / sheathes_seated
+    std::atomic<int> g_count_whooshes{0}; // test: hsvr.expect whooshes: swing whooshes of your weapons since hsvr.mark
     std::atomic<int> g_count_punches{0}, g_count_punches_counted{0}; // tests: fist blows that started a new punch / of them, ones that took consciousness or health
     std::atomic<double> g_worst_lag[2] = {0.0, 0.0};
     // Two-hand test measures (joint hold, two hands): worst since hsvr.two_reset of the angle between the weapon's
@@ -21718,6 +21719,11 @@ namespace
         double seen = 0.0;
         double speed = 0.0, volume = 0.0;
         bool slid = false;
+        // Swing whoosh (whoosh_swing): the tip in its holder's frame, its smoothed velocity there, the swing state.
+        UObject* holder = nullptr;
+        hsvr::Vec3 local, sv;
+        bool have_local = false, armed = true;
+        double peak = 0.0, last_fire = -10.0;
     };
     std::unordered_map<UObject*, BsWhoosh> g_bs_whoosh;
     std::unordered_map<UFunction*, bool> g_whoosh_ticks; // ReceiveTick functions: true = a ModularWeaponBP's
@@ -21733,6 +21739,9 @@ namespace
     double g_whoosh_min = 300.0, g_whoosh_max = 1400.0, g_whoosh_damp = 0.1, g_whoosh_hz = 45.0, g_whoosh_volume = 1.0;
     bool g_whoosh_log = true;
     double g_whoosh_log_min_speed = 300.0;
+    bool g_whoosh_swing = true, g_whoosh_swing_others = true;
+    double g_ws_min = 400.0, g_ws_full = 1200.0, g_ws_rearm = 0.5, g_ws_tau = 0.04, g_ws_gap = 0.25, g_ws_vol = 1.0, g_ws_vol_min = 0.2;
+    UObject* g_whoosh_pawn = nullptr;
     hsvr::Vec3 g_whoosh_body_v; // his velocity (cm/s), for the still trace only
     FName g_receive_tick_name;
 
@@ -21748,12 +21757,22 @@ namespace
         g_whoosh_volume = cfg.whoosh_volume;
         g_whoosh_log = cfg.whoosh_log;
         g_whoosh_log_min_speed = cfg.whoosh_log_min_speed;
+        g_whoosh_swing = cfg.whoosh_swing;
+        g_whoosh_swing_others = cfg.whoosh_swing_others;
+        g_ws_min = (std::max)(10.0, cfg.whoosh_swing_min_speed * 100.0);
+        g_ws_full = (std::max)(g_ws_min + 1.0, cfg.whoosh_swing_full_speed * 100.0);
+        g_ws_rearm = std::clamp(cfg.whoosh_swing_rearm, 0.05, 0.95);
+        g_ws_tau = (std::max)(0.0, cfg.whoosh_swing_smooth_s);
+        g_ws_gap = (std::max)(0.0, cfg.whoosh_swing_min_gap_s);
+        g_ws_vol = (std::max)(0.0, cfg.whoosh_swing_volume);
+        g_ws_vol_min = std::clamp(cfg.whoosh_swing_min_volume, 0.0, g_ws_vol);
         if (g_receive_tick_name.GetComparisonIndex() == 0) g_receive_tick_name = FName(STR("ReceiveTick"), FNAME_Add);
         double now = hsvr::now_seconds();
         for (auto it = g_bs_whoosh.begin(); it != g_bs_whoosh.end();)
             if (now - it->second.seen > 5.0) it = g_bs_whoosh.erase(it);
             else ++it;
         UObject* pawn = object_property(find_player_controller(), STR("Pawn"));
+        g_whoosh_pawn = pawn;
         g_whoosh_body_v = hsvr::Vec3{};
         if (pawn && g_still_trace.load() > 0)
         {
@@ -21886,7 +21905,7 @@ namespace
                 Call gv(base, STR("GetPhysicsLinearVelocity"));
                 if (gv.run()) still_trace_tick(side, context, gv.vec());
             }
-        if (!g_whoosh_bs || bool_property(context, STR("Sheathed"))) return; // sheathed: the game sets the loop to 0
+        if (!(g_whoosh_bs || g_whoosh_swing) || bool_property(context, STR("Sheathed"))) return; // sheathed: the game sets the loop to 0
         double* tv = whoosh_threshold(context);
         if (!tv) return;
         g_whoosh_saved = *tv;
@@ -21902,6 +21921,127 @@ namespace
         return 0.26 + (0.6 - 0.26) * (std::min)(1.0, (i - 0.66) / 0.34);
     }
 
+    // One of the game's own whoosh one-shots (Woosh_Blunt_Cue / Woosh_Sharp_Cue by the weapon's "Sound Woosh Int",
+    // as its tick picks them, hs_whoosh_sound.md B) on the weapon's tip, pitch = time dilation as the game's.
+    void play_swing_whoosh(UObject* weapon, UObject* at, double volume)
+    {
+        static UObject* gs = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__GameplayStatics"));
+        static UObject* blunt = nullptr;
+        static UObject* sharp = nullptr;
+        if (!blunt) blunt = load_asset_object(STR("/Game/Sounds/Weapons/Woosh/Woosh_Blunt_Cue.Woosh_Blunt_Cue"));
+        if (!sharp) sharp = load_asset_object(STR("/Game/Sounds/Weapons/Woosh/Woosh_Sharp_Cue.Woosh_Sharp_Cue"));
+        int kind = 0;
+        if (FProperty* ip = prop_chain(weapon, STR("Sound Woosh Int")))
+        {
+            uint8_t* v = reinterpret_cast<uint8_t*>(weapon) + ip->GetOffset_Internal();
+            std::wstring cls = ip->GetClass().GetName();
+            if (cls == STR("IntProperty")) kind = *reinterpret_cast<int32_t*>(v);
+            else if (cls == STR("ByteProperty")) kind = *v;
+        }
+        UObject* cue = kind == 1 ? sharp : blunt;
+        if (!cue) cue = blunt ? blunt : sharp;
+        if (!gs || !cue || !at) return;
+        double pitch = 1.0;
+        {
+            Call td(gs, STR("GetGlobalTimeDilation"));
+            td.object(STR("WorldContextObject"), weapon);
+            if (td.run())
+                if (FProperty* rp = td.param(STR("ReturnValue")))
+                {
+                    double d = rp->GetClass().GetName() == STR("DoubleProperty") ? *reinterpret_cast<double*>(td.buffer.data() + rp->GetOffset_Internal())
+                                                                                 : *reinterpret_cast<float*>(td.buffer.data() + rp->GetOffset_Internal());
+                    if (d > 0.01 && d <= 4.0) pitch = d;
+                }
+        }
+        Call c(gs, STR("SpawnSoundAttached"));
+        c.object(STR("Sound"), cue);
+        c.object(STR("AttachToComponent"), at);
+        c.byte(STR("LocationType"), 0); // KeepRelativeOffset
+        c.flag(STR("bStopWhenAttachedToDestroyed"), false);
+        c.number(STR("VolumeMultiplier"), volume);
+        c.number(STR("PitchMultiplier"), pitch);
+        c.flag(STR("bAutoDestroy"), true);
+        c.run();
+    }
+
+    // Swing whoosh (Matthew 2026-12-06, whoosh_swing): one whoosh per swing at its peak, louder the faster.
+    // The speed is the tip's in its holder's frame (his capsule's place and yaw): walking, turning on the
+    // spot and capsule stair steps move both, so they don't count. A weapon nobody holds never whooshes.
+    void whoosh_swing_tick(UObject* weapon, BsWhoosh& w, UObject* tipc, const hsvr::Vec3& tip, double dt, double now, int side)
+    {
+        using namespace hsvr;
+        UObject* holder = nullptr;
+        if (is_fist(weapon)) return; // a punch is not a weapon swing (Matthew: "I only want whooshing when I swing a weapon")
+        if (side >= 0) holder = g_whoosh_pawn;
+        else if (g_whoosh_swing_others)
+        {
+            Call oc(weapon, STR("GetOwner"));
+            oc.run();
+            UObject* o = oc.object_result();
+            if (o && o != g_whoosh_pawn && is_a(o, STR("Willie_BP_C")) &&
+                (object_property(o, STR("Weapon R")) == weapon || object_property(o, STR("Weapon L")) == weapon))
+                holder = o;
+        }
+        if (holder != w.holder)
+        {
+            w.holder = holder;
+            w.have_local = false;
+            w.sv = Vec3{};
+            w.armed = true;
+            w.peak = 0.0;
+        }
+        if (!holder || !(dt > 1e-4)) return;
+        Vec3 loc = actor_location(holder);
+        Call rc(holder, STR("K2_GetActorRotation"));
+        rc.run();
+        double yaw = rc.vec().y * 0.017453292519943295;
+        Vec3 d = tip - loc;
+        double cy = std::cos(-yaw), sy = std::sin(-yaw);
+        Vec3 local{d.x * cy - d.y * sy, d.x * sy + d.y * cy, d.z};
+        if (!w.have_local)
+        {
+            w.local = local;
+            w.have_local = true;
+            return;
+        }
+        Vec3 v = (local - w.local) * (1.0 / dt);
+        bool jump = length(local - w.local) > 100.0; // a teleport (drawn, spawned, reset), not a swing
+        w.local = local;
+        if (jump)
+        {
+            w.sv = Vec3{};
+            return;
+        }
+        double a = g_ws_tau > 0.0 ? 1.0 - std::exp(-dt / g_ws_tau) : 1.0;
+        w.sv = w.sv + (v - w.sv) * a;
+        double sp = length(w.sv);
+        if (!w.armed)
+        {
+            if (sp < g_ws_min * g_ws_rearm) w.armed = true, w.peak = 0.0;
+            return;
+        }
+        if (sp >= g_ws_min)
+        {
+            if (sp > w.peak)
+            {
+                w.peak = sp;
+                return; // still speeding up
+            }
+            // Past the peak: this swing's whoosh.
+            w.armed = false;
+            if (now - w.last_fire < g_ws_gap) return;
+            w.last_fire = now;
+            double k = std::clamp((w.peak - g_ws_min) / (g_ws_full - g_ws_min), 0.0, 1.0);
+            double vol = g_ws_vol_min + (g_ws_vol - g_ws_vol_min) * k;
+            play_swing_whoosh(weapon, tipc, vol);
+            if (side >= 0) g_count_whooshes.fetch_add(1);
+            if (g_whoosh_log)
+                HSVR_LOG("Whoosh: swing: %s %ls peak %.1f m/s relative to %ls -> volume %.2f", side == 0 ? "your left" : side == 1 ? "your right" : "his",
+                         weapon->GetName().c_str(), w.peak / 100.0, holder->GetName().c_str(), vol);
+        }
+        else w.peak = 0.0;
+    }
+
     // After the weapon's tick: its threshold back, then B&S's whoosh on its Sound Slide loop.
     void whoosh_after_weapon_tick(Hook::TCallbackIterationData<void>&, UObject* context, UFunction* function, void* parms)
     {
@@ -21912,7 +22052,7 @@ namespace
             if (double* tv = whoosh_threshold(context)) *tv = g_whoosh_saved;
             g_whoosh_saved_for = nullptr;
         }
-        if (!g_whoosh_bs || bool_property(context, STR("Sheathed"))) return;
+        if (!(g_whoosh_bs || g_whoosh_swing) || bool_property(context, STR("Sheathed"))) return;
         double now = now_seconds();
         BsWhoosh& w = g_bs_whoosh[context];
         double real_dt = w.seen > 0.0 ? now - w.seen : 0.0;
@@ -21943,13 +22083,25 @@ namespace
         w.slid = sliding;
         w.volume = bs_whoosh_volume(w.intensity) * g_whoosh_volume;
         UObject* slide = object_property(context, STR("Sound Slide"));
-        if (slide && !sliding) // touching something: the game's scrape plays on this loop
+        int side = whoosh_side(context);
+        if (g_whoosh_swing)
+        {
+            // No air loop at all: the loop is only the game's contact scrape while sliding.
+            w.volume = 0.0;
+            if (slide && !sliding)
+            {
+                Call sv(slide, STR("SetVolumeMultiplier"));
+                sv.number(STR("NewVolumeMultiplier"), 0.0);
+                sv.run();
+            }
+            if (fresh) whoosh_swing_tick(context, w, tip ? tip : base, p, dt, now, side);
+        }
+        else if (slide && !sliding) // touching something: the game's scrape plays on this loop
         {
             Call sv(slide, STR("SetVolumeMultiplier"));
             sv.number(STR("NewVolumeMultiplier"), w.volume);
             sv.run();
         }
-        int side = whoosh_side(context);
         if (side < 0 || !g_whoosh_log) return;
         WhooshSide& s = g_whoosh[side];
         if (s.win_start < 0.0) s.win_start = now;
@@ -31127,6 +31279,7 @@ namespace
         g_count_sheathe_seated.store(0);
         g_count_punches.store(0);
         g_count_punches_counted.store(0);
+        g_count_whooshes.store(0);
         g_fake_continue.store(false);
         g_fake_x.store(false);
         g_kbm_force.store(-1);
@@ -31442,6 +31595,7 @@ namespace
         else if (w == "kicks") value = g_count_kicks.load();
         else if (w == "sheathe_backs") value = g_count_sheathe_back.load();     // sheathes pulled back out
         else if (w == "sheathes_seated") value = g_count_sheathe_seated.load(); // sheathes seated and locked
+        else if (w == "whooshes") value = g_count_whooshes.load();             // swing whooshes of your weapons
         else if (w == "punches") value = g_count_punches.load();               // punches with a blow in them
         else if (w == "punches_counted") value = g_count_punches_counted.load(); // of them, ones that took consciousness or health
         else if (w == "lag_r") value = g_worst_lag[1].load();
