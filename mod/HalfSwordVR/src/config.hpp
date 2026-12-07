@@ -27,9 +27,14 @@ namespace hsvr
         // What "straight ahead" follows in first person: "aim" (where the player aims with the
         // mouse; steady) or "camera" (the game's own camera, which trails the aim and shakes).
         std::string heading = "aim";
-        // Offset from the head bone to between the eyes, in cm, along the body's forward and up.
-        double eye_forward_cm = 9.0;
-        double eye_up_cm = 7.0;
+        // Offset from the head bone to between the eyes, in cm, along the head's forward and up.
+        // Willie's own eyes (SK_Head_Willie reference pose, head bone at z 162.99): eyeball centres
+        // (+-3.07, 9.54, 171.49), cornea front y 10.64, so the eye's nodal point (~0.7 cm behind the
+        // cornea) is 9.9 forward and 8.5 up. Every helmet's eye slit is cut for that spot (slit
+        // centres 7.1-9.0 cm up, median 8.3, helmet_eye_slits.md). The old 9 / 7 was never measured
+        // and sat 1.5 cm under the slits.
+        double eye_forward_cm = 9.9;
+        double eye_up_cm = 8.5;
         // Seconds of smoothing on the head anchor (0 = none). Takes the physics jitter out.
         double anchor_smoothing = 0.06;
         // Controllers and headset placed in the world from the view anchor as it will be this frame
@@ -1311,26 +1316,18 @@ namespace hsvr
         // it; it still casts its shadow and is there for the game (hits, other characters). Helmets
         // and other headwear stay visible.
         bool hide_own_head = true;
-        // Your worn helmet in your own view: 0 drawn (real, blocks the view), 1 the helmet hidden from
-        // you, 2 everything on your head hidden from you (helmet and hood/coif/cap), 3 a clear window:
-        // the parts within helmet_window_cm of your eyes aren't drawn. Others still see it and it
-        // still protects you.
+        // Your worn helmet in your own view. 0 = Realistic: drawn, it blocks your view like a real one
+        // and you look out through its eye slits. 1 = Invisible: everything worn on your head is not
+        // drawn in your view (Blade & Sorcery's rule). 2 = see-through (faded, helmet_fade_*) and
+        // 3 = clear window (parts within helmet_window_cm of your eyes not drawn): middle-ground
+        // candidates. Others always see it and it always protects you.
         int helmet_view = 0;
         double helmet_window_cm = 7.0;
-        // helmet_view 4 (experiment): the helmet half see-through for you. helmet_see_through is how
-        // much you see through (0..1). helmet_see_through_mode 0 = screen door through the helmet
-        // material's texture parameter helmet_see_through_param (our own render target, dithered;
-        // helmet_see_through_test 1 fills it white, 2 black, to find what drives the opacity mask),
-        // 1 = the helmet hidden from you on alternate frames.
-        double helmet_see_through = 0.5;
-        int helmet_see_through_mode = 0;
-        std::string helmet_see_through_param = "RT_Damage";
-        int helmet_see_through_test = 0;
-        // helmet_view 5: your helmet faded in your view (an only-you-see copy drawn with a translucent
+        // helmet_view 2: your helmet faded in your view (an only-you-see copy drawn with a translucent
         // material the game ships). helmet_fade_see_through 0 = solid, 1 = invisible. The material has
         // no colour texture: helmet_fade_tint is the metal colour "r,g,b" (0-1).
         double helmet_fade_see_through = 0.5;
-        // Which head pieces helmet_view 5 fades: those in front of your eyes (built-in list measured
+        // Which head pieces helmet_view 2 fades: those in front of your eyes (built-in list measured
         // from the meshes: helmet_fade_face.md). Comma lists of mesh names to always / never fade.
         std::string helmet_fade_always = "";
         std::string helmet_fade_never = "";

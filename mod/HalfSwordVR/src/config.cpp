@@ -913,10 +913,6 @@ namespace hsvr
         flag("hide_own_head", c.hide_own_head);
         integer("helmet_view", c.helmet_view);
         num("helmet_window_cm", c.helmet_window_cm);
-        num("helmet_see_through", c.helmet_see_through);
-        integer("helmet_see_through_mode", c.helmet_see_through_mode);
-        text("helmet_see_through_param", c.helmet_see_through_param);
-        integer("helmet_see_through_test", c.helmet_see_through_test);
         num("helmet_fade_see_through", c.helmet_fade_see_through);
         text("helmet_fade_always", c.helmet_fade_always);
         text("helmet_fade_never", c.helmet_fade_never);
