@@ -35,6 +35,7 @@
 28.5:hsvr.squeeze 0 0
 29.5:hsvr.expect mount_l = 1 open: still strapped
 29.6:hsvr.hand_roll 0 0
+29.8:hsvr.squeeze 0 -1
 30:hsvr.fingers 0 1 1 1 1 1
 31.5:hsvr.expect fist_l = 1 fist: a fist is made by the strapped shield (12-07: 159 "waits ... inside loose Shield_Pavise_Light")
 31.5:hsvr.expect mount_l = 1 fist: still strapped
