@@ -757,7 +757,7 @@ namespace hsvr
         // turns back. follow_s: how fast it catches up with the hand's angle. let_go_cm: the hand pulled this
         // far off it for 0.3 s lets go. block_auto: keep the game's own teleporting off-hand grab from firing.
         bool pose_scabbard_grab = true;
-        double pose_scabbard_touch_cm = 8.0;
+        double pose_scabbard_touch_cm = 10.0; // 12-07: 8 -> 10, as a belt item's zone (his misses at 8.5-10.6 cm)
         double pose_scabbard_angle_deg = 30.0;
         double pose_scabbard_follow_s = 0.015; // ~1 tick: it carries a sheathed sword and the soft cone (0.05 left 11-18 deg)
         double pose_scabbard_let_go_cm = 25.0;
@@ -1215,6 +1215,7 @@ namespace hsvr
         // Torso lean (Matthew 2026-11-25: "keep the torso leaning, it's immersive"): standing, his feet stay and
         // his spine bends to put his head at yours, up to this far (cm) of hip offset; further, he steps. 0 = off.
         double body_lean_max_cm = 35.0;
+        double body_lean_upright_cm = 6.0; // standing upright the lean holds his hips at most this far off from under your head (Matthew 12-07: spine not aligned with his)
         bool body_loco_from_input = true; // Matthew 12-07 "he kept readjusting his legs": the walk clips play from the stick, stick turn and room walking, not capsule creep or his root following your head
         double body_floor_cms = 200.0;
         // 1 = moving, his legs play Blade & Sorcery's own walk/run/crouch-walk clips (bs-crouch folder), as B&S does;

@@ -61,13 +61,17 @@ namespace hsvr::body
         // Feet and legs.
         double foot_spacing = 24.0, step_threshold = 40.0, step_reach = 0.55, step_angle_deg = 50.0;
         double step_time_min = 0.22, step_time_max = 0.33, leg_cross_guard = 20.0, step_height = 8.0;
-        double support_margin = 3.0, settle_distance = 10.0, settle_delay = 1.0;
+        double support_margin = 3.0, settle_distance = 20.0, settle_delay = 1.0;
         double gait_start_speed = 50.0, gait_stop_speed = 29.0, gait_step_time_min = 0.28, gait_step_time_max = 0.5, gait_spacing = 0.5;
         double knee_max_flexion_deg = 150.0, fold_bend_dps = 240.0, heel_lift_max_deg = 35.0, leg_stretch = 1.02, hip_release_tau = 0.15;
         double root_dead_zone_deg = 25.0;
         double gait_stride_share = 0.8, gait_step_time_floor = 0.16; // stride held to the legs' reach (see feet_update)
         double hips_pull_max_cm = 12.0;
         double lean_max_cm = 35.0, lean_tau = 0.1;
+        // Standing upright (head level and at standing height) his hips stay within this of under your head; the full
+        // lean_max_cm only as you bend over (look down or drop your head). Matthew 12-07: "Willie's spine is very rarely
+        // properly aligned with mine": the lean held his hips 7 cm (a quarter of the time over 10) off while he stood.
+        double lean_upright_cm = 6.0, lean_bend_pitch_deg[2] = {15.0, 40.0}, lean_bend_drop_cm[2] = {10.0, 30.0};
         bool com_over_midfoot = true; // standing, his centre of mass belongs over the middle of the feet, not over the ankles (6 cm from the heels' edge)
         bool balance_by_lean = false; // (work in progress, off) standing with the lean on, a balance step only once the lean can't reach (Matthew 12-07: "he kept readjusting his legs") // torso lean: most hip offset it takes back, smoothing
         double loco_speed = 100.0, loco_turn_dps = 30.0; // B&S ikLocomotionSpeedThreshold (1 m/s), ...AngularSpeedThreshold // the hips come down at most this far to keep a foot on the floor
@@ -107,6 +111,7 @@ namespace hsvr::body
         double torso_yaw_deg = 0;      // chest's yaw
         double hips_short_cm = 0;      // how far the hips were held up by the knees (spine bent instead)
         double hips_pulled_cm = 0;     // how far the hips were pulled down to reach the feet
+        double lean_fwd_cm = 0, lean_side_cm = 0; // the lean's hip shift along where you face (+ forward) and to your right
         double lean_cm = 0;            // the torso lean: how far it carries the hips back over the feet
         bool clips = false;            // the moving legs are B&S's clips
         double heel_deg[2] = {0, 0};
@@ -166,6 +171,7 @@ namespace hsvr::body
         bool have_capsule_ = false;
         double still_time_ = 0;
         double midfoot_ahead() const;
+        double foot_half_width() const;
         double dbg_outside_ = 0, dbg_fwd_ = 0, dbg_side_ = 0, dbg_dist_[2] = {0, 0};
         int best_why_ = -1, step_why_ = -1; // why the last balance step started (Output::step_why)
         Vec3 com_, com_vel_;
