@@ -10733,25 +10733,28 @@ namespace
             // lips (Matthew 2026-12-07 afternoon, 0 sips in 2 tries: the water jug held upside down above his head, its opening at
             // eye height ~10 cm to the side, 19-41 cm from the 12 cm mouth check; the wine tipped 45 deg, opening 20-24 cm off).
             // In the stream: the mouth below the opening by up to pose_drink_pour_drop_cm, within pose_drink_pour_cm of straight under it.
+            // Only while it really pours: the game's own spill took liquid out within the last 0.3 s (its |roll| >= 75-180 deg
+            // rule, which skips ticks), not just tipped past level (offline check of that session, r20: 4 ticks barely past level,
+            // -0.06, would have counted).
+            static UObject* kept_bottle[2] = {nullptr, nullptr};
+            static double kept[2] = {-1.0, -1.0}, kept_t[2] = {-1.0, -1.0};
+            static double last_spill[2] = {-10.0, -10.0};
+            if (bottle && kept_bottle[side] == bottle && kept[side] >= 0.0 && read_number_variable(bottle, STR("Liquid Amount In Bottle")) < kept[side] - 1e-6)
+                last_spill[side] = now;
             bool pouring_in = false;
             double pour_h = -1.0, pour_dz = 0.0;
-            if (bottle && opening && cfg.pose_drink_pour_cm > 0.0)
+            if (bottle && opening && cfg.pose_drink_pour_cm > 0.0 && kept_bottle[side] == bottle && now - last_spill[side] <= 0.3)
             {
-                Quat r0 = component_rotation(item);
-                const double tip0 = dot(r0.rotate(Vec3{0, 0, 1}), Vec3{0, 0, 1});
-                if (tip0 < cfg.pose_drink_tip)
+                const Vec3 o = component_location(opening);
+                for (const Vec3* m : {&mouth, have_vr_mouth ? &vr_mouth : nullptr})
                 {
-                    const Vec3 o = component_location(opening);
-                    for (const Vec3* m : {&mouth, have_vr_mouth ? &vr_mouth : nullptr})
+                    if (!m) continue;
+                    const double dz = o.z - m->z, h = std::hypot(o.x - m->x, o.y - m->y);
+                    if (dz >= -3.0 && dz <= cfg.pose_drink_pour_drop_cm && h <= cfg.pose_drink_pour_cm && (pour_h < 0.0 || h < pour_h))
                     {
-                        if (!m) continue;
-                        const double dz = o.z - m->z, h = std::hypot(o.x - m->x, o.y - m->y);
-                        if (dz >= -3.0 && dz <= cfg.pose_drink_pour_drop_cm && h <= cfg.pose_drink_pour_cm && (pour_h < 0.0 || h < pour_h))
-                        {
-                            pouring_in = true;
-                            pour_h = h;
-                            pour_dz = dz;
-                        }
+                        pouring_in = true;
+                        pour_h = h;
+                        pour_dz = dz;
                     }
                 }
             }
@@ -10763,8 +10766,6 @@ namespace
             // 33-78 cm from his mouth, 0.30 -> 0.00 in 3 s; 984-987: four times at the mouth, "in the bottle 0.00"; one sip all
             // session). So a tipped bottle pours at most pose_bottle_pour_per_s, and none within 15 cm of the sip distance
             // (there it goes in your mouth by the sips below).
-            static UObject* kept_bottle[2] = {nullptr, nullptr};
-            static double kept[2] = {-1.0, -1.0}, kept_t[2] = {-1.0, -1.0};
             static double last_kept_log[2] = {-10.0, -10.0};
             if (bottle)
             {
