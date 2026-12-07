@@ -27575,7 +27575,6 @@ namespace
         scabbard_restore(context); // first, posed or not: it was hidden for his tick only
         for (auto& pin : g_pawn_pins) set_variable(context, pin.first.c_str(), pin.second, nullptr, nullptr);
         if (!g_pose_active.load()) mount_tick(context); // its anchor follows the arm posed or not
-        if (!g_pose_active.load()) holster_jitter_tick(context); // measured in the plain game too (the baseline case)
         if (g_pose_active.load())
         {
             { HSVR_SUB("after:keep_player_off_knees"); keep_player_off_knees(context, true); }
@@ -37412,6 +37411,14 @@ namespace
         if (!cfg.pose_in_anim_update || hsvr::now_seconds() - g_pose_in_anim_at.load() > 0.25) { HSVR_SUB("tick:pose_body"); pose_body(cfg); }
         { HSVR_SUB("tick:hide_own_head"); hide_own_head(cfg); }
         { HSVR_SUB("tick:helmet_ignore"); helmet_ignore_tick(cfg); hold_blocker_tick(cfg); }
+        if (!g_pose_active.load())
+        {
+            // The plain game (mouse and keyboard, or posing off): the holster jitter measure is the baseline case's
+            // (posed, it runs in his own tick; his ReceiveTick hook only runs posed).
+            HSVR_SUB("tick:holster_jitter");
+            UObject* pawn = nullptr;
+            if (find_pawn_mesh(&pawn) && pawn) holster_jitter_tick(pawn);
+        }
         { HSVR_SUB("tick:grab_button"); grab_button(cfg, hsvr::controllers_state(), shared.menu_up.load()); }
         { HSVR_SUB("tick:watch_vars_tick"); watch_vars_tick(); }
         { HSVR_SUB("tick:whoosh_refresh"); whoosh_refresh(cfg); }
