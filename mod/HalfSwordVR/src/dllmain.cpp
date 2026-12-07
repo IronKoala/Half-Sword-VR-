@@ -545,6 +545,10 @@ namespace
     // a second; the view hopped at once and his body a frame later (playtest 11:44). -1e9 = not yet.
     double g_actor_z_smooth = -1e9;
     bool g_actor_z_smooth_on = false;
+    double g_actor_z_smooth_max = 50.0; // pose_actor_z_smooth_max_cm: a stair step is smoothed, a teleport is not
+    // test (hsvr.expect move_*), cleared by hsvr.mark: the view's biggest height change in a frame (cm), the highest
+    // Free Fall Rate (the game screams past 0.25), the fastest walk (cm/s)
+    double g_move_view_dz_max = 0.0, g_move_ffr_max = 0.0, g_move_speed_max = 0.0;
     void crouch_push_log(UObject* pawn, UObject* mesh);
     void item_watch_tick(UObject* pawn);
     void leg_guard_tick(UObject* pawn, UObject* mesh, const hsvr::Config& cfg);
@@ -572,7 +576,7 @@ namespace
         pawn->ProcessEvent(actor_fn, &actor);
         out.head_position = {socket.ReturnValue.X, socket.ReturnValue.Y, socket.ReturnValue.Z};
         out.actor_position = {actor.ReturnValue.X, actor.ReturnValue.Y, actor.ReturnValue.Z};
-        if (g_actor_z_smooth_on && g_actor_z_smooth > -1e8 && std::fabs(out.actor_position.z - g_actor_z_smooth) < 15.0)
+        if (g_actor_z_smooth_on && g_actor_z_smooth > -1e8 && std::fabs(out.actor_position.z - g_actor_z_smooth) < g_actor_z_smooth_max)
             out.actor_position.z = g_actor_z_smooth;
         out.has_head = true;
         double body_yaw = 0.0;
@@ -4736,10 +4740,15 @@ namespace
             last_t = tnow;
             double tau = cfg.pose_actor_z_smooth_s;
             g_actor_z_smooth_on = tau > 1e-4;
-            if (!g_actor_z_smooth_on || g_actor_z_smooth < -1e8 || std::fabs(actor.z - g_actor_z_smooth) > 15.0 || !(dt > 0.0 && dt < 0.2))
+            // Stairs: the capsule steps a whole stair at once (pose_capsule_own_height); the view and his body ease over it.
+            g_actor_z_smooth_max = (std::max)(1.0, cfg.pose_actor_z_smooth_max_cm);
+            double before = g_actor_z_smooth;
+            if (!g_actor_z_smooth_on || g_actor_z_smooth < -1e8 || std::fabs(actor.z - g_actor_z_smooth) > g_actor_z_smooth_max || !(dt > 0.0 && dt < 0.2))
                 g_actor_z_smooth = actor.z;
             else
                 g_actor_z_smooth += (actor.z - g_actor_z_smooth) * (1.0 - std::exp(-dt / tau));
+            // test: the view's biggest height change in one frame since hsvr.mark (hsvr.expect move_view_dz_max)
+            if (before > -1e8 && dt > 0.0 && dt < 0.2) g_move_view_dz_max = (std::max)(g_move_view_dz_max, std::fabs(g_actor_z_smooth - before));
         }
         actor.z = g_actor_z_smooth;
         Vec3 place = actor + body.rotate(g_pose.mesh_offset_local);
@@ -4989,6 +4998,91 @@ namespace
     // (=body). The capsule hold keeps what the character movement did (it runs before his tick).
     bool g_stick_walking = false;
     double g_stick_walk_until = 0.0;
+    // Where the stick walks you this tick (world, unit) and how hard (0..1), for the speed terms after his tick.
+    hsvr::Vec3 g_stick_dir{0, 0, 0};
+    double g_stick_scale = 0.0;
+    // ---- Sprint: swing your arms (B&S) ---------------------------------------------------------------
+    // The flat game walks at "Walk Speed Rate Run" 1 or runs at "Running Speed Rate" (2): CapsLock flips it
+    // (Willie's event graph), and its MaxWalkSpeed scales with it. VR walks at
+    // pose_move_walk_rate (1 = the game's walk) and runs as Blade & Sorcery runs (PlayerControl.UpdateRunning,
+    // Locomotion.MoveWeighted): each hand's up-and-down speed in the room, |v.z| over pose_sprint_min..max_ms -> 0..1,
+    // averaged and eased (ratio += (target - ratio) * dt * pose_sprint_smoothing), 0 while both hands hold the same
+    // item; the run is added only while you walk within acos(pose_sprint_run_dot) of where your body faces.
+    // Then "Walk Speed Rate Run" = walk + (Running Speed Rate - walk) * ratio, so the game's own run maths
+    // (its combat-stance cut while running included) does the rest.
+    double g_sprint_ratio = 0.0;
+    double g_sprint_wsrr = 1.0;
+    std::atomic<double> g_fake_swing{-1.0}; // test: hsvr.fake_swing <m/s> = both hands' up-and-down speed (-1 = the controllers)
+
+    // Mouse and keyboard (or the pose off): the flat game's own Walk Speed Rate Run (its CapsLock state) as it was
+    // before VR walked him.
+    UObject* g_wsrr_pawn = nullptr;
+    double g_wsrr_game = -1.0;
+    void wsrr_restore(UObject* pawn)
+    {
+        if (g_wsrr_pawn != pawn) return;
+        if (g_wsrr_game >= 0.0) set_named_number(pawn, STR("Walk Speed Rate Run"), g_wsrr_game);
+        g_wsrr_pawn = nullptr, g_wsrr_game = -1.0;
+    }
+
+    void sprint_before_tick(UObject* pawn, const hsvr::Config& cfg, const hsvr::ControllerState& state, double body_yaw)
+    {
+        using namespace hsvr;
+        static double last_t = -1.0;
+        static double last_z[2] = {0.0, 0.0};
+        static bool have_z[2] = {false, false};
+        double now = now_seconds();
+        double dt = last_t < 0.0 ? 0.0 : now - last_t;
+        last_t = now;
+        double swing[2] = {0.0, 0.0};
+        for (int side = 0; side < 2; ++side)
+        {
+            const HandState& hs = state.hand[side];
+            // Tracking space (the room): your own swing, not the walk. OpenXR's +Y is up.
+            if (state.active && hs.grip_valid)
+            {
+                double z = hs.grip.py;
+                if (have_z[side] && dt > 1e-4 && dt < 0.2) swing[side] = std::fabs(z - last_z[side]) / dt;
+                last_z[side] = z, have_z[side] = true;
+            }
+            else
+                have_z[side] = false;
+        }
+        double fake = g_fake_swing.load();
+        if (fake >= 0.0) swing[0] = swing[1] = fake;
+        auto ratio_of = [&](double v) {
+            double lo = cfg.pose_sprint_min_ms, hi = (std::max)(cfg.pose_sprint_min_ms + 1e-3, cfg.pose_sprint_max_ms);
+            return (std::clamp)((v - lo) / (hi - lo), 0.0, 1.0);
+        };
+        UObject* wr = object_property(pawn, STR("Weapon R"));
+        UObject* wl = object_property(pawn, STR("Weapon L"));
+        bool same_item = (wr && wr == wl) || (wr && two_hands_hold(wr)) || (wl && two_hands_hold(wl));
+        if (!cfg.pose_sprint || same_item || !g_stick_walking)
+            g_sprint_ratio = 0.0;
+        else if (dt > 0.0 && dt < 0.2)
+            g_sprint_ratio += ((ratio_of(swing[0]) + ratio_of(swing[1])) * 0.5 - g_sprint_ratio) * (std::min)(1.0, dt * cfg.pose_sprint_smoothing);
+        // B&S adds the run only while walking forward (Locomotion.MoveWeighted: dot(body forward, move) > runDot).
+        double run = g_sprint_ratio;
+        if (g_stick_walking)
+        {
+            Vec3 fwd = quat_from_yaw_deg(body_yaw).rotate(Vec3{1, 0, 0});
+            if (fwd.x * g_stick_dir.x + fwd.y * g_stick_dir.y <= cfg.pose_sprint_run_dot) run = 0.0;
+        }
+        else
+            run = 0.0;
+        double walk = cfg.pose_move_walk_rate;
+        double rsr = read_number_variable(pawn, STR("Running Speed Rate"));
+        if (rsr <= 0.0) rsr = 2.0;
+        g_sprint_wsrr = walk + (rsr - walk) * run;
+        if (walk > 0.0 && !g_kbm.load())
+        {
+            if (g_wsrr_pawn != pawn) g_wsrr_pawn = pawn, g_wsrr_game = read_number_variable(pawn, STR("Walk Speed Rate Run"));
+            set_named_number(pawn, STR("Walk Speed Rate Run"), g_sprint_wsrr);
+        }
+        else
+            wsrr_restore(pawn);
+        if (run > 0.05) HSVR_LOG_EVERY(1.0, "Sprint: arm swing %.2f / %.2f m/s -> run %.2f, Walk Speed Rate Run %.2f (walk %.2f, run %.2f)", swing[0], swing[1], run, g_sprint_wsrr, walk, rsr);
+    }
 
     void stick_walk_before_tick(UObject* pawn)
     {
@@ -5006,36 +5100,27 @@ namespace
             x = g_fake_stick[0].load();
             y = g_fake_stick[1].load();
         }
+        double body_yaw = g_turn_valid ? wrap_deg(g_turn_yaw + g_body_rel) : actor_heading(pawn);
         double m = std::sqrt(x * x + y * y);
         double dz = cfg.pose_stick_dead_zone;
         g_stick_walking = m > dz;
-        if (!g_stick_walking) return;
+        // Both legs out: no walking at all (one bad leg slows him, after his tick with the other speed terms).
+        if (g_stick_walking && g_inj.pawn == pawn && g_inj.leg_speed <= 1e-3)
+        {
+            HSVR_LOG_EVERY(2.0, "Walk: both legs out: no walking");
+            g_stick_walking = false;
+        }
+        if (!g_stick_walking)
+        {
+            g_stick_scale = 0.0;
+            sprint_before_tick(pawn, cfg, state, body_yaw);
+            return;
+        }
+        // The stick's push goes in as the game's own gamepad does (its MaxWalkSpeed reads |Movement Input Vector|,
+        // and the engine caps the speed by the input's size as well). Speed terms that are not the stick (hurt, a bad
+        // leg, what you carry) go on MaxWalkSpeed after his tick, once: on the stick they counted twice.
         double scale = (std::min)(1.0, (m - dz) / (1.0 - dz));
-        // A bad leg: slower (injury_one_leg_speed); both: no walking at all.
-        if (g_inj.pawn == pawn && g_inj.leg_speed < 1.0)
-        {
-            scale *= g_inj.leg_speed;
-            HSVR_LOG_EVERY(2.0, "Walk: injured leg(s): stick x%.2f", g_inj.leg_speed);
-            if (scale <= 1e-3)
-            {
-                g_stick_walking = false;
-                return;
-            }
-        }
-        // Hurt: slower (Matthew 2026-12-07 1 AM: "as I take damage, overall I should move more slowly ... same way as my stamina
-        // decreases"). The game slows him by stamina inside MaxWalkSpeed (x MapRange(Stamina 100..0 -> 125..100)); his Health
-        // (100 = whole) does the same here on the stick, down to pose_move_health_min at 0.
-        {
-            double health = read_number_variable(pawn, STR("Health"));
-            if (health >= 0.0 && cfg.pose_move_health_min < 1.0)
-            {
-                double lo = (std::clamp)(cfg.pose_move_health_min, 0.0, 1.0);
-                double hf = lo + (1.0 - lo) * (std::clamp)(health, 0.0, 100.0) / 100.0;
-                scale *= hf;
-                if (hf < 0.99) HSVR_LOG_EVERY(2.0, "Walk: hurt (Health %.0f): stick x%.2f", health, hf);
-            }
-        }
-        double yaw = g_turn_valid ? wrap_deg(g_turn_yaw + g_body_rel) : actor_heading(pawn);
+        double yaw = body_yaw;
         if (cfg.pose_move_relative == "head")
         {
             Vec3 head_world;
@@ -5044,6 +5129,9 @@ namespace
         }
         // Stick up = forward (+X), right = right (+Y).
         Vec3 dir = quat_from_yaw_deg(yaw).rotate(Vec3{y / m, x / m, 0.0});
+        g_stick_dir = dir;
+        g_stick_scale = scale;
+        sprint_before_tick(pawn, cfg, state, body_yaw);
         Call add(pawn, STR("AddMovementInput"));
         add.three(STR("WorldDirection"), dir.x, dir.y, 0.0);
         add.number(STR("ScaleValue"), scale);
@@ -5062,6 +5150,121 @@ namespace
                     read_three(reinterpret_cast<uint8_t*>(movement) + vp->GetOffset_Internal(), vp, v);
             HSVR_LOG("Walk: stick %.2f toward %.0f deg, speed %.0f cm/s", scale, yaw, std::sqrt(v[0] * v[0] + v[1] * v[1]));
         }
+    }
+
+    // ---- Walk speed terms after his tick --------------------------------------------------------------
+    // His tick has just set CharacterMovement.MaxWalkSpeed from its own formula: walk/run, stamina,
+    // armour weight to strength, swing speed x weapon skill, legs' tonus, injuries' crawl, step height, reloading,
+    // ceiling, floor friction, size. Two of its terms come from his ragdoll and mean nothing on the posed body, and the
+    // flat game slows a ragdoll that carries weapons through their mass, which a posed body never feels. So, once a tick:
+    //  - direction: the game's MapRange(Normal(Movement Dislocation).X 1..-0.5 -> 1..0.75) x MapRange(|.Y| 0..1 -> 1..0.75)
+    //    reads where his capsule leads his physics hips (backward and sideways slower). Posed, that is just how your
+    //    hips sit under you; it is taken back out and the same curves are read from the stick's way against your body's
+    //    facing instead (pose_move_dir).
+    //  - weight: what you carry (held weapons and shields, belt and back slots, a strapped pavise), by the game's own
+    //    "Mass Default", against the game's legs-armour strength cap (FClamp(MapRange(Muscle Rate 0..1 -> 20..40), 1))
+    //    and its floor for a full load: x MapRange(kg / cap 0..1 -> 1..pose_move_weight_floor) (pose_move_weight).
+    //  - hurt: Health 100..0 -> 1..pose_move_health_min; a bad leg: x injury_one_leg_speed.
+    double g_move_dir_game = 1.0, g_move_dir_vr = 1.0, g_move_weight_kg = 0.0, g_move_weight_f = 1.0, g_move_hurt_f = 1.0, g_move_speed_cms = 0.0;
+
+    void own_gear(UObject* pawn, std::vector<UObject*>& out);
+    double weapon_mass_kg(UObject* w)
+    {
+        if (!w || gone(w)) return 0.0;
+        double m = read_number_variable(w, STR("Mass Default"));
+        if (m > 0.0) return m;
+        if (UObject* base = object_property(w, STR("BaseMesh")))
+        {
+            Call gm(base, STR("GetMass"));
+            if (gm.run()) return (std::max)(0.0, gm.number());
+        }
+        return 0.0;
+    }
+
+    void move_speed_after_tick(UObject* pawn)
+    {
+        using namespace hsvr;
+        {
+            g_move_ffr_max = (std::max)(g_move_ffr_max, read_number_variable(pawn, STR("Free Fall Rate")));
+            double v[3] = {0, 0, 0};
+            if (UObject* movement = object_property(pawn, STR("CharacterMovement")))
+                if (FProperty* vp = prop_chain(movement, STR("Velocity"))) read_three(reinterpret_cast<uint8_t*>(movement) + vp->GetOffset_Internal(), vp, v);
+            g_move_speed_max = (std::max)(g_move_speed_max, std::sqrt(v[0] * v[0] + v[1] * v[1]));
+        }
+        if (g_kbm.load()) return; // mouse and keyboard: exactly the flat game
+        Config cfg = config();
+        UObject* movement = object_property(pawn, STR("CharacterMovement"));
+        if (!movement) return;
+        FProperty* mws = prop_chain(movement, STR("MaxWalkSpeed"));
+        if (!mws) return;
+        double game = number_property(movement, mws);
+        double f = 1.0;
+        // Direction.
+        auto dir_curve = [](double nx, double ny) {
+            auto map = [](double v, double a, double b, double c, double d) {
+                double t = (std::clamp)((v - a) / (b - a), 0.0, 1.0);
+                return c + (d - c) * t;
+            };
+            return map(nx, 1.0, -0.5, 1.0, 0.75) * map(std::fabs(ny), 0.0, 1.0, 1.0, 0.75);
+        };
+        if (cfg.pose_move_dir)
+        {
+            double md[3] = {0, 0, 0};
+            if (FProperty* p = prop_chain(pawn, STR("Movement Dislocation"))) read_three(reinterpret_cast<uint8_t*>(pawn) + p->GetOffset_Internal(), p, md);
+            double len = std::sqrt(md[0] * md[0] + md[1] * md[1] + md[2] * md[2]);
+            // Normal(MD, 0.0001): zero below the tolerance.
+            g_move_dir_game = len > 1e-2 ? dir_curve(md[0] / len, md[1] / len) : dir_curve(0.0, 0.0);
+            double body_yaw = g_turn_valid ? wrap_deg(g_turn_yaw + g_body_rel) : actor_heading(pawn);
+            if (g_stick_scale > 0.0)
+            {
+                Quat inv = quat_from_yaw_deg(body_yaw).inverse();
+                Vec3 local = inv.rotate(g_stick_dir);
+                g_move_dir_vr = dir_curve(local.x, local.y);
+            }
+            else
+                g_move_dir_vr = 1.0;
+            if (g_move_dir_game > 1e-3) f *= g_move_dir_vr / g_move_dir_game;
+        }
+        // Weight.
+        g_move_weight_kg = 0.0;
+        if (cfg.pose_move_weight)
+        {
+            std::vector<UObject*> items;
+            own_gear(pawn, items);
+            for (const TCHAR* n : {STR("Weapon R"), STR("Weapon L")})
+                if (UObject* w = object_property(pawn, n))
+                    if (!is_a(w, STR("Weapon_Fists_C")) && std::find(items.begin(), items.end(), w) == items.end()) items.push_back(w);
+            for (UObject* w : items) g_move_weight_kg += weapon_mass_kg(w);
+            double mr = read_number_variable(pawn, STR("Muscle Rate"));
+            double cap = (std::max)(1.0, 20.0 + 20.0 * (mr < 0.0 ? 0.0 : mr));
+            double load = (std::clamp)(g_move_weight_kg / cap, 0.0, 1.0);
+            g_move_weight_f = 1.0 + ((std::clamp)(cfg.pose_move_weight_floor, 0.0, 1.0) - 1.0) * load;
+            f *= g_move_weight_f;
+        }
+        else
+            g_move_weight_f = 1.0;
+        // Hurt and legs.
+        g_move_hurt_f = 1.0;
+        {
+            double health = read_number_variable(pawn, STR("Health"));
+            if (health >= 0.0 && cfg.pose_move_health_min < 1.0)
+            {
+                double lo = (std::clamp)(cfg.pose_move_health_min, 0.0, 1.0);
+                g_move_hurt_f *= lo + (1.0 - lo) * (std::clamp)(health, 0.0, 100.0) / 100.0;
+            }
+            if (g_inj.pawn == pawn && g_inj.leg_speed < 1.0) g_move_hurt_f *= (std::max)(0.0, g_inj.leg_speed);
+            f *= g_move_hurt_f;
+        }
+        double out = game * f;
+        set_named_number(movement, STR("MaxWalkSpeed"), out);
+        set_named_number(movement, STR("MaxWalkSpeedCrouched"), out * 0.5); // the game's own 0.5
+        g_move_speed_cms = out;
+        if (g_stick_scale > 0.0)
+            HSVR_LOG_EVERY(1.0, "Speed: MaxWalkSpeed %.0f cm/s = the game's %.0f x direction %.2f (game's %.2f taken out) x carried %.1f kg %.2f x hurt %.2f; stick %.2f, "
+                                "Walk Speed Rate Run %.2f (run %.2f), Stamina %.0f, Equipment Weight To Strength %.2f, Aim Swing Speed %.0f",
+                           out, game, g_move_dir_vr, g_move_dir_game, g_move_weight_kg, g_move_weight_f, g_move_hurt_f, g_stick_scale, g_sprint_wsrr, g_sprint_ratio,
+                           read_number_variable(pawn, STR("Stamina")), read_number_variable(pawn, STR("Equipment Weight To Strength")),
+                           read_number_variable(pawn, STR("Aim Swing Speed")));
     }
 
     void turn_body_before_tick()
@@ -5686,6 +5889,7 @@ namespace
             g_step_h2_have = p != nullptr;
             g_step_h2_pre = p ? number_property(context, p) : 0.0;
         }
+        if (!g_pose_active.load() || g_kbm.load()) wsrr_restore(context);
         if (g_pose_active.load())
         {
             { HSVR_SUB("before:log_joint_before_tick"); log_joint_before_tick(context); }
@@ -27137,6 +27341,7 @@ namespace
         {
             { HSVR_SUB("after:keep_player_off_knees"); keep_player_off_knees(context, true); }
             { HSVR_SUB("after:crouch_after_tick"); crouch_after_tick(context); }
+            { HSVR_SUB("after:move_speed_after_tick"); move_speed_after_tick(context); }
             { HSVR_SUB("after:weapon_spring_after_tick"); weapon_spring_after_tick(context); }
             { HSVR_SUB("after:swing_speed_after_tick"); swing_speed_after_tick(context); }
             { HSVR_SUB("after:fist_flags_after_tick"); fist_flags_after_tick(context); }
@@ -27199,10 +27404,101 @@ namespace
             HSVR_LOG_EVERY(1.0, "Capsule: rose %.0f cm back out of a drop (kept height %.0f): kept, not a climb", rise, g_kept_z);
         }
         Vec3 keep{g_hold_location.x, g_hold_location.y, climb ? g_hold_location.z : now_at.z};
+        // ---- His capsule's height, the mod's own (pose_capsule_own_height) ----
+        // The game's height is his lower foot's step end + half height (+ Step Height 2) (capsule_movement.md 2d): made
+        // for a ragdoll that trails its capsule, it puts the capsule on the lowest stair any step end reaches, ~30 cm
+        // a tick on stairs, and the old clamps below fought it (Matthew 2026-12-07 3:40-5:00 AM: stairs "bouncy", legs
+        // folded to 150 deg, spine bent 98 deg, both foot traces off the ground -> Free Fall Rate 0.48 -> the game's
+        // fall scream, "Free Fall Rate > 0.25"). His CharacterMovement can't do it either: his capsule
+        // ignores WorldStatic, so its floor sweep never hits (walking_floor_loss.md). So, as CharacterMovement walks
+        // (MaxStepHeight 45): the floor under the capsule's middle, traced from his floor + pose_capsule_step_cm, is
+        // stood on (up or down a stair at once; the view and his body ease over it, pose_actor_z_smooth_max_cm); a
+        // floor further down than that, or none for a second, and he falls with gravity; the game's own height only
+        // while jumping (its Jump: Last Jump Power).
+        const bool own_height = hsvr::config().pose_capsule_own_height && g_pose.mesh;
+        if (own_height)
+        {
+            static double own_floor = 0.0, own_floor_t = -100.0, own_fall_v = 0.0, own_t = 0.0;
+            static bool own_have = false, own_air = false;
+            static UObject* own_pawn = nullptr;
+            static double said = 0.0, stepped_up = 0.0, stepped_down = 0.0, fell = 0.0;
+            static int steps_up = 0, steps_down = 0;
+            const double t_now = now_seconds();
+            const double dt = (std::min)(0.05, (std::max)(0.0, t_now - own_t));
+            own_t = t_now;
+            const double half = 90.0 * component_scale_z(g_pose.mesh);
+            const double step = (std::max)(5.0, hsvr::config().pose_capsule_step_cm);
+            const double prev = g_kept_have ? g_kept_z : g_hold_location.z;
+            if (own_pawn != context || !own_have)
+            {
+                own_pawn = context;
+                own_floor = prev - half;
+                own_have = true;
+                own_air = false;
+                own_fall_v = 0.0;
+            }
+            const bool forced_miss = t_now < g_floor_miss_until;
+            double floor_z = 0.0;
+            // From a stair's height over his floor; in the air from over his feet (a jump onto a box lands on it).
+            const double trace_from = (own_air ? (std::max)(own_floor, prev - half) : own_floor) + step + 2.0;
+            bool floor = !forced_miss && ground_below(context, keep.x, keep.y, trace_from, floor_z);
+            if (floor)
+                own_floor_t = t_now;
+            else if (t_now - own_floor_t < 1.0)
+            {
+                // Nothing under him for under a second (a kick lifts his feet; the trace can miss among loose items): the
+                // floor he stood on still holds him. Off a real ledge he falls after that.
+                floor_z = own_floor;
+                floor = true;
+            }
+            const double standing = floor_z + half;
+            FProperty* climbing_p = prop_chain(context, STR("Climbing In Air"));
+            const bool game_lifts = jumping || (climbing_p && number_property(context, climbing_p) > 0.5);
+            if (game_lifts)
+            {
+                // The game's jump (or its climb onto a ledge) lifts him; never under the floor.
+                keep.z = floor ? (std::max)(now_at.z, standing) : now_at.z;
+                own_air = true;
+                own_fall_v = 0.0;
+            }
+            else if (floor && !own_air && floor_z >= own_floor - step)
+            {
+                // Standing: on the floor, a stair up or down at once.
+                double d = floor_z - own_floor;
+                if (d > 2.0) stepped_up = (std::max)(stepped_up, d), ++steps_up;
+                if (d < -2.0) stepped_down = (std::max)(stepped_down, -d), ++steps_down;
+                keep.z = standing;
+                own_fall_v = 0.0;
+            }
+            else
+            {
+                // Off a ledge, or coming down from a jump: gravity from where he was.
+                own_air = true;
+                own_fall_v = (std::min)(1500.0, own_fall_v + 980.0 * dt);
+                keep.z = prev - own_fall_v * dt;
+                if (floor && keep.z <= standing)
+                {
+                    keep.z = standing;
+                    own_air = false;
+                    fell = (std::max)(fell, own_fall_v);
+                    own_fall_v = 0.0;
+                }
+            }
+            if (floor && !own_air) own_floor = floor_z;
+            if (t_now - said >= 1.0 && (steps_up || steps_down || fell > 0.0 || own_air))
+            {
+                said = t_now;
+                HSVR_LOG("Capsule height (own): stepped up %d (max %.1f cm), down %d (max %.1f cm), landed at %.0f cm/s, %s, floor %.1f, centre %.1f (the game's %.1f)",
+                         steps_up, stepped_up, steps_down, stepped_down, fell, own_air ? (game_lifts ? "jumping" : "falling") : "standing", own_floor, keep.z, now_at.z);
+                steps_up = steps_down = 0;
+                stepped_up = stepped_down = fell = 0.0;
+            }
+            climb = false;
+        }
         // Take the game's step term back out of the height (pose_capsule_no_step_offset): it bobbed the
         // capsule ~3 cm down through every step and snapped it back up as each foot landed.
         static double step_off_max = 0.0;
-        if (hsvr::config().pose_capsule_no_step_offset && g_step_h2_have && !climb)
+        if (!own_height && hsvr::config().pose_capsule_no_step_offset && g_step_h2_have && !climb)
         {
             auto flag_on = [&](const TCHAR* name) {
                 FProperty* p = prop_chain(context, name);
@@ -27220,7 +27516,7 @@ namespace
         // at least its standing height above the floor under it, less 15 cm (the game's own step
         // offset is within +-10).
         // (Superseded by pose_capsule_keep_on_floor, which holds him up without lifting him onto tables.)
-        if (hsvr::config().pose_capsule_floor_clamp && !hsvr::config().pose_capsule_keep_on_floor && g_pose.mesh)
+        if (!own_height && hsvr::config().pose_capsule_floor_clamp && !hsvr::config().pose_capsule_keep_on_floor && g_pose.mesh)
         {
             double floor_z = 0.0;
             // Only when the game dropped it this tick (its miss drop is ~77 cm): the trace can land on a
@@ -27252,7 +27548,7 @@ namespace
         // as a climb, and nothing else held it up: after a kick he sank 89 -> 2 cm over 17 s and stood
         // up again only when a jump turned the undo off (playtest 2026-11-23, 851-869 s).
         static int rises_kept = 0;
-        if (hsvr::config().pose_capsule_keep_on_floor && g_pose.mesh)
+        if (!own_height && hsvr::config().pose_capsule_keep_on_floor && g_pose.mesh)
         {
             auto flag_on = [&](const TCHAR* name) {
                 FProperty* p = prop_chain(context, name);
@@ -32094,6 +32390,7 @@ namespace
         g_fake_shift_right.store(0.0);
         g_fake_head_drop.store(-1.0);
         g_fake_head_speed.store(150.0);
+        g_fake_swing.store(-1.0);
         g_fake_arm_mode.store(0);
         g_fake_arm_epoch.fetch_add(1);
         g_fake_two_up.store(20.0);
@@ -32305,8 +32602,35 @@ namespace
         return true;
     }
 
+    // hsvr.expect move_*: walking speed, sprint, carried weight, stairs (see move_speed_after_tick, sprint_before_tick)
+    bool move_value(const std::string& w, double& value)
+    {
+        UObject* pawn = nullptr;
+        find_pawn_mesh(&pawn);
+        UObject* movement = pawn ? object_property(pawn, STR("CharacterMovement")) : nullptr;
+        if (w == "move_max_walk") { if (!movement) return false; value = read_number_variable(movement, STR("MaxWalkSpeed")); }
+        else if (w == "move_mod_max_walk") value = g_move_speed_cms; // the MaxWalkSpeed the mod set last, cm/s
+        else if (w == "move_speed_max") value = g_move_speed_max;       // fastest walk since hsvr.mark, cm/s
+        else if (w == "move_sprint") value = g_sprint_ratio;            // 0..1
+        else if (w == "move_wsrr") value = pawn ? read_number_variable(pawn, STR("Walk Speed Rate Run")) : -1.0;
+        else if (w == "move_weight_kg") value = g_move_weight_kg;
+        else if (w == "move_weight_f") value = g_move_weight_f;
+        else if (w == "move_dir_f") value = g_move_dir_vr;
+        else if (w == "move_ffr_max") value = g_move_ffr_max;           // highest Free Fall Rate since hsvr.mark
+        else if (w == "move_ffr") value = pawn ? read_number_variable(pawn, STR("Free Fall Rate")) : -1.0;
+        else if (w == "move_view_dz_max") value = g_move_view_dz_max;   // cm in one frame since hsvr.mark
+        else return false;
+        return true;
+    }
+
     bool script_value(const std::string& w, double& value)
     {
+        // Own helper, not one more else-if below (MSVC C1061: the chain is at the compiler's nesting limit).
+        if (w.rfind("move_", 0) == 0)
+        {
+            value = 0.0;
+            return move_value(w, value);
+        }
         UObject* pawn = nullptr;
         find_pawn_mesh(&pawn);
         value = 0.0;
@@ -33111,6 +33435,7 @@ namespace
             }
             if (entry.command == "hsvr.mark")
             {
+                g_move_view_dz_max = g_move_ffr_max = g_move_speed_max = 0.0;
                 g_count_letgo.store(0);
                 g_count_neck_snaps.store(0);
                 g_count_joint_breaks.store(0);
@@ -35000,6 +35325,13 @@ namespace
                 g_fake_tilt_roll.store(r);
                 g_fake_tilt_drop.store(d);
                 HSVR_LOG("Script: hsvr.fake_head_tilt pitch %.0f roll %.0f drop %.0f cm", p, r, d);
+            }
+            if (entry.command.rfind("hsvr.fake_swing ", 0) == 0)
+            {
+                // Test: both hands swing up and down at this speed, m/s (sprint); -1 = the controllers.
+                g_fake_swing.store(atof(entry.command.c_str() + 16));
+                HSVR_LOG("Script: hsvr.fake_swing %.2f m/s", g_fake_swing.load());
+                continue;
             }
             if (entry.command.rfind("hsvr.fake_head_speed ", 0) == 0)
             {
