@@ -155,7 +155,7 @@ int main(int argc, char** argv)
             in.hand[s] = {x, num((p + "_ctl_y").c_str()), num((p + "_ctl_z").c_str())};
         }
         in.capsule = {num("actor_x"), num("actor_y"), num("actor_z")};
-        if (getenv("LOCO_INPUT"))
+        if (!getenv("LOCO_CAPSULE")) // as the game (body_loco_from_input=1); LOCO_CAPSULE=1 for the capsule's own motion
         {
             // The game's stick walk only (the replay has no CharacterMovement velocity): the capsule's own motion while
             // the left stick is pushed, nothing otherwise (room walking is not told apart here).
