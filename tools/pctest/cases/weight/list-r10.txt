@@ -1,0 +1,10 @@
+med_ls1h|steps-med_ls1h.txt
+med_ls1h_old|steps-med_ls1h.txt|pose_hold_flat_weight_max_power=0
+med_sw1h|steps-med_sw1h.txt
+med_sw1h_old|steps-med_sw1h.txt|pose_hold_flat_weight_max_power=0
+med_ls2h|steps-med_ls2h.txt
+med_ls2h_old|steps-med_ls2h.txt|pose_hold_flat_weight_max_power=0
+big_polehammer|steps-big_polehammer.txt
+small_polehammer|steps-small_polehammer.txt
+walk_hurt|steps-walk_hurt.txt
+walk_hurt_off|steps-walk_hurt.txt|pose_move_health_min=1

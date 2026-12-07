@@ -1,0 +1,12 @@
+# Matthew 2026-12-07 1 AM: hurt, he should walk slower (as with low stamina). Stick walk forward at Health 100, then back at 40 (forward ran into the wall).
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+2.2:hsvr.stick 0 1
+4.8:hsvr.expect walk_speed >= 0 (record) whole: cm/s
+5.0:hsvr.stick 0 0
+5.5:hsvr.pawn_set Health 40
+6.5:hsvr.stick 0 -1
+9.1:hsvr.expect walk_speed >= 0 (record) Health 40: cm/s (x0.70 of whole)
+9.2:hsvr.expect var:Health < 60 (record) his Health
+9.3:hsvr.stick 0 0
