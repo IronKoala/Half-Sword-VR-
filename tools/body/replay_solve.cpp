@@ -73,6 +73,8 @@ int main(int argc, char** argv)
     if (getenv("BAL_LEAN")) solver.p.balance_by_lean = atoi(getenv("BAL_LEAN")) != 0;
     if (getenv("LEANMAX")) solver.p.lean_max_cm = atof(getenv("LEANMAX"));
     if (getenv("LEANUP")) solver.p.lean_upright_cm = atof(getenv("LEANUP"));
+    if (getenv("SETTLE")) solver.p.settle_distance = atof(getenv("SETTLE"));
+    if (getenv("SETTLEDELAY")) solver.p.settle_delay = atof(getenv("SETTLEDELAY"));
     if (getenv("MIDFOOT")) solver.p.com_over_midfoot = atoi(getenv("MIDFOOT")) != 0;
     solver.skel.scale = 1.0;
     for (int j = 0; j < body::J_COUNT; ++j)
@@ -179,7 +181,12 @@ int main(int argc, char** argv)
         in.floor_z[0] = in.floor_z[1] = floor;
         body::Output o = solver.solve(in);
         { static int ln = 0; lean_sum += o.lean_cm; if (o.locomotion_weight > 0.98 && std::fabs(in.head_rot.rotate({1, 0, 0}).z) < 0.26) { up_l += o.lean_cm; ++up_n; if (o.lean_cm > 10.0) ++up_big; } if (o.locomotion_weight > 0.98) { lean_st += o.lean_cm; lean_f += o.lean_fwd_cm; lean_s += o.lean_side_cm; ++ln; lean_n = ln; } }
-        if (o.step_why >= 0 && o.step_why < 5) { static const char* wn[5] = {"off balance", "overreach", "far from spot", "turned", "settling"}; ++why_n[o.step_why]; if (getenv("STEP_LOG")) std::printf("step %.2f %s weight %.2f capsule %.0f cm/s turn %.0f deg/s outside %.1f fwd %.1f side %.1f leanshort %.1f comv %.0f dist %.1f/%.1f\n", t, wn[o.step_why], o.weight_now, o.loco_speed_now, o.loco_turn_now, o.dbg_outside, o.dbg_fwd, o.dbg_side, o.dbg_lean_short, o.dbg_com_vel, o.dbg_dist[0], o.dbg_dist[1]); }
+        static std::vector<std::pair<double, Vec3>> eh;
+        eh.push_back({t, in.eyes});
+        while (!eh.empty() && eh.front().first < t - 1.0) eh.erase(eh.begin());
+        double head_moved = 0.0;
+        for (auto& e : eh) head_moved = (std::max)(head_moved, std::sqrt((e.second.x - in.eyes.x) * (e.second.x - in.eyes.x) + (e.second.y - in.eyes.y) * (e.second.y - in.eyes.y)));
+        if (o.step_why >= 0 && o.step_why < 5) { static const char* wn[5] = {"off balance", "overreach", "far from spot", "turned", "settling"}; ++why_n[o.step_why]; if (getenv("STEP_LOG")) std::printf("step %.2f %s weight %.2f capsule %.0f cm/s turn %.0f deg/s outside %.1f fwd %.1f side %.1f leanshort %.1f comv %.0f dist %.1f/%.1f headmoved1s %.0f\n", t, wn[o.step_why], o.weight_now, o.loco_speed_now, o.loco_turn_now, o.dbg_outside, o.dbg_fwd, o.dbg_side, o.dbg_lean_short, o.dbg_com_vel, o.dbg_dist[0], o.dbg_dist[1], head_moved); }
         if (!o.valid) continue;
         // The view itself jumped (the capsule stepping onto a body or a stair and back): the body follows
         // the eyes, so those frames say nothing about the solver; counted apart.

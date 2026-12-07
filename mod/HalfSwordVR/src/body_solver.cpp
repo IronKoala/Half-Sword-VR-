@@ -15,7 +15,9 @@ namespace hsvr::body
         const double kKneeMinFlex = 3.0 * kDegToRad;
         const double kLegEase = 0.01;   // last share of the leg's reach eased into straight
         const double kStepLiftOff = 0.15, kOverlap = 0.8, kLeftBias[2] = {0.9, 1.0};
-        const double kStillSpeed = 10.0, kComAhead = 0.15, kComUpTheSpine = 0.3, kVelocityTau = 0.1;
+        // kComAhead 0.15 -> 0.05, settle_distance 10 -> 20, feet 9 cm wide (Matthew 12-07 "he keeps readjusting his legs"): on the
+        // Dec 7 morning replays the standing steps went 132 -> 79, and those with your head still 50 -> 19.
+        const double kStillSpeed = 10.0, kComAhead = 0.05, kFootHalfWidth = 4.5, kComUpTheSpine = 0.3, kVelocityTau = 0.1;
         const double kHeelBack = 6.0, kToesAhead = 5.0;
         const double kNeckFollow = 0.5;
         // Spine segments from the pelvis up (pelvis->spine_02 is the pelvis bone with spine_01 riding on it).
@@ -171,6 +173,7 @@ namespace hsvr::body
     // Matthew 2026-12-07 "standing still he keeps readjusting his legs": the feet were put with the ankles under
     // his centre of mass and the lean held it there, 6 cm from the heels' edge (3 inside the margin), so any sway
     // back was "off balance" and took a step. Half the standing balance steps in that night's replays were these.
+    double Solver::foot_half_width() const { return kFootHalfWidth; }
     double Solver::midfoot_ahead() const
     {
         if (!p.com_over_midfoot) return 0.0;
@@ -196,29 +199,38 @@ namespace hsvr::body
 
     double Solver::outside_support(const Vec3& pt) const
     {
-        Vec3 c[4];
+        // Each foot's outline: heel to toes, and its width (Matthew 12-07 "he keeps readjusting his legs": as a
+        // line, a weight shift of 9 cm to one side stepped; a foot is ~9 cm wide).
+        const int kN = 8;
+        Vec3 c[kN];
+        double half_w = foot_half_width() * skel.scale;
         for (int i = 0; i < 2; ++i)
         {
             Vec3 fwd = yaw_dir(feet_[i].yaw);
-            c[2 * i] = flat(feet_[i].pos) - fwd * (kHeelBack * skel.scale);
-            c[2 * i + 1] = flat(feet_[i].pos) + fwd * (skel.ball_from_ankle.x + kToesAhead * skel.scale);
+            Vec3 side = right_of(feet_[i].yaw) * half_w;
+            Vec3 heel = flat(feet_[i].pos) - fwd * (kHeelBack * skel.scale);
+            Vec3 toes = flat(feet_[i].pos) + fwd * (skel.ball_from_ankle.x + kToesAhead * skel.scale);
+            c[4 * i + 0] = heel - side;
+            c[4 * i + 1] = heel + side;
+            c[4 * i + 2] = toes - side;
+            c[4 * i + 3] = toes + side;
         }
         Vec3 q = flat(pt);
         // Convex outline (gift wrapping), then the distance to it.
         int start = 0;
-        for (int k = 1; k < 4; ++k)
+        for (int k = 1; k < kN; ++k)
             if (c[k].x < c[start].x) start = k;
-        int hull[4], n = 0;
+        int hull[kN], n = 0;
         hull[n++] = start;
         for (;;)
         {
-            int cur = hull[n - 1], next = (cur + 1) % 4;
-            for (int k = 0; k < 4; ++k)
+            int cur = hull[n - 1], next = (cur + 1) % kN;
+            for (int k = 0; k < kN; ++k)
             {
                 Vec3 a = c[next] - c[cur], b = c[k] - c[cur];
                 if (a.x * b.y - a.y * b.x < 0.0) next = k; // (Unreal's floor is left-handed seen from above: turn the other way)
             }
-            if (next == start || n == 4) break;
+            if (next == start || n == kN) break;
             hull[n++] = next;
         }
         bool inside = n >= 3;
