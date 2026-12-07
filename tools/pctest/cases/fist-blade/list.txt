@@ -1,0 +1,5 @@
+# Push dagger (Bad Rabbit, the custom-weapons mod's push pack on a Tool_Knife_A) held in VR (Matthew 2026-12-06: its blade
+# "points down or sideways depending on wrist twist"). Needs the ZT-Bad-Rabbit-textured pack in the copy's
+# HalfSwordCustomWeapon\weapons; hsvr.give_weapon passport gi -1 = the last of the live free mode list.
+fist_blade|steps-fist_blade.txt
+fist_blade_off|steps-fist_blade.txt|pose_grip_fist_blade=0

@@ -2219,6 +2219,7 @@ namespace
     std::atomic<int> g_count_letgo{0}, g_count_kicks{0};
     std::atomic<int> g_count_neck_snaps{0}, g_count_joint_breaks{0}; // joint_break_tick's snaps / all breaks (hsvr.expect neck_snaps, joint_breaks)
     std::atomic<int> g_count_sheathe_back{0}, g_count_sheathe_seated{0}; // test: hsvr.expect sheathe_backs / sheathes_seated
+    std::atomic<int> g_count_whooshes{0}; // test: hsvr.expect whooshes: swing whooshes of your weapons since hsvr.mark
     std::atomic<int> g_count_punches{0}, g_count_punches_counted{0}; // tests: fist blows that started a new punch / of them, ones that took consciousness or health
     std::atomic<double> g_worst_lag[2] = {0.0, 0.0};
     // Two-hand test measures (joint hold, two hands): worst since hsvr.two_reset of the angle between the weapon's
@@ -8910,8 +8911,15 @@ namespace
         // you grab a crossbow"): the seat is never the one nearest to how the hand came; it is the one whose
         // forearm points most along seat_forearm (BaseMesh frame, down and back from the grip). Zero = off.
         hsvr::Vec3 seat_forearm{0, 0, 0};
+        // A blade out of the fist (a push dagger, a katar: its tip far to the side of the grip line; Matthew
+        // 2026-12-06, "Bad Rabbit"): the blade's way out from the grip in the BaseMesh frame, at right angles to
+        // the grip line. The hand holds it like a fist round a bar: the grip across the knuckles, the blade the
+        // way the knuckles point (fist_blade_seat). Zero = an ordinary handle.
+        hsvr::Vec3 fist_blade{0, 0, 0};
     };
     const std::vector<Handle>& item_handles(UObject* item, UObject* base);
+    // The hand's seat for a blade out of the fist; false when hd has none.
+    bool fist_blade_seat(int side, const Handle& hd, const hsvr::Quat& natural, hsvr::Quat& out, const char* why);
     // Weapons and tools are taken only by a handle; shields and bottles anywhere.
     bool grab_needs_handle(UObject* item)
     {
@@ -17787,6 +17795,58 @@ namespace
                     double b0 = hi + half + cfg.pose_two_hand_blade_gap_cm, b1 = top - half;
                     if (wide_hi && (weapon_has_guard(item) || messer) && top > 0.0 && b1 > b0 + 2.0) hs.push_back(Handle{Vec3{0, 0, b0}, Vec3{0, 0, b1}, "blade", 5, 5});
                 }
+                // A blade out of the fist (Matthew 2026-12-06: the Bad Rabbit push dagger's blade "points down or sideways
+                // depending on wrist twist"): the game's own tip markers (Tips, then TippyTipScene) far to the side of the
+                // grip line, not along it. Such a grip is held like a fist round a bar (fist_blade_seat), never at the
+                // game's dagger seat, whose grip line runs slantwise across the palm (60 deg from the knuckles' way), so a
+                // blade at right angles to it came out 30 deg toward the little finger and, with the wrist's bend, 50-70
+                // deg off the forearm (replay 2026-12-06 22:05:28).
+                if (!hafted && !sword && !hs.empty() && hs[0].name == "grip") // found even when pose_grip_fist_blade=0 (tests compare)
+                {
+                    Quat binv = component_rotation(base).inverse();
+                    Vec3 b0 = component_location(base);
+                    Vec3 tipl{0, 0, 0};
+                    auto consider = [&](UObject* tp) {
+                        if (!tp) return;
+                        Vec3 l = binv.rotate(component_location(tp) - b0);
+                        if (length(l) > length(tipl)) tipl = l;
+                    };
+                    if (RawArray* tips = value_ptr<RawArray>(item, STR("Tips")); tips && tips->Data)
+                        for (int32_t i = 0; i < tips->Num; ++i) consider(static_cast<UObject*>(tips->Data[i]));
+                    int listed = 0, named = 0;
+                    if (RawArray* tips = value_ptr<RawArray>(item, STR("Tips")); tips && tips->Data) listed = tips->Num;
+                    {
+                        // Also its "Tip..." scene parts under the BaseMesh (a knife's Tips list may be empty: the
+                        // custom-weapons mod moves the Tip1-3 markers themselves onto a push dagger's blade).
+                        Call kids(base, STR("GetChildrenComponents"));
+                        kids.flag(STR("bIncludeAllDescendants"), true);
+                        FProperty* cp = kids.param(STR("Children"));
+                        if (kids.run() && cp)
+                        {
+                            struct Kids { UObject** data; int32_t num, max; };
+                            Kids* arr = reinterpret_cast<Kids*>(kids.buffer.data() + cp->GetOffset_Internal());
+                            for (int32_t i = 0; arr->data && i < arr->num && i < 128; ++i)
+                                if (UObject* k = arr->data[i]; k && k->GetName().rfind(STR("Tip"), 0) == 0)
+                                {
+                                    ++named;
+                                    consider(k);
+                                }
+                            cp->DestroyValue(kids.buffer.data() + cp->GetOffset_Internal());
+                        }
+                    }
+                    if (length(tipl) < 1e-3) consider(object_property(item, STR("TippyTipScene")));
+                    double side_cm = std::sqrt(tipl.x * tipl.x + tipl.y * tipl.y);
+                    if (dagger || side_cm >= cfg.pose_grip_fist_blade_min_cm)
+                        HSVR_LOG("Handles: %ls: farthest tip marker (%.1f, %.1f, %.1f) cm (Tips list %d, Tip parts %d)", item->GetName().c_str(), tipl.x, tipl.y, tipl.z,
+                                 listed, named);
+                    if (side_cm >= cfg.pose_grip_fist_blade_min_cm && side_cm > 2.0 * std::fabs(tipl.z))
+                    {
+                        hs[0].fist_blade = normalized(Vec3{tipl.x, tipl.y, 0.0});
+                        HSVR_LOG("Handles: %ls: blade out of the fist: tip (%.1f, %.1f, %.1f) cm, %.1f cm to the side of the grip line: held like a fist round "
+                                 "a bar, the blade the knuckles' way (%.2f, %.2f, 0)",
+                                 item->GetName().c_str(), tipl.x, tipl.y, tipl.z, side_cm, hs[0].fist_blade.x, hs[0].fist_blade.y);
+                    }
+                }
             }
             else
                 hs.push_back(Handle{Vec3{}, Vec3{}, "grip", -1, 2});
@@ -17839,6 +17899,48 @@ namespace
 
     int clamp_grip_type(int side, int g) { return side == 0 && g >= 10 && g <= 15 ? 2 : g; } // left 10-15 = no curl
 
+    // A blade out of the fist sits like a fist round a bar: the grip line across the knuckles (little finger to
+    // index, the hand bone's measured thumb side) and the blade the knuckles' way (wrist to the middle finger's
+    // first bone, the hand's long line: where a straight wrist's forearm points). Of the two such seats (the grip
+    // either way round the blade's line) the one nearest `natural` (the item in the hand's frame as it came).
+    bool fist_blade_seat(int side, const Handle& hd, const hsvr::Quat& natural, hsvr::Quat& out, const char* why)
+    {
+        using namespace hsvr;
+        if (!hsvr::config().pose_grip_fist_blade || length(hd.fist_blade) < 0.5) return false;
+        double mx = side == 0 ? -1.0 : 1.0;
+        const ArmCalibration& ac = g_pose.arm[side];
+        bool measured = ac.valid && length(ac.fingers_local) > 0.5 && length(ac.thumb_local) > 0.5;
+        Vec3 knuckles = measured ? normalized(ac.fingers_local) : Vec3{-mx, 0.0, 0.0};
+        Vec3 across = measured ? ac.thumb_local : Vec3{0.0, 1.0, 0.0};
+        across = normalized(across - knuckles * dot(across, knuckles));
+        Vec3 blade = normalized(hd.fist_blade);
+        Vec3 bar = normalized(hd.b - hd.a);
+        if (length(hd.b - hd.a) < 1e-3) bar = Vec3{0, 0, 1};
+        bar = normalized(bar - blade * dot(bar, blade));
+        Quat item_axes = quat_from_axes(blade, bar);
+        double best_ang = 1e9;
+        int best = 0;
+        for (int i = 0; i < 2; ++i)
+        {
+            Quat c = (quat_from_axes(knuckles, i == 0 ? across : across * -1.0) * item_axes.inverse()).normalized();
+            double d = std::fabs(c.x * natural.x + c.y * natural.y + c.z * natural.z + c.w * natural.w);
+            double ang = 2.0 * std::acos((std::min)(1.0, d));
+            if (ang < best_ang)
+            {
+                best_ang = ang;
+                best = i;
+                out = c;
+            }
+        }
+        Vec3 chk = out.rotate(blade);
+        HSVR_LOG("Grab: %s hand (%s) holds the %s like a fist round a bar: blade along the knuckles (%.2f, %.2f, %.2f) in the hand bone%s, grip %s the thumb "
+                 "side; %.0f deg from how it was; blade vs knuckles %.1f deg",
+                 side == 0 ? "left" : "right", why, hd.name.c_str(), knuckles.x, knuckles.y, knuckles.z, measured ? "" : " (not measured: the bone's own line)",
+                 best == 0 ? "toward" : "away from", best_ang * 180.0 / 3.14159265358979,
+                 std::acos((std::min)(1.0, (std::max)(-1.0, dot(chk, knuckles)))) * 180.0 / 3.14159265358979);
+        return true;
+    }
+
     // A hand's grip on a handle: the handle's point at t in the palm, its line along the hand's grip
     // line (turned the least from how the item was), the item turned as it was otherwise.
     FreeGrip handle_grip(int side, UObject* mesh, const hsvr::Vec3& w0_pos, const hsvr::Quat& w0_rot, const hsvr::Vec3& palm, const Handle& hd, double t)
@@ -17856,7 +17958,13 @@ namespace
         g.handle = hd.name;
         g.grip_type = clamp_grip_type(side, side == 1 ? hd.grip_r : hd.grip_l);
         bool fixed_pose = length(hd.seat_forearm) > 0.5;
-        if ((hsvr::config().pose_grab_seat || fixed_pose) && (hd.name == "grip" || hd.name == "blade"))
+        Quat fist_rel;
+        if (fist_blade_seat(side, hd, g.rel, fist_rel, "grab"))
+        {
+            g.rel = fist_rel;
+            g.in_anchor = Vec3{-7.25 * (side == 0 ? -1.0 : 1.0), 1.34, -2.87}; // the seat's palm point, where the fingers close
+        }
+        else if ((hsvr::config().pose_grab_seat || fixed_pose) && (hd.name == "grip" || hd.name == "blade"))
         {
             // B&S: an item sits in the hand in one of a few fixed orientations, the one nearest to how
             // it was. Here: the game's own seat (weapon_rSocket / weapon_lSocket in the hand bone, the same
@@ -19968,6 +20076,10 @@ namespace
                 // Its point onto the handle's line (the hand stays where the game put it along it).
                 g.pivot = g.ha + ab * g.t;
             }
+            // A blade out of the fist the game set up in the hand: the game's seat is its dagger seat (blade 30 deg
+            // toward the little finger); it sits like a fist round a bar instead, as when the hand takes it.
+            Quat fist_rel;
+            if (hi >= 0 && d <= 4.0 && fist_blade_seat(side, hs[hi], g.rel, fist_rel, "the game's grip")) g.rel = fist_rel;
             h.free = g;
             HSVR_LOG("Hold: %s hand holds %ls by the game's grip%s%s", side == 0 ? "left" : "right", weapon->GetName().c_str(),
                      g.has_handle ? ", on its " : !g.handle.empty() ? ", at its " : " (no handle near)", g.handle.c_str());
@@ -21769,6 +21881,12 @@ namespace
         double seen = 0.0;
         double speed = 0.0, volume = 0.0;
         bool slid = false;
+        // Swing whoosh (whoosh_swing): the tip in its holder's frame, its smoothed velocity there, the swing state.
+        UObject* holder = nullptr;
+        hsvr::Vec3 local, sv;
+        bool have_local = false, armed = true;
+        double peak = 0.0, last_fire = -10.0;
+        double held_since = 0.0; // when this holder took it, or it last jumped: settling into the hand is not a swing
     };
     std::unordered_map<UObject*, BsWhoosh> g_bs_whoosh;
     std::unordered_map<UFunction*, bool> g_whoosh_ticks; // ReceiveTick functions: true = a ModularWeaponBP's
@@ -21784,6 +21902,9 @@ namespace
     double g_whoosh_min = 300.0, g_whoosh_max = 1400.0, g_whoosh_damp = 0.1, g_whoosh_hz = 45.0, g_whoosh_volume = 1.0;
     bool g_whoosh_log = true;
     double g_whoosh_log_min_speed = 300.0;
+    bool g_whoosh_swing = true, g_whoosh_swing_others = true;
+    double g_ws_min = 400.0, g_ws_full = 1200.0, g_ws_rearm = 0.5, g_ws_tau = 0.04, g_ws_gap = 0.25, g_ws_vol = 1.0, g_ws_vol_min = 0.2;
+    UObject* g_whoosh_pawn = nullptr;
     hsvr::Vec3 g_whoosh_body_v; // his velocity (cm/s), for the still trace only
     FName g_receive_tick_name;
 
@@ -21799,12 +21920,22 @@ namespace
         g_whoosh_volume = cfg.whoosh_volume;
         g_whoosh_log = cfg.whoosh_log;
         g_whoosh_log_min_speed = cfg.whoosh_log_min_speed;
+        g_whoosh_swing = cfg.whoosh_swing;
+        g_whoosh_swing_others = cfg.whoosh_swing_others;
+        g_ws_min = (std::max)(10.0, cfg.whoosh_swing_min_speed * 100.0);
+        g_ws_full = (std::max)(g_ws_min + 1.0, cfg.whoosh_swing_full_speed * 100.0);
+        g_ws_rearm = std::clamp(cfg.whoosh_swing_rearm, 0.05, 0.95);
+        g_ws_tau = (std::max)(0.0, cfg.whoosh_swing_smooth_s);
+        g_ws_gap = (std::max)(0.0, cfg.whoosh_swing_min_gap_s);
+        g_ws_vol = (std::max)(0.0, cfg.whoosh_swing_volume);
+        g_ws_vol_min = std::clamp(cfg.whoosh_swing_min_volume, 0.0, g_ws_vol);
         if (g_receive_tick_name.GetComparisonIndex() == 0) g_receive_tick_name = FName(STR("ReceiveTick"), FNAME_Add);
         double now = hsvr::now_seconds();
         for (auto it = g_bs_whoosh.begin(); it != g_bs_whoosh.end();)
             if (now - it->second.seen > 5.0) it = g_bs_whoosh.erase(it);
             else ++it;
         UObject* pawn = object_property(find_player_controller(), STR("Pawn"));
+        g_whoosh_pawn = pawn;
         g_whoosh_body_v = hsvr::Vec3{};
         if (pawn && g_still_trace.load() > 0)
         {
@@ -21937,7 +22068,7 @@ namespace
                 Call gv(base, STR("GetPhysicsLinearVelocity"));
                 if (gv.run()) still_trace_tick(side, context, gv.vec());
             }
-        if (!g_whoosh_bs || bool_property(context, STR("Sheathed"))) return; // sheathed: the game sets the loop to 0
+        if (!(g_whoosh_bs || g_whoosh_swing) || bool_property(context, STR("Sheathed"))) return; // sheathed: the game sets the loop to 0
         double* tv = whoosh_threshold(context);
         if (!tv) return;
         g_whoosh_saved = *tv;
@@ -21953,6 +22084,132 @@ namespace
         return 0.26 + (0.6 - 0.26) * (std::min)(1.0, (i - 0.66) / 0.34);
     }
 
+    // One of the game's own whoosh one-shots (Woosh_Blunt_Cue / Woosh_Sharp_Cue by the weapon's "Sound Woosh Int",
+    // as its tick picks them, hs_whoosh_sound.md B) on the weapon's tip, pitch = time dilation as the game's.
+    void play_swing_whoosh(UObject* weapon, UObject* at, double volume)
+    {
+        static UObject* gs = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__GameplayStatics"));
+        static UObject* blunt = nullptr;
+        static UObject* sharp = nullptr;
+        if (!blunt) blunt = load_asset_object(STR("/Game/Sounds/Weapons/Woosh/Woosh_Blunt_Cue.Woosh_Blunt_Cue"));
+        if (!sharp) sharp = load_asset_object(STR("/Game/Sounds/Weapons/Woosh/Woosh_Sharp_Cue.Woosh_Sharp_Cue"));
+        int kind = 0;
+        if (FProperty* ip = prop_chain(weapon, STR("Sound Woosh Int")))
+        {
+            uint8_t* v = reinterpret_cast<uint8_t*>(weapon) + ip->GetOffset_Internal();
+            std::wstring cls = ip->GetClass().GetName();
+            if (cls == STR("IntProperty")) kind = *reinterpret_cast<int32_t*>(v);
+            else if (cls == STR("ByteProperty")) kind = *v;
+        }
+        UObject* cue = kind == 1 ? sharp : blunt;
+        if (!cue) cue = blunt ? blunt : sharp;
+        if (!gs || !cue || !at) return;
+        double pitch = 1.0;
+        {
+            Call td(gs, STR("GetGlobalTimeDilation"));
+            td.object(STR("WorldContextObject"), weapon);
+            if (td.run())
+                if (FProperty* rp = td.param(STR("ReturnValue")))
+                {
+                    double d = rp->GetClass().GetName() == STR("DoubleProperty") ? *reinterpret_cast<double*>(td.buffer.data() + rp->GetOffset_Internal())
+                                                                                 : *reinterpret_cast<float*>(td.buffer.data() + rp->GetOffset_Internal());
+                    if (d > 0.01 && d <= 4.0) pitch = d;
+                }
+        }
+        Call c(gs, STR("SpawnSoundAttached"));
+        c.object(STR("Sound"), cue);
+        c.object(STR("AttachToComponent"), at);
+        c.byte(STR("LocationType"), 0); // KeepRelativeOffset
+        c.flag(STR("bStopWhenAttachedToDestroyed"), false);
+        c.number(STR("VolumeMultiplier"), volume);
+        c.number(STR("PitchMultiplier"), pitch);
+        c.flag(STR("bAutoDestroy"), true);
+        c.run();
+    }
+
+    // Swing whoosh (Matthew 2026-12-06, whoosh_swing): one whoosh per swing at its peak, louder the faster.
+    // The speed is the tip's in its holder's frame (his capsule's place and yaw): walking, turning on the
+    // spot and capsule stair steps move both, so they don't count. A weapon nobody holds never whooshes.
+    void whoosh_swing_tick(UObject* weapon, BsWhoosh& w, UObject* tipc, const hsvr::Vec3& tip, double dt, double now, int side)
+    {
+        using namespace hsvr;
+        UObject* holder = nullptr;
+        if (is_fist(weapon)) return; // a punch is not a weapon swing (Matthew: "I only want whooshing when I swing a weapon")
+        if (side >= 0) holder = g_whoosh_pawn;
+        else if (g_whoosh_swing_others)
+        {
+            Call oc(weapon, STR("GetOwner"));
+            oc.run();
+            UObject* o = oc.object_result();
+            if (o && o != g_whoosh_pawn && is_a(o, STR("Willie_BP_C")) &&
+                (object_property(o, STR("Weapon R")) == weapon || object_property(o, STR("Weapon L")) == weapon))
+                holder = o;
+        }
+        if (holder != w.holder)
+        {
+            w.holder = holder;
+            w.have_local = false;
+            w.sv = Vec3{};
+            w.armed = true;
+            w.peak = 0.0;
+            w.held_since = now;
+        }
+        if (!holder || !(dt > 1e-4)) return;
+        Vec3 loc = actor_location(holder);
+        Call rc(holder, STR("K2_GetActorRotation"));
+        rc.run();
+        double yaw = rc.vec().y * 0.017453292519943295;
+        Vec3 d = tip - loc;
+        double cy = std::cos(-yaw), sy = std::sin(-yaw);
+        Vec3 local{d.x * cy - d.y * sy, d.x * sy + d.y * cy, d.z};
+        if (!w.have_local)
+        {
+            w.local = local;
+            w.have_local = true;
+            return;
+        }
+        Vec3 v = (local - w.local) * (1.0 / dt);
+        bool jump = length(local - w.local) > 100.0; // a teleport (drawn, spawned, reset), not a swing
+        w.local = local;
+        if (jump)
+        {
+            w.sv = Vec3{};
+            w.held_since = now;
+            return;
+        }
+        double a = g_ws_tau > 0.0 ? 1.0 - std::exp(-dt / g_ws_tau) : 1.0;
+        w.sv = w.sv + (v - w.sv) * a;
+        double sp = length(w.sv);
+        if (!w.armed)
+        {
+            if (sp < g_ws_min * g_ws_rearm) w.armed = true, w.peak = 0.0;
+            return;
+        }
+        if (sp >= g_ws_min)
+        {
+            if (sp > w.peak)
+            {
+                w.peak = sp;
+                return; // still speeding up
+            }
+            // Past the peak: this swing's whoosh.
+            w.armed = false;
+            // A weapon just put in a hand (given, drawn, picked up) swings into place: 1 s grace. A foe that just
+            // spawned settles his weapon for a few seconds (test room: 13 m/s at 3 s): 4 s.
+            if (now - w.held_since < (side >= 0 ? 1.0 : 4.0)) return;
+            if (now - w.last_fire < g_ws_gap) return;
+            w.last_fire = now;
+            double k = std::clamp((w.peak - g_ws_min) / (g_ws_full - g_ws_min), 0.0, 1.0);
+            double vol = g_ws_vol_min + (g_ws_vol - g_ws_vol_min) * k;
+            play_swing_whoosh(weapon, tipc, vol);
+            if (side >= 0) g_count_whooshes.fetch_add(1);
+            if (g_whoosh_log)
+                HSVR_LOG("Whoosh: swing: %s %ls peak %.1f m/s relative to %ls -> volume %.2f", side == 0 ? "your left" : side == 1 ? "your right" : "his",
+                         weapon->GetName().c_str(), w.peak / 100.0, holder->GetName().c_str(), vol);
+        }
+        else w.peak = 0.0;
+    }
+
     // After the weapon's tick: its threshold back, then B&S's whoosh on its Sound Slide loop.
     void whoosh_after_weapon_tick(Hook::TCallbackIterationData<void>&, UObject* context, UFunction* function, void* parms)
     {
@@ -21963,7 +22220,7 @@ namespace
             if (double* tv = whoosh_threshold(context)) *tv = g_whoosh_saved;
             g_whoosh_saved_for = nullptr;
         }
-        if (!g_whoosh_bs || bool_property(context, STR("Sheathed"))) return;
+        if (!(g_whoosh_bs || g_whoosh_swing) || bool_property(context, STR("Sheathed"))) return;
         double now = now_seconds();
         BsWhoosh& w = g_bs_whoosh[context];
         double real_dt = w.seen > 0.0 ? now - w.seen : 0.0;
@@ -21994,13 +22251,25 @@ namespace
         w.slid = sliding;
         w.volume = bs_whoosh_volume(w.intensity) * g_whoosh_volume;
         UObject* slide = object_property(context, STR("Sound Slide"));
-        if (slide && !sliding) // touching something: the game's scrape plays on this loop
+        int side = whoosh_side(context);
+        if (g_whoosh_swing)
+        {
+            // No air loop at all: the loop is only the game's contact scrape while sliding.
+            w.volume = 0.0;
+            if (slide && !sliding)
+            {
+                Call sv(slide, STR("SetVolumeMultiplier"));
+                sv.number(STR("NewVolumeMultiplier"), 0.0);
+                sv.run();
+            }
+            if (fresh) whoosh_swing_tick(context, w, tip ? tip : base, p, dt, now, side);
+        }
+        else if (slide && !sliding) // touching something: the game's scrape plays on this loop
         {
             Call sv(slide, STR("SetVolumeMultiplier"));
             sv.number(STR("NewVolumeMultiplier"), w.volume);
             sv.run();
         }
-        int side = whoosh_side(context);
         if (side < 0 || !g_whoosh_log) return;
         WhooshSide& s = g_whoosh[side];
         if (s.win_start < 0.0) s.win_start = now;
@@ -22368,6 +22637,11 @@ namespace
                 ItemKind k = item_kind(weapon);
                 if (k != ItemKind::Dagger && k != ItemKind::Sword1H) why = "only daggers and one-handed swords turn";
             }
+            if (!why)
+                if (UObject* bm = object_property(weapon, STR("BaseMesh")))
+                    for (const Handle& hd : item_handles(weapon, bm))
+                        if (hd.name == h.free.handle && length(hd.fist_blade) > 0.5 && hsvr::config().pose_grip_fist_blade)
+                            why = "its blade comes out of the fist (no ice-pick grip)";
             if (why)
             {
                 HSVR_LOG("Flip: %s hand: no flip (%s)", side == 0 ? "left" : "right", why);
@@ -28060,16 +28334,20 @@ namespace
 
     // Finds a weapon passport in a Free Mode inventory data asset: Inventory.WeaponPssports[index].
     // The game spells the member "WeaponPssports". Returns the passport's bytes, or nullptr.
-    const uint8_t* inventory_passport(const std::wstring& asset_path, int index, int32_t* count)
+    // asset_path "gi": the game's live free mode list (GI_Settings "Free Mode Player Inventory": the data asset's
+    // weapons, his insured ones and the custom-weapons mod's converted ones at the end). A negative index counts
+    // from the end (-1 = the last).
+    const uint8_t* inventory_passport(const std::wstring& asset_path, int& index, int32_t* count)
     {
         *count = 0;
-        UObject* asset = load_asset_object(asset_path);
+        bool gi = asset_path == STR("gi");
+        UObject* asset = gi ? UObjectGlobals::FindFirstOf(STR("GI_Settings_C")) : load_asset_object(asset_path);
         if (!asset)
         {
             HSVR_LOG("Script: hsvr.give_weapon: could not load %ls", asset_path.c_str());
             return nullptr;
         }
-        FProperty* inventory = class_member(asset, STR("Inventory"));
+        FProperty* inventory = class_member(asset, gi ? STR("Free Mode Player Inventory") : STR("Inventory"));
         UScriptStruct* type = struct_type(inventory);
         FProperty* list = struct_member_prefix(type, STR("WeaponPssports"));
         if (!list || list->GetClass().GetName() != STR("ArrayProperty"))
@@ -28079,6 +28357,7 @@ namespace
         }
         const RawArray* arr = reinterpret_cast<const RawArray*>(reinterpret_cast<uint8_t*>(asset) + inventory->GetOffset_Internal() + list->GetOffset_Internal());
         *count = arr->Num;
+        if (index < 0) index += arr->Num;
         if (index < 0 || index >= arr->Num || !arr->Data) return nullptr;
         return reinterpret_cast<const uint8_t*>(arr->Data);
     }
@@ -31178,6 +31457,7 @@ namespace
         g_count_sheathe_seated.store(0);
         g_count_punches.store(0);
         g_count_punches_counted.store(0);
+        g_count_whooshes.store(0);
         g_fake_continue.store(false);
         g_fake_x.store(false);
         g_kbm_force.store(-1);
@@ -31360,6 +31640,33 @@ namespace
         value = 0.0;
         bool known = true;
         if (w == "held_r") value = object_property(pawn, STR("Weapon R")) ? 1.0 : 0.0;
+        else if (w == "fist_blade_r" || w == "fist_blade_knuckles_r" || w == "fist_blade_forearm_r" || w == "fist_blade_bar_r")
+        {
+            // The right hand's weapon, if its blade comes out of the fist: 1 (fist_blade_r); the angle (deg) of the blade
+            // as drawn (BaseMesh now) from the knuckles' way (wrist to middle finger, posed hand bone), from the posed
+            // forearm (elbow to wrist), and of its grip line from the knuckle line (little finger to index); -1 = none.
+            using namespace hsvr;
+            value = w == "fist_blade_r" ? 0.0 : -1.0;
+            UObject* mesh = find_pawn_mesh();
+            UObject* wp = pawn ? object_property(pawn, STR("Weapon R")) : nullptr;
+            UObject* bm = wp ? object_property(wp, STR("BaseMesh")) : nullptr;
+            if (mesh && bm)
+                for (const Handle& hd : item_handles(wp, bm))
+                {
+                    if (length(hd.fist_blade) < 0.5) continue;
+                    if (w == "fist_blade_r") { value = 1.0; break; }
+                    const ArmCalibration& ac = g_pose.arm[1];
+                    Quat hq = socket_rotation(mesh, bone_fname("hand_r")), bq = component_rotation(bm);
+                    Vec3 knuckles = hq.rotate(ac.valid ? ac.fingers_local : Vec3{-1, 0, 0});
+                    Vec3 across = hq.rotate(ac.valid ? ac.thumb_local : Vec3{0, 1, 0});
+                    Vec3 blade = normalized(bq.rotate(hd.fist_blade));
+                    Vec3 fore = normalized(socket_location(mesh, bone_fname("hand_r")) - socket_location(mesh, bone_fname("lowerarm_r")));
+                    Vec3 bar = normalized(bq.rotate(Vec3{0, 0, 1}));
+                    auto deg = [](Vec3 a, Vec3 b) { return std::acos((std::min)(1.0, (std::max)(-1.0, dot(normalized(a), normalized(b))))) * 57.29578; };
+                    value = w == "fist_blade_knuckles_r" ? deg(blade, knuckles) : w == "fist_blade_forearm_r" ? deg(blade, fore) : (std::min)(deg(bar, across), 180.0 - deg(bar, across));
+                    break;
+                }
+        }
         else if (w == "input_kbm") value = g_kbm.load() ? 1.0 : 0.0;
         else if (w == "posed") value = g_pose_active.load() ? 1.0 : 0.0;
         else if (w == "walk_speed")
@@ -31493,6 +31800,7 @@ namespace
         else if (w == "kicks") value = g_count_kicks.load();
         else if (w == "sheathe_backs") value = g_count_sheathe_back.load();     // sheathes pulled back out
         else if (w == "sheathes_seated") value = g_count_sheathe_seated.load(); // sheathes seated and locked
+        else if (w == "whooshes") value = g_count_whooshes.load();             // swing whooshes of your weapons
         else if (w == "punches") value = g_count_punches.load();               // punches with a blow in them
         else if (w == "punches_counted") value = g_count_punches_counted.load(); // of them, ones that took consciousness or health
         else if (w == "lag_r") value = g_worst_lag[1].load();
