@@ -438,7 +438,7 @@ namespace hsvr
         // B&S's stuck rule: touching something with the grip past his arm's length from the shoulder = let go at once.
         // pose_hold_joint: loose objects (cups, rocks) also go on a joint (pose_grab_joint); the hold itself always does.
         bool pose_hold_joint = true;
-        bool pose_hold_free_hand_collides = true; // (Matthew 2026-11-24 04:12Z chose solid, like B&S, with the rest stop pose_hand_held_weapon_stop_cm: parked axe 34 deg/s, 244-481 without the stop)
+        bool pose_hold_free_hand_collides = false; // 2026-12-07 off: playtest 2026-12-06 mark 3, the parked free hand kicked a one-hand-held two-handed sword every ~0.14 s through both rest stops (pctest park_ls_m20: 562 deg/s solid, 0.15 off). Was (Matthew 2026-11-24 04:12Z chose solid, like B&S, with the rest stop pose_hand_held_weapon_stop_cm: parked axe 34 deg/s, 244-481 without the stop)
         // With the free hand solid (above): its forearm and upper arm too (1, B&S Player Self Collision), or only the hand (0).
         bool pose_hold_free_arm_collides = true;
         // B&S: a hand that lets go of a weapon the other hand still holds passes through it for at least this long (s) and until its grip
@@ -974,6 +974,13 @@ namespace hsvr
         // lets go instead when pulled pose_grab_body_let_go_cm off its hold (B&S). His grip strength T
         // still counts: below pose_grab_body_slip_below_t (a broken or numb arm) the game's slip applies.
         bool pose_grab_body_no_slip = true;
+        // A body grab the mod hands to the game takes his neck only when your hand is at it. The game moves
+        // any grab within 30 cm of the throat (20 for other bones) onto neck_02 unless the hand is aimed
+        // ("R/L Hand Active", then 10 cm), and in VR the hand
+        // is never "active": a chest grab 21 cm from the neck landed on the throat (playtest 2026-12-06).
+        // While the mod's own pick (the body nearest your palm) is not the neck or head, that hand reads as
+        // aimed for Willie's ticks until the game latches, so the game's own aimed-hand 10 cm applies.
+        bool pose_grab_neck_precise = true;
         double pose_grab_body_slip_below_t = 20.0;
         // Eating and drinking: grabbed food within pose_eat_cm of your mouth is bitten (the game's
         // Bite Event); a held bottle at your mouth with its neck below pose_drink_tip (the dot of its

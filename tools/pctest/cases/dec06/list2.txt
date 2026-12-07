@@ -1,0 +1,7 @@
+# Rerun after: free hand passes through (default), loose-sword first sheathe build, chest higher up.
+holster_loose_sword|steps-holster_loose_sword.txt
+park_ls_m20|steps-park_ls_m20.txt
+park_ls|steps-park_ls.txt
+kbm_unfocused|steps-kbm_unfocused.txt
+grab_chest5|steps-grab_chest5.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+grab_chest5_off|steps-grab_chest5.txt|pose_grab_neck_precise=0;test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar

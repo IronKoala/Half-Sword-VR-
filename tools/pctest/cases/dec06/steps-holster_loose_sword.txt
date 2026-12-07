@@ -1,0 +1,18 @@
+# Playtest 2026-12-06 1058.2 / 1109.8 s: a sword whose own scabbard was not on him ("attached to nothing") let go at the hip
+# was refused ("it has its own scabbard: the physical sheathe") and dropped. Now it goes onto the belt with its scabbard.
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2.5:hsvr.clear_belt
+3:hsvr.squeeze 1 1
+3.5:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+5.5:hsvr.expect held_r = 1 sword in the right hand
+5.6:hsvr.expect own_scab_r = 1 it has its own scabbard
+6:hsvr.arm_park Sheath_Slot_R_1
+9:hsvr.slot_state
+9.2:hsvr.squeeze 1 0
+12:hsvr.slot_state
+12.1:hsvr.expect held_r = 0 let go
+12.2:hsvr.expect sheathes_seated >= 1 on the belt with its scabbard, not dropped
+13:quit

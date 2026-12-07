@@ -1,0 +1,17 @@
+# Playtest 2026-12-06 mark 1 (19:33:54): grabbing a Willie by the chest to strip his armour, the hand snapped to his neck
+# (the game's latch takes the neck anywhere within 30 cm of it unless Hand Active). Right hand at his chest: the neck is still taken.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.expect room_foes = 1 the one passive foe
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+1.9:hsvr.expect held_r = 0 right hand empty
+2.0:hsvr.arm_move 1
+2.6:hsvr.foe_bone_at_hand 1 3 neck_02
+2.7:hsvr.foe_bone_at_hand 1 3 neck_02
+2.7:hsvr.squeeze 1 1
+2.8:hsvr.wait grabbed_r = 1 2 0 the neck is held
+3.5:hsvr.mark
+4.0:quit
