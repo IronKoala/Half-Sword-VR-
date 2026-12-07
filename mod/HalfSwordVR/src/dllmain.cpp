@@ -10611,6 +10611,7 @@ namespace
         int check = 0;           // what was fired, checked once a little later
         double check_at = -1.0;
         UObject* check_obj = nullptr;
+        bool equip_retried = false; // the second Event Equip call (the first only cleared a blocking slot)
         double why_t = -10.0;    // the last "not yet" log
         hsvr::Vec3 last_hand{0, 0, 0}; // hand bone last tick (its speed: taking your own off needs a still hand)
         double last_t = -1.0;
@@ -10923,6 +10924,27 @@ namespace
                     // Set Up Armor's gate wants its Requires Upper/Lower Arming Points met (a vambrace
                     // or leg plate needs a body piece that gives them, an arming doublet) and no blocked slot.
                     bool refused = object_alive(a.check_obj);
+                    // Equip Armor refuses a piece that blocks a slot you wear (an armet blocks Neck 2), taking the blocking piece off
+                    // instead; a second call wears it (helmet thread 12-07). One hold does both: still in the hand, it is called again.
+                    // (pctest 12-07 armet_one_hold: the first call took the armet out of the hand, took off 2 pieces and left it
+                    // on the floor, refused: still in the hand, Event Equip again; dropped, Equip Armor on it directly.)
+                    if (refused && !a.equip_retried)
+                    {
+                        a.equip_retried = true;
+                        bool in_hand = carried == a.check_obj;
+                        bool ok2 = false;
+                        if (in_hand) ok2 = Call(pawn, L ? STR("Event Equip Armor From L Hand") : STR("Event Equip Armor From R Hand")).run();
+                        else
+                        {
+                            Call eq(pawn, STR("Equip Armor"));
+                            eq.object(STR("Armor Actor"), a.check_obj);
+                            ok2 = eq.run();
+                        }
+                        HSVR_LOG("Armour: %s hand put on: %ls refused once (the game cleared a blocking slot?): %s %s", hand_name, a.check_obj->GetName().c_str(),
+                                 in_hand ? "Event Equip called again (still in the hand)" : "Equip Armor called on it", ok2 ? "" : "(MISSING)");
+                        a.check = 1, a.check_at = now + 1.2;
+                        continue;
+                    }
                     HSVR_LOG("Armour: %s hand put on: %ls", hand_name,
                              !refused ? STR("done (the piece is gone into your armour)")
                              : carried == a.check_obj ? STR("NOT taken (still in the hand: its slot is blocked or needs the layer under it)")
@@ -11083,7 +11105,7 @@ namespace
                 bool ok = Call(pawn, L ? STR("Event Equip Armor From L Hand") : STR("Event Equip Armor From R Hand")).run();
                 HSVR_LOG("Armour: %s hand puts on %ls (%ls): Event Equip Armor From %s Hand %s", hand_name, target->GetName().c_str(), armour_slot_name(a.slot),
                          L ? "L" : "R", ok ? "called" : "MISSING");
-                a.check = 1, a.check_at = now + 1.2, a.check_obj = target;
+                a.check = 1, a.check_at = now + 1.2, a.check_obj = target, a.equip_retried = false;
             }
             else if (mode == 2)
             {
