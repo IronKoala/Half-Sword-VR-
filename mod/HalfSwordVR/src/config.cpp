@@ -515,6 +515,8 @@ namespace hsvr
         flag("pose_grip_two_hand_swords_slide", c.pose_grip_two_hand_swords_slide);
         num("pose_grip_pommel_top_cm", c.pose_grip_pommel_top_cm);
         flag("pose_grip_dagger_fixed", c.pose_grip_dagger_fixed);
+        flag("pose_grip_fist_blade", c.pose_grip_fist_blade);
+        num("pose_grip_fist_blade_min_cm", c.pose_grip_fist_blade_min_cm);
         num("pose_slide_rate_min", c.pose_slide_rate_min);
         num("pose_slide_rate_max", c.pose_slide_rate_max);
         num("pose_slide_max_cm_s", c.pose_slide_max_cm_s);
@@ -857,6 +859,15 @@ namespace hsvr
         num("whoosh_volume", c.whoosh_volume);
         flag("whoosh_log", c.whoosh_log);
         num("whoosh_log_min_speed", c.whoosh_log_min_speed);
+        flag("whoosh_swing", c.whoosh_swing);
+        num("whoosh_swing_min_speed", c.whoosh_swing_min_speed);
+        num("whoosh_swing_full_speed", c.whoosh_swing_full_speed);
+        num("whoosh_swing_rearm", c.whoosh_swing_rearm);
+        num("whoosh_swing_smooth_s", c.whoosh_swing_smooth_s);
+        num("whoosh_swing_min_gap_s", c.whoosh_swing_min_gap_s);
+        num("whoosh_swing_volume", c.whoosh_swing_volume);
+        num("whoosh_swing_min_volume", c.whoosh_swing_min_volume);
+        flag("whoosh_swing_others", c.whoosh_swing_others);
         flag("stab_assist", c.stab_assist);
         num("stab_min_speed_cms", c.stab_min_speed_cms);
         num("stab_min_into_cos", c.stab_min_into_cos);

@@ -1,0 +1,5 @@
+# Swing whoosh (whoosh_swing, Matthew 2026-12-06): a whoosh per swing, louder the faster, no other whooshing.
+whoosh_still|C:/dev/hsvr-armour2/tools/pctest/cases/whoosh/steps-whoosh_still.txt
+whoosh_walk|C:/dev/hsvr-armour2/tools/pctest/cases/whoosh/steps-whoosh_walk.txt
+whoosh_swing|C:/dev/hsvr-armour2/tools/pctest/cases/whoosh/steps-whoosh_swing.txt
+whoosh_slow|C:/dev/hsvr-armour2/tools/pctest/cases/whoosh/steps-whoosh_slow.txt
