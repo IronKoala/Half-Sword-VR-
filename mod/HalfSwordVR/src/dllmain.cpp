@@ -10165,7 +10165,7 @@ namespace
         // Your own mouth, from the headset (eyes + mouth_from_eye_cm in its frame). The game's point (Voice Scene +
         // his right x12.5) is where his body's mouth is, which in VR can sit well off yours: playtest 2026-12-07 01:06, a
         // water jug turned over at your mouth (6-18 cm from it by the headset) never came within 12 cm of the game's
-        // point, so it was never drunk from. A bottle drinks at either.
+        // point, so it was never drunk from. A bottle drinks, and food is bitten, at either.
         Vec3 vr_mouth;
         bool have_vr_mouth = false;
         if (cfg.pose_drink_vr_mouth)
@@ -10223,7 +10223,8 @@ namespace
             };
             double d = dist_to(mouth);
             double d_game = d, d_vr = -1.0;
-            if (bottle && have_vr_mouth)
+            // Food too (Dec 7 4:16 AM marker: a pear held 11 s, no bite; food read only the game's point).
+            if (have_vr_mouth)
             {
                 d_vr = dist_to(vr_mouth);
                 d = (std::min)(d, d_vr);
