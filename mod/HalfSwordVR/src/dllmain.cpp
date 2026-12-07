@@ -20595,6 +20595,10 @@ namespace
             float trig = g_fake_trigger[side].load() >= 0.0f ? g_fake_trigger[side].load() : st.hand[side].trigger;
             bool on = h.handle_sliding_logged ? trig > 0.15f : trig > 0.3f;
             if (on && g_two.active && g_two.weapon == weapon && g_two.sliding) on = false; // B&S: one hand slides on a handle at a time
+            // Not while it is being drawn (Dec 7 mark 3332, bastard sword from the left hip: the trigger at 3326.98 started the
+            // handle's slide mid-draw, the hand stopped pulling it along its length, which is the scabbard's line, and the blade
+            // went back in from 28.6 cm out to 6.3; it never came free). The draw owns that line until the game frees it.
+            if (on && g_draw[side].active) on = false;
             if (on != h.handle_sliding_logged)
             {
                 h.handle_sliding_logged = on;

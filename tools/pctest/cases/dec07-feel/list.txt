@@ -11,3 +11,5 @@ med_halberd_was|steps-med_halberd.txt|pose_two_hand_far_strength=1
 flip_sword|../grab-flip/steps-flip_sword.txt
 # Spit 2.0 whole handle (needs the Spit pack in the copy, see the steps file).
 spit_handle|steps-spit_handle.txt
+# Draw with the trigger pulled mid-draw (mark 3332).
+draw_trigger|steps-draw_trigger.txt
