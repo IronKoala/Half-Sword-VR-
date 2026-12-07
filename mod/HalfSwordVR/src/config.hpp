@@ -613,6 +613,14 @@ namespace hsvr
         // game's own forearm grip; 0 only closes the hand on the strap. Opening it leaves the shield mounted.
         int pose_mount_fist_grip = 1;
         double pose_mount_handle_cm = 8.0;
+        // The mounted arm's hand on a handle of its own strapped shield: forearm, hand and shield are one piece (Matthew
+        // 2026-12-07: "it needs to lock my forearm and my hand and the shield all together"). The wrist's bend is kept as it
+        // was at the grip, its twist goes into the forearm; eased in and out over pose_mount_wrist_lock_s. 0 = wrist free.
+        bool pose_mount_wrist_lock = true;
+        double pose_mount_wrist_lock_s = 0.15;
+        // The shield slides along the forearm to put the handle in the palm over about this long (time constant), never
+        // in one jump (Matthew 2026-12-07: "it snaps into place. I don't like that"). 0 = in one step.
+        double pose_mount_slide_s = 0.08;
         double pose_mount_forward_cm = 16.0; // the mounted arm's hand takes the nearest handle (never a strap) within this of the palm, the shield slid so it sits in the hand (Matthew 12-06)
         // A shield on his forearm goes in his Ignore Pick Up Array, as a held or sheathed weapon does, so the
         // game's head-room trace doesn't hit it and crouch him (Head Hitting Ceiling).

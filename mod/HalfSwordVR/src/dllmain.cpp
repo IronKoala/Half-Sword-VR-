@@ -2900,6 +2900,21 @@ namespace
         grip = p;
         grip_rot = q;
     }
+    bool mount_on_handle(int side);
+    hsvr::Quat slerp_q(const hsvr::Quat& a, const hsvr::Quat& b, double u);
+    // The mounted arm's wrist locked while its hand holds a handle of the strapped shield (pose_mount_wrist_lock).
+    struct WristLock
+    {
+        bool on = false;      // a bend is kept (from the grip until eased fully back out)
+        hsvr::Quat rel;       // hand off the fully twisted forearm, as it was at the grip
+        double k = 0.0;       // 0 = the controller's wrist, 1 = locked
+        double last = -1.0;
+        double worst_deg = 0.0; // test: the DRAWN hand's most turn off the drawn forearm since fully locked (deg)
+        bool have_ref = false;
+        hsvr::Quat ref;
+    };
+    WristLock g_wrist_lock[2];
+
     void pose_arm(int side, const hsvr::Config& cfg, const hsvr::ControllerState& state, const hsvr::Quat& body, const hsvr::Quat& component_inv)
     {
         using namespace hsvr;
@@ -3795,7 +3810,38 @@ namespace
         Quat rel_hand = (Wl.inverse() * Wh).normalized();
         double proj = rel_hand.x * axis_local.x + rel_hand.y * axis_local.y + rel_hand.z * axis_local.z;
         double twist = wrap(2.0 * std::atan2(proj, rel_hand.w));
-        Wl = (Wl * quat_axis_angle(axis_local, twist * cfg.pose_forearm_twist_share)).normalized();
+        WristLock& wlk = g_wrist_lock[side];
+        {
+            const bool lock = cfg.pose_mount_wrist_lock && mount_on_handle(side);
+            const double tnow = now_seconds();
+            const double dtl = wlk.last > 0.0 ? (std::min)(0.1, (std::max)(0.0, tnow - wlk.last)) : 0.0;
+            wlk.last = tnow;
+            const double step_k = cfg.pose_mount_wrist_lock_s > 0.0 ? dtl / cfg.pose_mount_wrist_lock_s : 1.0;
+            const Quat Wl_full = (Wl * quat_axis_angle(axis_local, twist)).normalized();
+            if (lock && !wlk.on)
+            {
+                // Its bend off the forearm as it is now; its twist will be the forearm's (so the shield turns with it).
+                wlk.rel = (Wl_full.inverse() * Wh).normalized();
+                wlk.on = true;
+                wlk.worst_deg = 0.0;
+                HSVR_LOG("Wrist: %s wrist locked to its forearm and the shield (bend %.0f deg off the forearm, twist %.0f deg into it)", side == 0 ? "left" : "right",
+                         length(scaled_axis(wlk.rel)) * 57.2958, twist * 57.2958);
+            }
+            wlk.k = lock ? (std::min)(1.0, wlk.k + step_k) : (std::max)(0.0, wlk.k - step_k);
+            const double e = wlk.k * wlk.k * (3.0 - 2.0 * wlk.k);
+            const double share = cfg.pose_forearm_twist_share + (1.0 - cfg.pose_forearm_twist_share) * (wlk.on ? e : 0.0);
+            Wl = (Wl * quat_axis_angle(axis_local, twist * share)).normalized();
+            if (wlk.on)
+            {
+                const Quat locked = (Wl_full * wlk.rel).normalized();
+                Wh = slerp_q(Wh, locked, e);
+                if (!lock && wlk.k <= 0.0)
+                {
+                    wlk.on = false;
+                    HSVR_LOG("Wrist: %s wrist free again", side == 0 ? "left" : "right");
+                }
+            }
+        }
         Vec3 axis = fd;
         a.twist_deg = twist * 180.0 / 3.14159265358979323846;
         double c = dot(normalized(Wh.rotate(a.fingers_local)), axis);
@@ -11086,7 +11132,10 @@ namespace
         const PaviseSpec* spec = nullptr;
         bool gripped = false; // that arm's own hand is on its strap (or on its handle: handle not empty)
         std::string handle;   // the handle that hand closed on, the shield still strapped on (pose_mount_fist_grip 1)
-        hsvr::Vec3 shift{0.0, 0.0, 0.0}; // shield-frame move off the strap's place while that hand holds its forward grip (handle into the palm)
+        hsvr::Vec3 shift{0.0, 0.0, 0.0}; // shield-frame move off the strap's place, as it was jointed
+        hsvr::Vec3 slide{0.0, 0.0, 0.0};      // more shield-frame move, carried by moving the anchor (eased: no jump)
+        hsvr::Vec3 slide_goal{0.0, 0.0, 0.0}; // where slide eases to (handle into the palm; back to 0 total when the hand opens)
+        double slide_last = -1.0;
         bool unstuck = false; // its "Static Mesh Collision Disabled (Unstuck)" as last seen
         double last_log = -1e9;
     };
@@ -11109,6 +11158,9 @@ namespace
         double cm = -1.0;
     };
     MountPick g_mount_pick[2];
+    // Test: the biggest one-tick move of the shield's place on the forearm beyond the forearm's own move (cm): a snap.
+    double g_mount_step[2] = {0.0, 0.0};
+    hsvr::Vec3 g_mount_prev_place[2], g_mount_prev_socket[2];
     bool mount_on_handle(int side) { return g_mount[side].weapon && g_mount[side].gripped && !g_mount[side].handle.empty(); }
     void mount_pose(int arm, const Mount& m, hsvr::Vec3& p, hsvr::Quat& q);
     double mount_off_cm(int side)
@@ -11334,7 +11386,7 @@ namespace
         static const FName sockets[2] = {bone_fname("shield_l_socket"), bone_fname("shield_r_socket")};
         const auto& at = m.spec->at[arm];
         q = (socket_rotation(m.mesh, sockets[arm]) * rot_to_quat(-at.pitch, -at.yaw, -at.roll)).normalized();
-        p = socket_location(m.mesh, sockets[arm]) - q.rotate(Vec3{at.x, at.y, at.z}) + q.rotate(m.shift);
+        p = socket_location(m.mesh, sockets[arm]) - q.rotate(Vec3{at.x, at.y, at.z}) + q.rotate(m.shift + m.slide);
     }
 
     // Placed on the forearm (one teleport) and jointed to it: at the mount, and again only when the
@@ -11343,6 +11395,10 @@ namespace
     {
         using namespace hsvr;
         static const FName sockets[2] = {bone_fname("shield_l_socket"), bone_fname("shield_r_socket")};
+        // A slide in progress is jointed where it is now; what is left of it still eases.
+        m.slide_goal = m.slide_goal - m.slide;
+        m.shift = m.shift + m.slide;
+        m.slide = Vec3{0.0, 0.0, 0.0};
         Vec3 p;
         Quat q;
         mount_pose(arm, m, p, q);
@@ -11558,21 +11614,14 @@ namespace
             {
                 Vec3 ab = hs[hi].b - hs[hi].a;
                 Vec3 on_local = hs[hi].a + ab * t;
-                // Moved so that point lands on the palm (in the shield's frame, on top of any earlier move).
-                m.shift = m.shift + (local_palm - on_local);
-                unjoin_mount(m);
-                if (!join_mount(side, m))
-                {
-                    m.shift = Vec3{0.0, 0.0, 0.0};
-                    if (!join_mount(side, m)) unmount_loose(side, "no joint could be made after the forward grip");
-                    HSVR_LOG("Pavise: %s hand: the forward grip move could not be jointed; back on the strap", hand);
-                    return true;
-                }
+                // That point eased onto the palm (in the shield's frame, from where it is now): the anchor slides, no teleport.
+                m.slide_goal = m.slide + (local_palm - on_local);
+                g_mount_step[side] = 0.0;
                 m.gripped = true;
                 m.handle = hs[hi].name;
                 controllers_buzz(side, 0.3f);
-                HSVR_LOG("Pavise: %s hand closes on the %s of %ls on its own forearm: was %.1f cm from the palm, the shield moved %.1f cm "
-                         "along the arm to put it in the hand; it stays strapped on",
+                HSVR_LOG("Pavise: %s hand closes on the %s of %ls on its own forearm: was %.1f cm from the palm, the shield slides %.1f cm "
+                         "along the arm to put it in the hand (eased, pose_mount_slide_s); it stays strapped on",
                          hand, m.handle.c_str(), w->GetName().c_str(), d, length(local_palm - on_local));
                 return true;
             }
@@ -11689,14 +11738,8 @@ namespace
     {
         if (!g_mount[side].gripped) return false;
         g_mount[side].gripped = false;
-        // Off the forward grip: back to the strap's own place on the forearm.
-        if (hsvr::length(g_mount[side].shift) > 0.01)
-        {
-            Mount& m = g_mount[side];
-            m.shift = hsvr::Vec3{0.0, 0.0, 0.0};
-            unjoin_mount(m);
-            if (!join_mount(side, m)) unmount_loose(side, "no joint could be made back on the strap");
-        }
+        // Off the handle: eased back to the strap's own place on the forearm (no teleport).
+        g_mount[side].slide_goal = g_mount[side].shift * -1.0;
         std::string was = g_mount[side].handle.empty() ? std::string("strap") : g_mount[side].handle;
         g_mount[side].handle.clear();
         set_anim_grip(side, -1);
@@ -11803,7 +11846,37 @@ namespace
             {
                 // Each tick, moved and not teleported: the substeps carry the shield along with the arm.
                 static const FName sockets[2] = {bone_fname("shield_l_socket"), bone_fname("shield_r_socket")};
-                if (m.anchor) set_component_transform(m.anchor, socket_location(m.mesh, sockets[arm]), socket_rotation(m.mesh, sockets[arm]), false);
+                const double tnow = hsvr::now_seconds();
+                const double dts = m.slide_last > 0.0 ? (std::min)(0.1, (std::max)(0.0, tnow - m.slide_last)) : 0.0;
+                m.slide_last = tnow;
+                const double tau = hsvr::config().pose_mount_slide_s;
+                const double ks = tau > 0.0 ? 1.0 - std::exp(-dts / tau) : 1.0;
+                m.slide = m.slide + (m.slide_goal - m.slide) * ks;
+                if (hsvr::length(m.slide_goal - m.slide) < 0.02) m.slide = m.slide_goal;
+                // Moving the anchor carries the locked joint, and the shield with it, along the forearm (the slide).
+                hsvr::Quat sr = socket_rotation(m.mesh, sockets[arm]);
+                const auto& at = m.spec->at[arm];
+                hsvr::Quat q = (sr * hsvr::rot_to_quat(-at.pitch, -at.yaw, -at.roll)).normalized();
+                if (m.anchor) set_component_transform(m.anchor, socket_location(m.mesh, sockets[arm]) + q.rotate(m.slide), sr, false);
+                hsvr::Vec3 pnow;
+                hsvr::Quat qnow;
+                mount_pose(arm, m, pnow, qnow);
+                g_mount_step[arm] = (std::max)(g_mount_step[arm], hsvr::length(pnow - g_mount_prev_place[arm]) - hsvr::length(socket_location(m.mesh, sockets[arm]) - g_mount_prev_socket[arm]));
+                g_mount_prev_place[arm] = pnow;
+                g_mount_prev_socket[arm] = socket_location(m.mesh, sockets[arm]);
+                {
+                    // Test measure: the drawn hand against the drawn forearm while the wrist is fully locked.
+                    WristLock& wl = g_wrist_lock[arm];
+                    static const FName lowb[2] = {bone_fname("lowerarm_l"), bone_fname("lowerarm_r")}, handb[2] = {bone_fname("hand_l"), bone_fname("hand_r")};
+                    if (wl.k >= 1.0 && wl.on)
+                    {
+                        hsvr::Quat rel = (socket_rotation(m.mesh, lowb[arm]).inverse() * socket_rotation(m.mesh, handb[arm])).normalized();
+                        if (!wl.have_ref) wl.ref = rel, wl.have_ref = true;
+                        else wl.worst_deg = (std::max)(wl.worst_deg, hsvr::length(scaled_axis((rel * wl.ref.inverse()).normalized())) * 57.2958);
+                    }
+                    else
+                        wl.have_ref = false;
+                }
             }
             mount_beside(arm, pawn, in_hand[arm]);
             // Each tick: the game's own grab search takes what it hit out of the list again (UG @216701).
@@ -32025,6 +32098,9 @@ namespace
         else if (w == "drop_xy05_l" || w == "drop_xy05_r") value = g_drop_trace[w.back() == 'l' ? 0 : 1].max_xy_all; // the same over 0.5 s
         else if (w == "grip_type_l" || w == "grip_type_r") value = read_number_variable(pawn, w.back() == 'l' ? STR("L_GripType_Current") : STR("R_GripType_Current"));
         else if (w == "mount_fist_moved_l" || w == "mount_fist_moved_r") value = g_mount_fist_moved[w.back() == 'l' ? 0 : 1]; // cm, last forward-grip take
+        else if (w == "mount_snap_cm_l" || w == "mount_snap_cm_r") value = g_mount_step[w.back() == 'l' ? 0 : 1]; // biggest one-tick shield jump on the forearm since the last take (cm)
+        else if (w == "wrist_lock_l" || w == "wrist_lock_r") value = g_wrist_lock[w.back() == 'l' ? 0 : 1].k; // 1 = wrist locked to forearm + shield
+        else if (w == "wrist_lock_off_deg_l" || w == "wrist_lock_off_deg_r") value = g_wrist_lock[w.back() == 'l' ? 0 : 1].worst_deg; // hand's worst turn off its locked place
         else if (w == "mount_top_l" || w == "mount_top_r") value = g_mount_pick[w.back() == 'l' ? 0 : 1].handle == "top handle" ? 1.0 : 0.0; // last forearm take: the light pavise's top handle
         else if (w == "mount_upright_l" || w == "mount_upright_r") value = g_mount_pick[w.back() == 'l' ? 0 : 1].handle == "upright handle" ? 1.0 : 0.0;
         else if (w == "mount_pick_cm_l" || w == "mount_pick_cm_r") value = g_mount_pick[w.back() == 'l' ? 0 : 1].cm; // palm to the chosen handle at the take, -1 = none
