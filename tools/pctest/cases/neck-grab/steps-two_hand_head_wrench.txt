@@ -1,0 +1,55 @@
+# Matthew 2026-12-07 13:40: a neck snap is "placing both hands on their head ... and then using both hands to try and
+# twist their neck". Right hand takes his head, the left hand is brought onto his head too, both wrists turn 90 deg.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.expect room_foes = 1 the one passive foe
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+1.9:hsvr.expect held_r = 0 right hand empty (the test room starts him with a crossbow)
+1.9:hsvr.expect held_l = 0 left hand empty
+2.0:hsvr.arm_move 1
+2.6:hsvr.foe_bone_at_hand 1 8 head
+2.65:hsvr.foe_freeze 1
+2.7:hsvr.foe_bone_at_hand 1 8 head
+# Both hands put on his head while he is frozen (each from 25 cm off along its palm, 9 cm above his head bone = mid-skull), then he is
+# unfrozen and both close in the same tick (a frozen foe's bones don't simulate and the game won't latch them).
+2.8:hsvr.hand_to_foe_bone 0 25 head 9
+2.8:hsvr.hand_to_foe_bone 1 25 head 9
+3.2:hsvr.hand_to_foe_bone 0 25 head 9
+3.2:hsvr.hand_to_foe_bone 1 25 head 9
+3.4:hsvr.hand_to_foe_bone 0 18 head 9
+3.4:hsvr.hand_to_foe_bone 1 18 head 9
+3.6:hsvr.hand_to_foe_bone 0 12 head 9
+3.6:hsvr.hand_to_foe_bone 1 12 head 9
+3.8:hsvr.hand_to_foe_bone 0 9 head 9
+3.8:hsvr.hand_to_foe_bone 1 9 head 9
+4.0:hsvr.hand_to_foe_bone 0 9 head 9
+4.0:hsvr.hand_to_foe_bone 1 9 head 9
+4.15:hsvr.foe_freeze 0
+4.15:hsvr.squeeze 1 1
+4.15:hsvr.squeeze 0 1
+4.3:hsvr.wait grabbed_r = 1 2 0 his head is held (right)
+4.3:hsvr.wait grabbed_l = 1 2 0 his head is held (left)
+4.5:hsvr.mark
+4.6:hsvr.hand_yaw 1 10 neck
+4.6:hsvr.hand_yaw 0 10 neck
+4.7:hsvr.hand_yaw 1 20 neck
+4.7:hsvr.hand_yaw 0 20 neck
+4.8:hsvr.hand_yaw 1 30 neck
+4.8:hsvr.hand_yaw 0 30 neck
+4.9:hsvr.hand_yaw 1 40 neck
+4.9:hsvr.hand_yaw 0 40 neck
+5.0:hsvr.hand_yaw 1 50 neck
+5.0:hsvr.hand_yaw 0 50 neck
+5.1:hsvr.hand_yaw 1 60 neck
+5.1:hsvr.hand_yaw 0 60 neck
+5.2:hsvr.hand_yaw 1 70 neck
+5.2:hsvr.hand_yaw 0 70 neck
+5.3:hsvr.hand_yaw 1 80 neck
+5.3:hsvr.hand_yaw 0 80 neck
+5.4:hsvr.hand_yaw 1 90 neck
+5.4:hsvr.hand_yaw 0 90 neck
+5.7:hsvr.wait neck_snaps = 1 4 0 the two-handed wrench snaps his neck
+10.0:quit

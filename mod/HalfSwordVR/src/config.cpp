@@ -593,6 +593,7 @@ namespace hsvr
         num("crossbow_trigger_release", c.crossbow_trigger_release);
         num("crossbow_trigger_grip_cm", c.crossbow_trigger_grip_cm);
         num("pose_holster_zone_cm", c.pose_holster_zone_cm);
+        num("pose_holster_back_zone_cm", c.pose_holster_back_zone_cm);
         flag("pose_holster_by_item", c.pose_holster_by_item);
         num("pose_holster_max_speed", c.pose_holster_max_speed);
         num("pose_throw_multiplier", c.pose_throw_multiplier);
@@ -747,6 +748,8 @@ namespace hsvr
         num("pose_grab_body_pull_min_kg", c.pose_grab_body_pull_min_kg);
         flag("pose_grab_body_in_place", c.pose_grab_body_in_place);
         num("pose_grab_body_in_place_slack_cm", c.pose_grab_body_in_place_slack_cm);
+        flag("pose_grab_body_no_sink", c.pose_grab_body_no_sink);
+        num("pose_grab_body_skin_reach_cm", c.pose_grab_body_skin_reach_cm);
         flag("pose_grab_body_in_place_ride", c.pose_grab_body_in_place_ride);
         flag("pose_grab_ride", c.pose_grab_ride);
         flag("pose_grab_ride_objects", c.pose_grab_ride_objects);
@@ -767,6 +770,7 @@ namespace hsvr
         flag("joint_break_legs", c.joint_break_legs);
         num("joint_break_scale", c.joint_break_scale);
         flag("joint_break_twist_needs_wrist", c.joint_break_twist_needs_wrist);
+        flag("joint_break_neck_two_hands_head", c.joint_break_neck_two_hands_head);
         num("joint_break_wrist_free_deg", c.joint_break_wrist_free_deg);
         num("joint_break_wrench_nm_per_deg", c.joint_break_wrench_nm_per_deg);
         num("joint_break_wrench_from_deg", c.joint_break_wrench_from_deg);
@@ -868,6 +872,7 @@ namespace hsvr
         num("body_foot_spacing_cm", c.body_foot_spacing_cm);
         num("body_moving_cms", c.body_moving_cms);
         num("body_lean_max_cm", c.body_lean_max_cm);
+        num("body_lean_upright_cm", c.body_lean_upright_cm);
         flag("body_loco_from_input", c.body_loco_from_input);
         num("body_floor_cms", c.body_floor_cms);
         flag("body_bs_clips", c.body_bs_clips);
@@ -913,6 +918,10 @@ namespace hsvr
         flag("hide_own_head", c.hide_own_head);
         integer("helmet_view", c.helmet_view);
         num("helmet_window_cm", c.helmet_window_cm);
+        flag("visor_raise", c.visor_raise);
+        num("visor_grab_cm", c.visor_grab_cm);
+        num("visor_max_deg_sallet", c.visor_max_deg_sallet);
+        num("visor_max_deg_armet", c.visor_max_deg_armet);
         num("helmet_fade_see_through", c.helmet_fade_see_through);
         text("helmet_fade_always", c.helmet_fade_always);
         text("helmet_fade_never", c.helmet_fade_never);

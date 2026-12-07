@@ -1,0 +1,8 @@
+# Final on the merged build (with 25c51d0 + e1c2154)
+two_hand_head|steps-two_hand_head_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck_deep|steps-grab_neck_deep.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+one_hand_wrench|steps-one_hand_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck10|../grab-flip/steps-grab_neck10.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+chest10|../grab-flip/steps-grab_chest10.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck_drag|../ground-neck/steps-neck_drag.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+two_hand_head_b|steps-two_hand_head_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
