@@ -1,0 +1,23 @@
+# Matthew 2026-12-07: "whenever drawing a mace or axe, I always end up holding it in a weird location, like really choked up on
+# the axe head". Every Dec 7 belt take of the axe / war hammer landed at the grip's top (100%, z 34.5): it hangs by a point 50 cm
+# up and the touch was projected onto the grip. B&S puts the main handle's default spot in the hand (Holder.cs 711-727); here the
+# game's grip point (axe: z 0 on its -11.5..34.5 grip = 25%).
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2.5:hsvr.clear_belt
+3:hsvr.squeeze 1 1
+3.5:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/ModularWeaponBP_Axe.ModularWeaponBP_Axe_C
+5.5:hsvr.expect held_r = 1 the axe in the right hand
+6:hsvr.arm_park Sheath_Slot_R_3
+9:hsvr.squeeze 1 0
+10.5:hsvr.expect held_r = 0 let go
+10.6:hsvr.expect slot_r1 = 1 the axe hangs in belt slot R 1 (on R_3)
+11:hsvr.arm_move 1
+12:hsvr.arm_park Sheath_Slot_R_3
+15:hsvr.squeeze 1 1
+17:hsvr.expect held_r = 1 taken off the belt
+17.1:hsvr.expect handle_at_r < 0.5 held at the game's grip point, not under the head (1 = the grip's top)
+17.2:hsvr.expect handle_at_r >= 0 (record) where on the grip (0..1)
+17.5:quit

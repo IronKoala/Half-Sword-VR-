@@ -24358,6 +24358,27 @@ namespace
                 HSVR_LOG("Draw: %s hand takes %ls off %ls where it touched it (no handles; %.1f cm from the hand)", hname, w->GetName().c_str(), sd.var, best_d);
                 return true;
             }
+            // B&S takes a holstered item by its main handle at that handle's own default spot, wherever it was touched (Holder.cs
+            // 711-727 -> RagdollHand.Grab(handle) = handle.GetDefaultAxisLocalPosition(), useDefaultGripForHolder true in all 43
+            // of its handle files). The game's own spot here is its grip point (Grip R Hand Default Pos, where flat Half Sword
+            // holds it). The touch point projected onto the grip put every Dec 7 belt take of the axe and war hammer (10 of 10)
+            // at the grip's top, right under the head: they hang by a point 50 cm up, past the grip's 34.5 cm end.
+            if (!class_name_starts(w, STR("Shield")))
+                for (const Handle& hd : item_handles(w, base0))
+                {
+                    if (hd.name != "grip" || hd.fixed) continue;
+                    double gz = 0.0;
+                    if (UObject* gp = object_property(w, STR("Grip R Hand Default Pos")))
+                        gz = q0.inverse().rotate(component_location(gp) - p0).z;
+                    Vec3 ab = hd.b - hd.a;
+                    double len2 = dot(ab, ab);
+                    double t = len2 > 1e-6 ? (std::min)(1.0, (std::max)(0.0, dot(Vec3{0, 0, gz} - hd.a, ab) / len2)) : 0.0;
+                    HSVR_LOG("Draw: %s hand: %ls's main grip at the game's grip point %.1f cm (%.0f%%; touched at %.0f%% of its %s)", hname,
+                             w->GetName().c_str(), gz, t * 100.0, best_t * 100.0, best_h->name.c_str());
+                    best_h = &hd;
+                    best_t = t;
+                    break;
+                }
             FreeGrip g0 = handle_grip(side, mesh, p0, q0, palm, *best_h, best_t);
             g0.hold_at = cfg.pose_grab_settle_s > 0.0;
             g0.at_pos = p0;
