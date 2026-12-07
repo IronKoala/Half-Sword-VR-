@@ -1,0 +1,4 @@
+big_longsword_p1|steps-big_longsword.txt|pose_hold_flat_weight_power=1
+big_longsword_p2|steps-big_longsword.txt|pose_hold_flat_weight_power=2
+big_longsword_p4|steps-big_longsword.txt|pose_hold_flat_weight_power=4
+big_longsword_g1|steps-big_longsword.txt|pose_hold_flat_gain_big=1;pose_hold_flat_gain_small=1

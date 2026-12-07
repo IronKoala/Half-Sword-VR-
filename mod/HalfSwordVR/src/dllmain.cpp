@@ -19226,6 +19226,7 @@ namespace
         bool dislocated = false;
         TierLoad tier; // the held weapon's tier against his strength
         int side = -1;
+        double size_frac = 1.0; // his size between the smallest (0) and biggest (1) body, as the gain reads it
         double weight = 1.0; // the weapon's swing share against the arming sword's (flat_item_weight; 1 = as light or lighter)
     };
     // His arm bodies' inertia (kg m^2; GetInertiaTensor gives kg cm^2, principal, as the solver has them), once a second a side.
@@ -19298,6 +19299,7 @@ namespace
         {
             double size = body_size_factor(pawn);
             double t = (std::min)(1.0, (std::max)(0.0, (size - 0.58) / (1.75 - 0.58)));
+            f.size_frac = t;
             double g0 = (std::max)(0.01, cfg.pose_hold_flat_gain_small), g1 = (std::max)(0.01, cfg.pose_hold_flat_gain_big);
             // Not on a fist or the empty hand (PC read of 5:14 PM: an empty hand pushing at 15-22 kN/m shot a loose buckler away; fist
             // wrist x30): there flat's own arm.
@@ -19343,8 +19345,8 @@ namespace
     // from the grip.
     void flat_item_weight(FlatArm& f, UObject* weapon, double mass, double I_c, double com_cm, const hsvr::Config& cfg)
     {
-        double p = cfg.pose_hold_flat_weight_power, pc = cfg.pose_hold_flat_weight_cap_power;
-        if ((p <= 0.0 && pc <= 0.0) || f.gain <= 1.0 || mass <= 0.0) return;
+        double p = cfg.pose_hold_flat_weight_power, pc = cfg.pose_hold_flat_weight_cap_power, pm = cfg.pose_hold_flat_weight_max_power;
+        if ((p <= 0.0 && pc <= 0.0 && pm <= 0.0) || f.gain <= 1.0 || mass <= 0.0) return;
         double R = f.reach_m, I_sh = f.m_arm * R * R;
         auto share = [&](double m, double I, double d) {
             double l = R + (std::max)(0.0, d) * 0.01;
@@ -19357,6 +19359,12 @@ namespace
         f.K *= g / f.gain;
         f.C *= g / f.gain;
         f.K_cap *= cf;
+        // The strength limit is cut by size past a default body (size 1.0): the biggest takes it whole, a default or smaller one none
+        // (his weapon tier weighs on him there).
+        const double t_def = (1.0 - 0.58) / (1.75 - 0.58);
+        double over = (std::max)(0.0, (f.size_frac - t_def) / (1.0 - t_def));
+        double mf = pm > 0.0 ? (std::max)((std::min)(1.0, cfg.pose_hold_flat_weight_max_floor), std::pow(w, pm * over)) : 1.0;
+        f.a_max *= mf;
         f.weight = w;
         static const void* logged[2] = {nullptr, nullptr};
         static double logged_g[2] = {0.0, 0.0};
@@ -19365,8 +19373,8 @@ namespace
         {
             logged[s] = weapon, logged_g[s] = g;
             HSVR_LOG("Weight: %s hand, %ls %.2f kg, %.0f kg cm^2, centre %.1f cm from the grip: swing share %.2f of the arming sword's "
-                     "(arm %.3f kg m^2 at the shoulder) -> size gain x%.2f of x%.2f, pull cap x%.2f",
-                     s == 0 ? "left" : "right", weapon ? weapon->GetName().c_str() : STR("?"), mass, I_c, com_cm, w, I_sh, g, f.gain, cf);
+                     "(arm %.3f kg m^2 at the shoulder) -> size gain x%.2f of x%.2f, pull cap x%.2f, strength x%.2f",
+                     s == 0 ? "left" : "right", weapon ? weapon->GetName().c_str() : STR("?"), mass, I_c, com_cm, w, I_sh, g, f.gain, cf, mf);
         }
         f.gain = g;
     }
