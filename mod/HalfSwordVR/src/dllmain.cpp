@@ -4199,7 +4199,9 @@ namespace
         return n;
     }
     // The visor's hit collision: on CM_Helmet, the static mesh named as the visor's mesh with CM_ for SK_
-    // (sk_armor_head_x_visor -> cm_armor_head_x_visor; the shell's own proxy has a different name).
+    // (sk_armor_head_x_visor -> cm_armor_head_x_visor). Not always: the armet's Sk_Armor_Head_Armet_Visor_A has
+    // cm_armor_head_armet_visor_001 (visor round 6). Then the one proxy with "visor" in its name that is not named
+    // after another piece on the head (the sallet shells are named ..._visor_x too).
     void visor_find_proxy(const std::wstring& visor_mesh)
     {
         using namespace hsvr;
@@ -4213,7 +4215,15 @@ namespace
         std::wstring want = visor_mesh.size() > 3 ? visor_mesh.substr(3) : visor_mesh; // without "sk_"
         std::vector<UObject*> parts;
         attached_meshes(helmet, nullptr, parts, 0);
+        std::vector<std::wstring> others; // the other head pieces' names without "sk_"
+        for (const HeadWear& w : g_head_wear)
+            if (w.comp && w.comp != g_visor.comp && !gone(w.comp))
+            {
+                std::wstring o = visor_mesh_name(w.comp);
+                if (o.size() > 3) others.push_back(o.substr(3));
+            }
         std::wstring names;
+        std::vector<UObject*> loose;
         for (UObject* c : parts)
         {
             if (c == helmet) continue;
@@ -4221,7 +4231,15 @@ namespace
             std::wstring n = sm ? sm->GetName() : std::wstring();
             for (auto& ch : n) ch = (wchar_t)towlower(ch);
             names += (names.empty() ? L"" : L", ") + n;
-            if (n.size() > 3 && n.substr(3) == want && !g_visor.proxy) g_visor.proxy = c;
+            std::wstring rest = n.size() > 3 ? n.substr(3) : std::wstring();
+            if (rest == want && !g_visor.proxy) g_visor.proxy = c;
+            else if (rest.find(L"visor") != std::wstring::npos && std::find(others.begin(), others.end(), rest) == others.end()) loose.push_back(c);
+        }
+        if (!g_visor.proxy && loose.size() == 1)
+        {
+            g_visor.proxy = loose[0];
+            UObject* sm = object_property(loose[0], STR("StaticMesh"));
+            HSVR_LOG("Visor: no cm_%ls on CM_Helmet; its hit collision is the one other visor piece there, %ls", want.c_str(), sm ? sm->GetName().c_str() : STR("?"));
         }
         if (!g_visor.proxy)
         {
