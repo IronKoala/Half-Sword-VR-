@@ -588,6 +588,9 @@ namespace hsvr
         num("pose_draw_touch_cm", c.pose_draw_touch_cm);
         num("pose_draw_zone_cm", c.pose_draw_zone_cm);
         num("pose_draw_settle_s", c.pose_draw_settle_s);
+        flag("pose_draw_fit_length", c.pose_draw_fit_length);
+        num("pose_draw_fit_margin_cm", c.pose_draw_fit_margin_cm);
+        flag("pose_holster_free_spot", c.pose_holster_free_spot);
         num("pose_draw_step_cm", c.pose_draw_step_cm);
         flag("pose_draw_scabbard_free", c.pose_draw_scabbard_free);
         flag("stab_wound_hold", c.stab_wound_hold);
@@ -774,6 +777,9 @@ namespace hsvr
         num("pose_eat_cm", c.pose_eat_cm);
         num("pose_drink_tip", c.pose_drink_tip);
         num("pose_drink_sip_s", c.pose_drink_sip_s);
+        flag("pose_drink_vr_mouth", c.pose_drink_vr_mouth);
+        num("pose_mouth_fwd_cm", c.pose_mouth_fwd_cm);
+        num("pose_mouth_down_cm", c.pose_mouth_down_cm);
         flag("armor_hands", c.armor_hands);
         num("armor_hold_s", c.armor_hold_s);
         num("armor_trigger_on", c.armor_trigger_on);
