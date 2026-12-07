@@ -873,8 +873,6 @@ namespace hsvr
         num("body_step_height_cm", c.body_step_height_cm);
         num("body_foot_spacing_cm", c.body_foot_spacing_cm);
         num("body_moving_cms", c.body_moving_cms);
-        num("body_lean_max_cm", c.body_lean_max_cm);
-        num("body_lean_upright_cm", c.body_lean_upright_cm);
         flag("body_loco_from_input", c.body_loco_from_input);
         num("body_floor_cms", c.body_floor_cms);
         flag("body_bs_clips", c.body_bs_clips);
