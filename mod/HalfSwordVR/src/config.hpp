@@ -1178,6 +1178,7 @@ namespace hsvr
         // Torso lean (Matthew 2026-11-25: "keep the torso leaning, it's immersive"): standing, his feet stay and
         // his spine bends to put his head at yours, up to this far (cm) of hip offset; further, he steps. 0 = off.
         double body_lean_max_cm = 35.0;
+        double body_lean_upright_cm = 6.0; // standing upright the lean holds his hips at most this far off from under your head (Matthew 12-07: spine not aligned with his)
         bool body_loco_from_input = true; // Matthew 12-07 "he kept readjusting his legs": the walk clips play from the stick, stick turn and room walking, not capsule creep or his root following your head
         double body_floor_cms = 200.0;
         // 1 = moving, his legs play Blade & Sorcery's own walk/run/crouch-walk clips (bs-crouch folder), as B&S does;

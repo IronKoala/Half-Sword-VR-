@@ -476,6 +476,16 @@ namespace hsvr::body
             Vec3 d = flat(want_hips - hips0);
             double dl = length(d);
             double cap = p.lean_max_cm * s;
+            {
+                // How much he is bending over: looking down, or his head lower than standing.
+                Vec3 look = head_rot.rotate(Vec3{1.0, 0.0, 0.0});
+                double down_deg = std::asin(std::clamp(-look.z, -1.0, 1.0)) * kRadToDeg;
+                double drop = skel.eye_height - (in.eyes.z - 0.5 * (in.floor_z[0] + in.floor_z[1]));
+                double bend = (std::max)(smoothstep(p.lean_bend_pitch_deg[0], p.lean_bend_pitch_deg[1], down_deg),
+                                         smoothstep(p.lean_bend_drop_cm[0] * s, p.lean_bend_drop_cm[1] * s, drop));
+                double upright = (std::min)(p.lean_upright_cm, p.lean_max_cm) * s;
+                cap = upright + (cap - upright) * bend;
+            }
             lean_short_ = (std::max)(0.0, dl - cap);
             if (dl > cap) d = d * (cap / dl);
             // Only standing, and only once he has stood a moment: stopping from a walk, the feet are where the
@@ -497,6 +507,8 @@ namespace hsvr::body
                 chain = chain_at(pitch_.value);
             }
             out.lean_cm = ll;
+            out.lean_fwd_cm = dot(lean_vec_, yaw_dir(head_yaw));
+            out.lean_side_cm = dot(lean_vec_, right_of(head_yaw));
         }
 
         // ---- feet ----
