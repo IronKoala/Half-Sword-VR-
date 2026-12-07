@@ -11992,7 +11992,7 @@ namespace
             hung_strap(mesh, w, *strap, a, b);
             const int only = back_pavise_hand(mesh, w, (a + b) * 0.5);
             const double hang = to_segment(palm, a, b);
-            if ((only < 0 || only == side) && hang <= cfg.pose_holster_zone_cm && hang < d)
+            if ((only < 0 || only == side) && hang <= cfg.pose_holster_back_zone_cm && hang < d)
             {
                 HSVR_LOG("Pavise: %s hand let go of the strap %.1f cm from where it hangs, nearer than the other forearm (%.1f cm): hung, not mounted", hand, hang, d);
                 return false;
@@ -24928,6 +24928,7 @@ namespace
             double d;
             double palm_d = -1.0, item_d = -1.0;
             bool near_first = false; // measured at the _1 spot, hung on _2
+            double zone = -1.0;      // its own zone (cm); -1 = pose_holster_zone_cm
         };
         Vec3 palm = hand_grab_point(mesh, side);
         std::vector<Cand> cands;
@@ -24994,7 +24995,24 @@ namespace
                 hung_strap(mesh, w, *strap, a, b);
                 int only = back_pavise_hand(mesh, w, (a + b) * 0.5);
                 if (only >= 0 && only != side) return no("a pavise's strap hangs on that side: only the other hand puts it back");
-                cands.push_back({1, pavise_back_socket(w), 2, to_segment(palm, a, b)});
+                // How near: the palm, or any point of the strap in that hand, to where the strap hangs, within
+                // pose_holster_back_zone_cm. (Playtest 2026-12-07 04:25:18-30: three let-goes with the hand on his chest's centre line
+                // dropped at 16, 18 and 18 cm from the hung strap, needing 15, each picked off the floor again; the hangs that worked
+                // read 7-13. The pavise is a big item put on by its strap, not a point put on a socket.)
+                Cand c{1, pavise_back_socket(w), 2, to_segment(palm, a, b)};
+                c.palm_d = c.d;
+                if (UObject* base = object_property(w, STR("BaseMesh")))
+                {
+                    const Vec3 bp = component_location(base);
+                    const Quat bq = component_rotation(base);
+                    double sd = 1e9;
+                    for (int k = 0; k <= 4; ++k)
+                        sd = (std::min)(sd, to_segment(bp + bq.rotate(strap->a + (strap->b - strap->a) * (k / 4.0)), a, b));
+                    c.item_d = sd;
+                    c.d = (std::min)(c.d, sd);
+                }
+                c.zone = cfg.pose_holster_back_zone_cm;
+                cands.push_back(c);
             }
         }
         if (cands.empty())
@@ -25007,10 +25025,11 @@ namespace
             if (!best || c.d < best->d) best = &c;
         std::string socket = best->socket;
         double d = best->d;
-        if (d > cfg.pose_holster_zone_cm)
+        const double zone = best->zone > 0.0 ? best->zone : cfg.pose_holster_zone_cm;
+        if (d > zone)
         {
             HSVR_LOG("Holster: %s hand let go of %ls %.0f cm from %s (needs %.0f; palm %.0f, item %.0f): dropped", hand, w->GetName().c_str(), d, socket.c_str(),
-                     cfg.pose_holster_zone_cm, best->palm_d, best->item_d);
+                     zone, best->palm_d, best->item_d);
             return false;
         }
         double conc_r = read_number_variable(pawn, STR("R Sheath Slot Concrete")), conc_l = read_number_variable(pawn, STR("L Sheath Slot Concrete"));
@@ -32907,6 +32926,12 @@ namespace
         else if (w == "pelvis_drawn_w_max") value = g_slot_jitter.pel_w_max;
         else if (w == "slot_rel_max") value = g_slot_jitter.rel_max; // m/s, worst slotted item off the drawn pelvis
         else if (w == "pelvis_body_max") value = g_slot_jitter.body_max; // m/s, the pelvis's physics body off the drawn pelvis
+        else if (w == "slot_back")
+        {
+            UObject* pawn = nullptr;
+            find_pawn_mesh(&pawn);
+            value = pawn && object_property(pawn, STR("Weapon Slot Back")) ? 1.0 : 0.0; // something hangs on the back/shoulder slot
+        }
         else if (w == "bottle_l" || w == "bottle_r")
         {
             // Liquid in that hand's bottle (-1: no bottle)
