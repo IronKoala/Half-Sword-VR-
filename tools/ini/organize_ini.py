@@ -626,6 +626,7 @@ LAYOUT = [
         ('disarm', "1 = grab a weapon out of an enemy's hand: pull harder than his grip and he lets go."),
         ('disarm_grip_scale', 'His grip against your pull: his grip strength x this (higher = harder to disarm).'),
         ('disarm_hold_s', 'How long your pull must beat his grip before he lets go (seconds).'),
+        ('pose_take_from_downed', "1 = grab a sword, key or other item off a downed, yielding or dead enemy's belt or back and it comes off him."),
         ('pose_fist_shape', "Fist finger shape: -2 game's own, -1 grab shape, 0-17 grip type, 100 guard fist (1 = tightest)."),
         ('pose_fist_game_flags', "1 = the game's own fist flags and punch stamina work with the mod's fist."),
         ('pose_elbow_strikes', 'Elbows hit like a punch.'),

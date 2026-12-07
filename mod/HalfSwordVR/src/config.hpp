@@ -855,6 +855,9 @@ namespace hsvr
         bool disarm = true;
         double disarm_grip_scale = 3.0;
         double disarm_hold_s = 0.25;
+        // An item in a downed (Fallen/Downed/Give Up/Asleep/dead) foe's weapon slot comes off him when your hand takes it
+        // (his slot freed like your own draw frees yours; Matthew 2026-12-07 PM).
+        bool pose_take_from_downed = true;
         double disarm_stronger_ratio = 1.5;
         double disarm_yield_force_n = 30.0;
         double disarm_yield_hold_s = 0.1;

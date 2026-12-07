@@ -7613,6 +7613,8 @@ namespace
     bool is_fist(UObject* weapon);
     bool holster_snap(int side, UObject* pawn, UObject* mesh, UObject* w, const hsvr::Config& cfg);
     UObject* scabbard_pin(UObject* scab);
+    UObject* scabbard_pinned_to(UObject* scab);
+    bool take_off_downed_foe(UObject* pawn, UObject* w);
     void return_scabbard_pin(UObject* pawn, UObject* scab, bool free);
     void pin_angular_limit(UObject* pin, const TCHAR* fn, uint8_t motion, double degrees);
     void remove_fist(int side, UObject* pawn, const char* why);
@@ -8066,6 +8068,10 @@ namespace
                 }
         }
         if (!set) return false;
+        // An item still in a downed foe's belt or back slot stays jointed to him through the game's set-up (playtest
+        // 2026-12-07 PM 832.9-845.8 s: his arming sword taken 4 times, pulled with up to 1789 N, never came off him; the key
+        // at 1264 s trailed 80 cm): the game frees a slot only for its own owner's draw, so the mod frees his first.
+        take_off_downed_foe(pawn, weapon);
         pawn->ProcessEvent(fn, parameters);
         g_hold[side] = HoldState{};
         return true;
@@ -24537,6 +24543,45 @@ namespace
                  joint ? "broken" : "missing", um ? "run" : "missing", wt ? "removed" : "call missing", saved ? "emptied" : "NOT emptied");
     }
 
+    // An item the player's hand takes that sits in another Willie's slot (Weapon Slot R 1/R 2/L 1/L 2/Back) comes off him
+    // when he is down, yielding or dead (Matthew 2026-12-07: "I can't unequip or unholster weapons from enemy willies when
+    // they're down"), the way the player's own draw frees one: free_slot on HIM. A sword's scabbard stays pinned on his
+    // belt. A standing foe keeps his (a contested disarm is for what is in his hands). True when it freed one.
+    bool take_off_downed_foe(UObject* pawn, UObject* w)
+    {
+        if (!pawn || !w || !hsvr::config().pose_take_from_downed) return false;
+        std::vector<UObject*> willies;
+        UObjectGlobals::FindAllOf(STR("Willie_BP_C"), willies);
+        for (UObject* foe : willies)
+        {
+            if (!foe || foe == pawn || !object_alive(foe)) continue;
+            for (int i = 0; i < 5; ++i)
+            {
+                if (object_property(foe, k_slots[i].var) != w) continue;
+                std::string why;
+                if (!willie_yields(foe, &why))
+                {
+                    HSVR_LOG("Grab: %ls is in %ls's %ls but he is up (%s): left on him", w->GetName().c_str(), foe->GetName().c_str(), k_slots[i].var, why.c_str());
+                    return false;
+                }
+                free_slot(foe, i, w, "taken off a downed foe");
+                HSVR_LOG("Grab: %ls taken out of downed %ls's %ls (%s)", w->GetName().c_str(), foe->GetName().c_str(), k_slots[i].var, why.c_str());
+                return true;
+            }
+        }
+        // In no one's slot: say what it hangs on when that is a Willie (an item held on him some other way).
+        UObject* base = object_property(w, STR("BaseMesh"));
+        if (UObject* at = object_property(base ? base : w, STR("AttachParent")))
+        {
+            Call oc(at, STR("GetOwner"));
+            UObject* owner = oc.run() ? oc.object_result() : nullptr;
+            if (owner && owner != pawn && owner != w && class_name_starts(owner, STR("Willie_BP")))
+                HSVR_LOG("Grab: %ls is attached to %ls's %ls, not in one of his weapon slots: nothing freed", w->GetName().c_str(), owner->GetName().c_str(),
+                         at->GetName().c_str());
+        }
+        return false;
+    }
+
     // ---- A mounted pavise at the save --------------------------------------------------------------
     // It is no hand's weapon, so the game would save him without it. For the length of GI_Settings
     // "Override Player Character Equipment" (his death, UI_NextFIght, UI_Lose, UI_DeathDoor, quitting from
@@ -25430,8 +25475,23 @@ namespace
         // spawned on my hip"; reverted with f8341f7 a minute later and never put back); another kind hangs bare like any weapon.
         if (UObject* scab = own_scabbard(w))
         {
-            if (scabbard_pin(scab) || held_scabbard(1 - side) == scab) return no("its own scabbard is on him: the physical sheathe");
+            // On HIM = pinned to his own body. One pinned on someone else (a downed foe's belt, the sword taken out of it:
+            // playtest 2026-12-07 PM 836-856 s, refused as "on him" and dropped every time) is not his.
+            UObject* pinned_to = scabbard_pinned_to(scab);
+            if (pinned_to == pawn || held_scabbard(1 - side) == scab) return no("its own scabbard is on him: the physical sheathe");
             UObject* at = object_property(scab, STR("AttachParent"));
+            if (pinned_to && read_number_variable(w, STR("SheathSlot")) == 0.0)
+            {
+                // Onto his belt with it, as a scabbard lying loose goes: off the foe first (Assign pins it to him; one body
+                // per pin). K2_DestroyComponent takes the pin's owner, the foe (as Assign removes a pin).
+                UObject* pin = scabbard_pin(scab);
+                Call(pin, STR("BreakConstraint")).run();
+                Call unpin(pin, STR("K2_DestroyComponent"));
+                unpin.object(STR("Object"), pinned_to);
+                unpin.run();
+                HSVR_LOG("Holster: %s hand's %ls: its scabbard came off %ls's belt to go onto his", hand, w->GetName().c_str(), pinned_to->GetName().c_str());
+            }
+
             HSVR_LOG("Holster: %s hand's %ls: its own scabbard is not on him (attached to %ls)", hand, w->GetName().c_str(), at ? at->GetName().c_str() : STR("nothing"));
             if (read_number_variable(w, STR("SheathSlot")) == 0.0)
             {
@@ -26425,6 +26485,24 @@ namespace
     // The game's lock (5 deg / 2 cm, Return Scabbard Constraint To Locked) or its draw's freedom
     // (30 deg / 15 cm, Set Scabbard Constraint Free). Both act on child 0 only, so a pin
     // further down gets the same limits here.
+    // Whose body that pin holds the scabbard to: the owner of its other end (a pelvis); null without a pin.
+    UObject* scabbard_pinned_to(UObject* scab)
+    {
+        UObject* pin = scabbard_pin(scab);
+        if (!pin) return nullptr;
+        Call who(pin, STR("GetConstrainedComponents"));
+        if (!who.run()) return nullptr;
+        for (const TCHAR* n : {STR("OutComponent1"), STR("OutComponent2")})
+        {
+            FProperty* p = who.param(n);
+            UObject* c = p ? *reinterpret_cast<UObject**>(who.buffer.data() + p->GetOffset_Internal()) : nullptr;
+            if (!c || c == scab) continue;
+            Call oc(c, STR("GetOwner"));
+            if (UObject* o = oc.run() ? oc.object_result() : nullptr) return o;
+        }
+        return nullptr;
+    }
+
     void return_scabbard_pin(UObject* pawn, UObject* scab, bool free)
     {
         call_one_object(pawn, free ? STR("Set Scabbard Constraint Free") : STR("Return Scabbard Constraint To Locked"), scab);
