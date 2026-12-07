@@ -11084,6 +11084,13 @@ namespace
     });
 
     bool mount_gripped(int side) { return g_mount[side].gripped; }
+    // Test: the handle the mounted arm's own hand last chose (mount_grip), and its palm distance then.
+    struct MountPick
+    {
+        std::string handle;
+        double cm = -1.0;
+    };
+    MountPick g_mount_pick[2];
     bool mount_on_handle(int side) { return g_mount[side].weapon && g_mount[side].gripped && !g_mount[side].handle.empty(); }
     void mount_pose(int arm, const Mount& m, hsvr::Vec3& p, hsvr::Quat& q);
     double mount_off_cm(int side)
@@ -11504,29 +11511,31 @@ namespace
             const std::vector<Handle>& hs = item_handles(w, m.base);
             double t = 0.0, d = 1e9;
             Vec3 local_palm = bq.inverse().rotate(palm - bp);
-            int hi = nearest_handle(hs, local_palm, t, d);
-            // The forward grip first (the light pavise's upright handle, the heavy's centre handle): Matthew 11-24, 5-6
-            // times: "I still can't grab the forward grip when it's strapped to my forearm". On the light pavise the
-            // strap's place puts the palm 9.7-9.9 cm from that handle and 1-3 cm from the top handle, so the nearest
-            // (the top) always won and the forward grip was past the 8 cm reach. Within pose_mount_forward_cm it is taken,
-            // and the shield slides along the forearm so that handle sits in the palm, still strapped on.
-            int fwd = -1;
-            double fwd_t = 0.0, fwd_d = 1e9;
+            // The handle by the hand: the nearest handle that is not a strap (Matthew 2026-12-06, light pavise on the left
+            // forearm: "grab ... the handle that's right next to the player character's hand. It's like half a centimeter
+            // away"; and 11-23 19:00Z: "grab main handle, the one that's right by my hand"). b4e74d6 (11-24) took the
+            // upright handle first whenever it was within 16 cm: his 12 grips on 12-06 22:13 local all went to it, 11.4-12.4
+            // cm from the palm, the shield slid 12 cm along the arm and the hand turned onto the wrong axis. No handle is
+            // preferred by name now: the nearest one wins, and every handle's distance is logged so a test can prove it.
+            int hi = -1;
+            std::string seen;
             for (int i = 0; i < (int)hs.size(); ++i)
-                if (hs[i].name == "upright handle" || hs[i].name == "centre handle")
-                {
-                    std::vector<Handle> one{hs[i]};
-                    double tt = 0.0, dd = 1e9;
-                    nearest_handle(one, local_palm, tt, dd);
-                    if (dd < fwd_d) fwd = i, fwd_t = tt, fwd_d = dd;
-                }
-            bool forward = fwd >= 0 && fwd_d <= cfg.pose_mount_forward_cm && cfg.pose_mount_fist_grip == 1;
-            if (forward) hi = fwd, t = fwd_t, d = fwd_d;
-            // Any other handle by the hand (not a strap) is put in the palm the same way (Matthew 2026-11-28 3:35 PM, heavy pavise
-            // on the left forearm: the fist closed on the side bar 4.5 cm from the palm, so the fingers closed on air beside it and
-            // bent round nothing: "I still can't grab the handle"). Still strapped on.
-            if (!forward && cfg.pose_mount_fist_grip == 1 && hi >= 0 && d <= cfg.pose_mount_forward_cm && hs[hi].name.find("strap") == std::string::npos)
-                forward = true;
+            {
+                std::vector<Handle> one{hs[i]};
+                double tt = 0.0, dd = 1e9;
+                nearest_handle(one, local_palm, tt, dd);
+                char b[96];
+                snprintf(b, sizeof b, "%s%s %.1f cm", seen.empty() ? "" : ", ", hs[i].name.c_str(), dd);
+                seen += b;
+                if (hs[i].name.find("strap") != std::string::npos) continue;
+                if (hi < 0 || dd < d) hi = i, t = tt, d = dd;
+            }
+            HSVR_LOG("Pavise: %s hand closes by %ls on its own forearm: palm at (%.1f, %.1f, %.1f) on it; to each fitting: %s; nearest handle: %s", hand,
+                     w->GetName().c_str(), local_palm.x, local_palm.y, local_palm.z, seen.c_str(), hi >= 0 ? hs[hi].name.c_str() : "none");
+            g_mount_pick[side] = MountPick{hi >= 0 ? hs[hi].name : std::string(), hi >= 0 ? d : -1.0};
+            // Taken within pose_mount_forward_cm, the shield sliding along the forearm by that little so the handle sits in
+            // the palm (Matthew 2026-11-28 3:35 PM, heavy pavise: the fist closed on a bar 4.5 cm off and bent round air).
+            bool forward = cfg.pose_mount_fist_grip == 1 && hi >= 0 && d <= cfg.pose_mount_forward_cm;
             if (forward)
             {
                 Vec3 ab = hs[hi].b - hs[hi].a;
@@ -11544,7 +11553,7 @@ namespace
                 m.gripped = true;
                 m.handle = hs[hi].name;
                 controllers_buzz(side, 0.3f);
-                HSVR_LOG("Pavise: %s hand closes on the forward grip (%s) of %ls on its own forearm: was %.1f cm from the palm, the shield moved %.1f cm "
+                HSVR_LOG("Pavise: %s hand closes on the %s of %ls on its own forearm: was %.1f cm from the palm, the shield moved %.1f cm "
                          "along the arm to put it in the hand; it stays strapped on",
                          hand, m.handle.c_str(), w->GetName().c_str(), d, length(local_palm - on_local));
                 return true;
@@ -31665,6 +31674,9 @@ namespace
         else if (w == "drop_xy05_l" || w == "drop_xy05_r") value = g_drop_trace[w.back() == 'l' ? 0 : 1].max_xy_all; // the same over 0.5 s
         else if (w == "grip_type_l" || w == "grip_type_r") value = read_number_variable(pawn, w.back() == 'l' ? STR("L_GripType_Current") : STR("R_GripType_Current"));
         else if (w == "mount_fist_moved_l" || w == "mount_fist_moved_r") value = g_mount_fist_moved[w.back() == 'l' ? 0 : 1]; // cm, last forward-grip take
+        else if (w == "mount_top_l" || w == "mount_top_r") value = g_mount_pick[w.back() == 'l' ? 0 : 1].handle == "top handle" ? 1.0 : 0.0; // last forearm take: the light pavise's top handle
+        else if (w == "mount_upright_l" || w == "mount_upright_r") value = g_mount_pick[w.back() == 'l' ? 0 : 1].handle == "upright handle" ? 1.0 : 0.0;
+        else if (w == "mount_pick_cm_l" || w == "mount_pick_cm_r") value = g_mount_pick[w.back() == 'l' ? 0 : 1].cm; // palm to the chosen handle at the take, -1 = none
         else if (w == "mount_handle_l" || w == "mount_handle_r") value = mount_on_handle(w.back() == 'l' ? 0 : 1) ? 1.0 : 0.0; // fist on its handle, strapped on
         else if (w == "mount_off_l" || w == "mount_off_r") value = mount_off_cm(w.back() == 'l' ? 0 : 1); // cm off its place on the forearm, -1 = none
         else if (w == "food") value = read_number_variable(pawn, STR("Nutrients Due"));
