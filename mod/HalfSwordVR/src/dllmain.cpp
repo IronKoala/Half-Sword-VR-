@@ -28443,11 +28443,15 @@ namespace
     // no zombie. The player's tick sent it from a camera trace and the mouse aim, but the shipped game never runs that
     // (Willie UG block 546739: a branch on a literal false), so no foe ever parried, flat or VR (runs 1-3 + his fight
     // 2026-12-07: Parrying 0 on every line). Matthew chose (2026-12-07 23:17Z) to have it back, from the real blade:
-    // each tick, for each foe within 300 cm, the point of each held blade nearest his chest; when it is within
-    // pose_vr_parry_cm and moving at him at >= pose_vr_parry_cms, he gets the cue at where the blade will be in
-    // min(0.15 s, time to reach him): an upward cut gives a low-to-high point, a thrust a point straight ahead.
-    // Immediate (the wider window) when it would reach him within 0.35 s. Offset (0, 0, -10): the flat call's
-    // offset with the aim centred.
+    // each tick, for each foe within 300 cm, the point of each held blade nearest his body line (pelvis to head, so a
+    // rising cut from below counts as coming at him as a cut at his chest does); when it is within pose_vr_parry_cm
+    // and moving at that line at >= pose_vr_parry_cms, he gets the cue at where the blade will be in min(0.15 s, time
+    // to reach him). Immediate (the wider window) when it would reach him within 0.35 s.
+    // The Offset makes the parry point the AI's own guard point. His AI guards (AI's event graph, when AI Threat)
+    // with its aim at Threat Direction = (local y, -local z) + (0, -15) of the threat in his spine_05/yaw frame,
+    // clamped to 45; the parry compares his aim with ((L + Offset) x (1, 0.5, 1)) as (y, -z), i.e. half the sideways
+    // and 25 higher than the guard (run 7, offset (0,0,-10): parry rate <= 0.12, guard and parry point apart). So
+    // Offset = (0, 2 g.x - L.y, -g.y - L.z) with g = the guard's aim for this blade point: when he guards it, he parries it.
     double g_parry_max = 0.0; // test: the highest Parry Rate a cue gave (expect foe_parry_max)
     void vr_parry_after_tick(UObject* pawn)
     {
@@ -28479,6 +28483,8 @@ namespace
         }
         if (!any) return;
         static const FName chest_bone(STR("spine_05"), FNAME_Add);
+        static const FName pelvis_bone(STR("pelvis"), FNAME_Add);
+        static const FName head_bone(STR("head"), FNAME_Add);
         Vec3 me = actor_location(pawn);
         static double log_at = 0.0;
         for (UObject* foe : level_willies())
@@ -28488,7 +28494,8 @@ namespace
             UObject* fm = object_property(foe, STR("Mesh"));
             if (!fm) continue;
             Vec3 chest = socket_location(fm, chest_bone);
-            // The most threatening blade point: nearest his chest, moving at him.
+            Vec3 pelvis = socket_location(fm, pelvis_bone), head = socket_location(fm, head_bone);
+            // The most threatening blade point: nearest his body line, moving at it.
             double best_t = 1e9, best_d = 0.0, best_c = 0.0;
             Vec3 best_at;
             for (const Blade& b : blade)
@@ -28501,7 +28508,11 @@ namespace
                 double u = std::clamp((rel.x * seg.x + rel.y * seg.y + rel.z * seg.z) / l2, 0.0, 1.0);
                 Vec3 q = b.grip + seg * u;
                 Vec3 v = b.v_grip * (1.0 - u) + b.v_tip * u;
-                Vec3 to = chest - q;
+                // Toward the nearest point of his body line.
+                Vec3 line = head - pelvis;
+                double ll = line.x * line.x + line.y * line.y + line.z * line.z;
+                Vec3 body = ll > 1.0 ? pelvis + line * std::clamp(((q - pelvis).x * line.x + (q - pelvis).y * line.y + (q - pelvis).z * line.z) / ll, 0.0, 1.0) : chest;
+                Vec3 to = body - q;
                 double d = hsvr::length(to);
                 if (d < 1.0 || d > cfg.pose_vr_parry_cm) continue;
                 double c = (v.x * to.x + v.y * to.y + v.z * to.z) / d; // cm/s toward his chest
@@ -28520,7 +28531,15 @@ namespace
                 continue;
             }
             cue.three(STR("Threat Location"), best_at.x, best_at.y, best_at.z);
-            cue.three(STR("Offset"), 0.0, 0.0, -10.0);
+            // The blade point in his spine_05 / control-yaw frame (as Send Threat Location R and the AI guard take it).
+            double yaw = 0.0;
+            if (ue::FRotator* r = value_ptr<ue::FRotator>(foe, STR("Current Control Rotation"))) yaw = r->Yaw * 3.14159265358979 / 180.0;
+            Vec3 rel = best_at - chest;
+            double ly = -std::sin(yaw) * rel.x + std::cos(yaw) * rel.y, lz = rel.z;
+            double gx = ly, gy = -lz - 15.0; // the guard's aim for it, clamped to 45 as the AI clamps it
+            double gl = std::hypot(gx, gy);
+            if (gl > 45.0) gx *= 45.0 / gl, gy *= 45.0 / gl;
+            cue.three(STR("Offset"), 0.0, 2.0 * gx - ly, -gy - lz);
             cue.flag(STR("Immediate"), immediate);
             cue.run();
             g_parry_max = (std::max)({g_parry_max, read_number_variable(foe, STR("R Parry Rate")), read_number_variable(foe, STR("L Parry Rate"))});
