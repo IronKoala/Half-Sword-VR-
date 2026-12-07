@@ -402,6 +402,7 @@ namespace hsvr
         // for stab_yank_s (0 = never).
         double stab_yank_cm = 35.0;
         double stab_yank_s = 0.25;
+        int grip_flip_dir = 1; // which way round the flip into the reverse grip turns (1 or -1; back out turns the other way)
         double grip_flip_s = 0.4; // Matthew 2026-11-21: 0.3 flipped too fast, 25% slower
         double grip_flip_tap_s = 0.4;
         double stab_wound_settle_s = 0.2; // no pulling out for this long after it goes in
@@ -918,6 +919,13 @@ namespace hsvr
         // The body pull's spring is sized for at least this many kg: a throat or chest bone is light
         // (0.9 kg), but pulling it means moving his whole upper body.
         double pose_grab_body_pull_min_kg = 12.0;
+        // A body grab holds him where your hand closed on him (Matthew 2026-12-06: "when I grab them, I should just
+        // simply grab them"): nothing pulls the touched spot to your palm (that dragged him 6-19 cm at every grab and
+        // snapped a throat to you); your drawn hand goes onto him instead, and he moves only as your hand moves
+        // from there. The pull keeps this much slack (cm).
+        bool pose_grab_body_in_place = true;
+        double pose_grab_body_in_place_slack_cm = 2.0;
+        bool pose_grab_body_in_place_ride = false; // the drawn hand rides onto the held spot (and the game joint's hand end with it)
         // His drawn hand rides a held body (his framework): it stays with the palm on the held spot, fully
         // once the body is ride_full_cm from where your hand wants it (from ride_from_cm). If the body gets
         // ride_max_cm further away than its closest since the grab, for pose_grab_slip_s, the grip slips.
