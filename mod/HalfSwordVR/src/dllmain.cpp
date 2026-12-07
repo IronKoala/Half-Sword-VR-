@@ -27836,13 +27836,26 @@ namespace
             UObject* weapon = helmet ? g_arm_ignore[side].weapon : nullptr; // held by this hand, as ignore_arm_collision has it
             if (weapon && (gone(weapon) || !object_alive(weapon))) weapon = nullptr;
             UObject* base = weapon ? object_property(weapon, STR("BaseMesh")) : nullptr;
-            if (!base)
+            // A piece of armour in the hand (put on with the 0.5 s hold) too: on its way onto your head it struck the
+            // helmet you wore, and every strike on CM_Helmet is the game's blow to your head (Matthew 12-07 crypt video
+            // 32:39, log 2185.06-2185.38: Cap_2 hit CM_Helmet three times, consciousness 100 -> 77 -> 68 -> 60: "it chokes me").
+            UObject* held_armor = nullptr;
+            if (!base && helmet && g_wrap[side].on && g_wrap[side].comp && !g_wrap[side].body && !g_wrap[side].world && object_alive(g_wrap[side].comp))
+            {
+                Call oc(g_wrap[side].comp, STR("GetOwner"));
+                oc.run();
+                UObject* owner = oc.object_result();
+                if (owner && owner != pawn && !is_a(owner, STR("Willie_BP_C")) && owner->GetClassPrivate()->GetName().find(STR("Armor")) != std::wstring::npos)
+                    held_armor = g_wrap[side].comp;
+            }
+            if (!base && !held_armor)
             {
                 clear_helmet_ignore(side);
                 continue;
             }
             std::vector<UObject*> wp, hp;
-            attached_meshes(base, own_scabbard(weapon), wp);
+            if (base) attached_meshes(base, own_scabbard(weapon), wp);
+            else attached_meshes(held_armor, nullptr, wp);
             attached_meshes(helmet, nullptr, hp);
             if (wp == g.weapon_parts && hp == g.helmet_parts) continue;
             clear_helmet_ignore(side);
