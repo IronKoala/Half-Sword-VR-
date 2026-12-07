@@ -5544,9 +5544,10 @@ namespace
     std::unordered_map<UObject*, SheathFit> g_sheath_fit;
     bool any_draw() { return g_draw[0].active || g_draw[1].active; }
     bool cfg_scabbard_free() { return hsvr::config().pose_draw_scabbard_free; }
-    bool try_draw(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Vec3& palm, const hsvr::Config& cfg);
+    bool try_draw(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Vec3& palm, const hsvr::Config& cfg, double scab_cm = 1e9);
     bool in_own_slot(UObject* pawn, UObject* w);
     bool try_scabbard_grab(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Config& cfg);
+    double scabbard_grab_cm(int side, UObject* pawn, const hsvr::Vec3& at, const hsvr::Config& cfg);
     UObject* held_scabbard(int side); // the belt scabbard that hand holds, else null
     void scabbard_let_go(int side, const char* why);
     bool scabbard_held(int side);
@@ -17867,7 +17868,17 @@ namespace
                 }
             }
             if (pavise_unmount(side, pawn, mesh, palm_drawn, cfg)) continue;
-            if (cfg.pose_draw && try_draw(side, pawn, mesh, at, palm_drawn, cfg)) continue;
+            {
+                // A belt scabbard this hand can take beats what hangs by it when it is nearer, and always while the other hand
+                // holds a sword that sheathes (sheathe-pavise-spec: sheathing is two-handed, this hand takes the scabbard). Dec 7
+                // t 2735-2746: the left hand held the bastard sword, the right squeezed on its scabbard five times in 10 s and
+                // drew the axe hanging beside it each time (the axe's head 3.8-9.6 cm away, within its 10 cm zone), and the
+                // holster hung it back on the same spot when let go.
+                double scab_cm = scabbard_grab_cm(side, pawn, palm_drawn, cfg);
+                UObject* other = object_property(pawn, side == 0 ? STR("Weapon R") : STR("Weapon L"));
+                if (scab_cm < 1e8 && other && !is_fist(other) && own_scabbard(other)) scab_cm = -1.0;
+                if (cfg.pose_draw && try_draw(side, pawn, mesh, at, palm_drawn, cfg, scab_cm)) continue;
+            }
             if (try_scabbard_grab(side, pawn, mesh, palm_drawn, cfg)) continue;
             if (xbow_quiver_grab(side, pawn, palm_drawn, cfg)) continue;
             std::vector<UObject*> weapons, willies;
@@ -24169,7 +24180,9 @@ namespace
         HSVR_LOG("Save: watching Override Player Character Equipment for mounted pavises");
     }
 
-    bool try_draw(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Vec3& palm, const hsvr::Config& cfg)
+    // scab_cm: how far the hand is from a belt scabbard it could take (scabbard_grab_cm); anything on a slot further away than
+    // that is left for the scabbard (the nearest thing to the hand is taken, as B&S's touch picks the nearest holder/handle).
+    bool try_draw(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Vec3& palm, const hsvr::Config& cfg, double scab_cm)
     {
         using namespace hsvr;
         // What can be taken off him. A scabbarded weapon is drawn by its grip (the physical draw Matthew
@@ -24219,6 +24232,15 @@ namespace
                 misses += buf;
             }
             if (d > need || (scab && !h_best)) continue;
+            // A belt scabbard nearer the hand than this is what the hand is on (Matthew 2026-12-07: sheathing his two-handed
+            // sword, his hand "right on top of the sheath" drew his axe over and over: the draw was looked at first, within
+            // 10 cm of any part of the axe hanging by that scabbard, and took it).
+            if (scab_cm < d)
+            {
+                HSVR_LOG("Draw: %s hand: %ls %.1f cm away, but %s: the scabbard", side == 0 ? "left" : "right", w->GetName().c_str(), d,
+                         scab_cm < 0.0 ? "the other hand holds a sword to sheathe and a belt scabbard is in reach" : "a belt scabbard is nearer");
+                continue;
+            }
             if (i == 4 && cfg.pose_pavise_strap)
                 if (const Handle* strap = pavise_strap(w, base))
                 {
@@ -24337,6 +24359,27 @@ namespace
                 HSVR_LOG("Draw: %s hand takes %ls off %ls where it touched it (no handles; %.1f cm from the hand)", hname, w->GetName().c_str(), sd.var, best_d);
                 return true;
             }
+            // B&S takes a holstered item by its main handle at that handle's own default spot, wherever it was touched (Holder.cs
+            // 711-727 -> RagdollHand.Grab(handle) = handle.GetDefaultAxisLocalPosition(), useDefaultGripForHolder true in all 43
+            // of its handle files). The game's own spot here is its grip point (Grip R Hand Default Pos, where flat Half Sword
+            // holds it). The touch point projected onto the grip put every Dec 7 belt take of the axe and war hammer (10 of 10)
+            // at the grip's top, right under the head: they hang by a point 50 cm up, past the grip's 34.5 cm end.
+            if (!class_name_starts(w, STR("Shield")))
+                for (const Handle& hd : item_handles(w, base0))
+                {
+                    if (hd.name != "grip" || hd.fixed) continue;
+                    double gz = 0.0;
+                    if (UObject* gp = object_property(w, STR("Grip R Hand Default Pos")))
+                        gz = q0.inverse().rotate(component_location(gp) - p0).z;
+                    Vec3 ab = hd.b - hd.a;
+                    double len2 = dot(ab, ab);
+                    double t = len2 > 1e-6 ? (std::min)(1.0, (std::max)(0.0, dot(Vec3{0, 0, gz} - hd.a, ab) / len2)) : 0.0;
+                    HSVR_LOG("Draw: %s hand: %ls's main grip at the game's grip point %.1f cm (%.0f%%; touched at %.0f%% of its %s)", hname,
+                             w->GetName().c_str(), gz, t * 100.0, best_t * 100.0, best_h->name.c_str());
+                    best_h = &hd;
+                    best_t = t;
+                    break;
+                }
             FreeGrip g0 = handle_grip(side, mesh, p0, q0, palm, *best_h, best_t);
             g0.hold_at = cfg.pose_grab_settle_s > 0.0;
             g0.at_pos = p0;
@@ -25978,13 +26021,14 @@ namespace
         log_scabbard_pin(scab, "widened");
     }
 
-    bool try_scabbard_grab(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Config& cfg)
+    // The belt scabbard the hand at `at` would take (try_scabbard_grab's rules), and how far it is; false if none.
+    bool find_scabbard_grab(int side, UObject* pawn, const hsvr::Vec3& at, const hsvr::Config& cfg, UObject*& best, double& best_d, hsvr::Vec3& best_touch,
+                            bool log)
     {
         using namespace hsvr;
+        best = nullptr;
+        best_d = 1e9;
         if (!cfg.pose_scabbard_grab || g_scab[1 - side].active) return false;
-        UObject* best = nullptr;
-        double best_d = 1e9;
-        Vec3 best_touch;
         for (UObject* s : belt_scabbards(pawn))
         {
             if (!scabbard_pin(s)) continue; // not pinned to the belt (fallen off)
@@ -26020,7 +26064,7 @@ namespace
         const char* hand = side == 0 ? "left" : "right";
         if (best_d > cfg.pose_scabbard_touch_cm)
         {
-            if (best_d < 30.0) HSVR_LOG("Scabbard: %s hand squeezed %.1f cm from a belt scabbard (needs %.0f)", hand, best_d, cfg.pose_scabbard_touch_cm);
+            if (log && best_d < 30.0) HSVR_LOG("Scabbard: %s hand squeezed %.1f cm from a belt scabbard (needs %.0f)", hand, best_d, cfg.pose_scabbard_touch_cm);
             return false;
         }
         if (!g_pose.hand_valid[side]) return false;
@@ -26034,11 +26078,30 @@ namespace
                 double d = length(local - Vec3{0, 0, (std::min)(z1, (std::max)(z0, local.z))});
                 if (d > cfg.pose_grab_handle_cm)
                 {
-                    HSVR_LOG("Scabbard: %s hand squeezed %.1f cm from the handle of %ls (needs %.0f): not taken", hand, d, best->GetName().c_str(), cfg.pose_grab_handle_cm);
+                    if (log)
+                        HSVR_LOG("Scabbard: %s hand squeezed %.1f cm from the handle of %ls (needs %.0f): not taken", hand, d, best->GetName().c_str(),
+                                 cfg.pose_grab_handle_cm);
                     return false;
                 }
             }
         }
+        return true;
+    }
+    double scabbard_grab_cm(int side, UObject* pawn, const hsvr::Vec3& at, const hsvr::Config& cfg)
+    {
+        UObject* s = nullptr;
+        double d = 1e9;
+        hsvr::Vec3 touch;
+        return find_scabbard_grab(side, pawn, at, cfg, s, d, touch, false) ? d : 1e9;
+    }
+    bool try_scabbard_grab(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Config& cfg)
+    {
+        using namespace hsvr;
+        UObject* best = nullptr;
+        double best_d = 1e9;
+        Vec3 best_touch;
+        if (!find_scabbard_grab(side, pawn, at, cfg, best, best_d, best_touch, true)) return false;
+        const char* hand = side == 0 ? "left" : "right";
         take_scabbard(side, mesh, best, best_touch, g_pose.hand_rot[side], Quat{}, false, cfg, &at);
         controllers_buzz(side, 0.3f);
         HSVR_LOG("Scabbard: %s hand took %ls at %.1f cm along it (%.1f cm from the hand); it turns up to %.0f deg on the belt", hand, best->GetName().c_str(),
