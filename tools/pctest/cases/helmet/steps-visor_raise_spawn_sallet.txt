@@ -19,6 +19,7 @@
 9.0:hsvr.squeeze 1 0
 9.3:hsvr.expect visor_held = -1 let go
 9.4:hsvr.expect visor_deg >= 40 stays raised after letting go
+9.6:hsvr.expect visor_proxy_deg >= 40 its hit collision turned up with it
 9.5:hsvr.arm_move 1
 10.5:shot
 11.0:hsvr.arm_move 31 -90
@@ -27,4 +28,5 @@
 16.5:hsvr.expect visor_deg <= 2 pushed shut
 16.6:shot
 17.0:hsvr.squeeze 1 0
+17.3:hsvr.expect visor_proxy_deg <= 2 its hit collision back shut
 17.5:hsvr.arm_move 1

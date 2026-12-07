@@ -1,0 +1,6 @@
+# Dec 7 PM (Matthew: "I can't unequip or unholster weapons from enemy willies when they're down"). Needs the test hook patch plus two new hooks:
+#   hsvr.foe_sheathe_held  = the room's foe puts the weapon in his right hand into his own right belt slot (his Create Sheath Constraint R, as his AI does)
+#   hsvr.foe_slot_at_hand <side> <slot var> = moves that hand (drawn) onto the grip of the item in the foe's slot, like foe_bone_at_hand
+#   value foe_slot_r1 = 1 while the foe's "Weapon Slot R 1" names an item
+foe_sword_down|steps-foe_sword_down.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;test_room_tier=3;test_room_respawn=0
+foe_sword_standing|steps-foe_sword_standing.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;test_room_tier=3;test_room_respawn=0
