@@ -1,0 +1,15 @@
+# Arms swinging 2.5 m/s up and down while walking forward (B&S run): the game's run speed.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+2.0:hsvr.fake_swing 2.5
+2.0:hsvr.mark
+2.0:hsvr.stick 0 1
+4.5:hsvr.expect move_sprint >= 0.8 sprint ratio
+4.5:hsvr.expect move_wsrr >= 1.7 Walk Speed Rate Run toward the game's run
+4.5:hsvr.expect walk_speed >= 430 running, cm/s
+4.6:hsvr.expect move_ffr_max < 0.25 no fall while running
+4.7:hsvr.fake_swing 0
+6.5:hsvr.expect move_sprint <= 0.2 arms still: back to walking
+6.5:hsvr.expect walk_speed <= 360 walking again, cm/s
+6.6:hsvr.stick 0 0
