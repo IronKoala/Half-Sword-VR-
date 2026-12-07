@@ -19,6 +19,7 @@
 3.7:hsvr.wait grabbed_r = 1 2 0 the neck is held
 5.0:hsvr.expect grab_sink_r >= 0 (record) most your hand went past the held spot (cm)
 5.0:hsvr.expect grab_off_r >= 0 (record) held bone from its hold place (cm)
-5.0:hsvr.expect grab_palm_in_r < 1.5 drawn palm at his skin, not in his neck (cm past the spot)
+5.0:hsvr.expect grab_palm_in_r < 1.5 drawn palm not in his neck (cm past the spot)
+5.0:hsvr.expect grab_palm_in_r >= -1.5 drawn palm on his skin, not short of it (fingers close on him)
 5.0:hsvr.expect grabbed_r = 1 still held
 5.5:quit
