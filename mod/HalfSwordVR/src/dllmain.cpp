@@ -545,6 +545,10 @@ namespace
     // a second; the view hopped at once and his body a frame later (playtest 11:44). -1e9 = not yet.
     double g_actor_z_smooth = -1e9;
     bool g_actor_z_smooth_on = false;
+    double g_actor_z_smooth_max = 50.0; // pose_actor_z_smooth_max_cm: a stair step is smoothed, a teleport is not
+    // test (hsvr.expect move_*), cleared by hsvr.mark: the view's biggest height change in a frame (cm), the highest
+    // Free Fall Rate (the game screams past 0.25), the fastest walk (cm/s)
+    double g_move_view_dz_max = 0.0, g_move_ffr_max = 0.0, g_move_speed_max = 0.0;
     void crouch_push_log(UObject* pawn, UObject* mesh);
     void item_watch_tick(UObject* pawn);
     void leg_guard_tick(UObject* pawn, UObject* mesh, const hsvr::Config& cfg);
@@ -572,7 +576,7 @@ namespace
         pawn->ProcessEvent(actor_fn, &actor);
         out.head_position = {socket.ReturnValue.X, socket.ReturnValue.Y, socket.ReturnValue.Z};
         out.actor_position = {actor.ReturnValue.X, actor.ReturnValue.Y, actor.ReturnValue.Z};
-        if (g_actor_z_smooth_on && g_actor_z_smooth > -1e8 && std::fabs(out.actor_position.z - g_actor_z_smooth) < 15.0)
+        if (g_actor_z_smooth_on && g_actor_z_smooth > -1e8 && std::fabs(out.actor_position.z - g_actor_z_smooth) < g_actor_z_smooth_max)
             out.actor_position.z = g_actor_z_smooth;
         out.has_head = true;
         double body_yaw = 0.0;
@@ -1522,14 +1526,21 @@ namespace
         g_pose.mesh_rotation_local = (body_inv * component_rotation(g_pose.mesh)).normalized();
 
         Vec3 head = socket_location(d, bone_fname("Head"));
-        g_pose.head_offset = (body_inv * socket_rotation(d, bone_fname("Head"))).normalized();
         {
-            // The head bone's forward is its +Y. Whatever yaw the spawn animation had it at is taken out, so the
-            // helmet's front is straight ahead of the eyes. (Over 45 deg: not a neutral head, left as it is.)
-            double head_yaw = flat_yaw(g_pose.head_offset.rotate(Vec3{0, 1, 0}));
-            bool straighten = by_facing && std::fabs(head_yaw) <= 45.0;
-            if (straighten) g_pose.head_offset = (quat_from_yaw_deg(-head_yaw) * g_pose.head_offset).normalized();
-            HSVR_LOG("Calibration: head bone %.2f deg from straight ahead (%s)", head_yaw, straighten ? "taken out" : "kept");
+            // The head bone as in the reference pose, where every bone's component-space rotation is the
+            // identity (Willie_Lopoly and SK_Body_Man ref skeletons: head cs quat (0,0,0,-1)) and Willie's
+            // eyes look straight down the mesh's +Y, level. Every helmet is modelled on that pose, so its eye
+            // slits only sit on your eyes when the head is held to the headset this way. Taking it from the
+            // head as the spawn animation had it at this tick (as before) baked that animation's nod and tilt
+            // into the helmet for the whole life (and its yaw: 2026-11-22 10:04Z).
+            Quat anim = (body_inv * socket_rotation(d, bone_fname("Head"))).normalized();
+            g_pose.head_offset = (body_inv * component_rotation(d)).normalized();
+            Quat diff = (g_pose.head_offset.inverse() * anim).normalized();
+            Vec3 f = diff.rotate(Vec3{0, 1, 0}), u = diff.rotate(Vec3{0, 0, 1});
+            HSVR_LOG("Calibration: head held as in the reference pose; the spawn animation's head was %.2f deg off it "
+                     "(nod %.2f, turn %.2f, tilt %.2f deg; no longer kept)",
+                     2.0 * std::acos((std::min)(1.0, std::fabs(diff.w))) * kRadToDeg, std::atan2(f.z, std::hypot(f.x, f.y)) * kRadToDeg,
+                     std::atan2(-f.x, f.y) * kRadToDeg, std::atan2(u.x, u.z) * kRadToDeg);
         }
         g_pose_anchor_local = body_inv.rotate(head - actor);
         g_pose_anchor_fixed = true;
@@ -1636,6 +1647,7 @@ namespace
     // left hip or in a hand over a foot used to count as the floor (the left foot popped up 85 cm,
     // about 40 times a minute). False if nothing else is hit within 2 m below `from_z`.
     bool is_a(UObject* object, const TCHAR* class_name);
+    void altar_chest_tick(UObject* pawn);
     bool ground_below(UObject* pawn, double x, double y, double from_z, double& ground_z)
     {
         static UObject* cdo = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__KismetSystemLibrary"));
@@ -2258,10 +2270,9 @@ namespace
     // and how many ticks it turned back.
     std::atomic<double> g_grab_yank[2] = {0.0, 0.0}, g_grab_speed[2] = {0.0, 0.0}, g_flip_step[2] = {0.0, 0.0}, g_grab_off[2] = {0.0, 0.0};
     std::atomic<int> g_flip_backs[2] = {0, 0};
-    // Flips into the reverse grip: how far the hand's thumb-side line (the blade's way in a forward grip),
-    // carried round by the weapon's turn in the hand, swung toward the palm (1 = straight through the
-    // fingers, -1 = over the back of the hand). Matthew 2026-12-07: the flip "clips through the hand".
-    std::atomic<double> g_flip_palm[2] = {-2.0, -2.0}, g_flip_back[2] = {2.0, 2.0};
+    // Since 12-07 (forward flip): flip_fwd = the most the tip points along his fingers during a flip (1 = straight out over the
+    // fingertips), flip_side = the most it points through the palm or the back of the hand (0 = never, 1 = straight through).
+    std::atomic<double> g_flip_fwd[2] = {-2.0, -2.0}, g_flip_side[2] = {0.0, 0.0};
     // (test baseline foe_settle_moved: how far the last hsvr.foe_bone_at_hand bone moves in the 0.7 s after hsvr.foe_freeze 0, cm)
     UObject* g_settle_mesh = nullptr;
     std::string g_settle_bone;
@@ -2947,7 +2958,11 @@ namespace
     struct WristLock
     {
         bool on = false;      // a bend is kept (from the grip until eased fully back out)
-        hsvr::Quat rel;       // hand off the fully twisted forearm, as it was at the grip
+        hsvr::Quat rel;       // hand off the locked forearm, as it was at the grip
+        double twist0 = 0.0;  // the hand's twist off the forearm's line at the grip (rad)
+        double lock_t0 = -1.0; // test: when the lock began
+        hsvr::Quat fore_ref;  // test: the drawn forearm then
+        double fore_turn_deg = 0.0; // test: the drawn forearm's worst turn off it in the lock's first 0.8 s (the shield's twist at the grip)
         double k = 0.0;       // 0 = the controller's wrist, 1 = locked
         double last = -1.0;
         double worst_deg = 0.0; // test: the DRAWN hand's most turn off the drawn forearm since fully locked (deg)
@@ -3863,23 +3878,35 @@ namespace
             const double dtl = wlk.last > 0.0 ? (std::min)(0.1, (std::max)(0.0, tnow - wlk.last)) : 0.0;
             wlk.last = tnow;
             const double step_k = cfg.pose_mount_wrist_lock_s > 0.0 ? dtl / cfg.pose_mount_wrist_lock_s : 1.0;
-            const Quat Wl_full = (Wl * quat_axis_angle(axis_local, twist)).normalized();
+            const double share0 = cfg.pose_forearm_twist_share;
+            // Locked, the forearm keeps the twist it had at the grip and from then on turns with every turn of the hand (so the
+            // shield on it turns with the hand). It used to take the hand's WHOLE twist as the lock eased in: the forearm, and the
+            // shield strapped to it, turned by the twist's other half (1 - share) the moment the hand closed (playtest 2026-12-07:
+            // 39 grips, twist 3-62 deg at the grip -> the pavise turned up to 31 deg on its own; Matthew "it still does a little twist").
             if (lock && !wlk.on)
             {
-                // Its bend off the forearm as it is now; its twist will be the forearm's (so the shield turns with it).
-                wlk.rel = (Wl_full.inverse() * Wh).normalized();
+                wlk.twist0 = twist;
+                const Quat Wl_at = (Wl * quat_axis_angle(axis_local, twist * share0)).normalized();
+                wlk.rel = (Wl_at.inverse() * Wh).normalized();
                 wlk.on = true;
                 wlk.worst_deg = 0.0;
-                HSVR_LOG("Wrist: %s wrist locked to its forearm and the shield (bend %.0f deg off the forearm, twist %.0f deg into it)", side == 0 ? "left" : "right",
-                         length(scaled_axis(wlk.rel)) * 57.2958, twist * 57.2958);
+                wlk.lock_t0 = tnow;
+                wlk.fore_ref = Wl_at;
+                wlk.fore_turn_deg = 0.0;
+                HSVR_LOG("Wrist: %s wrist locked to its forearm and the shield (bend %.0f deg off the forearm, twist %.0f deg into it; the forearm keeps its %.0f)",
+                         side == 0 ? "left" : "right", length(scaled_axis(wlk.rel)) * 57.2958, twist * 57.2958, twist * share0 * 57.2958);
             }
             wlk.k = lock ? (std::min)(1.0, wlk.k + step_k) : (std::max)(0.0, wlk.k - step_k);
             const double e = wlk.k * wlk.k * (3.0 - 2.0 * wlk.k);
-            const double share = cfg.pose_forearm_twist_share + (1.0 - cfg.pose_forearm_twist_share) * (wlk.on ? e : 0.0);
-            Wl = (Wl * quat_axis_angle(axis_local, twist * share)).normalized();
+            const double locked_twist = share0 * wlk.twist0 + wrap(twist - wlk.twist0);
+            const double fore_twist = wlk.on ? twist * share0 + (locked_twist - twist * share0) * e : twist * share0;
+            const Quat Wl_base = Wl;
+            Wl = (Wl * quat_axis_angle(axis_local, fore_twist)).normalized();
+            if (wlk.on && wlk.lock_t0 > 0.0 && tnow - wlk.lock_t0 <= 0.8)
+                wlk.fore_turn_deg = (std::max)(wlk.fore_turn_deg, length(scaled_axis((Wl * wlk.fore_ref.inverse()).normalized())) * 57.2958);
             if (wlk.on)
             {
-                const Quat locked = (Wl_full * wlk.rel).normalized();
+                const Quat locked = ((Wl_base * quat_axis_angle(axis_local, locked_twist)).normalized() * wlk.rel).normalized();
                 Wh = slerp_q(Wh, locked, e);
                 if (!lock && wlk.k <= 0.0)
                 {
@@ -4738,10 +4765,15 @@ namespace
             last_t = tnow;
             double tau = cfg.pose_actor_z_smooth_s;
             g_actor_z_smooth_on = tau > 1e-4;
-            if (!g_actor_z_smooth_on || g_actor_z_smooth < -1e8 || std::fabs(actor.z - g_actor_z_smooth) > 15.0 || !(dt > 0.0 && dt < 0.2))
+            // Stairs: the capsule steps a whole stair at once (pose_capsule_own_height); the view and his body ease over it.
+            g_actor_z_smooth_max = (std::max)(1.0, cfg.pose_actor_z_smooth_max_cm);
+            double before = g_actor_z_smooth;
+            if (!g_actor_z_smooth_on || g_actor_z_smooth < -1e8 || std::fabs(actor.z - g_actor_z_smooth) > g_actor_z_smooth_max || !(dt > 0.0 && dt < 0.2))
                 g_actor_z_smooth = actor.z;
             else
                 g_actor_z_smooth += (actor.z - g_actor_z_smooth) * (1.0 - std::exp(-dt / tau));
+            // test: the view's biggest height change in one frame since hsvr.mark (hsvr.expect move_view_dz_max)
+            if (before > -1e8 && dt > 0.0 && dt < 0.2) g_move_view_dz_max = (std::max)(g_move_view_dz_max, std::fabs(g_actor_z_smooth - before));
         }
         actor.z = g_actor_z_smooth;
         Vec3 place = actor + body.rotate(g_pose.mesh_offset_local);
@@ -4991,6 +5023,91 @@ namespace
     // (=body). The capsule hold keeps what the character movement did (it runs before his tick).
     bool g_stick_walking = false;
     double g_stick_walk_until = 0.0;
+    // Where the stick walks you this tick (world, unit) and how hard (0..1), for the speed terms after his tick.
+    hsvr::Vec3 g_stick_dir{0, 0, 0};
+    double g_stick_scale = 0.0;
+    // ---- Sprint: swing your arms (B&S) ---------------------------------------------------------------
+    // The flat game walks at "Walk Speed Rate Run" 1 or runs at "Running Speed Rate" (2): CapsLock flips it
+    // (Willie's event graph), and its MaxWalkSpeed scales with it. VR walks at
+    // pose_move_walk_rate (1 = the game's walk) and runs as Blade & Sorcery runs (PlayerControl.UpdateRunning,
+    // Locomotion.MoveWeighted): each hand's up-and-down speed in the room, |v.z| over pose_sprint_min..max_ms -> 0..1,
+    // averaged and eased (ratio += (target - ratio) * dt * pose_sprint_smoothing), 0 while both hands hold the same
+    // item; the run is added only while you walk within acos(pose_sprint_run_dot) of where your body faces.
+    // Then "Walk Speed Rate Run" = walk + (Running Speed Rate - walk) * ratio, so the game's own run maths
+    // (its combat-stance cut while running included) does the rest.
+    double g_sprint_ratio = 0.0;
+    double g_sprint_wsrr = 1.0;
+    std::atomic<double> g_fake_swing{-1.0}; // test: hsvr.fake_swing <m/s> = both hands' up-and-down speed (-1 = the controllers)
+
+    // Mouse and keyboard (or the pose off): the flat game's own Walk Speed Rate Run (its CapsLock state) as it was
+    // before VR walked him.
+    UObject* g_wsrr_pawn = nullptr;
+    double g_wsrr_game = -1.0;
+    void wsrr_restore(UObject* pawn)
+    {
+        if (g_wsrr_pawn != pawn) return;
+        if (g_wsrr_game >= 0.0) set_named_number(pawn, STR("Walk Speed Rate Run"), g_wsrr_game);
+        g_wsrr_pawn = nullptr, g_wsrr_game = -1.0;
+    }
+
+    void sprint_before_tick(UObject* pawn, const hsvr::Config& cfg, const hsvr::ControllerState& state, double body_yaw)
+    {
+        using namespace hsvr;
+        static double last_t = -1.0;
+        static double last_z[2] = {0.0, 0.0};
+        static bool have_z[2] = {false, false};
+        double now = now_seconds();
+        double dt = last_t < 0.0 ? 0.0 : now - last_t;
+        last_t = now;
+        double swing[2] = {0.0, 0.0};
+        for (int side = 0; side < 2; ++side)
+        {
+            const HandState& hs = state.hand[side];
+            // Tracking space (the room): your own swing, not the walk. OpenXR's +Y is up.
+            if (state.active && hs.grip_valid)
+            {
+                double z = hs.grip.py;
+                if (have_z[side] && dt > 1e-4 && dt < 0.2) swing[side] = std::fabs(z - last_z[side]) / dt;
+                last_z[side] = z, have_z[side] = true;
+            }
+            else
+                have_z[side] = false;
+        }
+        double fake = g_fake_swing.load();
+        if (fake >= 0.0) swing[0] = swing[1] = fake;
+        auto ratio_of = [&](double v) {
+            double lo = cfg.pose_sprint_min_ms, hi = (std::max)(cfg.pose_sprint_min_ms + 1e-3, cfg.pose_sprint_max_ms);
+            return (std::clamp)((v - lo) / (hi - lo), 0.0, 1.0);
+        };
+        UObject* wr = object_property(pawn, STR("Weapon R"));
+        UObject* wl = object_property(pawn, STR("Weapon L"));
+        bool same_item = (wr && wr == wl) || (wr && two_hands_hold(wr)) || (wl && two_hands_hold(wl));
+        if (!cfg.pose_sprint || same_item || !g_stick_walking)
+            g_sprint_ratio = 0.0;
+        else if (dt > 0.0 && dt < 0.2)
+            g_sprint_ratio += ((ratio_of(swing[0]) + ratio_of(swing[1])) * 0.5 - g_sprint_ratio) * (std::min)(1.0, dt * cfg.pose_sprint_smoothing);
+        // B&S adds the run only while walking forward (Locomotion.MoveWeighted: dot(body forward, move) > runDot).
+        double run = g_sprint_ratio;
+        if (g_stick_walking)
+        {
+            Vec3 fwd = quat_from_yaw_deg(body_yaw).rotate(Vec3{1, 0, 0});
+            if (fwd.x * g_stick_dir.x + fwd.y * g_stick_dir.y <= cfg.pose_sprint_run_dot) run = 0.0;
+        }
+        else
+            run = 0.0;
+        double walk = cfg.pose_move_walk_rate;
+        double rsr = read_number_variable(pawn, STR("Running Speed Rate"));
+        if (rsr <= 0.0) rsr = 2.0;
+        g_sprint_wsrr = walk + (rsr - walk) * run;
+        if (walk > 0.0 && !g_kbm.load())
+        {
+            if (g_wsrr_pawn != pawn) g_wsrr_pawn = pawn, g_wsrr_game = read_number_variable(pawn, STR("Walk Speed Rate Run"));
+            set_named_number(pawn, STR("Walk Speed Rate Run"), g_sprint_wsrr);
+        }
+        else
+            wsrr_restore(pawn);
+        if (run > 0.05) HSVR_LOG_EVERY(1.0, "Sprint: arm swing %.2f / %.2f m/s -> run %.2f, Walk Speed Rate Run %.2f (walk %.2f, run %.2f)", swing[0], swing[1], run, g_sprint_wsrr, walk, rsr);
+    }
 
     void stick_walk_before_tick(UObject* pawn)
     {
@@ -5008,36 +5125,27 @@ namespace
             x = g_fake_stick[0].load();
             y = g_fake_stick[1].load();
         }
+        double body_yaw = g_turn_valid ? wrap_deg(g_turn_yaw + g_body_rel) : actor_heading(pawn);
         double m = std::sqrt(x * x + y * y);
         double dz = cfg.pose_stick_dead_zone;
         g_stick_walking = m > dz;
-        if (!g_stick_walking) return;
+        // Both legs out: no walking at all (one bad leg slows him, after his tick with the other speed terms).
+        if (g_stick_walking && g_inj.pawn == pawn && g_inj.leg_speed <= 1e-3)
+        {
+            HSVR_LOG_EVERY(2.0, "Walk: both legs out: no walking");
+            g_stick_walking = false;
+        }
+        if (!g_stick_walking)
+        {
+            g_stick_scale = 0.0;
+            sprint_before_tick(pawn, cfg, state, body_yaw);
+            return;
+        }
+        // The stick's push goes in as the game's own gamepad does (its MaxWalkSpeed reads |Movement Input Vector|,
+        // and the engine caps the speed by the input's size as well). Speed terms that are not the stick (hurt, a bad
+        // leg, what you carry) go on MaxWalkSpeed after his tick, once: on the stick they counted twice.
         double scale = (std::min)(1.0, (m - dz) / (1.0 - dz));
-        // A bad leg: slower (injury_one_leg_speed); both: no walking at all.
-        if (g_inj.pawn == pawn && g_inj.leg_speed < 1.0)
-        {
-            scale *= g_inj.leg_speed;
-            HSVR_LOG_EVERY(2.0, "Walk: injured leg(s): stick x%.2f", g_inj.leg_speed);
-            if (scale <= 1e-3)
-            {
-                g_stick_walking = false;
-                return;
-            }
-        }
-        // Hurt: slower (Matthew 2026-12-07 1 AM: "as I take damage, overall I should move more slowly ... same way as my stamina
-        // decreases"). The game slows him by stamina inside MaxWalkSpeed (x MapRange(Stamina 100..0 -> 125..100)); his Health
-        // (100 = whole) does the same here on the stick, down to pose_move_health_min at 0.
-        {
-            double health = read_number_variable(pawn, STR("Health"));
-            if (health >= 0.0 && cfg.pose_move_health_min < 1.0)
-            {
-                double lo = (std::clamp)(cfg.pose_move_health_min, 0.0, 1.0);
-                double hf = lo + (1.0 - lo) * (std::clamp)(health, 0.0, 100.0) / 100.0;
-                scale *= hf;
-                if (hf < 0.99) HSVR_LOG_EVERY(2.0, "Walk: hurt (Health %.0f): stick x%.2f", health, hf);
-            }
-        }
-        double yaw = g_turn_valid ? wrap_deg(g_turn_yaw + g_body_rel) : actor_heading(pawn);
+        double yaw = body_yaw;
         if (cfg.pose_move_relative == "head")
         {
             Vec3 head_world;
@@ -5046,6 +5154,9 @@ namespace
         }
         // Stick up = forward (+X), right = right (+Y).
         Vec3 dir = quat_from_yaw_deg(yaw).rotate(Vec3{y / m, x / m, 0.0});
+        g_stick_dir = dir;
+        g_stick_scale = scale;
+        sprint_before_tick(pawn, cfg, state, body_yaw);
         Call add(pawn, STR("AddMovementInput"));
         add.three(STR("WorldDirection"), dir.x, dir.y, 0.0);
         add.number(STR("ScaleValue"), scale);
@@ -5064,6 +5175,121 @@ namespace
                     read_three(reinterpret_cast<uint8_t*>(movement) + vp->GetOffset_Internal(), vp, v);
             HSVR_LOG("Walk: stick %.2f toward %.0f deg, speed %.0f cm/s", scale, yaw, std::sqrt(v[0] * v[0] + v[1] * v[1]));
         }
+    }
+
+    // ---- Walk speed terms after his tick --------------------------------------------------------------
+    // His tick has just set CharacterMovement.MaxWalkSpeed from its own formula: walk/run, stamina,
+    // armour weight to strength, swing speed x weapon skill, legs' tonus, injuries' crawl, step height, reloading,
+    // ceiling, floor friction, size. Two of its terms come from his ragdoll and mean nothing on the posed body, and the
+    // flat game slows a ragdoll that carries weapons through their mass, which a posed body never feels. So, once a tick:
+    //  - direction: the game's MapRange(Normal(Movement Dislocation).X 1..-0.5 -> 1..0.75) x MapRange(|.Y| 0..1 -> 1..0.75)
+    //    reads where his capsule leads his physics hips (backward and sideways slower). Posed, that is just how your
+    //    hips sit under you; it is taken back out and the same curves are read from the stick's way against your body's
+    //    facing instead (pose_move_dir).
+    //  - weight: what you carry (held weapons and shields, belt and back slots, a strapped pavise), by the game's own
+    //    "Mass Default", against the game's legs-armour strength cap (FClamp(MapRange(Muscle Rate 0..1 -> 20..40), 1))
+    //    and its floor for a full load: x MapRange(kg / cap 0..1 -> 1..pose_move_weight_floor) (pose_move_weight).
+    //  - hurt: Health 100..0 -> 1..pose_move_health_min; a bad leg: x injury_one_leg_speed.
+    double g_move_dir_game = 1.0, g_move_dir_vr = 1.0, g_move_weight_kg = 0.0, g_move_weight_f = 1.0, g_move_hurt_f = 1.0, g_move_speed_cms = 0.0;
+
+    void own_gear(UObject* pawn, std::vector<UObject*>& out);
+    double weapon_mass_kg(UObject* w)
+    {
+        if (!w || gone(w)) return 0.0;
+        double m = read_number_variable(w, STR("Mass Default"));
+        if (m > 0.0) return m;
+        if (UObject* base = object_property(w, STR("BaseMesh")))
+        {
+            Call gm(base, STR("GetMass"));
+            if (gm.run()) return (std::max)(0.0, gm.number());
+        }
+        return 0.0;
+    }
+
+    void move_speed_after_tick(UObject* pawn)
+    {
+        using namespace hsvr;
+        {
+            g_move_ffr_max = (std::max)(g_move_ffr_max, read_number_variable(pawn, STR("Free Fall Rate")));
+            double v[3] = {0, 0, 0};
+            if (UObject* movement = object_property(pawn, STR("CharacterMovement")))
+                if (FProperty* vp = prop_chain(movement, STR("Velocity"))) read_three(reinterpret_cast<uint8_t*>(movement) + vp->GetOffset_Internal(), vp, v);
+            g_move_speed_max = (std::max)(g_move_speed_max, std::sqrt(v[0] * v[0] + v[1] * v[1]));
+        }
+        if (g_kbm.load()) return; // mouse and keyboard: exactly the flat game
+        Config cfg = config();
+        UObject* movement = object_property(pawn, STR("CharacterMovement"));
+        if (!movement) return;
+        FProperty* mws = prop_chain(movement, STR("MaxWalkSpeed"));
+        if (!mws) return;
+        double game = number_property(movement, mws);
+        double f = 1.0;
+        // Direction.
+        auto dir_curve = [](double nx, double ny) {
+            auto map = [](double v, double a, double b, double c, double d) {
+                double t = (std::clamp)((v - a) / (b - a), 0.0, 1.0);
+                return c + (d - c) * t;
+            };
+            return map(nx, 1.0, -0.5, 1.0, 0.75) * map(std::fabs(ny), 0.0, 1.0, 1.0, 0.75);
+        };
+        if (cfg.pose_move_dir)
+        {
+            double md[3] = {0, 0, 0};
+            if (FProperty* p = prop_chain(pawn, STR("Movement Dislocation"))) read_three(reinterpret_cast<uint8_t*>(pawn) + p->GetOffset_Internal(), p, md);
+            double len = std::sqrt(md[0] * md[0] + md[1] * md[1] + md[2] * md[2]);
+            // Normal(MD, 0.0001): zero below the tolerance.
+            g_move_dir_game = len > 1e-2 ? dir_curve(md[0] / len, md[1] / len) : dir_curve(0.0, 0.0);
+            double body_yaw = g_turn_valid ? wrap_deg(g_turn_yaw + g_body_rel) : actor_heading(pawn);
+            if (g_stick_scale > 0.0)
+            {
+                Quat inv = quat_from_yaw_deg(body_yaw).inverse();
+                Vec3 local = inv.rotate(g_stick_dir);
+                g_move_dir_vr = dir_curve(local.x, local.y);
+            }
+            else
+                g_move_dir_vr = 1.0;
+            if (g_move_dir_game > 1e-3) f *= g_move_dir_vr / g_move_dir_game;
+        }
+        // Weight.
+        g_move_weight_kg = 0.0;
+        if (cfg.pose_move_weight)
+        {
+            std::vector<UObject*> items;
+            own_gear(pawn, items);
+            for (const TCHAR* n : {STR("Weapon R"), STR("Weapon L")})
+                if (UObject* w = object_property(pawn, n))
+                    if (!is_a(w, STR("Weapon_Fists_C")) && std::find(items.begin(), items.end(), w) == items.end()) items.push_back(w);
+            for (UObject* w : items) g_move_weight_kg += weapon_mass_kg(w);
+            double mr = read_number_variable(pawn, STR("Muscle Rate"));
+            double cap = (std::max)(1.0, 20.0 + 20.0 * (mr < 0.0 ? 0.0 : mr));
+            double load = (std::clamp)(g_move_weight_kg / cap, 0.0, 1.0);
+            g_move_weight_f = 1.0 + ((std::clamp)(cfg.pose_move_weight_floor, 0.0, 1.0) - 1.0) * load;
+            f *= g_move_weight_f;
+        }
+        else
+            g_move_weight_f = 1.0;
+        // Hurt and legs.
+        g_move_hurt_f = 1.0;
+        {
+            double health = read_number_variable(pawn, STR("Health"));
+            if (health >= 0.0 && cfg.pose_move_health_min < 1.0)
+            {
+                double lo = (std::clamp)(cfg.pose_move_health_min, 0.0, 1.0);
+                g_move_hurt_f *= lo + (1.0 - lo) * (std::clamp)(health, 0.0, 100.0) / 100.0;
+            }
+            if (g_inj.pawn == pawn && g_inj.leg_speed < 1.0) g_move_hurt_f *= (std::max)(0.0, g_inj.leg_speed);
+            f *= g_move_hurt_f;
+        }
+        double out = game * f;
+        set_named_number(movement, STR("MaxWalkSpeed"), out);
+        set_named_number(movement, STR("MaxWalkSpeedCrouched"), out * 0.5); // the game's own 0.5
+        g_move_speed_cms = out;
+        if (g_stick_scale > 0.0)
+            HSVR_LOG_EVERY(1.0, "Speed: MaxWalkSpeed %.0f cm/s = the game's %.0f x direction %.2f (game's %.2f taken out) x carried %.1f kg %.2f x hurt %.2f; stick %.2f, "
+                                "Walk Speed Rate Run %.2f (run %.2f), Stamina %.0f, Equipment Weight To Strength %.2f, Aim Swing Speed %.0f",
+                           out, game, g_move_dir_vr, g_move_dir_game, g_move_weight_kg, g_move_weight_f, g_move_hurt_f, g_stick_scale, g_sprint_wsrr, g_sprint_ratio,
+                           read_number_variable(pawn, STR("Stamina")), read_number_variable(pawn, STR("Equipment Weight To Strength")),
+                           read_number_variable(pawn, STR("Aim Swing Speed")));
     }
 
     void turn_body_before_tick()
@@ -5320,14 +5546,6 @@ namespace
     bool cfg_scabbard_free() { return hsvr::config().pose_draw_scabbard_free; }
     bool try_draw(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Vec3& palm, const hsvr::Config& cfg);
     bool in_own_slot(UObject* pawn, UObject* w);
-    struct SlotTake
-    {
-        UObject* weapon = nullptr;
-        int slot = 0; // index into k_slots
-        double t0 = 0.0;
-    };
-    SlotTake g_slot_take[2];
-    void slot_take_tick(UObject* pawn);
     bool try_scabbard_grab(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Config& cfg);
     UObject* held_scabbard(int side); // the belt scabbard that hand holds, else null
     void scabbard_let_go(int side, const char* why);
@@ -5688,6 +5906,7 @@ namespace
             g_step_h2_have = p != nullptr;
             g_step_h2_pre = p ? number_property(context, p) : 0.0;
         }
+        if (!g_pose_active.load() || g_kbm.load()) wsrr_restore(context);
         if (g_pose_active.load())
         {
             { HSVR_SUB("before:log_joint_before_tick"); log_joint_before_tick(context); }
@@ -6781,8 +7000,10 @@ namespace
         bool flipped = false;          // turned end for end by the grip flip (for the log)
         // The grip flip's turn: the grip it started from, when, how long, on which weapon (the hold's target
         // turns from it to the new grip about one fixed axis, eased, instead of jumping there).
-        double flip_t0 = -1.0, flip_s = 0.4, flip_dir = 1.0;
+        double flip_t0 = -1.0, flip_s = 0.4;
         hsvr::Quat flip_from_rel;
+        hsvr::Vec3 flip_axis{1.0, 0.0, 0.0}; // the flip's turn axis, the weapon's own frame (square to its length)
+        double flip_roll = 0.0;              // rad about the weapon's length rolled in over the flip (lands in the old grip)
         UObject* flip_weapon = nullptr;
         bool drag_capped = false;      // dragging a body by a stuck weapon with all the hand's strength
         double drag_slip_since = -1.0; // ... since when, with the grip past reach (the grip slipping)
@@ -7467,6 +7688,14 @@ namespace
         }
         g_hold[side] = HoldState{}; // a new hold (and slide) when anything is next held
         g_grip_log[side] = GripLog{}; // its 0.5 s "Grip:" line stops with the hold
+        // A grip still waiting for its hold goes with the item: kept, it named that item as "in the hand" long after (a lantern
+        // drawn and hung again within 0.7 s, before its hold started: for the rest of the session the forearm pavise was paired
+        // with the belted lantern instead of what the hand took, playtest 2026-12-07 2417-4609 s).
+        if (held && g_pending_item[side] == held)
+        {
+            g_pending_item[side] = nullptr;
+            g_pending_free[side] = FreeGrip{};
+        }
         HSVR_LOG("Hold: dropped with %ls(%ls)%s", name, names.c_str(), thrown ? " as a throw" : "");
         if (thrown && held)
         {
@@ -9947,6 +10176,9 @@ namespace
         return best;
     }
 
+    bool worn_on_forearm(UObject* w); // a shield strapped on either forearm (the mount)
+    bool forearm_has_mount(int arm);  // that forearm has one
+    void mount_beside(int arm, UObject* pawn, UObject* held);
     bool make_fist(int side, UObject* pawn, const hsvr::Config& cfg)
     {
         g_fist_blocked[side] = false;
@@ -10006,6 +10238,10 @@ namespace
                 {
                     if (!w || gone(w) || w->GetName().rfind(STR("Default__"), 0) == 0 || is_fist(w) || bool_property(w, STR("Is Sheathed"))) continue;
                     if (object_property(pawn, STR("Weapon L")) == w || object_property(pawn, STR("Weapon R")) == w || in_own_slot(pawn, w)) continue;
+                    // A shield strapped on his forearm is worn, not loose: the fist by it is his own hand on his own shield
+                    // (playtest 2026-12-07: 159 "waits: ... inside loose Shield_Pavise_Light" with it on the left forearm, so that
+                    // hand never made a fist and a punch with the pavise on only pushed).
+                    if (worn_on_forearm(w)) continue;
                     UObject* b = object_property(w, STR("BaseMesh"));
                     if (!b || hsvr::length(component_location(b) - at) > 250.0) continue;
                     double d = closest_on_weapon(w, at);
@@ -10019,6 +10255,8 @@ namespace
                 }
             }
         // Not inside what this hand just let go of (g_just_dropped): wait until the ball is clear of it.
+        if (cfg.pose_fist_clear_dropped && g_just_dropped[side].item && worn_on_forearm(g_just_dropped[side].item))
+            g_just_dropped[side] = JustDropped{}; // let go of onto a forearm (mounted): worn now, not dropped
         if (cfg.pose_fist_clear_dropped && g_just_dropped[side].item)
         {
             UObject* item = g_just_dropped[side].item;
@@ -10040,6 +10278,8 @@ namespace
         UObject* now = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
         bool ok = is_fist(now);
         if (ok) measure_fist_radius(now);
+        // On the arm with a strapped shield: the new ball and that shield stop colliding before the physics step.
+        if (ok && forearm_has_mount(side)) mount_beside(side, pawn, now);
         if (cfg.pose_fist_mark_spawned) set_bool_property(pawn, fist_spawned_name(side), ok);
         HSVR_LOG("Fist: %s hand %s", side == 0 ? "left" : "right", ok ? "is a fist" : "could not be made a fist");
         if (ok) g_fist_made_at[side] = hsvr::now_seconds();
@@ -10139,7 +10379,7 @@ namespace
         // Your own mouth, from the headset (eyes + mouth_from_eye_cm in its frame). The game's point (Voice Scene +
         // his right x12.5) is where his body's mouth is, which in VR can sit well off yours: playtest 2026-12-07 01:06, a
         // water jug turned over at your mouth (6-18 cm from it by the headset) never came within 12 cm of the game's
-        // point, so it was never drunk from. A bottle drinks at either.
+        // point, so it was never drunk from. A bottle drinks, and food is bitten, at either.
         Vec3 vr_mouth;
         bool have_vr_mouth = false;
         if (cfg.pose_drink_vr_mouth)
@@ -10178,22 +10418,78 @@ namespace
                 at_mouth[side] = false;
                 continue;
             }
-            Call closest(item, STR("GetClosestPointOnCollision"));
-            closest.three(STR("Point"), mouth.x, mouth.y, mouth.z);
-            closest.run();
-            double d = closest.number();
-            if (d < 0.0) d = length(component_location(item) - mouth);
+            // A bottle: from its opening (the game's own "Spill Point Scene", where it pours from), not from its BaseMesh, the 2 cm grip
+            // dummy where the hand holds it (playtest 2026-12-07: one sip all session; with the neck in his face the dummy read 15-36 cm
+            // from the mouth, needing 12, and the tipped bottle poured itself empty: 0.30 -> 0.00 in 3 s, 1193-1196 s).
+            UObject* opening = bottle ? object_property(bottle, STR("Spill Point Scene")) : nullptr;
+            auto dist_to = [&](const Vec3& m) {
+                if (opening) return length(component_location(opening) - m);
+                if (bottle)
+                {
+                    double dd = closest_on_weapon(bottle, m);
+                    if (dd >= 0.0) return dd;
+                }
+                Call closest(item, STR("GetClosestPointOnCollision"));
+                closest.three(STR("Point"), m.x, m.y, m.z);
+                closest.run();
+                double dd = closest.number();
+                return dd >= 0.0 ? dd : length(component_location(item) - m);
+            };
+            double d = dist_to(mouth);
             double d_game = d, d_vr = -1.0;
-            if (bottle && have_vr_mouth)
+            // Food too (Dec 7 4:16 AM marker: a pear held 11 s, no bite; food read only the game's point).
+            if (have_vr_mouth)
             {
-                Call cv(item, STR("GetClosestPointOnCollision"));
-                cv.three(STR("Point"), vr_mouth.x, vr_mouth.y, vr_mouth.z);
-                cv.run();
-                d_vr = cv.number();
-                if (d_vr < 0.0) d_vr = length(component_location(item) - vr_mouth);
+                d_vr = dist_to(vr_mouth);
                 d = (std::min)(d, d_vr);
             }
             bool close = d <= (at_mouth[side] ? cfg.pose_eat_cm + 10.0 : cfg.pose_eat_cm);
+            // Pouring, in real time. The game's spill rule (BP_Weapon_Consumable_Bottle_Master tick, read): |roll| of
+            // its BaseMesh >= 75 deg when full (up to 180 as it empties) loses 0.1 a TICK, so a full bottle empties in 10 ticks,
+            // 0.1 s at VR frame rates. In the flat game Drink ties the bottle to the head socket before it tips; in VR you tip it
+            // on the way to your mouth and it emptied before any sip (playtest 2026-12-07 1191-1197 s: wine poured out tipped
+            // 33-78 cm from his mouth, 0.30 -> 0.00 in 3 s; 984-987: four times at the mouth, "in the bottle 0.00"; one sip all
+            // session). So a tipped bottle pours at most pose_bottle_pour_per_s, and none within 15 cm of the sip distance
+            // (there it goes in your mouth by the sips below).
+            static UObject* kept_bottle[2] = {nullptr, nullptr};
+            static double kept[2] = {-1.0, -1.0}, kept_t[2] = {-1.0, -1.0};
+            static double last_kept_log[2] = {-10.0, -10.0};
+            if (bottle)
+            {
+                const bool at_lips = d <= cfg.pose_eat_cm + 15.0;
+                double now_liquid = read_number_variable(bottle, STR("Liquid Amount In Bottle"));
+                if (kept_bottle[side] == bottle && kept[side] >= 0.0 && now_liquid >= 0.0)
+                {
+                    // Time since the last tick it was let pour, up to 0.25 s: the game's spill does not come every tick (round 8
+                    // bottle_pour: allowed 0.15 x one tick's dt only on the ticks it spilled, it lost 0.005 a second).
+                    const double dt = (std::min)(0.25, (std::max)(0.0, now - kept_t[side]));
+                    const double may = at_lips ? 0.0 : (std::max)(0.0, cfg.pose_bottle_pour_per_s) * dt;
+                    if (now_liquid < kept[side] - may - 1e-4)
+                    {
+                        const double keep = kept[side] - may;
+                        set_variable(bottle, STR("Liquid Amount In Bottle"), keep);
+                        if (now - last_kept_log[side] > 1.0)
+                        {
+                            last_kept_log[side] = now;
+                            HSVR_LOG("Drink: %s hand's %ls poured %.2f in a tick %.0f cm from your mouth: %s (%.2f left)", side == 0 ? "left" : "right",
+                                     bottle->GetName().c_str(), kept[side] - now_liquid, d, at_lips ? "none at your mouth, kept for the sips" : "poured at the real-time rate", keep);
+                        }
+                        now_liquid = keep;
+                        kept_t[side] = now;
+                    }
+                    else if (now_liquid < kept[side] - 1e-6)
+                        kept_t[side] = now; // poured within the rate: the time is used
+                }
+                else
+                    kept_t[side] = now;
+                kept[side] = now_liquid;
+                kept_bottle[side] = bottle;
+            }
+            else
+            {
+                kept_bottle[side] = nullptr;
+                kept[side] = -1.0;
+            }
             if (food)
             {
                 if (close && !at_mouth[side] && now - last_bite > 1.0)
@@ -10248,6 +10544,7 @@ namespace
                         ok = drink.run();
                         what = "Drink From Bottle";
                     }
+                    if (kept_bottle[side] == bottle) kept[side] = read_number_variable(bottle, STR("Liquid Amount In Bottle")); // the sip's own take stays taken
                     HSVR_LOG("Drink: %s hand's %ls at your mouth (%.0f cm; his %.0f, yours %.0f; neck %.2f): %s %s (liquid in mouth %.3f -> %.3f, in the bottle %.2f -> %.2f, body liquid %.4f -> %.4f)",
                              side == 0 ? "left" : "right", bottle->GetName().c_str(), d, d_game, d_vr, tip, what, ok ? "called" : "MISSING", in_mouth,
                              read_number_variable(pawn, STR("Liquid In Mouth")), bottle_before, read_number_variable(bottle, STR("Liquid Amount In Bottle")), body_before,
@@ -10265,9 +10562,9 @@ namespace
                 {
                     last_why[side] = now;
                     Vec3 ml = r.inverse().rotate(mouth - component_location(item));
-                    HSVR_LOG("Drink: %s hand's %ls tipped (neck %.2f) but %.0f cm from his mouth, %.0f from yours (needs %.0f); his mouth is at (%.1f, %.1f, %.1f) in its frame, "
+                    HSVR_LOG("Drink: %s hand's %ls tipped (neck %.2f) but its %s %.0f cm from his mouth, %.0f from yours (needs %.0f); his mouth is at (%.1f, %.1f, %.1f) in its frame, "
                              "yours %.1f cm from his; liquid %.2f",
-                             side == 0 ? "left" : "right", bottle->GetName().c_str(), tip, d_game, d_vr, cfg.pose_eat_cm, ml.x, ml.y, ml.z,
+                             side == 0 ? "left" : "right", bottle->GetName().c_str(), tip, opening ? "opening" : "nearest part", d_game, d_vr, cfg.pose_eat_cm, ml.x, ml.y, ml.z,
                              have_vr_mouth ? length(vr_mouth - mouth) : -1.0,
                              read_number_variable(bottle, STR("Liquid Amount In Bottle")));
                 }
@@ -10918,6 +11215,34 @@ namespace
             q.run();
             double d = q.number();
             if (d < 0.0 || (best >= 0.0 && d >= best)) continue;
+            // 0 is "inside". A part that says so for a point well outside its own box has a shape the query cannot measure
+            // (Bad Rabbit, a converted weapon, read 0.0 cm from 80-310 cm away, playtest 2026-12-07 03:31 log: every reach
+            // took it off his belt, "teleports to my hand"). Named once per part, and not taken as a touch.
+            if (d <= 1e-3)
+            {
+                hsvr::Vec3 o, e;
+                if (room_component_box(c, o, e))
+                {
+                    hsvr::Vec3 rel{std::fabs(point.x - o.x) - e.x, std::fabs(point.y - o.y) - e.y, std::fabs(point.z - o.z) - e.z};
+                    double outside = hsvr::length(hsvr::Vec3{(std::max)(0.0, rel.x), (std::max)(0.0, rel.y), (std::max)(0.0, rel.z)});
+                    if (outside > 2.0)
+                    {
+                        static std::unordered_set<UObject*> told;
+                        if (told.insert(c).second)
+                        {
+                            Call pq(c, STR("GetClosestPointOnCollision"));
+                            pq.three(STR("Point"), point.x, point.y, point.z);
+                            pq.run();
+                            hsvr::Vec3 on = pq.vec(STR("OutPointOnBody"));
+                            HSVR_LOG("Touch: %ls part %ls (%ls) reads 0 cm from a point %.1f cm outside its box (centre %.1f %.1f %.1f, half size %.1f %.1f %.1f; "
+                                     "its 'point on body' %.1f %.1f %.1f): a shape the distance query cannot measure; not a touch",
+                                     weapon->GetName().c_str(), c->GetName().c_str(), c->GetClassPrivate() ? c->GetClassPrivate()->GetName().c_str() : STR("?"), outside,
+                                     o.x, o.y, o.z, e.x, e.y, e.z, on.x, on.y, on.z);
+                        }
+                        continue;
+                    }
+                }
+            }
             best = d;
             if (out) *out = q.vec(STR("OutPointOnBody"));
             if (out_part) *out_part = c;
@@ -11319,6 +11644,8 @@ namespace
         double last_log = -1e9;
     };
     Mount g_mount[2];
+    bool worn_on_forearm(UObject* w) { return w && (w == g_mount[0].weapon || w == g_mount[1].weapon); }
+    bool forearm_has_mount(int arm) { return g_mount[arm].weapon != nullptr; }
     bool g_mount_tracked = on_freed([] {
         for (Mount& m : g_mount)
         {
@@ -11628,18 +11955,33 @@ namespace
         static const FName lower[2] = {bone_fname("lowerarm_l"), bone_fname("lowerarm_r")};
         static const FName wrist[2] = {bone_fname("hand_l"), bone_fname("hand_r")};
         Vec3 palm = hand_grab_point(mesh, side), on;
-        double d = to_segment(palm, socket_location(mesh, lower[arm]), socket_location(mesh, wrist[arm]), &on);
+        const Vec3 fa = socket_location(mesh, lower[arm]), fb = socket_location(mesh, wrist[arm]);
+        double d_palm = to_segment(palm, fa, fb, &on);
         // The socket's +Y is out of the back of the forearm (a shield's face there). Logged only: requiring
         // the palm on that side (>= -3 cm) failed every one of Matthew's mounts (playtest 2026-11-23 00:3xZ,
         // 6 of 6, his palm 3.4-8.1 cm on the palm side at 3.5-8.9 cm from the forearm). Distance alone.
         double behind = dot(palm - on, socket_rotation(mesh, sockets[arm]).rotate(Vec3{0, 1, 0}));
-        if (d > cfg.pose_pavise_mount_cm)
+        // The shield laid on that forearm also counts. The palm alone was the wrong point: the lower strap the hand holds sits
+        // 16+ cm from where the forearm goes, so with the shield on the forearm the palm read 18-24 cm (playtest 2026-12-07
+        // 2663-2694 s: 4 let-goes in a row "not mounted", forearm -1.2..4.2 cm off the shield's back each time). The shield's
+        // arm spot was no better (test 395d084 remount_far_palm: 30 cm, the shield turned on the strap). Its own body within
+        // 4 cm of the forearm (the forearm against it) is what "laid on the forearm" means.
+        double d_body = 1e9;
+        for (double f : {0.25, 0.5, 0.75})
         {
-            if (d < 40.0)
-                HSVR_LOG("Pavise: %s hand let go of the strap %.1f cm from the other forearm, %.1f cm to its back (needs %.0f cm): not mounted", hand, d, behind,
-                         cfg.pose_pavise_mount_cm);
+            double dd = closest_on_weapon(w, fa + (fb - fa) * f);
+            if (dd >= 0.0) d_body = (std::min)(d_body, dd);
+        }
+        const bool laid_on = d_body <= 4.0 && d_palm < 40.0;
+        if (d_palm > cfg.pose_pavise_mount_cm && !laid_on)
+        {
+            if (d_palm < 40.0)
+                HSVR_LOG("Pavise: %s hand let go of the strap %.1f cm from the other forearm, %.1f cm to its back; the shield %.1f cm from that forearm (needs palm %.0f cm or shield 4): not mounted",
+                         hand, d_palm, behind, d_body, cfg.pose_pavise_mount_cm);
             return false;
         }
+        const double d = laid_on ? (std::min)(d_palm, d_body) : d_palm; // how near the forearm, against the belt strap's distance below
+        HSVR_LOG("Pavise: %s hand let go of the strap by the other forearm: palm %.1f cm, the shield %.1f cm from it", hand, d_palm, d_body);
         // The shoulder's hung strap is a few cm from where the left forearm is held at the chest: with the
         // palm on that strap it was mounted on the arm whenever the palm was just on the arm's back side
         // (test b6_light_right 2026-11-22 19:24Z: strap 0.2 cm, arm 3.2 cm). The nearer wins.
@@ -11950,11 +12292,17 @@ namespace
     {
         Mount& m = g_mount[arm];
         if (!m.weapon || m.pawn != pawn) return;
+        // Weapon <S> names the item hanging on that side's first belt slot whenever the hand is empty (playtest 2026-12-07: after
+        // every let-go the left hand "held" the belted lantern, 2417-4609 s), so it is not in the hand.
+        if (held && in_own_slot(pawn, held)) held = nullptr;
         UObject* want = held ? held : g_pending_item[arm] ? g_pending_item[arm] : g_hold[arm].weapon;
+        if (want && in_own_slot(pawn, want)) want = nullptr;
         // That arm's hand as the second hand on a weapon the other hand holds: Weapon <S> of this side stays
         // empty, so it was never paired (playtest 2026-11-23 17:09: a war hammer two-handed with the light
         // pavise on the second hand's forearm hit the pavise over and over, 4.8-6.1 m/s, the hammer spinning
         // at 1000-4500 deg/s and the pavise knocked up to 18 cm / 65 deg off: "freaking out like crazy").
+        // Again 2026-12-07 2634-2638 s (bastard sword, 1123 deg/s with both hands still): Weapon L named the belted
+        // lantern, so the second-hand rule below never ran and the sword stayed solid against the pavise.
         if ((!want || is_fist(want)) && g_two.active && g_two.second == arm && g_two.weapon) want = g_two.weapon;
         if (want == m.weapon) want = nullptr;
         if (want == m.beside) return;
@@ -16110,6 +16458,10 @@ namespace
                         !bool_property(pawn, side == 0 ? STR("Grabbed L") : STR("Grabbed R")) && !scabbard_held(side) && !(g_two.active && side == g_two.second);
             // A hand wrapping what the game's grab holds is posed by the wrap (from your curls).
             if (wrap_active(side) && g_frig.ok) free = true;
+            // A hand closed on the handle of the shield strapped to its own forearm: the grip shape round that handle. Taken
+            // as free (Weapon <S> empty), your real fist's curls (1.0) were drawn through the handle (playtest 2026-12-07: 39
+            // grips, "Fingers shown: left curls 0.29/0.67/1.00/1.00/0.78"; Matthew: "the fingers bend unnaturally").
+            if (g_mount[side].weapon && g_mount[side].gripped) free = false;
             if (g_kbm.load()) free = false; // mouse and keyboard: the game's own hand
             const hsvr::HandState& h = state.hand[side];
             double target[5];
@@ -17210,7 +17562,11 @@ namespace
                 Call f(joint, STR("GetConstraintForce"));
                 if (f.run()) my_force = length(f.vec(STR("OutLinearForce")));
             }
-            if (force > hold && can_win)
+            // Down or yielding, "a pull takes it" means YOUR pull: a dead or limp Willie's hand joint reads
+            // 0 N (Dec 7 4:44 AM marker: dead Willie's heavy pavise, his joint 0 N for 3 s against your
+            // 1,100-2,000 N, never taken), so his joint alone can never pass the 30 N.
+            double pull = yields ? (std::max)(force, my_force) : force;
+            if (pull > hold && can_win)
             {
                 if (d.over_since < 0.0) d.over_since = now;
             }
@@ -17228,7 +17584,7 @@ namespace
             }
             if (d.over_since >= 0.0 && now - d.over_since >= need_s)
             {
-                HSVR_LOG("Disarm: %ls's grip gives (%.0f over %.0f for %.2f s; %s): he drops %ls", d.taker->GetName().c_str(), force, hold, now - d.over_since,
+                HSVR_LOG("Disarm: %ls's grip gives (%.0f over %.0f for %.2f s; %s): he drops %ls", d.taker->GetName().c_str(), pull, hold, now - d.over_since,
                          yields ? "down or yielding" : "you are a lot stronger", d.weapon->GetName().c_str());
                 enemy_drop_weapon(d.taker_side, d.taker);
             }
@@ -17383,13 +17739,13 @@ namespace
             return;
         }
         keep_brought_object(pawn, mesh);
-        slot_take_tick(pawn);
         fist_trace(pawn);
         drop_trace(pawn);
         body_grab_tick(pawn, cfg);
         for (int side = 0; side < 2; ++side) check_object_grab(side, pawn);
         if (cfg.disarm) disarm_tick(pawn, cfg);
         eat_and_drink(pawn, cfg);
+        altar_chest_tick(pawn); // log only: the crypt altar chest (altar-chest logging, 2026-12-07)
         armour_tick(pawn, mesh, state, cfg);
         for (int side = 0; side < 2; ++side)
         {
@@ -17597,9 +17953,24 @@ namespace
                 // Nothing to take: the hand closes into a fist (pose_fist_from_fingers: only when the
                 // whole hand closes, fists_from_fingers).
                 if (!cfg.pose_fist_from_fingers) make_fist(side, pawn, cfg);
-                HSVR_LOG("Grab: %s grip squeezed, no loose weapon within %.0f cm (%d loose of %d; nearest %ls at %.0f cm; hand at %.0f %.0f %.0f)", hand,
+                // Was the nearest one moving off as the hand closed (Matthew 12-07: "items just jumping away from me
+                // when I go to grab them")? Its speed and how much of it is away from the hand, read at the squeeze.
+                char moving[96] = "";
+                if (nearest && nearest_d < 40.0)
+                    if (UObject* nb = object_property(nearest, STR("BaseMesh")))
+                    {
+                        Call lv(nb, STR("GetPhysicsLinearVelocity"));
+                        if (lv.run())
+                        {
+                            Vec3 v = lv.vec();
+                            Vec3 off = component_location(nb) - at;
+                            double away = length(off) > 1e-3 ? dot(v, off * (1.0 / length(off))) : 0.0;
+                            std::snprintf(moving, sizeof(moving), ", moving %.1f m/s (%.1f away from the hand)", length(v) / 100.0, away / 100.0);
+                        }
+                    }
+                HSVR_LOG("Grab: %s grip squeezed, no loose weapon within %.0f cm (%d loose of %d; nearest %ls at %.0f cm%s; hand at %.0f %.0f %.0f)", hand,
                          cfg.pose_grab_handles ? cfg.pose_grab_touch_cm : cfg.pose_grab_radius_cm, looked, (int)weapons.size(), nearest ? nearest->GetName().c_str() : STR("none"), nearest ? nearest_d : -1.0,
-                         at.x, at.y, at.z);
+                         moving, at.x, at.y, at.z);
                 continue;
             }
             if (cfg.pose_grab_handles)
@@ -18036,6 +18407,15 @@ namespace
         auto f = g_item_kind.find(item);
         return f != g_item_kind.end() ? f->second : ItemKind::Other;
     }
+    // A hafted weapon (a grip stretch of 30 cm or more that is not a sword's, not a cast one-handed mace): polearms, war
+    // staves, long axes and hammers. Set by item_handles.
+    std::unordered_map<UObject*, bool> g_item_hafted;
+    bool g_item_hafted_tracked = on_freed([] { erase_gone_keys(g_item_hafted); });
+    bool item_hafted(UObject* item)
+    {
+        auto f = g_item_hafted.find(item);
+        return f != g_item_hafted.end() && f->second;
+    }
     // The name of what a plain object or class property points at; empty when it is not one (a soft
     // reference holds no plain pointer) or is unset. Read once per weapon (item_handles is cached).
     std::wstring object_name_or_empty(UObject* owner, const TCHAR* prop)
@@ -18136,6 +18516,7 @@ namespace
                                 floor_z = oz;
                             }
                         }
+                        double pom_bottom = pz - 7.6; // (the pommel mesh runs 5.7-7.6 cm down from its origin)
                         {
                             // Where the pommel really is along the weapon: its world box's corners on the axis (a box
                             // round a tilted pommel reads a bit long). The game says the pommel mesh's origin is its
@@ -18154,10 +18535,19 @@ namespace
                                     zmax = (std::max)(zmax, z);
                                 }
                                 HSVR_LOG("Handles: %ls: pommel origin %.1f cm, its box on the axis %.1f..%.1f cm", item->GetName().c_str(), pz, zmin, zmax);
+                                pom_bottom = zmin;
                             }
                         }
                         double g0_was = hs.back().a.z;
-                        if (floor_z > g0_was)
+                        // Only where the pommel is the weapon's end: the walk down the grip found the weapon going on well past its
+                        // bottom (Matthew 2026-12-07, Spit 2.0: "I can only use a little bit of the handle choked up against the
+                        // guard"; a converted weapon on a sword carrier keeps the carrier's pommel part at -15 cm while its own
+                        // handle runs to -44, and the hand stopped at -10.5), so the handle is the weapon's own, end to end.
+                        bool pommel_is_end = g0_was - half >= pom_bottom - 2.0 * 2.0;
+                        if (!pommel_is_end)
+                            HSVR_LOG("Handles: %ls: the grip runs on to %.1f cm, past the pommel part's bottom (%.1f): not its end, no pommel stop", item->GetName().c_str(),
+                                     g0_was - half, pom_bottom);
+                        if (pommel_is_end && floor_z > g0_was)
                         {
                             double g0n = (std::min)(floor_z, hs.back().b.z);
                             hs.back().a.z = g0n;
@@ -18196,6 +18586,7 @@ namespace
                     HSVR_LOG("Handles: %ls: mace grip point %.1f cm on the grip %.1f..%.1f", item->GetName().c_str(), gz, g0, g1);
                     hafted = false; // its shaft is no further haft handle: one hand, one place
                 }
+                g_item_hafted[item] = hafted && !dagger;
                 if (dagger)
                 {
                     // A dagger (Matthew 2026-11-21): one fixed zone at the game's grip point, taken by a touch
@@ -18837,6 +19228,150 @@ namespace
         double t = (std::min)(1.0, (std::max)(0.0, (v - a) / (b - a)));
         return x + (y - x) * t;
     }
+    // ---- Crypt altar chest watch (log only) ------------------------------------------------------------------------
+    // BP_Altar_Chest (2026-12-07) rewards an offering ONCE per
+    // open->close cycle, on the first tick its lid angle a <= 5 deg: a = Roll of ComposeRotators((0,90,0), lid rotation
+    // in the Chest component's frame). It then runs BoxOverlapActors at OverlapBox with the box's scaled extent and NO
+    // rotation (world axes), object types PhysicsBody/BodyCollision/Weapon, and takes ModularWeapons with Grip R Hand
+    // Default != 17, Is Held false and a passport ID not insured. Playtest 2026-12-07 3:51 AM: a chalice put in and the
+    // lid closed gave nothing, and the log had no lid angle or item position to say why. This logs both, changing nothing.
+    double altar_byte_var(UObject* owner, const TCHAR* name)
+    {
+        FProperty* p = owner ? prop_chain(owner, name) : nullptr;
+        if (!p) return -1.0;
+        return *(reinterpret_cast<const uint8_t*>(owner) + p->GetOffset_Internal());
+    }
+
+    // The game's lid angle (UE FQuat::Rotator roll of the composed rotation) and the plain turn between lid and chest.
+    void altar_lid_angle(UObject* chest_mesh, UObject* lid, double& game_roll, double& turn)
+    {
+        using namespace hsvr;
+        Quat rel = (component_rotation(chest_mesh).inverse() * component_rotation(lid)).normalized();
+        Quat yaw90{0.0, 0.0, std::sin(0.25 * 3.14159265358979), std::cos(0.25 * 3.14159265358979)};
+        Quat q = (rel * yaw90).normalized(); // ComposeRotators(A, B) = B.Quat * A.Quat
+        game_roll = std::atan2(-2.0 * (q.w * q.x + q.y * q.z), 1.0 - 2.0 * (q.x * q.x + q.y * q.y)) * 57.2957795;
+        turn = 2.0 * std::acos((std::min)(1.0, std::fabs(rel.w))) * 57.2957795;
+    }
+
+    void altar_items(UObject* pawn, UObject* box, const char* why)
+    {
+        using namespace hsvr;
+        Vec3 c = component_location(box);
+        Call ext(box, STR("GetScaledBoxExtent"));
+        ext.run();
+        Vec3 e = ext.vec();
+        HSVR_LOG("Altar: %s: scan box centre (%.1f, %.1f, %.1f) half size (%.1f, %.1f, %.1f) on world axes", why, c.x, c.y, c.z, e.x, e.y, e.z);
+        std::vector<UObject*> ws;
+        UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), ws);
+        int n = 0;
+        for (UObject* w : ws)
+        {
+            if (!w || !object_alive(w)) continue;
+            UObject* base = object_property(w, STR("BaseMesh"));
+            if (!base) continue;
+            Vec3 p = component_location(base);
+            Vec3 d = p - c;
+            if (length(d) > 150.0) continue;
+            bool inside = std::fabs(d.x) <= e.x && std::fabs(d.y) <= e.y && std::fabs(d.z) <= e.z;
+            Call t(base, STR("GetCollisionObjectType"));
+            t.run();
+            Call ce(base, STR("GetCollisionEnabled"));
+            ce.run();
+            bool held_l = object_property(pawn, STR("Weapon L")) == w, held_r = object_property(pawn, STR("Weapon R")) == w;
+            HSVR_LOG("Altar:   %ls at (%.1f, %.1f, %.1f), %.1f/%.1f/%.1f cm from the box centre: grip point %s the box; Is Held %d, grip %.0f, "
+                     "BaseMesh type %d collision %d, Price %.0f%s",
+                     w->GetName().c_str(), p.x, p.y, p.z, d.x, d.y, d.z, inside ? "INSIDE" : "outside", (int)bool_property(w, STR("Is Held")),
+                     altar_byte_var(w, STR("Grip R Hand Default")), byte_result(t), byte_result(ce), [&] { bool f; return number_var(w, STR("Price"), f); }(),
+                     held_l ? ", in your left hand" : held_r ? ", in your right hand" : "");
+            ++n;
+        }
+        if (!n) HSVR_LOG("Altar:   no weapon or treasure within 150 cm of the box centre");
+    }
+
+    void altar_chest_tick(UObject* pawn)
+    {
+        using namespace hsvr;
+        struct Watch
+        {
+            UObject* chest = nullptr;
+            bool shut = true, open = false, block = false;
+            double donated = 0.0, roll = 0.0, last_log = -10.0;
+            bool seen = false;
+        };
+        static std::vector<Watch> watches;
+        static double last_find = -10.0;
+        double now = now_seconds();
+        if (!pawn) return;
+        if (now - last_find > 2.0)
+        {
+            last_find = now;
+            std::vector<UObject*> found;
+            UObjectGlobals::FindAllOf(STR("BP_Altar_Chest_C"), found);
+            std::vector<Watch> next;
+            for (UObject* ch : found)
+            {
+                if (!ch || !object_alive(ch)) continue;
+                Watch w;
+                for (const Watch& old : watches)
+                    if (old.chest == ch) w = old;
+                w.chest = ch;
+                next.push_back(w);
+            }
+            watches.swap(next);
+        }
+        Vec3 me = actor_location(pawn);
+        for (Watch& w : watches)
+        {
+            if (!object_alive(w.chest)) continue;
+            UObject* body = object_property(w.chest, STR("Chest"));
+            UObject* lid = object_property(w.chest, STR("Lid"));
+            UObject* box = object_property(w.chest, STR("OverlapBox"));
+            if (!body || !lid || !box) continue;
+            Vec3 at = component_location(body);
+            double dist = length(at - me);
+            if (dist > 500.0) continue;
+            double roll, turn;
+            altar_lid_angle(body, lid, roll, turn);
+            bool shut = roll <= 5.0;
+            bool open = bool_property(w.chest, STR("Open")), block = bool_property(w.chest, STR("Block Switch"));
+            bool f = false;
+            double donated = number_var(w.chest, STR("Donated Price"), f);
+            if (!w.seen)
+            {
+                Quat r = component_rotation(body);
+                Vec3 len = r.rotate(Vec3{0, 1, 0});
+                HSVR_LOG("Altar: %ls %.0f cm from you at (%.1f, %.1f, %.1f); its long side points (%.2f, %.2f, %.2f) in the world; lid %.1f deg (game's angle), "
+                         "%.1f deg turned; Open %d, Block Switch %d, Donated Price %.0f",
+                         w.chest->GetName().c_str(), dist, at.x, at.y, at.z, len.x, len.y, len.z, roll, turn, (int)open, (int)block, donated);
+                altar_items(pawn, box, "first seen");
+                w.seen = true;
+            }
+            else
+            {
+                if (shut != w.shut)
+                    HSVR_LOG("Altar: %ls lid %s: %.1f deg (game's angle; shut <= 5), %.1f deg turned; Open %d, Block Switch %d%s", w.chest->GetName().c_str(),
+                             shut ? "SHUT: the chest scans now" : "opened past 5 deg: next shut scans", roll, turn, (int)open, (int)block, "");
+                if (shut && !w.shut) altar_items(pawn, box, "lid shut");
+                if (open != w.open || block != w.block)
+                    HSVR_LOG("Altar: %ls Open %d -> %d, Block Switch %d -> %d (lid %.1f deg, %.1f turned)", w.chest->GetName().c_str(), (int)w.open, (int)open,
+                             (int)w.block, (int)block, roll, turn);
+                if (donated != w.donated)
+                    HSVR_LOG("Altar: %ls Donated Price %.0f -> %.0f", w.chest->GetName().c_str(), w.donated, donated);
+                if (dist < 250.0 && now - w.last_log > 1.0 && std::fabs(roll - w.roll) > 2.0)
+                {
+                    w.last_log = now;
+                    w.roll = roll;
+                    HSVR_LOG("Altar: %ls lid %.1f deg (game's angle), %.1f turned; Open %d, Block Switch %d", w.chest->GetName().c_str(), roll, turn, (int)open, (int)block);
+                    altar_items(pawn, box, "lid moving");
+                }
+            }
+            w.shut = shut;
+            w.open = open;
+            w.block = block;
+            w.donated = donated;
+        }
+    }
+
     void drain_stamina(int side, UObject* pawn, UObject* weapon, double force_n, double torque_nm, const hsvr::Config& cfg)
     {
         if (!pawn || cfg.pose_stamina_scale <= 0.0) return;
@@ -19623,11 +20158,13 @@ namespace
         l.over = (std::max)(0.0, w.tier - l.body);
         l.drive = std::pow(1.0 + l.over, -cfg.pose_tier_drive_power);
         l.stamina = 1.0 + cfg.pose_tier_stamina_gain * std::pow(l.over, cfg.pose_tier_stamina_power);
-        static UObject* logged_w = nullptr;
-        static double logged_mr = -99.0;
-        if (logged_w != weapon || std::fabs(logged_mr - l.mr) > 0.05)
+        // Once per weapon and Muscle Rate step. (One last-logged weapon for both hands logged twice a tick whenever his two
+        // hands held different weapons: 72k lines in the 12-07 playtest log.)
+        static std::unordered_map<UObject*, double> logged_mr;
+        auto it = logged_mr.find(weapon);
+        if (it == logged_mr.end() || std::fabs(it->second - l.mr) > 0.05)
         {
-            logged_w = weapon, logged_mr = l.mr;
+            logged_mr[weapon] = l.mr;
             HSVR_LOG("Tier: his Muscle Rate %.2f reaches %s (%.2f on the ladder); %ls is %s: %.2f tiers over him -> arm's drive on it x%.2f, its stamina x%.2f",
                      l.mr, k_tier_names[(std::min)(8, (int)l.body)], l.body, weapon->GetName().c_str(), k_tier_names[w.tier], l.over, l.drive, l.stamina);
         }
@@ -19773,10 +20310,44 @@ namespace
     // under 1 cm / 2 deg on his own swings, and the pull cap cut broke a small Willie's two-handed polehammer). two_far: two
     // hands far apart on it (a polearm's levers turn it there; the share above is from the one grip): no cut.
     // mass kg, I_c its inertia about its centre (kg cm^2, crosswise), com_cm its centre from the grip.
+    // The game's own grip type for a weapon (Grip R Hand Default, copied from its grip module), read once per weapon; -1 = none.
+    // The game makes types 10-16 two-handed, every other one is one-handed.
+    double game_grip_type(UObject* weapon)
+    {
+        static std::unordered_map<UObject*, double> types;
+        static bool tracked = on_freed([] { erase_gone_keys(types); });
+        (void)tracked;
+        auto f = types.find(weapon);
+        if (f != types.end()) return f->second;
+        double t = weapon ? read_number_variable(weapon, STR("Grip R Hand Default")) : -1.0;
+        return types[weapon] = t;
+    }
+    bool game_one_handed(UObject* weapon)
+    {
+        double t = game_grip_type(weapon);
+        return t >= 0.0 && !(t >= 10.0 && t <= 16.0);
+    }
     void flat_item_weight(FlatArm& f, UObject* weapon, double mass, double I_c, double com_cm, const hsvr::Config& cfg, bool two_far = false)
     {
         double pm = cfg.pose_hold_flat_weight_max_power;
         if (pm <= 0.0 || f.gain <= 1.0 || mass <= 0.0) return;
+        // A weapon the game makes for one hand is never "too heavy to turn" in one hand (Matthew 2026-12-07: a medium Willie's
+        // one-handed axe "moved really sluggish, really slow ... way too difficult to use"). Its swing share can't tell it from a
+        // greatsword: the 1.28 kg axe, its head 43 cm out, slid to the end of its 46 cm haft, has the same pull on his shoulder
+        // as a two-handed sword in one hand (x0.26, its turn cap 5 N m under the 6.8 N m that only holds it level), so the cut
+        // goes by the game's own one- or two-handed type (pose_hold_flat_weight_one_handers=1: every weapon, as 8d783f9 did).
+        // His strength against its tier still weighs on it (tier_load).
+        if (!cfg.pose_hold_flat_weight_one_handers && game_one_handed(weapon))
+        {
+            static const void* logged1[2] = {nullptr, nullptr};
+            if (f.side >= 0 && f.side < 2 && logged1[f.side] != weapon)
+            {
+                logged1[f.side] = weapon;
+                HSVR_LOG("Weight: %s hand, %ls: the game's one-handed weapon (grip type %.0f): no heavy-weapon cut", f.side == 0 ? "left" : "right",
+                         weapon ? weapon->GetName().c_str() : STR("?"), game_grip_type(weapon));
+            }
+            return;
+        }
         double R = f.reach_m, I_sh = f.m_arm * R * R;
         auto share = [&](double m, double I, double d) {
             double l = R + (std::max)(0.0, d) * 0.01;
@@ -20167,6 +20738,21 @@ namespace
                 bool two_apart = length(g_two.bs_local - pivot) > cfg.pose_hold_flat_weight_two_cm;
                 flat_item_weight(fa1, weapon, mass, Ic, length(com_l - pivot), cfg, two_apart);
                 flat_item_weight(fa2, weapon, mass, Ic, length(com_l - pivot), cfg, two_apart);
+                // A pole arm in both hands, wide apart: both arms' drive x pose_two_hand_far_strength (Matthew 2026-12-07, medium
+                // Willie: "it needs to be about 10% easier to wield pole arms ... the two-handed sword was perfectly fine"). Pull and
+                // turn, spring, damper and their caps alike, as a stronger arm has them; swords (one grip) are left as they are.
+                double fs = cfg.pose_two_hand_far_strength;
+                if (two_apart && item_hafted(weapon) && fs > 0.0 && std::fabs(fs - 1.0) > 1e-6)
+                {
+                    for (FlatArm* fa : {&fa1, &fa2}) fa->K *= fs, fa->C *= fs, fa->a_max *= fs, fa->K_cap *= fs;
+                    static const void* logged_fs = nullptr;
+                    if (logged_fs != weapon)
+                    {
+                        logged_fs = weapon;
+                        HSVR_LOG("Weight: %ls in both hands %.0f cm apart (a pole arm): both arms' drive x%.2f", weapon->GetName().c_str(),
+                                 length(g_two.bs_local - pivot), fs);
+                    }
+                }
             }
             g_flat_k[side] = fa1.K, g_flat_m[side] = fa1.m_arm;
             g_flat_k[s2] = fa2.K, g_flat_m[s2] = fa2.m_arm;
@@ -20524,6 +21110,10 @@ namespace
             float trig = g_fake_trigger[side].load() >= 0.0f ? g_fake_trigger[side].load() : st.hand[side].trigger;
             bool on = h.handle_sliding_logged ? trig > 0.15f : trig > 0.3f;
             if (on && g_two.active && g_two.weapon == weapon && g_two.sliding) on = false; // B&S: one hand slides on a handle at a time
+            // Not while it is being drawn (Dec 7 mark 3332, bastard sword from the left hip: the trigger at 3326.98 started the
+            // handle's slide mid-draw, the hand stopped pulling it along its length, which is the scabbard's line, and the blade
+            // went back in from 28.6 cm out to 6.3; it never came free). The draw owns that line until the game frees it.
+            if (on && g_draw[side].active) on = false;
             if (on != h.handle_sliding_logged)
             {
                 h.handle_sliding_logged = on;
@@ -20582,8 +21172,8 @@ namespace
                 if (h.flip_weapon != weapon || u >= 1.0) h.flip_t0 = -1.0;
                 else
                 {
-                    double turn = 3.14159265358979 * wrap_smooth((std::max)(0.0, u)) * h.flip_dir * (config().grip_flip_dir < 0 ? 1.0 : -1.0);
-                    f2 = (h.flip_from_rel * quat_axis_angle(Vec3{1.0, 0.0, 0.0}, turn)).normalized();
+                    double e = wrap_smooth((std::max)(0.0, u));
+                    f2 = (h.flip_from_rel * quat_axis_angle(h.flip_axis, 3.14159265358979 * e) * quat_axis_angle(Vec3{0.0, 0.0, 1.0}, h.flip_roll * e)).normalized();
                 }
             }
         }
@@ -21666,6 +22256,7 @@ namespace
     // part (relative velocity against the contact normal, which points out of you toward the item:
     // an item sliding or being squeezed out brings nothing) and the impulse to reduced mass x that
     // speed. A real swing or thrust closes at its own speed, so it is unchanged. Never raised.
+    bool is_simulating(UObject* base);
     struct ItemDamageParams
     {
         FProperty *hit_comp = nullptr, *collided = nullptr, *bone = nullptr, *loc = nullptr, *normal = nullptr, *vel = nullptr, *imp = nullptr;
@@ -21750,6 +22341,12 @@ namespace
         // still head read 535-623 cm/s in the 00:56 fight), which cancelled real blows. An item your body pushes
         // out moves away from you, so it still counts nothing.
         double closing = (std::max)(0.0, -dot(v_item, n_out));
+        // Scenery (a wall, a stair, a ceiling: nothing simulating) never moves, so the game's Hit Velocity there is its
+        // own contact impulse (clamped 1500, as for bodies: body-contact notes) and a posed body's push-out reads as a
+        // 1500 cm/s blow: Dec 7 log, 57 hits by StaticMeshActors while standing or walking, 59.5 consciousness. The flat
+        // game's ragdoll only brings its own speed into a wall: the closing speed is your part's, into it.
+        const bool scenery = !is_simulating(item_comp) && !is_a(item, STR("Pawn")) && !is_a(item, STR("ModularWeaponBP_C")); // a sheathed foe weapon moves with him
+        if (scenery) closing = (std::max)(0.0, dot(v_mine, n_out));
         double new_speed = (std::min)(speed, closing);
         // Reduced mass of the item (its root body carries the welded parts) and your body part.
         double m_item = 0.0;
@@ -21762,16 +22359,17 @@ namespace
         }
         double m_mine = body_part_mass(my_comp, bone) * (std::max)(0.0, cfg.player_body_contact_mass_scale);
         double new_impulse = impulse;
-        if (m_item > 0.0 && m_mine > 0.0) new_impulse = (std::min)(impulse, m_item * m_mine / (m_item + m_mine) * closing);
+        if (scenery && m_mine > 0.0) new_impulse = (std::min)(impulse, m_mine * closing); // it doesn't give: your part's own mass
+        else if (m_item > 0.0 && m_mine > 0.0) new_impulse = (std::min)(impulse, m_item * m_mine / (m_item + m_mine) * closing);
         else if (speed > 1.0) new_impulse = impulse * new_speed / speed;
         if (new_speed >= speed - 1.0 && new_impulse >= impulse - 1.0) return; // a real blow: untouched
         double kv = speed > 1e-6 ? new_speed / speed : 0.0, ki = impulse > 1e-6 ? new_impulse / impulse : 0.0;
         write_three(locals + P.vel->GetOffset_Internal(), P.vel, v_item.x * kv, v_item.y * kv, v_item.z * kv);
         write_three(locals + P.imp->GetOffset_Internal(), P.imp, imp.x * ki, imp.y * ki, imp.z * ki);
         if (cfg.player_body_contact_log && (speed >= 200.0 || impulse >= 300.0))
-            HSVR_LOG_EVERY(0.2, "Pinned item: %ls on your %ls: velocity %.0f -> %.0f cm/s, impulse %.0f -> %.0f (closing %.0f cm/s, your part %.0f cm/s, item %.1f kg, part %.1f kg%s)",
+            HSVR_LOG_EVERY(0.2, "Pinned item: %ls on your %ls: velocity %.0f -> %.0f cm/s, impulse %.0f -> %.0f (closing %.0f cm/s, your part %.0f cm/s, item %.1f kg, part %.1f kg%s%s)",
                            item->GetName().c_str(), bone.ToString().c_str(), speed, new_speed, impulse, new_impulse, closing, length(v_mine), m_item, m_mine,
-                           flipped ? ", normal turned out of you" : "");
+                           flipped ? ", normal turned out of you" : "", scenery ? ", scenery: your part's speed into it" : "");
     }
 
     void install_body_contact()
@@ -21991,7 +22589,10 @@ namespace
         UObject* pawn = live_posed_pawn();
         if (!weapon || !pawn) return;
         int side = weapon == object_property(pawn, STR("Weapon R")) ? 1 : weapon == object_property(pawn, STR("Weapon L")) ? 0 : -1;
+        // A shield strapped on a forearm hits for that arm (its blow is a punch with the shield on).
+        if (side < 0) side = g_mount[1].weapon == weapon ? 1 : g_mount[0].weapon == weapon ? 0 : -1;
         if (side < 0) return;
+        const bool strapped = g_mount[side].weapon == weapon;
         UFunction* fn = static_cast<UFunction*>(custom_data);
         uint8_t* locals = context.TheStack.Locals();
         if (!fn || !locals) return;
@@ -22128,7 +22729,10 @@ namespace
         // joint already presses the weapon on with up to 3000 N; with the arm's 3 kg added on top a sword strike sent a foe 1 m and
         // his buckler across the map, playtest 2026-11-24 7:27-7:28 PM: impulse 1760 -> 4263). Only a fist keeps it: its 0.05 kg
         // ball stands in for B&S's 1 kg physics hand, which carries the punch.
-        else if (cfg.hit_assist && is_fist(weapon) && ni_prop && ni_len > 1.0 && h.weapon == weapon && !stuck)
+        // A shield strapped on the forearm is the same: jointed to the drawn forearm, its blow was the 1.4 kg shield's alone, given
+        // way by the joint (playtest 2026-12-07: punches with the strapped pavise did impulse 0-254, health -0.3 on most, "only
+        // pushed him back"). In B&S the forearm it is strapped to carries it, as the physics hand carries a fist.
+        else if (cfg.hit_assist && (is_fist(weapon) && h.weapon == weapon || strapped) && ni_prop && ni_len > 1.0 && !stuck)
         {
             // Every other hit on a person (cuts, blunt blows, armour): the game reads the blow from
             // the contact impulse (its hit velocity is the larger of the weapon's speed and that
@@ -22157,7 +22761,7 @@ namespace
             // A fist: the 0.05 kg ball is thrown about by contacts (playtest 2026-11-20 909-910 s: the
             // ball at 2-4 m/s against his blocking arm while the hand moved 0.6-1.2 m/s, every contact
             // boosted to impulse 900-1500, a hit every 15-30 ms). Only the hand's own speed into him counts.
-            bool fist_hit = is_fist(weapon);
+            bool fist_hit = is_fist(weapon) || strapped;
             double ball_closing = closing;
             if (fist_hit)
             {
@@ -22166,10 +22770,10 @@ namespace
             }
             if (closing >= cfg.hit_assist_min_cms)
             {
-                double strength = (std::max)(0.05, h.body_strength);
+                double strength = (std::max)(0.05, strapped ? body_strength(pawn, side, cfg).total : h.body_strength);
                 boosted = ni_len + cfg.hit_arm_mass_kg * strength * closing;
                 write_three(locals + ni_prop->GetOffset_Internal(), ni_prop, n.x * boosted, n.y * boosted, n.z * boosted);
-                if (fist_hit) g_fist_boost[side] = {now, Vec3{n.x * boosted, n.y * boosted, n.z * boosted}};
+                if (is_fist(weapon)) g_fist_boost[side] = {now, Vec3{n.x * boosted, n.y * boosted, n.z * boosted}};
                 HSVR_LOG("Stab: hit assist: %s %ls on %ls %ls: impulse %.0f -> %.0f (struck point closing at %.0f cm/s, arm %.1f kg x strength %.0f%%)",
                          side == 0 ? "left" : "right", weapon->GetName().c_str(), victim_comp ? victim_comp->GetName().c_str() : STR("?"), bone_s.c_str(), ni_len, boosted,
                          closing, cfg.hit_arm_mass_kg, strength * 100.0);
@@ -22179,6 +22783,13 @@ namespace
                                victim_comp ? victim_comp->GetName().c_str() : STR("?"), bone_s.c_str(), ball_closing, closing);
         }
 
+        // The strapped shield's hit is not that hand's stab: what the hand holds keeps its own stab watch.
+        if (strapped)
+        {
+            HSVR_LOG("Stab: %s forearm's strapped %ls hit %ls %ls: impulse %.0f%s%.0f", side == 0 ? "left" : "right", weapon->GetName().c_str(),
+                     other->GetName().c_str(), bone_s.c_str(), ni_len, boosted > ni_len ? " -> " : " ", boosted > ni_len ? boosted : 0.0);
+            return;
+        }
         w.weapon = weapon;
         w.id = ++g_stab_count;
         w.hit_at = now;
@@ -23032,8 +23643,8 @@ namespace
 
     // ---- Reverse grip flip (Saints & Sinners' knife, stabbing_and_ss_reference.md section 6) ----
     // A tap of the holding hand's B (right) / Y (left) turns a one-handed weapon end for end in the
-    // hand at the same spot on its handle: forward grip <-> ice-pick grip, the edge kept as it was
-    // (the seat's "blade reversed" flip, a half turn about the seat's X). The weapon is not snapped:
+    // hand at the same spot on its handle: forward grip <-> ice-pick grip, the tip turning forward, out over the
+    // fingertips (Matthew 2026-12-07), landing with the edge as it was. The weapon is not snapped:
     // the hold glides it to the new grip over grip_flip_s (S&S: 200 cm/s and 500 deg/s, ~0.36 s for
     // the half turn), with a short buzz. Not while it is stuck in someone or held in two hands, and
     // not while the other hand's B/Y is held too (both together is the recenter/calibration chord).
@@ -23074,24 +23685,23 @@ namespace
                         prev_q[side] = q;
                         prev_turned[side] = turned;
                     }
-                    double palmward = 0.0;
+                    double fwd = 0.0, through = 0.0;
                     if (g_pose.mesh)
                     {
-                        Quat hq = socket_rotation(g_pose.mesh, bone_fname(side == 0 ? "hand_l" : "hand_r"));
-                        static Quat rel0[2];
-                        static double rel0_at[2] = {-1.0, -1.0};
-                        Quat rel = (hq.inverse() * q).normalized();
-                        if (rel0_at[side] != flip_at[side]) rel0_at[side] = flip_at[side], rel0[side] = (hq.inverse() * flip_from[side]).normalized();
-                        Vec3 v = (rel * rel0[side].inverse()).normalized().rotate(Vec3{0, 1, 0});
-                        palmward = -v.z;
-                        if (g_hold[side].flipped) // into the reverse grip
-                        {
-                            if (palmward > g_flip_palm[side].load()) g_flip_palm[side].store(palmward);
-                            if (palmward < g_flip_back[side].load()) g_flip_back[side].store(palmward);
-                        }
+                        std::string sx = side == 0 ? "_l" : "_r";
+                        Vec3 hp = socket_location(g_pose.mesh, bone_fname("hand" + sx));
+                        Quat hq = socket_rotation(g_pose.mesh, bone_fname("hand" + sx));
+                        Vec3 fingers = normalized(socket_location(g_pose.mesh, bone_fname("middle_01" + sx)) - hp);
+                        Vec3 palm = normalized(hq.rotate(Vec3{0, 0, -1}));
+                        Vec3 tip = q.rotate(Vec3{0, 0, 1});
+                        fwd = dot(tip, fingers);
+                        through = dot(tip, palm);
+                        if (fwd > g_flip_fwd[side].load()) g_flip_fwd[side].store(fwd);
+                        if (std::fabs(through) > g_flip_side[side].load()) g_flip_side[side].store(std::fabs(through));
                     }
-                    HSVR_LOG("Flip: %s +%.3f s: turned %.0f of 180 deg, hold %.1f cm / %.0f deg behind; thumb-side line palmward %.2f, hand open %.2f", side == 0 ? "left" : "right", now - flip_at[side], turned,
-                             g_hold[side].lag, g_hold[side].turn_deg, palmward, grip_flip_hand_open(side, now));
+                    HSVR_LOG("Flip: %s +%.3f s: turned %.0f of 180 deg, hold %.1f cm / %.0f deg behind; tip along the fingers %.2f, through the palm %.2f, hand open %.2f",
+                             side == 0 ? "left" : "right", now - flip_at[side], turned, g_hold[side].lag, g_hold[side].turn_deg, fwd, through,
+                             grip_flip_hand_open(side, now));
                 }
             }
             bool b = state.active && state.hand[side].secondary;
@@ -23138,10 +23748,43 @@ namespace
             }
             UObject* base = object_property(weapon, STR("BaseMesh"));
             if (!base) continue;
+            // The turn is a forward flip (Matthew 2026-12-07: "instead of it flipping from my right to my left or left to my
+            // right, it flips forward. So when going from ice pick to hammer grip, it'll flip upwards and away from me. And when
+            // going from hammer to ice pick, it'll flip downwards away from me"): the tip turns in the plane of the blade and his
+            // fingers, out over the fingertips, about blade x fingers (a turn about a x b carries a toward b). Taken in the
+            // weapon's own frame and kept square to its length, so the half turn puts it exactly end for end and the axis turns
+            // with the hand during the flip. Both ways go out over the fingers, so no direction setting is needed.
+            Vec3 axis_l{1.0, 0.0, 0.0};
+            {
+                Quat wq = component_rotation(base);
+                Vec3 tip = wq.rotate(Vec3{0.0, 0.0, 1.0});
+                Vec3 fingers;
+                bool have_f = false;
+                if (g_pose.mesh)
+                {
+                    std::string sx = side == 0 ? "_l" : "_r";
+                    fingers = normalized(socket_location(g_pose.mesh, bone_fname("middle_01" + sx)) - socket_location(g_pose.mesh, bone_fname("hand" + sx)));
+                    have_f = length(fingers) > 0.5;
+                }
+                Vec3 a = have_f ? wq.inverse().rotate(cross(tip, fingers)) : Vec3{};
+                a.z = 0.0;
+                if (length(a) > 0.1) axis_l = normalized(a);
+                else HSVR_LOG("Flip: %s hand: blade lies along the fingers (or no hand bones): turns about its own X", side == 0 ? "left" : "right");
+            }
+            // It lands in the grip the old flip landed in (Matthew 2026-12-07 11:42Z: the forward flip is only the way it turns; the
+            // ice-pick grip is blade straight down, edge as before): a half turn about the seat's X. A half turn about axis_l
+            // gets the blade end for end too, but with the edge the other way; the two differ by a turn about the blade's own
+            // length (two half turns about axes square to it make a turn about it), which the flip rolls in as it goes.
+            const double pi = 3.14159265358979;
+            Quat land{1.0, 0.0, 0.0, 0.0};
+            Quat roll_q = (quat_axis_angle(axis_l, pi).inverse() * land).normalized();
+            double roll = 2.0 * std::atan2(roll_q.z, roll_q.w);
+            if (roll > pi) roll -= 2.0 * pi;
+            if (roll < -pi) roll += 2.0 * pi;
+            h.flip_axis = axis_l;
+            h.flip_roll = roll;
             h.flip_from_rel = h.free.rel;
-            h.free.rel = (h.free.rel * Quat{1.0, 0.0, 0.0, 0.0}).normalized();
-            // Into the reverse grip one way round, back out of it the other (the way it came).
-            h.flip_dir = h.flipped ? -1.0 : 1.0;
+            h.free.rel = (h.free.rel * land).normalized();
             h.flip_t0 = now;
             h.flip_s = (std::max)(0.05, cfg.grip_flip_s);
             h.flip_weapon = weapon;
@@ -23153,8 +23796,9 @@ namespace
             flip_at[side] = now;
             flip_from[side] = h.settle_from_rot;
             controllers_buzz(side, 0.35f);
-            HSVR_LOG("Flip: %s hand turns %ls end for end (%s grip), over %.2f s", side == 0 ? "left" : "right", weapon->GetName().c_str(),
-                     h.flipped ? "reversed" : "forward", h.settle_s);
+            HSVR_LOG("Flip: %s hand turns %ls end for end (%s grip), over %.2f s: forward about (%.2f, %.2f, %.2f), rolling %.0f deg about its length",
+                     side == 0 ? "left" : "right", weapon->GetName().c_str(), h.flipped ? "reversed" : "forward", h.settle_s, h.flip_axis.x, h.flip_axis.y,
+                     h.flip_axis.z, h.flip_roll * 57.2958);
         }
     }
 
@@ -23525,45 +24169,6 @@ namespace
         HSVR_LOG("Save: watching Override Player Character Equipment for mounted pavises");
     }
 
-    void slot_take_tick(UObject* pawn)
-    {
-        using namespace hsvr;
-        static bool tracked0 = track_freed(&g_slot_take[0].weapon), tracked1 = track_freed(&g_slot_take[1].weapon);
-        (void)tracked0;
-        (void)tracked1;
-        for (int side = 0; side < 2; ++side)
-        {
-            SlotTake& st = g_slot_take[side];
-            if (!st.weapon) continue;
-            const SlotDef& sd = k_slots[st.slot];
-            UObject* held = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
-            if (held != st.weapon || object_property(pawn, sd.var) != st.weapon)
-            {
-                if (object_property(pawn, sd.var) != st.weapon)
-                    HSVR_LOG("Draw: %ls off %ls: the game freed its slot after %.2f s", st.weapon->GetName().c_str(), sd.var, now_seconds() - st.t0);
-                st = SlotTake{};
-                continue;
-            }
-            // The back slot (pavise) is freed after one tick, not 0.4 s: the game never frees it on its own, and for those 0.4 s
-            // his hand pulled against the slot joint on his own back (playtest 11-24 marker 14: stamina 100 -> 0 in 0.1 s,
-            // then the pavise snapped free at 15 m/s, 63 rad/s and spun 3800 deg/s).
-            const double wait = std::wstring(sd.var) == STR("Weapon Slot Back") ? 0.03 : 0.4;
-            if (now_seconds() - st.t0 < wait) continue;
-            HSVR_LOG("Draw: stamina %.1f at the slot break (%.2f s after the take)", read_number_variable(pawn, STR("Stamina")), now_seconds() - st.t0);
-            free_slot(pawn, st.slot, st.weapon, wait < 0.1 ? "back slot: freed after one tick" : "the game had not after 0.4 s");
-            make_loose_simulating(st.weapon, "after the mod's slot break");
-            // The rebuilt body is a new physics body: the hold's no-collide joints against his own bodies
-            // (made at the take) no longer apply, and it was pinned on his own upper arm and pelvis (23:35Z
-            // test: 1100-1400 N, 80 cm behind). Made again for the new body.
-            if (UObject* b = object_property(st.weapon, STR("BaseMesh")))
-            {
-                clear_arm_ignore(side);
-                ignore_arm_collision(pawn, object_property(pawn, STR("Mesh")), st.weapon, b, side);
-            }
-            st = SlotTake{};
-        }
-    }
-
     bool try_draw(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Vec3& palm, const hsvr::Config& cfg)
     {
         using namespace hsvr;
@@ -23681,21 +24286,22 @@ namespace
             // No scabbard (an axe or mace hung on the belt): just taken, as any grab (Matthew 2026-11-19:
             // only weapons with a real scabbard are drawn). The game frees its belt joint on the first
             // tick it is held (Check Scabbard Unsheath State: no "Scabbard" tag, hs_draw_sheathe_calls.md
-            // Addendum 2).
+            // Addendum 2) only some of the time, so the mod frees it first (below).
             UObject* base0 = object_property(w, STR("BaseMesh"));
             Vec3 p0 = component_location(base0);
             Quat q0 = component_rotation(base0);
             if (best == 4 && cfg.pose_pavise_strap && pavise_spec(w)) remember_hung(mesh, w, p0, q0);
-            bool freed = false;
-            // The back slot (pavise) is freed before the hand takes it too: taken while still on its slot joint, his hand
-            // pulled against his own back until the mod broke the slot 0.4 s later (playtest 11-24 marker 14: stamina
-            // 100 -> 0 in 0.1 s, then the pavise snapped free at 15 m/s, 63 rad/s and spun 3800 deg/s).
-            if (!body_live(base0) || best == 4)
+            // Every slot is freed BEFORE the hand takes the item. Taken while still on its slot joint, the item was
+            // held by two joints at once (his hand's and the slot's on his pelvis/back) until the game broke the slot
+            // or the mod did 0.4 s later: back slot, playtest 11-24 marker 14 (stamina 100 -> 0 in 0.1 s, the pavise
+            // snapped free at 15 m/s, 63 rad/s); belt slots, Dec 7 playtest: 7 of 25 belt takes the game never freed
+            // (dagger 441 s and 879 s, bottle 982 s: stamina 100 -> 0.4-1.8 in 0.4 s, his pelvis or upper arm
+            // physics body thrown at 95-790 m/s the tick after the take, the hand snapping 35 cm at the break,
+            // knocking the lantern hung beside it and a candle stand).
             {
-                freed = true;
-                // Off the back (or any slot that left it without a live body): freed and rebuilt first,
-                // else the hand holds a body that cannot move (back_slot_physics.md).
-                free_slot(pawn, best, w, "it was not simulating");
+                // Freed and rebuilt first, else off the back the hand holds a body that cannot move
+                // (back_slot_physics.md).
+                free_slot(pawn, best, w, "freed before the hand takes it");
                 if (!make_loose_simulating(w, best == 4 ? "off his back" : "off his belt"))
                 {
                     HSVR_LOG("Draw: %s hand: %ls could not be made to simulate; not taken", side == 0 ? "left" : "right", w->GetName().c_str());
@@ -23715,12 +24321,6 @@ namespace
             // flags; they follow the SLOT's side): without UnSheathing, Check Scabbard Unsheath State's
             // "lock as seated" ((Back ? true : Z <= 20) and !UnSheathing) re-seated a back shield every
             // tick and never broke its joint (test 2026-11-21 21:40Z: the pavise stayed on his back).
-            if (!freed)
-            {
-                set_bool_property(pawn, name(L"Weapon UnSheathing %ls").c_str(), true);
-                set_bool_property(pawn, (std::wstring(sd.side == 0 ? STR("Block L") : STR("Block R")) + STR(" Weapon From Sheathing")).c_str(), true);
-                g_slot_take[side] = SlotTake{w, best, now_seconds()};
-            }
             controllers_buzz(side, 0.3f);
             if (class_name_starts(w, STR("Shield")) && pavise_on_forearm(w, side, cfg))
             {
@@ -23998,6 +24598,146 @@ namespace
     bool g_hang_watch_tracked = on_freed([] {
         if (gone(g_hang_watch.w) || gone(g_hang_watch.base) || gone(g_hang_watch.mesh)) g_hang_watch = HangWatch{};
     });
+    // Holster jitter (Matthew 2026-12-07: "equipment constantly jittering, which makes holstered weapons hard to grab"): every
+    // item on his own belt/back slots, how fast it turns and moves against the bone its slot hangs from, and how fast that bone's
+    // physics body moves against the bone as drawn. Logged every 5 s (worst of the window) and kept for the tests.
+    struct SlotJitter
+    {
+        double spin_max = 0.0, spin_sum = 0.0, rel_max = 0.0, body_max = 0.0;
+        double turn_max = 0.0, turn_sum = 0.0; // spin against the body its slot joint hangs from (what a hand reaching for it sees)
+        int n = 0;
+        // The drawn pelvis itself (bone as posed, frame to frame): if the pose shakes, everything hung on him shakes.
+        double pel_v_max = 0.0, pel_v_sum = 0.0, pel_w_max = 0.0, pel_w_sum = 0.0;
+        int pel_n = 0;
+    };
+    SlotJitter g_slot_jitter;          // since hsvr.slot_jitter_reset (tests)
+    SlotJitter g_slot_jitter_window;   // the log's 5 s window
+    void holster_jitter_tick(UObject* pawn)
+    {
+        using namespace hsvr;
+        UObject* mesh = pawn ? object_property(pawn, STR("Mesh")) : nullptr;
+        if (!mesh) return;
+        static double last_t = -1.0, last_log = -1.0;
+        static Vec3 last_pelvis{};
+        static Quat last_pelvis_q{};
+        static std::unordered_map<UObject*, Vec3> last_rel;
+        const double now = now_seconds();
+        const double dt = last_t > 0.0 ? now - last_t : 0.0;
+        last_t = now;
+        const FName pelvis = bone_fname("pelvis");
+        const Vec3 pp = socket_location(mesh, pelvis);
+        const Quat pq = socket_rotation(mesh, pelvis);
+        double body_speed = -1.0;
+        if (dt > 1e-4 && dt < 0.1)
+        {
+            Call lv(mesh, STR("GetPhysicsLinearVelocity"));
+            lv.name(STR("BoneName"), pelvis);
+            if (lv.run()) body_speed = length(lv.vec() - (pp - last_pelvis) * (1.0 / dt)) / 100.0; // m/s off the drawn pelvis
+        }
+        if (dt > 1e-4 && dt < 0.1)
+        {
+            const double v = length(pp - last_pelvis) / dt / 100.0; // m/s
+            Quat dq = (pq * last_pelvis_q.inverse()).normalized();
+            const double w = 2.0 * std::acos((std::min)(1.0, std::fabs(dq.w))) / dt; // rad/s
+            for (SlotJitter* j : {&g_slot_jitter, &g_slot_jitter_window})
+            {
+                j->pel_v_max = (std::max)(j->pel_v_max, v);
+                j->pel_v_sum += v;
+                j->pel_w_max = (std::max)(j->pel_w_max, w);
+                j->pel_w_sum += w;
+                ++j->pel_n;
+            }
+        }
+        last_pelvis = pp;
+        last_pelvis_q = pq;
+        std::wstring line;
+        for (const SlotDef& sd : k_slots)
+        {
+            UObject* w = object_property(pawn, sd.var);
+            UObject* b = w ? object_property(w, STR("BaseMesh")) : nullptr;
+            if (!b) continue;
+            Call av(b, STR("GetPhysicsAngularVelocityInRadians"));
+            const Vec3 wv = av.run() ? av.vec() : Vec3{};
+            double spin = length(wv);
+            // The body the slot's joint joins it to (his Mesh bone, or a scabbard), read once a second.
+            struct Parent { UObject* joint = nullptr; UObject* comp = nullptr; FName bone{}; double t = -1.0; std::wstring name; };
+            static Parent parents[5];
+            Parent& par = parents[&sd - &k_slots[0]];
+            UObject* joint = object_property(pawn, sd.constraint);
+            if (joint != par.joint || now - par.t > 1.0)
+            {
+                par = Parent{joint, nullptr, FName{}, now, L"?"};
+                // Either end can be the item (round 4: belt items read their own BaseMesh as component 2, turn 0.00):
+                // the parent is the end that is not the item's BaseMesh.
+                Call who(joint, STR("GetConstrainedComponents"));
+                FProperty* c1p = joint ? who.param(STR("OutComponent1")) : nullptr;
+                FProperty* b1p = joint ? who.param(STR("OutBoneName1")) : nullptr;
+                FProperty* c2p = joint ? who.param(STR("OutComponent2")) : nullptr;
+                FProperty* b2p = joint ? who.param(STR("OutBoneName2")) : nullptr;
+                if (c1p && b1p && c2p && b2p && who.run())
+                {
+                    UObject* c1 = *reinterpret_cast<UObject**>(who.buffer.data() + c1p->GetOffset_Internal());
+                    UObject* c2 = *reinterpret_cast<UObject**>(who.buffer.data() + c2p->GetOffset_Internal());
+                    const bool first = c2 == b && c1 != b;
+                    par.comp = first ? c1 : c2;
+                    par.bone = *reinterpret_cast<FName*>(who.buffer.data() + (first ? b1p : b2p)->GetOffset_Internal());
+                    if (par.comp == b) par.comp = nullptr;
+                    if (par.comp && !gone(par.comp))
+                    {
+                        UObject* owner = par.comp->GetOuterPrivate();
+                        par.name = par.comp == mesh ? std::wstring(L"his ") + par.bone.ToString()
+                                                    : (owner ? owner->GetName() + L"." : std::wstring()) + par.comp->GetName();
+                    }
+                    else
+                    {
+                        par.comp = nullptr;
+                        par.name = L"none (the item's own body at both ends)";
+                    }
+                }
+            }
+            Vec3 pw{};
+            if (par.comp && !gone(par.comp))
+            {
+                Call pav(par.comp, STR("GetPhysicsAngularVelocityInRadians"));
+                if (pav.param(STR("BoneName"))) pav.name(STR("BoneName"), par.bone);
+                if (pav.run()) pw = pav.vec();
+            }
+            const double turn = length(wv - pw);
+            Vec3 rel = pq.inverse().rotate(component_location(b) - pp);
+            double rel_speed = 0.0;
+            auto it = last_rel.find(w);
+            if (it != last_rel.end() && dt > 1e-4 && dt < 0.1) rel_speed = length(rel - it->second) / dt / 100.0;
+            last_rel[w] = rel;
+            for (SlotJitter* j : {&g_slot_jitter, &g_slot_jitter_window})
+            {
+                j->spin_max = (std::max)(j->spin_max, spin);
+                j->spin_sum += spin;
+                j->turn_max = (std::max)(j->turn_max, turn);
+                j->turn_sum += turn;
+                j->rel_max = (std::max)(j->rel_max, rel_speed);
+                j->body_max = (std::max)(j->body_max, body_speed);
+                ++j->n;
+            }
+            if (now - last_log >= 5.0)
+            {
+                wchar_t buf[384];
+                std::swprintf(buf, 384, L"%ls on %hs (hangs from %ls) %.2f rad/s, %.2f against that, %.2f m/s off the pelvis; ", w->GetName().c_str(), sd.socket,
+                              par.name.c_str(), spin, turn, rel_speed);
+                line += buf;
+            }
+        }
+        if (now - last_log >= 5.0 && g_slot_jitter_window.n > 0)
+        {
+            last_log = now;
+            const SlotJitter& j = g_slot_jitter_window;
+            HSVR_LOG("Holster jitter (5 s): drawn pelvis moves worst %.2f m/s mean %.3f, turns worst %.2f rad/s mean %.3f; slotted items spin worst %.2f rad/s, mean %.2f; against what they hang from worst %.2f, mean %.2f; worst %.2f m/s off the pelvis as drawn; the pelvis's physics body "
+                     "worst %.2f m/s off the drawn pelvis. Now: %ls",
+                     j.pel_v_max, j.pel_n ? j.pel_v_sum / j.pel_n : 0.0, j.pel_w_max, j.pel_n ? j.pel_w_sum / j.pel_n : 0.0, j.spin_max, j.spin_sum / j.n, j.turn_max, j.turn_sum / j.n, j.rel_max, j.body_max, line.c_str());
+            g_slot_jitter_window = SlotJitter{};
+        }
+        for (auto it = last_rel.begin(); it != last_rel.end();) it = gone(it->first) ? last_rel.erase(it) : std::next(it);
+    }
+
     void hang_watch_start(UObject* pawn, UObject* w, const std::string& socket)
     {
         g_hang_watch = HangWatch{};
@@ -25566,6 +26306,7 @@ namespace
         draw_tick(pawn);
         scabbard_tick(pawn, cfg);
         mount_tick(pawn);
+        holster_jitter_tick(pawn);
         ceiling_watch(pawn);
         for (int side = 0; side < 2; ++side)
         {
@@ -27029,6 +27770,7 @@ namespace
         {
             { HSVR_SUB("after:keep_player_off_knees"); keep_player_off_knees(context, true); }
             { HSVR_SUB("after:crouch_after_tick"); crouch_after_tick(context); }
+            { HSVR_SUB("after:move_speed_after_tick"); move_speed_after_tick(context); }
             { HSVR_SUB("after:weapon_spring_after_tick"); weapon_spring_after_tick(context); }
             { HSVR_SUB("after:swing_speed_after_tick"); swing_speed_after_tick(context); }
             { HSVR_SUB("after:fist_flags_after_tick"); fist_flags_after_tick(context); }
@@ -27091,10 +27833,101 @@ namespace
             HSVR_LOG_EVERY(1.0, "Capsule: rose %.0f cm back out of a drop (kept height %.0f): kept, not a climb", rise, g_kept_z);
         }
         Vec3 keep{g_hold_location.x, g_hold_location.y, climb ? g_hold_location.z : now_at.z};
+        // ---- His capsule's height, the mod's own (pose_capsule_own_height) ----
+        // The game's height is his lower foot's step end + half height (+ Step Height 2) (capsule_movement.md 2d): made
+        // for a ragdoll that trails its capsule, it puts the capsule on the lowest stair any step end reaches, ~30 cm
+        // a tick on stairs, and the old clamps below fought it (Matthew 2026-12-07 3:40-5:00 AM: stairs "bouncy", legs
+        // folded to 150 deg, spine bent 98 deg, both foot traces off the ground -> Free Fall Rate 0.48 -> the game's
+        // fall scream, "Free Fall Rate > 0.25"). His CharacterMovement can't do it either: his capsule
+        // ignores WorldStatic, so its floor sweep never hits (walking_floor_loss.md). So, as CharacterMovement walks
+        // (MaxStepHeight 45): the floor under the capsule's middle, traced from his floor + pose_capsule_step_cm, is
+        // stood on (up or down a stair at once; the view and his body ease over it, pose_actor_z_smooth_max_cm); a
+        // floor further down than that, or none for a second, and he falls with gravity; the game's own height only
+        // while jumping (its Jump: Last Jump Power).
+        const bool own_height = hsvr::config().pose_capsule_own_height && g_pose.mesh;
+        if (own_height)
+        {
+            static double own_floor = 0.0, own_floor_t = -100.0, own_fall_v = 0.0, own_t = 0.0;
+            static bool own_have = false, own_air = false;
+            static UObject* own_pawn = nullptr;
+            static double said = 0.0, stepped_up = 0.0, stepped_down = 0.0, fell = 0.0;
+            static int steps_up = 0, steps_down = 0;
+            const double t_now = now_seconds();
+            const double dt = (std::min)(0.05, (std::max)(0.0, t_now - own_t));
+            own_t = t_now;
+            const double half = 90.0 * component_scale_z(g_pose.mesh);
+            const double step = (std::max)(5.0, hsvr::config().pose_capsule_step_cm);
+            const double prev = g_kept_have ? g_kept_z : g_hold_location.z;
+            if (own_pawn != context || !own_have)
+            {
+                own_pawn = context;
+                own_floor = prev - half;
+                own_have = true;
+                own_air = false;
+                own_fall_v = 0.0;
+            }
+            const bool forced_miss = t_now < g_floor_miss_until;
+            double floor_z = 0.0;
+            // From a stair's height over his floor; in the air from over his feet (a jump onto a box lands on it).
+            const double trace_from = (own_air ? (std::max)(own_floor, prev - half) : own_floor) + step + 2.0;
+            bool floor = !forced_miss && ground_below(context, keep.x, keep.y, trace_from, floor_z);
+            if (floor)
+                own_floor_t = t_now;
+            else if (t_now - own_floor_t < 1.0)
+            {
+                // Nothing under him for under a second (a kick lifts his feet; the trace can miss among loose items): the
+                // floor he stood on still holds him. Off a real ledge he falls after that.
+                floor_z = own_floor;
+                floor = true;
+            }
+            const double standing = floor_z + half;
+            FProperty* climbing_p = prop_chain(context, STR("Climbing In Air"));
+            const bool game_lifts = jumping || (climbing_p && number_property(context, climbing_p) > 0.5);
+            if (game_lifts)
+            {
+                // The game's jump (or its climb onto a ledge) lifts him; never under the floor.
+                keep.z = floor ? (std::max)(now_at.z, standing) : now_at.z;
+                own_air = true;
+                own_fall_v = 0.0;
+            }
+            else if (floor && !own_air && floor_z >= own_floor - step)
+            {
+                // Standing: on the floor, a stair up or down at once.
+                double d = floor_z - own_floor;
+                if (d > 2.0) stepped_up = (std::max)(stepped_up, d), ++steps_up;
+                if (d < -2.0) stepped_down = (std::max)(stepped_down, -d), ++steps_down;
+                keep.z = standing;
+                own_fall_v = 0.0;
+            }
+            else
+            {
+                // Off a ledge, or coming down from a jump: gravity from where he was.
+                own_air = true;
+                own_fall_v = (std::min)(1500.0, own_fall_v + 980.0 * dt);
+                keep.z = prev - own_fall_v * dt;
+                if (floor && keep.z <= standing)
+                {
+                    keep.z = standing;
+                    own_air = false;
+                    fell = (std::max)(fell, own_fall_v);
+                    own_fall_v = 0.0;
+                }
+            }
+            if (floor && !own_air) own_floor = floor_z;
+            if (t_now - said >= 1.0 && (steps_up || steps_down || fell > 0.0 || own_air))
+            {
+                said = t_now;
+                HSVR_LOG("Capsule height (own): stepped up %d (max %.1f cm), down %d (max %.1f cm), landed at %.0f cm/s, %s, floor %.1f, centre %.1f (the game's %.1f)",
+                         steps_up, stepped_up, steps_down, stepped_down, fell, own_air ? (game_lifts ? "jumping" : "falling") : "standing", own_floor, keep.z, now_at.z);
+                steps_up = steps_down = 0;
+                stepped_up = stepped_down = fell = 0.0;
+            }
+            climb = false;
+        }
         // Take the game's step term back out of the height (pose_capsule_no_step_offset): it bobbed the
         // capsule ~3 cm down through every step and snapped it back up as each foot landed.
         static double step_off_max = 0.0;
-        if (hsvr::config().pose_capsule_no_step_offset && g_step_h2_have && !climb)
+        if (!own_height && hsvr::config().pose_capsule_no_step_offset && g_step_h2_have && !climb)
         {
             auto flag_on = [&](const TCHAR* name) {
                 FProperty* p = prop_chain(context, name);
@@ -27112,7 +27945,7 @@ namespace
         // at least its standing height above the floor under it, less 15 cm (the game's own step
         // offset is within +-10).
         // (Superseded by pose_capsule_keep_on_floor, which holds him up without lifting him onto tables.)
-        if (hsvr::config().pose_capsule_floor_clamp && !hsvr::config().pose_capsule_keep_on_floor && g_pose.mesh)
+        if (!own_height && hsvr::config().pose_capsule_floor_clamp && !hsvr::config().pose_capsule_keep_on_floor && g_pose.mesh)
         {
             double floor_z = 0.0;
             // Only when the game dropped it this tick (its miss drop is ~77 cm): the trace can land on a
@@ -27144,7 +27977,7 @@ namespace
         // as a climb, and nothing else held it up: after a kick he sank 89 -> 2 cm over 17 s and stood
         // up again only when a jump turned the undo off (playtest 2026-11-23, 851-869 s).
         static int rises_kept = 0;
-        if (hsvr::config().pose_capsule_keep_on_floor && g_pose.mesh)
+        if (!own_height && hsvr::config().pose_capsule_keep_on_floor && g_pose.mesh)
         {
             auto flag_on = [&](const TCHAR* name) {
                 FProperty* p = prop_chain(context, name);
@@ -27339,10 +28172,15 @@ namespace
     }
 
     // ---- Your worn helmet in your own view (helmet_view) ----------------------------------------
-    // Real helmets block most of the view. helmet_view 1 hides the helmet (the piece worn in the
-    // game's "Head 2" slot) from your view only, 2 hides everything worn on the head (helmet and
-    // the hood/coif/cap under it, "Head 1"). Owner-no-see, like your head: everyone else still sees
-    // it, its shadow stays, and it still protects you.
+    // 0 Realistic: drawn like any other armour, so it blocks your view as a real one would and you
+    //   look out through its eye slits (they sit on your eyes: eye_forward_cm/eye_up_cm are Willie's
+    //   own eyes, measured from SK_Head_Willie).
+    // 1 Invisible: everything worn on your head (helmet, visor, and the hood/coif/cap under it) is not
+    //   drawn in your view. Same rule as Blade & Sorcery (Creature.RefreshRenderers: every renderer on
+    //   the "Head" manikin channel goes on the player camera's FPVHide layer).
+    // 2 See-through (middle-ground candidate): the face-covering pieces drawn faded (helmet_fade_*).
+    // 3 Clear window (middle-ground candidate): the eyes' near clip moves out to helmet_window_cm.
+    // Hidden = owner-no-see: everyone else still sees it, its shadow stays, and it still protects you.
     void helmet_view_update(const hsvr::Config& cfg, bool first_person)
     {
         static std::vector<UObject*> hidden;
@@ -27351,11 +28189,10 @@ namespace
         bool any_worn = false;
         for (const HeadWear& w : g_head_wear)
             if (w.comp && !gone(w.comp)) any_worn = true;
-        if (first_person && (cfg.helmet_view == 1 || cfg.helmet_view == 2 || cfg.helmet_view == 5))
+        if (first_person && (cfg.helmet_view == 1 || cfg.helmet_view == 2))
             for (const HeadWear& w : g_head_wear)
-                if (w.comp && !gone(w.comp) && (w.slot == 2 || cfg.helmet_view != 1) && (cfg.helmet_view != 5 || fade_face_covering(w.comp, cfg, nullptr))) want.push_back(w.comp);
-        // 3: a clear window. The eyes' near clip moves out to helmet_window_cm while something is
-        // worn on the head, so the walls right around your eyes (visor, cheek plates: 2-6 cm away)
+                if (w.comp && !gone(w.comp) && (cfg.helmet_view == 1 || fade_face_covering(w.comp, cfg, nullptr))) want.push_back(w.comp);
+        // 3: a clear window. The walls right around your eyes (visor, cheek plates: 2-6 cm away)
         // aren't drawn while the brim and shell further out still are. Anything else that close to
         // your eyes (food at your mouth) is cut too.
         double window = first_person && cfg.helmet_view == 3 && any_worn ? cfg.helmet_window_cm : 0.0;
@@ -27379,205 +28216,17 @@ namespace
         hidden = want;
     }
 
-    // ---- helmet_view 4 (experiment): the helmet half see-through for you -------------------------
-    // The armour master (M_Armor_Layered_Material_Master) is Masked and has the texture parameters
-    // RT_Damage / RT_Blood (default the canvas render target CRT_DamageMask); the game never sets them
-    // on armour. Mode 0 points one of them (helmet_see_through_param) at our own render target, filled
-    // white / black (test 1 / 2, to find out what drives the opacity mask) or with an ordered dither
-    // (test 0, density = helmet_see_through), and logs what each slot had. Mode 1 hides the helmet
-    // from you on alternate frames instead.
+    // Writes a raw value into a call's parameter (sizes clamped to the parameter).
     void put_raw(Call& c, const TCHAR* name, const void* data, size_t n)
     {
         if (FProperty* p = c.param(name)) std::memcpy(c.buffer.data() + p->GetOffset_Internal(), data, (std::min)(n, (size_t)p->GetSize()));
-    }
-    void put_vec2(Call& c, const TCHAR* name, double x, double y)
-    {
-        FProperty* p = c.param(name);
-        if (!p) return;
-        if (p->GetSize() >= 16) { double v[2] = {x, y}; put_raw(c, name, v, sizeof v); }
-        else { float v[2] = {(float)x, (float)y}; put_raw(c, name, v, sizeof v); }
     }
     void put_int(Call& c, const TCHAR* name, int32_t v)
     {
         put_raw(c, name, &v, sizeof v);
     }
-    struct SeeThroughSlot
-    {
-        UObject* comp;
-        UObject* mid;
-        std::wstring param;
-        UObject* original;
-    };
-    std::vector<SeeThroughSlot> g_see_slots;
-    UObject* g_see_rt = nullptr;
-    std::string g_see_key; // what the render target holds now
 
-    void see_through_restore()
-    {
-        for (const SeeThroughSlot& s : g_see_slots)
-        {
-            if (!s.mid || gone(s.mid) || gone(s.comp) || !object_alive(s.mid)) continue;
-            Call set(s.mid, STR("SetTextureParameterValue"));
-            set.name(STR("ParameterName"), FName(s.param.c_str(), FNAME_Add));
-            set.object(STR("Value"), s.original);
-            set.run();
-        }
-        if (!g_see_slots.empty()) HSVR_LOG("Helmet see-through: %zu material slot(s) given back their own texture", g_see_slots.size());
-        g_see_slots.clear();
-    }
-
-    // Fills our render target: test 1 white, 2 black, 0 an ordered (4x4 Bayer) dither in 8-texel cells
-    // where a white cell is drawn with probability 1 - see_through.
-    bool see_through_paint(UObject* world_ctx, const hsvr::Config& cfg)
-    {
-        static UObject* krl = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__KismetRenderingLibrary"));
-        if (!krl) { HSVR_LOG("Helmet see-through: no KismetRenderingLibrary"); return false; }
-        constexpr int size = 256, cell = 8;
-        if (!g_see_rt || gone(g_see_rt) || !object_alive(g_see_rt))
-        {
-            Call mk(krl, STR("CreateRenderTarget2D"));
-            mk.object(STR("WorldContextObject"), world_ctx);
-            put_int(mk, STR("Width"), size);
-            put_int(mk, STR("Height"), size);
-            mk.byte(STR("Format"), 2); // RTF_RGBA8
-            float black[4] = {0, 0, 0, 1};
-            put_raw(mk, STR("ClearColor"), black, sizeof black);
-            mk.run();
-            g_see_rt = mk.object_result();
-            if (!g_see_rt) { HSVR_LOG("Helmet see-through: CreateRenderTarget2D gave nothing"); return false; }
-            g_see_rt->SetRootSet();
-            g_see_key.clear();
-            HSVR_LOG("Helmet see-through: render target %ls made (%dx%d)", g_see_rt->GetFullName().c_str(), size, size);
-        }
-        char key[64];
-        std::snprintf(key, sizeof key, "%d/%.3f", cfg.helmet_see_through_test, cfg.helmet_see_through);
-        if (g_see_key == key) return true;
-        g_see_key = key;
-        float fill[4] = {0, 0, 0, 1};
-        if (cfg.helmet_see_through_test == 1) fill[0] = fill[1] = fill[2] = 1.0f;
-        Call clear(krl, STR("ClearRenderTarget2D"));
-        clear.object(STR("WorldContextObject"), world_ctx);
-        clear.object(STR("TextureRenderTarget"), g_see_rt);
-        put_raw(clear, STR("ClearColor"), fill, sizeof fill);
-        clear.run();
-        int drawn = 0;
-        if (cfg.helmet_see_through_test == 0)
-        {
-            static const int bayer[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
-            double keep = 1.0 - (std::clamp)(cfg.helmet_see_through, 0.0, 1.0);
-            Call begin(krl, STR("BeginDrawCanvasToRenderTarget"));
-            begin.object(STR("WorldContextObject"), world_ctx);
-            begin.object(STR("TextureRenderTarget"), g_see_rt);
-            begin.run();
-            UObject* canvas = begin.object_result(STR("Canvas"));
-            if (canvas)
-            {
-                Call draw(canvas, STR("K2_DrawTexture"));
-                for (int y = 0; y < size / cell; ++y)
-                    for (int x = 0; x < size / cell; ++x)
-                    {
-                        if ((bayer[(y % 4) * 4 + (x % 4)] + 0.5) / 16.0 >= keep) continue;
-                        std::fill(draw.buffer.begin(), draw.buffer.end(), uint8_t{0});
-                        put_vec2(draw, STR("ScreenPosition"), x * cell, y * cell);
-                        put_vec2(draw, STR("ScreenSize"), cell, cell);
-                        put_vec2(draw, STR("CoordinateSize"), 1, 1);
-                        float white[4] = {1, 1, 1, 1};
-                        put_raw(draw, STR("RenderColor"), white, sizeof white);
-                        draw.byte(STR("BlendMode"), 0); // opaque
-                        draw.run();
-                        ++drawn;
-                    }
-            }
-            Call end(krl, STR("EndDrawCanvasToRenderTarget"));
-            end.object(STR("WorldContextObject"), world_ctx);
-            if (FProperty* from = begin.param(STR("Context")))
-                put_raw(end, STR("Context"), begin.buffer.data() + from->GetOffset_Internal(), from->GetSize());
-            end.run();
-            if (!canvas) HSVR_LOG("Helmet see-through: BeginDrawCanvasToRenderTarget gave no canvas");
-        }
-        constexpr int cells = (size / cell) * (size / cell);
-        HSVR_LOG("Helmet see-through: render target filled (%s; %d of %d cells white)",
-                 cfg.helmet_see_through_test == 1 ? "all white" : cfg.helmet_see_through_test == 2 ? "all black" : "dither",
-                 cfg.helmet_see_through_test == 1 ? cells : drawn, cells);
-        return true;
-    }
-
-    void helmet_see_through_update(const hsvr::Config& cfg, bool first_person, UObject* pawn)
-    {
-        bool want = first_person && cfg.helmet_view == 4 && cfg.helmet_see_through_mode == 0;
-        std::wstring param(cfg.helmet_see_through_param.begin(), cfg.helmet_see_through_param.end());
-        std::vector<UObject*> comps;
-        if (want)
-            for (const HeadWear& w : g_head_wear)
-                if (w.comp && !gone(w.comp)) comps.push_back(w.comp);
-        // Start over when the pieces worn, the parameter or the mode change.
-        bool same = want && !g_see_slots.empty() && g_see_slots.front().param == param;
-        if (same)
-            for (const SeeThroughSlot& s : g_see_slots)
-                if (gone(s.comp) || std::find(comps.begin(), comps.end(), s.comp) == comps.end()) same = false;
-        if (same)
-            for (UObject* c : comps)
-                if (std::none_of(g_see_slots.begin(), g_see_slots.end(), [&](const SeeThroughSlot& s) { return s.comp == c; })) same = false;
-        if (!same) see_through_restore();
-        if (!want || comps.empty() || !pawn) return;
-        if (!see_through_paint(pawn, cfg)) return;
-        if (same) return;
-        FName pname(param.c_str(), FNAME_Add);
-        for (UObject* c : comps)
-        {
-            Call nm(c, STR("GetNumMaterials"));
-            nm.run();
-            int n = nm.integer();
-            for (int i = 0; i < n && i < 16; ++i)
-            {
-                Call gm(c, STR("GetMaterial"));
-                put_int(gm, STR("ElementIndex"), i);
-                gm.run();
-                UObject* m = gm.object_result();
-                if (!m) continue;
-                UObject* mid = m;
-                bool made = false;
-                if (m->GetClassPrivate()->GetName().find(STR("MaterialInstanceDynamic")) == std::wstring::npos)
-                {
-                    Call cd(c, STR("CreateDynamicMaterialInstance"));
-                    put_int(cd, STR("ElementIndex"), i);
-                    cd.object(STR("SourceMaterial"), m);
-                    cd.run();
-                    mid = cd.object_result();
-                    made = true;
-                }
-                if (!mid) continue;
-                Call get(mid, STR("K2_GetTextureParameterValue"));
-                get.name(STR("ParameterName"), pname);
-                get.run();
-                UObject* had = get.object_result();
-                if (!had) continue; // this slot's material has no such parameter: leave it alone (setting it back to none doesn't clear the override)
-                Call set(mid, STR("SetTextureParameterValue"));
-                set.name(STR("ParameterName"), pname);
-                set.object(STR("Value"), g_see_rt);
-                set.run();
-                g_see_slots.push_back({c, mid, param, had});
-                HSVR_LOG("Helmet see-through: %ls slot %d %ls%ls: %ls was %ls, now our render target", c->GetName().c_str(), i, mid->GetName().c_str(),
-                         made ? STR(" (new dynamic instance)") : STR(""), param.c_str(), had ? had->GetFullName().c_str() : STR("none"));
-            }
-        }
-    }
-
-    // Mode 1: the head pieces hidden from you on every other frame (called every frame).
-    void helmet_alternate_frames(const hsvr::Config& cfg, bool first_person)
-    {
-        static bool was = false;
-        static uint64_t frame = 0;
-        bool want = first_person && cfg.helmet_view == 4 && cfg.helmet_see_through_mode == 1;
-        if (!want && !was) return;
-        bool hide = want && (++frame % 2 == 0);
-        for (const HeadWear& w : g_head_wear)
-            if (w.comp && !gone(w.comp)) set_owner_hidden(w.comp, hide);
-        if (want != was) HSVR_LOG("Helmet see-through: alternate-frame hiding %s", want ? "on" : "off");
-        was = want;
-    }
-
-    // ---- helmet_view 5: your helmet faded (see-through) in your own view -------------------------
+    // ---- helmet_view 2: your helmet faded (see-through) in your own view -------------------------
     // The real head pieces are hidden from you (OwnerNoSee + CastHiddenShadow: others see them, the
     // shadow stays). Each gets an only-you-see copy: a SkeletalMeshComponent with the same mesh,
     // attached to the real piece and leader-posed by it (so it follows the helmet late move), no
@@ -27678,11 +28327,6 @@ namespace
         for (HeadWear& w : g_head_wear)
             if (gone(w.comp)) w.comp = nullptr;
         if (gone(g_fade_pawn)) g_fade_pawn = nullptr;
-        for (SeeThroughSlot& t : g_see_slots)
-        {
-            if (gone(t.comp)) t.comp = nullptr;
-            if (gone(t.mid)) t.mid = nullptr;
-        }
     });
 
     void fade_clear(const char* why)
@@ -27752,7 +28396,7 @@ namespace
     {
         static bool failed = false;
         static std::string failed_path;
-        bool want = first_person && cfg.helmet_view == 5 && pawn;
+        bool want = first_person && cfg.helmet_view == 2 && pawn;
         std::vector<UObject*> pieces;
         static std::string logged; // which pieces were last reported solid / faded
         std::string report;
@@ -27774,7 +28418,7 @@ namespace
         if (same)
             for (const FadeCopy& f : g_fade)
                 if (!f.real || !f.copy || gone(f.real) || gone(f.copy) || std::find(pieces.begin(), pieces.end(), f.real) == pieces.end()) same = false;
-        if (!same) fade_clear(!want ? "helmet_view not 5" : pawn != g_fade_pawn ? "new character" : "head pieces changed");
+        if (!same) fade_clear(!want ? "helmet_view not 2" : pawn != g_fade_pawn ? "new character" : "head pieces changed");
         if (!want || pieces.empty()) return true;
         if (same)
         {
@@ -27789,7 +28433,7 @@ namespace
         {
             failed = true;
             failed_path = cfg.helmet_fade_material;
-            HSVR_LOG("Helmet fade: %ls %ls; your helmet is just hidden from you instead (like helmet_view 1)", base ? STR("SkeletalMeshComponent class") : STR("material"),
+            HSVR_LOG("Helmet fade: %ls %ls; your helmet is just hidden from you instead", base ? STR("SkeletalMeshComponent class") : STR("material"),
                      base ? STR("not found") : (mpath + STR(" could not be loaded")).c_str());
             return false;
         }
@@ -28058,27 +28702,59 @@ namespace
         last = now;
         UObject* pawn = on ? live_posed_pawn() : nullptr;
         UObject* helmet = pawn ? object_property(pawn, STR("CM_Helmet")) : nullptr;
+        // Each step timed: one call froze the game 1.7 s (Dec 7 suite r4 far1, 51.41-53.11) right after
+        // 21 pairs were removed, and the log can't yet say which call took it. Steps over 20 ms are logged.
+        double step_t = hsvr::now_seconds();
+        auto step = [&](const char* what, int side) {
+            double t = hsvr::now_seconds();
+            if (t - step_t > 0.020) HSVR_LOG("Helmet pairs: SLOW %s (%s hand) took %.0f ms", what, side == 0 ? "left" : "right", (t - step_t) * 1000.0);
+            step_t = t;
+        };
         for (int side = 0; side < 2; ++side)
         {
             HelmetIgnore& g = g_helmet_ignore[side];
             UObject* weapon = helmet ? g_arm_ignore[side].weapon : nullptr; // held by this hand, as ignore_arm_collision has it
             if (weapon && (gone(weapon) || !object_alive(weapon))) weapon = nullptr;
             UObject* base = weapon ? object_property(weapon, STR("BaseMesh")) : nullptr;
-            if (!base)
+            // A piece of armour in the hand (put on with the 0.5 s hold) too: on its way onto your head it struck the
+            // helmet you wore, and every strike on CM_Helmet is the game's blow to your head (Matthew 12-07 crypt video
+            // 32:39, log 2185.06-2185.38: Cap_2 hit CM_Helmet three times, consciousness 100 -> 77 -> 68 -> 60: "it chokes me").
+            UObject* held_armor = nullptr;
+            if (!base && helmet && g_wrap[side].on && g_wrap[side].comp && !g_wrap[side].body && !g_wrap[side].world && object_alive(g_wrap[side].comp))
+            {
+                Call oc(g_wrap[side].comp, STR("GetOwner"));
+                oc.run();
+                UObject* owner = oc.object_result();
+                if (owner && owner != pawn && !is_a(owner, STR("Willie_BP_C")) && owner->GetClassPrivate()->GetName().find(STR("Armor")) != std::wstring::npos)
+                    held_armor = g_wrap[side].comp;
+            }
+            step("finding the held weapon", side);
+            if (!base && !held_armor)
             {
                 clear_helmet_ignore(side);
+                step("removing the pairs (no weapon)", side);
                 continue;
             }
             std::vector<UObject*> wp, hp;
-            attached_meshes(base, own_scabbard(weapon), wp);
+            if (base)
+            {
+                UObject* scabbard = own_scabbard(weapon);
+                step("own_scabbard", side);
+                attached_meshes(base, scabbard, wp);
+            }
+            else attached_meshes(held_armor, nullptr, wp);
+            step("weapon parts", side);
             attached_meshes(helmet, nullptr, hp);
+            step("helmet parts", side);
             if (wp == g.weapon_parts && hp == g.helmet_parts) continue;
             clear_helmet_ignore(side);
+            step("removing the pairs (parts changed)", side);
             UClass* cls = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, STR("/Script/Engine.PhysicsConstraintComponent"));
             if (!cls) continue;
             for (UObject* w : wp)
                 for (UObject* h : hp)
                     if (UObject* j = no_collision_pair(pawn, cls, w, h)) g.joints.push_back(j);
+            step("making the pairs", side);
             g.weapon_parts = wp;
             g.helmet_parts = hp;
             HSVR_LOG("Helmet pairs: %s hand: %zu made, weapon [%ls] x his helmet [%ls]", side == 0 ? "left" : "right", g.joints.size(), name_list(wp).c_str(),
@@ -28171,7 +28847,6 @@ namespace
         static bool hidden_tracked = on_freed([] { for (UObject*& o : hidden) if (gone(o)) o = nullptr; });
         static double last = 0.0;
         static bool see_fp = false; // first person, as of the last once-a-second check
-        helmet_alternate_frames(cfg, see_fp);
         double now = hsvr::now_seconds();
         if (now - last < 1.0) return;
         last = now;
@@ -28181,7 +28856,6 @@ namespace
         bool want = cfg.hide_own_head && willie && cfg.anchor == "head" && !hsvr::shared().third_person.load() && hsvr::shared().stereo_installed.load();
         see_fp = willie && pawn == g_helmet_pawn && cfg.anchor == "head" && !hsvr::shared().third_person.load() && hsvr::shared().stereo_installed.load();
         helmet_view_update(cfg, see_fp);
-        helmet_see_through_update(cfg, see_fp, pawn);
         helmet_fade_update(cfg, see_fp, pawn);
         UObject* parts[N] = {nullptr, nullptr};
         if (willie)
@@ -31986,6 +32660,7 @@ namespace
         g_fake_shift_right.store(0.0);
         g_fake_head_drop.store(-1.0);
         g_fake_head_speed.store(150.0);
+        g_fake_swing.store(-1.0);
         g_fake_arm_mode.store(0);
         g_fake_arm_epoch.fetch_add(1);
         g_fake_two_up.store(20.0);
@@ -32197,12 +32872,70 @@ namespace
         return true;
     }
 
-    bool script_value(const std::string& w, double& value)
+    // Dec 7 playtest values, out of script_value's else-if chain (MSVC C1061: that chain is at the
+    // compiler's nesting limit, so new values go in helpers like this one).
+    bool dec07_value(const std::string& w, double& value)
+    {
+        if (w == "slot_spin_max") value = g_slot_jitter.spin_max; // rad/s, worst slotted item since hsvr.slot_jitter_reset
+        else if (w == "slot_spin_mean") value = g_slot_jitter.n ? g_slot_jitter.spin_sum / g_slot_jitter.n : 0.0;
+        else if (w == "slot_turn_max") value = g_slot_jitter.turn_max; // rad/s, worst spin against the body the slot hangs from
+        else if (w == "slot_turn_mean") value = g_slot_jitter.n ? g_slot_jitter.turn_sum / g_slot_jitter.n : 0.0;
+        else if (w == "pelvis_drawn_v_mean") value = g_slot_jitter.pel_n ? g_slot_jitter.pel_v_sum / g_slot_jitter.pel_n : 0.0; // m/s, the drawn pelvis frame to frame
+        else if (w == "pelvis_drawn_v_max") value = g_slot_jitter.pel_v_max;
+        else if (w == "pelvis_drawn_w_mean") value = g_slot_jitter.pel_n ? g_slot_jitter.pel_w_sum / g_slot_jitter.pel_n : 0.0; // rad/s
+        else if (w == "pelvis_drawn_w_max") value = g_slot_jitter.pel_w_max;
+        else if (w == "slot_rel_max") value = g_slot_jitter.rel_max; // m/s, worst slotted item off the drawn pelvis
+        else if (w == "pelvis_body_max") value = g_slot_jitter.body_max; // m/s, the pelvis's physics body off the drawn pelvis
+        else if (w == "bottle_l" || w == "bottle_r")
+        {
+            // Liquid in that hand's bottle (-1: no bottle)
+            UObject* pawn = nullptr;
+            find_pawn_mesh(&pawn);
+            UObject* b = pawn ? object_property(pawn, w.back() == 'l' ? STR("Weapon L") : STR("Weapon R")) : nullptr;
+            value = class_name_starts(b, STR("BP_Weapon_Consumable_Bottle")) ? read_number_variable(b, STR("Liquid Amount In Bottle")) : -1.0;
+        }
+        else if (w == "mount_twist_l" || w == "mount_twist_r") value = g_wrist_lock[w.back() == 'l' ? 0 : 1].fore_turn_deg; // forearm's worst turn in the lock's first 0.8 s
+        else if (w == "fingers_tracked_l" || w == "fingers_tracked_r") value = g_fwant[w.back() == 'l' ? 0 : 1].on ? 1.0 : 0.0;
+        else if (w == "mount_beside_two_l" || w == "mount_beside_two_r")
+            value = g_two.active && g_two.weapon && g_mount[w.back() == 'l' ? 0 : 1].beside == g_two.weapon ? 1.0 : 0.0; // the two-hand weapon no-collides with that forearm's shield
+        else return false;
+        return true;
+    }
+
+    // hsvr.expect move_*: walking speed, sprint, carried weight, stairs (see move_speed_after_tick, sprint_before_tick)
+    bool move_value(const std::string& w, double& value)
     {
         UObject* pawn = nullptr;
         find_pawn_mesh(&pawn);
+        UObject* movement = pawn ? object_property(pawn, STR("CharacterMovement")) : nullptr;
+        if (w == "move_max_walk") { if (!movement) return false; value = read_number_variable(movement, STR("MaxWalkSpeed")); }
+        else if (w == "move_mod_max_walk") value = g_move_speed_cms; // the MaxWalkSpeed the mod set last, cm/s
+        else if (w == "move_speed_max") value = g_move_speed_max;       // fastest walk since hsvr.mark, cm/s
+        else if (w == "move_sprint") value = g_sprint_ratio;            // 0..1
+        else if (w == "move_wsrr") value = pawn ? read_number_variable(pawn, STR("Walk Speed Rate Run")) : -1.0;
+        else if (w == "move_weight_kg") value = g_move_weight_kg;
+        else if (w == "move_weight_f") value = g_move_weight_f;
+        else if (w == "move_dir_f") value = g_move_dir_vr;
+        else if (w == "move_ffr_max") value = g_move_ffr_max;           // highest Free Fall Rate since hsvr.mark
+        else if (w == "move_ffr") value = pawn ? read_number_variable(pawn, STR("Free Fall Rate")) : -1.0;
+        else if (w == "move_view_dz_max") value = g_move_view_dz_max;   // cm in one frame since hsvr.mark
+        else return false;
+        return true;
+    }
+
+    bool script_value(const std::string& w, double& value)
+    {
+        // Own helper, not one more else-if below (MSVC C1061: the chain is at the compiler's nesting limit).
+        if (w.rfind("move_", 0) == 0)
+        {
+            value = 0.0;
+            return move_value(w, value);
+        }
+        UObject* pawn = nullptr;
+        find_pawn_mesh(&pawn);
         value = 0.0;
-        bool known = true;
+        if (dec07_value(w, value)) return true;
+        bool known = true, matched = true;
         if (w == "held_r") value = object_property(pawn, STR("Weapon R")) ? 1.0 : 0.0;
         else if (w == "fist_blade_r" || w == "fist_blade_knuckles_r" || w == "fist_blade_forearm_r" || w == "fist_blade_bar_r")
         {
@@ -32362,10 +33095,20 @@ namespace
         else if (w == "grab_speed_l" || w == "grab_speed_r") value = g_grab_speed[w.back() == 'l' ? 0 : 1].load();
         else if (w == "flip_step_l" || w == "flip_step_r" || w == "flip_backs_l" || w == "flip_backs_r")
             value = w[6] == 't' ? g_flip_step[w.back() == 'l' ? 0 : 1].load() : (double)g_flip_backs[w.back() == 'l' ? 0 : 1].load();
-        else if (w.rfind("flip_", 0) == 0 && (w.back() == 'l' || w.back() == 'r') && (w.rfind("flip_palm_", 0) == 0 || w.rfind("flip_back_", 0) == 0 || w.rfind("flip_open_", 0) == 0))
+        else if ((w.rfind("flip_", 0) == 0 && (w.back() == 'l' || w.back() == 'r') && (w.rfind("flip_fwd_", 0) == 0 || w.rfind("flip_side_", 0) == 0 || w.rfind("flip_open_", 0) == 0)) ||
+                 w == "handle_lo_l" || w == "handle_lo_r" || w == "handle_hi_l" || w == "handle_hi_r" || w == "handle_at_l" || w == "handle_at_r")
         {
+            // (one branch for both: the chain is at MSVC's nesting limit, C1061)
             int sd = w.back() == 'l' ? 0 : 1;
-            value = w[5] == 'p' ? g_flip_palm[sd].load() : w[5] == 'b' ? g_flip_back[sd].load() : g_flip_open_shown[sd];
+            const HoldState& hh = g_hold[sd];
+            // handle_lo/hi: the held handle's ends along the weapon (cm from its BaseMesh, +Z to the tip); 999 = no handle held
+            // handle_at: where on it the hand is (0 = its low end, 1 = its top)
+            if (w[0] == 'h' && w[7] == 'a')
+                value = hh.free.set && hh.free.has_handle ? hh.free.t : 999.0;
+            else if (w[0] == 'h')
+                value = hh.free.set && hh.free.has_handle ? (w[7] == 'l' ? (std::min)(hh.free.ha.z, hh.free.hb.z) : (std::max)(hh.free.ha.z, hh.free.hb.z)) : 999.0;
+            else
+                value = w[5] == 'f' ? g_flip_fwd[sd].load() : w[5] == 's' ? g_flip_side[sd].load() : g_flip_open_shown[sd];
         }
         else if (w == "hand_floor_l" || w == "hand_floor_r")
         {
@@ -32422,7 +33165,11 @@ namespace
         else if (w == "hand_path_l" || w == "hand_path_r") value = g_hand_path[w.back() == 'l' ? 0 : 1].sum(hsvr::now_seconds(), hsvr::config().weapon_windup_window_s); // cm
         else if (w == "punches") value = g_count_punches.load();               // punches with a blow in them
         else if (w == "punches_counted") value = g_count_punches_counted.load(); // of them, ones that took consciousness or health
-        else if (w == "lag_r") value = g_worst_lag[1].load();
+        else matched = false;
+        // The chain is split in two: MSVC stops at 128 nested blocks (C1061).
+        if (!matched)
+        {
+        if (w == "lag_r") value = g_worst_lag[1].load();
         else if (w == "lag_l") value = g_worst_lag[0].load();
         else if (w == "kick_speed") value = g_kick_speed.load(); // m/s, fastest loose weapon near his legs while crouched since hsvr.mark
         else if (w == "item_moved") value = g_watch_moved.load(); // cm the watched item moved since hsvr.mark (hsvr.watch_item)
@@ -32561,6 +33308,7 @@ namespace
             else known = false;
         }
         else known = false;
+        }
         return known;
     }
 
@@ -32993,6 +33741,7 @@ namespace
             }
             if (entry.command == "hsvr.mark")
             {
+                g_move_view_dz_max = g_move_ffr_max = g_move_speed_max = 0.0;
                 g_count_letgo.store(0);
                 g_count_neck_snaps.store(0);
                 g_count_joint_breaks.store(0);
@@ -34883,6 +35632,13 @@ namespace
                 g_fake_tilt_drop.store(d);
                 HSVR_LOG("Script: hsvr.fake_head_tilt pitch %.0f roll %.0f drop %.0f cm", p, r, d);
             }
+            if (entry.command.rfind("hsvr.fake_swing ", 0) == 0)
+            {
+                // Test: both hands swing up and down at this speed, m/s (sprint); -1 = the controllers.
+                g_fake_swing.store(atof(entry.command.c_str() + 16));
+                HSVR_LOG("Script: hsvr.fake_swing %.2f m/s", g_fake_swing.load());
+                continue;
+            }
             if (entry.command.rfind("hsvr.fake_head_speed ", 0) == 0)
             {
                 g_fake_head_speed.store(atof(entry.command.c_str() + 21));
@@ -35069,6 +35825,12 @@ namespace
                     g_hand_spread[side].store(cm);
                     HSVR_LOG("Script: hsvr.hand_spread %s %.1f cm", side == 0 ? "left" : "right", cm);
                 }
+                continue;
+            }
+            if (entry.command == "hsvr.slot_jitter_reset")
+            {
+                g_slot_jitter = SlotJitter{};
+                HSVR_LOG("Script: hsvr.slot_jitter_reset");
                 continue;
             }
             if (entry.command == "hsvr.two_reset")
@@ -36687,7 +37449,16 @@ namespace
         // frames, menus, the switch off), so the pose still starts and releases.
         if (!cfg.pose_in_anim_update || hsvr::now_seconds() - g_pose_in_anim_at.load() > 0.25) { HSVR_SUB("tick:pose_body"); pose_body(cfg); }
         { HSVR_SUB("tick:hide_own_head"); hide_own_head(cfg); }
-        { HSVR_SUB("tick:helmet_ignore"); helmet_ignore_tick(cfg); hold_blocker_tick(cfg); }
+        { HSVR_SUB("tick:helmet_ignore"); helmet_ignore_tick(cfg); }
+        { HSVR_SUB("tick:hold_blocker"); hold_blocker_tick(cfg); }
+        if (!g_pose_active.load())
+        {
+            // The plain game (mouse and keyboard, or posing off): the holster jitter measure is the baseline case's
+            // (posed, it runs in his own tick; his ReceiveTick hook only runs posed).
+            HSVR_SUB("tick:holster_jitter");
+            UObject* pawn = nullptr;
+            if (find_pawn_mesh(&pawn) && pawn) holster_jitter_tick(pawn);
+        }
         { HSVR_SUB("tick:grab_button"); grab_button(cfg, hsvr::controllers_state(), shared.menu_up.load()); }
         { HSVR_SUB("tick:watch_vars_tick"); watch_vars_tick(); }
         { HSVR_SUB("tick:whoosh_refresh"); whoosh_refresh(cfg); }
