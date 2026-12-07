@@ -13,6 +13,8 @@
 12:hsvr.slot_jitter_reset
 22:hsvr.expect slot_spin_mean >= 0 (record) standing: mean spin of slotted items (rad/s)
 22:hsvr.expect slot_spin_max >= 0 (record) standing: worst spin (rad/s)
+22:hsvr.expect slot_turn_mean >= 0 (record) standing: mean spin against what each item hangs from (rad/s)
+22:hsvr.expect slot_turn_max >= 0 (record) standing: worst spin against what it hangs from (rad/s)
 22:hsvr.expect slot_rel_max >= 0 (record) standing: worst speed off the drawn pelvis (m/s)
 22:hsvr.expect pelvis_body_max >= 0 (record) standing: pelvis physics body off the drawn pelvis (m/s)
 22.1:hsvr.slot_jitter_reset
@@ -20,6 +22,8 @@
 26.5:hsvr.stick -9 0
 27:hsvr.expect slot_spin_mean >= 0 (record) walking: mean spin (rad/s)
 27:hsvr.expect slot_spin_max >= 0 (record) walking: worst spin (rad/s)
+27:hsvr.expect slot_turn_mean >= 0 (record) walking: mean spin against what each item hangs from (rad/s)
+27:hsvr.expect slot_turn_max >= 0 (record) walking: worst spin against what it hangs from (rad/s)
 27:hsvr.expect slot_rel_max >= 0 (record) walking: worst speed off the drawn pelvis (m/s)
 27:hsvr.expect pelvis_body_max >= 0 (record) walking: pelvis physics body off the drawn pelvis (m/s)
 27.5:hsvr.slot_state

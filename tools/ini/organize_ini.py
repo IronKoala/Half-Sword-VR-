@@ -169,7 +169,6 @@ LAYOUT = [
         ('pose_legs_pass_loose', "1 = loose weapons at his feet pass through his legs: walking and crouching never kick them away (the game's own kick still does)."),
         ('pose_legs_pass_loose_cm', 'How near his legs a loose weapon must come to pass through them (cm).'),
         ('pose_shoulder_slot_on_chest', '1 = a shield slung on the shoulder slot hangs from his chest (spine_05), not his tracked left upper arm.'),
-        ('pose_slot_items_pass_body', '1 = items hung on your belt or back pass through your legs, hips and worn gear instead of knocking on them (holster jitter).'),
         ('pose_hanging_damping_held', "A held item's hanging parts (chain lantern lamp, links): damping while held, B&S-like (asset has 1.0 / 5.0; < 0 = leave as is)."),
         ('pose_legs_pass_capsule_channel', "Test switch: 1 = such a weapon also ignores the capsule's whole collision channel (0 = per item only)."),
         ('pose_chain_no_self_collision', "1 = a chain item's own parts (chain lantern, flail: handle, links, lamp) don't bump each other."),
