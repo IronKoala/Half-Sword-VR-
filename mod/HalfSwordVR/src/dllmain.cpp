@@ -4392,16 +4392,28 @@ namespace
         double view_cm = length(w - g_head_used.at), view_deg = 2.0 * std::acos((std::min)(1.0, std::fabs(dr.w))) * kRadToDeg;
         late_restore();
         double off_cm = 0.0, off_deg = 0.0, after = 0.0;
+        // A piece whose skeleton has no head bone (GetSocketLocation then answers its component origin, at
+        // his feet, 160 cm off: it was left on the body) is moved by his body's head bone: it copies that pose.
+        static std::map<UObject*, bool> has_head;
+        if (has_head.size() > 64) has_head.clear();
+        UObject* body_mesh = object_property(pawn, STR("Mesh"));
         for (UObject* c : g_head_pieces)
         {
             if (!c) continue;
             FProperty* lp = prop_chain(c, STR("RelativeLocation"));
             FProperty* rp = prop_chain(c, STR("RelativeRotation"));
             if (!lp || !rp) continue;
+            auto hh = has_head.find(c);
+            if (hh == has_head.end())
+            {
+                hh = has_head.emplace(c, bone_exists(c, "head")).first;
+                if (!hh->second) HSVR_LOG("Helmet: %ls has no head bone: moved by his body's head bone", c->GetName().c_str());
+            }
+            UObject* ref = hh->second || !body_mesh ? c : body_mesh;
             // Each piece is moved so ITS head bone lands on the view's head spot: this takes out both the
             // view's newer headset pose and anything his body drew late.
-            Vec3 bone = socket_location(c, bone_fname("head"));
-            Quat bone_rot = socket_rotation(c, bone_fname("head"));
+            Vec3 bone = socket_location(ref, bone_fname("head"));
+            Quat bone_rot = socket_rotation(ref, bone_fname("head"));
             Quat d = (want_rot * bone_rot.inverse()).normalized();
             double cm = length(want - bone), deg = 2.0 * std::acos((std::min)(1.0, std::fabs(d.w))) * kRadToDeg;
             off_cm = (std::max)(off_cm, cm);
@@ -4414,15 +4426,26 @@ namespace
             Quat rot = component_rotation(c);
             set_component_transform(c, want + d.rotate(at - bone), (d * rot).normalized(), true);
             g_late_moved.push_back(m);
-            after = (std::max)(after, length(socket_location(c, bone_fname("head")) - want));
+            if (ref == c) after = (std::max)(after, length(socket_location(c, bone_fname("head")) - want));
             if (c == g_visor.comp && g_visor.shape && g_visor.deg > 0.05)
             {
                 // Your visor, raised about its hinge (put back with the rest at the next pose).
                 Vec3 hinge = want + want_rot.rotate(Vec3{0.0, g_visor.shape->hinge_y, g_visor.shape->hinge_z});
                 Quat q = quat_axis_angle(want_rot.rotate(Vec3{1.0, 0.0, 0.0}), g_visor.deg * kDegToRad);
-                set_component_transform(c, hinge + q.rotate(component_location(c) - hinge), (q * component_rotation(c)).normalized(), true);
+                Vec3 was = component_location(c);
+                set_component_transform(c, hinge + q.rotate(was - hinge), (q * component_rotation(c)).normalized(), true);
+                static double said = 0.0;
+                if (now_seconds() - said >= 1.0)
+                {
+                    said = now_seconds();
+                    Quat turned = (component_rotation(c) * (d * rot).normalized().inverse()).normalized();
+                    HSVR_LOG("Visor: drawn raised %.0f deg (component moved %.1f cm, turned %.0f deg; it was %.1f cm / %.0f deg off the view's head spot before the late move)",
+                             g_visor.deg, length(component_location(c) - was), 2.0 * std::acos((std::min)(1.0, std::fabs(turned.w))) * kRadToDeg, cm, deg);
+                }
             }
         }
+        if (g_visor.comp && g_visor.deg > 0.05 && std::none_of(g_late_moved.begin(), g_late_moved.end(), [](const MovedPiece& m) { return m.comp == g_visor.comp; }))
+            HSVR_LOG_EVERY(1.0, "Visor: raised %.0f deg but not drawn raised: the late move left it on his body (too far off the view's head spot)", g_visor.deg);
         auto& st = g_late_stats;
         st.worst_cm = (std::max)(st.worst_cm, off_cm);
         st.worst_deg = (std::max)(st.worst_deg, off_deg);
@@ -35257,6 +35280,17 @@ namespace
                 equip.run();
                 FProperty* picked = equip.param(STR("Picked Up"));
                 bool ok = picked && (equip.buffer[picked->GetOffset_Internal()] & static_cast<FBoolProperty*>(picked)->GetFieldMask()) != 0;
+                if (!ok && picked && object_alive(actor))
+                {
+                    // Willie_BP "Equip Armor": a piece that blocks a slot something worn sits in (the armet blocks
+                    // Neck 2) only clears the way on the first call and comes back not picked up; a second call wears it.
+                    Call again(pawn, STR("Equip Armor"));
+                    again.object(STR("Armor Actor"), actor);
+                    again.run();
+                    FProperty* p2 = again.param(STR("Picked Up"));
+                    ok = p2 && (again.buffer[p2->GetOffset_Internal()] & static_cast<FBoolProperty*>(p2)->GetFieldMask()) != 0;
+                    HSVR_LOG("Script: hsvr.wear: not worn on the first try (it cleared a blocked slot); second try: %s", ok ? "worn" : "still not");
+                }
                 HSVR_LOG("Script: hsvr.wear: %s, slot %d, passport %s, equipped: %s", rest.c_str(), (int)armor_slot,
                          (pp && core && slot && id) ? "set" : "NOT SET (members not found)", ok ? "yes" : "no");
                 g_helmet_pawn = nullptr; // look for head pieces again now
