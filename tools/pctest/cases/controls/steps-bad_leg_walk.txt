@@ -1,0 +1,14 @@
+# One broken leg: he walks at injury_one_leg_speed 0.7 of his good-leg walk (Matthew 2026-12-07: 30 %, not 50 %).
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+1.2:hsvr.pawn_set Leg L Broken 1
+2.0:hsvr.mark
+2.0:hsvr.stick 0 1
+4.5:hsvr.expect move_leg_speed >= 0.69 bad-leg share of the walk
+4.5:hsvr.expect move_leg_speed <= 0.71 bad-leg share of the walk
+4.5:hsvr.expect move_hurt_f >= 0 (record) hurt factor on MaxWalkSpeed
+4.5:hsvr.expect move_max_walk >= 0 (record) MaxWalkSpeed cm/s
+4.5:hsvr.expect walk_speed >= 110 walking slower but not crawling, cm/s
+4.5:hsvr.expect walk_speed <= 175 slower than the 202 good-leg walk, cm/s
+4.6:hsvr.stick 0 0

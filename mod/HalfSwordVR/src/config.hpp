@@ -348,6 +348,11 @@ namespace hsvr
         double pose_sprint_max_ms = 2.0;
         double pose_sprint_smoothing = 2.0;
         double pose_sprint_run_dot = 0.75;
+        // How you sprint (Matthew 2026-12-07: B&S's arm swing his pick, a left stick click as the other way):
+        // 1 = swing your arms (Blade & Sorcery, PlayerControl.UpdateRunning), 2 = left stick click while you walk
+        // toggles a full run until you let the stick go (a click with the stick still is a kick, see kick_input),
+        // 3 = both. pose_sprint 0 turns all of it off.
+        int pose_sprint_mode = 1;
         // The game's backward/sideways slow-down (x0.75) read from the stick against your body's facing instead of from
         // where his ragdoll hips sit under the capsule.
         bool pose_move_dir = true;
@@ -1161,9 +1166,18 @@ namespace hsvr
         // Left stick click toggles a button crouch this deep (cm, eased at _cms); 0 = off.
         double pose_crouch_button_cm = 40.0;
         double pose_crouch_button_cms = 120.0;
-        // A short tap (under kick_tap_s) of right A kicks: the game's Kick Event.
-        bool kick_on_a = true;
+        // Crouch control (Blade & Sorcery: PlayerControl.Turn, the turn stick pulled down past axisHeightDeadZone 0.7,
+        // GameManager.options.stickCrouchMode): 0 = off, 1 = right stick down toggles the crouch (B&S Toggle,
+        // Matthew's pick), 2 = held down crouches (B&S Hold), 3 = left stick click toggles it (the old way).
+        int crouch_input = 1;
+        double crouch_stick_dead_zone = 0.7;
+        // Kick control: the game's Kick Event. 0 = off, 1 = left stick click (Blade & Sorcery: InputXR, the move
+        // stick's click is Kick), 2 = a short tap (under kick_tap_s) of right A (the old way).
+        // B&S's PlayerFoot.Kick does nothing while you move faster than Player.kickLocomotionMaxSpeed 3 m/s on the
+        // ground: kick_max_speed_cms.
+        int kick_input = 1;
         double kick_tap_s = 0.35;
+        double kick_max_speed_cms = 300.0;
         // Left X is the game's Jump key (Space): hold to gather, let go to leap (the game jumps only
         // once its Jump Rate has reached 0.5; a quick tap is the game's own tap-kick). 0 = off.
         bool jump_on_x = true;
@@ -1409,7 +1423,7 @@ namespace hsvr
         bool injury_limbs = true;
         double injury_limb_health = 25.0;
         // One leg badly hurt: you walk at this share of your normal speed (stick walking).
-        double injury_one_leg_speed = 0.5;
+        double injury_one_leg_speed = 0.7; // Matthew 2026-12-07: 30 % slower, not 50 %
         // Both legs badly hurt (or the back broken, which drops both legs' tonus in the game): no
         // walking and he falls over (physics on, the view stays on his head) until a leg recovers.
         bool injury_two_legs_fall = true;
