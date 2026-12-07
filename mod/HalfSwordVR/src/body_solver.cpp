@@ -369,7 +369,7 @@ namespace hsvr::body
             torso_yaw_ = root_yaw_ = head_yaw;
             torso_follow_ = Spring{head_yaw, 0.0};
             pitch_ = Spring{0.0, 0.0};
-            Vec3 under = flat(head_joint);
+            Vec3 under = flat(head_joint) - yaw_dir(head_yaw) * midfoot_ahead(); // his weight over the middle of his feet
             for (int i = 0; i < 2; ++i)
             {
                 feet_[i] = Foot{};
