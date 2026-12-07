@@ -649,6 +649,9 @@ namespace hsvr
         flag("disarm", c.disarm);
         num("disarm_grip_scale", c.disarm_grip_scale);
         num("disarm_hold_s", c.disarm_hold_s);
+        num("disarm_stronger_ratio", c.disarm_stronger_ratio);
+        num("disarm_yield_force_n", c.disarm_yield_force_n);
+        num("disarm_yield_hold_s", c.disarm_yield_hold_s);
         integer("pose_fist_shape", c.pose_fist_shape);
         flag("pose_fist_game_flags", c.pose_fist_game_flags);
         flag("pose_fingers_tracked", c.pose_fingers_tracked);
@@ -747,6 +750,9 @@ namespace hsvr
         num("armor_hold_s", c.armor_hold_s);
         num("armor_trigger_on", c.armor_trigger_on);
         num("armor_trigger_off", c.armor_trigger_off);
+        num("armor_equip_surface_cm", c.armor_equip_surface_cm);
+        num("armor_take_surface_cm", c.armor_take_surface_cm);
+        num("armor_strip_surface_cm", c.armor_strip_surface_cm);
         num("armor_equip_cm", c.armor_equip_cm);
         num("armor_take_cm", c.armor_take_cm);
         num("armor_strip_cm", c.armor_strip_cm);

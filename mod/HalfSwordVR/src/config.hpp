@@ -770,9 +770,17 @@ namespace hsvr
         // Grabbing a weapon someone else holds: a tug of war under the game's own grip rule; his hand
         // lets go when its joint is pulled harder than his grip strength T x disarm_grip_scale (pain
         // weakens it, out cold he has none) for disarm_hold_s, and it is yours.
+        // (Matthew 2026-12-06) He only lets go if he is down or yielding (the game's Fallen, Downed,
+        // Give Up, Asleep or dead) or you are a lot stronger: your strength over his at least
+        // disarm_stronger_ratio. Strength = the game's Muscle Rate x his condition now (arm tonus, body
+        // tonus, consciousness, pain). Down or yielding, a pull on his hand's joint above
+        // disarm_yield_force_n for disarm_yield_hold_s takes it. Otherwise he keeps it and fights you for it.
         bool disarm = true;
         double disarm_grip_scale = 3.0;
         double disarm_hold_s = 0.25;
+        double disarm_stronger_ratio = 1.5;
+        double disarm_yield_force_n = 30.0;
+        double disarm_yield_hold_s = 0.1;
         // The fist's finger shape in his animation: -2 = the game's own, -1 = the animation's grab
         // shape (its 'Grabbed' switch), 0..17 = that grip type, 100 = its guard fist ('Guarding' for
         // that hand, with the swing speed its fist blend reads held at 75 in the animation only).
@@ -979,10 +987,18 @@ namespace hsvr
         // within armor_equip_cm of its spot on your body is put on (the game's Equip Armor rules); a held
         // person is stripped where you hold him (the game's own rule: only when he is down, Fallen); an
         // empty hand within armor_take_cm of one of your worn pieces takes it off into the hand.
+        // (Matthew 2026-12-06: 0.5 s, not 2; no Fallen-only rule: down or yielding = the game's Fallen,
+        // Downed, Give Up, Asleep or dead.)
         bool armor_hands = true;
-        double armor_hold_s = 2.0;
+        double armor_hold_s = 0.5;
         double armor_trigger_on = 0.6;
         double armor_trigger_off = 0.35;
+        // Distances from your palm to the body itself (the physics shapes of the slot's bones: chest,
+        // belly, neck...), cm. The *_cm keys below are the old bone-centre distances, used only where no
+        // bone of the slot has a shape (a shirt measured from the spine bones needed the hand inside the chest).
+        double armor_equip_surface_cm = 15.0;
+        double armor_take_surface_cm = 8.0;
+        double armor_strip_surface_cm = 12.0;
         double armor_equip_cm = 30.0;
         double armor_take_cm = 18.0;
         // A held foe: his worn piece whose bones are this close to your hand comes off (cm).
