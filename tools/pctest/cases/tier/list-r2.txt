@@ -1,0 +1,2 @@
+small_polehammer|steps-small_polehammer.txt
+small_halberd|steps-small_halberd.txt
