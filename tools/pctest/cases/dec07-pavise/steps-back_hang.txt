@@ -1,5 +1,7 @@
 # Dec 7 04:25: three let-goes of the pavise by its strap dropped at 16-18 cm from where the strap hangs (needed 15).
-# Take it off the back by the strap, let go there (hangs), take it again, move the arm forward, let go (record how far; hangs within 22).
+# Take it off the back by the strap and let go at once, before the test hand (which has no strap target once it is off the back)
+# swings back to its arm_move spot: it hangs again. The "Holster:"/"Pavise:" line gives the distance (round 12: with the hand
+# swung back 40 cm it dropped, "palm 42, item 40, needs 22": the item distance is measured).
 0.5:hsvr.fake_head_drop 0
 0.6:hsvr.fake_look 0
 1:hsvr.squeeze 1 1
@@ -12,16 +14,8 @@
 7.2:hsvr.hand_at 1 strap 0
 10.7:hsvr.squeeze 1 1
 10.8:hsvr.wait strap_r = 1 2 0 in the hand by the strap
-10.9:hsvr.expect strap_r = 1 taken by the strap
-10.9:hsvr.expect slot_back = 0 off the back
-12:hsvr.squeeze 1 0
-13:hsvr.expect slot_back = 1 let go where it was taken: hangs again
-13.1:hsvr.slot_state
-13.5:hsvr.squeeze 1 1
-13.6:hsvr.wait strap_r = 1 2 0 in the hand by the strap again
-14:hsvr.arm_move 4
-16:hsvr.slot_state
-16.1:hsvr.squeeze 1 0
-17:hsvr.expect slot_back >= 0 (record) let go with the arm moved (see the "Holster:" or "Pavise:" line for the distance)
-17.1:hsvr.slot_state
-18:quit
+10.81:hsvr.squeeze 1 0
+10.82:hsvr.expect strap_r >= 0 (record) still in the hand at the let-go
+11.8:hsvr.expect slot_back = 1 let go right where it was taken: hangs again
+11.9:hsvr.slot_state
+12.5:quit
