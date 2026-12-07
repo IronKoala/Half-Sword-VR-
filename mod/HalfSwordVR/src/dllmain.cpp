@@ -32559,23 +32559,28 @@ namespace
         find_pawn_mesh(&pawn);
         value = 0.0;
         bool known = true;
-        if (w == "held_r") value = object_property(pawn, STR("Weapon R")) ? 1.0 : 0.0;
-        else if (w == "stance") value = bool_property(pawn, STR("Threatening Stance")) ? 1.0 : 0.0; // pose_vr_stance
-        else if (w == "foe_threatened" || w == "foe_ai_threat")
+        // pose_vr_stance keys: kept out of the long else-if chain below (MSVC C1061: blocks nested too deeply)
+        if (w == "stance" || w == "foe_threatened" || w == "foe_ai_threat")
         {
-            // The first other Willie's AI: Being Threatened (your stance read) / AI Threat (your weapon seen coming).
-            known = false;
-            std::vector<UObject*> all;
-            UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
-            for (UObject* o : all)
-                if (o && o != pawn && object_alive(o) && o->GetName().rfind(STR("Default__"), 0) != 0)
-                    if (UObject* ai = object_property(o, STR("Controller")))
-                    {
-                        value = bool_property(ai, w == "foe_threatened" ? STR("Being Threatened") : STR("AI Threat")) ? 1.0 : 0.0;
-                        known = true;
-                        break;
-                    }
+            if (w == "stance") value = bool_property(pawn, STR("Threatening Stance")) ? 1.0 : 0.0; // pose_vr_stance
+            else if (w == "foe_threatened" || w == "foe_ai_threat")
+            {
+                // The first other Willie's AI: Being Threatened (your stance read) / AI Threat (your weapon seen coming).
+                known = false;
+                std::vector<UObject*> all;
+                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
+                for (UObject* o : all)
+                    if (o && o != pawn && object_alive(o) && o->GetName().rfind(STR("Default__"), 0) != 0)
+                        if (UObject* ai = object_property(o, STR("Controller")))
+                        {
+                            value = bool_property(ai, w == "foe_threatened" ? STR("Being Threatened") : STR("AI Threat")) ? 1.0 : 0.0;
+                            known = true;
+                            break;
+                        }
+            }
+            return known;
         }
+        if (w == "held_r") value = object_property(pawn, STR("Weapon R")) ? 1.0 : 0.0;
         else if (w == "fist_blade_r" || w == "fist_blade_knuckles_r" || w == "fist_blade_forearm_r" || w == "fist_blade_bar_r")
         {
             // The right hand's weapon, if its blade comes out of the fist: 1 (fist_blade_r); the angle (deg) of the blade
