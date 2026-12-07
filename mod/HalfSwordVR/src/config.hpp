@@ -521,6 +521,8 @@ namespace hsvr
         double pose_grip_pommel_top_cm = 0.0; // the pommel's origin IS its top face (decomp 2026-11-23: meshes run 5.7-7.6 cm down from it); 4.7 kept hands 4.7 cm too high
         // Daggers (no grip module, dagger or rondel icon): one fixed grip zone, no slide.
         bool pose_grip_dagger_fixed = true;
+        bool pose_grip_fist_blade = true;          // a blade out of the fist (push dagger) is held like a fist round a bar, blade the knuckles' way
+        double pose_grip_fist_blade_min_cm = 8.0;  // its tip at least this far to the side of the grip line (and more to the side than along it)
         double pose_slide_rate_min = 3.0;
         double pose_slide_rate_max = 40.0;
         double pose_slide_max_cm_s = 250.0; // fastest the hand runs along a weapon
