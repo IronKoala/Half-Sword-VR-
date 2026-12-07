@@ -328,6 +328,9 @@ namespace hsvr
         double pose_stick_turn_dps = 150.0;
         double pose_snap_turn_deg = 30.0;
         double pose_stick_dead_zone = 0.15;
+        // Walking speed at Health 0 (x of a whole body's); between it scales with his Health, as the game's own walk speed does with
+        // stamina. 1 = health doesn't slow him.
+        double pose_move_health_min = 0.5;
         // Weapon in hand: the game's hand joint becomes a spring toward your hand (1) instead of
         // locked (0). pose_grip_strength_kg is the most it can hold up (kg weight), pose_grip_hz how
         // briskly it follows (natural frequency), pose_grip_damping the damping ratio (Chaos solves
@@ -500,25 +503,15 @@ namespace hsvr
         // body (hold size x0.58) to pose_hold_flat_gain_big for the biggest (x1.75), evenly on a log scale between. 1 / 1 = flat's own.
         double pose_hold_flat_gain_small = 3.0;
         double pose_hold_flat_gain_big = 30.0;
-        // The size gain on a heavy weapon (Matthew 2026-12-06 10:23 PM: a max Willie swings greatswords 1:1). The game's own
-        // weight is the arm's share of the arm + weapon's swing inertia about the shoulder, I_arm / (I_arm + I_weapon)
-        // (flat_hs_weight_vs_hold.md); the gain above was tuned on the game's arming sword (pose_hold_flat_weight_ref_*), so on
-        // a weapon heavier than that only (that share / the sword's) ^ pose_hold_flat_weight_power of the gain past x1 is kept.
-        // 0 = the whole gain on every weapon (as before; default: on his own longsword swings even x0.25 of the gain moved it
-        // under 1 cm / 2 deg, while the stamina read, joint load / gain, rose).
-        double pose_hold_flat_weight_power = 0.0;
-        // The same share ^ this on the arm's pull cap (K x arm mass), which is what holds a two-handed weapon (the gain alone
-        // left a big Willie's two-handed longsword at 5 cm / 3 deg behind his swing). 0 = the cap as before (default: it did not move
-        // the longsword, and on a small Willie's polehammer, x0.15, the second hand could no longer take it).
-        double pose_hold_flat_weight_cap_power = 0.0;
-        // The same share ^ this on the arm's strength limits (its top acceleration a_max: the most force and turn it can put into
-        // the weapon), never below pose_hold_flat_weight_max_floor. This is what slows a heavy blade's turn: the gain and the pull
-        // cap above moved a big Willie's longsword on his own swings by under 1 cm / 1 deg (tests 2026-12-07), x0.20 strength
-        // took its turn from 3.9 to 8.6 deg behind. Unfloored, a polehammer (share 0.20) got x0.04 and trailed 90 deg. The power is
-        // x how far he is from a default body (0) to the biggest (1); a default or smaller one is untouched: at x0.20 a default
-        // Willie's two-handed longsword trailed 37 deg (14 before), and a small one already pays by weapon tier. 0 = off.
-        double pose_hold_flat_weight_max_power = 4.0;
-        double pose_hold_flat_weight_max_floor = 0.25;
+        // A heavy weapon is hard to turn (flat_item_weight): its share of the arm + weapon swing against the arming sword's, w;
+        // past _from his turn strength is (w / from) ^ _power, at least _floor. Tuned on his own 12-06 swings: a medium Willie's
+        // knight swords (w 0.84-0.98) keep x0.9-1, a 2.8 kg short sword or 100 cm longsword (0.65) x0.35, the 3.75 kg 110 cm
+        // greatsword (0.32) the floor one-handed. Two hands more than _two_cm apart (a polearm): no cut. The floor: at x0.05 a
+        // polehammer held in one hand sagged out of the second hand's reach (tests 2026-12-07); x0.2 let it take it. _power 0 = off.
+        double pose_hold_flat_weight_max_power = 3.7;
+        double pose_hold_flat_weight_max_from = 0.86;
+        double pose_hold_flat_weight_max_floor = 0.2;
+        double pose_hold_flat_weight_two_cm = 25.0;
         double pose_hold_flat_weight_ref_kg = 1.56;  // the arming sword (Blade_F_60): mass,
         double pose_hold_flat_weight_ref_I = 471.0;  // its inertia about its centre (kg cm^2, crosswise),
         double pose_hold_flat_weight_ref_com = 11.4; // its centre of mass from the grip (cm)
