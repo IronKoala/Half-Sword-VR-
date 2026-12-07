@@ -4178,7 +4178,18 @@ namespace
         int side = -1;                    // the hand holding it, -1 none
         double hand_deg0 = 0.0, deg0 = 0.0; // at the grab: the hand's angle about the hinge and the visor's
         double looked = -10.0, last_log = 0.0, logged_deg = -1.0;
+        // Its hit collision (Willie_BP "Set Up Proxy Collisions": a hidden convex-hull static mesh tagged CM, welded
+        // onto CM_Helmet; Deal Complex Damage reads the armour from the hit component's tags, so where the proxy
+        // is, the visor protects). Turned with the visor; each move re-welds it onto CM_Helmet (UE 5.4
+        // FBodyInstance::SetWeldedBodyTransform: unweld + weld + mass update), so only every 5 deg, <= 5 a second
+        // while held, and once exactly where it is let go.
+        UObject* proxy = nullptr;
+        UObject* proxy_parent = nullptr;
+        hsvr::Vec3 proxy_base_loc;   // shut, in CM_Helmet's frame
+        hsvr::Quat proxy_base_rot;
+        double proxy_deg = 0.0, proxy_at = -10.0;
     } g_visor;
+    void attached_meshes(UObject* root, UObject* skip, std::vector<UObject*>& out, int depth);
     std::wstring visor_mesh_name(UObject* comp)
     {
         UObject* sk = object_property(comp, STR("SkeletalMesh"));
@@ -4186,6 +4197,86 @@ namespace
         std::wstring n = sk ? sk->GetName() : std::wstring();
         for (auto& ch : n) ch = (wchar_t)towlower(ch);
         return n;
+    }
+    // The visor's hit collision: on CM_Helmet, the static mesh named as the visor's mesh with CM_ for SK_
+    // (sk_armor_head_x_visor -> cm_armor_head_x_visor). Not always: the armet's Sk_Armor_Head_Armet_Visor_A has
+    // cm_armor_head_armet_visor_001 (visor round 6). Then the one proxy with "visor" in its name that is not named
+    // after another piece on the head (the sallet shells are named ..._visor_x too).
+    void visor_find_proxy(const std::wstring& visor_mesh)
+    {
+        using namespace hsvr;
+        static bool t1 = track_freed(&g_visor.proxy), t2 = track_freed(&g_visor.proxy_parent);
+        (void)t1, (void)t2;
+        g_visor.proxy = g_visor.proxy_parent = nullptr;
+        g_visor.proxy_deg = 0.0;
+        UObject* pawn = g_helmet_pawn;
+        UObject* helmet = pawn ? object_property(pawn, STR("CM_Helmet")) : nullptr;
+        if (!helmet) return;
+        std::wstring want = visor_mesh.size() > 3 ? visor_mesh.substr(3) : visor_mesh; // without "sk_"
+        std::vector<UObject*> parts;
+        attached_meshes(helmet, nullptr, parts, 0);
+        std::vector<std::wstring> others; // the other head pieces' names without "sk_"
+        for (const HeadWear& w : g_head_wear)
+            if (w.comp && w.comp != g_visor.comp && !gone(w.comp))
+            {
+                std::wstring o = visor_mesh_name(w.comp);
+                if (o.size() > 3) others.push_back(o.substr(3));
+            }
+        std::wstring names;
+        std::vector<UObject*> loose;
+        for (UObject* c : parts)
+        {
+            if (c == helmet) continue;
+            UObject* sm = object_property(c, STR("StaticMesh"));
+            std::wstring n = sm ? sm->GetName() : std::wstring();
+            for (auto& ch : n) ch = (wchar_t)towlower(ch);
+            names += (names.empty() ? L"" : L", ") + n;
+            std::wstring rest = n.size() > 3 ? n.substr(3) : std::wstring();
+            if (rest == want && !g_visor.proxy) g_visor.proxy = c;
+            else if (rest.find(L"visor") != std::wstring::npos && std::find(others.begin(), others.end(), rest) == others.end()) loose.push_back(c);
+        }
+        if (!g_visor.proxy && loose.size() == 1)
+        {
+            g_visor.proxy = loose[0];
+            UObject* sm = object_property(loose[0], STR("StaticMesh"));
+            HSVR_LOG("Visor: no cm_%ls on CM_Helmet; its hit collision is the one other visor piece there, %ls", want.c_str(), sm ? sm->GetName().c_str() : STR("?"));
+        }
+        if (!g_visor.proxy)
+        {
+            HSVR_LOG("Visor: its hit collision not found on CM_Helmet (looked for cm_%ls among: %ls): a raised visor still guards your face", want.c_str(), names.c_str());
+            return;
+        }
+        g_visor.proxy_parent = helmet;
+        Quat pr = component_rotation(helmet);
+        g_visor.proxy_base_loc = pr.inverse().rotate(component_location(g_visor.proxy) - component_location(helmet));
+        g_visor.proxy_base_rot = (pr.inverse() * component_rotation(g_visor.proxy)).normalized();
+        HSVR_LOG("Visor: its hit collision is %ls (%ls); it turns with the visor", g_visor.proxy->GetName().c_str(), (L"cm_" + want).c_str());
+    }
+    // The hit collision to the visor's angle, about the hinge on his head bone.
+    void visor_proxy_update(const hsvr::Config& cfg, UObject* pawn, bool force)
+    {
+        using namespace hsvr;
+        if (!g_visor.proxy || !g_visor.proxy_parent || gone(g_visor.proxy) || gone(g_visor.proxy_parent) || !g_visor.shape) return;
+        double want = cfg.visor_raise ? g_visor.deg : 0.0;
+        double now = now_seconds();
+        double diff = std::fabs(want - g_visor.proxy_deg);
+        if (diff < 0.01) return;
+        if (!force && (diff < 5.0 || now - g_visor.proxy_at < 0.2)) return;
+        UObject* body = pawn ? object_property(pawn, STR("Mesh")) : nullptr;
+        if (!body) return;
+        Vec3 head = socket_location(body, bone_fname("head"));
+        Quat head_rot = socket_rotation(body, bone_fname("head"));
+        Quat pr = component_rotation(g_visor.proxy_parent);
+        Vec3 base_at = component_location(g_visor.proxy_parent) + pr.rotate(g_visor.proxy_base_loc);
+        Quat base_rot = (pr * g_visor.proxy_base_rot).normalized();
+        Vec3 hinge = head + head_rot.rotate(Vec3{0.0, g_visor.shape->hinge_y, g_visor.shape->hinge_z});
+        Quat q = quat_axis_angle(head_rot.rotate(Vec3{1.0, 0.0, 0.0}), want * kDegToRad);
+        double t0 = now_seconds();
+        set_component_transform(g_visor.proxy, hinge + q.rotate(base_at - hinge), (q * base_rot).normalized(), true);
+        double ms = (now_seconds() - t0) * 1000.0;
+        g_visor.proxy_deg = want;
+        g_visor.proxy_at = now;
+        HSVR_LOG("Visor: hit collision turned to %.0f deg (%.2f ms)", want, ms);
     }
     // Your worn visor (kept while worn; looked for again twice a second otherwise).
     void visor_find()
@@ -4198,6 +4289,9 @@ namespace
         g_visor.shape = nullptr;
         g_visor.side = -1;
         g_visor.deg = 0.0;
+        g_visor.proxy = nullptr;
+        g_visor.proxy_parent = nullptr;
+        g_visor.proxy_deg = 0.0;
         double now = hsvr::now_seconds();
         if (now - g_visor.looked < 0.5) return;
         g_visor.looked = now;
@@ -4213,6 +4307,7 @@ namespace
                     g_visor.comp = w.comp;
                     g_visor.shape = &v;
                     g_visor.logged_deg = -1.0;
+                    visor_find_proxy(n);
                     HSVR_LOG("Visor: wearing %ls (%s visor, hinge %.2f cm forward %.2f cm up of the head bone): squeeze on its front to raise it", n.c_str(),
                              v.armet ? "armet" : "sallet", v.hinge_y, v.hinge_z);
                     return;
@@ -4346,8 +4441,9 @@ namespace
         {
             g_visor.side = -1;
             g_visor.deg = 0.0;
-            return;
         }
+        visor_proxy_update(cfg, g_helmet_pawn, g_visor.side < 0); // held: every 5 deg; let go (or off): where it is
+        if (!cfg.visor_raise) return;
         if (g_visor.side < 0 || !mesh) return;
         Vec3 bone;
         Quat rot;
@@ -4664,8 +4760,7 @@ namespace
         P.step_height = cfg.body_step_height_cm;
         P.foot_spacing = cfg.body_foot_spacing_cm;
         P.loco_speed = cfg.body_moving_cms;
-        P.lean_max_cm = cfg.body_lean_max_cm;
-        P.lean_upright_cm = cfg.body_lean_upright_cm;
+        P.head_min_angle_deg = cfg.body_turn_head_min_deg;
 
         body::Input in;
         in.dt = dt;
@@ -4846,9 +4941,9 @@ namespace
         {
             last_log = now;
             HSVR_LOG("Body: spine pitch %.0f, chest yaw %.0f (heading %.0f), hips %.0f cm over the floor (%.0f down), knees %.0f / %.0f deg, heels %.0f / %.0f, "
-                     "hips held up %.1f / pulled down %.1f cm, lean %.1f cm, %s%s (B&S weight %.2f), %s%s, %d steps; drawn vs sent worst %.2f cm (%s) mean %.2f",
+                     "hips held up %.1f / pulled down %.1f cm, crouch back %.1f cm, %s%s (B&S weight %.2f), %s%s, %d steps; drawn vs sent worst %.2f cm (%s) mean %.2f",
                      o.pitch_deg, o.torso_yaw_deg, heading, o.pos[body::J_PELVIS].z - floor_low, g_crouch_drop, o.knee_deg[0], o.knee_deg[1], o.heel_deg[0],
-                     o.heel_deg[1], o.hips_short_cm, o.hips_pulled_cm, o.lean_cm, o.walking ? "walking" : "standing", o.clips ? " on B&S clips" : "", o.locomotion_weight, o.stepping[0] ? "left stepping " : "",
+                     o.heel_deg[1], o.hips_short_cm, o.hips_pulled_cm, o.back_cm, o.walking ? "walking" : "standing", o.clips ? " on B&S clips" : "", o.locomotion_weight, o.stepping[0] ? "left stepping " : "",
                      o.stepping[1] ? "right stepping" : "", o.steps, B.err_worst, B.err_bone, B.err_n ? B.err_sum / B.err_n : 0.0);
             B.err_worst = B.err_sum = 0.0;
             B.err_n = 0;
@@ -4973,8 +5068,7 @@ namespace
                 {
                     static bool following = false;
                     double d = length(delta);
-                    // With the torso lean on, it starts only past the lean's reach (the body leans first, then steps).
-                    double start = cfg.body_lean_max_cm > 0.0 ? (std::max)(20.0, cfg.body_lean_max_cm) : 20.0;
+                    const double start = 20.0;
                     if (d > start && !following) HSVR_LOG_EVERY(1.0, "Room: his capsule follows your neck (%.0f cm from where it was, past %.0f)", d, start);
                     if (d > start) following = true;
                     if (following)
@@ -4985,7 +5079,7 @@ namespace
                         if (d * keep < 5.0) following = false;
                     }
                 }
-                if (length(delta) > 50.0 + (std::max)(20.0, cfg.body_lean_max_cm))
+                if (length(delta) > 70.0)
                 {
                     g_pose_room_moved_local = total; // recentred or tracking jumped: take it as the new start
                 }
@@ -28571,7 +28665,7 @@ namespace
             diag_add_vec(f, "AV", foe, STR("Aim Vector"));
             diag_add_vec(f, "AV0", foe, STR("Aim Vector_0"));
             diag_add(f, "dodging", diag_value(foe, STR("Dodging")));
-            diag_add(f, "skill", diag_value(foe, STR("Weapon Skill")));
+            diag_add(f, "skill", diag_value(foe, STR("Weapon Skill (Temp)")));
             UObject* ai = object_property(foe, STR("Controller"));
             std::string a;
             if (ai)
@@ -28592,6 +28686,161 @@ namespace
             }
             else a = " none";
             HSVR_LOG("AiSee: %.2f foe %ls:%s | AI:%s", now, foe->GetName().c_str(), f.c_str(), a.c_str());
+        }
+    }
+
+    // Every Willie in the level, taken again every 0.5 s. Willies the game frees leave it at once (gc_sync): a list that
+    // kept a freed Willie for up to 0.5 s made object_alive read freed memory (crash 2026-12-07 22:22Z, GC freed 2).
+    const std::vector<UObject*>& level_willies()
+    {
+        static std::vector<UObject*> willies;
+        static double list_at = 0.0;
+        static bool tracked = on_freed([] { erase_gone(willies); });
+        (void)tracked;
+        double now = hsvr::now_seconds();
+        if (now >= list_at)
+        {
+            list_at = now + 0.5;
+            willies.clear();
+            UObjectGlobals::FindAllOf(STR("Willie_BP_C"), willies);
+        }
+        return willies;
+    }
+
+    // ---- Foes parry your real blade (pose_vr_parry) -----------------------------------------------------
+    // The flat game has a parry cue (Willie_BP "Send Threat Location R", run on the foe): his Parrying R/L and Danger!
+    // come on for 0.2 s (Reset Parry), Threat Location R/L eases to the threat point in his spine_05/yaw frame
+    // (+Offset, x(1,0.5,1)), and his R/L Parry Rate - the weight of his manual-parry blends in ABP_Willie
+    // (Anim_Parry_RH_Manual, Anim_TwoHanded_Parry_Manual_BS) - grows while his own Aim Vector is within
+    // (30, or 45 if Immediate) x his weapon skill of that point (as aim (0.5 x local y, -local z)); needs skill >= 0.25,
+    // no zombie. The player's tick sent it from a camera trace and the mouse aim, but the shipped game never runs that
+    // (Willie UG block 546739: a branch on a literal false), so no foe ever parried, flat or VR (runs 1-3 + his fight
+    // 2026-12-07: Parrying 0 on every line). Matthew chose (2026-12-07 23:17Z) to have it back, from the real blade:
+    // each tick, for each foe within 300 cm, the point of each held blade nearest his body line (pelvis to head, so a
+    // rising cut from below counts as coming at him as a cut at his chest does); when it is within pose_vr_parry_cm
+    // and moving at that line at >= pose_vr_parry_cms, he gets the cue at where the blade will be in min(0.15 s, time
+    // to reach him). Immediate (the wider window) when it would reach him within 0.35 s.
+    // The Offset makes the parry point the AI's own guard point. His AI guards (AI UG @138379-140890, when AI Threat)
+    // with its aim at Threat Direction = (local y, -local z) + (0, -15) of the threat in his spine_05/yaw frame,
+    // clamped to 45; the parry compares his aim with ((L + Offset) x (1, 0.5, 1)) as (y, -z), i.e. half the sideways
+    // and 25 higher than the guard (run 7, offset (0,0,-10): parry rate <= 0.12, guard and parry point apart). So
+    // Offset = (0, 2 g.x - L.y, -g.y - L.z) with g = the guard's aim for this blade point: when he guards it, he parries it.
+    double g_parry_max = 0.0; // test: the highest Parry Rate a cue gave (expect foe_parry_max)
+    void vr_parry_after_tick(UObject* pawn)
+    {
+        using hsvr::Vec3;
+        const hsvr::Config& cfg = hsvr::config();
+        if (!cfg.pose_vr_parry || !pawn) return;
+        double now = hsvr::now_seconds();
+        // Each held blade's grip and tip now and their speeds (from the last tick).
+        struct Blade { Vec3 grip, tip, v_grip, v_tip; double t = 0.0; bool moving = false; };
+        static Blade blade[2];
+        bool any = false;
+        for (int side = 0; side < 2; ++side)
+        {
+            Blade& b = blade[side];
+            UObject* w = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
+            UObject* base = w ? object_property(w, STR("BaseMesh")) : nullptr;
+            UObject* tipc = w ? object_property(w, STR("TippyTipScene")) : nullptr;
+            if (!base || !tipc)
+            {
+                b = Blade{};
+                continue;
+            }
+            Vec3 grip = component_location(base), tip = component_location(tipc);
+            double dt = now - b.t;
+            b.moving = b.t > 0.0 && dt > 1e-4 && dt < 0.1;
+            if (b.moving) b.v_grip = (grip - b.grip) * (1.0 / dt), b.v_tip = (tip - b.tip) * (1.0 / dt);
+            b.grip = grip, b.tip = tip, b.t = now;
+            any = any || b.moving;
+        }
+        if (!any) return;
+        static const FName chest_bone(STR("spine_05"), FNAME_Add);
+        static const FName pelvis_bone(STR("pelvis"), FNAME_Add);
+        static const FName head_bone(STR("head"), FNAME_Add);
+        Vec3 me = actor_location(pawn);
+        static double log_at = 0.0;
+        for (UObject* foe : level_willies())
+        {
+            if (!foe || foe == pawn || !object_alive(foe) || foe->GetName().rfind(STR("Default__"), 0) == 0) continue;
+            if (hsvr::length(actor_location(foe) - me) > 300.0) continue;
+            UObject* fm = object_property(foe, STR("Mesh"));
+            if (!fm) continue;
+            Vec3 chest = socket_location(fm, chest_bone);
+            Vec3 pelvis = socket_location(fm, pelvis_bone), head = socket_location(fm, head_bone);
+            // The most threatening blade point: nearest his body line, moving at it.
+            double best_t = 1e9, best_d = 0.0, best_c = 0.0;
+            Vec3 best_at;
+            for (const Blade& b : blade)
+            {
+                if (!b.moving) continue;
+                Vec3 seg = b.tip - b.grip;
+                double l2 = seg.x * seg.x + seg.y * seg.y + seg.z * seg.z;
+                if (l2 < 1.0) continue;
+                Vec3 rel = chest - b.grip;
+                double u = std::clamp((rel.x * seg.x + rel.y * seg.y + rel.z * seg.z) / l2, 0.0, 1.0);
+                Vec3 q = b.grip + seg * u;
+                Vec3 v = b.v_grip * (1.0 - u) + b.v_tip * u;
+                // Toward the nearest point of his body line.
+                Vec3 line = head - pelvis;
+                double ll = line.x * line.x + line.y * line.y + line.z * line.z;
+                Vec3 body = ll > 1.0 ? pelvis + line * std::clamp(((q - pelvis).x * line.x + (q - pelvis).y * line.y + (q - pelvis).z * line.z) / ll, 0.0, 1.0) : chest;
+                Vec3 to = body - q;
+                double d = hsvr::length(to);
+                if (d < 1.0 || d > cfg.pose_vr_parry_cm) continue;
+                double c = (v.x * to.x + v.y * to.y + v.z * to.z) / d; // cm/s toward his body line
+                // Coming at him, or sweeping fast through the space right in front of him (a rising or falling cut
+                // moves along his body line, not toward it: run 7-8 gave it no cue at all).
+                double sp = hsvr::length(v);
+                bool sweeping = d <= 60.0 && sp >= 3.0 * cfg.pose_vr_parry_cms && c > -0.25 * sp;
+                if (c < cfg.pose_vr_parry_cms && !sweeping) continue;
+                double t = c >= cfg.pose_vr_parry_cms ? d / c : d / sp;
+                if (t >= best_t) continue;
+                best_t = t, best_d = d, best_c = c;
+                best_at = q + v * (std::min)(0.15, t);
+            }
+            if (best_t >= 1e9) continue;
+            bool immediate = best_t < 0.35;
+            Call cue(foe, STR("Send Threat Location R"));
+            if (!cue.fn)
+            {
+                HSVR_LOG_EVERY(30.0, "Parry: %ls has no Send Threat Location R", foe->GetName().c_str());
+                continue;
+            }
+            cue.three(STR("Threat Location"), best_at.x, best_at.y, best_at.z);
+            // The blade point in his spine_05 / control-yaw frame (as Send Threat Location R and the AI guard take it).
+            double yaw = 0.0;
+            if (ue::FRotator* r = value_ptr<ue::FRotator>(foe, STR("Current Control Rotation"))) yaw = r->Yaw * 3.14159265358979 / 180.0;
+            Vec3 rel = best_at - chest;
+            double ly = -std::sin(yaw) * rel.x + std::cos(yaw) * rel.y, lz = rel.z;
+            double gx = ly, gy = -lz - 15.0; // the guard's aim for it, clamped to 45 as the AI clamps it
+            double gl = std::hypot(gx, gy);
+            if (gl > 45.0) gx *= 45.0 / gl, gy *= 45.0 / gl;
+            cue.three(STR("Offset"), 0.0, 2.0 * gx - ly, -gy - lz);
+            cue.flag(STR("Immediate"), immediate);
+            cue.run();
+            // He sees it coming: an immediate blow sets his AI's own threat to it (AI Threat, Threat Level, Threat
+            // Direction = the guard point above), so its guard (AI UG @138379-140890) turns his weapon to where the
+            // parry above is weighed. Without this his aim was rarely there (run 8: Parry Rate <= 0.15). His AI
+            // recomputes these from the weapon boxes every tick; this only adds the blade he hasn't boxed yet.
+            if (immediate)
+                if (UObject* ai = object_property(foe, STR("Controller")))
+                {
+                    double level = read_number_variable(ai, STR("Threat Level"));
+                    if (level >= 0.0 && level < 1.0) set_variable(ai, STR("Threat Level"), 1.0);
+                    set_bool_property(ai, STR("AI Threat"), true);
+                    set_bool_property(ai, STR("AI Immediate Threat"), true);
+                    if (FProperty* dp = prop_chain(ai, STR("Threat Direction")))
+                        write_three(reinterpret_cast<uint8_t*>(ai) + dp->GetOffset_Internal(), dp, gx, gy, 0.0);
+                }
+            g_parry_max = (std::max)({g_parry_max, read_number_variable(foe, STR("R Parry Rate")), read_number_variable(foe, STR("L Parry Rate"))});
+            if (now >= log_at)
+            {
+                log_at = now + 0.25;
+                HSVR_LOG("Parry: cue to %ls: blade %.0f cm from his chest, coming at %.0f cm/s (%.2f s)%s; his parry rate R %.2f L %.2f, skill %.2f",
+                         foe->GetName().c_str(), best_d, best_c, best_t, immediate ? ", immediate" : "", read_number_variable(foe, STR("R Parry Rate")),
+                         read_number_variable(foe, STR("L Parry Rate")), read_number_variable(foe, STR("Weapon Skill (Temp)")));
+            }
         }
     }
 
@@ -28625,18 +28874,7 @@ namespace
         static double tip_t[2] = {0.0, 0.0};
         // The nearest live foe's chest, within 500 cm.
         static const FName chest_bone(STR("spine_05"), FNAME_Add);
-        static std::vector<UObject*> willies;
-        static double list_at = 0.0;
-        // Willies the game frees leave the list at once (gc_sync). Without this the list kept a freed Willie for up
-        // to 0.5 s and object_alive read freed memory (crash 2026-12-07 22:22Z, 1513 s into play: GC freed 2 Willies).
-        static bool tracked = on_freed([] { erase_gone(willies); });
-        (void)tracked;
-        if (now >= list_at)
-        {
-            list_at = now + 0.5;
-            willies.clear();
-            UObjectGlobals::FindAllOf(STR("Willie_BP_C"), willies);
-        }
+        const std::vector<UObject*>& willies = level_willies();
         Vec3 me = actor_location(pawn);
         Vec3 chest;
         double best = 500.0;
@@ -28736,6 +28974,7 @@ namespace
             { HSVR_SUB("after:weapon_spring_after_tick"); weapon_spring_after_tick(context); }
             { HSVR_SUB("after:swing_speed_after_tick"); swing_speed_after_tick(context); }
             { HSVR_SUB("after:vr_stance_after_tick"); vr_stance_after_tick(context); }
+            { HSVR_SUB("after:vr_parry_after_tick"); vr_parry_after_tick(context); }
             { HSVR_SUB("after:ai_threat_log"); ai_threat_log(context); } // after the stance is written
             { HSVR_SUB("after:fist_flags_after_tick"); fist_flags_after_tick(context); }
             { HSVR_SUB("after:neck_snap_after_tick"); neck_snap_after_tick(context); }
@@ -33618,6 +33857,7 @@ namespace
     void case_reset_inputs()
     {
         g_arm_trace_s = 0.0;
+        g_parry_max = 0.0;
         g_fake_tilt_pitch.store(0.0);
         g_fake_tilt_roll.store(0.0);
         g_fake_tilt_drop.store(0.0);
@@ -33914,6 +34154,7 @@ namespace
         if (dec07_value(w, value)) return true;
         bool known = true, matched = true;
         // pose_vr_stance keys: kept out of the long else-if chain below (MSVC C1061: blocks nested too deeply)
+        if (w == "foe_parry_max") { value = g_parry_max; return true; } // pose_vr_parry: highest foe Parry Rate since the case began
         if (w == "stance" || w == "foe_threatened" || w == "foe_ai_threat")
         {
             if (w == "stance") value = bool_property(pawn, STR("Threatening Stance")) ? 1.0 : 0.0; // pose_vr_stance
@@ -34053,6 +34294,7 @@ namespace
         else if (w == "carried_l" || w == "carried_r") value = object_alive(object_property(pawn, w.back() == 'l' ? STR("Carried Armor L Hand") : STR("Carried Armor R Hand"))) ? 1.0 : 0.0;
         else if (w == "visor_deg") value = g_visor.comp ? g_visor.deg : -1.0; // your visor raised (deg), -1 none raisable worn
         else if (w == "visor_held") value = (double)g_visor.side; // the hand holding your visor, -1 none
+        else if (w == "visor_proxy_deg") value = g_visor.proxy ? g_visor.proxy_deg : -1.0; // its hit collision turned (deg), -1 not found
         else if (w == "worn") value = (double)armour_worn(pawn).size(); // your worn pieces (panties not counted)
         else if (w == "player_health") value = read_number_variable(pawn, STR("Health"));
         else if (w == "player_cons") value = read_number_variable(pawn, STR("Consciousness"));
@@ -34149,7 +34391,8 @@ namespace
             else if (w == "body_slip") value = mean(S.slip_sum, S.slip_n);    // planted foot sliding, cm/s mean
             else if (w == "body_slip_worst") value = S.slip_worst;
             else if (w == "body_steps") value = S.steps;
-            else if (w == "body_lean") value = g_body.last.lean_cm;          // now, cm
+            else if (w == "body_back") value = g_body.last.back_cm;          // now, cm: crouching put his hips this far behind your head
+            else if (w == "body_hips_off") value = g_body.last.hips_off_cm;  // now, cm: his pelvis from under your head joint, across the floor
             else if (w == "body_on_clips") value = g_body.last.clips ? 1.0 : 0.0; // now: the moving legs play B&S clips
             else if (w == "body_pitch") value = g_body.last.pitch_deg;        // now
             else if (w == "body_hips") value = g_body.last.pos[hsvr::body::J_PELVIS].z - (std::min)(g_body.floor_z[0], g_body.floor_z[1]); // now, cm over the floor

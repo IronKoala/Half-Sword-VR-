@@ -401,6 +401,12 @@ namespace hsvr
         // in reach then stops committing to an attack regardless (AI_BP Being Threatened -> Attack Anyway off).
         bool pose_vr_stance = true;
         double pose_vr_stance_deg = 30.0;
+        // Foes parry your real blade (Matthew 2026-12-07 23:17Z): the game's own parry cue (Send Threat Location R,
+        // switched off in the shipped game) sent to a foe when a held blade within pose_vr_parry_cm of his chest moves
+        // at him at >= pose_vr_parry_cms, at where the blade is heading.
+        bool pose_vr_parry = true;
+        double pose_vr_parry_cm = 150.0;
+        double pose_vr_parry_cms = 100.0;
         double pose_stamina_force_cap_n = 250.0;  // playtest 2026-11-21: clean holds p90 60 N, real swings 36-216 N, snags up to 1019 N
         double pose_stamina_torque_cap_nm = 30.0; // clean holds p90 26.5 N m, swings 8-32, snags up to 290
         // (A blade in a wound is held by the same joint as ever, B&S. This switch only keeps the wound bookkeeping.)
@@ -1243,10 +1249,7 @@ namespace hsvr
         double body_step_height_cm = 8.0;
         double body_foot_spacing_cm = 24.0;
         double body_moving_cms = 100.0;        // B&S: at this speed the legs are all gait, none balance steps
-        // Torso lean (Matthew 2026-11-25: "keep the torso leaning, it's immersive"): standing, his feet stay and
-        // his spine bends to put his head at yours, up to this far (cm) of hip offset; further, he steps. 0 = off.
-        double body_lean_max_cm = 35.0;
-        double body_lean_upright_cm = 6.0; // standing upright the lean holds his hips at most this far off from under your head (Matthew 12-07: spine not aligned with his)
+        double body_turn_head_min_deg = 20.0;  // body turns toward your view past this (B&S headMinAngle 30; Matthew 2026-12-07 23:04Z: "make it 20 degrees")
         bool body_loco_from_input = true; // Matthew 12-07 "he kept readjusting his legs": the walk clips play from the stick, stick turn and room walking, not capsule creep or his root following your head
         double body_floor_cms = 200.0;
         // 1 = moving, his legs play Blade & Sorcery's own walk/run/crouch-walk clips (bs-crouch folder), as B&S does;

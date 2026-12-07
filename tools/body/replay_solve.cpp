@@ -10,6 +10,8 @@
 // the repo): columns name, cs_x, cs_y, cs_z in his component space (x his left, y forward, z up).
 #include "body_solver.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -68,22 +70,29 @@ int main(int argc, char** argv)
             ref[c[in]] = Vec3{std::atof(c[iy].c_str()), -std::atof(c[ix].c_str()), std::atof(c[iz].c_str())};
         }
     }
-    double up_l = 0; int up_n = 0, up_big = 0; double lean_sum = 0, lean_st = 0, lean_f = 0, lean_s = 0; int lean_n = 0;
+    // Hips under the head (Matthew 2026-12-07: "Willie's spine still doesn't stay aligned with mine"): standing, his
+    // pelvis from under your head joint across the floor (+ forward along your facing), this solver's and the
+    // recorded body's (the build that played), and his hips' yaw from your head's.
+    std::vector<double> new_off, new_fwd, old_off, old_fwd, new_yaw, old_yaw;
+    struct Hist { double t; Vec3 head, newp, oldp; };
+    std::vector<Hist> hist_h;
+    int new_own = 0, old_own = 0;
+    double own_last_new = -1e9, own_last_old = -1e9;
     body::Solver solver;
-    if (getenv("BAL_LEAN")) solver.p.balance_by_lean = atoi(getenv("BAL_LEAN")) != 0;
-    if (getenv("LEANMAX")) solver.p.lean_max_cm = atof(getenv("LEANMAX"));
-    if (getenv("LEANUP")) solver.p.lean_upright_cm = atof(getenv("LEANUP"));
+    if (getenv("HAND_TURN")) solver.p.turn_relative_to_hand = atoi(getenv("HAND_TURN")) != 0;
     if (getenv("SETTLE")) solver.p.settle_distance = atof(getenv("SETTLE"));
     if (getenv("SETTLEDELAY")) solver.p.settle_delay = atof(getenv("SETTLEDELAY"));
     if (getenv("MIDFOOT")) solver.p.com_over_midfoot = atoi(getenv("MIDFOOT")) != 0;
     solver.skel.scale = 1.0;
+    for (int i = 3; i + 1 < argc; ++i)
+        if (std::string(argv[i]) == "--scale") solver.skel.scale = atof(argv[i + 1]); // the game's (log "Body: solver skeleton ... scale")
     for (int j = 0; j < body::J_COUNT; ++j)
     {
         auto it = ref.find(body::joint_bone(j));
         if (it == ref.end()) { std::printf("no %s in the skeleton\n", body::joint_bone(j)); return 1; }
-        solver.skel.joint[j] = it->second;
+        solver.skel.joint[j] = it->second * solver.skel.scale;
     }
-    solver.skel.build(9.0, 7.0);
+    solver.skel.build(9.9, 8.5); // eye_forward_cm, eye_up_cm (his ini)
     if (!clip_dir.empty())
     {
         clips.load(clip_dir);
@@ -136,7 +145,7 @@ int main(int argc, char** argv)
         if (t0 < 0) t0 = t;
         in.eyes = {num("head_x"), num("head_y"), num("head_z")};
         in.head_rot = Quat{num("head_qx"), num("head_qy"), num("head_qz"), num("head_qw")}.normalized();
-        in.eye_offset = {9.0, 0.0, 7.0};
+        in.eye_offset = {9.9, 0.0, 8.5};
         const char* side[2] = {"l", "r"};
         for (int s = 0; s < 2; ++s)
         {
@@ -146,7 +155,7 @@ int main(int argc, char** argv)
             in.hand[s] = {x, num((p + "_ctl_y").c_str()), num((p + "_ctl_z").c_str())};
         }
         in.capsule = {num("actor_x"), num("actor_y"), num("actor_z")};
-        if (getenv("LOCO_INPUT"))
+        if (!getenv("LOCO_CAPSULE")) // as the game (body_loco_from_input=1); LOCO_CAPSULE=1 for the capsule's own motion
         {
             // The game's stick walk only (the replay has no CharacterMovement velocity): the capsule's own motion while
             // the left stick is pushed, nothing otherwise (room walking is not told apart here).
@@ -180,13 +189,51 @@ int main(int argc, char** argv)
         }
         in.floor_z[0] = in.floor_z[1] = floor;
         body::Output o = solver.solve(in);
-        { static int ln = 0; lean_sum += o.lean_cm; if (o.locomotion_weight > 0.98 && std::fabs(in.head_rot.rotate({1, 0, 0}).z) < 0.26) { up_l += o.lean_cm; ++up_n; if (o.lean_cm > 10.0) ++up_big; } if (o.locomotion_weight > 0.98) { lean_st += o.lean_cm; lean_f += o.lean_fwd_cm; lean_s += o.lean_side_cm; ++ln; lean_n = ln; } }
+        if (o.valid && o.locomotion_weight > 0.98)
+        {
+            Vec3 hj = in.eyes - in.head_rot.rotate(in.eye_offset);
+            Vec3 fw = in.head_rot.rotate({1, 0, 0}), upv = in.head_rot.rotate({0, 0, 1});
+            Vec3 facing{fw.x - upv.x * fw.z, fw.y - upv.y * fw.z, 0.0};
+            facing = normalized(facing);
+            Vec3 np = o.pos[body::J_PELVIS], op{num("bone_pelvis_x"), num("bone_pelvis_y"), num("bone_pelvis_z")};
+            Vec3 dn{np.x - hj.x, np.y - hj.y, 0.0}, dd{op.x - hj.x, op.y - hj.y, 0.0};
+            new_off.push_back(length(dn)), new_fwd.push_back(dot(dn, facing));
+            double hy = std::atan2(facing.y, facing.x);
+            auto yaw_err = [&](const Quat& q) {
+                Vec3 f = q.rotate({1, 0, 0});
+                double e = std::atan2(f.y, f.x) - hy;
+                while (e > 3.14159265) e -= 6.2831853;
+                while (e < -3.14159265) e += 6.2831853;
+                return std::fabs(e) * 57.29578;
+            };
+            new_yaw.push_back(yaw_err(o.rot[body::J_PELVIS]));
+            if (!std::isnan(op.x))
+            {
+                old_off.push_back(length(dd)), old_fwd.push_back(dot(dd, facing));
+                Quat oq{num("bone_pelvis_qx"), num("bone_pelvis_qy"), num("bone_pelvis_qz"), num("bone_pelvis_qw")};
+                // the recorded pelvis bone's own axes are Willie's (not the solver's T frame): its yaw is reported raw
+                if (!std::isnan(oq.w)) old_yaw.push_back(yaw_err(oq.normalized()));
+            }
+            // Hips moving on their own: >= 3 cm against your head in 0.4 s while your head moved < 2 cm.
+            hist_h.push_back({t, hj, np, op});
+            while (!hist_h.empty() && hist_h.front().t < t - 0.4) hist_h.erase(hist_h.begin());
+            const Hist& a = hist_h.front();
+            Vec3 hm = hj - a.head; hm.z = 0;
+            if (length(hm) < 2.0)
+            {
+                Vec3 rn = (np - hj) - (a.newp - a.head), ro = (op - hj) - (a.oldp - a.head);
+                rn.z = ro.z = 0;
+                if (length(rn) >= 3.0 && t - own_last_new > 0.4) ++new_own, own_last_new = t;
+                if (!std::isnan(op.x) && length(ro) >= 3.0 && t - own_last_old > 0.4) ++old_own, own_last_old = t;
+            }
+        }
+        else hist_h.clear();
         static std::vector<std::pair<double, Vec3>> eh;
         eh.push_back({t, in.eyes});
         while (!eh.empty() && eh.front().first < t - 1.0) eh.erase(eh.begin());
         double head_moved = 0.0;
         for (auto& e : eh) head_moved = (std::max)(head_moved, std::sqrt((e.second.x - in.eyes.x) * (e.second.x - in.eyes.x) + (e.second.y - in.eyes.y) * (e.second.y - in.eyes.y)));
-        if (o.step_why >= 0 && o.step_why < 5) { static const char* wn[5] = {"off balance", "overreach", "far from spot", "turned", "settling"}; ++why_n[o.step_why]; if (getenv("STEP_LOG")) std::printf("step %.2f %s weight %.2f capsule %.0f cm/s turn %.0f deg/s outside %.1f fwd %.1f side %.1f leanshort %.1f comv %.0f dist %.1f/%.1f headmoved1s %.0f\n", t, wn[o.step_why], o.weight_now, o.loco_speed_now, o.loco_turn_now, o.dbg_outside, o.dbg_fwd, o.dbg_side, o.dbg_lean_short, o.dbg_com_vel, o.dbg_dist[0], o.dbg_dist[1], head_moved); }
+        if (o.step_why >= 0 && o.step_why < 5) { static const char* wn[5] = {"off balance", "overreach", "far from spot", "turned", "settling"}; ++why_n[o.step_why]; if (getenv("STEP_LOG")) std::printf("step %.2f %s weight %.2f capsule %.0f cm/s turn %.0f deg/s outside %.1f fwd %.1f side %.1f comv %.0f dist %.1f/%.1f headmoved1s %.0f\n", t, wn[o.step_why], o.weight_now, o.loco_speed_now, o.loco_turn_now, o.dbg_outside, o.dbg_fwd, o.dbg_side, o.dbg_com_vel, o.dbg_dist[0], o.dbg_dist[1], head_moved); }
         if (!o.valid) continue;
         // The view itself jumped (the capsule stepping onto a body or a stair and back): the body follows
         // the eyes, so those frames say nothing about the solver; counted apart.
@@ -270,11 +317,18 @@ int main(int argc, char** argv)
     }
     if (fo) std::fclose(fo);
     body::Output last;
-    std::printf("frames %d: knee worst %.0f deg; dk %.1f deg; dpos %.1f cm; slide mean %.2f cm/s worst %.0f; jerk mean %.2f worst %.1f cm (old %.2f / %.1f); twitches %d (old %d)\n",
+    std::printf("frames %d: knee worst %.0f deg; dk %.1f deg; dpos %.1f cm; slide mean %.2f cm/s worst %.0f; jerk mean %.2f worst %.1f cm (old %.2f / %.1f); twitches %d (old %d); %d frames skipped (view jumps)\n",
                 frames, worst_knee, worst_dknee, worst_kneepos, slide_n ? slide_sum / slide_n : 0.0, slide_worst,
                 acc_n ? acc_sum / acc_n : 0.0, acc_worst, acc_n ? old_acc_sum / acc_n : 0.0, old_acc_worst, twitch, old_twitch, frames_skipped);
-    std::printf("upright lean %.1f cm over10 %.0f%% n %d\n", up_n ? up_l / up_n : 0.0, up_n ? 100.0 * up_big / up_n : 0.0, up_n);
-    std::printf("lean standing mean %.1f cm fwd %.1f side %.1f\n", lean_n ? lean_st / lean_n : 0.0, lean_n ? lean_f / lean_n : 0.0, lean_n ? lean_s / lean_n : 0.0);
+    auto pct = [](std::vector<double> v, double q) {
+        if (v.empty()) return std::nan("");
+        std::sort(v.begin(), v.end());
+        return v[(std::min)(v.size() - 1, (size_t)(q / 100.0 * v.size()))];
+    };
+    std::printf("hips vs your head joint, standing %zu frames: NEW dist p50/90/95/max %.1f %.1f %.1f %.1f, fwd p5/50/95 %.1f %.1f %.1f, yaw off p50/90 %.0f %.0f deg, on their own %d\n",
+                new_off.size(), pct(new_off, 50), pct(new_off, 90), pct(new_off, 95), pct(new_off, 100), pct(new_fwd, 5), pct(new_fwd, 50), pct(new_fwd, 95), pct(new_yaw, 50), pct(new_yaw, 90), new_own);
+    std::printf("                                       RECORDED dist p50/90/95/max %.1f %.1f %.1f %.1f, fwd p5/50/95 %.1f %.1f %.1f, on their own %d\n",
+                pct(old_off, 50), pct(old_off, 90), pct(old_off, 95), pct(old_off, 100), pct(old_fwd, 5), pct(old_fwd, 50), pct(old_fwd, 95), old_own);
     std::printf("balance steps: off balance %d, overreach %d, far from spot %d, turned %d, settling %d\n", why_n[0], why_n[1], why_n[2], why_n[3], why_n[4]);
     return 0;
 }

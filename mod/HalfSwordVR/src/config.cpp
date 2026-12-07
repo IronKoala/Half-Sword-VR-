@@ -478,6 +478,9 @@ namespace hsvr
         flag("pose_no_lawnmower", c.pose_no_lawnmower);
         flag("pose_vr_stance", c.pose_vr_stance);
         num("pose_vr_stance_deg", c.pose_vr_stance_deg);
+        flag("pose_vr_parry", c.pose_vr_parry);
+        num("pose_vr_parry_cm", c.pose_vr_parry_cm);
+        num("pose_vr_parry_cms", c.pose_vr_parry_cms);
         num("pose_stamina_force_cap_n", c.pose_stamina_force_cap_n);
         num("pose_stamina_torque_cap_nm", c.pose_stamina_torque_cap_nm);
         flag("pose_hold_ignore_body", c.pose_hold_ignore_body);
@@ -880,8 +883,7 @@ namespace hsvr
         num("body_step_height_cm", c.body_step_height_cm);
         num("body_foot_spacing_cm", c.body_foot_spacing_cm);
         num("body_moving_cms", c.body_moving_cms);
-        num("body_lean_max_cm", c.body_lean_max_cm);
-        num("body_lean_upright_cm", c.body_lean_upright_cm);
+        num("body_turn_head_min_deg", c.body_turn_head_min_deg);
         flag("body_loco_from_input", c.body_loco_from_input);
         num("body_floor_cms", c.body_floor_cms);
         flag("body_bs_clips", c.body_bs_clips);
