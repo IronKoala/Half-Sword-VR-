@@ -1,4 +1,3 @@
 flip_sword|steps-flip_sword.txt
 flip_sword_2|steps-flip_sword.txt
-flip_sword_olddir|steps-flip_sword.txt|grip_flip_dir=-1
 flip_open_off|steps-flip_sword.txt|grip_flip_open_hand=0
