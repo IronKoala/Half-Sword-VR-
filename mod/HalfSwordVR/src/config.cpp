@@ -478,6 +478,9 @@ namespace hsvr
         flag("pose_no_lawnmower", c.pose_no_lawnmower);
         flag("pose_vr_stance", c.pose_vr_stance);
         num("pose_vr_stance_deg", c.pose_vr_stance_deg);
+        flag("pose_vr_parry", c.pose_vr_parry);
+        num("pose_vr_parry_cm", c.pose_vr_parry_cm);
+        num("pose_vr_parry_cms", c.pose_vr_parry_cms);
         num("pose_stamina_force_cap_n", c.pose_stamina_force_cap_n);
         num("pose_stamina_torque_cap_nm", c.pose_stamina_torque_cap_nm);
         flag("pose_hold_ignore_body", c.pose_hold_ignore_body);
@@ -557,6 +560,7 @@ namespace hsvr
         num("pose_shield_rim_cm", c.pose_shield_rim_cm);
         flag("pose_shield_grab_face", c.pose_shield_grab_face);
         flag("pose_pavise_forearm", c.pose_pavise_forearm);
+        flag("pose_pavise_spawn_on_forearm", c.pose_pavise_spawn_on_forearm);
         flag("pose_pavise_strap", c.pose_pavise_strap);
         num("pose_pavise_mount_cm", c.pose_pavise_mount_cm);
         integer("pose_mount_fist_grip", c.pose_mount_fist_grip);
@@ -687,6 +691,7 @@ namespace hsvr
         flag("disarm", c.disarm);
         num("disarm_grip_scale", c.disarm_grip_scale);
         num("disarm_hold_s", c.disarm_hold_s);
+        flag("pose_take_from_downed", c.pose_take_from_downed);
         num("disarm_stronger_ratio", c.disarm_stronger_ratio);
         num("disarm_yield_force_n", c.disarm_yield_force_n);
         num("disarm_yield_hold_s", c.disarm_yield_hold_s);
@@ -796,6 +801,8 @@ namespace hsvr
         num("pose_drink_tip", c.pose_drink_tip);
         num("pose_drink_sip_s", c.pose_drink_sip_s);
         num("pose_bottle_pour_per_s", c.pose_bottle_pour_per_s);
+        num("pose_drink_pour_cm", c.pose_drink_pour_cm);
+        num("pose_drink_pour_drop_cm", c.pose_drink_pour_drop_cm);
         flag("pose_drink_vr_mouth", c.pose_drink_vr_mouth);
         num("pose_mouth_fwd_cm", c.pose_mouth_fwd_cm);
         num("pose_mouth_down_cm", c.pose_mouth_down_cm);
@@ -804,6 +811,7 @@ namespace hsvr
         num("armor_trigger_on", c.armor_trigger_on);
         num("armor_trigger_off", c.armor_trigger_off);
         num("armor_equip_surface_cm", c.armor_equip_surface_cm);
+        num("armor_equip_feet_surface_cm", c.armor_equip_feet_surface_cm);
         num("armor_take_surface_cm", c.armor_take_surface_cm);
         num("armor_strip_surface_cm", c.armor_strip_surface_cm);
         num("armor_equip_cm", c.armor_equip_cm);
@@ -874,8 +882,7 @@ namespace hsvr
         num("body_step_height_cm", c.body_step_height_cm);
         num("body_foot_spacing_cm", c.body_foot_spacing_cm);
         num("body_moving_cms", c.body_moving_cms);
-        num("body_lean_max_cm", c.body_lean_max_cm);
-        num("body_lean_upright_cm", c.body_lean_upright_cm);
+        num("body_turn_head_min_deg", c.body_turn_head_min_deg);
         flag("body_loco_from_input", c.body_loco_from_input);
         num("body_floor_cms", c.body_floor_cms);
         flag("body_bs_clips", c.body_bs_clips);

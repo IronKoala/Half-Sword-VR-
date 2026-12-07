@@ -11,7 +11,7 @@ namespace hsvr::body
     namespace
     {
         const Vec3 kUp{0, 0, 1};
-        const double kMinPitch = -15.0 * kDegToRad, kMaxPitch = 115.0 * kDegToRad;
+        const double kMaxPitch = 115.0 * kDegToRad;
         const double kKneeMinFlex = 3.0 * kDegToRad;
         const double kLegEase = 0.01;   // last share of the leg's reach eased into straight
         const double kStepLiftOff = 0.15, kOverlap = 0.8, kLeftBias[2] = {0.9, 1.0};
@@ -21,8 +21,6 @@ namespace hsvr::body
         const double kHeelBack = 6.0, kToesAhead = 5.0;
         const double kNeckFollow = 0.5;
         // Spine segments from the pelvis up (pelvis->spine_02 is the pelvis bone with spine_01 riding on it).
-        const double kPitchShare[5] = {0.85, 0.9, 1.0, 1.1, 1.15};
-        const double kTwistShare[5] = {0.3, 0.5, 0.7, 0.85, 1.0}; // [0] is replaced by Params::twist_share_hips
         const double kShiftShare[5] = {1.0, 0.75, 0.5, 0.25, 0.0};
 
         Vec3 flat(const Vec3& v) { return {v.x, v.y, 0.0}; }
@@ -53,6 +51,44 @@ namespace hsvr::body
         {
             return (quat_from_two(along, second) * quat_from_two(ref_along, ref_second).inverse()).normalized();
         }
+        // The shortest rotation taking direction a onto direction b.
+        Quat swing(const Vec3& a, const Vec3& b)
+        {
+            Vec3 u = normalize_or(a, {1, 0, 0}), v = normalize_or(b, u);
+            double c = std::clamp(dot(u, v), -1.0, 1.0);
+            Vec3 ax = cross(u, v);
+            double n = length(ax);
+            if (n < 1e-9)
+            {
+                if (c > 0.0) return Quat{};
+                Vec3 any = std::fabs(u.x) < 0.9 ? Vec3{1, 0, 0} : Vec3{0, 1, 0};
+                return quat_axis_angle(normalized(cross(u, any)), kPi);
+            }
+            return quat_axis_angle(ax * (1.0 / n), std::atan2(n, c));
+        }
+        double quat_angle(const Quat& q) { return 2.0 * std::acos(std::clamp(std::fabs(q.normalized().w), 0.0, 1.0)); }
+        // Quaternion.Slerp(identity, q, t): the same axis, t of the angle (shortest way).
+        Quat slerp_from_identity(const Quat& q0, double t)
+        {
+            Quat q = q0.normalized();
+            if (q.w < 0.0) q = Quat{-q.x, -q.y, -q.z, -q.w};
+            double a = 2.0 * std::acos(std::clamp(q.w, -1.0, 1.0));
+            double sn = std::sqrt((std::max)(0.0, 1.0 - q.w * q.w));
+            if (sn < 1e-9 || a < 1e-9) return Quat{};
+            return quat_axis_angle(Vec3{q.x / sn, q.y / sn, q.z / sn}, a * t);
+        }
+        // Final IK's QuaTools.ClampRotation (B&S RootMotion.dll, verbatim maths).
+        Quat clamp_rotation(const Quat& rotation, double clamp_weight, int clamp_smoothing)
+        {
+            if (clamp_weight >= 1.0) return Quat{};
+            if (clamp_weight <= 0.0) return rotation;
+            double num = quat_angle(rotation) * kRadToDeg;
+            double num2 = 1.0 - num / 180.0;
+            double num3 = std::clamp(1.0 - (clamp_weight - num2) / (1.0 - num2), 0.0, 1.0);
+            double num4 = std::clamp(num2 / clamp_weight, 0.0, 1.0);
+            for (int i = 0; i < clamp_smoothing; ++i) num4 = std::sin(num4 * kPi * 0.5);
+            return slerp_from_identity(rotation, num4 * num3);
+        }
         double eased_reach(double d, double reach, double ease)
         {
             double knee = reach - ease;
@@ -82,84 +118,44 @@ namespace hsvr::body
         valid = thigh > 1.0 && shin > 1.0 && eye_height > 50.0;
     }
 
-    void Solver::Spring::step(double error, double dt, double tau)
+    double Solver::root_turn(const Input& in, double head_yaw, const Vec3& head_joint, double dt)
     {
-        // Critically damped (Chasm's Follow): value chases value + error with time constant tau.
-        double target = value + error;
-        double w = 1.0 / (std::max)(1e-3, tau);
-        int n = (std::max)(1, (int)std::ceil(dt * w / 0.2));
-        double h = dt / n;
-        for (int i = 0; i < n; ++i)
+        // Blade & Sorcery's IkController.UpdateBodyRotation (degrees, its signs: + turns right; Unreal's yaw grows
+        // to the right too). The body's root stands under your head (Player.cs places it there each frame).
+        const double s = skel.scale;
+        double root = root_yaw_;
+        Vec3 to = yaw_dir(head_yaw);
+        bool walking = false;
+        if (in.have_loco_vel)
         {
-            double e = target - value;
-            speed += (w * w * e - 2.0 * w * speed) * h;
-            value += speed * h;
+            Vec3 v = flat(in.loco_vel);
+            double sp = length(v);
+            walking = sp > p.hand_turn_max_velocity * s && std::acos(std::clamp(dot(v * (1.0 / sp), to), -1.0, 1.0)) * kRadToDeg < p.hand_turn_max_angle_deg;
         }
-    }
-
-    double Solver::torso_update(const Input& in, double head_yaw, const Vec3& head_joint, double dt)
-    {
-        double target = head_yaw, tau = p.torso_yaw_tau_head_only;
-        if (in.hand_valid[0] && in.hand_valid[1])
+        double head_off = wrap(head_yaw - root) * kRadToDeg;
+        double ramp = walking ? 1.0 : std::clamp((std::fabs(head_off) - p.head_min_angle_deg) / (p.head_max_angle_deg - p.head_min_angle_deg), 0.0, 1.0);
+        double hands = 0.0;
+        if (p.turn_relative_to_hand && !walking)
         {
-            tau = p.torso_yaw_tau;
-            const Vec3 L = in.hand[0], R = in.hand[1];
-            Vec3 head_right = right_of(head_yaw);
-            auto weight = [&](const Vec3& h) {
-                double near = smoothstep(p.face_radius, 2.0 * p.face_radius, length(h - in.eyes));
-                double above = 1.0 - (std::min)(1.0, (std::max)(0.0, h.z - in.eyes.z) / p.above_head_range);
-                double horizontal = length(flat(h - head_joint));
-                return near * above * smoothstep(5.0, 15.0, horizontal);
-            };
-            double crossing = (std::max)(0.0, dot(L - R, head_right));
-            double uncrossed = 1.0 - (std::min)(1.0, crossing / p.hand_cross_range);
-            Vec3 sum = normalize_or(flat(L - head_joint), {}) + normalize_or(flat(R - head_joint), {});
-            Vec3 span = flat(R - L);
-            double lateral = dot(span, head_right);
-            double line_weight = 2.0 * smoothstep(10.0, 40.0, lateral) * (std::max)(0.0, 1.0 - 0.5 * length(sum));
-            // The line between the hands, turned to face forward (its normal on the floor).
-            sum = sum + normalize_or(Vec3{-span.y, span.x, 0.0}, {}) * line_weight;
-            double magnitude = length(sum);
-            double weights = (std::min)(weight(L), weight(R));
-            double confidence = smoothstep(0.2, 0.8, magnitude) * weights * uncrossed;
-            if (magnitude < 0.2)
-                have_prev_raw_ = false;
-            else
+            Vec3 at = flat(head_joint);
+            for (int side = 0; side < 2; ++side)
             {
-                double raw = yaw_of(sum);
-                bool steady = weights > 0.5;
-                if (steady && have_prev_raw_)
-                {
-                    double jump = std::fmod(raw - prev_raw_hand_yaw_ + 4.0 * kPi, 2.0 * kPi) * kRadToDeg;
-                    if (jump >= 150.0 && jump <= 210.0) flipped_ = !flipped_;
-                }
-                have_prev_raw_ = steady;
-                prev_raw_hand_yaw_ = raw;
-                double offset = wrap(raw + (flipped_ ? kPi : 0.0) - head_yaw);
-                if (std::fabs(offset) > 120.0 * kDegToRad)
-                {
-                    if (steady) flipped_ = !flipped_;
-                    offset = wrap(offset + kPi);
-                }
-                double clamp = p.torso_yaw_clamp_deg * kDegToRad;
-                target = head_yaw + p.torso_yaw_blend * confidence * std::clamp(offset, -clamp, clamp);
+                if (!in.hand_valid[side]) continue;
+                // The hand's signed angle from the body's side axis (right hand from +right, left from -right), times
+                // the hand's reach across the floor from its shoulder in metres (GetArmLenghtRatio(XZOnly): not divided
+                // by the arm's length). His shoulders are not in this solver: shoulder_half either side of the head.
+                double axis = root + (side == 1 ? 0.5 * kPi : -0.5 * kPi);
+                Vec3 h = flat(in.hand[side] - at);
+                if (length(h) < 1e-3) continue;
+                double ang = wrap(yaw_of(h) - axis) * kRadToDeg;
+                Vec3 shoulder = at + right_of(root) * ((side == 1 ? 1.0 : -1.0) * p.shoulder_half * s);
+                double reach_m = length(flat(in.hand[side] - shoulder)) / (100.0 * s);
+                hands += ang * reach_m * (1.0 - ramp);
             }
         }
-        else
-        {
-            have_prev_raw_ = false;
-            flipped_ = false;
-        }
-        torso_follow_.value = torso_yaw_;
-        torso_follow_.step(wrap(target - torso_yaw_), dt, tau);
-        torso_yaw_ = wrap(torso_follow_.value);
-        double off = wrap(torso_yaw_ - head_yaw);
-        if (std::fabs(off) > kPi * 0.5)
-        {
-            torso_yaw_ = wrap(head_yaw + std::copysign(kPi * 0.5, off));
-            torso_follow_.speed = 0.0;
-        }
-        return torso_yaw_;
+        double turn = hands + head_off * ramp;
+        root_yaw_ = wrap(root + turn * p.turn_speed * dt * kDegToRad);
+        return root_yaw_;
     }
 
     double Solver::foot_lift(const Foot& f) const
@@ -277,7 +273,7 @@ namespace hsvr::body
         return false;
     }
 
-    void Solver::feet_update(const Input& in, double dt, const Vec3& com, const Vec3& com_home, double root_yaw, double hips_yaw, const Vec3 hip_joints[2])
+    void Solver::feet_update(const Input& in, double dt, const Vec3& com, double root_yaw, double hips_yaw, const Vec3 hip_joints[2])
     {
         for (int i = 0; i < 2; ++i) feet_[i].pos.z = in.floor_z[i];
         // Balance steps (VRIK's, as Chasm tuned them against motion capture).
@@ -287,9 +283,9 @@ namespace hsvr::body
         Vec3 ground = flat(com + ahead_vel * kComAhead);
         still_time_ = length(flat(com_vel_)) < kStillSpeed ? still_time_ + dt : 0.0;
         Vec3 targets[2];
-        // Where the feet belong: under the body as it would stand without the torso lean (com_home), so a
-        // lean held still settles with a step under you after settle_delay, and a big lean steps there.
-        Vec3 home = flat(com_home + ahead_vel * kComAhead) - yaw_dir(root_yaw) * midfoot_ahead();
+        // Where the feet belong: under his centre of mass (the spine hangs from your head; the feet follow it, never
+        // the other way), over the middle of the feet.
+        Vec3 home = ground - yaw_dir(root_yaw) * midfoot_ahead();
         for (int i = 0; i < 2; ++i) targets[i] = cross_guard(spot(home, root_yaw, i, p.foot_spacing), feet_[1 - i].pos, root_yaw, i);
         for (int i = 0; i < 2; ++i)
             if (feet_[i].stepping)
@@ -302,20 +298,11 @@ namespace hsvr::body
         double margin = p.support_margin * skel.scale;
         double outside = outside_support(ground) - margin;
         bool settled = still_time_ >= p.settle_delay;
-        // Standing with the torso lean holding him: the lean puts his centre of mass back over his feet (up to
-        // lean_max_cm), so the feet stay put while you look around, bend or reach. A step only once the lean
-        // can't reach (or a leg overreaches or the hips turn too far). Tonight's replays: 90% of the balance
-        // steps were "off balance" or "far from its spot" while standing (head still, feet moving 9-22 cm).
         dbg_outside_ = outside + margin;
         {
             Vec3 fm = flat((feet_[0].pos + feet_[1].pos) * 0.5);
             dbg_fwd_ = dot(ground - fm, yaw_dir(root_yaw));
             dbg_side_ = dot(ground - fm, right_of(root_yaw));
-        }
-        if (lean_holds_)
-        {
-            outside = lean_short_ - margin;
-            settled = false;
         }
         int best = -1;
         double best_need = 0.0;
@@ -326,7 +313,6 @@ namespace hsvr::body
             dbg_dist_[i] = dist;
             double limit = p.step_threshold * skel.scale * kLeftBias[i];
             bool turned = std::fabs(wrap(hips_yaw - feet_[i].yaw)) > p.step_angle_deg * kDegToRad;
-            if (lean_holds_ && outside <= 0.0) dist = (std::min)(dist, limit); // the lean holds him: no step to a spot he can lean to
             double reach = (skel.thigh + skel.shin) * p.step_reach;
             double overreach = length(flat(hip_joints[i] - feet_[i].pos)) - reach;
             double need;
@@ -371,16 +357,14 @@ namespace hsvr::body
         Vec3 up_h = head_rot.rotate({0, 0, 1});
         // Facing: looking straight down, the top of the head still points the way you face.
         Vec3 facing = flat(fwd - up_h * fwd.z);
-        double head_pitch = std::asin(std::clamp(-fwd.z, -1.0, 1.0));
         double head_yaw = length(facing) > 1e-6 ? yaw_of(facing) : in.heading_deg * kDegToRad;
         double floor = (std::min)(in.floor_z[0], in.floor_z[1]);
 
         if (!have_state_ || in.reset)
         {
             have_state_ = true;
-            torso_yaw_ = root_yaw_ = head_yaw;
-            torso_follow_ = Spring{head_yaw, 0.0};
-            pitch_ = Spring{0.0, 0.0};
+            root_yaw_ = head_yaw;
+            pitch_ = 0.0;
             Vec3 under = flat(head_joint) - yaw_dir(head_yaw) * midfoot_ahead(); // his weight over the middle of his feet
             for (int i = 0; i < 2; ++i)
             {
@@ -395,73 +379,99 @@ namespace hsvr::body
             com_vel_ = {};
             hip_drop_ = 0.0;
             have_hips_ = false;
-            have_prev_raw_ = flipped_ = false;
             have_capsule_ = false;
             capsule_vel_ = {};
-            lean_vec_ = {};
-            last_weight_ = 1.0;
-            stood_s_ = 1.0;
         }
 
-        // ---- torso ----
-        double torso_yaw = torso_update(in, head_yaw, head_joint, dt);
-        {
-            double off = wrap(torso_yaw - root_yaw_);
-            double dz = p.root_dead_zone_deg * kDegToRad;
-            if (std::fabs(off) > dz) root_yaw_ = wrap(root_yaw_ + off - std::copysign(dz, off));
-        }
-        double root_yaw = root_yaw_;
-        double twist = wrap(torso_yaw - root_yaw);
-        double seg_yaw[5];
-        for (int i = 0; i < 5; ++i) seg_yaw[i] = root_yaw + twist * (i == 0 ? p.twist_share_hips : kTwistShare[i]);
-        {
-            // Moving on B&S's clips, his hips turn as the clip's do (its crouch walk stands side-on); the spine
-            // turns back so the chest faces as before (17ab5a7's way). Last frame's clip turn, eased.
-            static const double hips_share[5] = {1.0, 0.6, 0.25, 0.0, 0.0};
-            double want = clip_hip_yaw_ * clip_weight_;
-            clip_hip_shown_ += wrap(want - clip_hip_shown_) * smoothing(dt, 0.1);
-            for (int i = 0; i < 5; ++i) seg_yaw[i] += clip_hip_shown_ * hips_share[i];
-        }
+        // ---- the body's turn (B&S UpdateBodyRotation) ----
+        double root_yaw = root_turn(in, head_yaw, head_joint, dt);
+        Quat R0 = yaw_rot(root_yaw);
 
-        double height_ratio = 1.0; // B&S's Height: your level eye height over his standing eye height
-        // ---- spine pitch: crouch versus bend (Parger, FRIK, Chasm) ----
-        {
-            double level_eyes = head_joint.z + in.eye_offset.z - floor;
-            double h = (std::max)(level_eyes, p.min_head_height * s);
-            double h0 = skel.eye_height;
-            height_ratio = h / h0;
-            double drop = std::clamp((h0 - h) / h0, 0.0, 1.0);
-            double gaze = smoothstep(p.bend_gaze_start_deg, p.bend_gaze_full_deg, head_pitch * kRadToDeg);
-            double bend = drop * p.spine_bend_deg * kDegToRad * gaze + p.spine_bend_head_pitch * head_pitch;
-            double crouch = std::asin((std::min)(1.0, p.pelvis_back * drop));
-            double target = std::clamp(bend + crouch * (1.0 - gaze), kMinPitch, kMaxPitch);
-            pitch_.step(target - pitch_.value, dt, p.spine_tau);
-        }
-
-        // The chain hangs from the head joint: neck, then the five spine segments down to the pelvis.
+        // ---- spine: B&S's VRIK (IKSolverVR.Spine, as ThunderRoad sets it up) ----
+        // The animated pose is his standing reference pose, turned to the body's yaw, with the root under your head
+        // (B&S Player.cs puts the creature root there every frame).
         const Skeleton& K = skel;
+        const int kChain = 8; // pelvis, spine_02..05, neck_01, neck_02, head
+        static const int chain_joint[kChain] = {J_PELVIS, J_SPINE_02, J_SPINE_03, J_SPINE_04, J_SPINE_05, J_NECK_01, J_NECK_02, J_HEAD};
         Vec3 ref_seg[5] = {K.joint[J_SPINE_02] - K.joint[J_PELVIS], K.joint[J_SPINE_03] - K.joint[J_SPINE_02], K.joint[J_SPINE_04] - K.joint[J_SPINE_03],
                            K.joint[J_SPINE_05] - K.joint[J_SPINE_04], K.joint[J_NECK_01] - K.joint[J_SPINE_05]};
         Vec3 ref_neck[2] = {K.joint[J_NECK_02] - K.joint[J_NECK_01], K.joint[J_HEAD] - K.joint[J_NECK_02]};
+        double head_height = K.joint[J_HEAD].z; // VRIK headHeight: the head above the root (scaled, cm)
+        Vec3 root_pos = flat(head_joint) - R0.rotate(flat(K.joint[J_HEAD]));
+        root_pos.z = floor;
+        Vec3 bones[kChain];
+        for (int k = 0; k < kChain; ++k) bones[k] = root_pos + R0.rotate(K.joint[chain_joint[k]]);
+        // minHeadHeight: the head is taken no lower than this over the root (VRIK ApplyOffsets). Only for where the
+        // hips go: his head stays at yours.
+        Vec3 head_target = head_joint;
+        head_target.z = (std::max)(head_target.z, floor + p.min_head_height * s);
+        // TranslatePelvis: the spine turned about the pelvis bodyRotStiffness of the way from the animated head's
+        // rotation to yours (chest-clamped), so his body shares a little of your head's turn and nod.
+        Quat body_q = slerp_from_identity(clamp_rotation((head_rot * R0.inverse()).normalized(), p.chest_clamp_weight, 2), p.body_rot_stiffness);
+        Vec3 head_before = bones[kChain - 1];
+        for (int k = 1; k < kChain; ++k) bones[k] = bones[0] + body_q.rotate(bones[k] - bones[0]);
+        Quat body_frame = (body_q * R0).normalized();
+        // deltaPosition (your head from the animated head, less what the turn moved it), the crouch push back along
+        // the root's forward (num = the vertical part in metres over scale; x moveBodyBackWhenCrouching x headHeight in
+        // metres), then bodyPosStiffness of it.
+        Vec3 delta = head_target - head_before;
+        delta = delta - (bones[kChain - 1] - head_before);
+        double vertical_m = std::fabs(delta.z) / (100.0 * s);
+        double back_cm = 100.0 * vertical_m * p.move_body_back_when_crouching * (head_height / 100.0);
+        delta = delta - yaw_dir(root_yaw) * back_cm;
+        for (int k = 0; k < kChain; ++k) bones[k] = bones[k] + delta * p.body_pos_stiffness;
+        out.back_cm = back_cm * p.body_pos_stiffness;
+        // FABRIKPass (one iteration, the head target never nearer than the spine's length: it bends, never shortens),
+        // then InverseTranslateToHead: all of it moved so the head is exactly at yours.
+        {
+            Vec3 start = bones[0];
+            double len[kChain - 1];
+            for (int k = 0; k < kChain - 1; ++k) len[k] = length(bones[k + 1] - bones[k]);
+            double total = length(bones[kChain - 1] - bones[0]);
+            Vec3 to = head_target - start;
+            double m = length(to);
+            Vec3 target = m > 1e-6 ? start + to * ((std::max)(total, m) / m) : head_target;
+            bones[kChain - 1] = target;
+            for (int k = kChain - 2; k >= 0; --k) bones[k] = bones[k + 1] + normalize_or(bones[k] - bones[k + 1], {0, 0, -1}) * len[k];
+            bones[0] = start;
+            for (int k = 1; k < kChain; ++k) bones[k] = bones[k - 1] + normalize_or(bones[k] - bones[k - 1], {0, 0, 1}) * len[k - 1];
+            Vec3 shift = head_joint - bones[kChain - 1];
+            shift.z = head_target.z == head_joint.z ? shift.z : head_target.z - bones[kChain - 1].z;
+            for (int k = 0; k < kChain; ++k) bones[k] = bones[k] + shift;
+            if (head_target.z != head_joint.z)
+            {
+                // Your head below minHeadHeight: his spine as for minHeadHeight, then hung from your head.
+                Vec3 down = head_joint - bones[kChain - 1];
+                for (int k = 0; k < kChain; ++k) bones[k] = bones[k] + down;
+            }
+        }
+        // Moving on B&S's clips, his hips turn as the clip's do (its crouch walk stands side-on); the spine turns back
+        // so the chest faces as before (17ab5a7's way). Last frame's clip turn, eased.
+        double seg_turn[5];
+        {
+            static const double hips_share[5] = {1.0, 0.6, 0.25, 0.0, 0.0};
+            double want = clip_hip_yaw_ * clip_weight_;
+            clip_hip_shown_ += wrap(want - clip_hip_shown_) * smoothing(dt, 0.1);
+            for (int i = 0; i < 5; ++i) seg_turn[i] = clip_hip_shown_ * hips_share[i];
+        }
         struct Chain
         {
             Vec3 pos[8]; // pelvis, spine_02..05, neck_01, neck_02, head
-            Quat seg[5]; // segment frames (yaw then pitch), body T -> world
+            Quat seg[5]; // segment frames, body T -> world
             Vec3 neck_dir[2];
         };
-        Quat lean_q[5]; // the torso lean (below), per segment
+        // pitch: an extra bend forward about your head (the knees' fold limit below), radians.
         auto chain_at = [&](double pitch) {
             Chain c;
-            for (int i = 0; i < 5; ++i) c.seg[i] = (lean_q[i] * yaw_rot(seg_yaw[i]) * quat_axis_angle({0, 1, 0}, pitch * kPitchShare[i])).normalized();
-            c.pos[7] = head_joint;
-            for (int k = 1; k >= 0; --k)
+            Quat bend = quat_axis_angle(right_of(root_yaw), pitch);
+            for (int k = 0; k < kChain; ++k) c.pos[k] = head_joint + bend.rotate(bones[k] - head_joint);
+            for (int i = 0; i < 5; ++i)
             {
-                Vec3 v = ref_neck[k];
-                Vec3 d = normalize_or(c.seg[4].rotate(v) * (1.0 - kNeckFollow) + head_rot.rotate(v) * kNeckFollow, c.seg[4].rotate(normalized(v)));
-                c.neck_dir[k] = d;
-                c.pos[5 + k] = c.pos[6 + k] - d * length(v);
+                Quat frame = (bend * yaw_rot(seg_turn[i]) * body_frame).normalized();
+                Vec3 was = frame.rotate(ref_seg[i]), now = c.pos[i + 1] - c.pos[i];
+                c.seg[i] = (swing(was, now) * frame).normalized();
             }
-            for (int i = 4; i >= 0; --i) c.pos[i] = c.pos[i + 1] - c.seg[i].rotate(ref_seg[i]);
+            for (int k = 0; k < 2; ++k) c.neck_dir[k] = normalize_or(c.pos[6 + k] - c.pos[5 + k], c.seg[4].rotate(normalized(ref_neck[k])));
             return c;
         };
         auto shift_hips = [&](Chain& c, double dz) { // down by dz (up when negative); the chest stays
@@ -471,73 +481,27 @@ namespace hsvr::body
             out2[0] = c.pos[0] + c.seg[0].rotate(K.joint[J_THIGH_L] - K.joint[J_PELVIS]);
             out2[1] = c.pos[0] + c.seg[0].rotate(K.joint[J_THIGH_R] - K.joint[J_PELVIS]);
         };
-        Chain chain = chain_at(pitch_.value);
-        Vec3 com_home = lerp(chain.pos[0], head_joint, kComUpTheSpine);
-
-        // ---- torso lean (Matthew 2026-11-25: "keep the torso leaning, it's immersive") ----
-        // Standing, his feet stay where they are and his torso bends to put his head at yours: the spine
-        // tilts (forward, back or to a side) until his centre of mass is back over his feet, instead of
-        // the whole body sliding under your head. Past body_lean_max_cm of head offset he steps instead
-        // (the balance steps), and walking there is no lean.
-        {
-            Vec3 feet_mid = flat((feet_[0].pos + feet_[1].pos) * 0.5) + yaw_dir((feet_[0].yaw + wrap(feet_[1].yaw - feet_[0].yaw) * 0.5)) * midfoot_ahead();
-            Vec3 hips0 = chain.pos[0];
-            com_home = lerp(hips0, head_joint, kComUpTheSpine);
-            // centre of mass = hips + (head - hips) * k over the feet  ->  hips where it would be.
-            Vec3 want_hips = (feet_mid - flat(head_joint) * kComUpTheSpine) * (1.0 / (1.0 - kComUpTheSpine));
-            Vec3 d = flat(want_hips - hips0);
-            double dl = length(d);
-            double cap = p.lean_max_cm * s;
-            {
-                // How much he is bending over: looking down, or his head lower than standing.
-                Vec3 look = head_rot.rotate(Vec3{1.0, 0.0, 0.0});
-                double down_deg = std::asin(std::clamp(-look.z, -1.0, 1.0)) * kRadToDeg;
-                double drop = skel.eye_height - (in.eyes.z - 0.5 * (in.floor_z[0] + in.floor_z[1]));
-                double bend = (std::max)(smoothstep(p.lean_bend_pitch_deg[0], p.lean_bend_pitch_deg[1], down_deg),
-                                         smoothstep(p.lean_bend_drop_cm[0] * s, p.lean_bend_drop_cm[1] * s, drop));
-                double upright = (std::min)(p.lean_upright_cm, p.lean_max_cm) * s;
-                cap = upright + (cap - upright) * bend;
-            }
-            lean_short_ = (std::max)(0.0, dl - cap);
-            if (dl > cap) d = d * (cap / dl);
-            // Only standing, and only once he has stood a moment: stopping from a walk, the feet are where the
-            // walk left them and the balance steps bring them under him (a lean there pulled him back over feet
-            // left 30 cm behind, on his toes; test run 5).
-            stood_s_ = last_weight_ > 0.98 ? stood_s_ + dt : 0.0;
-            d = d * (std::clamp((stood_s_ - 0.3) / 0.5, 0.0, 1.0) * last_weight_);
-            lean_holds_ = p.balance_by_lean && p.lean_max_cm > 0.0 && stood_s_ >= 0.8 && last_weight_ > 0.98;
-            lean_vec_ = lerp(lean_vec_, d, smoothing(dt, p.lean_tau));
-            double ls = length(chain.pos[5] - chain.pos[0]);
-            double ll = length(lean_vec_);
-            if (ll > 0.1 && ls > 1.0)
-            {
-                // Tilting the segments' tops away from where the hips must go moves the hips there.
-                Vec3 away = lean_vec_ * (-1.0 / ll);
-                Vec3 axis = normalized(cross(kUp, away));
-                double theta = std::asin(std::clamp(ll / ls, 0.0, 0.8));
-                for (int i = 0; i < 5; ++i) lean_q[i] = quat_axis_angle(axis, theta * kPitchShare[i]);
-                chain = chain_at(pitch_.value);
-            }
-            out.lean_cm = ll;
-            out.lean_fwd_cm = dot(lean_vec_, yaw_dir(head_yaw));
-            out.lean_side_cm = dot(lean_vec_, right_of(head_yaw));
-        }
+        // The fold bend eases back out when it is no longer needed (at most fold_bend_dps either way).
+        pitch_ = (std::max)(0.0, pitch_ - p.fold_bend_dps * kDegToRad * dt);
+        Chain chain = chain_at(pitch_);
+        double torso_yaw = yaw_of(flat(chain.seg[4].rotate({1, 0, 0})));
+        // B&S's Height (the clips' blend): your eye height over his standing eye height.
+        double height_ratio = (std::max)(head_joint.z + in.eye_offset.z - floor, p.min_head_height * s) / skel.eye_height;
 
         // ---- feet ----
         Vec3 com = lerp(chain.pos[0], head_joint, kComUpTheSpine);
         if (have_com_ && dt > 0.0) com_vel_ = lerp(com_vel_, (com - com_) * (1.0 / dt), smoothing(dt, kVelocityTau));
         com_ = com;
         have_com_ = true;
-        double hips_yaw = seg_yaw[0];
+        double hips_yaw = yaw_of(flat(chain.seg[0].rotate({1, 0, 0})));
         Vec3 hips_now[2];
         hip_joints(chain, hips_now);
         step_why_ = -1;
-        feet_update(in, dt, com, com_home, root_yaw, hips_yaw, hips_now);
+        feet_update(in, dt, com, root_yaw, hips_yaw, hips_now);
         out.step_why = step_why_;
         out.dbg_outside = dbg_outside_;
         out.dbg_fwd = dbg_fwd_;
         out.dbg_side = dbg_side_;
-        out.dbg_lean_short = lean_short_;
         out.dbg_com_vel = length(flat(com_vel_));
         out.dbg_dist[0] = dbg_dist_[0];
         out.dbg_dist[1] = dbg_dist_[1];
@@ -663,7 +627,6 @@ namespace hsvr::body
                     feet_[i].stepping = false;
                 }
             out.locomotion_weight = weight;
-            last_weight_ = weight;
             clip_weight_ = use_clips ? 1.0 - weight : 0.0;
             out.clips = use_clips && weight < 0.98;
         }
@@ -713,7 +676,7 @@ namespace hsvr::body
         hips_range(chain, low, high);
         if (chain.pos[0].z < low)
         {
-            double lo = pitch_.value, hi = kMaxPitch;
+            double lo = pitch_, hi = kMaxPitch;
             if (chain_at(hi).pos[0].z >= low)
             {
                 for (int it = 0; it < 14; ++it)
@@ -727,9 +690,9 @@ namespace hsvr::body
             // asks for a large bend for a small drop): at most p.fold_bend_dps; the hips are squashed up
             // the spine for the frames in between.
             double most = p.fold_bend_dps * kDegToRad * dt;
-            double was = pitch_.value;
+            double was = pitch_;
             double now_pitch = (std::min)(hi, was + most);
-            pitch_ = Spring{now_pitch, (now_pitch - was) / (std::max)(1e-4, dt)};
+            pitch_ = now_pitch;
             chain = chain_at(now_pitch);
             double short_by = low - chain.pos[0].z;
             if (short_by > 0.0)
@@ -854,7 +817,8 @@ namespace hsvr::body
             for (int k = 0; k < 3; ++k) out.rot[jt + k] = leg_rot[i][k];
             out.rot[jt + 3] = leg_rot[i][2];
         }
-        out.pitch_deg = pitch_.value * kRadToDeg;
+        out.hips_off_cm = length(flat(chain.pos[0] - head_joint));
+        out.pitch_deg = std::acos(std::clamp(normalize_or(chain.pos[5] - chain.pos[0], kUp).z, -1.0, 1.0)) * kRadToDeg;
         out.torso_yaw_deg = torso_yaw * kRadToDeg;
         out.walking = weight < 0.5;
         out.weight_now = weight;
