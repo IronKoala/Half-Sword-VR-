@@ -20,6 +20,9 @@
 15.5:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/BP_Weapon_Reforged_Baurnwehr_B_1.BP_Weapon_Reforged_Baurnwehr_B_1_C
 17:hsvr.expect held_r = 1 knife in the right hand
 17.5:hsvr.arm_park Sheath_Slot_R_1
+20.5:hsvr.squeeze 1 0
+22:hsvr.expect held_r = 0 knife let go
+22.1:hsvr.expect slot_r2 = 1 the knife hangs in belt slot R 2
 22.5:hsvr.slot_jitter_reset
 22.6:hsvr.arm_park Sheath_Slot_R_1
 24.5:hsvr.squeeze 1 1
