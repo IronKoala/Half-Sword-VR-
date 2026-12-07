@@ -7343,6 +7343,7 @@ namespace
     };
     FreeGrip g_pending_free[2]; // applied when that hand's next hold starts
     UObject* g_pending_item[2] = {nullptr, nullptr}; // the item it is for (kept in the hand until the hold starts)
+    UObject* g_script_in_hand[2] = {nullptr, nullptr}; // tests: hsvr.give_weapon's item (not "loadout"), kept in the hand
 
     struct HoldState
     {
@@ -7709,6 +7710,8 @@ namespace
     bool is_fist(UObject* weapon);
     bool holster_snap(int side, UObject* pawn, UObject* mesh, UObject* w, const hsvr::Config& cfg);
     UObject* scabbard_pin(UObject* scab);
+    UObject* scabbard_pinned_to(UObject* scab);
+    bool take_off_downed_foe(UObject* pawn, UObject* w);
     void return_scabbard_pin(UObject* pawn, UObject* scab, bool free);
     void pin_angular_limit(UObject* pin, const TCHAR* fn, uint8_t motion, double degrees);
     void remove_fist(int side, UObject* pawn, const char* why);
@@ -8162,6 +8165,10 @@ namespace
                 }
         }
         if (!set) return false;
+        // An item still in a downed foe's belt or back slot stays jointed to him through the game's set-up (playtest
+        // 2026-12-07 PM 832.9-845.8 s: his arming sword taken 4 times, pulled with up to 1789 N, never came off him; the key
+        // at 1264 s trailed 80 cm): the game frees a slot only for its own owner's draw, so the mod frees his first.
+        take_off_downed_foe(pawn, weapon);
         pawn->ProcessEvent(fn, parameters);
         g_hold[side] = HoldState{};
         return true;
@@ -10819,6 +10826,36 @@ namespace
                 d = (std::min)(d, d_vr);
             }
             bool close = d <= (at_mouth[side] ? cfg.pose_eat_cm + 10.0 : cfg.pose_eat_cm);
+            // Poured into the mouth from above: a tipped bottle's stream falls from its opening, so the opening need not touch the
+            // lips (Matthew 2026-12-07 afternoon, 0 sips in 2 tries: the water jug held upside down above his head, its opening at
+            // eye height ~10 cm to the side, 19-41 cm from the 12 cm mouth check; the wine tipped 45 deg, opening 20-24 cm off).
+            // In the stream: the mouth below the opening by up to pose_drink_pour_drop_cm, within pose_drink_pour_cm of straight under it.
+            // Only while it really pours: the game's own spill took liquid out within the last 0.3 s (its |roll| >= 75-180 deg
+            // rule, which skips ticks), not just tipped past level (offline check of that session, r20: 4 ticks barely past level,
+            // -0.06, would have counted).
+            static UObject* kept_bottle[2] = {nullptr, nullptr};
+            static double kept[2] = {-1.0, -1.0}, kept_t[2] = {-1.0, -1.0};
+            static double last_spill[2] = {-10.0, -10.0};
+            if (bottle && kept_bottle[side] == bottle && kept[side] >= 0.0 && read_number_variable(bottle, STR("Liquid Amount In Bottle")) < kept[side] - 1e-6)
+                last_spill[side] = now;
+            bool pouring_in = false;
+            double pour_h = -1.0, pour_dz = 0.0;
+            if (bottle && opening && cfg.pose_drink_pour_cm > 0.0 && kept_bottle[side] == bottle && now - last_spill[side] <= 0.3)
+            {
+                const Vec3 o = component_location(opening);
+                for (const Vec3* m : {&mouth, have_vr_mouth ? &vr_mouth : nullptr})
+                {
+                    if (!m) continue;
+                    const double dz = o.z - m->z, h = std::hypot(o.x - m->x, o.y - m->y);
+                    if (dz >= -3.0 && dz <= cfg.pose_drink_pour_drop_cm && h <= cfg.pose_drink_pour_cm && (pour_h < 0.0 || h < pour_h))
+                    {
+                        pouring_in = true;
+                        pour_h = h;
+                        pour_dz = dz;
+                    }
+                }
+            }
+            if (pouring_in) close = true;
             // Pouring, in real time. The game's spill rule (BP_Weapon_Consumable_Bottle_Master tick, extracted-bottle): |roll| of
             // its BaseMesh >= 75 deg when full (up to 180 as it empties) loses 0.1 a TICK, so a full bottle empties in 10 ticks,
             // 0.1 s at VR frame rates. In the flat game Drink ties the bottle to the head socket before it tips; in VR you tip it
@@ -10826,12 +10863,10 @@ namespace
             // 33-78 cm from his mouth, 0.30 -> 0.00 in 3 s; 984-987: four times at the mouth, "in the bottle 0.00"; one sip all
             // session). So a tipped bottle pours at most pose_bottle_pour_per_s, and none within 15 cm of the sip distance
             // (there it goes in your mouth by the sips below).
-            static UObject* kept_bottle[2] = {nullptr, nullptr};
-            static double kept[2] = {-1.0, -1.0}, kept_t[2] = {-1.0, -1.0};
             static double last_kept_log[2] = {-10.0, -10.0};
             if (bottle)
             {
-                const bool at_lips = d <= cfg.pose_eat_cm + 15.0;
+                const bool at_lips = d <= cfg.pose_eat_cm + 15.0 || pouring_in;
                 double now_liquid = read_number_variable(bottle, STR("Liquid Amount In Bottle"));
                 if (kept_bottle[side] == bottle && kept[side] >= 0.0 && now_liquid >= 0.0)
                 {
@@ -10920,8 +10955,10 @@ namespace
                         what = "Drink From Bottle";
                     }
                     if (kept_bottle[side] == bottle) kept[side] = read_number_variable(bottle, STR("Liquid Amount In Bottle")); // the sip's own take stays taken
-                    HSVR_LOG("Drink: %s hand's %ls at your mouth (%.0f cm; his %.0f, yours %.0f; neck %.2f): %s %s (liquid in mouth %.3f -> %.3f, in the bottle %.2f -> %.2f, body liquid %.4f -> %.4f)",
-                             side == 0 ? "left" : "right", bottle->GetName().c_str(), d, d_game, d_vr, tip, what, ok ? "called" : "MISSING", in_mouth,
+                    HSVR_LOG("Drink: %s hand's %ls at your mouth (%.0f cm; his %.0f, yours %.0f; neck %.2f%s): %s %s (liquid in mouth %.3f -> %.3f, in the bottle %.2f -> %.2f, body liquid %.4f -> %.4f)",
+                             side == 0 ? "left" : "right", bottle->GetName().c_str(), d, d_game, d_vr, tip,
+                             pouring_in ? (std::string("; poured in from ") + std::to_string((int)std::lround(pour_dz)) + " cm above, " + std::to_string((int)std::lround(pour_h)) + " to the side").c_str() : "",
+                             what, ok ? "called" : "MISSING", in_mouth,
                              read_number_variable(pawn, STR("Liquid In Mouth")), bottle_before, read_number_variable(bottle, STR("Liquid Amount In Bottle")), body_before,
                              read_number_variable(pawn, STR("Body Liquid")));
                 }
@@ -11409,7 +11446,7 @@ namespace
                 slot = sp ? *sp : -1;
                 bool surf = false;
                 double d = armour_slot_distance(mesh, slot, hb, side, &surf);
-                double need = surf ? cfg.armor_equip_surface_cm : cfg.armor_equip_cm;
+                double need = surf ? (slot == 15 ? (std::max)(cfg.armor_equip_surface_cm, cfg.armor_equip_feet_surface_cm) : cfg.armor_equip_surface_cm) : cfg.armor_equip_cm;
                 if (d <= need) mode = 1, target = carried;
                 else
                 {
@@ -18173,6 +18210,40 @@ namespace
         return changed;
     }
 
+    // A pavise the game puts in a hand by itself (the spawn loadout's Set Up Left Hand Weapon, on the same tick as the right hand's
+    // weapon) goes straight onto that forearm, strapped, as if hung there by its strap (Matthew 2026-12-07 afternoon: "when spawning
+    // in with it, it needs to already be attached to the forearm instead of being held in hand"; 216.7 s it took him 19.5 s to put
+    // it on, the foe already on him). Only when no grip of that hand is closed: a pavise you take yourself stays in your hand.
+    void spawn_pavise_on_forearm(UObject* pawn, UObject* mesh, const hsvr::Config& cfg, const bool* grip_closed)
+    {
+        static bool tracked_script = on_freed([] { for (UObject*& o : g_script_in_hand) if (gone(o)) o = nullptr; });
+        (void)tracked_script;
+        static UObject* last[2] = {nullptr, nullptr};
+        static bool tracked = on_freed([] { for (UObject*& o : last) if (gone(o)) o = nullptr; });
+        (void)tracked;
+        for (int side = 0; side < 2; ++side)
+        {
+            UObject* w = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
+            UObject* was = last[side];
+            last[side] = w;
+            if (!cfg.pose_pavise_spawn_on_forearm || !w || w == was || grip_closed[side] || g_pending_item[side] == w || is_mounted(w) || w == g_script_in_hand[side]) continue;
+            const PaviseSpec* spec = pavise_spec(w);
+            UObject* base = spec ? object_property(w, STR("BaseMesh")) : nullptr;
+            if (!base) continue;
+            const char* no = nullptr;
+            if (g_mount[side].weapon) no = "that forearm has one";
+            else if (bool_property(pawn, side == 0 ? STR("Hand L Torn Off") : STR("Hand R Torn Off"))) no = "that arm is cut off";
+            if (no)
+            {
+                HSVR_LOG("Pavise: the game put %ls in the %s hand: left there (%s)", w->GetName().c_str(), side == 0 ? "left" : "right", no);
+                continue;
+            }
+            const bool ok = mount_on(side, side, pawn, mesh, w, base, spec);
+            HSVR_LOG("Pavise: the game put %ls in the %s hand (spawn loadout, grip open): %s", w->GetName().c_str(), side == 0 ? "left" : "right",
+                     ok ? "strapped on that forearm" : "no joint could be made, it is loose");
+        }
+    }
+
     void grab_button(const hsvr::Config& cfg, const hsvr::ControllerState& state, bool menu_up)
     {
         using namespace hsvr;
@@ -18255,6 +18326,7 @@ namespace
         altar_chest_tick(pawn); // log only: the crypt altar chest (altar-chest logging, 2026-12-07)
         armour_tick(pawn, mesh, state, cfg);
         visor_tick(cfg, mesh);
+        spawn_pavise_on_forearm(pawn, mesh, cfg, held);
         for (int side = 0; side < 2; ++side)
         {
             float squeeze = g_fake_squeeze[side].load() >= 0.0f ? g_fake_squeeze[side].load() : state.hand[side].squeeze;
@@ -24571,6 +24643,45 @@ namespace
                  joint ? "broken" : "missing", um ? "run" : "missing", wt ? "removed" : "call missing", saved ? "emptied" : "NOT emptied");
     }
 
+    // An item the player's hand takes that sits in another Willie's slot (Weapon Slot R 1/R 2/L 1/L 2/Back) comes off him
+    // when he is down, yielding or dead (Matthew 2026-12-07: "I can't unequip or unholster weapons from enemy willies when
+    // they're down"), the way the player's own draw frees one: free_slot on HIM. A sword's scabbard stays pinned on his
+    // belt. A standing foe keeps his (a contested disarm is for what is in his hands). True when it freed one.
+    bool take_off_downed_foe(UObject* pawn, UObject* w)
+    {
+        if (!pawn || !w || !hsvr::config().pose_take_from_downed) return false;
+        std::vector<UObject*> willies;
+        UObjectGlobals::FindAllOf(STR("Willie_BP_C"), willies);
+        for (UObject* foe : willies)
+        {
+            if (!foe || foe == pawn || !object_alive(foe)) continue;
+            for (int i = 0; i < 5; ++i)
+            {
+                if (object_property(foe, k_slots[i].var) != w) continue;
+                std::string why;
+                if (!willie_yields(foe, &why))
+                {
+                    HSVR_LOG("Grab: %ls is in %ls's %ls but he is up (%s): left on him", w->GetName().c_str(), foe->GetName().c_str(), k_slots[i].var, why.c_str());
+                    return false;
+                }
+                free_slot(foe, i, w, "taken off a downed foe");
+                HSVR_LOG("Grab: %ls taken out of downed %ls's %ls (%s)", w->GetName().c_str(), foe->GetName().c_str(), k_slots[i].var, why.c_str());
+                return true;
+            }
+        }
+        // In no one's slot: say what it hangs on when that is a Willie (an item held on him some other way).
+        UObject* base = object_property(w, STR("BaseMesh"));
+        if (UObject* at = object_property(base ? base : w, STR("AttachParent")))
+        {
+            Call oc(at, STR("GetOwner"));
+            UObject* owner = oc.run() ? oc.object_result() : nullptr;
+            if (owner && owner != pawn && owner != w && class_name_starts(owner, STR("Willie_BP")))
+                HSVR_LOG("Grab: %ls is attached to %ls's %ls, not in one of his weapon slots: nothing freed", w->GetName().c_str(), owner->GetName().c_str(),
+                         at->GetName().c_str());
+        }
+        return false;
+    }
+
     // ---- A mounted pavise at the save --------------------------------------------------------------
     // It is no hand's weapon, so the game would save him without it. For the length of GI_Settings
     // "Override Player Character Equipment" (his death, UI_NextFIght, UI_Lose, UI_DeathDoor, quitting from
@@ -25464,8 +25575,23 @@ namespace
         // spawned on my hip"; reverted with f8341f7 a minute later and never put back); another kind hangs bare like any weapon.
         if (UObject* scab = own_scabbard(w))
         {
-            if (scabbard_pin(scab) || held_scabbard(1 - side) == scab) return no("its own scabbard is on him: the physical sheathe");
+            // On HIM = pinned to his own body. One pinned on someone else (a downed foe's belt, the sword taken out of it:
+            // playtest 2026-12-07 PM 836-856 s, refused as "on him" and dropped every time) is not his.
+            UObject* pinned_to = scabbard_pinned_to(scab);
+            if (pinned_to == pawn || held_scabbard(1 - side) == scab) return no("its own scabbard is on him: the physical sheathe");
             UObject* at = object_property(scab, STR("AttachParent"));
+            if (pinned_to && read_number_variable(w, STR("SheathSlot")) == 0.0)
+            {
+                // Onto his belt with it, as a scabbard lying loose goes: off the foe first (Assign pins it to him; one body
+                // per pin). K2_DestroyComponent takes the pin's owner, the foe (as Assign removes a pin @4086).
+                UObject* pin = scabbard_pin(scab);
+                Call(pin, STR("BreakConstraint")).run();
+                Call unpin(pin, STR("K2_DestroyComponent"));
+                unpin.object(STR("Object"), pinned_to);
+                unpin.run();
+                HSVR_LOG("Holster: %s hand's %ls: its scabbard came off %ls's belt to go onto his", hand, w->GetName().c_str(), pinned_to->GetName().c_str());
+            }
+
             HSVR_LOG("Holster: %s hand's %ls: its own scabbard is not on him (attached to %ls)", hand, w->GetName().c_str(), at ? at->GetName().c_str() : STR("nothing"));
             if (read_number_variable(w, STR("SheathSlot")) == 0.0)
             {
@@ -26459,6 +26585,24 @@ namespace
     // The game's lock (5 deg / 2 cm, Return Scabbard Constraint To Locked @293-488) or its draw's freedom
     // (30 deg / 15 cm, Set Scabbard Constraint Free @293-488). Both act on child 0 only (@43), so a pin
     // further down gets the same limits here.
+    // Whose body that pin holds the scabbard to: the owner of its other end (a pelvis); null without a pin.
+    UObject* scabbard_pinned_to(UObject* scab)
+    {
+        UObject* pin = scabbard_pin(scab);
+        if (!pin) return nullptr;
+        Call who(pin, STR("GetConstrainedComponents"));
+        if (!who.run()) return nullptr;
+        for (const TCHAR* n : {STR("OutComponent1"), STR("OutComponent2")})
+        {
+            FProperty* p = who.param(n);
+            UObject* c = p ? *reinterpret_cast<UObject**>(who.buffer.data() + p->GetOffset_Internal()) : nullptr;
+            if (!c || c == scab) continue;
+            Call oc(c, STR("GetOwner"));
+            if (UObject* o = oc.run() ? oc.object_result() : nullptr) return o;
+        }
+        return nullptr;
+    }
+
     void return_scabbard_pin(UObject* pawn, UObject* scab, bool free)
     {
         call_one_object(pawn, free ? STR("Set Scabbard Constraint Free") : STR("Return Scabbard Constraint To Locked"), scab);
@@ -28544,6 +28688,10 @@ namespace
         static const FName chest_bone(STR("spine_05"), FNAME_Add);
         static std::vector<UObject*> willies;
         static double list_at = 0.0;
+        // Willies the game frees leave the list at once (gc_sync). Without this the list kept a freed Willie for up
+        // to 0.5 s and object_alive read freed memory (crash 2026-12-07 22:22Z, 1513 s into play: GC freed 2 Willies).
+        static bool tracked = on_freed([] { erase_gone(willies); });
+        (void)tracked;
         if (now >= list_at)
         {
             list_at = now + 0.5;
@@ -30479,7 +30627,10 @@ namespace
     {
         std::string path = step;
         while (!path.empty() && path.back() == ' ') path.pop_back();
-        // "left ..." = the left hand (Set Up Left Hand Weapon); otherwise the right.
+        // "loadout ..." = as the start loadout gives it (a pavise straps on, pose_pavise_spawn_on_forearm); otherwise a pavise
+        // stays in the hand as the older tests expect. "left ..." = the left hand (Set Up Left Hand Weapon); otherwise the right.
+        bool loadout = path.rfind("loadout ", 0) == 0;
+        if (loadout) path = path.substr(8);
         bool left = path.rfind("left ", 0) == 0;
         if (left) path = path.substr(5);
         const TCHAR* setup_name = left ? STR("Set Up Left Hand Weapon") : STR("Set Up Right Hand Weapon");
@@ -30625,6 +30776,7 @@ namespace
         pawn->ProcessEvent(fn, parameters);
         UObject* weapon = object_property(pawn, left ? STR("Weapon L") : STR("Weapon R"));
         HSVR_LOG("Script: hsvr.give_weapon: %s hand now holds %ls", left ? "left" : "right", weapon ? weapon->GetFullName().c_str() : STR("nothing"));
+        g_script_in_hand[left ? 0 : 1] = loadout ? nullptr : weapon;
         // A bottle given this way comes empty (drink test 3: Liquid Amount In Bottle 0, the class
         // default 1): it gets its class default back, read from the default object.
         if (weapon && class_name_starts(weapon, STR("BP_Weapon_Consumable_Bottle")) && read_number_variable(weapon, STR("Liquid Amount In Bottle")) < 0.1)

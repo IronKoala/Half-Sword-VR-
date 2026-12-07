@@ -556,6 +556,7 @@ namespace hsvr
         num("pose_shield_rim_cm", c.pose_shield_rim_cm);
         flag("pose_shield_grab_face", c.pose_shield_grab_face);
         flag("pose_pavise_forearm", c.pose_pavise_forearm);
+        flag("pose_pavise_spawn_on_forearm", c.pose_pavise_spawn_on_forearm);
         flag("pose_pavise_strap", c.pose_pavise_strap);
         num("pose_pavise_mount_cm", c.pose_pavise_mount_cm);
         integer("pose_mount_fist_grip", c.pose_mount_fist_grip);
@@ -686,6 +687,7 @@ namespace hsvr
         flag("disarm", c.disarm);
         num("disarm_grip_scale", c.disarm_grip_scale);
         num("disarm_hold_s", c.disarm_hold_s);
+        flag("pose_take_from_downed", c.pose_take_from_downed);
         num("disarm_stronger_ratio", c.disarm_stronger_ratio);
         num("disarm_yield_force_n", c.disarm_yield_force_n);
         num("disarm_yield_hold_s", c.disarm_yield_hold_s);
@@ -795,6 +797,8 @@ namespace hsvr
         num("pose_drink_tip", c.pose_drink_tip);
         num("pose_drink_sip_s", c.pose_drink_sip_s);
         num("pose_bottle_pour_per_s", c.pose_bottle_pour_per_s);
+        num("pose_drink_pour_cm", c.pose_drink_pour_cm);
+        num("pose_drink_pour_drop_cm", c.pose_drink_pour_drop_cm);
         flag("pose_drink_vr_mouth", c.pose_drink_vr_mouth);
         num("pose_mouth_fwd_cm", c.pose_mouth_fwd_cm);
         num("pose_mouth_down_cm", c.pose_mouth_down_cm);
@@ -803,6 +807,7 @@ namespace hsvr
         num("armor_trigger_on", c.armor_trigger_on);
         num("armor_trigger_off", c.armor_trigger_off);
         num("armor_equip_surface_cm", c.armor_equip_surface_cm);
+        num("armor_equip_feet_surface_cm", c.armor_equip_feet_surface_cm);
         num("armor_take_surface_cm", c.armor_take_surface_cm);
         num("armor_strip_surface_cm", c.armor_strip_surface_cm);
         num("armor_equip_cm", c.armor_equip_cm);
