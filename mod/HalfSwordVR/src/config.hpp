@@ -972,6 +972,7 @@ namespace hsvr
         // from there. The pull keeps this much slack (cm).
         bool pose_grab_body_in_place = true;
         double pose_grab_body_in_place_slack_cm = 2.0;
+        bool pose_grab_body_no_sink = true; // held in place, his drawn hand stops at the held spot's surface instead of going into him (Matthew 12-07: hand into the middle of the neck)
         bool pose_grab_body_in_place_ride = false; // the drawn hand rides onto the held spot (and the game joint's hand end with it)
         // His drawn hand rides a held body (his framework): it stays with the palm on the held spot, fully
         // once the body is ride_full_cm from where your hand wants it (from ride_from_cm). If the body gets
@@ -1017,6 +1018,9 @@ namespace hsvr
         // and no further than it turned (playtest 2026-11-23: his head flopping as you dragged or choked him
         // snapped his neck with your hand still). 0 = any twist of his while you hold him counts (old).
         bool joint_break_twist_needs_wrist = true;
+        // The neck snaps only with both your hands on his head (not his neck), both wrists twisting the same way; a
+        // choke's bend never snaps it (Matthew 2026-12-07: "I can accidentally do it while choking them").
+        bool joint_break_neck_two_hands_head = true;
         // With that on, your wrist must have turned at least this far past where it was (degrees) before the
         // twist strains him, however weak he is (his own free range shrinks to 16 deg out cold).
         double joint_break_wrist_free_deg = 35.0;
