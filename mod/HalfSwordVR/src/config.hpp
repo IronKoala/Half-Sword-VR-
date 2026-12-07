@@ -1191,6 +1191,11 @@ namespace hsvr
         bool dev_pose_fake_tracking = false;
         // Log the right-hand grip every tick (hand bone, hand physics body, weapon anchor, wrist target).
         bool dev_grip_trace = false;
+        // Log how foes read his attacks ("AiSee:" lines, this many per second; 0 off): his Aim Vector, Aim Swing
+        // Speed, Thrust Alpha and Threatening Stance; each near foe's parry cue (Parrying, Parry Rate, Threat
+        // Location, AI Immediate Threat, Aim Vector) and his AI's own sense (Threat Level, AI Threat, Threat
+        // Direction, weapon boxes seen, dodging, stamina). Read only; changes nothing in the game.
+        double dev_ai_threat_log = 0.0;
         // Log every hit of a held weapon on a person ("Stab:" lines): the game's own impulse, tip
         // alignment, cutting rate, rubber-band and stick state, and the controller's speed along the
         // blade. Read only; changes nothing in the game.

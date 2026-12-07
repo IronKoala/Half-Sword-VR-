@@ -860,6 +860,7 @@ namespace hsvr
         flag("body_bs_clips", c.body_bs_clips);
         flag("dev_pose_fake_tracking", c.dev_pose_fake_tracking);
         flag("dev_grip_trace", c.dev_grip_trace);
+        num("dev_ai_threat_log", c.dev_ai_threat_log);
         flag("stab_log", c.stab_log);
         num("hit_buzz", c.hit_buzz);
         num("hit_buzz_scrape", c.hit_buzz_scrape);

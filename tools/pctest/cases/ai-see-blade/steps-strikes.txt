@@ -1,0 +1,29 @@
+# One foe, AI on, stood 120 cm in front; a sword in your right hand. Held still (guard), fast cuts (arm_move 3),
+# rising swings (arm_move 22, -40 -> +60 cm at 300 cm/s), thrusts (arm_move 10, 250 cm/s). The foe is put back
+# in front before each part (his AI walks him about).
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.7:hsvr.fake_look 0
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2.5:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+3:hsvr.squeeze 1 1
+3.5:hsvr.arm_move 1
+4.5:hsvr.expect held_r = 1 a sword in the right hand
+5:hsvr.foe_front 120
+5.2:hsvr.foe_wake
+5.3:hsvr.mark
+9:hsvr.foe_front 120
+9.2:hsvr.arm_move 3
+13:hsvr.arm_move 1
+13.5:hsvr.foe_front 120
+14:hsvr.arm_move 22 60 300 -40
+15.5:hsvr.arm_move 22 -40 150 60
+16.5:hsvr.arm_move 22 60 300 -40
+18:hsvr.arm_move 22 -40 150 60
+19:hsvr.arm_move 22 60 300 -40
+20.5:hsvr.arm_move 1
+21:hsvr.foe_front 120
+21.5:hsvr.arm_move 10 250 0 0
+28:hsvr.arm_move 1
+29:hsvr.expect held_r >= 0 record: still holding

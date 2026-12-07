@@ -739,6 +739,7 @@ LAYOUT = [
         ('dev_pose_roll', 'Test only: roll (degrees).'),
         ('dev_pose_fake_tracking', 'Test only: head and hands follow a made-up path.'),
         ('dev_grip_trace', 'Log the right-hand grip every tick.'),
+        ('dev_ai_threat_log', 'Log how foes read your attacks (lines per second; 0 = off).'),
     ]),
 ]
 UNUSED_TITLE = "No longer read by the mod"
