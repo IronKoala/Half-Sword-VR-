@@ -2217,6 +2217,11 @@ namespace
     // Test counters since the last hsvr.mark (for hsvr.expect): stuck let-goes, kicks (a held weapon
     // ending a tick more than 8 cm from where it was sent) and the worst hold lag (cm) per hand.
     std::atomic<int> g_count_letgo{0}, g_count_kicks{0};
+    // Test measures (hsvr.expect grab_yank_<s>, grab_speed_<s>, flip_step_<s>, flip_backs_<s>): how far the held bone moved
+    // in the 0.6 s after a body grab seated (cm) and its top speed then (cm/s); a grip flip's biggest turn in one tick (deg)
+    // and how many ticks it turned back.
+    std::atomic<double> g_grab_yank[2] = {0.0, 0.0}, g_grab_speed[2] = {0.0, 0.0}, g_flip_step[2] = {0.0, 0.0};
+    std::atomic<int> g_flip_backs[2] = {0, 0};
     std::atomic<int> g_count_neck_snaps{0}, g_count_joint_breaks{0}; // joint_break_tick's snaps / all breaks (hsvr.expect neck_snaps, joint_breaks)
     std::atomic<int> g_count_sheathe_back{0}, g_count_sheathe_seated{0}; // test: hsvr.expect sheathe_backs / sheathes_seated
     std::atomic<int> g_count_punches{0}, g_count_punches_counted{0}; // tests: fist blows that started a new punch / of them, ones that took consciousness or health
@@ -14429,6 +14434,8 @@ namespace
         // (the pull keeps it there), and the game joint's hand end, from the touched spot (as it was) to the
         // palm as his drawn hand rides onto him (f1_u: how far along, as last set).
         bool in_place = false;
+        bool yank_base_set = false; // (test measure grab_yank: the held bone's place when it seated)
+        hsvr::Vec3 yank_base;
         hsvr::Vec3 hold_pos;
         hsvr::Quat hold_rot;
         hsvr::Vec3 f1_spot, f1_palm;
@@ -15309,6 +15316,18 @@ namespace
                 }
             }
             if (comp && g.on && g.seated && g.in_place) body_in_place_tick(side, pawn, g);
+            if (comp && g.on && g.seated && g.body && now - g.seated_at <= 0.6)
+            {
+                hsvr::Vec3 bp = g.boned ? socket_location(g.comp, g.bone) : component_location(g.comp);
+                if (!g.yank_base_set) g.yank_base = bp, g.yank_base_set = true;
+                double moved = hsvr::length(bp - g.yank_base);
+                if (moved > g_grab_yank[side].load()) g_grab_yank[side].store(moved);
+                Call lv(g.comp, STR("GetPhysicsLinearVelocity"));
+                lv.name(STR("BoneName"), g.bone);
+                lv.run();
+                double sp = hsvr::length(lv.vec());
+                if (sp > g_grab_speed[side].load()) g_grab_speed[side].store(sp);
+            }
             if (comp && g.on && g.seated && g.drive && cfg.pose_grab_drive) grab_drive(side, pawn, g, cfg);
             if (!comp && g.on && g.drive && !g.body && g.seated && g.comp && object_alive(g.comp))
             {
@@ -22349,6 +22368,17 @@ namespace
                 {
                     Quat q = component_rotation(bm);
                     double turned = length(scaled_axis((q * flip_from[side].inverse()).normalized())) * 57.29578;
+                    {
+                        static Quat prev_q[2];
+                        static double prev_turned[2] = {0.0, 0.0};
+                        static double prev_at[2] = {-1.0, -1.0};
+                        if (prev_at[side] != flip_at[side]) prev_at[side] = flip_at[side], prev_q[side] = flip_from[side], prev_turned[side] = 0.0;
+                        double step = length(scaled_axis((q * prev_q[side].inverse()).normalized())) * 57.29578;
+                        if (step > g_flip_step[side].load()) g_flip_step[side].store(step);
+                        if (turned < prev_turned[side] - 1.0 && prev_turned[side] < 170.0) g_flip_backs[side].fetch_add(1);
+                        prev_q[side] = q;
+                        prev_turned[side] = turned;
+                    }
                     HSVR_LOG("Flip: %s +%.3f s: turned %.0f of 180 deg, hold %.1f cm / %.0f deg behind", side == 0 ? "left" : "right", now - flip_at[side], turned,
                              g_hold[side].lag, g_hold[side].turn_deg);
                 }
@@ -31467,6 +31497,10 @@ namespace
         else if (w == "grabbed_l") value = bool_property(pawn, STR("Grabbed L")) ? 1.0 : 0.0;
         else if (w == "letgo") value = g_count_letgo.load();
         else if (w == "neck_snaps") value = g_count_neck_snaps.load();
+        else if (w == "grab_yank_l" || w == "grab_yank_r") value = g_grab_yank[w.back() == 'l' ? 0 : 1].load();
+        else if (w == "grab_speed_l" || w == "grab_speed_r") value = g_grab_speed[w.back() == 'l' ? 0 : 1].load();
+        else if (w == "flip_step_l" || w == "flip_step_r") value = g_flip_step[w.back() == 'l' ? 0 : 1].load();
+        else if (w == "flip_backs_l" || w == "flip_backs_r") value = g_flip_backs[w.back() == 'l' ? 0 : 1].load();
         else if (w == "hand_floor_l" || w == "hand_floor_r")
         {
             // his hand bone's height above the floor he stands on (capsule bottom), cm
