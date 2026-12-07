@@ -13,5 +13,6 @@
 7.1:hsvr.expect bottle_r >= 0 (record) after 1 s turned over at his side
 7.1:hsvr.expect bottle_r > 0.05 not poured empty in 1 s (was 0.1 a tick: empty in 10 ticks)
 9.1:hsvr.expect bottle_r >= 0 (record) after 3 s turned over
+9.1:hsvr.expect bottle_r < 0.9 it does pour out, at about 0.15 a second (round 8: 0.005 a second)
 9.2:hsvr.hand_roll 1 0
 10:quit

@@ -10451,7 +10451,9 @@ namespace
                 double now_liquid = read_number_variable(bottle, STR("Liquid Amount In Bottle"));
                 if (kept_bottle[side] == bottle && kept[side] >= 0.0 && now_liquid >= 0.0)
                 {
-                    const double dt = (std::min)(0.1, (std::max)(0.0, now - kept_t[side]));
+                    // Time since the last tick it was let pour, up to 0.25 s: the game's spill does not come every tick (round 8
+                    // bottle_pour: allowed 0.15 x one tick's dt only on the ticks it spilled, it lost 0.005 a second).
+                    const double dt = (std::min)(0.25, (std::max)(0.0, now - kept_t[side]));
                     const double may = at_lips ? 0.0 : (std::max)(0.0, cfg.pose_bottle_pour_per_s) * dt;
                     if (now_liquid < kept[side] - may - 1e-4)
                     {
@@ -10464,10 +10466,14 @@ namespace
                                      bottle->GetName().c_str(), kept[side] - now_liquid, d, at_lips ? "none at your mouth, kept for the sips" : "poured at the real-time rate", keep);
                         }
                         now_liquid = keep;
+                        kept_t[side] = now;
                     }
+                    else if (now_liquid < kept[side] - 1e-6)
+                        kept_t[side] = now; // poured within the rate: the time is used
                 }
+                else
+                    kept_t[side] = now;
                 kept[side] = now_liquid;
-                kept_t[side] = now;
                 kept_bottle[side] = bottle;
             }
             else
