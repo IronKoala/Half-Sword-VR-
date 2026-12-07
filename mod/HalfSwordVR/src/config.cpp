@@ -788,6 +788,7 @@ namespace hsvr
         num("pose_eat_cm", c.pose_eat_cm);
         num("pose_drink_tip", c.pose_drink_tip);
         num("pose_drink_sip_s", c.pose_drink_sip_s);
+        num("pose_bottle_pour_per_s", c.pose_bottle_pour_per_s);
         flag("pose_drink_vr_mouth", c.pose_drink_vr_mouth);
         num("pose_mouth_fwd_cm", c.pose_mouth_fwd_cm);
         num("pose_mouth_down_cm", c.pose_mouth_down_cm);

@@ -655,6 +655,7 @@ LAYOUT = [
         ('pose_eat_cm', 'Food this close to your mouth is bitten (cm).'),
         ('pose_drink_tip', 'Bottle neck must point lower than this to drink (-1 to 1; 0 = level).'),
         ('pose_drink_sip_s', 'Seconds between sips.'),
+        ('pose_bottle_pour_per_s', 'A tipped bottle pours out at most this much a second (a wine bottle holds 0.5; none at your mouth).'),
     ]),
     ('Armour on and off', 'Grip held + trigger held: put on, strip, take off.', [
         ('armor_hands', '1 = grip and hold the trigger to put armour on, take yours off, or strip a downed foe you hold.'),
