@@ -22094,6 +22094,7 @@ namespace
     // part (relative velocity against the contact normal, which points out of you toward the item:
     // an item sliding or being squeezed out brings nothing) and the impulse to reduced mass x that
     // speed. A real swing or thrust closes at its own speed, so it is unchanged. Never raised.
+    bool is_simulating(UObject* base);
     struct ItemDamageParams
     {
         FProperty *hit_comp = nullptr, *collided = nullptr, *bone = nullptr, *loc = nullptr, *normal = nullptr, *vel = nullptr, *imp = nullptr;
@@ -22178,6 +22179,12 @@ namespace
         // still head read 535-623 cm/s in the 00:56 fight), which cancelled real blows. An item your body pushes
         // out moves away from you, so it still counts nothing.
         double closing = (std::max)(0.0, -dot(v_item, n_out));
+        // Scenery (a wall, a stair, a ceiling: nothing simulating) never moves, so the game's Hit Velocity there is its
+        // own contact impulse (clamped 1500, as for bodies: body-contact notes) and a posed body's push-out reads as a
+        // 1500 cm/s blow: Dec 7 log, 57 hits by StaticMeshActors while standing or walking, 59.5 consciousness. The flat
+        // game's ragdoll only brings its own speed into a wall: the closing speed is your part's, into it.
+        const bool scenery = !is_simulating(item_comp) && !is_a(item, STR("Pawn")) && !is_a(item, STR("ModularWeaponBP_C")); // a sheathed foe weapon moves with him
+        if (scenery) closing = (std::max)(0.0, dot(v_mine, n_out));
         double new_speed = (std::min)(speed, closing);
         // Reduced mass of the item (its root body carries the welded parts) and your body part.
         double m_item = 0.0;
@@ -22190,16 +22197,17 @@ namespace
         }
         double m_mine = body_part_mass(my_comp, bone) * (std::max)(0.0, cfg.player_body_contact_mass_scale);
         double new_impulse = impulse;
-        if (m_item > 0.0 && m_mine > 0.0) new_impulse = (std::min)(impulse, m_item * m_mine / (m_item + m_mine) * closing);
+        if (scenery && m_mine > 0.0) new_impulse = (std::min)(impulse, m_mine * closing); // it doesn't give: your part's own mass
+        else if (m_item > 0.0 && m_mine > 0.0) new_impulse = (std::min)(impulse, m_item * m_mine / (m_item + m_mine) * closing);
         else if (speed > 1.0) new_impulse = impulse * new_speed / speed;
         if (new_speed >= speed - 1.0 && new_impulse >= impulse - 1.0) return; // a real blow: untouched
         double kv = speed > 1e-6 ? new_speed / speed : 0.0, ki = impulse > 1e-6 ? new_impulse / impulse : 0.0;
         write_three(locals + P.vel->GetOffset_Internal(), P.vel, v_item.x * kv, v_item.y * kv, v_item.z * kv);
         write_three(locals + P.imp->GetOffset_Internal(), P.imp, imp.x * ki, imp.y * ki, imp.z * ki);
         if (cfg.player_body_contact_log && (speed >= 200.0 || impulse >= 300.0))
-            HSVR_LOG_EVERY(0.2, "Pinned item: %ls on your %ls: velocity %.0f -> %.0f cm/s, impulse %.0f -> %.0f (closing %.0f cm/s, your part %.0f cm/s, item %.1f kg, part %.1f kg%s)",
+            HSVR_LOG_EVERY(0.2, "Pinned item: %ls on your %ls: velocity %.0f -> %.0f cm/s, impulse %.0f -> %.0f (closing %.0f cm/s, your part %.0f cm/s, item %.1f kg, part %.1f kg%s%s)",
                            item->GetName().c_str(), bone.ToString().c_str(), speed, new_speed, impulse, new_impulse, closing, length(v_mine), m_item, m_mine,
-                           flipped ? ", normal turned out of you" : "");
+                           flipped ? ", normal turned out of you" : "", scenery ? ", scenery: your part's speed into it" : "");
     }
 
     void install_body_contact()
@@ -28422,27 +28430,43 @@ namespace
         last = now;
         UObject* pawn = on ? live_posed_pawn() : nullptr;
         UObject* helmet = pawn ? object_property(pawn, STR("CM_Helmet")) : nullptr;
+        // Each step timed: one call froze the game 1.7 s (Dec 7 suite r4 far1, 51.41-53.11) right after
+        // 21 pairs were removed, and the log can't yet say which call took it. Steps over 20 ms are logged.
+        double step_t = hsvr::now_seconds();
+        auto step = [&](const char* what, int side) {
+            double t = hsvr::now_seconds();
+            if (t - step_t > 0.020) HSVR_LOG("Helmet pairs: SLOW %s (%s hand) took %.0f ms", what, side == 0 ? "left" : "right", (t - step_t) * 1000.0);
+            step_t = t;
+        };
         for (int side = 0; side < 2; ++side)
         {
             HelmetIgnore& g = g_helmet_ignore[side];
             UObject* weapon = helmet ? g_arm_ignore[side].weapon : nullptr; // held by this hand, as ignore_arm_collision has it
             if (weapon && (gone(weapon) || !object_alive(weapon))) weapon = nullptr;
             UObject* base = weapon ? object_property(weapon, STR("BaseMesh")) : nullptr;
+            step("finding the held weapon", side);
             if (!base)
             {
                 clear_helmet_ignore(side);
+                step("removing the pairs (no weapon)", side);
                 continue;
             }
             std::vector<UObject*> wp, hp;
-            attached_meshes(base, own_scabbard(weapon), wp);
+            UObject* scabbard = own_scabbard(weapon);
+            step("own_scabbard", side);
+            attached_meshes(base, scabbard, wp);
+            step("weapon parts", side);
             attached_meshes(helmet, nullptr, hp);
+            step("helmet parts", side);
             if (wp == g.weapon_parts && hp == g.helmet_parts) continue;
             clear_helmet_ignore(side);
+            step("removing the pairs (parts changed)", side);
             UClass* cls = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, STR("/Script/Engine.PhysicsConstraintComponent"));
             if (!cls) continue;
             for (UObject* w : wp)
                 for (UObject* h : hp)
                     if (UObject* j = no_collision_pair(pawn, cls, w, h)) g.joints.push_back(j);
+            step("making the pairs", side);
             g.weapon_parts = wp;
             g.helmet_parts = hp;
             HSVR_LOG("Helmet pairs: %s hand: %zu made, weapon [%ls] x his helmet [%ls]", side == 0 ? "left" : "right", g.joints.size(), name_list(wp).c_str(),
@@ -37092,7 +37116,8 @@ namespace
         // frames, menus, the switch off), so the pose still starts and releases.
         if (!cfg.pose_in_anim_update || hsvr::now_seconds() - g_pose_in_anim_at.load() > 0.25) { HSVR_SUB("tick:pose_body"); pose_body(cfg); }
         { HSVR_SUB("tick:hide_own_head"); hide_own_head(cfg); }
-        { HSVR_SUB("tick:helmet_ignore"); helmet_ignore_tick(cfg); hold_blocker_tick(cfg); }
+        { HSVR_SUB("tick:helmet_ignore"); helmet_ignore_tick(cfg); }
+        { HSVR_SUB("tick:hold_blocker"); hold_blocker_tick(cfg); }
         { HSVR_SUB("tick:grab_button"); grab_button(cfg, hsvr::controllers_state(), shared.menu_up.load()); }
         { HSVR_SUB("tick:watch_vars_tick"); watch_vars_tick(); }
         { HSVR_SUB("tick:whoosh_refresh"); whoosh_refresh(cfg); }
