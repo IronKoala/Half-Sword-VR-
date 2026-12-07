@@ -807,6 +807,7 @@ namespace hsvr
         num("armor_trigger_on", c.armor_trigger_on);
         num("armor_trigger_off", c.armor_trigger_off);
         num("armor_equip_surface_cm", c.armor_equip_surface_cm);
+        num("armor_equip_feet_surface_cm", c.armor_equip_feet_surface_cm);
         num("armor_take_surface_cm", c.armor_take_surface_cm);
         num("armor_strip_surface_cm", c.armor_strip_surface_cm);
         num("armor_equip_cm", c.armor_equip_cm);

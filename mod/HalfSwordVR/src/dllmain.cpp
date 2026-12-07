@@ -11349,7 +11349,7 @@ namespace
                 slot = sp ? *sp : -1;
                 bool surf = false;
                 double d = armour_slot_distance(mesh, slot, hb, side, &surf);
-                double need = surf ? cfg.armor_equip_surface_cm : cfg.armor_equip_cm;
+                double need = surf ? (slot == 15 ? (std::max)(cfg.armor_equip_surface_cm, cfg.armor_equip_feet_surface_cm) : cfg.armor_equip_surface_cm) : cfg.armor_equip_cm;
                 if (d <= need) mode = 1, target = carried;
                 else
                 {
