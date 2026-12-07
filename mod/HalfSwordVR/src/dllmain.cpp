@@ -4402,6 +4402,7 @@ namespace
         P.foot_spacing = cfg.body_foot_spacing_cm;
         P.loco_speed = cfg.body_moving_cms;
         P.lean_max_cm = cfg.body_lean_max_cm;
+        P.lean_upright_cm = cfg.body_lean_upright_cm;
 
         body::Input in;
         in.dt = dt;
