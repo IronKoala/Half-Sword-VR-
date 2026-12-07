@@ -501,6 +501,7 @@ namespace hsvr
         num("pose_hold_flat_gain_small", c.pose_hold_flat_gain_small);
         num("pose_hold_flat_gain_big", c.pose_hold_flat_gain_big);
         num("pose_hold_flat_weight_power", c.pose_hold_flat_weight_power);
+        num("pose_hold_flat_weight_cap_power", c.pose_hold_flat_weight_cap_power);
         num("pose_hold_flat_weight_ref_kg", c.pose_hold_flat_weight_ref_kg);
         num("pose_hold_flat_weight_ref_I", c.pose_hold_flat_weight_ref_I);
         num("pose_hold_flat_weight_ref_com", c.pose_hold_flat_weight_ref_com);

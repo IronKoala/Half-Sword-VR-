@@ -504,6 +504,9 @@ namespace hsvr
         // a weapon heavier than that only (that share / the sword's) ^ pose_hold_flat_weight_power of the gain past x1 is kept.
         // 0 = the whole gain on every weapon (before).
         double pose_hold_flat_weight_power = 0.5;
+        // The same share ^ this on the arm's pull cap (K x arm mass), which is what holds a two-handed weapon (the gain alone
+        // left a big Willie's two-handed longsword at 5 cm / 3 deg behind his swing). 0 = the cap as before.
+        double pose_hold_flat_weight_cap_power = 1.0;
         double pose_hold_flat_weight_ref_kg = 1.56;  // the arming sword (Blade_F_60): mass,
         double pose_hold_flat_weight_ref_I = 471.0;  // its inertia about its centre (kg cm^2, crosswise),
         double pose_hold_flat_weight_ref_com = 11.4; // its centre of mass from the grip (cm)
