@@ -32453,16 +32453,17 @@ namespace
         else if (w == "grab_speed_l" || w == "grab_speed_r") value = g_grab_speed[w.back() == 'l' ? 0 : 1].load();
         else if (w == "flip_step_l" || w == "flip_step_r" || w == "flip_backs_l" || w == "flip_backs_r")
             value = w[6] == 't' ? g_flip_step[w.back() == 'l' ? 0 : 1].load() : (double)g_flip_backs[w.back() == 'l' ? 0 : 1].load();
-        else if (w.rfind("flip_", 0) == 0 && (w.back() == 'l' || w.back() == 'r') && (w.rfind("flip_fwd_", 0) == 0 || w.rfind("flip_side_", 0) == 0 || w.rfind("flip_open_", 0) == 0))
+        else if ((w.rfind("flip_", 0) == 0 && (w.back() == 'l' || w.back() == 'r') && (w.rfind("flip_fwd_", 0) == 0 || w.rfind("flip_side_", 0) == 0 || w.rfind("flip_open_", 0) == 0)) ||
+                 w == "handle_lo_l" || w == "handle_lo_r" || w == "handle_hi_l" || w == "handle_hi_r")
         {
+            // (one branch for both: the chain is at MSVC's nesting limit, C1061)
             int sd = w.back() == 'l' ? 0 : 1;
-            value = w[5] == 'f' ? g_flip_fwd[sd].load() : w[5] == 's' ? g_flip_side[sd].load() : g_flip_open_shown[sd];
-        }
-        else if (w == "handle_lo_l" || w == "handle_lo_r" || w == "handle_hi_l" || w == "handle_hi_r")
-        {
-            // the held handle's ends along the weapon (cm from its BaseMesh, +Z to the tip); 999 = no handle held
-            const HoldState& hh = g_hold[w.back() == 'l' ? 0 : 1];
-            value = hh.free.set && hh.free.has_handle ? (w[7] == 'l' ? (std::min)(hh.free.ha.z, hh.free.hb.z) : (std::max)(hh.free.ha.z, hh.free.hb.z)) : 999.0;
+            const HoldState& hh = g_hold[sd];
+            // handle_lo/hi: the held handle's ends along the weapon (cm from its BaseMesh, +Z to the tip); 999 = no handle held
+            if (w[0] == 'h')
+                value = hh.free.set && hh.free.has_handle ? (w[7] == 'l' ? (std::min)(hh.free.ha.z, hh.free.hb.z) : (std::max)(hh.free.ha.z, hh.free.hb.z)) : 999.0;
+            else
+                value = w[5] == 'f' ? g_flip_fwd[sd].load() : w[5] == 's' ? g_flip_side[sd].load() : g_flip_open_shown[sd];
         }
         else if (w == "hand_floor_l" || w == "hand_floor_r")
         {
