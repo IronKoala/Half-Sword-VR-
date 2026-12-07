@@ -1,15 +1,18 @@
 # One broken leg: he walks at injury_one_leg_speed 0.7 of his good-leg walk (Matthew 2026-12-07: 30 %, not 50 %).
+# Same walk, same launch: good-leg speed kept first, then the leg broken (pinned, the game's tonus falls to 0 over ~3 s).
 0.5:hsvr.wait room_ready = 1 6 0 room revealed
 0.8:hsvr.player_immortal
 1.0:hsvr.fake_head_pose 1
-1.2:hsvr.pawn_pin Leg L Broken 1
 2.0:hsvr.mark
 2.0:hsvr.stick 0 1
-4.5:hsvr.expect move_leg_speed >= 0.69 bad-leg share of the walk
-4.5:hsvr.expect move_leg_speed <= 0.71 bad-leg share of the walk
-4.5:hsvr.expect move_hurt_f >= 0 (record) hurt factor on MaxWalkSpeed
-4.5:hsvr.expect move_max_walk >= 0 (record) MaxWalkSpeed cm/s
-4.5:hsvr.expect walk_speed >= 100 walking slower but not crawling, cm/s
-4.5:hsvr.expect walk_speed <= 145 about 0.7 of the ~177 good-leg walk in this room, cm/s
-4.6:hsvr.stick 0 0
-4.7:hsvr.pawn_pin off
+4.5:hsvr.expect walk_speed >= 0 (record) good-leg walk, cm/s
+4.5:hsvr.move_ref
+4.6:hsvr.pawn_pin Leg L Broken 1
+4.7:hsvr.wait move_leg_tonus < 0.03 8 0 the broken leg's tonus down (game FInterpTo 1/s)
+5.7:hsvr.expect move_leg_speed >= 0 (record) the mod's share on top of the game's own tonus slow-down
+5.7:hsvr.expect move_max_walk >= 0 (record) MaxWalkSpeed cm/s
+5.7:hsvr.expect walk_speed >= 0 (record) bad-leg walk, cm/s
+5.7:hsvr.expect move_speed_vs_ref >= 0.66 bad-leg walk / good-leg walk
+5.7:hsvr.expect move_speed_vs_ref <= 0.74 bad-leg walk / good-leg walk
+5.8:hsvr.stick 0 0
+5.9:hsvr.pawn_pin off
