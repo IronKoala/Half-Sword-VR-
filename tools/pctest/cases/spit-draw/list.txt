@@ -1,0 +1,10 @@
+# Playtest 2026-12-07: the Spit 2.0 (custom weapon, ZT-Spit-2.0-textured pack on a two-handed carrier) would not come out of
+# its scabbard though the blade was clear (60-66 cm out; the game wanted 0.85 x 97.8 = 83). Needs the pack in the copy's
+# HalfSwordCustomWeapon\weapons as the only pack (gi -1 = it) and the installed custom-weapons dll.
+# The knife: hammer/lantern-type item in belt slot 1 (hangs on _3), a knife let go at the hip's _1 spot.
+# The jug: a water bottle at the mouth, turned over; read the "Drink:" lines.
+spit_draw|steps-spit_draw.txt
+spit_draw_off|steps-spit_draw.txt|pose_draw_fit_length=0
+knife_hip|steps-knife_hip.txt
+knife_hip_off|steps-knife_hip.txt|pose_holster_free_spot=0
+jug_drink|steps-jug_drink.txt

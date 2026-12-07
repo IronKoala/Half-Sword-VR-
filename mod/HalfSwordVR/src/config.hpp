@@ -712,6 +712,9 @@ namespace hsvr
         // and the hand lands on its nearest handle (Matthew 2026-11-21: "I can't grab weapons off my hip").
         double pose_draw_zone_cm = 10.0;
         double pose_draw_settle_s = 0.15;
+        bool pose_draw_fit_length = true;
+        double pose_draw_fit_margin_cm = 3.0;
+        bool pose_holster_free_spot = true;
         double pose_draw_step_cm = 6.0; // the most it moves along the scabbard per tick
         // With the drawn hand on the weapon during a draw/sheathe too (pose_hold_hand_follows_draw), the
         // game's hand joint no longer pulls the blade along (it follows the hand, which is on the blade),
