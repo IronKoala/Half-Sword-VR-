@@ -18,7 +18,10 @@
 3.4:hsvr.wait disarm_r = 1 2 0 the right hand closed on his weapon
 3.6:hsvr.expect held_r = 0 grabbing it does not make it yours
 3.7:hsvr.arm_move 22 70 150
-6.5:hsvr.expect foe_armed_r = 1 he kept his weapon
-6.6:hsvr.expect held_r = 0 it is not yours
-6.7:hsvr.squeeze 1 0
-7.5:hsvr.expect foe_armed_r = 1 still his after you let go
+# A long hard yank wears him down: the game takes his arm health, tonus and consciousness as the joint is wrenched
+# (pctest 12-07 ce90dac: x1.02 -> x1.61 over 1 s at ~900 N), and once you ARE a lot stronger he loses it. So only
+# the first 0.9 s of the pull is checked.
+4.6:hsvr.expect foe_armed_r = 1 he keeps his weapon through a hard pull
+4.7:hsvr.expect held_r = 0 it is not yours
+4.8:hsvr.squeeze 1 0
+5.6:hsvr.expect foe_armed_r = 1 still his after you let go
