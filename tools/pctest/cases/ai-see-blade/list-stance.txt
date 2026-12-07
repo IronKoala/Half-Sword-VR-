@@ -1,0 +1,3 @@
+# Threatening stance from the real blade (pose_vr_stance); the second case with it off (the old VR: never set).
+stance|C:/dev/hsvr-aisee/tools/pctest/cases/ai-see-blade/steps-stance.txt|dev_ai_threat_log=30;test_room_foes=1;test_room_tier=3
+stance_off|C:/dev/hsvr-aisee/tools/pctest/cases/ai-see-blade/steps-stance.txt|dev_ai_threat_log=30;test_room_foes=1;test_room_tier=3;pose_vr_stance=0

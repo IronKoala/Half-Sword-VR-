@@ -476,6 +476,8 @@ namespace hsvr
         num("pose_tier_stamina_gain", c.pose_tier_stamina_gain);
         num("pose_tier_stamina_power", c.pose_tier_stamina_power);
         flag("pose_no_lawnmower", c.pose_no_lawnmower);
+        flag("pose_vr_stance", c.pose_vr_stance);
+        num("pose_vr_stance_deg", c.pose_vr_stance_deg);
         num("pose_stamina_force_cap_n", c.pose_stamina_force_cap_n);
         num("pose_stamina_torque_cap_nm", c.pose_stamina_torque_cap_nm);
         flag("pose_hold_ignore_body", c.pose_hold_ignore_body);
@@ -878,6 +880,7 @@ namespace hsvr
         flag("body_bs_clips", c.body_bs_clips);
         flag("dev_pose_fake_tracking", c.dev_pose_fake_tracking);
         flag("dev_grip_trace", c.dev_grip_trace);
+        num("dev_ai_threat_log", c.dev_ai_threat_log);
         flag("stab_log", c.stab_log);
         num("hit_buzz", c.hit_buzz);
         num("hit_buzz_scrape", c.hit_buzz_scrape);

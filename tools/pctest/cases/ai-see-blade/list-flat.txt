@@ -1,0 +1,2 @@
+# Flat reference only (the AI log now also runs on mouse and keyboard).
+flat_ref|C:/dev/hsvr-aisee/tools/pctest/cases/ai-see-blade/steps-flat_ref.txt|dev_ai_threat_log=30;test_room_foes=1;test_room_tier=3
