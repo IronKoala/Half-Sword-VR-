@@ -33,13 +33,20 @@
 26.8:hsvr.expect mount_handle_l = 1 grip: fist on a handle
 26.8:hsvr.expect mount_l = 1 grip: still strapped on the forearm
 26.8:hsvr.expect held_l = 0 grip: not taken into the hand
+27.4:hsvr.expect mount_snap_cm_l < 1 grip: the shield slid onto the palm, no jump over 1 cm in a tick (Matthew 12-07: no snap)
 27.5:hsvr.expect mount_off_l < 4 grip: on its (slid) place on the forearm
+27.5:hsvr.expect wrist_lock_l = 1 grip: wrist locked to forearm and shield
 27.5:hsvr.expect mount_l = 1 grip: still strapped
+27.6:hsvr.hand_yaw 0 40
 27.6:hsvr.slot_state
+28.0:hsvr.hand_roll 0 40
 29.0:hsvr.expect mount_l = 1 held: still strapped after 3 s
 29.0:hsvr.expect mount_handle_l = 1 held: fist still on the handle
 29.0:hsvr.expect mount_top_l = 1 held: still the top handle
 29.0:hsvr.expect mount_off_l < 4 held: on its place
+29.0:hsvr.expect wrist_lock_off_deg_l < 3 held: controller bent 40 deg and turned 40 deg, the drawn hand stays fixed to the forearm
+29.1:hsvr.hand_yaw 0 0
+29.1:hsvr.hand_roll 0 0
 29.2:hsvr.squeeze 0 0
 29.8:hsvr.expect mount_l = 1 open: still strapped
 29.8:hsvr.expect mount_handle_l = 0 open: hand off the handle
