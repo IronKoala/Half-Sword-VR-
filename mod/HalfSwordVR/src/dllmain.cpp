@@ -2902,6 +2902,7 @@ namespace
     }
     bool mount_on_handle(int side);
     hsvr::Quat slerp_q(const hsvr::Quat& a, const hsvr::Quat& b, double u);
+    hsvr::Vec3 scaled_axis(hsvr::Quat q);
     // The mounted arm's wrist locked while its hand holds a handle of the strapped shield (pose_mount_wrist_lock).
     struct WristLock
     {
