@@ -65,7 +65,7 @@ namespace hsvr::body
         // The body's turn: B&S IkController.UpdateBodyRotation with Creature's defaults. Toward your head only past
         // head_min_angle (fully at head_max_angle), else toward between your hands (each by its reach); walking
         // faster than hand_turn_max_velocity within hand_turn_max_angle of your view, fully your head.
-        double head_min_angle_deg = 30.0, head_max_angle_deg = 80.0, turn_speed = 6.0;
+        double head_min_angle_deg = 20.0, head_max_angle_deg = 80.0, turn_speed = 6.0;
         double hand_turn_max_velocity = 200.0, hand_turn_max_angle_deg = 30.0, shoulder_half = 17.0;
         bool turn_relative_to_hand = true;
         // Feet and legs.
