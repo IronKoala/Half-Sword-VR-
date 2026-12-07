@@ -1384,6 +1384,7 @@ namespace
     // Test: hsvr.fake_head_pose 1 = with no tracked headset (dev_fake_headset), a still head at the view's
     // anchor (where your eyes were at recentring), looking straight ahead; the tilt above applies to it.
     std::atomic<bool> g_fake_head_pose{false};
+    std::atomic<bool> g_fake_head_drives{false}; // hsvr.fake_head_pose 2: that still head also poses his head and runs the helmet late move (dev_pose_fake_tracking)
     // Test: hsvr.fake_head_wobble <deg> <hz> nods the head (tracked or fake) up and down by that much,
     // live from the clock, so the pose and the view's late copy see different head poses (as a moving
     // real head does a frame apart).
@@ -2251,6 +2252,7 @@ namespace
     UObject* arm_ignore_weapon(int side);
     bool is_second_hand(int side);
     hsvr::Vec3 hand_grab_point(UObject* mesh, int side);
+    void visor_test_grip(int side, hsvr::Vec3& grip, const hsvr::Quat& grip_rot, const hsvr::Config& cfg, double out);
     hsvr::Vec3 g_free_palm_unstopped[2]; // the free hand's palm middle where you put it, before the stops on a held weapon (for taking it)
     bool g_free_palm_valid[2] = {false, false};
     hsvr::Vec3 g_free_rest_off[2]; // the free hand's drawn place moved off a weapon the other hand holds, from his real hand body (pose_hand_held_weapon_body_gap_cm)
@@ -3464,6 +3466,7 @@ namespace
                 grip_rot = (quat_axis_angle(ax, yaw / 57.29578) * grip_rot).normalized();
             }
             grip = grip + Vec3{g_fake_hand_shift[side][0].load(), g_fake_hand_shift[side][1].load(), g_fake_hand_shift[side][2].load()};
+            visor_test_grip(side, grip, grip_rot, cfg, out); // test: hsvr.arm_move 31 <deg> (the right hand raises your visor)
             xbow_test_grip(side, grip, grip_rot); // test: hsvr.xbow_hand / xbow_wrist / keep, arm_move switches eased
             ctl_track_grip(side, grip, grip_rot);  // test: hsvr.ctl_replay (his own recorded controllers)
         }
@@ -4016,6 +4019,7 @@ namespace
     };
     std::vector<HeadWear> g_head_wear; // worn pieces on the head only (helmet_view)
     bool fade_face_covering(UObject* comp, const hsvr::Config& cfg, std::wstring* mesh_name);
+    void visor_find();
     void armour_scan(const hsvr::Config& cfg, UObject* pawn, UObject* mesh)
     {
         static double last = 0.0;
@@ -4071,6 +4075,7 @@ namespace
         g_helmet = helmet;
         g_head_pieces = head_pieces;
         g_head_wear = head_wear;
+        visor_find(); // your raisable visor, if one is worn (also before any grip is used)
         if (cfg.pose_no_uro)
         {
             static int said = 0;
@@ -4135,6 +4140,231 @@ namespace
         double last_log = 0;
     } g_late_stats;
 
+    // ---- Your visor, raised by hand (helmet option C, Matthew 2026-12-07) ----------------------------
+    // Each visor is its own worn skeletal mesh on the head (tagged "Head 2", rigid on visor_bone or head);
+    // visor_bone's reference pose sits at the mesh origin, so the game has no hinge on it. The game's
+    // BP_Armor_Master carries unused "Visor Location" (0, 2.888, 9.0) and "Visor Max Open" (roll 50) for
+    // sallets, armets 0. Hinges below are measured from each visor mesh (the side-most vertices' centre,
+    // tools: project files helmet/visor3.py), in the head bone's frame (x side, y forward, z up, cm); the
+    // sallet D visor's measured (3.07, 8.77) matches the game's (2.888, 9.0). grab: the visor's front,
+    // where a hand takes it. Raised = turned about the head's +x through the hinge (front goes up).
+    // Meshes not listed here are not raisable (the log names them once).
+    struct VisorShape
+    {
+        const wchar_t* mesh; // lower case
+        double hinge_y, hinge_z;
+        double grab[3];
+        bool armet;
+    };
+    const VisorShape kVisorShapes[] = {
+        {L"sk_armor_head_sallet_visor_visor_a_002", 2.93, 11.72, {0.0, 16.0, 5.2}, false},
+        {L"sk_armor_head_sallet_visor_visor_b_002", 2.888, 9.0, {0.0, 17.1, 3.6}, false}, // the game's hinge: the side-most centre (5.72, 2.61) is low on its cheek plates
+        {L"sk_armor_head_sallet_visor_visor_c_002", 3.70, 9.95, {0.0, 16.5, 3.8}, false},
+        {L"sk_armor_head_sallet_visor_visor_d_002", 3.07, 8.77, {0.0, 15.7, 5.0}, false},
+        {L"sk_armor_head_sallet_visor_a_visor_001", 3.34, 11.37, {0.0, 14.7, 7.2}, false},
+        {L"sk_armor_head_sallet_visor_a_visor", 3.34, 11.37, {0.0, 16.3, 6.9}, false},
+        {L"sk_armor_head_sallet_visor_b_visor", 2.59, 9.48, {0.0, 17.2, 4.5}, false},
+        {L"sk_armor_head_armet_visor_002", 5.78, 10.60, {0.0, 19.0, 1.6}, true},
+        {L"sk_armor_head_armet_visor_a", 4.69, 9.82, {0.0, 20.2, 5.2}, true}, // _a_b, _a_g, _a_r: the same shape (measured)
+        {L"sk_armor_head_armet_visor_a_b", 4.69, 9.82, {0.0, 20.2, 5.2}, true},
+        {L"sk_armor_head_armet_visor_a_g", 4.69, 9.82, {0.0, 20.2, 5.2}, true},
+        {L"sk_armor_head_armet_visor_a_r", 4.69, 9.82, {0.0, 20.2, 5.2}, true},
+    };
+    struct VisorState
+    {
+        UObject* comp = nullptr;          // your worn visor piece, or null
+        const VisorShape* shape = nullptr;
+        double deg = 0.0;                 // how far it is raised now
+        int side = -1;                    // the hand holding it, -1 none
+        double hand_deg0 = 0.0, deg0 = 0.0; // at the grab: the hand's angle about the hinge and the visor's
+        double looked = -10.0, last_log = 0.0, logged_deg = -1.0;
+    } g_visor;
+    std::wstring visor_mesh_name(UObject* comp)
+    {
+        UObject* sk = object_property(comp, STR("SkeletalMesh"));
+        if (!sk) sk = object_property(comp, STR("SkeletalMeshAsset"));
+        std::wstring n = sk ? sk->GetName() : std::wstring();
+        for (auto& ch : n) ch = (wchar_t)towlower(ch);
+        return n;
+    }
+    // Your worn visor (kept while worn; looked for again twice a second otherwise).
+    void visor_find()
+    {
+        static bool tracked = track_freed(&g_visor.comp);
+        (void)tracked;
+        if (g_visor.comp && std::any_of(g_head_wear.begin(), g_head_wear.end(), [](const HeadWear& w) { return w.comp == g_visor.comp; })) return;
+        if (g_visor.comp) HSVR_LOG("Visor: %ls is off your head", g_visor.comp->GetName().c_str());
+        g_visor.comp = nullptr;
+        g_visor.shape = nullptr;
+        g_visor.side = -1;
+        g_visor.deg = 0.0;
+        double now = hsvr::now_seconds();
+        if (now - g_visor.looked < 0.5) return;
+        g_visor.looked = now;
+        static std::vector<std::wstring> told;
+        for (const HeadWear& w : g_head_wear)
+        {
+            if (!w.comp || gone(w.comp)) continue;
+            std::wstring n = visor_mesh_name(w.comp);
+            if (n.find(L"visor") == std::wstring::npos) continue;
+            for (const VisorShape& v : kVisorShapes)
+                if (n == v.mesh)
+                {
+                    g_visor.comp = w.comp;
+                    g_visor.shape = &v;
+                    g_visor.logged_deg = -1.0;
+                    HSVR_LOG("Visor: wearing %ls (%s visor, hinge %.2f cm forward %.2f cm up of the head bone): squeeze on its front to raise it", n.c_str(),
+                             v.armet ? "armet" : "sallet", v.hinge_y, v.hinge_z);
+                    return;
+                }
+            if (std::find(told.begin(), told.end(), n) == told.end())
+            {
+                told.push_back(n);
+                HSVR_LOG("Visor: %ls has 'visor' in its name but is not a raisable visor (a whole helmet, or not measured)", n.c_str());
+            }
+        }
+    }
+    // The head bone on your headset (where the late move puts it): place and rotation in the world.
+    bool visor_head_frame(const hsvr::Config& cfg, hsvr::Vec3& bone, hsvr::Quat& rot)
+    {
+        using namespace hsvr;
+        if (!g_pose.calibrated) return false;
+        Vec3 w;
+        Quat r;
+        if (!head_pose_world(cfg, controllers_state(), w, r)) return false;
+        bone = w - r.rotate(Vec3{cfg.eye_forward_cm, 0.0, cfg.eye_up_cm});
+        rot = (r * g_pose.head_offset).normalized();
+        return true;
+    }
+    double visor_max(const hsvr::Config& cfg) { return g_visor.shape && g_visor.shape->armet ? cfg.visor_max_deg_armet : cfg.visor_max_deg_sallet; }
+    // Where the visor's front is now (raised by g_visor.deg), in the world.
+    hsvr::Vec3 visor_grab_world(const hsvr::Vec3& bone, const hsvr::Quat& rot)
+    {
+        using namespace hsvr;
+        const VisorShape& v = *g_visor.shape;
+        Vec3 hinge{0.0, v.hinge_y, v.hinge_z};
+        Vec3 g = Vec3{v.grab[0], v.grab[1], v.grab[2]} - hinge;
+        Vec3 raised = quat_axis_angle(Vec3{1.0, 0.0, 0.0}, g_visor.deg * kDegToRad).rotate(g);
+        return bone + rot.rotate(hinge + raised);
+    }
+    // A hand's angle about the visor's hinge (0 = straight ahead of it, up is positive), deg.
+    double visor_hand_deg(const hsvr::Vec3& hand, const hsvr::Vec3& bone, const hsvr::Quat& rot)
+    {
+        using namespace hsvr;
+        Vec3 l = rot.inverse().rotate(hand - bone) - Vec3{0.0, g_visor.shape->hinge_y, g_visor.shape->hinge_z};
+        return std::atan2(l.z, l.y) * kRadToDeg;
+    }
+    // The hand as your controller has it (his drawn hand can be held back by the helmet's own collision).
+    hsvr::Vec3 visor_hand(UObject* mesh, int side)
+    {
+        if (g_pose.hand_valid[side]) return g_pose.raw_target[side];
+        return socket_location(mesh, bone_fname(side == 0 ? "hand_l" : "hand_r"));
+    }
+    // A squeeze with an empty hand on the visor's front takes it.
+    bool visor_grab(int side, UObject* mesh, const hsvr::Vec3& palm_drawn, const hsvr::Config& cfg)
+    {
+        using namespace hsvr;
+        if (!cfg.visor_raise || !g_visor.comp || !g_visor.shape || g_visor.side >= 0) return false;
+        Vec3 bone;
+        Quat rot;
+        if (!visor_head_frame(cfg, bone, rot)) return false;
+        Vec3 front = visor_grab_world(bone, rot);
+        double d = length(palm_drawn - front);
+        if (g_pose.hand_valid[side])
+        {
+            // The palm where your controller has it.
+            Vec3 palm_ctl = palm_drawn + (g_pose.raw_target[side] - socket_location(mesh, bone_fname(side == 0 ? "hand_l" : "hand_r")));
+            d = (std::min)(d, length(palm_ctl - front));
+        }
+        if (d > cfg.visor_grab_cm)
+        {
+            if (d < cfg.visor_grab_cm * 2.0) HSVR_LOG("Visor: %s hand squeezed %.1f cm from the visor's front (takes it within %.0f cm)", side == 0 ? "left" : "right", d, cfg.visor_grab_cm);
+            return false;
+        }
+        g_visor.side = side;
+        g_visor.deg0 = g_visor.deg;
+        g_visor.hand_deg0 = visor_hand_deg(visor_hand(mesh, side), bone, rot);
+        HSVR_LOG("Visor: %s hand took the visor %.1f cm from its front, raised %.0f deg now (most %.0f)", side == 0 ? "left" : "right", d, g_visor.deg, visor_max(cfg));
+        return true;
+    }
+    bool visor_let_go(int side, const char* why)
+    {
+        if (g_visor.side != side || side < 0) return false;
+        g_visor.side = -1;
+        HSVR_LOG("Visor: %s hand let go (%s): stays raised %.0f deg", side == 0 ? "left" : "right", why, g_visor.deg);
+        return true;
+    }
+    bool visor_held(int side) { return side >= 0 && g_visor.side == side; }
+    // Visor test (hsvr.arm_move 31 <deg>): the right palm to your visor's front over 1.2 s (as it is when the
+    // mode starts), held there; from 3 s it swings up about the hinge by <deg> over 1.5 s and stays.
+    void visor_test_grip(int side, hsvr::Vec3& grip, const hsvr::Quat& grip_rot, const hsvr::Config& cfg, double out)
+    {
+        using namespace hsvr;
+        static double t0 = -1.0, deg_at_start = 0.0;
+        static int seen = -1;
+        static Vec3 from{};
+        if (g_fake_arm_mode.load() != 31 || side != 1 || !g_visor.comp || !g_visor.shape || !g_pose.mesh) return;
+        double now = now_seconds();
+        if (seen != g_fake_arm_epoch.load())
+        {
+            seen = g_fake_arm_epoch.load();
+            t0 = now;
+            from = grip;
+            deg_at_start = g_visor.deg;
+        }
+        Vec3 bone;
+        Quat rot;
+        if (!visor_head_frame(cfg, bone, rot)) return;
+        const VisorShape& v = *g_visor.shape;
+        Vec3 hinge{0.0, v.hinge_y, v.hinge_z};
+        double t = now - t0;
+        double up = t < 3.0 ? 0.0 : (std::min)(1.0, (t - 3.0) / 1.5) * g_fake_two_up.load();
+        Vec3 g = Vec3{v.grab[0], v.grab[1], v.grab[2]} - hinge;
+        Vec3 spot = bone + rot.rotate(hinge + quat_axis_angle(Vec3{1.0, 0.0, 0.0}, (deg_at_start + up) * kDegToRad).rotate(g));
+        // Where the grip must be for his palm to land there (palm and grip as his hand has them now).
+        Vec3 hand_bone = socket_location(g_pose.mesh, bone_fname("hand_r"));
+        Vec3 palm_off = hand_grab_point(g_pose.mesh, 1) - hand_bone;
+        Vec3 wrist{cfg.pose_wrist_forward_cm, cfg.pose_wrist_right_cm * out, cfg.pose_wrist_up_cm};
+        Vec3 want = spot - palm_off - grip_rot.rotate(wrist);
+        double k = (std::min)(1.0, t / 1.2);
+        grip = from + (want - from) * k;
+        static double last = 0.0;
+        if (now - last >= 0.5)
+        {
+            last = now;
+            HSVR_LOG("Visor test: %.1f s, the right palm aimed at the visor front %.1f deg up (palm now %.1f cm from it)", t, deg_at_start + up,
+                     length(hand_grab_point(g_pose.mesh, 1) - spot));
+        }
+    }
+    // Every tick: the held visor follows the hand about its hinge, between closed and its most open.
+    void visor_tick(const hsvr::Config& cfg, UObject* mesh)
+    {
+        using namespace hsvr;
+        visor_find();
+        if (!g_visor.comp) return;
+        if (!cfg.visor_raise)
+        {
+            g_visor.side = -1;
+            g_visor.deg = 0.0;
+            return;
+        }
+        if (g_visor.side < 0 || !mesh) return;
+        Vec3 bone;
+        Quat rot;
+        if (!visor_head_frame(cfg, bone, rot)) return;
+        double turn = visor_hand_deg(visor_hand(mesh, g_visor.side), bone, rot) - g_visor.hand_deg0;
+        while (turn > 180.0) turn -= 360.0;
+        while (turn < -180.0) turn += 360.0;
+        g_visor.deg = (std::max)(0.0, (std::min)(visor_max(cfg), g_visor.deg0 + turn));
+        double now = now_seconds();
+        if (std::fabs(g_visor.deg - g_visor.logged_deg) >= 2.0 && now - g_visor.last_log >= 0.25)
+        {
+            g_visor.last_log = now;
+            g_visor.logged_deg = g_visor.deg;
+            HSVR_LOG("Visor: raised %.0f deg (hand turned %.0f deg about the hinge since the grab)", g_visor.deg, turn);
+        }
+    }
+
     void late_restore()
     {
         for (auto& m : g_late_moved)
@@ -4166,16 +4396,28 @@ namespace
         double view_cm = length(w - g_head_used.at), view_deg = 2.0 * std::acos((std::min)(1.0, std::fabs(dr.w))) * kRadToDeg;
         late_restore();
         double off_cm = 0.0, off_deg = 0.0, after = 0.0;
+        // A piece whose skeleton has no head bone (GetSocketLocation then answers its component origin, at
+        // his feet, 160 cm off: it was left on the body) is moved by his body's head bone: it copies that pose.
+        static std::map<UObject*, bool> has_head;
+        if (has_head.size() > 64) has_head.clear();
+        UObject* body_mesh = object_property(pawn, STR("Mesh"));
         for (UObject* c : g_head_pieces)
         {
             if (!c) continue;
             FProperty* lp = prop_chain(c, STR("RelativeLocation"));
             FProperty* rp = prop_chain(c, STR("RelativeRotation"));
             if (!lp || !rp) continue;
+            auto hh = has_head.find(c);
+            if (hh == has_head.end())
+            {
+                hh = has_head.emplace(c, bone_exists(c, "head")).first;
+                if (!hh->second) HSVR_LOG("Helmet: %ls has no head bone: moved by his body's head bone", c->GetName().c_str());
+            }
+            UObject* ref = hh->second || !body_mesh ? c : body_mesh;
             // Each piece is moved so ITS head bone lands on the view's head spot: this takes out both the
             // view's newer headset pose and anything his body drew late.
-            Vec3 bone = socket_location(c, bone_fname("head"));
-            Quat bone_rot = socket_rotation(c, bone_fname("head"));
+            Vec3 bone = socket_location(ref, bone_fname("head"));
+            Quat bone_rot = socket_rotation(ref, bone_fname("head"));
             Quat d = (want_rot * bone_rot.inverse()).normalized();
             double cm = length(want - bone), deg = 2.0 * std::acos((std::min)(1.0, std::fabs(d.w))) * kRadToDeg;
             off_cm = (std::max)(off_cm, cm);
@@ -4188,8 +4430,26 @@ namespace
             Quat rot = component_rotation(c);
             set_component_transform(c, want + d.rotate(at - bone), (d * rot).normalized(), true);
             g_late_moved.push_back(m);
-            after = (std::max)(after, length(socket_location(c, bone_fname("head")) - want));
+            if (ref == c) after = (std::max)(after, length(socket_location(c, bone_fname("head")) - want));
+            if (c == g_visor.comp && g_visor.shape && g_visor.deg > 0.05)
+            {
+                // Your visor, raised about its hinge (put back with the rest at the next pose).
+                Vec3 hinge = want + want_rot.rotate(Vec3{0.0, g_visor.shape->hinge_y, g_visor.shape->hinge_z});
+                Quat q = quat_axis_angle(want_rot.rotate(Vec3{1.0, 0.0, 0.0}), g_visor.deg * kDegToRad);
+                Vec3 was = component_location(c);
+                set_component_transform(c, hinge + q.rotate(was - hinge), (q * component_rotation(c)).normalized(), true);
+                static double said = 0.0;
+                if (now_seconds() - said >= 1.0)
+                {
+                    said = now_seconds();
+                    Quat turned = (component_rotation(c) * (d * rot).normalized().inverse()).normalized();
+                    HSVR_LOG("Visor: drawn raised %.0f deg (component moved %.1f cm, turned %.0f deg; it was %.1f cm / %.0f deg off the view's head spot before the late move)",
+                             g_visor.deg, length(component_location(c) - was), 2.0 * std::acos((std::min)(1.0, std::fabs(turned.w))) * kRadToDeg, cm, deg);
+                }
+            }
         }
+        if (g_visor.comp && g_visor.deg > 0.05 && std::none_of(g_late_moved.begin(), g_late_moved.end(), [](const MovedPiece& m) { return m.comp == g_visor.comp; }))
+            HSVR_LOG_EVERY(1.0, "Visor: raised %.0f deg but not drawn raised: the late move left it on his body (too far off the view's head spot)", g_visor.deg);
         auto& st = g_late_stats;
         st.worst_cm = (std::max)(st.worst_cm, off_cm);
         st.worst_deg = (std::max)(st.worst_deg, off_deg);
@@ -4851,7 +5111,8 @@ namespace
         {
             Vec3 head_world;
             Quat head_rot;
-            bool have = !cfg.dev_pose_fake_tracking && head_pose_world(cfg, state, head_world, head_rot);
+            const bool head_real = !cfg.dev_pose_fake_tracking || g_fake_head_drives.load();
+            bool have = head_real && head_pose_world(cfg, state, head_world, head_rot);
             if (!have && cfg.dev_pose_fake_tracking)
             {
                 // Made-up path: looks left and right, and up and down.
@@ -4861,7 +5122,7 @@ namespace
                     head_rot = (quat_from_yaw_deg(g_turn_yaw + 80.0 * std::sin(t * 0.25)) * rot_to_quat(20.0 * std::sin(t * 0.7), 0.0, 0.0)).normalized();
                 have = true;
             }
-            g_head_used.valid = have && !cfg.dev_pose_fake_tracking;
+            g_head_used.valid = have && head_real;
             g_head_used.at = head_world;
             g_head_used.rot = head_rot;
             g_head_used.pawn = pawn;
@@ -16768,7 +17029,7 @@ namespace
                 if (now) fist_finger_log(side, pawn);
                 continue;
             }
-            if (mine || menu_up || bool_property(pawn, side == 0 ? STR("Grabbed L") : STR("Grabbed R")) || scabbard_held(side) ||
+            if (mine || menu_up || bool_property(pawn, side == 0 ? STR("Grabbed L") : STR("Grabbed R")) || scabbard_held(side) || visor_held(side) ||
                 (g_two.active && side == g_two.second))
                 continue;
             if (t < g_fist_retry_at[side]) continue;
@@ -16971,7 +17232,7 @@ namespace
         using namespace hsvr;
         if (!cfg.crossbow || !pawn || !mesh) return false;
         UObject* own = object_property(pawn, hand_weapon_name(side));
-        if ((own && !is_fist(own)) || g_world[side].on || bool_property(pawn, side == 0 ? STR("Grabbed L") : STR("Grabbed R")) || scabbard_held(side) ||
+        if ((own && !is_fist(own)) || g_world[side].on || bool_property(pawn, side == 0 ? STR("Grabbed L") : STR("Grabbed R")) || scabbard_held(side) || visor_held(side) ||
             (g_two.active && g_two.second == side))
         {
             if (is_crossbow(object_property(pawn, hand_weapon_name(1 - side))))
@@ -17875,6 +18136,7 @@ namespace
         eat_and_drink(pawn, cfg);
         altar_chest_tick(pawn); // log only: the crypt altar chest (altar-chest logging, 2026-12-07)
         armour_tick(pawn, mesh, state, cfg);
+        visor_tick(cfg, mesh);
         for (int side = 0; side < 2; ++side)
         {
             float squeeze = g_fake_squeeze[side].load() >= 0.0f ? g_fake_squeeze[side].load() : state.hand[side].squeeze;
@@ -17945,6 +18207,7 @@ namespace
                 scabbard_let_go(side, "grip released");
                 continue;
             }
+            if (!now_held && visor_let_go(side, hurt ? "arm hurt" : "grip released")) continue;
             if (g_xstring.on && g_xstring.side == side) continue; // the hand on the string (by its trigger): its grip does nothing
             if (!now_held && mount_let_go(side)) continue;
             if (!now_held)
@@ -17978,6 +18241,7 @@ namespace
             if (pavise_pass(side, pawn, mesh, cfg)) continue;
             if (cfg.pose_grab_handles ? try_second_hand(side, pawn, mesh, cfg) : try_two_hand(side, pawn, mesh, cfg)) continue;
             Vec3 at = hand_grab_point(mesh, side);
+            if (visor_grab(side, mesh, at, cfg)) continue; // your visor's front: raise it by hand
             // His arm can be too short for where your hand is (reaching to the floor: his crouch stops at
             // 55 cm and he does not bend forward, so his hand stayed 20 cm above your controller on the
             // floor, playtest 14:31). Then items are looked for at your controller, and what you touch there
@@ -32897,6 +33161,7 @@ namespace
         g_fake_tilt_roll.store(0.0);
         g_fake_tilt_drop.store(0.0);
         g_fake_head_pose.store(false);
+        g_fake_head_drives.store(false);
         g_fake_wobble_deg.store(0.0);
         g_fake_wobble_hz.store(1.0);
         g_fake_shift_fwd.store(0.0);
@@ -33304,6 +33569,8 @@ namespace
         }
         else if (w.rfind("room_", 0) == 0) known = room_value(w, value);
         else if (w == "carried_l" || w == "carried_r") value = object_alive(object_property(pawn, w.back() == 'l' ? STR("Carried Armor L Hand") : STR("Carried Armor R Hand"))) ? 1.0 : 0.0;
+        else if (w == "visor_deg") value = g_visor.comp ? g_visor.deg : -1.0; // your visor raised (deg), -1 none raisable worn
+        else if (w == "visor_held") value = (double)g_visor.side; // the hand holding your visor, -1 none
         else if (w == "worn") value = (double)armour_worn(pawn).size(); // your worn pieces (panties not counted)
         else if (w == "player_health") value = read_number_variable(pawn, STR("Health"));
         else if (w == "player_cons") value = read_number_variable(pawn, STR("Consciousness"));
@@ -35090,6 +35357,15 @@ namespace
                 // ID first. For unattended tests: the scripted Free Mode start has no helmet.
                 std::string rest = entry.command.substr(on_foe ? 14 : 10);
                 while (!rest.empty() && rest.back() == ' ') rest.pop_back();
+                // Optional after the path: the passport's Module1 Module2 Module3 (0 = none, 1 = the core's module:
+                // armets Module1 = visor; visored sallets Module1 = strap, Module2 = visor; BP_Armor_Modular_Core_Master
+                // picks "Available Modules N"[passport ModuleN]).
+                int modules[3] = {-1, -1, -1};
+                if (size_t sp = rest.find(' '); sp != std::string::npos)
+                {
+                    sscanf(rest.c_str() + sp + 1, "%d %d %d", &modules[0], &modules[1], &modules[2]);
+                    rest.resize(sp);
+                }
                 std::wstring path(rest.begin(), rest.end());
                 UClass* cls = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, path.c_str());
                 if (!cls)
@@ -35162,6 +35438,14 @@ namespace
                     *reinterpret_cast<UClass**>(base + core->GetOffset_Internal()) = cls;
                     *(base + slot->GetOffset_Internal()) = (uint8_t)armor_slot;
                     *reinterpret_cast<int32_t*>(base + id->GetOffset_Internal()) = 4000 + (int32_t)armor_slot;
+                    for (int k = 0; k < 3; ++k)
+                    {
+                        if (modules[k] < 0) continue;
+                        std::wstring name = STR("Module") + std::to_wstring(k + 1) + STR("_");
+                        FProperty* mp = struct_member_prefix(pt, name.c_str());
+                        if (mp) *reinterpret_cast<int32_t*>(base + mp->GetOffset_Internal()) = modules[k];
+                        HSVR_LOG("Script: hsvr.wear: passport Module%d = %d%s", k + 1, modules[k], mp ? "" : " (member NOT FOUND)");
+                    }
                 }
                 Call finish(gs, STR("FinishSpawningActor"));
                 finish.object(STR("Actor"), actor);
@@ -35172,6 +35456,17 @@ namespace
                 equip.run();
                 FProperty* picked = equip.param(STR("Picked Up"));
                 bool ok = picked && (equip.buffer[picked->GetOffset_Internal()] & static_cast<FBoolProperty*>(picked)->GetFieldMask()) != 0;
+                if (!ok && picked && object_alive(actor))
+                {
+                    // Willie_BP "Equip Armor": a piece that blocks a slot something worn sits in (the armet blocks
+                    // Neck 2) only clears the way on the first call and comes back not picked up; a second call wears it.
+                    Call again(pawn, STR("Equip Armor"));
+                    again.object(STR("Armor Actor"), actor);
+                    again.run();
+                    FProperty* p2 = again.param(STR("Picked Up"));
+                    ok = p2 && (again.buffer[p2->GetOffset_Internal()] & static_cast<FBoolProperty*>(p2)->GetFieldMask()) != 0;
+                    HSVR_LOG("Script: hsvr.wear: not worn on the first try (it cleared a blocked slot); second try: %s", ok ? "worn" : "still not");
+                }
                 HSVR_LOG("Script: hsvr.wear: %s, slot %d, passport %s, equipped: %s", rest.c_str(), (int)armor_slot,
                          (pp && core && slot && id) ? "set" : "NOT SET (members not found)", ok ? "yes" : "no");
                 g_helmet_pawn = nullptr; // look for head pieces again now
@@ -35906,8 +36201,11 @@ namespace
             }
             if (entry.command.rfind("hsvr.fake_head_pose ", 0) == 0)
             {
-                g_fake_head_pose.store(atoi(entry.command.c_str() + 20) != 0);
-                HSVR_LOG("Script: hsvr.fake_head_pose %d (a still head at the view anchor when no headset is tracked)", g_fake_head_pose.load() ? 1 : 0);
+                int fhp = atoi(entry.command.c_str() + 20);
+                g_fake_head_pose.store(fhp != 0);
+                g_fake_head_drives.store(fhp == 2);
+                HSVR_LOG("Script: hsvr.fake_head_pose %d (a still head at the view anchor when no headset is tracked%s)", fhp,
+                         fhp == 2 ? "; it also poses his head and the helmet late move runs, as with a headset" : "");
             }
             if (entry.command.rfind("hsvr.fake_head_tilt ", 0) == 0)
             {
