@@ -1,0 +1,27 @@
+# The save's loadout fills R1 (a sword) and L1 (a dagger): draw the sword and drop it, so R1 is free for the lantern.
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2:hsvr.arm_move 11
+3.2:hsvr.squeeze 1 1
+7:hsvr.arm_move 1
+8:hsvr.squeeze 1 0
+9:hsvr.expect slot_r1 = 0 right belt slot 1 emptied
+9.1:hsvr.expect slot_r2 = 0 right belt slot 2 empty
+9.3:hsvr.squeeze 1 1
+9.5:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Improvized/BP_Weapon_Improv_Lantern.BP_Weapon_Improv_Lantern_C
+10:hsvr.arm_park Sheath_Slot_R_3
+13:hsvr.squeeze 1 0
+14.5:hsvr.expect slot_r1 = 1 the lantern hung in belt slot R 1 (on R_3)
+14.6:hsvr.expect held_r = 0 hands empty
+14.7:hsvr.arm_move 1
+15.3:hsvr.squeeze 1 1
+15.5:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/BP_Weapon_Reforged_Baurnwehr_B_1.BP_Weapon_Reforged_Baurnwehr_B_1_C
+17:hsvr.expect held_r = 1 knife in the right hand
+17.5:hsvr.arm_park Sheath_Slot_R_1
+20.5:hsvr.squeeze 1 0
+22:hsvr.expect held_r = 0 let go
+22.1:hsvr.expect slot_r1 = 1 the lantern still in slot R 1
+22.2:hsvr.expect slot_r2 = 1 the knife hangs in belt slot R 2
+23:quit

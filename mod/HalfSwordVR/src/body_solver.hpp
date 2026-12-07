@@ -67,7 +67,9 @@ namespace hsvr::body
         double root_dead_zone_deg = 25.0;
         double gait_stride_share = 0.8, gait_step_time_floor = 0.16; // stride held to the legs' reach (see feet_update)
         double hips_pull_max_cm = 12.0;
-        double lean_max_cm = 35.0, lean_tau = 0.1; // torso lean: most hip offset it takes back, smoothing
+        double lean_max_cm = 35.0, lean_tau = 0.1;
+        bool com_over_midfoot = true; // standing, his centre of mass belongs over the middle of the feet, not over the ankles (6 cm from the heels' edge)
+        bool balance_by_lean = false; // (work in progress, off) standing with the lean on, a balance step only once the lean can't reach (Matthew 12-07: "he kept readjusting his legs") // torso lean: most hip offset it takes back, smoothing
         double loco_speed = 100.0, loco_turn_dps = 30.0; // B&S ikLocomotionSpeedThreshold (1 m/s), ...AngularSpeedThreshold // the hips come down at most this far to keep a foot on the floor
         // Chasm: the hips (the button crouch, a recentre) never move faster than this, cm/s.
         double hips_max_speed = 250.0;
@@ -83,6 +85,10 @@ namespace hsvr::body
         Vec3 hand[2];              // controller grips, world
         double heading_deg = 0.0;  // the capsule's facing (the game's control yaw)
         Vec3 capsule;              // the capsule's middle, world
+        bool have_loco_vel = false; // B&S: the weight comes from your locomotion (the stick's walk + your room walking), not
+        Vec3 loco_vel;              // from whatever else moved the capsule (pushes, the game's corrections); world cm/s
+        bool have_loco_turn = false; // B&S: the weight's turn term is your locomotion turn (stick or snap turn), not his
+        double loco_turn_dps = 0.0;  // root following your head (looking around is not walking; turned balance steps cover it)
         Vec3 velocity;             // the capsule's velocity, world cm/s (stick walking and room walking)
         double floor_z[2] = {0.0, 0.0}; // the floor under each foot (world z)
         bool reset = false;        // start over (new pawn, recentre, teleport)
@@ -106,6 +112,9 @@ namespace hsvr::body
         double heel_deg[2] = {0, 0};
         double lift_cm[2] = {0, 0};
         bool stepping[2] = {false, false};
+        double loco_speed_now = 0, loco_turn_now = 0, weight_now = 1; // what set the B&S weight this frame
+        double dbg_fwd = 0, dbg_side = 0, dbg_outside = 0, dbg_lean_short = 0, dbg_com_vel = 0, dbg_dist[2] = {0, 0}; // balance step diagnostics (replay tool)
+        int step_why = -1;             // a balance step started this frame: 0 off balance, 1 overreach, 2 far from its spot, 3 turned, 4 settling
         bool walking = false;
         double locomotion_weight = 1.0; // B&S: 1 still (balance steps) .. 0 moving
         int steps = 0;
@@ -150,10 +159,15 @@ namespace hsvr::body
         Vec3 gait_dir_{1, 0, 0};
         Vec3 last_capsule_, capsule_vel_, lean_vec_;
         double last_weight_ = 1.0, stood_s_ = 1.0;
+        double lean_short_ = 0.0; // standing: how far past the lean's reach the hips would have to go (cm)
+        bool lean_holds_ = false; // standing, the lean on and settled: it keeps him balanced
         double clip_phase_ = 0.0, clip_hip_yaw_ = 0.0, clip_hip_shown_ = 0.0, clip_weight_ = 0.0;
         Vec3 clip_knee_[2];
         bool have_capsule_ = false;
         double still_time_ = 0;
+        double midfoot_ahead() const;
+        double dbg_outside_ = 0, dbg_fwd_ = 0, dbg_side_ = 0, dbg_dist_[2] = {0, 0};
+        int best_why_ = -1, step_why_ = -1; // why the last balance step started (Output::step_why)
         Vec3 com_, com_vel_;
         bool have_com_ = false;
         double hip_drop_ = 0;

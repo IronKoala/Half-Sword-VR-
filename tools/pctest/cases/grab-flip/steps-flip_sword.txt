@@ -15,5 +15,11 @@
 12:hsvr.expect flip_backs_r = 0 ticks the flip turned back
 12:hsvr.expect flip_step_r < 20 biggest turn in one tick (deg)
 12:hsvr.expect flip_step_r >= 0 (record) biggest turn in one tick (deg)
+# Matthew 2026-12-07 playtest: "it flips forward. So when going from ice pick to hammer grip, it'll flip upwards and away
+# from me. And when going from hammer to ice pick, it'll flip downwards away from me." Tip = BaseMesh +Z, fingers = hand bone
+# to middle_01, palm = hand -Z.
+12:hsvr.expect flip_fwd_r > 0.85 the tip swings out over the fingertips (1 = straight along the fingers)
+12:hsvr.expect flip_side_r < 0.5 never sideways through the palm or the back of the hand (1 = straight through)
+12:hsvr.expect flip_open_r > 0.9 the hand opened during the flip
 12:hsvr.expect held_r = 1 still held
 12.5:quit

@@ -1,0 +1,6 @@
+stand|steps-stand.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+crouch_lookdown|steps-crouch_lookdown.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+walk|steps-walk.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+crouch_walk|steps-crouch_walk.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+button_crouch|steps-button_crouch.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+his_1919_stand|steps-his_1919.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
