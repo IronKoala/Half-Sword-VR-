@@ -7,7 +7,7 @@
 2.0:hsvr.stick 0 1
 4.5:hsvr.expect move_sprint >= 0.8 sprint ratio
 4.5:hsvr.expect move_wsrr >= 1.7 Walk Speed Rate Run toward the game's run
-4.5:hsvr.expect walk_speed >= 430 running, cm/s
+4.5:hsvr.expect walk_speed >= 370 running (the game's run ~420 x the room's 4.6 kg start loadout 0.91), cm/s
 4.6:hsvr.expect move_ffr_max < 0.25 no fall while running
 4.7:hsvr.fake_swing 0
 6.5:hsvr.expect move_sprint <= 0.2 arms still: back to walking
