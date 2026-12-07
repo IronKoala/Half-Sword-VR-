@@ -460,6 +460,10 @@ namespace hsvr
         num("pose_stamina_scale", c.pose_stamina_scale);
         num("pose_stamina_gate", c.pose_stamina_gate);
         num("pose_stamina_fist_scale", c.pose_stamina_fist_scale);
+        flag("pose_tier_weight", c.pose_tier_weight);
+        num("pose_tier_weakest", c.pose_tier_weakest);
+        num("pose_tier_drive_power", c.pose_tier_drive_power);
+        num("pose_tier_stamina_power", c.pose_tier_stamina_power);
         flag("pose_no_lawnmower", c.pose_no_lawnmower);
         num("pose_stamina_force_cap_n", c.pose_stamina_force_cap_n);
         num("pose_stamina_torque_cap_nm", c.pose_stamina_torque_cap_nm);

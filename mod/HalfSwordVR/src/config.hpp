@@ -355,6 +355,14 @@ namespace hsvr
         double pose_stamina_gate = 0.0;
         // A fist's burn x this, on top of the game's own fist factor (Hands Rigidity x Fisting Rate).
         double pose_stamina_fist_scale = 1.0;
+        // A weapon above his tier (the game's Enum_Ranks; his tier read off his Muscle Rate by the ladder the game's character
+        // generator gives each tier) weighs on him: its hold's drive x (1 + tiers over)^-pose_tier_drive_power, its stamina
+        // x (1 + tiers over)^pose_tier_stamina_power. pose_tier_weakest: the top tier the weakest body (Muscle Rate -1) wields
+        // freely (Matthew 2026-12-06: min height / min weight = beggar and peasant weapons only).
+        bool pose_tier_weight = true;
+        double pose_tier_weakest = 1.0;
+        double pose_tier_drive_power = 0.5;
+        double pose_tier_stamina_power = 2.0;
         // 1 = the game's 'Lawnmower Rate' (mouse waggle spam penalty) kept at 0 for your player: with
         // Aim Vector always 0 in VR it read every fast real swing as spam (x10 stamina, x0.5 grip).
         bool pose_no_lawnmower = true;
