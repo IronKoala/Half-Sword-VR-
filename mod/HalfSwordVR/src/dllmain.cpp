@@ -4954,6 +4954,19 @@ namespace
                 return;
             }
         }
+        // Hurt: slower (Matthew 2026-12-07 1 AM: "as I take damage, overall I should move more slowly ... same way as my stamina
+        // decreases"). The game slows him by stamina inside MaxWalkSpeed (x MapRange(Stamina 100..0 -> 125..100)); his Health
+        // (100 = whole) does the same here on the stick, down to pose_move_health_min at 0.
+        {
+            double health = read_number_variable(pawn, STR("Health"));
+            if (health >= 0.0 && cfg.pose_move_health_min < 1.0)
+            {
+                double lo = (std::clamp)(cfg.pose_move_health_min, 0.0, 1.0);
+                double hf = lo + (1.0 - lo) * (std::clamp)(health, 0.0, 100.0) / 100.0;
+                scale *= hf;
+                if (hf < 0.99) HSVR_LOG_EVERY(2.0, "Walk: hurt (Health %.0f): stick x%.2f", health, hf);
+            }
+        }
         double yaw = g_turn_valid ? wrap_deg(g_turn_yaw + g_body_rel) : actor_heading(pawn);
         if (cfg.pose_move_relative == "head")
         {
@@ -19426,7 +19439,7 @@ namespace
         bool dislocated = false;
         TierLoad tier; // the held weapon's tier against his strength
         int side = -1;
-        double size_frac = 1.0; // his size between the smallest (0) and biggest (1) body, as the gain reads it
+        double turn_strength = 1.0; // x the most turn the arm puts into its weapon (flat_item_weight)
         double weight = 1.0; // the weapon's swing share against the arming sword's (flat_item_weight; 1 = as light or lighter)
     };
     // His arm bodies' inertia (kg m^2; GetInertiaTensor gives kg cm^2, principal, as the solver has them), once a second a side.
@@ -19499,7 +19512,6 @@ namespace
         {
             double size = body_size_factor(pawn);
             double t = (std::min)(1.0, (std::max)(0.0, (size - 0.58) / (1.75 - 0.58)));
-            f.size_frac = t;
             double g0 = (std::max)(0.01, cfg.pose_hold_flat_gain_small), g1 = (std::max)(0.01, cfg.pose_hold_flat_gain_big);
             // Not on a fist or the empty hand (PC read of 5:14 PM: an empty hand pushing at 15-22 kN/m shot a loose buckler away; fist
             // wrist x30): there flat's own arm.
@@ -19539,14 +19551,19 @@ namespace
             f.shoulder = sh * 0.01, f.elbow = el * 0.01, f.wrist = wr * 0.01, f.bones = true; // m
         return f;
     }
-    // A heavy weapon keeps less of the size gain (pose_hold_flat_weight_*): the game's own weight is the arm's share of the arm +
-    // weapon's inertia about the shoulder; the gain was tuned on the arming sword, so a weapon whose share is w of the sword's
-    // keeps w ^ power of the gain past x1. mass kg, I_c its inertia about its centre (kg cm^2, crosswise), com_cm its centre
-    // from the grip.
-    void flat_item_weight(FlatArm& f, UObject* weapon, double mass, double I_c, double com_cm, const hsvr::Config& cfg)
+    // A heavy weapon is hard to turn (pose_hold_flat_weight_*; Matthew 2026-12-06 10:23 PM and 12-07 1 AM: a max Willie swings
+    // greatswords 1:1, a medium one wields them one-handed with ease). Its weight against his arm is the game's own: the arm's share
+    // of the arm + weapon's inertia about the shoulder, I_arm / (I_arm + I_weapon) (flat_hs_weight_vs_hold.md), here against the
+    // arming sword's share (w <= 1; a bigger arm has a bigger share, so it is stronger with the same weapon). Past
+    // pose_hold_flat_weight_max_from his turn strength (the most turn the arm puts into it, rot_max) is (w / from) ^ power, never
+    // below the floor. Only the turn: the hold's pull and stiffness are left as they were (cutting them moved his longsword
+    // under 1 cm / 2 deg on his own swings, and the pull cap cut broke a small Willie's two-handed polehammer). two_far: two
+    // hands far apart on it (a polearm's levers turn it there; the share above is from the one grip): no cut.
+    // mass kg, I_c its inertia about its centre (kg cm^2, crosswise), com_cm its centre from the grip.
+    void flat_item_weight(FlatArm& f, UObject* weapon, double mass, double I_c, double com_cm, const hsvr::Config& cfg, bool two_far = false)
     {
-        double p = cfg.pose_hold_flat_weight_power, pc = cfg.pose_hold_flat_weight_cap_power, pm = cfg.pose_hold_flat_weight_max_power;
-        if ((p <= 0.0 && pc <= 0.0 && pm <= 0.0) || f.gain <= 1.0 || mass <= 0.0) return;
+        double pm = cfg.pose_hold_flat_weight_max_power;
+        if (pm <= 0.0 || f.gain <= 1.0 || mass <= 0.0) return;
         double R = f.reach_m, I_sh = f.m_arm * R * R;
         auto share = [&](double m, double I, double d) {
             double l = R + (std::max)(0.0, d) * 0.01;
@@ -19554,29 +19571,21 @@ namespace
         };
         double ref = share(cfg.pose_hold_flat_weight_ref_kg, cfg.pose_hold_flat_weight_ref_I, cfg.pose_hold_flat_weight_ref_com);
         double w = ref > 0.0 ? (std::min)(1.0, share(mass, I_c, com_cm) / ref) : 1.0;
-        double g = 1.0 + (f.gain - 1.0) * std::pow(w, (std::max)(0.0, p));
-        double cf = std::pow(w, (std::max)(0.0, pc));
-        f.K *= g / f.gain;
-        f.C *= g / f.gain;
-        f.K_cap *= cf;
-        // The strength limit is cut by size past a default body (size 1.0): the biggest takes it whole, a default or smaller one none
-        // (his weapon tier weighs on him there).
-        const double t_def = (1.0 - 0.58) / (1.75 - 0.58);
-        double over = (std::max)(0.0, (f.size_frac - t_def) / (1.0 - t_def));
-        double mf = pm > 0.0 ? (std::max)((std::min)(1.0, cfg.pose_hold_flat_weight_max_floor), std::pow(w, pm * over)) : 1.0;
-        f.a_max *= mf;
+        double from = (std::max)(0.05, cfg.pose_hold_flat_weight_max_from);
+        double mf = two_far ? 1.0 : (std::max)((std::min)(1.0, cfg.pose_hold_flat_weight_max_floor), (std::min)(1.0, std::pow(w / from, pm)));
+        f.turn_strength = mf;
         f.weight = w;
         static const void* logged[2] = {nullptr, nullptr};
-        static double logged_g[2] = {0.0, 0.0};
+        static double logged_m[2] = {-1.0, -1.0};
         int s = f.side;
-        if (s >= 0 && s < 2 && (logged[s] != weapon || std::fabs(logged_g[s] - g) > 0.02 * g))
+        if (s >= 0 && s < 2 && (logged[s] != weapon || std::fabs(logged_m[s] - mf) > 0.02))
         {
-            logged[s] = weapon, logged_g[s] = g;
+            logged[s] = weapon, logged_m[s] = mf;
             HSVR_LOG("Weight: %s hand, %ls %.2f kg, %.0f kg cm^2, centre %.1f cm from the grip: swing share %.2f of the arming sword's "
-                     "(arm %.3f kg m^2 at the shoulder) -> size gain x%.2f of x%.2f, pull cap x%.2f, strength x%.2f",
-                     s == 0 ? "left" : "right", weapon ? weapon->GetName().c_str() : STR("?"), mass, I_c, com_cm, w, I_sh, g, f.gain, cf, mf);
+                     "(arm %.3f kg m^2 at the shoulder)%s -> turn strength x%.2f",
+                     s == 0 ? "left" : "right", weapon ? weapon->GetName().c_str() : STR("?"), mass, I_c, com_cm, w, I_sh,
+                     two_far ? ", two hands far apart" : "", mf);
         }
-        f.gain = g;
     }
     // The arm's spring on its grip along n (world, unit): 1 / compliance from the shoulder (N/m), at most the dynamic cap.
     // grip: world, cm. The hand's own turn is taken at the wrist's limit (hand + forearm): a sustained load sits there.
@@ -19646,7 +19655,7 @@ namespace
         d.over_deg = over * 57.2958;
         d.rot_k = ang > 1e-4 ? (std::max)(f.K * d.mu_h, dot(torque, e_w) / (ang * ang)) : f.K * d.mu_h;
         d.rot_c = f.C * damp;
-        d.rot_max = f.a_max * cap;
+        d.rot_max = f.a_max * cap * f.turn_strength;
         return d;
     }
     // The item's inertia (kg m^2) about its centre for a turn about err_l (item frame), from the joint's view of it (kg cm^2).
@@ -19942,8 +19951,9 @@ namespace
             fa2 = flat_arm(pawn, s2, cfg, !is_fist(weapon), weapon);
             {
                 double Ic = (std::max)(I.x, (std::max)(I.y, I.z));
-                flat_item_weight(fa1, weapon, mass, Ic, length(com_l - pivot), cfg);
-                flat_item_weight(fa2, weapon, mass, Ic, length(com_l - pivot), cfg);
+                bool two_apart = length(g_two.bs_local - pivot) > cfg.pose_hold_flat_weight_two_cm;
+                flat_item_weight(fa1, weapon, mass, Ic, length(com_l - pivot), cfg, two_apart);
+                flat_item_weight(fa2, weapon, mass, Ic, length(com_l - pivot), cfg, two_apart);
             }
             g_flat_k[side] = fa1.K, g_flat_m[side] = fa1.m_arm;
             g_flat_k[s2] = fa2.K, g_flat_m[s2] = fa2.m_arm;

@@ -452,6 +452,7 @@ namespace hsvr
         num("pose_stick_turn_dps", c.pose_stick_turn_dps);
         num("pose_snap_turn_deg", c.pose_snap_turn_deg);
         num("pose_stick_dead_zone", c.pose_stick_dead_zone);
+        num("pose_move_health_min", c.pose_move_health_min);
         flag("pose_grip_spring", c.pose_grip_spring);
         flag("pose_grip_hold", c.pose_grip_hold);
         flag("pose_body_strength", c.pose_body_strength);
@@ -500,10 +501,10 @@ namespace hsvr
         flag("pose_hold_flat_arm", c.pose_hold_flat_arm);
         num("pose_hold_flat_gain_small", c.pose_hold_flat_gain_small);
         num("pose_hold_flat_gain_big", c.pose_hold_flat_gain_big);
-        num("pose_hold_flat_weight_power", c.pose_hold_flat_weight_power);
-        num("pose_hold_flat_weight_cap_power", c.pose_hold_flat_weight_cap_power);
         num("pose_hold_flat_weight_max_power", c.pose_hold_flat_weight_max_power);
+        num("pose_hold_flat_weight_max_from", c.pose_hold_flat_weight_max_from);
         num("pose_hold_flat_weight_max_floor", c.pose_hold_flat_weight_max_floor);
+        num("pose_hold_flat_weight_two_cm", c.pose_hold_flat_weight_two_cm);
         num("pose_hold_flat_weight_ref_kg", c.pose_hold_flat_weight_ref_kg);
         num("pose_hold_flat_weight_ref_I", c.pose_hold_flat_weight_ref_I);
         num("pose_hold_flat_weight_ref_com", c.pose_hold_flat_weight_ref_com);
