@@ -1,0 +1,15 @@
+# Stick forward, empty hands: the flat game's walk (Walk Speed Rate Run 1, ~310 cm/s at full stamina), not its run (~620).
+# Flat floor: no fall (Free Fall Rate stays under the game's 0.25 scream), the view doesn't jump.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+2.0:hsvr.mark
+2.0:hsvr.stick 0 1
+4.5:hsvr.expect move_wsrr <= 1.05 Walk Speed Rate Run = the game's walk
+4.5:hsvr.expect walk_speed >= 200 walking, cm/s
+4.5:hsvr.expect walk_speed <= 360 not running, cm/s
+4.5:hsvr.expect move_max_walk >= 0 (record) MaxWalkSpeed cm/s
+4.6:hsvr.expect move_speed_max <= 380 fastest since the start, cm/s
+4.6:hsvr.expect move_ffr_max < 0.25 no fall on the flat floor (scream past 0.25)
+4.6:hsvr.expect move_view_dz_max < 3 view height change in one frame, cm
+4.7:hsvr.stick 0 0
