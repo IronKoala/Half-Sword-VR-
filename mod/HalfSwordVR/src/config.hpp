@@ -626,6 +626,8 @@ namespace hsvr
         // forearm strap grip is kept (not moved into the hand) where the game has one for that hand
         // (light pavise both hands, heavy pavise left hand). Overrides pose_shield_in_hand for pavises.
         bool pose_pavise_forearm = true;
+        // A pavise the game puts in a hand by itself (spawn loadout), with that grip open, is strapped on that forearm at once.
+        bool pose_pavise_spawn_on_forearm = true;
         // Pavises by their rear strap (Matthew 2026-11-22), instead of pose_pavise_forearm: off the back
         // only with the hand across from the strap and held by it, passed by it, mounted on the other
         // forearm when let go within pose_pavise_mount_cm of that forearm's back (that hand stays free),
@@ -735,7 +737,9 @@ namespace hsvr
         // Drawing from a scabbard: a squeeze within this distance of a sheathed weapon's grip draws it
         // (pulled out along the scabbard; the game releases it at 85%), eased into the hand over settle_s.
         bool pose_draw = true;
-        double pose_draw_touch_cm = 10.0;
+        // 15, not 10: a reach across the body for the left-hip falchion was refused at 14.0 cm (evening playtest 2026-12-07,
+        // marker 1, t 409.3); B&S grabs reach up to 25 cm from a handle (bs_full_measured.md).
+        double pose_draw_touch_cm = 15.0;
         // A weapon WITHOUT a scabbard (axe, mace, hammer on the belt) or a shield on the back is taken off
         // the body B&S-style (its HolderHips/HolderBack: playerGrabFromHandle false, the holder's touch
         // zone, Interactable.touchRadius 0.1 m): a squeeze within this distance of any part of it takes it,
@@ -853,6 +857,9 @@ namespace hsvr
         bool disarm = true;
         double disarm_grip_scale = 3.0;
         double disarm_hold_s = 0.25;
+        // An item in a downed (Fallen/Downed/Give Up/Asleep/dead) foe's weapon slot comes off him when your hand takes it
+        // (his slot freed like your own draw frees yours; Matthew 2026-12-07 PM).
+        bool pose_take_from_downed = true;
         double disarm_stronger_ratio = 1.5;
         double disarm_yield_force_n = 30.0;
         double disarm_yield_hold_s = 0.1;
@@ -1083,6 +1090,10 @@ namespace hsvr
         double pose_drink_sip_s = 1.0;
         // A tipped bottle pours out at most this much a second (the game loses 0.1 a tick; a wine bottle holds 0.5).
         double pose_bottle_pour_per_s = 0.15;
+        // A tipped bottle drinks when your mouth is in its stream: up to pose_drink_pour_drop_cm below its opening and within
+        // pose_drink_pour_cm of straight under it (0 = only the pose_eat_cm touch).
+        double pose_drink_pour_cm = 12.0;
+        double pose_drink_pour_drop_cm = 45.0;
         bool pose_drink_vr_mouth = true;
         double pose_mouth_fwd_cm = 3.0;
         double pose_mouth_down_cm = 9.0;
@@ -1100,6 +1111,10 @@ namespace hsvr
         // belly, neck...), cm. The *_cm keys below are the old bone-centre distances, used only where no
         // bone of the slot has a shape (a shirt measured from the spine bones needed the hand inside the chest).
         double armor_equip_surface_cm = 15.0;
+        // Shoes (the Feet slot) go on from farther: the feet are hard to reach in a headset (Matthew 2026-12-07 evening: "shoes
+        // are kind of annoying to put on"; 763.7 s read 26 cm from the foot, needing 15). Putting on checks only the carried
+        // piece's own slot, so this overlaps nothing; taking off keeps armor_take_surface_cm.
+        double armor_equip_feet_surface_cm = 35.0;
         double armor_take_surface_cm = 8.0;
         double armor_strip_surface_cm = 12.0;
         double armor_equip_cm = 30.0;
