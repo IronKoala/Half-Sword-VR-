@@ -4,3 +4,6 @@ two_hand_strapped|steps-two_hand_strapped.txt
 # Same with the weapon-feel thread's pole-arm drive off (round 2: two_line_max 62 vs 40-44 before merging d29d9n)
 two_hand_strapped_far1|steps-two_hand_strapped.txt|pose_two_hand_far_strength=1
 back_hang|steps-back_hang.txt
+# Dec 7 PM (Matthew: "when spawning in with it, it needs to already be attached to the forearm"): the game's Set Up Left Hand Weapon with the pavise class, as the start loadout does, grip open.
+spawn_strapped|steps-spawn_strapped.txt
+spawn_strapped_heavy|steps-spawn_strapped_heavy.txt
