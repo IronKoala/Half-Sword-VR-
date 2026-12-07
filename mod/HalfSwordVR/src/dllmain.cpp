@@ -9286,7 +9286,21 @@ namespace
         set_variable(pawn, L ? STR("Grab L Target Found") : STR("Grab R Target Found"), 0.0);
         if (g.character)
         {
-            HSVR_LOG("Grab: %s hand: the game did not take the body in 0.3 s; left", L ? "left" : "right");
+            // Why: his bone simulating
+            // (the game's attach gate), the grab point's reach from your hand socket (35 cm gate), the bone the game holds now.
+            bool sim_ok = false;
+            {
+                Call sim(g.component, STR("IsSimulatingPhysics"));
+                sim.name(STR("BoneName"), g.bone);
+                if (sim.run())
+                    if (FProperty* sp = sim.param(STR("ReturnValue"))) sim_ok = *(sim.buffer.data() + sp->GetOffset_Internal()) != 0;
+            }
+            UObject* gp = object_property(pawn, L ? STR("GrabPoint L") : STR("GrabPoint R"));
+            UObject* pm = object_property(pawn, STR("Mesh"));
+            double reach = gp && pm ? length(component_location(gp) - socket_location(pm, bone_fname(L ? "weapon_lSocket" : "weapon_rSocket"))) : -1.0;
+            FName* gb = value_ptr<FName>(pawn, L ? STR("Grab Bone L") : STR("Grab Bone R"));
+            HSVR_LOG("Grab: %s hand: the game did not take the body in 0.3 s (bone %ls simulating %d, grab point %.1f cm from the hand socket, game's bone now %ls); left",
+                     L ? "left" : "right", g.bone.ToString().c_str(), (int)sim_ok, reach, gb ? gb->ToString().c_str() : STR("?"));
             return;
         }
         UFunction* fn = func_chain(pawn, L ? STR("Grab Specific Object L H") : STR("Grab Specific Object R H"));
@@ -15119,6 +15133,7 @@ namespace
         bool world = false;                 // fixed scenery (g_world): the drawn hand is pinned on it
         bool passenger = false;             // the other hand drives this object; this hand rides it
         double sink_cm = 0.0; // pose_grab_body_no_sink: how far your hand went past the held spot into him (cm)
+        hsvr::Vec3 skin_shift{}, skin_shift_set{}; // pose_grab_body_no_sink: the drawn hand moved this far onto his skin (world cm); the shift the joint's hand end has
         hsvr::Vec3 spot_local, palm_local;  // the held spot (thing's frame) and the palm (hand frame)
         hsvr::Vec3 hand_v;                  // the drawn hand's velocity (cm/s), for letting go
         std::vector<SurfacePoint> cloud;    // scenery with triangles only: its surface round the spot
@@ -15673,6 +15688,9 @@ namespace
             std::string sx = L ? "_l" : "_r";
             hp = socket_location(g_pose.mesh, bone_fname("hand" + sx));
             hq = socket_rotation(g_pose.mesh, bone_fname("hand" + sx));
+            // Held in place: relative to where your hand puts his, before it was set onto his skin (no_sink),
+            // or the hold would carry him along with that shift and the hand chase him.
+            if (g.in_place) hp = hp - g.skin_shift;
         }
         if (g.body && g.in_place && g.boned)
         {
@@ -15681,7 +15699,7 @@ namespace
             Vec3 in = bp0 - spot;
             if (length(in) > 0.5)
             {
-                double depth = dot(hp + hq.rotate(g.palm_local) - spot, normalized(in));
+                double depth = dot(hp + g.skin_shift + hq.rotate(g.palm_local) - spot, normalized(in)) + g.pad; // (the drawn hand: hp has the skin shift taken out)
                 g_grab_palm_in[side].store(depth); // now, not most: the drawn palm starts inside and is eased out
             }
             if (g.sink_cm > g_grab_sink[side].load()) g_grab_sink[side].store(g.sink_cm);
@@ -15856,6 +15874,7 @@ namespace
                 // controller, and a closing real hand goes on into the neck. Now the hand stops at the surface: the part
                 // of your hand's move that goes into him (toward the held bone from the spot you took) is left out.
                 // Sideways and back out it still follows you, so the hold still drags him (the joint is unchanged).
+                g.skin_shift = Vec3{};
                 if (!cfg.pose_grab_body_no_sink || !g.boned) return false;
                 if (!bool_property(g_pose.pawn, side == 0 ? STR("Grabbed L") : STR("Grabbed R"))) return false;
                 Vec3 bp = socket_location(g.comp, g.bone);
@@ -15866,10 +15885,19 @@ namespace
                 if (il < 0.5) return false;
                 in = in * (1.0 / il);
                 Vec3 palm = target + hand_rot.rotate(g.palm_local);
-                double depth = dot(palm - spot, in) + g.pad; // (his skin stands out of the neck's capsule by g.pad)
+                // + inside him, - short of him; his skin stands out of the collision body by g.pad.
+                double depth = dot(palm - spot, in) + g.pad;
                 g.sink_cm = depth;
-                if (depth <= 0.0) return false;
-                target = target - in * depth;
+                // Short of him (the grab closes with a gap, or he sagged away: 6-8 cm in test neck_deep 12-07, the
+                // fingers then closed on air): the hand goes onto his skin too, eased in, up to pose_grab_body_skin_reach_cm.
+                if (depth < 0.0)
+                {
+                    if (-depth > cfg.pose_grab_body_skin_reach_cm) return false;
+                    depth *= wrap_smooth((now_seconds() - g.seated_at) / (std::max)(0.01, cfg.pose_wrap_ease_s));
+                }
+                if (std::fabs(depth) < 0.05) return false;
+                g.skin_shift = in * -depth;
+                target = target + g.skin_shift;
                 return true;
             }
             if (!bool_property(g_pose.pawn, side == 0 ? STR("Grabbed L") : STR("Grabbed R"))) return false;
@@ -16075,7 +16103,7 @@ namespace
             if (comp && g.on && g.seated && g.body && now - g.seated_at <= 0.6)
             {
                 hsvr::Vec3 bp = g.boned ? socket_location(g.comp, g.bone) : component_location(g.comp);
-                hsvr::Vec3 hbp = g_pose.mesh ? socket_location(g_pose.mesh, bone_fname(side == 0 ? "hand_l" : "hand_r")) : bp;
+                hsvr::Vec3 hbp = g_pose.mesh ? socket_location(g_pose.mesh, bone_fname(side == 0 ? "hand_l" : "hand_r")) - (g.in_place ? g.skin_shift : hsvr::Vec3{}) : bp; // (his drawn hand set onto him is not him snapping to you)
                 if (!g.yank_base_set) g.yank_base = bp, g.yank_base_set = true, g.close_base = hsvr::length(bp - hbp);
                 double closer = g.close_base - hsvr::length(bp - hbp);
                 if (closer > g_grab_close[side].load()) g_grab_close[side].store(closer);
@@ -16333,6 +16361,7 @@ namespace
         {
             g.f1_palm = f1;
             g.f1_spot = hq.inverse().rotate(spot - hp);
+            g.skin_shift = g.skin_shift_set = Vec3{};
             g.f1_u = 0.0;
             f1 = g.f1_spot;
             g.hold_pos = hq.inverse().rotate(bp - hp);
@@ -16380,7 +16409,24 @@ namespace
     void body_in_place_tick(int side, UObject* pawn, WrapGrab& g)
     {
         using namespace hsvr;
-        if (!g.in_place || !g.seated || !g.on || !hsvr::config().pose_grab_body_in_place_ride) return;
+        if (!g.in_place || !g.seated || !g.on) return;
+        if (!hsvr::config().pose_grab_body_in_place_ride)
+        {
+            // pose_grab_body_no_sink: the game joint's hand end stays on the spot you took as his hand is set onto
+            // his skin (it is in the hand's frame: a hand moved 6 cm onto him took it 6 cm into him, a push).
+            if (!hsvr::config().pose_grab_body_no_sink || length(g.skin_shift - g.skin_shift_set) < 0.3 || !g_pose.mesh) return;
+            UObject* joint = object_property(pawn, side == 0 ? STR("PhysicsConstraint L Hand") : STR("PhysicsConstraint R Hand"));
+            if (!joint) return;
+            Quat hq = socket_rotation(g_pose.mesh, bone_fname(side == 0 ? "hand_l" : "hand_r"));
+            Vec3 f1 = g.f1_spot - hq.inverse().rotate(g.skin_shift);
+            Call a(joint, STR("SetConstraintReferencePosition"));
+            if (!a.fn) return;
+            a.byte(STR("frame"), 0);
+            a.three(STR("RefPosition"), f1.x, f1.y, f1.z);
+            a.run();
+            g.skin_shift_set = g.skin_shift;
+            return;
+        }
         double u = (std::max)(0.0, (std::min)(1.0, g.ride));
         if (std::fabs(u - g.f1_u) < 0.02) return;
         UObject* joint = object_property(pawn, side == 0 ? STR("PhysicsConstraint L Hand") : STR("PhysicsConstraint R Hand"));
@@ -32882,7 +32928,7 @@ namespace
         g_watch_speed.store(0.0);
         g_carry_log_until.store(0.0);
         g_count_letgo.store(0);
-        g_count_neck_snaps.store(0); for (int gs = 0; gs < 2; ++gs) { g_grab_sink[gs].store(0.0); g_grab_palm_in[gs].store(0.0); g_grab_off[gs].store(0.0); }
+        g_count_neck_snaps.store(0); for (int gs = 0; gs < 2; ++gs) { g_grab_sink[gs].store(0.0); g_grab_palm_in[gs].store(0.0); g_grab_off[gs].store(0.0); g_grab_yank[gs].store(0.0); g_grab_speed[gs].store(0.0); g_grab_close[gs].store(0.0); }
         g_count_joint_breaks.store(0);
         g_count_steps.store(0);
         body_stats_reset();
@@ -33949,7 +33995,7 @@ namespace
             {
                 g_move_view_dz_max = g_move_ffr_max = g_move_speed_max = 0.0;
                 g_count_letgo.store(0);
-                g_count_neck_snaps.store(0); for (int gs = 0; gs < 2; ++gs) { g_grab_sink[gs].store(0.0); g_grab_palm_in[gs].store(0.0); g_grab_off[gs].store(0.0); }
+                g_count_neck_snaps.store(0); for (int gs = 0; gs < 2; ++gs) { g_grab_sink[gs].store(0.0); g_grab_palm_in[gs].store(0.0); g_grab_off[gs].store(0.0); g_grab_yank[gs].store(0.0); g_grab_speed[gs].store(0.0); g_grab_close[gs].store(0.0); }
                 g_count_joint_breaks.store(0);
                 g_count_steps.store(0);
                 body_stats_reset();
