@@ -33807,8 +33807,8 @@ namespace
         else if (w == "move_sprint_button") value = g_sprint_button_on ? 1.0 : 0.0; // pose_sprint_mode 2/3: the click's sprint is on
         else if (w == "move_leg_speed") value = g_inj.leg_speed;        // one bad leg: share of the walk (injury_one_leg_speed)
         else if (w == "move_hurt_f") value = g_move_hurt_f;             // the hurt/bad-leg factor on MaxWalkSpeed
-        else if (w == "button_crouch") value = g_button_crouch;         // cm the button crouch has him down now
-        else if (w == "button_crouch_on") value = g_button_crouch_on ? 1.0 : 0.0;
+        else if (w == "move_button_crouch") value = g_button_crouch;         // cm the button crouch has him down now
+        else if (w == "move_button_crouch_on") value = g_button_crouch_on ? 1.0 : 0.0;
         else if (w == "move_wsrr") value = pawn ? read_number_variable(pawn, STR("Walk Speed Rate Run")) : -1.0;
         else if (w == "move_weight_kg") value = g_move_weight_kg;
         else if (w == "move_weight_f") value = g_move_weight_f;

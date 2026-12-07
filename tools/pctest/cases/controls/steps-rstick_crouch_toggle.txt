@@ -5,20 +5,20 @@
 1.0:hsvr.fake_head_pose 1
 2.0:hsvr.mark
 2.0:hsvr.rstick_y -0.5
-2.5:hsvr.expect button_crouch_on = 0 a half pull does nothing
+2.5:hsvr.expect move_button_crouch_on = 0 a half pull does nothing
 2.6:hsvr.rstick_y -1
 2.8:hsvr.rstick_y 0
-2.9:hsvr.expect button_crouch_on = 1 crouch on
+2.9:hsvr.expect move_button_crouch_on = 1 crouch on
 3.0:hsvr.expect kicks = 0 no kick
 3.4:hsvr.rstick_y -1
 3.5:hsvr.rstick_y -1
 3.7:hsvr.rstick_y 0
-3.8:hsvr.expect button_crouch_on = 0 held through two frames still toggles once: crouch off
+3.8:hsvr.expect move_button_crouch_on = 0 held through two frames still toggles once: crouch off
 3.9:hsvr.rstick_y -1
 4.0:hsvr.rstick_y 0
-5.0:hsvr.expect button_crouch >= 35 crouch went down (cm)
+5.0:hsvr.expect move_button_crouch >= 35 crouch went down (cm)
 5.0:hsvr.expect crouch_drop >= 25 his body down with it (cm)
 5.1:hsvr.rstick_y -1
 5.2:hsvr.rstick_y 0
-7.0:hsvr.expect button_crouch <= 1 back up (cm)
+7.0:hsvr.expect move_button_crouch <= 1 back up (cm)
 7.0:hsvr.expect body_knee_max <= 151 knees never past the fold limit
