@@ -1785,7 +1785,7 @@ namespace
         return 0;
     }
 
-    // A free hand stops at the world (Matthew 2026-11-22 03:56: "my hand defies the laws of physics…
+    // A free hand stops at the world (Matthew 2026-11-22 03:56: "my hand defies the laws of physicsâ€¦
     // I can just put my hand inside of the post"; nothing stopped it, it went wherever the controller
     // was). A sphere swept from his shoulder to his palm, complex collision (the Yard fence is
     // triangles only).
@@ -3255,7 +3255,20 @@ namespace
             if (mode == 13 && side == 1 && g_pose.pawn && !g_park_socket.empty())
             {
                 // Holster test: the right hand's grip point parked on a named socket of his mesh.
-                if (UObject* mesh = object_property(g_pose.pawn, STR("Mesh"))) grip = socket_location(mesh, bone_fname(g_park_socket));
+                // "hsvr.arm_park <socket> <cm>": that many cm out in front of it (his facing), e.g. the
+                // palm on the chest's surface rather than at the spine bone inside it.
+                std::string sock = g_park_socket;
+                double fwd = 0.0;
+                if (size_t sp = sock.find(' '); sp != std::string::npos) fwd = atof(sock.c_str() + sp + 1), sock.resize(sp);
+                if (UObject* mesh = object_property(g_pose.pawn, STR("Mesh")))
+                {
+                    grip = socket_location(mesh, bone_fname(sock));
+                    if (fwd != 0.0)
+                    {
+                        Call fv(g_pose.pawn, STR("GetActorForwardVector"));
+                        if (fv.run()) grip = grip + fv.vec(STR("ReturnValue")) * fwd;
+                    }
+                }
             }
             if (mode == 12 && side == 1 && g_pose.pawn)
             {
@@ -6098,7 +6111,7 @@ namespace
             // The hand too (kick-test3: the hand body, 7.4 cm off the bone, sits in the grip; when the
             // pair collides it shoves the weapon out across the palm about twice a second). B&S never
             // lets a held item touch the hand that holds it.
-            // B&S: a held item ignores the whole player body (item.ignoredRagdoll, bs_hold_measured.md §1);
+            // B&S: a held item ignores the whole player body (item.ignoredRagdoll, bs_hold_measured.md Â§1);
             // the other hand's call (a second hand on it) adds only its own forearm.
             const hsvr::Config& ac = hsvr::config();
             bool whole = ac.pose_hold_ignore_body && g_arm_ignore[1 - side].weapon != weapon;
@@ -10052,6 +10065,8 @@ namespace
         hsvr::Vec3 last_hand{0, 0, 0}; // hand bone last tick (its speed: taking your own off needs a still hand)
         double last_t = -1.0;
         double speed = 0.0;      // cm/s, smoothed
+        int refuse_buzz = 0;     // short "no" pulses still to give
+        double refuse_at = -1.0;
     };
     ArmourHold g_armour[2];
 
@@ -10080,9 +10095,60 @@ namespace
         default: return 0;
         }
     }
-    // Nearest distance from a point to a slot's bones on a body. `skip_side` 0/1 leaves out that side's
-    // arm (the hand doing it is always on its own arm); -1 leaves out nothing.
-    double armour_slot_distance(UObject* mesh, int slot, const hsvr::Vec3& at, int skip_side)
+    // Down or yielding, by the game's own states (Willie_BP): Fallen (on the ground), Downed (knocked
+    // out, Fall Asleep at 0 consciousness, survival_facts.md), Give Up (pleading/surrender, Event Lose
+    // Match, passive_foe.md c), Asleep, DED (dead). Matthew 2026-12-06: only then can you strip him or
+    // just pull his weapon away. (Playtest 12-06 455.9: a foe at consciousness 0 still read Fallen 0.)
+    bool willie_yields(UObject* w, std::string* why = nullptr)
+    {
+        if (!w || !object_alive(w)) return false;
+        static const TCHAR* names[] = {STR("Fallen"), STR("Downed"), STR("Give Up"), STR("Asleep"), STR("DED")};
+        static const char* says[] = {"Fallen", "Downed", "Give Up", "Asleep", "DED"};
+        std::string s;
+        bool any = false;
+        for (int i = 0; i < 5; ++i)
+        {
+            bool v = bool_property(w, names[i]);
+            any |= v;
+            if (why) s += std::string(i ? " " : "") + says[i] + " " + (v ? "1" : "0");
+        }
+        if (why)
+        {
+            char buf[64];
+            snprintf(buf, sizeof buf, ", consciousness %.0f", read_number_variable(w, STR("Consciousness")));
+            *why = s + buf;
+        }
+        return any;
+    }
+    // A Willie's strength now: the game's strength stat (Muscle Rate = passport Weight, character_stats.md
+    // section 1) times his condition the way the game's grip rule reads it (arm tonus x All Body Tonus x
+    // consciousness, grab_and_mass.md), and pain weakens it (Matthew: MRC(Pain, 0..10 -> 1..0.1)).
+    double willie_strength(UObject* w, int side, std::string* why = nullptr)
+    {
+        if (!w) return 0.0;
+        double muscle = (std::max)(0.0, read_number_variable(w, STR("Muscle Rate")));
+        double tonus = std::clamp(read_number_variable(w, side == 0 ? STR("Arm L Tonus") : STR("Arm R Tonus")), 0.0, 1.0);
+        double body = std::clamp(read_number_variable(w, STR("All Body Tonus")) / 100.0, 0.0, 1.0);
+        double conscious = std::clamp(read_number_variable(w, STR("Consciousness")) / 100.0, 0.0, 1.0);
+        double pain = read_number_variable(w, STR("Pain"));
+        double pain_k = 1.0 - 0.9 * std::clamp(pain / 10.0, 0.0, 1.0);
+        double s = muscle * tonus * body * conscious * pain_k;
+        if (why)
+        {
+            char buf[200];
+            snprintf(buf, sizeof buf, "%.3f (Muscle Rate %.3f x arm tonus %.2f x body tonus %.2f x consciousness %.2f x pain %.2f)", s, muscle, tonus, body, conscious, pain_k);
+            *why = buf;
+        }
+        return s;
+    }
+
+    // Nearest distance from a point to a slot on a body. `skip_side` 0/1 leaves out that side's arm (the
+    // hand doing it is always on its own arm); -1 leaves out nothing. With `surface`, the distance is to
+    // the body itself: the physics shapes of the slot's bones (GetClosestPointOnCollision by bone; 0
+    // inside), and *surface says whether any bone had a shape; otherwise to the bones' centres.
+    // (Playtest 12-06: the torso was measured from spine_01..03's centres, inside the belly, so a hand
+    // on the chest read 30-40 cm "from its spot" and a shirt could neither go on nor come off.)
+    double armour_slot_distance(UObject* mesh, int slot, const hsvr::Vec3& at, int skip_side, bool* surface = nullptr)
     {
         using namespace hsvr;
         std::vector<const char*> bones;
@@ -10093,14 +10159,14 @@ namespace
         case 3: case 4: case 5: bones = {"neck_01", "neck_02"}; break;
         case 6: bones = {"upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r"}; break;
         case 7: bones = {"clavicle_l", "clavicle_r", "upperarm_l", "upperarm_r"}; break;
-        case 8: case 9: case 10: case 12: bones = {"spine_02", "spine_03", "spine_01"}; break;
-        case 13: bones = {"pelvis", "spine_01"}; break;
+        case 8: case 9: case 10: case 12: bones = {"spine_02", "spine_03", "spine_04", "spine_05", "spine_01"}; break;
+        case 13: bones = {"pelvis", "spine_01", "spine_02"}; break;
         case 11: case 16: bones = {"thigh_l", "thigh_r", "calf_l", "calf_r", "pelvis"}; break;
         case 14: bones = {"calf_l", "calf_r", "thigh_l", "thigh_r"}; break;
         case 15: bones = {"foot_l", "foot_r"}; break;
-        default: return 1e9;
+        default: if (surface) *surface = false; return 1e9;
         }
-        double best = 1e9;
+        double best = 1e9, best_s = 1e9;
         for (const char* b : bones)
         {
             size_t n = strlen(b);
@@ -10109,8 +10175,20 @@ namespace
                 continue;
             double d = length(socket_location(mesh, bone_fname(b)) - at);
             if (d < best) best = d;
+            if (surface)
+            {
+                Call cp(mesh, STR("GetClosestPointOnCollision"));
+                cp.three(STR("Point"), at.x, at.y, at.z);
+                cp.name(STR("BoneName"), bone_fname(b));
+                if (cp.fn && cp.run())
+                {
+                    double ds = cp.number();
+                    if (ds >= 0.0 && ds < best_s) best_s = ds;
+                }
+            }
         }
-        return best;
+        if (surface) *surface = best_s < 1e8;
+        return surface && *surface ? best_s : best;
     }
     // Your worn piece nearest the hand: slot, or -1. Worn Armor's components carry the slot's name as a
     // tag (Set Up Armor, armor_equip.md section 1); the game's panties (Sk_Clothing_Underwear_C) and
@@ -10151,7 +10229,10 @@ namespace
     }
     // Your worn piece nearest the hand (its slot's bones within radius): slot, or -1. Block Undress Slots
     // are left out, as the game's Undress key does.
-    int armour_own_near(UObject* pawn, UObject* mesh, int side, const hsvr::Vec3& hand, double radius, UObject** comp_out, double* d_out, int keep = -1)
+    // `radius` is from the body's surface, `radius_bones` from the bones' centres where a slot's bones have
+    // no shape. `nearest_out` (if given) gets the nearest worn piece at any distance, for the log.
+    int armour_own_near(UObject* pawn, UObject* mesh, int side, const hsvr::Vec3& hand, double radius, double radius_bones, UObject** comp_out, double* d_out, int keep = -1,
+                        std::string* nearest_out = nullptr)
     {
         std::vector<uint8_t> blocked;
         if (RawArray* bl = value_ptr<RawArray>(pawn, STR("Block Undress Slots")); bl && bl->Data)
@@ -10159,11 +10240,24 @@ namespace
         int best = -1, best_layer = -1;
         double best_d = 1e9;
         UObject* best_c = nullptr;
-        for (auto& [slot, c] : armour_worn(pawn))
+        double near_d = 1e9;
+        auto worn = armour_worn(pawn);
+        if (nearest_out) *nearest_out = worn.empty() ? "you wear nothing it can take (panties are left)" : "";
+        for (auto& [slot, c] : worn)
         {
-            if (std::find(blocked.begin(), blocked.end(), (uint8_t)slot) != blocked.end()) continue;
-            double d = armour_slot_distance(mesh, slot, hand, side);
-            if (d > radius) continue;
+            bool is_blocked = std::find(blocked.begin(), blocked.end(), (uint8_t)slot) != blocked.end();
+            bool surf = false;
+            double d = armour_slot_distance(mesh, slot, hand, side, &surf);
+            if (nearest_out && d < near_d)
+            {
+                near_d = d;
+                char buf[160];
+                snprintf(buf, sizeof buf, "nearest: %ls %.0f cm from the %s (needs %.0f)%s", armour_slot_name(slot), d, surf ? "body" : "bone",
+                         surf ? radius : radius_bones, is_blocked ? ", but the game blocks undressing it" : "");
+                *nearest_out = buf;
+            }
+            if (is_blocked) continue;
+            if (d > (surf ? radius : radius_bones)) continue;
             if (slot == keep) d = -1000.0; // the piece already counting stays chosen while it is in reach (run bdf917a: head and neck took turns)
             int layer = armour_layer(slot);
             // Same bones (a tie to the cm): the outer layer. Otherwise the nearer.
@@ -10275,9 +10369,21 @@ namespace
             {
                 UObject* carried = object_property(pawn, L ? STR("Carried Armor L Hand") : STR("Carried Armor R Hand"));
                 if (a.check == 1)
-                    HSVR_LOG("Armour: %s hand put on: %ls (the piece is %ls)", hand_name,
-                             object_alive(a.check_obj) && carried == a.check_obj ? STR("NOT taken (still in the hand: its slot is blocked or needs the layer under it)") : STR("done"),
-                             object_alive(a.check_obj) ? STR("still in the world") : STR("gone into his armour"));
+                {
+                    // Equip Armor destroys the piece's actor once worn (armor_equip.md @5475). Still alive = refused:
+                    // Set Up Armor's gate (@25269) wants its Requires Upper/Lower Arming Points met (a vambrace
+                    // or leg plate needs a body piece that gives them, an arming doublet) and no blocked slot.
+                    bool refused = object_alive(a.check_obj);
+                    HSVR_LOG("Armour: %s hand put on: %ls", hand_name,
+                             !refused ? STR("done (the piece is gone into your armour)")
+                             : carried == a.check_obj ? STR("NOT taken (still in the hand: its slot is blocked or needs the layer under it)")
+                                                      : STR("REFUSED by the game (the piece is still in the world: its slot is blocked, or it needs arming points from a body piece first, e.g. an arming doublet under arm or leg plate)"));
+                    if (refused)
+                    {
+                        controllers_buzz(side, 0.15f);
+                        a.refuse_buzz = 2, a.refuse_at = now + 0.15;
+                    }
+                }
                 else if (a.check == 2)
                 {
                     UObject* comp = object_property(pawn, L ? STR("Grab Component L") : STR("Grab Component R"));
@@ -10296,6 +10402,12 @@ namespace
                                  hand_name, object_alive(a.check_obj) ? a.check_obj->GetName().c_str() : STR("him"), object_alive(a.check_obj) ? (int)bool_property(a.check_obj, STR("Fallen")) : -1);
                 }
                 a.check = 0;
+            }
+            if (a.refuse_buzz > 0 && now >= a.refuse_at)
+            {
+                controllers_buzz(side, 0.15f);
+                --a.refuse_buzz;
+                a.refuse_at = now + 0.15;
             }
             float trig = g_fake_trigger[side].load() >= 0.0f ? g_fake_trigger[side].load() : state.hand[side].trigger;
             float sq = g_fake_squeeze[side].load() >= 0.0f ? g_fake_squeeze[side].load() : state.hand[side].squeeze;
@@ -10321,33 +10433,45 @@ namespace
             // What this hand can do now.
             int mode = 0, slot = -1;
             UObject* target = nullptr;
-            Vec3 hb = socket_location(mesh, bone_fname(L ? "hand_l" : "hand_r"));
+            // The palm (the hand's grab point), not the wrist bone 8-10 cm behind it.
+            Vec3 hb = hand_grab_point(mesh, side);
             bool grabbed = bool_property(pawn, L ? STR("Grabbed L") : STR("Grabbed R"));
             UObject* carried = object_property(pawn, L ? STR("Carried Armor L Hand") : STR("Carried Armor R Hand"));
             std::string why;
-            char buf[200];
+            char buf[240];
+            UObject* comp = grabbed ? object_property(pawn, L ? STR("Grab Component L") : STR("Grab Component R")) : nullptr;
+            UObject* owner = nullptr;
+            if (comp)
+            {
+                Call oc(comp, STR("GetOwner"));
+                oc.run();
+                owner = oc.object_result();
+            }
+            // A loose piece held any way at all is a carried piece, however long ago it was taken or found
+            // (Matthew 12-06: no time limit). Only the game's latch sets Carried Armor (UG @524832); a hold
+            // made by Grab Specific Object (the 0.3 s fallback, grab_pickup.md "No class switch") never did.
+            if (grabbed && !object_alive(carried) && owner && is_a(owner, STR("BP_Armor_Master_C")))
+            {
+                set_variable(pawn, L ? STR("Carried Armor L Hand") : STR("Carried Armor R Hand"), 0.0, owner);
+                carried = object_property(pawn, L ? STR("Carried Armor L Hand") : STR("Carried Armor R Hand"));
+                HSVR_LOG("Armour: %s hand holds %ls without the game's Carried Armor: set it (%s)", hand_name, owner->GetName().c_str(), object_alive(carried) ? "done" : "FAILED");
+            }
             if (grabbed && object_alive(carried))
             {
                 uint8_t* sp = value_ptr<uint8_t>(carried, STR("Armor Slot"));
                 slot = sp ? *sp : -1;
-                double d = armour_slot_distance(mesh, slot, hb, side);
-                if (d <= cfg.armor_equip_cm) mode = 1, target = carried;
+                bool surf = false;
+                double d = armour_slot_distance(mesh, slot, hb, side, &surf);
+                double need = surf ? cfg.armor_equip_surface_cm : cfg.armor_equip_cm;
+                if (d <= need) mode = 1, target = carried;
                 else
                 {
-                    snprintf(buf, sizeof buf, "the %ls piece is %.0f cm from its spot (bring it within %.0f)", armour_slot_name(slot), d, cfg.armor_equip_cm);
+                    snprintf(buf, sizeof buf, "the %ls piece is %.0f cm from its spot on your %s (bring it within %.0f)", armour_slot_name(slot), d, surf ? "body" : "bones", need);
                     why = buf;
                 }
             }
             else if (grabbed)
             {
-                UObject* comp = object_property(pawn, L ? STR("Grab Component L") : STR("Grab Component R"));
-                UObject* owner = nullptr;
-                if (comp)
-                {
-                    Call oc(comp, STR("GetOwner"));
-                    oc.run();
-                    owner = oc.object_result();
-                }
                 if (owner && owner != pawn && is_a(owner, STR("Willie_BP_C"))) mode = 2, target = owner;
             }
             else
@@ -10358,18 +10482,24 @@ namespace
                 {
                     UObject* c = nullptr;
                     double d = 0.0;
-                    slot = armour_own_near(pawn, mesh, side, hb, cfg.armor_take_cm, &c, &d, a.mode == 3 ? a.slot : -1);
+                    std::string nearest;
+                    slot = armour_own_near(pawn, mesh, side, hb, cfg.armor_take_surface_cm, cfg.armor_take_cm, &c, &d, a.mode == 3 ? a.slot : -1, &nearest);
                     if (slot >= 0) mode = 3, target = c;
-                    else why = "no worn piece of yours near the hand";
+                    else why = "no worn piece of yours near the hand; " + nearest;
                 }
             }
             if (mode != a.mode || target != a.target)
             {
                 a.mode = mode, a.target = target, a.slot = slot, a.since = mode ? now : -1.0, a.last_buzz = -1.0;
                 if (mode)
-                    HSVR_LOG("Armour: %s hand, grip and trigger held: %s %ls (%ls); hold %.1f s", hand_name,
+                {
+                    std::string st;
+                    bool yields = mode == 2 && willie_yields(target, &st);
+                    HSVR_LOG("Armour: %s hand, grip and trigger held: %s %ls (%s%s%s); hold %.1f s", hand_name,
                              mode == 1 ? "put on" : mode == 2 ? "strip" : "take off your", mode == 2 ? target->GetName().c_str() : armour_slot_name(slot),
-                             mode == 2 ? (bool_property(target, STR("Fallen")) ? STR("he is down") : STR("he is STANDING: the game will refuse")) : STR("in reach"), cfg.armor_hold_s);
+                             mode == 2 ? (yields ? "he is down or yielding" : "he still FIGHTS: nothing will come off") : "in reach", mode == 2 ? ": " : "", st.c_str(),
+                             cfg.armor_hold_s);
+                }
             }
             if (!mode)
             {
@@ -10390,7 +10520,7 @@ namespace
             if (held < cfg.armor_hold_s)
             {
                 // A rising buzz while it counts down.
-                if (a.last_buzz < 0.0 || now - a.last_buzz >= 0.25)
+                if (a.last_buzz < 0.0 || now - a.last_buzz >= (std::min)(0.25, cfg.armor_hold_s / 4.0))
                 {
                     a.last_buzz = now;
                     controllers_buzz(side, (float)(0.08 + 0.3 * held / cfg.armor_hold_s));
@@ -10411,19 +10541,23 @@ namespace
                 // The game's Strip rule (Strip Armor From Bone @3801): Fallen, and the slot not in his Block
                 // Undress Slots; his AI turns hostile (@1651). The piece is the worn one nearest your hand (the
                 // game's bone-to-slot map took the neck under a held helmet: test 9dc5dc2), not the weapon rob.
+                // Down or yielding now: the game's Fallen, widened to its Downed, Give Up, Asleep and DED (Matthew
+                // 12-06: "only when they are in a down or submissive state", never mid-fight).
                 UObject* fmesh = object_property(target, STR("Mesh"));
-                bool fallen = bool_property(target, STR("Fallen"));
+                std::string st;
+                bool fallen = willie_yields(target, &st);
                 UObject* c = nullptr;
                 double d = 0.0;
-                int fs = fmesh ? armour_own_near(target, fmesh, -1, hb, cfg.armor_strip_cm, &c, &d) : -1;
+                std::string nearest;
+                int fs = fmesh ? armour_own_near(target, fmesh, -1, hb, cfg.armor_strip_surface_cm, cfg.armor_strip_cm, &c, &d, -1, &nearest) : -1;
                 Call gc(target, STR("GetController"));
                 gc.run();
                 UObject* ctl = gc.object_result();
                 if (ctl && is_a(ctl, STR("AI_BP_C"))) set_variable(ctl, STR("Aggression"), 1.0);
                 if (!fallen)
-                    HSVR_LOG("Armour: %s hand: %ls is standing: the game only strips someone who is down (Fallen)", hand_name, target->GetName().c_str());
+                    HSVR_LOG("Armour: %s hand: %ls still fights (%s): only someone down or yielding can be stripped", hand_name, target->GetName().c_str(), st.c_str());
                 else if (fs < 0)
-                    HSVR_LOG("Armour: %s hand: no worn piece of %ls within %.0f cm of your hand", hand_name, target->GetName().c_str(), cfg.armor_strip_cm);
+                    HSVR_LOG("Armour: %s hand: no worn piece of %ls near your hand (%s)", hand_name, target->GetName().c_str(), nearest.c_str());
                 else if (!armour_take_own(pawn, mesh, side, fs, hb, target))
                     HSVR_LOG("Armour: %s hand: %ls's %ls did not come off", hand_name, target->GetName().c_str(), armour_slot_name(fs));
                 if (!fallen || fs < 0) controllers_buzz(side, 0.15f);
@@ -12768,7 +12902,7 @@ namespace
     // ---- His strength gains keep his body posed ----------------------------------------------------
     // When his banked training passes 0.01, the game's Event Gain Muscle reloads Muscle Rate and runs
     // Rescale Character, which turns his ragdoll back on (SetAllBodiesBelowSimulatePhysics, character_stats.md
-    // §1). The pose check catches that within 0.5 s; these hooks switch it off right after either call on
+    // Â§1). The pose check catches that within 0.5 s; these hooks switch it off right after either call on
     // him, so a strength gain mid-fight never lets his body drop for a moment.
     void muscle_gain_post(Unreal::UnrealScriptFunctionCallableContext& context, void* which)
     {
@@ -15711,7 +15845,7 @@ namespace
 
     // ---- Crossbow (Matthew 2026-11-22) --------------------------------------------------------
     // The game has one crossbow, BP_Weapon_Ranged_Weapon_Crossbow_Light (the custom weapons carry it
-    // too). Its mechanism is physical and the mod uses it as it is (add_new_weapons.md Part 3 §2):
+    // too). Its mechanism is physical and the mod uses it as it is (add_new_weapons.md Part 3 Â§2):
     //  - the string's nut CM_Test_Peg (0.2 kg, simulating) slides along the stock on
     //    PhysicsConstraint_Peg_Stock, held forward by the bow arms' drives. The game cocks it with
     //    "Event Load String": that joint's reference goes to (0,0,19) with its Z limit shut (1, 0),
@@ -16414,27 +16548,43 @@ namespace
         UObject* comp = part ? part : object_property(weapon, STR("BaseMesh"));
         if (!comp) return false;
         static const FName none_bone = FName(STR("None"), FNAME_Add);
-        bool ok = set_variable(pawn, L ? STR("Grab Component L") : STR("Grab Component R"), 0, comp);
-        ok &= set_variable(pawn, L ? STR("Grab Bone L") : STR("Grab Bone R"), 0, nullptr, &none_bone);
-        if (UObject* grab_point = object_property(pawn, L ? STR("GrabPoint L") : STR("GrabPoint R")))
+        // Not the game's grab latch: its attach runs the weapon branch for any ModularWeaponBP
+        // (grab_pickup.md @523197: Set Up Left/Right Hand Weapon), which made it YOUR weapon at once and
+        // tore it from him with your arm's whole strength (playtest 12-06 304.256: the pitchfork was "held
+        // to hand_l by the game" 6 ms after the squeeze; 11-28's tug only ran because the latch missed and
+        // the 0.3 s fallback used Grab Specific Object). Grab Specific Object has no class switch: a plain
+        // hand joint on his weapon, Weapon L/R untouched, so he still holds it and the tug decides.
+        UFunction* fn = func_chain(pawn, L ? STR("Grab Specific Object L H") : STR("Grab Specific Object R H"));
+        if (!fn)
         {
-            Call move(grab_point, STR("K2_SetWorldLocation"));
-            move.three(STR("NewLocation"), point.x, point.y, point.z);
-            move.run();
+            HSVR_LOG("Disarm: no Grab Specific Object: his weapon can't be held");
+            return false;
         }
-        set_variable(pawn, L ? STR("Stuck Meter L Hand") : STR("Stuck Meter R Hand"), 0.0);
-        ok &= set_variable(pawn, L ? STR("Grab L Target Found") : STR("Grab R Target Found"), 1.0);
+        if (is_fist(object_property(pawn, L ? STR("Weapon L") : STR("Weapon R")))) remove_fist(side, pawn, "taking hold of his weapon");
+        set_variable(pawn, L ? STR("Grab L Target Found") : STR("Grab R Target Found"), 0.0);
+        Call c(pawn, L ? STR("Grab Specific Object L H") : STR("Grab Specific Object R H"));
+        for (FProperty* p : c.fn->ForEachProperty())
+            if (p->GetClass().GetName() == STR("ObjectProperty")) *reinterpret_cast<UObject**>(c.buffer.data() + p->GetOffset_Internal()) = comp;
+            else if (p->GetClass().GetName() == STR("StructProperty")) write_three(c.buffer.data() + p->GetOffset_Internal(), p, point.x, point.y, point.z);
+        c.run();
+        bool ok = bool_property(pawn, L ? STR("Grabbed L") : STR("Grabbed R"));
         ObjectGrab& g = g_object_grab[side];
+        g = ObjectGrab{};
         g.component = comp;
         g.bone = none_bone;
         g.point = point;
         g.character = false;
         g.since = now_seconds();
-        g.fallback_tried = false;
+        g.fallback_tried = true; // held already: no latch to wait for
         g_disarm[side] = Disarm{weapon, taker, taker_side, now_seconds(), -1.0, -10.0};
         controllers_buzz(side, 0.4f);
-        HSVR_LOG("Disarm: %s hand grabs %ls in %ls's %s hand (part %ls): handed to the game's latch%s", L ? "left" : "right", weapon->GetName().c_str(),
-                 taker->GetName().c_str(), taker_side == 0 ? "left" : "right", comp->GetName().c_str(), ok ? "" : " (a grab variable is missing)");
+        std::string st, mine_s, his_s;
+        bool yields = willie_yields(taker, &st);
+        double mine = willie_strength(pawn, side, &mine_s), his = willie_strength(taker, taker_side, &his_s);
+        HSVR_LOG("Disarm: %s hand takes hold of %ls in %ls's %s hand (part %ls): Grab Specific Object -> Grabbed %d; he %s (%s); your strength %s, his %s -> x%.2f (he lets go to x%.2f)",
+                 L ? "left" : "right", weapon->GetName().c_str(), taker->GetName().c_str(), taker_side == 0 ? "left" : "right", comp->GetName().c_str(), (int)ok,
+                 yields ? "is down or yielding: a pull takes it" : "fights for it", st.c_str(), mine_s.c_str(), his_s.c_str(), mine / (std::max)(his, 1e-3),
+                 hsvr::config().disarm_stronger_ratio);
         return true;
     }
 
@@ -16519,6 +16669,16 @@ namespace
             t = (std::max)(t, arm_health);
             double pain_k = 1.0 - 0.9 * (std::max)(0.0, (std::min)(1.0, pain / 10.0));
             double hold = t * pain_k * cfg.disarm_grip_scale;
+            // Who may win (Matthew 12-06): down or yielding, a pull takes it; a lot stronger than him, the
+            // game's slip rule above; otherwise he keeps it whatever you pull (he fights you for it).
+            std::string st;
+            bool yields = willie_yields(d.taker, &st);
+            double mine = willie_strength(pawn, side), his = willie_strength(d.taker, d.taker_side);
+            double ratio = mine / (std::max)(his, 1e-3);
+            bool stronger = ratio >= cfg.disarm_stronger_ratio;
+            if (yields) hold = cfg.disarm_yield_force_n;
+            double need_s = yields ? cfg.disarm_yield_hold_s : cfg.disarm_hold_s;
+            bool can_win = yields || stronger;
             double force = 0.0;
             if (UObject* joint = object_property(d.taker, d.taker_side == 0 ? STR("PhysicsConstraint L Hand") : STR("PhysicsConstraint R Hand")))
             {
@@ -16531,7 +16691,7 @@ namespace
                 Call f(joint, STR("GetConstraintForce"));
                 if (f.run()) my_force = length(f.vec(STR("OutLinearForce")));
             }
-            if (force > hold)
+            if (force > hold && can_win)
             {
                 if (d.over_since < 0.0) d.over_since = now;
             }
@@ -16540,15 +16700,17 @@ namespace
             if (now - d.last_log > 0.2)
             {
                 d.last_log = now;
-                HSVR_LOG("Disarm: %s hand vs %ls's %ls hand: his joint force %.0f (yours %.0f) vs his grip %.0f (T %.0f: tonus %.2f, body %.2f, consciousness %.0f, "
-                         "arm health %.0f; pain %.1f -> x%.2f; x%.1f)%s",
-                         hand, d.taker->GetName().c_str(), tside, force, my_force, hold, t, tonus, body_tonus, conscious, arm_health, pain, pain_k, cfg.disarm_grip_scale,
+                HSVR_LOG("Disarm: %s hand vs %ls's %ls hand: his joint force %.0f (yours %.0f) vs %s %.0f (T %.0f: tonus %.2f, body %.2f, consciousness %.0f, "
+                         "arm health %.0f; pain %.1f -> x%.2f; x%.1f); strength yours/his %.3f/%.3f = x%.2f (needs x%.2f); %s (%s)%s",
+                         hand, d.taker->GetName().c_str(), tside, force, my_force, yields ? "a pull of" : "his grip", hold, t, tonus, body_tonus, conscious, arm_health, pain, pain_k,
+                         cfg.disarm_grip_scale, mine, his, ratio, cfg.disarm_stronger_ratio,
+                         yields ? "he is down or yielding" : stronger ? "you are a lot stronger" : "he FIGHTS for it: it stays his", st.c_str(),
                          d.over_since >= 0.0 ? ", slipping" : "");
             }
-            if (d.over_since >= 0.0 && now - d.over_since >= cfg.disarm_hold_s)
+            if (d.over_since >= 0.0 && now - d.over_since >= need_s)
             {
-                HSVR_LOG("Disarm: %ls's grip gives (%.0f over %.0f for %.2f s): he drops %ls", d.taker->GetName().c_str(), force, hold, now - d.over_since,
-                         d.weapon->GetName().c_str());
+                HSVR_LOG("Disarm: %ls's grip gives (%.0f over %.0f for %.2f s; %s): he drops %ls", d.taker->GetName().c_str(), force, hold, now - d.over_since,
+                         yields ? "down or yielding" : "you are a lot stronger", d.weapon->GetName().c_str());
                 enemy_drop_weapon(d.taker_side, d.taker);
             }
         }
@@ -17936,7 +18098,7 @@ namespace
                  arm(scale, mass_scale), arm(0.9375, 1.125), f);
         return f;
     }
-    // Strength training (character_stats.md §1; Willie ubergraph 11-19 listing @296713-299105): every tick
+    // Strength training (character_stats.md Â§1; Willie ubergraph 11-19 listing @296713-299105): every tick
     //   Muscle Growth Due += (|Movement Dislocation| x 100 + Stamina Burn x Stamina x 10 x (thrusting ? 0.1 : 1))
     //                        x 1e-5 x 0.005 x dt x Muscles Growth Rate x SMH Energy / max(1, Muscle Rate + Due + 1)
     //                        + min(Nutrients Due - 2, 0) x dt x 2e-6 x MRC(Fat Rate, -1..10 -> 1..0.1)
@@ -22645,7 +22807,7 @@ namespace
     }
 
     // ---- Sheathing (the reverse of a draw): the blade's tip at an empty belt scabbard's mouth, lined
-    // up with it, goes in along its line; the game lets go of it seated (hs_draw_sheathe_calls.md §3) --
+    // up with it, goes in along its line; the game lets go of it seated (hs_draw_sheathe_calls.md Â§3) --
     // The mouth is the slot socket (the scabbard sits on it, its +Z down toward the chape). The game's
     // own sheathe (Assign R Weapon Slot -> Sheath R) would send the arm reaching for the socket; the mod
     // calls Assign for its bookkeeping, undoes Sheath R's reach and makes the slide joint at once.
@@ -22731,7 +22893,7 @@ namespace
     // Across the body, without a scabbard: the game's Assign <S> only fills its own hand's side, so the
     // mod does Assign's bookkeeping for the other side (Sheath Slot <T>, <T> Sheath Slot Name, Current
     // Scabbard <T> None) and calls Create Sheath Constraint <T>, which reads Weapon <T>: that is set to the
-    // weapon for that one call and put back as it was (cross_sheathe.md §2-3; hs_draw_sheathe_calls.md
+    // weapon for that one call and put back as it was (cross_sheathe.md Â§2-3; hs_draw_sheathe_calls.md
     // Addendum 2). Create Sheath Constraint writes Weapon Slot <T> x, the constraint, the weights and runs
     // Sheathed Mode; then the holding hand lets go, as the game's no-scabbard sheathe does (SURHW None).
     // A hung weapon, watched for 2 s (playtest 2026-11-28 13:59:25: a Baurnwehr hung across the body on Sheath_Slot_L_1,
@@ -22857,7 +23019,7 @@ namespace
         // Every free slot of its kind on either side (Matthew 2026-11-22: "I can only put my things in my
         // right hand on my right hip"; B&S holders take either hand). On the hand's own side it is the one
         // the game's Assign <S> picks (1, else 2); across the body the nearer free one. The back (SheathSlot
-        // 2 Shoulder_L, 3 Back) is the R side's in the game's Assign R (cross_sheathe.md §1).
+        // 2 Shoulder_L, 3 Back) is the R side's in the game's Assign R (cross_sheathe.md Â§1).
         struct Cand
         {
             int ts;           // the slot's side
@@ -23284,7 +23446,7 @@ namespace
     // sword picked up, or drawn from this side): Assign <T> Weapon Slot (with Weapon <T> set to this
     // weapon for that call) picks T's free slot, teleports the weapon's own scabbard onto the socket and
     // pins it to the pelvis, and sets Current Scabbard <T> / <T> Sheath Slot Name / Sheath Slot <T>
-    // (cross_sheathe.md §3 "Scabbard placement"; hs_draw_sheathe_calls.md §3). Sheath <T>'s reach and
+    // (cross_sheathe.md Â§3 "Scabbard placement"; hs_draw_sheathe_calls.md Â§3). Sheath <T>'s reach and
     // the <T> concrete it set are undone, then the game's cross path takes over (sheathe_cross_begin).
     bool sheathe_cross_fresh(int side, UObject* pawn, UObject* w)
     {
@@ -28365,7 +28527,7 @@ namespace
     // ---- Respawn (test_room_respawn) ----------------------------------------------------------------
     // A dead foe is replaced test_room_respawn_seconds later: his body is removed the way the arena
     // removes Willies (Willie_BP "Destroy Willie", Clean Up Map), then a new one is made the way the
-    // game makes a Free Mode foe (BP_SpawnerPoint_Willies UG @5101-@9167, defaults\test_room.md §7):
+    // game makes a Free Mode foe (BP_SpawnerPoint_Willies UG @5101-@9167, defaults\test_room.md Â§7):
     // BP_Generator_Characters_Random (Equipment Budget 0) "Generate Character" -> his passport; a
     // deferred Willie_BP with Team Int, Character Passport, Spawn in Pants and Blossfechten Gear set
     // before FinishSpawning, scaled by his Height; AI_BP possesses him itself (AutoPossessAI); the game
@@ -30924,17 +31086,27 @@ namespace
         else if (w.rfind("room_", 0) == 0) known = room_value(w, value);
         else if (w == "carried_l" || w == "carried_r") value = object_alive(object_property(pawn, w.back() == 'l' ? STR("Carried Armor L Hand") : STR("Carried Armor R Hand"))) ? 1.0 : 0.0;
         else if (w == "worn") value = (double)armour_worn(pawn).size(); // your worn pieces (panties not counted)
-        else if (w == "foe_worn" || w == "foe_fallen")
+        else if (w == "foe_worn" || w == "foe_fallen" || w == "foe_yields" || w == "foe_armed")
         {
-            // the first other Willie: his worn pieces / whether he is down
+            // the first other Willie: his worn pieces / whether he is down / down or yielding (Fallen,
+            // Downed, Give Up, Asleep, DED) / whether his right or left hand holds a weapon (not a fist)
             UObject* foe = nullptr;
             std::vector<UObject*> all;
             UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
             for (UObject* o : all)
                 if (o && o != pawn && object_alive(o) && o->GetName().rfind(STR("Default__"), 0) != 0) { foe = o; break; }
             if (!foe) known = false;
-            else value = w == "foe_worn" ? (double)armour_worn(foe).size() : (bool_property(foe, STR("Fallen")) ? 1.0 : 0.0);
+            else if (w == "foe_worn") value = (double)armour_worn(foe).size();
+            else if (w == "foe_fallen") value = bool_property(foe, STR("Fallen")) ? 1.0 : 0.0;
+            else if (w == "foe_yields") value = willie_yields(foe) ? 1.0 : 0.0;
+            else
+            {
+                UObject* r = object_property(foe, STR("Weapon R"));
+                UObject* l = object_property(foe, STR("Weapon L"));
+                value = (object_alive(r) && !is_fist(r)) || (object_alive(l) && !is_fist(l)) ? 1.0 : 0.0;
+            }
         }
+        else if (w == "disarm_l" || w == "disarm_r") value = g_disarm[w.back() == 'l' ? 0 : 1].weapon ? 1.0 : 0.0; // a hand on his held weapon, the tug going on
         else if (w == "grabbed_r") value = bool_property(pawn, STR("Grabbed R")) ? 1.0 : 0.0;
         else if (w == "grabbed_l") value = bool_property(pawn, STR("Grabbed L")) ? 1.0 : 0.0;
         else if (w == "letgo") value = g_count_letgo.load();
@@ -31635,6 +31807,25 @@ namespace
                 double value = atof(rest.c_str() + sp + 1);
                 bool ok = set_variable(pawn, name.c_str(), value, nullptr, nullptr);
                 HSVR_LOG("Script: hsvr.pawn_set %ls = %g (%s)", name.c_str(), value, ok ? "set" : "NOT FOUND");
+                continue;
+            }
+            if (entry.command.rfind("hsvr.foe_set ", 0) == 0)
+            {
+                // Test: the same on the first other Willie, e.g. "hsvr.foe_set Give Up 1" (he yields).
+                std::string rest = entry.command.substr(13);
+                size_t sp = rest.find_last_of(' ');
+                UObject* pawn = nullptr;
+                find_pawn_mesh(&pawn);
+                UObject* foe = nullptr;
+                std::vector<UObject*> all;
+                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
+                for (UObject* o : all)
+                    if (o && o != pawn && object_alive(o) && o->GetName().rfind(STR("Default__"), 0) != 0) { foe = o; break; }
+                if (sp == std::string::npos || !foe) continue;
+                std::wstring name(rest.begin(), rest.begin() + sp);
+                double value = atof(rest.c_str() + sp + 1);
+                bool ok = set_variable(foe, name.c_str(), value, nullptr, nullptr);
+                HSVR_LOG("Script: hsvr.foe_set %ls on %ls = %g (%s)", name.c_str(), foe->GetName().c_str(), value, ok ? "set" : "NOT FOUND");
                 continue;
             }
             if (entry.command.rfind("hsvr.passport_set ", 0) == 0)
