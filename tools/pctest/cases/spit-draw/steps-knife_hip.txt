@@ -1,0 +1,19 @@
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2.5:hsvr.clear_belt
+3:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Improvized/BP_Weapon_Improv_Lantern_Chain.BP_Weapon_Improv_Lantern_Chain_C
+4.5:hsvr.sheathe_spawn 0
+5.5:hsvr.expect slot_r1 = 1 the lantern takes belt slot R 1
+5.6:hsvr.expect held_r = 0 hands empty
+5.8:hsvr.squeeze 1 1
+6:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/BP_Weapon_Reforged_Baurnwehr_B_1.BP_Weapon_Reforged_Baurnwehr_B_1_C
+7.5:hsvr.expect held_r = 1 knife in the right hand
+8:hsvr.arm_park Sheath_Slot_R_1
+11:hsvr.squeeze 1 0
+12.5:hsvr.expect held_r = 0 let go
+12.6:hsvr.expect slot_r2 = 1 the knife hangs in belt slot R 2
+12.7:hsvr.expect slot_r2_at_1 < 8 at the hip's first spot
+12.8:hsvr.expect slot_r2_at_1 >= 0 (and there is one)
+13:quit

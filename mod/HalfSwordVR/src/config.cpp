@@ -587,6 +587,9 @@ namespace hsvr
         num("pose_draw_touch_cm", c.pose_draw_touch_cm);
         num("pose_draw_zone_cm", c.pose_draw_zone_cm);
         num("pose_draw_settle_s", c.pose_draw_settle_s);
+        flag("pose_draw_fit_length", c.pose_draw_fit_length);
+        num("pose_draw_fit_margin_cm", c.pose_draw_fit_margin_cm);
+        flag("pose_holster_free_spot", c.pose_holster_free_spot);
         num("pose_draw_step_cm", c.pose_draw_step_cm);
         flag("pose_draw_scabbard_free", c.pose_draw_scabbard_free);
         flag("stab_wound_hold", c.stab_wound_hold);
