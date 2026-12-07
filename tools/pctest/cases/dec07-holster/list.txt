@@ -1,0 +1,6 @@
+# Dec 7: holster jitter measurement (record only). Needs the usual test hook patch (slot_state / clear_belt).
+hang_still|steps-hang_still.txt
+knife_draw|steps-knife_draw.txt|pose_holster_zone_cm=12
+# Baseline: the same, with the plain game driving his body (VR + mouse-and-keyboard mode), to see how much of the jitter is the game's own.
+hang_still_plain|steps-hang_still.txt|input_mode=keyboard
+bottle_pour|steps-bottle_pour.txt

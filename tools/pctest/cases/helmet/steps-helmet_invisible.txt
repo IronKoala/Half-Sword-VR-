@@ -1,0 +1,7 @@
+# helmet_view 1 (Invisible): everything on the head hidden from your view (log "hidden from your view"), shot shows no helmet.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+2.0:hsvr.wear /Game/Assets/Armor/Blueprints/Modular_Armor/BP_Armor_Modular_Core_Head_Sallet_Visor_D_002.BP_Armor_Modular_Core_Head_Sallet_Visor_D_002_C
+2.4:hsvr.expect worn >= 1 helmet on
+4.0:hsvr.helmet_probe
+4.5:shot
