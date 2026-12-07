@@ -1,0 +1,25 @@
+# Matthew 2026-12-07 13:40: "whenever I do grab a Willy's neck, my hand ... goes into the middle of their neck."
+# The right hand closes with his neck_02 only 2 cm along the palm (the palm already inside the neck). The drawn
+# palm must end at his skin, not in the neck (grab_palm_in: drawn palm's depth past the held spot, cm).
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.expect room_foes = 1 the one passive foe
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+1.9:hsvr.expect held_r = 0 right hand empty
+2.0:hsvr.arm_move 1
+2.6:hsvr.foe_bone_at_hand 1 2 neck_02
+2.65:hsvr.foe_freeze 1
+2.7:hsvr.foe_bone_at_hand 1 2 neck_02
+3.55:hsvr.foe_bone_at_hand 1 2 neck_02
+3.6:hsvr.foe_freeze 0
+3.6:hsvr.squeeze 1 1
+3.7:hsvr.wait grabbed_r = 1 2 0 the neck is held
+5.0:hsvr.expect grab_sink_r >= 0 (record) most your hand went past the held spot (cm)
+5.0:hsvr.expect grab_off_r >= 0 (record) held bone from its hold place (cm)
+5.0:hsvr.expect grab_palm_in_r < 1.5 drawn palm not in his neck (cm past the spot)
+5.0:hsvr.expect grab_palm_in_r >= -1.5 drawn palm on his skin, not short of it (fingers close on him)
+5.0:hsvr.expect grabbed_r = 1 still held
+5.5:quit
