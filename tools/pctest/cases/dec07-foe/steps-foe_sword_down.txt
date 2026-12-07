@@ -1,4 +1,5 @@
 # A dead foe's sheathed sword comes off him into the right hand, then hangs on the player's own belt when let go there.
+# r21: the hand was put on the grip 0.1 s after he fell and his body moved it 10.4 cm off: now it waits for him to lie still.
 0.5:hsvr.wait room_ready = 1 6 0 room revealed
 0.6:hsvr.expect room_foes = 1 one foe
 0.8:hsvr.player_immortal
@@ -10,16 +11,17 @@
 2.9:hsvr.test_room_kill
 3.0:hsvr.wait foe_fallen = 1 10 0.5 he is down
 3.1:hsvr.arm_move 1
-3.7:hsvr.foe_slot_at_hand 1 Weapon Slot R 1
-3.8:hsvr.foe_slot_at_hand 1 Weapon Slot R 1
-3.9:hsvr.squeeze 1 1
-4.2:hsvr.wait held_r = 1 2 0 in the hand
-4.3:hsvr.wait foe_slot_r1 = 0 1 0 off his slot
-4.4:hsvr.arm_move 1
-5.5:hsvr.expect lag_r < 15 not pulled back toward him (was 30-101 cm)
-5.6:hsvr.arm_park Sheath_Slot_R_1
-8.6:hsvr.slot_state
-8.8:hsvr.squeeze 1 0
-11:hsvr.slot_state
-11.1:hsvr.expect sheathes_seated >= 1 on your belt with its scabbard, not dropped
-12:quit
+5.0:hsvr.foe_slot_at_hand 1 Weapon Slot R 1
+5.2:hsvr.foe_slot_at_hand 1 Weapon Slot R 1
+5.4:hsvr.foe_slot_at_hand 1 Weapon Slot R 1
+5.45:hsvr.squeeze 1 1
+5.8:hsvr.wait held_r = 1 2 0 in the hand
+5.9:hsvr.wait foe_slot_r1 = 0 1 0 off his slot
+6.0:hsvr.arm_move 1
+7.0:hsvr.expect lag_r < 15 not pulled back toward him (was 30-101 cm)
+7.1:hsvr.arm_park Sheath_Slot_R_1
+10.1:hsvr.slot_state
+10.3:hsvr.squeeze 1 0
+12.5:hsvr.slot_state
+12.6:hsvr.expect sheathes_seated >= 1 on your belt with its scabbard, not dropped
+13.5:quit

@@ -7247,6 +7247,7 @@ namespace
     };
     FreeGrip g_pending_free[2]; // applied when that hand's next hold starts
     UObject* g_pending_item[2] = {nullptr, nullptr}; // the item it is for (kept in the hand until the hold starts)
+    UObject* g_script_in_hand[2] = {nullptr, nullptr}; // tests: hsvr.give_weapon's item (not "loadout"), kept in the hand
 
     struct HoldState
     {
@@ -18119,6 +18120,8 @@ namespace
     // it on, the foe already on him). Only when no grip of that hand is closed: a pavise you take yourself stays in your hand.
     void spawn_pavise_on_forearm(UObject* pawn, UObject* mesh, const hsvr::Config& cfg, const bool* grip_closed)
     {
+        static bool tracked_script = on_freed([] { for (UObject*& o : g_script_in_hand) if (gone(o)) o = nullptr; });
+        (void)tracked_script;
         static UObject* last[2] = {nullptr, nullptr};
         static bool tracked = on_freed([] { for (UObject*& o : last) if (gone(o)) o = nullptr; });
         (void)tracked;
@@ -18127,7 +18130,7 @@ namespace
             UObject* w = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
             UObject* was = last[side];
             last[side] = w;
-            if (!cfg.pose_pavise_spawn_on_forearm || !w || w == was || grip_closed[side] || g_pending_item[side] == w || is_mounted(w)) continue;
+            if (!cfg.pose_pavise_spawn_on_forearm || !w || w == was || grip_closed[side] || g_pending_item[side] == w || is_mounted(w) || w == g_script_in_hand[side]) continue;
             const PaviseSpec* spec = pavise_spec(w);
             UObject* base = spec ? object_property(w, STR("BaseMesh")) : nullptr;
             if (!base) continue;
@@ -30528,7 +30531,10 @@ namespace
     {
         std::string path = step;
         while (!path.empty() && path.back() == ' ') path.pop_back();
-        // "left ..." = the left hand (Set Up Left Hand Weapon); otherwise the right.
+        // "loadout ..." = as the start loadout gives it (a pavise straps on, pose_pavise_spawn_on_forearm); otherwise a pavise
+        // stays in the hand as the older tests expect. "left ..." = the left hand (Set Up Left Hand Weapon); otherwise the right.
+        bool loadout = path.rfind("loadout ", 0) == 0;
+        if (loadout) path = path.substr(8);
         bool left = path.rfind("left ", 0) == 0;
         if (left) path = path.substr(5);
         const TCHAR* setup_name = left ? STR("Set Up Left Hand Weapon") : STR("Set Up Right Hand Weapon");
@@ -30674,6 +30680,7 @@ namespace
         pawn->ProcessEvent(fn, parameters);
         UObject* weapon = object_property(pawn, left ? STR("Weapon L") : STR("Weapon R"));
         HSVR_LOG("Script: hsvr.give_weapon: %s hand now holds %ls", left ? "left" : "right", weapon ? weapon->GetFullName().c_str() : STR("nothing"));
+        g_script_in_hand[left ? 0 : 1] = loadout ? nullptr : weapon;
         // A bottle given this way comes empty (drink test 3: Liquid Amount In Bottle 0, the class
         // default 1): it gets its class default back, read from the default object.
         if (weapon && class_name_starts(weapon, STR("BP_Weapon_Consumable_Bottle")) && read_number_variable(weapon, STR("Liquid Amount In Bottle")) < 0.1)
