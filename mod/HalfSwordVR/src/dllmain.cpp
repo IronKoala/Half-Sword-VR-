@@ -28515,9 +28515,13 @@ namespace
                 Vec3 to = body - q;
                 double d = hsvr::length(to);
                 if (d < 1.0 || d > cfg.pose_vr_parry_cm) continue;
-                double c = (v.x * to.x + v.y * to.y + v.z * to.z) / d; // cm/s toward his chest
-                if (c < cfg.pose_vr_parry_cms) continue;
-                double t = d / c;
+                double c = (v.x * to.x + v.y * to.y + v.z * to.z) / d; // cm/s toward his body line
+                // Coming at him, or sweeping fast through the space right in front of him (a rising or falling cut
+                // moves along his body line, not toward it: run 7-8 gave it no cue at all).
+                double sp = hsvr::length(v);
+                bool sweeping = d <= 60.0 && sp >= 3.0 * cfg.pose_vr_parry_cms && c > -0.25 * sp;
+                if (c < cfg.pose_vr_parry_cms && !sweeping) continue;
+                double t = c >= cfg.pose_vr_parry_cms ? d / c : d / sp;
                 if (t >= best_t) continue;
                 best_t = t, best_d = d, best_c = c;
                 best_at = q + v * (std::min)(0.15, t);
@@ -28542,6 +28546,20 @@ namespace
             cue.three(STR("Offset"), 0.0, 2.0 * gx - ly, -gy - lz);
             cue.flag(STR("Immediate"), immediate);
             cue.run();
+            // He sees it coming: an immediate blow sets his AI's own threat to it (AI Threat, Threat Level, Threat
+            // Direction = the guard point above), so its guard (AI's event graph) turns his weapon to where the
+            // parry above is weighed. Without this his aim was rarely there (run 8: Parry Rate <= 0.15). His AI
+            // recomputes these from the weapon boxes every tick; this only adds the blade he hasn't boxed yet.
+            if (immediate)
+                if (UObject* ai = object_property(foe, STR("Controller")))
+                {
+                    double level = read_number_variable(ai, STR("Threat Level"));
+                    if (level >= 0.0 && level < 1.0) set_variable(ai, STR("Threat Level"), 1.0);
+                    set_bool_property(ai, STR("AI Threat"), true);
+                    set_bool_property(ai, STR("AI Immediate Threat"), true);
+                    if (FProperty* dp = prop_chain(ai, STR("Threat Direction")))
+                        write_three(reinterpret_cast<uint8_t*>(ai) + dp->GetOffset_Internal(), dp, gx, gy, 0.0);
+                }
             g_parry_max = (std::max)({g_parry_max, read_number_variable(foe, STR("R Parry Rate")), read_number_variable(foe, STR("L Parry Rate"))});
             if (now >= log_at)
             {
