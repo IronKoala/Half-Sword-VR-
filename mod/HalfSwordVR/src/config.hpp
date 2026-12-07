@@ -331,6 +331,26 @@ namespace hsvr
         // Walking speed at Health 0 (x of a whole body's); between it scales with his Health, as the game's own walk speed does with
         // stamina. 1 = health doesn't slow him.
         double pose_move_health_min = 0.5;
+        // Walk and run (see sprint_before_tick, move_speed_after_tick in dllmain.cpp). The stick walks at the game's
+        // "Walk Speed Rate Run" = pose_move_walk_rate (1 = the flat game's walk, its CapsLock state; 2 = its default run;
+        // 0 = leave the game's own value). Swinging your arms (Blade & Sorcery's run) blends up to the game's
+        // "Running Speed Rate": each hand's up-and-down speed pose_sprint_min_ms..max_ms (m/s) -> 0..1, averaged,
+        // eased at pose_sprint_smoothing per second, only while walking within acos(pose_sprint_run_dot) of your body's
+        // facing, never with both hands on one item.
+        double pose_move_walk_rate = 1.0;
+        bool pose_sprint = true;
+        double pose_sprint_min_ms = 0.5;
+        double pose_sprint_max_ms = 2.0;
+        double pose_sprint_smoothing = 2.0;
+        double pose_sprint_run_dot = 0.75;
+        // The game's backward/sideways slow-down (x0.75) read from the stick against your body's facing instead of from
+        // where his ragdoll hips sit under the capsule.
+        bool pose_move_dir = true;
+        // What you carry (held, belted, on the back, strapped pavise; the game's "Mass Default") slows the walk:
+        // x MapRange(kg / FClamp(MapRange(Muscle Rate 0..1 -> 20..40), 1) 0..1 -> 1..pose_move_weight_floor), the game's
+        // legs-armour strength cap and its full-load floor (0.25).
+        bool pose_move_weight = true;
+        double pose_move_weight_floor = 0.25;
         // Weapon in hand: the game's hand joint becomes a spring toward your hand (1) instead of
         // locked (0). pose_grip_strength_kg is the most it can hold up (kg weight), pose_grip_hz how
         // briskly it follows (natural frequency), pose_grip_damping the damping ratio (Chaos solves
@@ -656,6 +676,8 @@ namespace hsvr
         // The capsule's height as his body and the view use it, smoothed over this time (s): walking, the
         // game's capsule hops ~2 cm about once a second. 0 = the capsule's own height.
         double pose_actor_z_smooth_s = 0.08;
+        // Height changes up to this (cm) are smoothed (a stair step); bigger ones (a teleport) are taken at once.
+        double pose_actor_z_smooth_max_cm = 50.0;
         // The game's swing speed (Aim Swing Speed) fed from the controllers: the faster hand that holds
         // something, lo..hi m/s relative to the body -> 0..75; falls with this time constant.
         bool pose_feed_swing_speed = true;
@@ -1145,6 +1167,13 @@ namespace hsvr
         // Every tick: the capsule never more than 15 cm under standing height over the floor (one trace),
         // and above it he falls with gravity (pits, ledges). Stops the running sink-into-the-floor collapse.
         bool pose_capsule_keep_on_floor = true;
+        // His capsule's height is the mod's own (pose_capsule_own_height): standing on the floor traced under it, stepping
+        // up and down up to pose_capsule_step_cm (the game's own CharacterMovement MaxStepHeight, 45) in one tick,
+        // falling with gravity off anything higher, and the game's own height only while jumping. The game's height
+        // (his lower foot's step end, made for a ragdoll that trails the capsule) put him on the lowest stair under a
+        // foot, folded his legs and set off the fall scream (Matthew 2026-12-07).
+        bool pose_capsule_own_height = true;
+        double pose_capsule_step_cm = 45.0;
         // The game sets the capsule's height to (lower foot's step end) + half height + clamp(Step Height 2,
         // +-10). Step Height 2 sinks to about -4 cm through each step and snaps back to 0 as a foot lands,
         // so walking the capsule (and the view and his body on it) dropped and hopped ~2 times a second

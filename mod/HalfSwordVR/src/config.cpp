@@ -453,6 +453,15 @@ namespace hsvr
         num("pose_snap_turn_deg", c.pose_snap_turn_deg);
         num("pose_stick_dead_zone", c.pose_stick_dead_zone);
         num("pose_move_health_min", c.pose_move_health_min);
+        num("pose_move_walk_rate", c.pose_move_walk_rate);
+        flag("pose_sprint", c.pose_sprint);
+        num("pose_sprint_min_ms", c.pose_sprint_min_ms);
+        num("pose_sprint_max_ms", c.pose_sprint_max_ms);
+        num("pose_sprint_smoothing", c.pose_sprint_smoothing);
+        num("pose_sprint_run_dot", c.pose_sprint_run_dot);
+        flag("pose_move_dir", c.pose_move_dir);
+        flag("pose_move_weight", c.pose_move_weight);
+        num("pose_move_weight_floor", c.pose_move_weight_floor);
         flag("pose_grip_spring", c.pose_grip_spring);
         flag("pose_grip_hold", c.pose_grip_hold);
         flag("pose_body_strength", c.pose_body_strength);
@@ -563,6 +572,7 @@ namespace hsvr
         flag("pose_in_anim_update", c.pose_in_anim_update);
         flag("pose_post_physics", c.pose_post_physics);
         num("pose_actor_z_smooth_s", c.pose_actor_z_smooth_s);
+        num("pose_actor_z_smooth_max_cm", c.pose_actor_z_smooth_max_cm);
         flag("pose_feed_swing_speed", c.pose_feed_swing_speed);
         flag("pose_grab_seat", c.pose_grab_seat);
         flag("pose_throw", c.pose_throw);
@@ -836,6 +846,8 @@ namespace hsvr
         flag("pose_player_no_kneel", c.pose_player_no_kneel);
         flag("pose_capsule_floor_clamp", c.pose_capsule_floor_clamp);
         flag("pose_capsule_keep_on_floor", c.pose_capsule_keep_on_floor);
+        flag("pose_capsule_own_height", c.pose_capsule_own_height);
+        num("pose_capsule_step_cm", c.pose_capsule_step_cm);
         flag("pose_capsule_no_step_offset", c.pose_capsule_no_step_offset);
         num("pose_wrist_forward_cm", c.pose_wrist_forward_cm);
         num("pose_wrist_right_cm", c.pose_wrist_right_cm);
