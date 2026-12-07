@@ -455,6 +455,8 @@ LAYOUT = [
         ('pose_hold_flat_weight_ref_kg', "The reference weapon the gain was tuned on (the arming sword): its mass in kg."),
         ('pose_hold_flat_weight_ref_I', "Its inertia about its centre, kg cm^2."),
         ('pose_hold_flat_weight_ref_com', "Its centre of mass from the grip, cm."),
+        ('pose_hold_flat_weight_one_handers', "1 = the heavy-weapon cut also on weapons the game makes for one hand (0 = only two-handers held in one hand)."),
+        ('pose_two_hand_far_strength', "Pole arm in both hands, wide apart: both arms' drive x this (1.1 = 10% easier)."),
         ('pose_stamina_gate', 'Hand burn smaller than this per tick is ignored (the game uses 10; 0 = all counts).'),
         ('pose_stamina_still_m_s', 'Stamina: below this hand speed against his body (m/s) only the held weight tires him; from 3x it the whole hold force counts (0 = off).'),
         ('pose_stamina_fist_scale', 'Fist stamina burn x this.'),
@@ -576,6 +578,7 @@ LAYOUT = [
         ('grip_flip', 'Tap B/Y to flip a one-handed weapon end for end.'),
         ('grip_flip_short_only', '1 = only daggers, short swords and one-handed swords flip.'),
         ('grip_flip_s', 'How long the flip takes (s).'),
+        ('grip_flip_open_hand', 'The hand opens as the flip starts and closes again by its end (0 = off, 1 = fully open mid-turn).'),
         ('grip_flip_tap_s', 'A press shorter than this is a flip tap (s).'),
     ]),
     ('Punches, elbows, grabbing bodies', '', [
