@@ -1,0 +1,9 @@
+# Walk into the cellar wall and keep pushing (Dec 7 log: 57 scenery "hits" while standing/walking, 59.5 consciousness).
+# A wall at walking speed must not knock him out: the wall's hit is your body part's own speed into it.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+2.0:hsvr.expect player_cons >= 0 (record) consciousness before
+2.0:hsvr.stick 0 1
+9.0:hsvr.stick 0 0
+9.5:hsvr.expect player_cons >= 97 consciousness after 7 s walking into the wall
