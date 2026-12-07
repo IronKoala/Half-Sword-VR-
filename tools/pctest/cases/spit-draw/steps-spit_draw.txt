@@ -1,0 +1,16 @@
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2.5:hsvr.clear_belt
+3:hsvr.call Set Up Free Mode Inventory
+3.5:hsvr.give_weapon passport gi -1
+5.5:hsvr.expect held_r = 1 the Spit in the right hand
+6:hsvr.sheathe_spawn 0
+7.5:hsvr.expect slot_r1 = 1 the Spit is on the right hip
+7.6:hsvr.expect held_r = 0 and not in the hand
+8:hsvr.arm_move 11 62
+9.2:hsvr.squeeze 1 1
+14:hsvr.expect held_r = 1 drawn: in the hand
+14.1:hsvr.expect slot_r1 = 0 drawn: off the belt (62 cm out, tip out of the scabbard)
+14.5:quit

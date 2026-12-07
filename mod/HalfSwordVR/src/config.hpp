@@ -706,6 +706,9 @@ namespace hsvr
         // and the hand lands on its nearest handle (Matthew 2026-11-21: "I can't grab weapons off my hip").
         double pose_draw_zone_cm = 10.0;
         double pose_draw_settle_s = 0.15;
+        bool pose_draw_fit_length = true;
+        double pose_draw_fit_margin_cm = -1.0;
+        bool pose_holster_free_spot = true;
         double pose_draw_step_cm = 6.0; // the most it moves along the scabbard per tick
         // With the drawn hand on the weapon during a draw/sheathe too (pose_hold_hand_follows_draw), the
         // game's hand joint no longer pulls the blade along (it follows the hand, which is on the blade),
@@ -1037,6 +1040,9 @@ namespace hsvr
         double pose_drink_tip = 0.0;
         // Seconds between sips while the bottle stays tipped at your mouth.
         double pose_drink_sip_s = 1.0;
+        bool pose_drink_vr_mouth = true;
+        double pose_mouth_fwd_cm = 3.0;
+        double pose_mouth_down_cm = 9.0;
         // Armour on and off with your hands: grip held and the trigger held armor_hold_s. A carried piece
         // within armor_equip_cm of its spot on your body is put on (the game's Equip Armor rules); a held
         // person is stripped where you hold him (the game's own rule: only when he is down, Fallen); an

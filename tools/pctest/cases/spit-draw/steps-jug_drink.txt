@@ -1,0 +1,10 @@
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2.5:hsvr.clear_belt
+3:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Consumable/BP_Weapon_Consumable_Bottle_Water.BP_Weapon_Consumable_Bottle_Water_C
+4.5:hsvr.expect held_r = 1 the jug in the right hand
+5:hsvr.arm_move 9
+17:hsvr.expect held_r = 1 still held
+17.5:quit

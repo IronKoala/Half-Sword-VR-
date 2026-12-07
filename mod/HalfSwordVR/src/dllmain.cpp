@@ -2198,6 +2198,7 @@ namespace
     // hsvr.still_trace 0/1/2: what moves a held weapon (Matthew 2026-11-24 "why is there small hand jitter
     // at all?"). 1 = a "Still:" line every 0.5 s per held weapon, 2 = also one line every tick.
     std::atomic<int> g_still_trace{0};
+    std::atomic<double> g_fake_draw_cm{0.0}; // hsvr.arm_move 11 <cm>: the draw test pulls this far (0: 1.3 x its length)
     std::atomic<int> g_fake_arm_epoch{0}; // bumped by every hsvr.arm_move: timed test paths restart
     std::atomic<double> g_fake_two_up{20.0};
     std::atomic<bool> g_fake_two_online{false}; // hsvr.arm_move 7 <cm> 1: the left hand onto the held weapon's own line (not the right controller's)
@@ -2210,6 +2211,12 @@ namespace
     bool held_neck_axis(int side, hsvr::Vec3& axis); // that axis (his neck_01's parent X), while the hand holds a body
     std::atomic<double> g_carry_log_until{0.0};       // test aid hsvr.carry_log <s>: every-tick carry lines until then
     double blade_length(UObject* w);
+    bool scabbard_segment(UObject* scab, double len, double& z0, double& z1);
+    double scabbard_length(UObject* scab);
+    double slide_length(UObject* w);
+    void apply_slide_length(UObject* pawn, int k, UObject* w, const char* why);
+    int slot_index(int ts, int slot);
+    extern std::unordered_map<UObject*, double> g_slide_len;
     bool mouth_point(UObject* pawn, hsvr::Vec3& out); // hsvr.arm_move 7 <cm>: the left hand this far above the right
     std::atomic<bool> g_contact_log{true};
 
@@ -3381,7 +3388,8 @@ namespace
                 if (t0 >= 0.0)
                 {
                     double t = now - t0;
-                    double s = t < 1.5 ? 0.0 : (std::min)(1.3 * len, (t - 1.5) / 2.0 * 1.3 * len);
+                    double pull = g_fake_draw_cm.load() > 0.0 ? g_fake_draw_cm.load() : 1.3 * len;
+                    double s = t < 1.5 ? 0.0 : (std::min)(pull, (t - 1.5) / 2.0 * pull);
                     grip = p0 - ax * s;
                 }
             }
@@ -10094,6 +10102,22 @@ namespace
         if (!cfg.pose_eat || !pawn) return;
         Vec3 mouth;
         if (!mouth_point(pawn, mouth)) return;
+        // Your own mouth, from the headset (eyes + mouth_from_eye_cm in its frame). The game's point (Voice Scene +
+        // his right x12.5) is where his body's mouth is, which in VR can sit well off yours: playtest 2026-12-07 01:06, a
+        // water jug turned over at your mouth (6-18 cm from it by the headset) never came within 12 cm of the game's
+        // point, so it was never drunk from. A bottle drinks at either.
+        Vec3 vr_mouth;
+        bool have_vr_mouth = false;
+        if (cfg.pose_drink_vr_mouth)
+        {
+            Vec3 hw;
+            Quat hr;
+            if (head_pose_world(cfg, controllers_state(), hw, hr))
+            {
+                vr_mouth = hw + hr.rotate(Vec3{cfg.pose_mouth_fwd_cm, 0.0, -cfg.pose_mouth_down_cm});
+                have_vr_mouth = true;
+            }
+        }
         static bool at_mouth[2] = {false, false};
         static double last_drink = -10.0, last_bite = -10.0;
         double now = now_seconds();
@@ -10125,6 +10149,16 @@ namespace
             closest.run();
             double d = closest.number();
             if (d < 0.0) d = length(component_location(item) - mouth);
+            double d_game = d, d_vr = -1.0;
+            if (bottle && have_vr_mouth)
+            {
+                Call cv(item, STR("GetClosestPointOnCollision"));
+                cv.three(STR("Point"), vr_mouth.x, vr_mouth.y, vr_mouth.z);
+                cv.run();
+                d_vr = cv.number();
+                if (d_vr < 0.0) d_vr = length(component_location(item) - vr_mouth);
+                d = (std::min)(d, d_vr);
+            }
             bool close = d <= (at_mouth[side] ? cfg.pose_eat_cm + 10.0 : cfg.pose_eat_cm);
             if (food)
             {
@@ -10180,10 +10214,28 @@ namespace
                         ok = drink.run();
                         what = "Drink From Bottle";
                     }
-                    HSVR_LOG("Drink: %s hand's %ls at your mouth (%.0f cm, neck %.2f): %s %s (liquid in mouth %.3f -> %.3f, in the bottle %.2f -> %.2f, body liquid %.4f -> %.4f)",
-                             side == 0 ? "left" : "right", bottle->GetName().c_str(), d, tip, what, ok ? "called" : "MISSING", in_mouth,
+                    HSVR_LOG("Drink: %s hand's %ls at your mouth (%.0f cm; his %.0f, yours %.0f; neck %.2f): %s %s (liquid in mouth %.3f -> %.3f, in the bottle %.2f -> %.2f, body liquid %.4f -> %.4f)",
+                             side == 0 ? "left" : "right", bottle->GetName().c_str(), d, d_game, d_vr, tip, what, ok ? "called" : "MISSING", in_mouth,
                              read_number_variable(pawn, STR("Liquid In Mouth")), bottle_before, read_number_variable(bottle, STR("Liquid Amount In Bottle")), body_before,
                              read_number_variable(pawn, STR("Body Liquid")));
+                }
+            }
+            // A held bottle tipped over but not at the mouth: why not (playtest 2026-12-07 01:06: a water jug turned
+            // fully over at his face several times, no sip, nothing logged).
+            if (bottle && !close)
+            {
+                static double last_why[2] = {-10.0, -10.0};
+                Quat r = component_rotation(item);
+                double tip = dot(r.rotate(Vec3{0, 0, 1}), Vec3{0, 0, 1});
+                if (tip < cfg.pose_drink_tip && now - last_why[side] > 1.0)
+                {
+                    last_why[side] = now;
+                    Vec3 ml = r.inverse().rotate(mouth - component_location(item));
+                    HSVR_LOG("Drink: %s hand's %ls tipped (neck %.2f) but %.0f cm from his mouth, %.0f from yours (needs %.0f); his mouth is at (%.1f, %.1f, %.1f) in its frame, "
+                             "yours %.1f cm from his; liquid %.2f",
+                             side == 0 ? "left" : "right", bottle->GetName().c_str(), tip, d_game, d_vr, cfg.pose_eat_cm, ml.x, ml.y, ml.z,
+                             have_vr_mouth ? length(vr_mouth - mouth) : -1.0,
+                             read_number_variable(bottle, STR("Liquid Amount In Bottle")));
                 }
             }
             // A bottle taken from the mouth with liquid in it: he swallows (the game's own Gulp
@@ -23741,6 +23793,22 @@ namespace
             g_sheath_fit[w] = f;
             HSVR_LOG("Draw: %ls's scabbard opens at (%.1f, %.1f, %.1f) in its frame, blade along (%.2f, %.2f, %.2f) (blade starts %.1f cm up the weapon)",
                      w->GetName().c_str(), f.mouth_local.x, f.mouth_local.y, f.mouth_local.z, f.axis_local.x, f.axis_local.y, f.axis_local.z, z0);
+            // How far it slides before the tip is out: the tip (TippyTipScene, which the game and the custom-weapons
+            // mod put at the blade's far end) less the scabbard's end nearest the hilt, both along the weapon.
+            double s0 = 0.0, s1 = 0.0;
+            UObject* tipc = object_property(w, STR("TippyTipScene"));
+            if (tipc && scabbard_segment(scab, scabbard_length(scab), s0, s1))
+            {
+                Quat wi = w0_rot.inverse();
+                double tip_z = wi.rotate(component_location(tipc) - w0_pos).z;
+                double e0 = wi.rotate(sp + sq.rotate(Vec3{0, 0, s0}) - w0_pos).z, e1 = wi.rotate(sp + sq.rotate(Vec3{0, 0, s1}) - w0_pos).z;
+                double mouth_z = (std::min)(e0, e1), clear = tip_z - mouth_z;
+                double fit = (clear + cfg.pose_draw_fit_margin_cm) / 0.85;
+                if (clear > 5.0) g_slide_len[w] = fit;
+                HSVR_LOG("Draw: %ls slides %.1f cm before its tip is out (tip %.1f, scabbard %.1f..%.1f cm up the weapon): break length %.1f, the game's %.1f",
+                         w->GetName().c_str(), clear, tip_z, (std::min)(e0, e1), (std::max)(e0, e1), fit, blade_length(w));
+            }
+            apply_slide_length(pawn, slot_index(sd.side, sd.slot), w, "drawn");
         }
         DrawState ds;
         ds.active = true;
@@ -23748,7 +23816,7 @@ namespace
         ds.weapon = w;
         ds.scabbard = scab;
         ds.t0 = now_seconds();
-        ds.length = blade_length(w);
+        ds.length = slide_length(w);
         ds.socket = sd.socket;
         ds.slot = sd.slot;
         g_draw[side] = ds;
@@ -23776,6 +23844,36 @@ namespace
     {
         FProperty* lp = w ? prop_chain(w, STR("Length to Top R Default")) : nullptr;
         return lp ? (std::max)(10.0, number_property(w, lp)) : 80.0;
+    }
+
+    // How far the blade slides out before its tip leaves the scabbard, per weapon, measured at its first
+    // draw (playtest 2026-12-07 00:37: the Spit 2.0, a custom weapon on a two-handed carrier, stuck "though
+    // the blade was clear of the holster"). The game frees a draw at Z >= 0.85 x its slot's Weapon Length
+    // (Check Scabbard Unsheath State), and that length is Length to Top R Default: tip to the right hand's
+    // default spot. With that spot by the guard (every sword the game ships) 0.85 of it is about the
+    // blade; on the Spit it sits 39 cm down a long grip (97.8 cm), so it needed 83 cm out while the blade
+    // leaves its scabbard at 44 (he pulled it 60-66 cm out, never freed). The slot's length is set from
+    // this, only ever shorter than the game's.
+    const TCHAR* k_slot_length_var[5] = {STR("Slot 1 Weapon Length"), STR("Slot 2 Weapon Length"), STR("Slot 3 Weapon Length"),
+                                         STR("Slot 4 Weapon Length"), STR("Slot 5 Weapon Length")};
+    // The length the game's break should use for w (its own, or the measured one when that is shorter).
+    std::unordered_map<UObject*, double> g_slide_len;
+    bool g_slide_len_tracked = on_freed([] { erase_gone_keys(g_slide_len); });
+    double slide_length(UObject* w)
+    {
+        double L = blade_length(w);
+        auto f = g_slide_len.find(w);
+        if (f != g_slide_len.end() && hsvr::config().pose_draw_fit_length) L = (std::min)(L, f->second);
+        return L;
+    }
+    // Puts slide_length(w) in slot k (k_slots index)'s Weapon Length when it is shorter than what is there.
+    void apply_slide_length(UObject* pawn, int k, UObject* w, const char* why)
+    {
+        if (k < 0 || k > 4) return;
+        double L = slide_length(w);
+        double was = read_number_variable(pawn, k_slot_length_var[k]);
+        if (was > 0.0 && L < was - 0.5 && set_variable(pawn, k_slot_length_var[k], L))
+            HSVR_LOG("Draw: %ls's slot length %.1f -> %.1f cm (%s): the game frees it once the tip is out of the scabbard", w->GetName().c_str(), was, L, why);
     }
 
     // The empty belt slot (the one the game's Assign picks: 1, else 2) for that hand: its mouth and line.
@@ -24036,14 +24134,15 @@ namespace
             uint8_t slot;     // Sheath Slot <S> / Create Sheath Constraint's Slot byte
             double d;
             double palm_d = -1.0, item_d = -1.0;
+            bool near_first = false; // measured at the _1 spot, hung on _2
         };
         Vec3 palm = hand_grab_point(mesh, side);
         std::vector<Cand> cands;
         // How near: the palm OR any part of the item (B&S holders take an item whose own collider is in the
         // zone). Playtest 2026-11-23: a hammer, a mace and an axe let go at the hip all dropped, the palm
         // 19-23 cm from the slot socket each time (needs 15): he puts the item where it hangs, not his palm.
-        auto add = [&](int ts, const std::string& sock, uint8_t slot) {
-            Vec3 at = socket_location(mesh, bone_fname(sock));
+        auto add = [&](int ts, const std::string& sock, uint8_t slot, const std::string& near_sock = std::string()) {
+            Vec3 at = socket_location(mesh, bone_fname(near_sock.empty() ? sock : near_sock));
             double pd = length(palm - at), id = cfg.pose_holster_by_item ? closest_on_weapon(w, at) : -1.0;
             Cand c{ts, sock, slot, pd};
             c.palm_d = pd;
@@ -24071,6 +24170,21 @@ namespace
                 {
                     if (f1) add(ts, "Sheath_Slot_" + tx + "_" + std::to_string(first), 0);
                     if (f2) add(ts, "Sheath_Slot_" + tx + "_" + std::to_string(first + 1), 1);
+                }
+                // The game's two belt slots on a hip are shared by belt items (sockets _1, _2) and hafted ones (_3, _4).
+                // A hammer, axe or lantern in slot 1 hangs on _3, lower and further back, so _1, at the hip, looks empty
+                // but a belt item is only offered _2, 21 cm higher (playtest 2026-12-07 01:18: a knife let go at the hip
+                // four times, 19-44 cm from _2, with the hammer on R_3 and the lantern on L_3). Let go by the _1 spot, it goes on
+                // _2 as usual. (Hung on _1 itself, kept in slot 2, the game's per-tick Check pulled it to _2 anyway, swinging,
+                // test 2026-12-07 07:59Z; made as across the body it hung by its tip, spinning: the across hang's known flaw.)
+                if (kind == 0.0 && !f1 && f2 && cfg.pose_holster_free_spot)
+                {
+                    UObject* in1 = object_property(pawn, v1);
+                    if (in1 && in1 != w && read_number_variable(in1, STR("SheathSlot")) == 1.0)
+                    {
+                        add(ts, "Sheath_Slot_" + tx + "_2", 1, "Sheath_Slot_" + tx + "_1");
+                        cands.back().near_first = true;
+                    }
                 }
             }
         }
@@ -24114,6 +24228,9 @@ namespace
                      socket.c_str(), conc_r, conc_l);
             return false;
         }
+        if (best->near_first)
+            HSVR_LOG("Holster: %ls let go by the hip's first belt spot (%.0f cm), which looks empty but slot 1 holds a hafted item hanging lower: it goes in slot 2, on %s",
+                     w->GetName().c_str(), d, socket.c_str());
         if (best->ts != side) return holster_across(side, best->ts, pawn, w, socket, best->slot, d, kind);
         Call assign(pawn, nm(L"Assign %ls Weapon Slot").c_str());
         if (!assign.run())
@@ -24312,7 +24429,8 @@ namespace
         d.scabbard = scab;
         d.t0 = now_seconds();
         d.sheathing = true;
-        d.length = blade_length(w);
+        apply_slide_length(pawn, slot_index(side, slot), w, "sheathed");
+        d.length = slide_length(w);
         d.socket = k_belt[side][slot].socket;
         d.slot = slot;
         g_draw[side] = d;
@@ -24437,7 +24555,8 @@ namespace
         d.scabbard = scab;
         d.t0 = now_seconds();
         d.sheathing = true;
-        d.length = blade_length(w);
+        apply_slide_length(pawn, slot_index(ss, fit.slot), w, "sheathed across");
+        d.length = slide_length(w);
         d.socket = fit.socket;
         d.slot = fit.slot;
         g_draw[side] = d;
@@ -32150,6 +32269,21 @@ namespace
             }
         }
         else if (w == "held_l") value = object_property(pawn, STR("Weapon L")) ? 1.0 : 0.0;
+        else if (w.size() == 7 && w.rfind("slot_", 0) == 0 && (w[5] == 'r' || w[5] == 'l') && (w[6] == '1' || w[6] == '2'))
+        {
+            // slot_r1 .. slot_l2: 1 when that belt slot holds something.
+            std::wstring v = std::wstring(L"Weapon Slot ") + (w[5] == 'r' ? L"R " : L"L ") + (w[6] == '1' ? L"1" : L"2");
+            value = object_property(pawn, v.c_str()) ? 1.0 : 0.0;
+        }
+        else if (w.size() == 12 && w.rfind("slot_", 0) == 0 && w.compare(7, 4, "_at_") == 0)
+        {
+            // slot_r2_at_1: cm from slot R 2's item (its nearest part) to the socket Sheath_Slot_R_1 (-1: empty).
+            std::wstring v = std::wstring(L"Weapon Slot ") + (w[5] == 'r' ? L"R " : L"L ") + (w[6] == '1' ? L"1" : L"2");
+            UObject* it = object_property(pawn, v.c_str());
+            UObject* mesh = object_property(pawn, STR("Mesh"));
+            std::string sock = std::string("Sheath_Slot_") + (char)toupper(w[5]) + "_" + w[11];
+            value = it && mesh ? closest_on_weapon(it, socket_location(mesh, bone_fname(sock.c_str()))) : -1.0;
+        }
         else if (w.rfind("room_", 0) == 0) known = room_value(w, value);
         else if (w == "carried_l" || w == "carried_r") value = object_alive(object_property(pawn, w.back() == 'l' ? STR("Carried Armor L Hand") : STR("Carried Armor R Hand"))) ? 1.0 : 0.0;
         else if (w == "worn") value = (double)armour_worn(pawn).size(); // your worn pieces (panties not counted)
@@ -34771,6 +34905,7 @@ namespace
                 double a1 = 0, a2 = 0, a3 = 0;
                 int got = sscanf(entry.command.c_str() + 14, "%d %lf %lf %lf", &mode_arg, &a1, &a2, &a3);
                 if (got >= 2) g_fake_two_up.store(a1);
+                g_fake_draw_cm.store(mode_arg == 11 && got >= 2 ? a1 : 0.0);
                 g_fake_two_online.store(mode_arg == 7 && got >= 3 && a2 != 0.0);
                 if (got >= 3) g_fake_thrust_pitch.store(a2);
                 if (got >= 4) g_fake_thrust_up.store(a3);
