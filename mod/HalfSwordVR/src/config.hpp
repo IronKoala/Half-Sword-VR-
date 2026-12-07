@@ -401,6 +401,12 @@ namespace hsvr
         // in reach then stops committing to an attack regardless (AI_BP Being Threatened -> Attack Anyway off).
         bool pose_vr_stance = true;
         double pose_vr_stance_deg = 30.0;
+        // Foes parry your real blade (Matthew 2026-12-07 23:17Z): the game's own parry cue (Send Threat Location R,
+        // switched off in the shipped game) sent to a foe when a held blade within pose_vr_parry_cm of his chest moves
+        // at him at >= pose_vr_parry_cms, at where the blade is heading.
+        bool pose_vr_parry = true;
+        double pose_vr_parry_cm = 150.0;
+        double pose_vr_parry_cms = 100.0;
         double pose_stamina_force_cap_n = 250.0;  // playtest 2026-11-21: clean holds p90 60 N, real swings 36-216 N, snags up to 1019 N
         double pose_stamina_torque_cap_nm = 30.0; // clean holds p90 26.5 N m, swings 8-32, snags up to 290
         // (A blade in a wound is held by the same joint as ever, B&S. This switch only keeps the wound bookkeeping.)
