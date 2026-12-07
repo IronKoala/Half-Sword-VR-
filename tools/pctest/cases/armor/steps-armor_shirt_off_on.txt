@@ -1,0 +1,25 @@
+# Matthew 2026-12-06: taking off your own shirt was near-impossible (the chest was measured from the wrist to the
+# spine centres). Wear a doublet, right hand flat on the chest, grip + trigger 0.5 s takes it off; again puts it on.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.expect room_foes = 1 the one passive foe
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+1.9:hsvr.expect held_r = 0 right hand empty (the test room starts him with a crossbow)
+2.0:hsvr.wear /Game/Assets/Armor/Blueprints/Modular_Armor/BP_Armor_Modular_Core_Body_Doublet_1.BP_Armor_Modular_Core_Body_Doublet_1_C
+2.4:hsvr.expect worn >= 1 doublet on (record the count)
+2.5:hsvr.arm_move 1
+2.9:hsvr.squeeze 1 1
+3.0:hsvr.expect grabbed_r = 0 grip closed on nothing
+3.1:hsvr.arm_park spine_05 16
+3.2:hsvr.wait hand_speed_r < 5 3 0.2 hand on the chest
+3.6:hsvr.trigger 1 1
+3.9:hsvr.wait carried_r = 1 1.5 0 doublet in the hand after 0.5 s
+5.0:hsvr.expect grabbed_r = 1 the hand holds it
+5.1:hsvr.trigger 1 0
+5.5:hsvr.trigger 1 1
+5.6:hsvr.wait carried_r = 0 3 0 put back on
+8.6:hsvr.expect worn >= 1 doublet worn again (record the count)
+8.7:hsvr.trigger 1 0
