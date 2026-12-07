@@ -17686,9 +17686,24 @@ namespace
                 // Nothing to take: the hand closes into a fist (pose_fist_from_fingers: only when the
                 // whole hand closes, fists_from_fingers).
                 if (!cfg.pose_fist_from_fingers) make_fist(side, pawn, cfg);
-                HSVR_LOG("Grab: %s grip squeezed, no loose weapon within %.0f cm (%d loose of %d; nearest %ls at %.0f cm; hand at %.0f %.0f %.0f)", hand,
+                // Was the nearest one moving off as the hand closed (Matthew 12-07: "items just jumping away from me
+                // when I go to grab them")? Its speed and how much of it is away from the hand, read at the squeeze.
+                char moving[96] = "";
+                if (nearest && nearest_d < 40.0)
+                    if (UObject* nb = object_property(nearest, STR("BaseMesh")))
+                    {
+                        Call lv(nb, STR("GetPhysicsLinearVelocity"));
+                        if (lv.run())
+                        {
+                            Vec3 v = lv.vec();
+                            Vec3 off = component_location(nb) - at;
+                            double away = length(off) > 1e-3 ? dot(v, off * (1.0 / length(off))) : 0.0;
+                            std::snprintf(moving, sizeof(moving), ", moving %.1f m/s (%.1f away from the hand)", length(v) / 100.0, away / 100.0);
+                        }
+                    }
+                HSVR_LOG("Grab: %s grip squeezed, no loose weapon within %.0f cm (%d loose of %d; nearest %ls at %.0f cm%s; hand at %.0f %.0f %.0f)", hand,
                          cfg.pose_grab_handles ? cfg.pose_grab_touch_cm : cfg.pose_grab_radius_cm, looked, (int)weapons.size(), nearest ? nearest->GetName().c_str() : STR("none"), nearest ? nearest_d : -1.0,
-                         at.x, at.y, at.z);
+                         moving, at.x, at.y, at.z);
                 continue;
             }
             if (cfg.pose_grab_handles)
