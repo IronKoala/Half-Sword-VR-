@@ -692,6 +692,7 @@ namespace hsvr
         // His posed skeleton and visible body tick after the physics step (with pose_in_anim_update), so a
         // drawn hand riding a held item sits on it where it is drawn this frame (no guess ahead).
         bool pose_post_physics = true;
+        bool pose_hold_target_now = true;
         // The capsule's height as his body and the view use it, smoothed over this time (s): walking, the
         // game's capsule hops ~2 cm about once a second. 0 = the capsule's own height.
         double pose_actor_z_smooth_s = 0.08;

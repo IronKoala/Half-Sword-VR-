@@ -577,6 +577,7 @@ namespace hsvr
         flag("pose_fingers_anim_only", c.pose_fingers_anim_only);
         flag("pose_in_anim_update", c.pose_in_anim_update);
         flag("pose_post_physics", c.pose_post_physics);
+        flag("pose_hold_target_now", c.pose_hold_target_now);
         num("pose_actor_z_smooth_s", c.pose_actor_z_smooth_s);
         num("pose_actor_z_smooth_max_cm", c.pose_actor_z_smooth_max_cm);
         flag("pose_feed_swing_speed", c.pose_feed_swing_speed);
