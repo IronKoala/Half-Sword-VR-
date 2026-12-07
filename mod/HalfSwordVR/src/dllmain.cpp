@@ -17303,7 +17303,11 @@ namespace
                 Call f(joint, STR("GetConstraintForce"));
                 if (f.run()) my_force = length(f.vec(STR("OutLinearForce")));
             }
-            if (force > hold && can_win)
+            // Down or yielding, "a pull takes it" means YOUR pull: a dead or limp Willie's hand joint reads
+            // 0 N (Dec 7 4:44 AM marker: dead Willie's heavy pavise, his joint 0 N for 3 s against your
+            // 1,100-2,000 N, never taken), so his joint alone can never pass the 30 N.
+            double pull = yields ? (std::max)(force, my_force) : force;
+            if (pull > hold && can_win)
             {
                 if (d.over_since < 0.0) d.over_since = now;
             }
@@ -17321,7 +17325,7 @@ namespace
             }
             if (d.over_since >= 0.0 && now - d.over_since >= need_s)
             {
-                HSVR_LOG("Disarm: %ls's grip gives (%.0f over %.0f for %.2f s; %s): he drops %ls", d.taker->GetName().c_str(), force, hold, now - d.over_since,
+                HSVR_LOG("Disarm: %ls's grip gives (%.0f over %.0f for %.2f s; %s): he drops %ls", d.taker->GetName().c_str(), pull, hold, now - d.over_since,
                          yields ? "down or yielding" : "you are a lot stronger", d.weapon->GetName().c_str());
                 enemy_drop_weapon(d.taker_side, d.taker);
             }
@@ -32376,11 +32380,28 @@ namespace
         return true;
     }
 
+    // Dec 7 playtest values, out of script_value's else-if chain (MSVC C1061: that chain is at the
+    // compiler's nesting limit, so new values go in helpers like this one).
+    bool dec07_value(const std::string& w, double& value)
+    {
+        if (w == "slot_spin_max") value = g_slot_jitter.spin_max; // rad/s, worst slotted item since hsvr.slot_jitter_reset
+        else if (w == "slot_spin_mean") value = g_slot_jitter.n ? g_slot_jitter.spin_sum / g_slot_jitter.n : 0.0;
+        else if (w == "slot_rel_max") value = g_slot_jitter.rel_max; // m/s, worst slotted item off the drawn pelvis
+        else if (w == "pelvis_body_max") value = g_slot_jitter.body_max; // m/s, the pelvis's physics body off the drawn pelvis
+        else if (w == "mount_twist_l" || w == "mount_twist_r") value = g_wrist_lock[w.back() == 'l' ? 0 : 1].fore_turn_deg; // forearm's worst turn in the lock's first 0.8 s
+        else if (w == "fingers_tracked_l" || w == "fingers_tracked_r") value = g_fwant[w.back() == 'l' ? 0 : 1].on ? 1.0 : 0.0;
+        else if (w == "mount_beside_two_l" || w == "mount_beside_two_r")
+            value = g_two.active && g_two.weapon && g_mount[w.back() == 'l' ? 0 : 1].beside == g_two.weapon ? 1.0 : 0.0; // the two-hand weapon no-collides with that forearm's shield
+        else return false;
+        return true;
+    }
+
     bool script_value(const std::string& w, double& value)
     {
         UObject* pawn = nullptr;
         find_pawn_mesh(&pawn);
         value = 0.0;
+        if (dec07_value(w, value)) return true;
         bool known = true;
         if (w == "held_r") value = object_property(pawn, STR("Weapon R")) ? 1.0 : 0.0;
         else if (w == "fist_blade_r" || w == "fist_blade_knuckles_r" || w == "fist_blade_forearm_r" || w == "fist_blade_bar_r")
@@ -32677,14 +32698,6 @@ namespace
         else if (w == "mount_snap_cm_l" || w == "mount_snap_cm_r") value = g_mount_step[w.back() == 'l' ? 0 : 1]; // biggest one-tick shield jump on the forearm since the last take (cm)
         else if (w == "wrist_lock_l" || w == "wrist_lock_r") value = g_wrist_lock[w.back() == 'l' ? 0 : 1].k; // 1 = wrist locked to forearm + shield
         else if (w == "wrist_lock_off_deg_l" || w == "wrist_lock_off_deg_r") value = g_wrist_lock[w.back() == 'l' ? 0 : 1].worst_deg; // hand's worst turn off its locked place
-        else if (w == "slot_spin_max") value = g_slot_jitter.spin_max; // rad/s, worst slotted item since hsvr.slot_jitter_reset
-        else if (w == "slot_spin_mean") value = g_slot_jitter.n ? g_slot_jitter.spin_sum / g_slot_jitter.n : 0.0;
-        else if (w == "slot_rel_max") value = g_slot_jitter.rel_max; // m/s, worst slotted item off the drawn pelvis
-        else if (w == "pelvis_body_max") value = g_slot_jitter.body_max; // m/s, the pelvis's physics body off the drawn pelvis
-        else if (w == "mount_twist_l" || w == "mount_twist_r") value = g_wrist_lock[w.back() == 'l' ? 0 : 1].fore_turn_deg; // forearm's worst turn in the lock's first 0.8 s
-        else if (w == "fingers_tracked_l" || w == "fingers_tracked_r") value = g_fwant[w.back() == 'l' ? 0 : 1].on ? 1.0 : 0.0;
-        else if (w == "mount_beside_two_l" || w == "mount_beside_two_r")
-            value = g_two.active && g_two.weapon && g_mount[w.back() == 'l' ? 0 : 1].beside == g_two.weapon ? 1.0 : 0.0; // the two-hand weapon no-collides with that forearm's shield
         else if (w == "mount_top_l" || w == "mount_top_r") value = g_mount_pick[w.back() == 'l' ? 0 : 1].handle == "top handle" ? 1.0 : 0.0; // last forearm take: the light pavise's top handle
         else if (w == "mount_upright_l" || w == "mount_upright_r") value = g_mount_pick[w.back() == 'l' ? 0 : 1].handle == "upright handle" ? 1.0 : 0.0;
         else if (w == "mount_pick_cm_l" || w == "mount_pick_cm_r") value = g_mount_pick[w.back() == 'l' ? 0 : 1].cm; // palm to the chosen handle at the take, -1 = none
