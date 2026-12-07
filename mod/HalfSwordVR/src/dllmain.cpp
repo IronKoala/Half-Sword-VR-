@@ -24605,6 +24605,9 @@ namespace
         double spin_max = 0.0, spin_sum = 0.0, rel_max = 0.0, body_max = 0.0;
         double turn_max = 0.0, turn_sum = 0.0; // spin against the body its slot joint hangs from (what a hand reaching for it sees)
         int n = 0;
+        // The drawn pelvis itself (bone as posed, frame to frame): if the pose shakes, everything hung on him shakes.
+        double pel_v_max = 0.0, pel_v_sum = 0.0, pel_w_max = 0.0, pel_w_sum = 0.0;
+        int pel_n = 0;
     };
     SlotJitter g_slot_jitter;          // since hsvr.slot_jitter_reset (tests)
     SlotJitter g_slot_jitter_window;   // the log's 5 s window
@@ -24615,6 +24618,7 @@ namespace
         if (!mesh) return;
         static double last_t = -1.0, last_log = -1.0;
         static Vec3 last_pelvis{};
+        static Quat last_pelvis_q{};
         static std::unordered_map<UObject*, Vec3> last_rel;
         const double now = now_seconds();
         const double dt = last_t > 0.0 ? now - last_t : 0.0;
@@ -24629,7 +24633,22 @@ namespace
             lv.name(STR("BoneName"), pelvis);
             if (lv.run()) body_speed = length(lv.vec() - (pp - last_pelvis) * (1.0 / dt)) / 100.0; // m/s off the drawn pelvis
         }
+        if (dt > 1e-4 && dt < 0.1)
+        {
+            const double v = length(pp - last_pelvis) / dt / 100.0; // m/s
+            Quat dq = (pq * last_pelvis_q.inverse()).normalized();
+            const double w = 2.0 * std::acos((std::min)(1.0, std::fabs(dq.w))) / dt; // rad/s
+            for (SlotJitter* j : {&g_slot_jitter, &g_slot_jitter_window})
+            {
+                j->pel_v_max = (std::max)(j->pel_v_max, v);
+                j->pel_v_sum += v;
+                j->pel_w_max = (std::max)(j->pel_w_max, w);
+                j->pel_w_sum += w;
+                ++j->pel_n;
+            }
+        }
         last_pelvis = pp;
+        last_pelvis_q = pq;
         std::wstring line;
         for (const SlotDef& sd : k_slots)
         {
@@ -24710,9 +24729,9 @@ namespace
         {
             last_log = now;
             const SlotJitter& j = g_slot_jitter_window;
-            HSVR_LOG("Holster jitter (5 s): slotted items spin worst %.2f rad/s, mean %.2f; against what they hang from worst %.2f, mean %.2f; worst %.2f m/s off the pelvis as drawn; the pelvis's physics body "
+            HSVR_LOG("Holster jitter (5 s): drawn pelvis moves worst %.2f m/s mean %.3f, turns worst %.2f rad/s mean %.3f; slotted items spin worst %.2f rad/s, mean %.2f; against what they hang from worst %.2f, mean %.2f; worst %.2f m/s off the pelvis as drawn; the pelvis's physics body "
                      "worst %.2f m/s off the drawn pelvis. Now: %ls",
-                     j.spin_max, j.spin_sum / j.n, j.turn_max, j.turn_sum / j.n, j.rel_max, j.body_max, line.c_str());
+                     j.pel_v_max, j.pel_n ? j.pel_v_sum / j.pel_n : 0.0, j.pel_w_max, j.pel_n ? j.pel_w_sum / j.pel_n : 0.0, j.spin_max, j.spin_sum / j.n, j.turn_max, j.turn_sum / j.n, j.rel_max, j.body_max, line.c_str());
             g_slot_jitter_window = SlotJitter{};
         }
         for (auto it = last_rel.begin(); it != last_rel.end();) it = gone(it->first) ? last_rel.erase(it) : std::next(it);
@@ -32844,6 +32863,10 @@ namespace
         else if (w == "slot_spin_mean") value = g_slot_jitter.n ? g_slot_jitter.spin_sum / g_slot_jitter.n : 0.0;
         else if (w == "slot_turn_max") value = g_slot_jitter.turn_max; // rad/s, worst spin against the body the slot hangs from
         else if (w == "slot_turn_mean") value = g_slot_jitter.n ? g_slot_jitter.turn_sum / g_slot_jitter.n : 0.0;
+        else if (w == "pelvis_drawn_v_mean") value = g_slot_jitter.pel_n ? g_slot_jitter.pel_v_sum / g_slot_jitter.pel_n : 0.0; // m/s, the drawn pelvis frame to frame
+        else if (w == "pelvis_drawn_v_max") value = g_slot_jitter.pel_v_max;
+        else if (w == "pelvis_drawn_w_mean") value = g_slot_jitter.pel_n ? g_slot_jitter.pel_w_sum / g_slot_jitter.pel_n : 0.0; // rad/s
+        else if (w == "pelvis_drawn_w_max") value = g_slot_jitter.pel_w_max;
         else if (w == "slot_rel_max") value = g_slot_jitter.rel_max; // m/s, worst slotted item off the drawn pelvis
         else if (w == "pelvis_body_max") value = g_slot_jitter.body_max; // m/s, the pelvis's physics body off the drawn pelvis
         else if (w == "bottle_l" || w == "bottle_r")
