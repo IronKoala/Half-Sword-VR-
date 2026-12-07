@@ -32621,6 +32621,12 @@ namespace
 
     bool script_value(const std::string& w, double& value)
     {
+        // Own helper, not one more else-if below (MSVC C1061: the chain is at the compiler's nesting limit).
+        if (w.rfind("move_", 0) == 0)
+        {
+            value = 0.0;
+            return move_value(w, value);
+        }
         UObject* pawn = nullptr;
         find_pawn_mesh(&pawn);
         value = 0.0;
@@ -32741,7 +32747,6 @@ namespace
             value = it && mesh ? closest_on_weapon(it, socket_location(mesh, bone_fname(sock.c_str()))) : -1.0;
         }
         else if (w.rfind("room_", 0) == 0) known = room_value(w, value);
-        else if (w.rfind("move_", 0) == 0) known = move_value(w, value);
         else if (w == "carried_l" || w == "carried_r") value = object_alive(object_property(pawn, w.back() == 'l' ? STR("Carried Armor L Hand") : STR("Carried Armor R Hand"))) ? 1.0 : 0.0;
         else if (w == "worn") value = (double)armour_worn(pawn).size(); // your worn pieces (panties not counted)
         else if (w == "player_health") value = read_number_variable(pawn, STR("Health"));
