@@ -4015,6 +4015,7 @@ namespace
     };
     std::vector<HeadWear> g_head_wear; // worn pieces on the head only (helmet_view)
     bool fade_face_covering(UObject* comp, const hsvr::Config& cfg, std::wstring* mesh_name);
+    void visor_find();
     void armour_scan(const hsvr::Config& cfg, UObject* pawn, UObject* mesh)
     {
         static double last = 0.0;
@@ -4070,6 +4071,7 @@ namespace
         g_helmet = helmet;
         g_head_pieces = head_pieces;
         g_head_wear = head_wear;
+        visor_find(); // your raisable visor, if one is worn (also before any grip is used)
         if (cfg.pose_no_uro)
         {
             static int said = 0;
@@ -4152,14 +4154,17 @@ namespace
     };
     const VisorShape kVisorShapes[] = {
         {L"sk_armor_head_sallet_visor_visor_a_002", 2.93, 11.72, {0.0, 16.0, 5.2}, false},
-        {L"sk_armor_head_sallet_visor_visor_b_002", 2.888, 9.0, {0.0, 15.6, 6.0}, false}, // its measured hinge (5.72, 2.61) is off: the game's
+        {L"sk_armor_head_sallet_visor_visor_b_002", 2.888, 9.0, {0.0, 17.1, 3.6}, false}, // the game's hinge: the side-most centre (5.72, 2.61) is low on its cheek plates
         {L"sk_armor_head_sallet_visor_visor_c_002", 3.70, 9.95, {0.0, 16.5, 3.8}, false},
         {L"sk_armor_head_sallet_visor_visor_d_002", 3.07, 8.77, {0.0, 15.7, 5.0}, false},
         {L"sk_armor_head_sallet_visor_a_visor_001", 3.34, 11.37, {0.0, 14.7, 7.2}, false},
-        {L"sk_armor_head_sallet_visor_a_visor", 3.34, 11.37, {0.0, 14.7, 7.2}, false}, // same mesh as _001 (identical slit measurements)
-        {L"sk_armor_head_sallet_visor_b_visor", 2.59, 9.48, {0.0, 15.7, 5.9}, false},
-        {L"sk_armor_head_armet_visor_002", 5.78, 10.60, {3.2, 17.0, 1.4}, true},
-        {L"sk_armor_head_armet_visor_a", 4.69, 9.82, {0.0, 18.5, 5.8}, true},
+        {L"sk_armor_head_sallet_visor_a_visor", 3.34, 11.37, {0.0, 16.3, 6.9}, false},
+        {L"sk_armor_head_sallet_visor_b_visor", 2.59, 9.48, {0.0, 17.2, 4.5}, false},
+        {L"sk_armor_head_armet_visor_002", 5.78, 10.60, {0.0, 19.0, 1.6}, true},
+        {L"sk_armor_head_armet_visor_a", 4.69, 9.82, {0.0, 20.2, 5.2}, true}, // _a_b, _a_g, _a_r: the same shape (measured)
+        {L"sk_armor_head_armet_visor_a_b", 4.69, 9.82, {0.0, 20.2, 5.2}, true},
+        {L"sk_armor_head_armet_visor_a_g", 4.69, 9.82, {0.0, 20.2, 5.2}, true},
+        {L"sk_armor_head_armet_visor_a_r", 4.69, 9.82, {0.0, 20.2, 5.2}, true},
     };
     struct VisorState
     {
@@ -35039,6 +35044,15 @@ namespace
                 // ID first. For unattended tests: the scripted Free Mode start has no helmet.
                 std::string rest = entry.command.substr(on_foe ? 14 : 10);
                 while (!rest.empty() && rest.back() == ' ') rest.pop_back();
+                // Optional after the path: the passport's Module1 Module2 Module3 (0 = none, 1 = the core's module:
+                // armets Module1 = visor; visored sallets Module1 = strap, Module2 = visor; BP_Armor_Modular_Core_Master
+                // picks "Available Modules N"[passport ModuleN]).
+                int modules[3] = {-1, -1, -1};
+                if (size_t sp = rest.find(' '); sp != std::string::npos)
+                {
+                    sscanf(rest.c_str() + sp + 1, "%d %d %d", &modules[0], &modules[1], &modules[2]);
+                    rest.resize(sp);
+                }
                 std::wstring path(rest.begin(), rest.end());
                 UClass* cls = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, path.c_str());
                 if (!cls)
@@ -35111,6 +35125,14 @@ namespace
                     *reinterpret_cast<UClass**>(base + core->GetOffset_Internal()) = cls;
                     *(base + slot->GetOffset_Internal()) = (uint8_t)armor_slot;
                     *reinterpret_cast<int32_t*>(base + id->GetOffset_Internal()) = 4000 + (int32_t)armor_slot;
+                    for (int k = 0; k < 3; ++k)
+                    {
+                        if (modules[k] < 0) continue;
+                        std::wstring name = STR("Module") + std::to_wstring(k + 1) + STR("_");
+                        FProperty* mp = struct_member_prefix(pt, name.c_str());
+                        if (mp) *reinterpret_cast<int32_t*>(base + mp->GetOffset_Internal()) = modules[k];
+                        HSVR_LOG("Script: hsvr.wear: passport Module%d = %d%s", k + 1, modules[k], mp ? "" : " (member NOT FOUND)");
+                    }
                 }
                 Call finish(gs, STR("FinishSpawningActor"));
                 finish.object(STR("Actor"), actor);
