@@ -728,6 +728,8 @@ namespace hsvr
         double pose_holster_zone_cm = 15.0;
         // A pavise goes on the back when its strap (the palm or any of the held strap) is this near where the strap hangs.
         double pose_holster_back_zone_cm = 22.0;
+        // A knife or other belt item without a scabbard hangs by its guard at the hip, not by a point 0.75 of its length up.
+        bool pose_hang_knife_by_guard = true;
         // 1 = the zone counts from any part of the item as well as the palm (B&S holders take the item's own
         // collider); 0 = the palm only (playtest 2026-11-23: his palm stayed 19-23 cm off, items dropped).
         bool pose_holster_by_item = true;
@@ -775,6 +777,7 @@ namespace hsvr
         double pose_scabbard_let_go_cm = 25.0;
         double pose_scabbard_grip_type = 2.0;
         bool pose_scabbard_block_auto = true;
+        bool pose_lantern_game_seat = true; // a lantern always sits lamp below the fist, pointing forward (Matthew 2026-12-07 evening)
         double pose_grab_seat_reverse_bias_deg = 0.0; // a reversed seat must be this much nearer to win (Matthew 2026-11-25: 0, B&S nearest pose; was 45)
         double pose_swing_speed_lo = 1.5;
         double pose_swing_speed_hi = 7.0;
