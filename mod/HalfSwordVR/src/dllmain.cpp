@@ -18144,6 +18144,7 @@ namespace
                                 floor_z = oz;
                             }
                         }
+                        double pom_bottom = pz - 7.6; // (the pommel mesh runs 5.7-7.6 cm down from its origin)
                         {
                             // Where the pommel really is along the weapon: its world box's corners on the axis (a box
                             // round a tilted pommel reads a bit long). The game says the pommel mesh's origin is its
@@ -18162,10 +18163,19 @@ namespace
                                     zmax = (std::max)(zmax, z);
                                 }
                                 HSVR_LOG("Handles: %ls: pommel origin %.1f cm, its box on the axis %.1f..%.1f cm", item->GetName().c_str(), pz, zmin, zmax);
+                                pom_bottom = zmin;
                             }
                         }
                         double g0_was = hs.back().a.z;
-                        if (floor_z > g0_was)
+                        // Only where the pommel is the weapon's end: the walk down the grip found the weapon going on well past its
+                        // bottom (Matthew 2026-12-07, Spit 2.0: "I can only use a little bit of the handle choked up against the
+                        // guard"; a converted weapon on a sword carrier keeps the carrier's pommel part at -15 cm while its own
+                        // handle runs to -44, and the hand stopped at -10.5), so the handle is the weapon's own, end to end.
+                        bool pommel_is_end = g0_was - half >= pom_bottom - 2.0 * 2.0;
+                        if (!pommel_is_end)
+                            HSVR_LOG("Handles: %ls: the grip runs on to %.1f cm, past the pommel part's bottom (%.1f): not its end, no pommel stop", item->GetName().c_str(),
+                                     g0_was - half, pom_bottom);
+                        if (pommel_is_end && floor_z > g0_was)
                         {
                             double g0n = (std::min)(floor_z, hs.back().b.z);
                             hs.back().a.z = g0n;
@@ -32447,6 +32457,12 @@ namespace
         {
             int sd = w.back() == 'l' ? 0 : 1;
             value = w[5] == 'f' ? g_flip_fwd[sd].load() : w[5] == 's' ? g_flip_side[sd].load() : g_flip_open_shown[sd];
+        }
+        else if (w == "handle_lo_l" || w == "handle_lo_r" || w == "handle_hi_l" || w == "handle_hi_r")
+        {
+            // the held handle's ends along the weapon (cm from its BaseMesh, +Z to the tip); 999 = no handle held
+            const HoldState& hh = g_hold[w.back() == 'l' ? 0 : 1];
+            value = hh.free.set && hh.free.has_handle ? (w[7] == 'l' ? (std::min)(hh.free.ha.z, hh.free.hb.z) : (std::max)(hh.free.ha.z, hh.free.hb.z)) : 999.0;
         }
         else if (w == "hand_floor_l" || w == "hand_floor_r")
         {
