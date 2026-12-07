@@ -556,6 +556,7 @@ namespace hsvr
         num("pose_shield_rim_cm", c.pose_shield_rim_cm);
         flag("pose_shield_grab_face", c.pose_shield_grab_face);
         flag("pose_pavise_forearm", c.pose_pavise_forearm);
+        flag("pose_pavise_spawn_on_forearm", c.pose_pavise_spawn_on_forearm);
         flag("pose_pavise_strap", c.pose_pavise_strap);
         num("pose_pavise_mount_cm", c.pose_pavise_mount_cm);
         integer("pose_mount_fist_grip", c.pose_mount_fist_grip);
@@ -795,6 +796,8 @@ namespace hsvr
         num("pose_drink_tip", c.pose_drink_tip);
         num("pose_drink_sip_s", c.pose_drink_sip_s);
         num("pose_bottle_pour_per_s", c.pose_bottle_pour_per_s);
+        num("pose_drink_pour_cm", c.pose_drink_pour_cm);
+        num("pose_drink_pour_drop_cm", c.pose_drink_pour_drop_cm);
         flag("pose_drink_vr_mouth", c.pose_drink_vr_mouth);
         num("pose_mouth_fwd_cm", c.pose_mouth_fwd_cm);
         num("pose_mouth_down_cm", c.pose_mouth_down_cm);
