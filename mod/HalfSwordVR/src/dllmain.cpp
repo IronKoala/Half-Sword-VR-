@@ -11992,9 +11992,12 @@ namespace
             hung_strap(mesh, w, *strap, a, b);
             const int only = back_pavise_hand(mesh, w, (a + b) * 0.5);
             const double hang = to_segment(palm, a, b);
-            if ((only < 0 || only == side) && hang <= cfg.pose_holster_back_zone_cm && hang < d)
+            // Palm against palm: a pavise slung on the shoulder lies on the left arm (the shield-on-forearm reading is 0 cm there),
+            // so with the shield's own distance it was strapped on the arm every time it was let go right at the back (test
+            // back_hang, round 13: palm 15.5-16.4 cm from the forearm, 0.1 cm from the hung strap, mounted 3 of 3).
+            if ((only < 0 || only == side) && hang <= cfg.pose_holster_back_zone_cm && hang < d_palm)
             {
-                HSVR_LOG("Pavise: %s hand let go of the strap %.1f cm from where it hangs, nearer than the other forearm (%.1f cm): hung, not mounted", hand, hang, d);
+                HSVR_LOG("Pavise: %s hand let go of the strap %.1f cm from where it hangs, nearer than the other forearm (palm %.1f cm): hung, not mounted", hand, hang, d_palm);
                 return false;
             }
         }
