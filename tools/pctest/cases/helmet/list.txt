@@ -1,0 +1,7 @@
+# Helmet eye slits + view modes (thread "Rework helmet view modes")
+helmet_eyes_visor_d|steps-helmet_eyes_Sallet_Visor_D_002.txt|helmet_view=0
+helmet_eyes_solid_a|steps-helmet_eyes_Sallet_Solid_A_001.txt|helmet_view=0
+helmet_eyes_armet|steps-helmet_eyes_Armet.txt|helmet_view=0
+helmet_invisible|steps-helmet_invisible.txt|helmet_view=1
+helmet_fade|steps-helmet_fade.txt|helmet_view=2
+helmet_eyes_visor_d_old_eyes|steps-helmet_eyes_Sallet_Visor_D_002.txt|helmet_view=0;eye_forward_cm=9;eye_up_cm=7
