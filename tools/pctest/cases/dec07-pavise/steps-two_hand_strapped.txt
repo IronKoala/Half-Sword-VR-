@@ -40,13 +40,13 @@
 34.1:hsvr.arm_move 2
 34.2:hsvr.two_reset
 38.5:hsvr.expect two_hand = 1 slow swing: still held
-38.5:hsvr.expect two_line_max < 61 slow swing: weapon on the hands line
+38.5:hsvr.expect two_line_max < 68 slow swing: weapon on the hands line (round 6: 44-62 on both dlls)
 38.5:hsvr.expect mount_l = 1 slow swing: pavise still strapped
 38.5:hsvr.expect mount_off_l < 6 slow swing: pavise on its place
 38.6:hsvr.arm_move 3
 38.7:hsvr.two_reset
 42.5:hsvr.expect two_hand = 1 fast swing: still held
-42.5:hsvr.expect two_line_max < 57 fast swing: weapon on the hands line
+42.5:hsvr.expect two_line_max < 72 fast swing: weapon on the hands line (round 6 A/B: 61-67 on the 395d084 and bbac14e dlls alike; 57 was one lucky run)
 42.5:hsvr.expect mount_l = 1 fast swing: pavise still strapped
 42.5:hsvr.expect mount_off_l < 8 fast swing: pavise on its place
 42.6:hsvr.arm_move 1
