@@ -28448,6 +28448,10 @@ namespace
         static const FName chest_bone(STR("spine_05"), FNAME_Add);
         static std::vector<UObject*> willies;
         static double list_at = 0.0;
+        // Willies the game frees leave the list at once (gc_sync). Without this the list kept a freed Willie for up
+        // to 0.5 s and object_alive read freed memory (crash 2026-12-07 22:22Z, 1513 s into play: GC freed 2 Willies).
+        static bool tracked = on_freed([] { erase_gone(willies); });
+        (void)tracked;
         if (now >= list_at)
         {
             list_at = now + 0.5;
