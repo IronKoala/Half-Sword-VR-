@@ -1636,6 +1636,7 @@ namespace
     // left hip or in a hand over a foot used to count as the floor (the left foot popped up 85 cm,
     // about 40 times a minute). False if nothing else is hit within 2 m below `from_z`.
     bool is_a(UObject* object, const TCHAR* class_name);
+    void altar_chest_tick(UObject* pawn);
     bool ground_below(UObject* pawn, double x, double y, double from_z, double& ground_z)
     {
         static UObject* cdo = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__KismetSystemLibrary"));
@@ -17390,6 +17391,7 @@ namespace
         for (int side = 0; side < 2; ++side) check_object_grab(side, pawn);
         if (cfg.disarm) disarm_tick(pawn, cfg);
         eat_and_drink(pawn, cfg);
+        altar_chest_tick(pawn); // log only: the crypt altar chest (altar-chest logging, 2026-12-07)
         armour_tick(pawn, mesh, state, cfg);
         for (int side = 0; side < 2; ++side)
         {
@@ -18857,6 +18859,150 @@ namespace
         double t = (std::min)(1.0, (std::max)(0.0, (v - a) / (b - a)));
         return x + (y - x) * t;
     }
+    // ---- Crypt altar chest watch (log only) ------------------------------------------------------------------------
+    // BP_Altar_Chest (2026-12-07) rewards an offering ONCE per
+    // open->close cycle, on the first tick its lid angle a <= 5 deg: a = Roll of ComposeRotators((0,90,0), lid rotation
+    // in the Chest component's frame). It then runs BoxOverlapActors at OverlapBox with the box's scaled extent and NO
+    // rotation (world axes), object types PhysicsBody/BodyCollision/Weapon, and takes ModularWeapons with Grip R Hand
+    // Default != 17, Is Held false and a passport ID not insured. Playtest 2026-12-07 3:51 AM: a chalice put in and the
+    // lid closed gave nothing, and the log had no lid angle or item position to say why. This logs both, changing nothing.
+    double altar_byte_var(UObject* owner, const TCHAR* name)
+    {
+        FProperty* p = owner ? prop_chain(owner, name) : nullptr;
+        if (!p) return -1.0;
+        return *(reinterpret_cast<const uint8_t*>(owner) + p->GetOffset_Internal());
+    }
+
+    // The game's lid angle (UE FQuat::Rotator roll of the composed rotation) and the plain turn between lid and chest.
+    void altar_lid_angle(UObject* chest_mesh, UObject* lid, double& game_roll, double& turn)
+    {
+        using namespace hsvr;
+        Quat rel = (component_rotation(chest_mesh).inverse() * component_rotation(lid)).normalized();
+        Quat yaw90{0.0, 0.0, std::sin(0.25 * 3.14159265358979), std::cos(0.25 * 3.14159265358979)};
+        Quat q = (rel * yaw90).normalized(); // ComposeRotators(A, B) = B.Quat * A.Quat
+        game_roll = std::atan2(-2.0 * (q.w * q.x + q.y * q.z), 1.0 - 2.0 * (q.x * q.x + q.y * q.y)) * 57.2957795;
+        turn = 2.0 * std::acos((std::min)(1.0, std::fabs(rel.w))) * 57.2957795;
+    }
+
+    void altar_items(UObject* pawn, UObject* box, const char* why)
+    {
+        using namespace hsvr;
+        Vec3 c = component_location(box);
+        Call ext(box, STR("GetScaledBoxExtent"));
+        ext.run();
+        Vec3 e = ext.vec();
+        HSVR_LOG("Altar: %s: scan box centre (%.1f, %.1f, %.1f) half size (%.1f, %.1f, %.1f) on world axes", why, c.x, c.y, c.z, e.x, e.y, e.z);
+        std::vector<UObject*> ws;
+        UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), ws);
+        int n = 0;
+        for (UObject* w : ws)
+        {
+            if (!w || !object_alive(w)) continue;
+            UObject* base = object_property(w, STR("BaseMesh"));
+            if (!base) continue;
+            Vec3 p = component_location(base);
+            Vec3 d = p - c;
+            if (length(d) > 150.0) continue;
+            bool inside = std::fabs(d.x) <= e.x && std::fabs(d.y) <= e.y && std::fabs(d.z) <= e.z;
+            Call t(base, STR("GetCollisionObjectType"));
+            t.run();
+            Call ce(base, STR("GetCollisionEnabled"));
+            ce.run();
+            bool held_l = object_property(pawn, STR("Weapon L")) == w, held_r = object_property(pawn, STR("Weapon R")) == w;
+            HSVR_LOG("Altar:   %ls at (%.1f, %.1f, %.1f), %.1f/%.1f/%.1f cm from the box centre: grip point %s the box; Is Held %d, grip %.0f, "
+                     "BaseMesh type %d collision %d, Price %.0f%s",
+                     w->GetName().c_str(), p.x, p.y, p.z, d.x, d.y, d.z, inside ? "INSIDE" : "outside", (int)bool_property(w, STR("Is Held")),
+                     altar_byte_var(w, STR("Grip R Hand Default")), byte_result(t), byte_result(ce), [&] { bool f; return number_var(w, STR("Price"), f); }(),
+                     held_l ? ", in your left hand" : held_r ? ", in your right hand" : "");
+            ++n;
+        }
+        if (!n) HSVR_LOG("Altar:   no weapon or treasure within 150 cm of the box centre");
+    }
+
+    void altar_chest_tick(UObject* pawn)
+    {
+        using namespace hsvr;
+        struct Watch
+        {
+            UObject* chest = nullptr;
+            bool shut = true, open = false, block = false;
+            double donated = 0.0, roll = 0.0, last_log = -10.0;
+            bool seen = false;
+        };
+        static std::vector<Watch> watches;
+        static double last_find = -10.0;
+        double now = now_seconds();
+        if (!pawn) return;
+        if (now - last_find > 2.0)
+        {
+            last_find = now;
+            std::vector<UObject*> found;
+            UObjectGlobals::FindAllOf(STR("BP_Altar_Chest_C"), found);
+            std::vector<Watch> next;
+            for (UObject* ch : found)
+            {
+                if (!ch || !object_alive(ch)) continue;
+                Watch w;
+                for (const Watch& old : watches)
+                    if (old.chest == ch) w = old;
+                w.chest = ch;
+                next.push_back(w);
+            }
+            watches.swap(next);
+        }
+        Vec3 me = actor_location(pawn);
+        for (Watch& w : watches)
+        {
+            if (!object_alive(w.chest)) continue;
+            UObject* body = object_property(w.chest, STR("Chest"));
+            UObject* lid = object_property(w.chest, STR("Lid"));
+            UObject* box = object_property(w.chest, STR("OverlapBox"));
+            if (!body || !lid || !box) continue;
+            Vec3 at = component_location(body);
+            double dist = length(at - me);
+            if (dist > 500.0) continue;
+            double roll, turn;
+            altar_lid_angle(body, lid, roll, turn);
+            bool shut = roll <= 5.0;
+            bool open = bool_property(w.chest, STR("Open")), block = bool_property(w.chest, STR("Block Switch"));
+            bool f = false;
+            double donated = number_var(w.chest, STR("Donated Price"), f);
+            if (!w.seen)
+            {
+                Quat r = component_rotation(body);
+                Vec3 len = r.rotate(Vec3{0, 1, 0});
+                HSVR_LOG("Altar: %ls %.0f cm from you at (%.1f, %.1f, %.1f); its long side points (%.2f, %.2f, %.2f) in the world; lid %.1f deg (game's angle), "
+                         "%.1f deg turned; Open %d, Block Switch %d, Donated Price %.0f",
+                         w.chest->GetName().c_str(), dist, at.x, at.y, at.z, len.x, len.y, len.z, roll, turn, (int)open, (int)block, donated);
+                altar_items(pawn, box, "first seen");
+                w.seen = true;
+            }
+            else
+            {
+                if (shut != w.shut)
+                    HSVR_LOG("Altar: %ls lid %s: %.1f deg (game's angle; shut <= 5), %.1f deg turned; Open %d, Block Switch %d%s", w.chest->GetName().c_str(),
+                             shut ? "SHUT: the chest scans now" : "opened past 5 deg: next shut scans", roll, turn, (int)open, (int)block, "");
+                if (shut && !w.shut) altar_items(pawn, box, "lid shut");
+                if (open != w.open || block != w.block)
+                    HSVR_LOG("Altar: %ls Open %d -> %d, Block Switch %d -> %d (lid %.1f deg, %.1f turned)", w.chest->GetName().c_str(), (int)w.open, (int)open,
+                             (int)w.block, (int)block, roll, turn);
+                if (donated != w.donated)
+                    HSVR_LOG("Altar: %ls Donated Price %.0f -> %.0f", w.chest->GetName().c_str(), w.donated, donated);
+                if (dist < 250.0 && now - w.last_log > 1.0 && std::fabs(roll - w.roll) > 2.0)
+                {
+                    w.last_log = now;
+                    w.roll = roll;
+                    HSVR_LOG("Altar: %ls lid %.1f deg (game's angle), %.1f turned; Open %d, Block Switch %d", w.chest->GetName().c_str(), roll, turn, (int)open, (int)block);
+                    altar_items(pawn, box, "lid moving");
+                }
+            }
+            w.shut = shut;
+            w.open = open;
+            w.block = block;
+            w.donated = donated;
+        }
+    }
+
     void drain_stamina(int side, UObject* pawn, UObject* weapon, double force_n, double torque_nm, const hsvr::Config& cfg)
     {
         if (!pawn || cfg.pose_stamina_scale <= 0.0) return;
