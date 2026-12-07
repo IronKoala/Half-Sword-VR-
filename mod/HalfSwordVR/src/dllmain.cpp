@@ -12230,9 +12230,12 @@ namespace
             hung_strap(mesh, w, *strap, a, b);
             const int only = back_pavise_hand(mesh, w, (a + b) * 0.5);
             const double hang = to_segment(palm, a, b);
-            if ((only < 0 || only == side) && hang <= cfg.pose_holster_zone_cm && hang < d)
+            // Palm against palm: a pavise slung on the shoulder lies on the left arm (the shield-on-forearm reading is 0 cm there),
+            // so with the shield's own distance it was strapped on the arm every time it was let go right at the back (test
+            // back_hang, round 13: palm 15.5-16.4 cm from the forearm, 0.1 cm from the hung strap, mounted 3 of 3).
+            if ((only < 0 || only == side) && hang <= cfg.pose_holster_back_zone_cm && hang < d_palm)
             {
-                HSVR_LOG("Pavise: %s hand let go of the strap %.1f cm from where it hangs, nearer than the other forearm (%.1f cm): hung, not mounted", hand, hang, d);
+                HSVR_LOG("Pavise: %s hand let go of the strap %.1f cm from where it hangs, nearer than the other forearm (palm %.1f cm): hung, not mounted", hand, hang, d_palm);
                 return false;
             }
         }
@@ -24891,6 +24894,10 @@ namespace
         // The drawn pelvis itself (bone as posed, frame to frame): if the pose shakes, everything hung on him shakes.
         double pel_v_max = 0.0, pel_v_sum = 0.0, pel_w_max = 0.0, pel_w_sum = 0.0;
         int pel_n = 0;
+        // What a hung item is SEEN to do against the drawn pelvis, frame to frame (its turn, from its rotation): the physics
+        // velocities above can read a steady 0.12-0.16 rad/s while nothing visibly moves (round 10), so this tells real motion.
+        double seen_max = 0.0, seen_sum = 0.0;
+        int seen_n = 0;
     };
     SlotJitter g_slot_jitter;          // since hsvr.slot_jitter_reset (tests)
     SlotJitter g_slot_jitter_window;   // the log's 5 s window
@@ -24903,6 +24910,7 @@ namespace
         static Vec3 last_pelvis{};
         static Quat last_pelvis_q{};
         static std::unordered_map<UObject*, Vec3> last_rel;
+        static std::unordered_map<UObject*, Quat> last_relq;
         const double now = now_seconds();
         const double dt = last_t > 0.0 ? now - last_t : 0.0;
         last_t = now;
@@ -24990,6 +24998,20 @@ namespace
             auto it = last_rel.find(w);
             if (it != last_rel.end() && dt > 1e-4 && dt < 0.1) rel_speed = length(rel - it->second) / dt / 100.0;
             last_rel[w] = rel;
+            const Quat relq = (pq.inverse() * component_rotation(b)).normalized();
+            auto iq = last_relq.find(w);
+            if (iq != last_relq.end() && dt > 1e-4 && dt < 0.1)
+            {
+                Quat dq = (relq * iq->second.inverse()).normalized();
+                const double seen = 2.0 * std::acos((std::min)(1.0, std::fabs(dq.w))) / dt;
+                for (SlotJitter* j : {&g_slot_jitter, &g_slot_jitter_window})
+                {
+                    j->seen_max = (std::max)(j->seen_max, seen);
+                    j->seen_sum += seen;
+                    ++j->seen_n;
+                }
+            }
+            last_relq[w] = relq;
             for (SlotJitter* j : {&g_slot_jitter, &g_slot_jitter_window})
             {
                 j->spin_max = (std::max)(j->spin_max, spin);
@@ -25012,12 +25034,13 @@ namespace
         {
             last_log = now;
             const SlotJitter& j = g_slot_jitter_window;
-            HSVR_LOG("Holster jitter (5 s): drawn pelvis moves worst %.2f m/s mean %.3f, turns worst %.2f rad/s mean %.3f; slotted items spin worst %.2f rad/s, mean %.2f; against what they hang from worst %.2f, mean %.2f; worst %.2f m/s off the pelvis as drawn; the pelvis's physics body "
+            HSVR_LOG("Holster jitter (5 s): drawn pelvis moves worst %.2f m/s mean %.3f, turns worst %.2f rad/s mean %.3f; slotted items seen turning on him worst %.2f rad/s mean %.3f; their physics spin worst %.2f rad/s, mean %.2f; against what they hang from worst %.2f, mean %.2f; worst %.2f m/s off the pelvis as drawn; the pelvis's physics body "
                      "worst %.2f m/s off the drawn pelvis. Now: %ls",
-                     j.pel_v_max, j.pel_n ? j.pel_v_sum / j.pel_n : 0.0, j.pel_w_max, j.pel_n ? j.pel_w_sum / j.pel_n : 0.0, j.spin_max, j.spin_sum / j.n, j.turn_max, j.turn_sum / j.n, j.rel_max, j.body_max, line.c_str());
+                     j.pel_v_max, j.pel_n ? j.pel_v_sum / j.pel_n : 0.0, j.pel_w_max, j.pel_n ? j.pel_w_sum / j.pel_n : 0.0, j.seen_max, j.seen_n ? j.seen_sum / j.seen_n : 0.0, j.spin_max, j.spin_sum / j.n, j.turn_max, j.turn_sum / j.n, j.rel_max, j.body_max, line.c_str());
             g_slot_jitter_window = SlotJitter{};
         }
         for (auto it = last_rel.begin(); it != last_rel.end();) it = gone(it->first) ? last_rel.erase(it) : std::next(it);
+        for (auto it = last_relq.begin(); it != last_relq.end();) it = gone(it->first) ? last_relq.erase(it) : std::next(it);
     }
 
     void hang_watch_start(UObject* pawn, UObject* w, const std::string& socket)
@@ -25191,6 +25214,7 @@ namespace
             double d;
             double palm_d = -1.0, item_d = -1.0;
             bool near_first = false; // measured at the _1 spot, hung on _2
+            double zone = -1.0;      // its own zone (cm); -1 = pose_holster_zone_cm
         };
         Vec3 palm = hand_grab_point(mesh, side);
         std::vector<Cand> cands;
@@ -25257,7 +25281,24 @@ namespace
                 hung_strap(mesh, w, *strap, a, b);
                 int only = back_pavise_hand(mesh, w, (a + b) * 0.5);
                 if (only >= 0 && only != side) return no("a pavise's strap hangs on that side: only the other hand puts it back");
-                cands.push_back({1, pavise_back_socket(w), 2, to_segment(palm, a, b)});
+                // How near: the palm, or any point of the strap in that hand, to where the strap hangs, within
+                // pose_holster_back_zone_cm. (Playtest 2026-12-07 04:25:18-30: three let-goes with the hand on his chest's centre line
+                // dropped at 16, 18 and 18 cm from the hung strap, needing 15, each picked off the floor again; the hangs that worked
+                // read 7-13. The pavise is a big item put on by its strap, not a point put on a socket.)
+                Cand c{1, pavise_back_socket(w), 2, to_segment(palm, a, b)};
+                c.palm_d = c.d;
+                if (UObject* base = object_property(w, STR("BaseMesh")))
+                {
+                    const Vec3 bp = component_location(base);
+                    const Quat bq = component_rotation(base);
+                    double sd = 1e9;
+                    for (int k = 0; k <= 4; ++k)
+                        sd = (std::min)(sd, to_segment(bp + bq.rotate(strap->a + (strap->b - strap->a) * (k / 4.0)), a, b));
+                    c.item_d = sd;
+                    c.d = (std::min)(c.d, sd);
+                }
+                c.zone = cfg.pose_holster_back_zone_cm;
+                cands.push_back(c);
             }
         }
         if (cands.empty())
@@ -25270,10 +25311,11 @@ namespace
             if (!best || c.d < best->d) best = &c;
         std::string socket = best->socket;
         double d = best->d;
-        if (d > cfg.pose_holster_zone_cm)
+        const double zone = best->zone > 0.0 ? best->zone : cfg.pose_holster_zone_cm;
+        if (d > zone)
         {
             HSVR_LOG("Holster: %s hand let go of %ls %.0f cm from %s (needs %.0f; palm %.0f, item %.0f): dropped", hand, w->GetName().c_str(), d, socket.c_str(),
-                     cfg.pose_holster_zone_cm, best->palm_d, best->item_d);
+                     zone, best->palm_d, best->item_d);
             return false;
         }
         double conc_r = read_number_variable(pawn, STR("R Sheath Slot Concrete")), conc_l = read_number_variable(pawn, STR("L Sheath Slot Concrete"));
@@ -33182,12 +33224,20 @@ namespace
         else if (w == "slot_spin_mean") value = g_slot_jitter.n ? g_slot_jitter.spin_sum / g_slot_jitter.n : 0.0;
         else if (w == "slot_turn_max") value = g_slot_jitter.turn_max; // rad/s, worst spin against the body the slot hangs from
         else if (w == "slot_turn_mean") value = g_slot_jitter.n ? g_slot_jitter.turn_sum / g_slot_jitter.n : 0.0;
+        else if (w == "slot_seen_mean") value = g_slot_jitter.seen_n ? g_slot_jitter.seen_sum / g_slot_jitter.seen_n : 0.0; // rad/s, seen turning against the drawn pelvis
+        else if (w == "slot_seen_max") value = g_slot_jitter.seen_max;
         else if (w == "pelvis_drawn_v_mean") value = g_slot_jitter.pel_n ? g_slot_jitter.pel_v_sum / g_slot_jitter.pel_n : 0.0; // m/s, the drawn pelvis frame to frame
         else if (w == "pelvis_drawn_v_max") value = g_slot_jitter.pel_v_max;
         else if (w == "pelvis_drawn_w_mean") value = g_slot_jitter.pel_n ? g_slot_jitter.pel_w_sum / g_slot_jitter.pel_n : 0.0; // rad/s
         else if (w == "pelvis_drawn_w_max") value = g_slot_jitter.pel_w_max;
         else if (w == "slot_rel_max") value = g_slot_jitter.rel_max; // m/s, worst slotted item off the drawn pelvis
         else if (w == "pelvis_body_max") value = g_slot_jitter.body_max; // m/s, the pelvis's physics body off the drawn pelvis
+        else if (w == "slot_back")
+        {
+            UObject* pawn = nullptr;
+            find_pawn_mesh(&pawn);
+            value = pawn && object_property(pawn, STR("Weapon Slot Back")) ? 1.0 : 0.0; // something hangs on the back/shoulder slot
+        }
         else if (w == "bottle_l" || w == "bottle_r")
         {
             // Liquid in that hand's bottle (-1: no bottle)
