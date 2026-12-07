@@ -1,0 +1,6 @@
+# Dec 7 playtest (pavise strapped on the left forearm). Needs the usual test hook patch (hand_at / slot_state / strap_ / mount_ / item_ expects).
+grip_twist_fist|steps-grip_twist_fist.txt
+two_hand_strapped_nobs|steps-two_hand_strapped.txt|pose_two_hand_bs=0
+two_hand_strapped|steps-two_hand_strapped.txt
+# hand_at 1 forearm <cm>: the right palm that far from the left forearm (6 mounts today). At 20 it read "not mounted" before.
+remount_far_palm|steps-remount_far_palm.txt

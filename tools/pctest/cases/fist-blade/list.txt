@@ -3,3 +3,4 @@
 # HalfSwordCustomWeapon\weapons; hsvr.give_weapon passport gi -1 = the last of the live free mode list.
 fist_blade|steps-fist_blade.txt
 fist_blade_off|steps-fist_blade.txt|pose_grip_fist_blade=0
+rabbit_far_squeeze|steps-rabbit_far_squeeze.txt
