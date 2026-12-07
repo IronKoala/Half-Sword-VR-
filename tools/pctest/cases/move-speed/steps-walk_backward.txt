@@ -1,0 +1,9 @@
+# Stick back: the game's backward curve (x0.75 straight back), read from the stick against your body.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+2.0:hsvr.stick 0 -1
+4.5:hsvr.expect move_dir_f <= 0.8 direction factor backward
+4.5:hsvr.expect walk_speed >= 150 walking back, cm/s
+4.5:hsvr.expect walk_speed <= 280 slower than forward, cm/s
+4.6:hsvr.stick 0 0

@@ -1,0 +1,17 @@
+# Arms swinging 2.5 m/s up and down while walking forward (B&S run): the game's run speed.
+# The run is checked as soon as it is reached: 2.5 s at ~400 cm/s takes him into the cellar's far side.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+2.0:hsvr.fake_swing 2.5
+2.0:hsvr.mark
+2.0:hsvr.stick 0 1
+2.1:hsvr.wait walk_speed >= 370 2.5 0 running (the game's run ~420 x the room's 4.6 kg start loadout 0.91), cm/s
+2.1:hsvr.expect move_sprint >= 0.8 sprint ratio
+2.1:hsvr.expect move_wsrr >= 1.7 Walk Speed Rate Run toward the game's run
+2.1:hsvr.expect walk_speed >= 0 (record) running, cm/s
+2.2:hsvr.expect move_ffr_max < 0.25 no fall while running
+2.3:hsvr.fake_swing 0
+4.1:hsvr.expect move_sprint <= 0.2 arms still: back to walking
+4.1:hsvr.expect walk_speed <= 360 walking again, cm/s
+4.2:hsvr.stick 0 0
