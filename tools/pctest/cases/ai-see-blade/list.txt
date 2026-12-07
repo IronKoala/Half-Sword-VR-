@@ -1,3 +1,6 @@
 # AI sees your blade (Matthew 2026-12-07: foes must see the weapon coming and react). Measurement, read only:
 # dev_ai_threat_log logs your aim/swing speed/thrust and each foe's parry cue and AI threat sense ("AiSee:" lines).
-strikes|C:/dev/hsvr-aisee/tools/pctest/cases/ai-see-blade/steps-strikes.txt|dev_ai_threat_log=20;test_room_foes=1;test_room_tier=3
+#strikes|C:/dev/hsvr-aisee/tools/pctest/cases/ai-see-blade/steps-strikes.txt|dev_ai_threat_log=20;test_room_foes=1;test_room_tier=3
+# Run 2: foe held in front, faster VR strikes; and the plain flat game as the reference.
+vr_fast|C:/dev/hsvr-aisee/tools/pctest/cases/ai-see-blade/steps-vr_fast.txt|dev_ai_threat_log=30;test_room_foes=1;test_room_tier=3
+flat_ref|C:/dev/hsvr-aisee/tools/pctest/cases/ai-see-blade/steps-flat_ref.txt|dev_ai_threat_log=30;test_room_foes=1;test_room_tier=3
