@@ -510,6 +510,8 @@ namespace hsvr
         flag("pose_grip_two_hand_swords_slide", c.pose_grip_two_hand_swords_slide);
         num("pose_grip_pommel_top_cm", c.pose_grip_pommel_top_cm);
         flag("pose_grip_dagger_fixed", c.pose_grip_dagger_fixed);
+        flag("pose_grip_fist_blade", c.pose_grip_fist_blade);
+        num("pose_grip_fist_blade_min_cm", c.pose_grip_fist_blade_min_cm);
         num("pose_slide_rate_min", c.pose_slide_rate_min);
         num("pose_slide_rate_max", c.pose_slide_rate_max);
         num("pose_slide_max_cm_s", c.pose_slide_max_cm_s);
