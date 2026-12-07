@@ -1,0 +1,18 @@
+# Dec 7: a held bottle turned over AWAY from the mouth pours at the real-time rate (pose_bottle_pour_per_s 0.15), not 0.1 a tick.
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2.5:hsvr.clear_belt
+3:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Consumable/BP_Weapon_Consumable_Bottle_Water.BP_Weapon_Consumable_Bottle_Water_C
+4.5:hsvr.expect held_r = 1 the jug in the right hand
+4.6:hsvr.arm_move 1
+6:hsvr.expect bottle_r > 0.2 full before tipping
+6:hsvr.expect bottle_r >= 0 (record) before tipping
+6.1:hsvr.hand_roll 1 170
+7.1:hsvr.expect bottle_r >= 0 (record) after 1 s turned over at his side
+7.1:hsvr.expect bottle_r > 0.05 not poured empty in 1 s (was 0.1 a tick: empty in 10 ticks)
+9.1:hsvr.expect bottle_r >= 0 (record) after 3 s turned over
+9.1:hsvr.expect bottle_r < 0.9 it does pour out, at about 0.15 a second (round 8: 0.005 a second)
+9.2:hsvr.hand_roll 1 0
+10:quit
