@@ -18851,13 +18851,8 @@ namespace
             }
             if (w.tier >= 0) w.why = "parts " + w.why;
         }
-        // The passport's own Tier (set on generated weapons; 0 = not set, ModularWeaponBP @23569) can only raise it.
-        double pt = read_number_variable(weapon, STR("Tier"));
-        if (pt > 0.0 && pt <= 8.0 && (int)pt > w.tier)
-        {
-            w.tier = (int)pt;
-            w.why += std::string(w.why.empty() ? "" : "; ") + "passport Tier " + k_tier_names[(int)pt];
-        }
+        // Not the passport's own Tier: free mode hands out every weapon on the Knight list's passports, Tier Knight on all
+        // (test run 33f7f11: the test room's arming-sword-sized blade read Knight), so it names the list, not the weapon.
         HSVR_LOG("Tier: %ls is %s (%s)", weapon->GetName().c_str(), w.tier >= 0 ? k_tier_names[w.tier] : "not ranked", w.why.empty() ? "no tier data" : w.why.c_str());
         return w;
     }
