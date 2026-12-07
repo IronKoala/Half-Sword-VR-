@@ -19853,9 +19853,9 @@ namespace
             fa2 = flat_arm(pawn, s2, cfg, !is_fist(weapon), weapon);
             {
                 double Ic = (std::max)(I.x, (std::max)(I.y, I.z));
-                bool far = length(g_two.bs_local - pivot) > cfg.pose_hold_flat_weight_two_cm;
-                flat_item_weight(fa1, weapon, mass, Ic, length(com_l - pivot), cfg, far);
-                flat_item_weight(fa2, weapon, mass, Ic, length(com_l - pivot), cfg, far);
+                bool two_apart = length(g_two.bs_local - pivot) > cfg.pose_hold_flat_weight_two_cm;
+                flat_item_weight(fa1, weapon, mass, Ic, length(com_l - pivot), cfg, two_apart);
+                flat_item_weight(fa2, weapon, mass, Ic, length(com_l - pivot), cfg, two_apart);
             }
             g_flat_k[side] = fa1.K, g_flat_m[side] = fa1.m_arm;
             g_flat_k[s2] = fa2.K, g_flat_m[s2] = fa2.m_arm;

@@ -1,0 +1,5 @@
+big_polehammer|steps-big_polehammer.txt
+med_ls1h|steps-med_ls1h.txt
+med_ls2h|steps-med_ls2h.txt
+walk_hurt|steps-walk_hurt.txt
+walk_hurt_off|steps-walk_hurt.txt|pose_move_health_min=1
