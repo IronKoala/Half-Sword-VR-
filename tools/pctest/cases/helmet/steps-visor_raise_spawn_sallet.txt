@@ -1,9 +1,8 @@
-# Raise the visor by hand (helmet option C): wear the helmet, right palm to the visor's front, squeeze,
+# Raise the visor by hand (helmet option C): the spawn loadout's visored sallet (SK_Armor_Head_Sallet_Visor_Visor_B_002; hsvr.wear sets no visor module), right palm to the visor's front, squeeze,
 # swing up about the hinge by 70 deg, let go (stays up), then take it again and push it shut.
 0.5:hsvr.wait room_ready = 1 6 0 room revealed
 0.7:hsvr.fake_head_pose 1
 0.8:hsvr.player_immortal
-2.0:hsvr.wear /Game/Assets/Armor/Blueprints/Modular_Armor/BP_Armor_Modular_Core_Head_Armet.BP_Armor_Modular_Core_Head_Armet_C
 2.4:hsvr.expect worn >= 1 helmet on
 3.5:hsvr.expect visor_deg >= 0 a raisable visor is worn
 3.6:hsvr.arm_move 31 70
