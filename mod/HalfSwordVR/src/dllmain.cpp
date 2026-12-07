@@ -21941,6 +21941,7 @@ namespace
     // part (relative velocity against the contact normal, which points out of you toward the item:
     // an item sliding or being squeezed out brings nothing) and the impulse to reduced mass x that
     // speed. A real swing or thrust closes at its own speed, so it is unchanged. Never raised.
+    bool is_simulating(UObject* base);
     struct ItemDamageParams
     {
         FProperty *hit_comp = nullptr, *collided = nullptr, *bone = nullptr, *loc = nullptr, *normal = nullptr, *vel = nullptr, *imp = nullptr;
@@ -22025,6 +22026,12 @@ namespace
         // still head read 535-623 cm/s in the 00:56 fight), which cancelled real blows. An item your body pushes
         // out moves away from you, so it still counts nothing.
         double closing = (std::max)(0.0, -dot(v_item, n_out));
+        // Scenery (a wall, a stair, a ceiling: nothing simulating) never moves, so the game's Hit Velocity there is its
+        // own contact impulse (clamped 1500, as for bodies: body-contact notes) and a posed body's push-out reads as a
+        // 1500 cm/s blow: Dec 7 log, 57 hits by StaticMeshActors while standing or walking, 59.5 consciousness. The flat
+        // game's ragdoll only brings its own speed into a wall: the closing speed is your part's, into it.
+        const bool scenery = !is_simulating(item_comp) && !is_a(item, STR("Pawn")) && !is_a(item, STR("ModularWeaponBP_C")); // a sheathed foe weapon moves with him
+        if (scenery) closing = (std::max)(0.0, dot(v_mine, n_out));
         double new_speed = (std::min)(speed, closing);
         // Reduced mass of the item (its root body carries the welded parts) and your body part.
         double m_item = 0.0;
@@ -22037,16 +22044,17 @@ namespace
         }
         double m_mine = body_part_mass(my_comp, bone) * (std::max)(0.0, cfg.player_body_contact_mass_scale);
         double new_impulse = impulse;
-        if (m_item > 0.0 && m_mine > 0.0) new_impulse = (std::min)(impulse, m_item * m_mine / (m_item + m_mine) * closing);
+        if (scenery && m_mine > 0.0) new_impulse = (std::min)(impulse, m_mine * closing); // it doesn't give: your part's own mass
+        else if (m_item > 0.0 && m_mine > 0.0) new_impulse = (std::min)(impulse, m_item * m_mine / (m_item + m_mine) * closing);
         else if (speed > 1.0) new_impulse = impulse * new_speed / speed;
         if (new_speed >= speed - 1.0 && new_impulse >= impulse - 1.0) return; // a real blow: untouched
         double kv = speed > 1e-6 ? new_speed / speed : 0.0, ki = impulse > 1e-6 ? new_impulse / impulse : 0.0;
         write_three(locals + P.vel->GetOffset_Internal(), P.vel, v_item.x * kv, v_item.y * kv, v_item.z * kv);
         write_three(locals + P.imp->GetOffset_Internal(), P.imp, imp.x * ki, imp.y * ki, imp.z * ki);
         if (cfg.player_body_contact_log && (speed >= 200.0 || impulse >= 300.0))
-            HSVR_LOG_EVERY(0.2, "Pinned item: %ls on your %ls: velocity %.0f -> %.0f cm/s, impulse %.0f -> %.0f (closing %.0f cm/s, your part %.0f cm/s, item %.1f kg, part %.1f kg%s)",
+            HSVR_LOG_EVERY(0.2, "Pinned item: %ls on your %ls: velocity %.0f -> %.0f cm/s, impulse %.0f -> %.0f (closing %.0f cm/s, your part %.0f cm/s, item %.1f kg, part %.1f kg%s%s)",
                            item->GetName().c_str(), bone.ToString().c_str(), speed, new_speed, impulse, new_impulse, closing, length(v_mine), m_item, m_mine,
-                           flipped ? ", normal turned out of you" : "");
+                           flipped ? ", normal turned out of you" : "", scenery ? ", scenery: your part's speed into it" : "");
     }
 
     void install_body_contact()
