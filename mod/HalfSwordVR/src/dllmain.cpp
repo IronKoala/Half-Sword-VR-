@@ -4664,6 +4664,7 @@ namespace
         P.step_height = cfg.body_step_height_cm;
         P.foot_spacing = cfg.body_foot_spacing_cm;
         P.loco_speed = cfg.body_moving_cms;
+        P.head_min_angle_deg = cfg.body_turn_head_min_deg;
 
         body::Input in;
         in.dt = dt;

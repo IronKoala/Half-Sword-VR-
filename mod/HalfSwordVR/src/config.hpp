@@ -1225,6 +1225,7 @@ namespace hsvr
         double body_step_height_cm = 8.0;
         double body_foot_spacing_cm = 24.0;
         double body_moving_cms = 100.0;        // B&S: at this speed the legs are all gait, none balance steps
+        double body_turn_head_min_deg = 20.0;  // body turns toward your view past this (B&S headMinAngle 30; Matthew 2026-12-07 23:04Z: "make it 20 degrees")
         bool body_loco_from_input = true; // Matthew 12-07 "he kept readjusting his legs": the walk clips play from the stick, stick turn and room walking, not capsule creep or his root following your head
         double body_floor_cms = 200.0;
         // 1 = moving, his legs play Blade & Sorcery's own walk/run/crouch-walk clips (bs-crouch folder), as B&S does;
