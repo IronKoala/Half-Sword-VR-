@@ -21844,6 +21844,7 @@ namespace
         hsvr::Vec3 local, sv;
         bool have_local = false, armed = true;
         double peak = 0.0, last_fire = -10.0;
+        double held_since = 0.0; // when this holder took it, or it last jumped: settling into the hand is not a swing
     };
     std::unordered_map<UObject*, BsWhoosh> g_bs_whoosh;
     std::unordered_map<UFunction*, bool> g_whoosh_ticks; // ReceiveTick functions: true = a ModularWeaponBP's
@@ -22109,6 +22110,7 @@ namespace
             w.sv = Vec3{};
             w.armed = true;
             w.peak = 0.0;
+            w.held_since = now;
         }
         if (!holder || !(dt > 1e-4)) return;
         Vec3 loc = actor_location(holder);
@@ -22130,6 +22132,7 @@ namespace
         if (jump)
         {
             w.sv = Vec3{};
+            w.held_since = now;
             return;
         }
         double a = g_ws_tau > 0.0 ? 1.0 - std::exp(-dt / g_ws_tau) : 1.0;
@@ -22149,6 +22152,9 @@ namespace
             }
             // Past the peak: this swing's whoosh.
             w.armed = false;
+            // A weapon just put in a hand (given, drawn, picked up) swings into place: 1 s grace. A foe that just
+            // spawned settles his weapon for a few seconds (test room: 13 m/s at 3 s): 4 s.
+            if (now - w.held_since < (side >= 0 ? 1.0 : 4.0)) return;
             if (now - w.last_fire < g_ws_gap) return;
             w.last_fire = now;
             double k = std::clamp((w.peak - g_ws_min) / (g_ws_full - g_ws_min), 0.0, 1.0);
