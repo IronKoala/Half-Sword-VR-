@@ -35244,7 +35244,8 @@ namespace
                 int sd = 1;
                 double cm = 0.0;
                 char bc[64] = {0};
-                int got = sscanf(entry.command.c_str() + 22, "%d %lf %63s", &sd, &cm, bc);
+                double up = 0.0; // optional: the point this far above the bone (cm; his head bone sits at the skull's base)
+                int got = sscanf(entry.command.c_str() + 22, "%d %lf %63s %lf", &sd, &cm, bc, &up);
                 sd = sd != 0 ? 1 : 0;
                 if (got < 3) { for (auto& v : g_fake_hand_shift[sd]) v.store(0.0); continue; }
                 UObject* player = nullptr;
@@ -35259,7 +35260,7 @@ namespace
                     if (!fm) continue;
                     Vec3 hand = hand_grab_point(pm, sd);
                     hsvr::Quat hq = socket_rotation(pm, bone_fname(sd == 0 ? "hand_l" : "hand_r"));
-                    Vec3 want = socket_location(fm, bone_fname(bc)) - hsvr::normalized(hq.rotate(Vec3{0, 0, -1})) * cm;
+                    Vec3 want = socket_location(fm, bone_fname(bc)) + Vec3{0, 0, up} - hsvr::normalized(hq.rotate(Vec3{0, 0, -1})) * cm;
                     Vec3 d = want - hand;
                     g_fake_hand_shift[sd][0].store(g_fake_hand_shift[sd][0].load() + d.x);
                     g_fake_hand_shift[sd][1].store(g_fake_hand_shift[sd][1].load() + d.y);
