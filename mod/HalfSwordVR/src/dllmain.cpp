@@ -10435,29 +10435,39 @@ namespace
                 d = (std::min)(d, d_vr);
             }
             bool close = d <= (at_mouth[side] ? cfg.pose_eat_cm + 10.0 : cfg.pose_eat_cm);
-            // A bottle tipped at your mouth is drinking, not pouring out. The game's spill rule (BP_Weapon_Consumable_Bottle_Master
-            // tick, extracted-bottle): |roll| of its BaseMesh >= 75 deg when full (up to 180 as it empties) loses 0.1 a TICK, so
-            // a full bottle empties in 10 ticks. In the flat game Drink ties the bottle to the head socket first; in VR you tip
-            // it on the way to your mouth and it emptied before any sip (playtest 2026-12-07 1193-1196 s: 0.30 -> 0.00 in 3 s,
-            // one sip all session). Within 15 cm of the sip distance what it spilled is put back; the sips below take it.
+            // Pouring, in real time. The game's spill rule (BP_Weapon_Consumable_Bottle_Master tick, extracted-bottle): |roll| of
+            // its BaseMesh >= 75 deg when full (up to 180 as it empties) loses 0.1 a TICK, so a full bottle empties in 10 ticks,
+            // 0.1 s at VR frame rates. In the flat game Drink ties the bottle to the head socket before it tips; in VR you tip it
+            // on the way to your mouth and it emptied before any sip (playtest 2026-12-07 1191-1197 s: wine poured out tipped
+            // 33-78 cm from his mouth, 0.30 -> 0.00 in 3 s; 984-987: four times at the mouth, "in the bottle 0.00"; one sip all
+            // session). So a tipped bottle pours at most pose_bottle_pour_per_s, and none within 15 cm of the sip distance
+            // (there it goes in your mouth by the sips below).
             static UObject* kept_bottle[2] = {nullptr, nullptr};
-            static double kept[2] = {-1.0, -1.0};
+            static double kept[2] = {-1.0, -1.0}, kept_t[2] = {-1.0, -1.0};
             static double last_kept_log[2] = {-10.0, -10.0};
-            if (bottle && d <= cfg.pose_eat_cm + 15.0)
+            if (bottle)
             {
+                const bool at_lips = d <= cfg.pose_eat_cm + 15.0;
                 double now_liquid = read_number_variable(bottle, STR("Liquid Amount In Bottle"));
-                if (kept_bottle[side] == bottle && kept[side] >= 0.0 && now_liquid >= 0.0 && now_liquid < kept[side] - 1e-4)
+                if (kept_bottle[side] == bottle && kept[side] >= 0.0 && now_liquid >= 0.0)
                 {
-                    set_variable(bottle, STR("Liquid Amount In Bottle"), kept[side]);
-                    if (now - last_kept_log[side] > 1.0)
+                    const double dt = (std::min)(0.1, (std::max)(0.0, now - kept_t[side]));
+                    const double may = at_lips ? 0.0 : (std::max)(0.0, cfg.pose_bottle_pour_per_s) * dt;
+                    if (now_liquid < kept[side] - may - 1e-4)
                     {
-                        last_kept_log[side] = now;
-                        HSVR_LOG("Drink: %s hand's %ls spilled %.2f at your mouth (%.0f cm): kept in it for the sips (%.2f)", side == 0 ? "left" : "right",
-                                 bottle->GetName().c_str(), kept[side] - now_liquid, d, kept[side]);
+                        const double keep = kept[side] - may;
+                        set_variable(bottle, STR("Liquid Amount In Bottle"), keep);
+                        if (now - last_kept_log[side] > 1.0)
+                        {
+                            last_kept_log[side] = now;
+                            HSVR_LOG("Drink: %s hand's %ls poured %.2f in a tick %.0f cm from your mouth: %s (%.2f left)", side == 0 ? "left" : "right",
+                                     bottle->GetName().c_str(), kept[side] - now_liquid, d, at_lips ? "none at your mouth, kept for the sips" : "poured at the real-time rate", keep);
+                        }
+                        now_liquid = keep;
                     }
                 }
-                else
-                    kept[side] = now_liquid;
+                kept[side] = now_liquid;
+                kept_t[side] = now;
                 kept_bottle[side] = bottle;
             }
             else
@@ -32841,6 +32851,14 @@ namespace
         else if (w == "slot_turn_mean") value = g_slot_jitter.n ? g_slot_jitter.turn_sum / g_slot_jitter.n : 0.0;
         else if (w == "slot_rel_max") value = g_slot_jitter.rel_max; // m/s, worst slotted item off the drawn pelvis
         else if (w == "pelvis_body_max") value = g_slot_jitter.body_max; // m/s, the pelvis's physics body off the drawn pelvis
+        else if (w == "bottle_l" || w == "bottle_r")
+        {
+            // Liquid in that hand's bottle (-1: no bottle)
+            UObject* pawn = nullptr;
+            find_pawn_mesh(&pawn);
+            UObject* b = pawn ? object_property(pawn, w.back() == 'l' ? STR("Weapon L") : STR("Weapon R")) : nullptr;
+            value = class_name_starts(b, STR("BP_Weapon_Consumable_Bottle")) ? read_number_variable(b, STR("Liquid Amount In Bottle")) : -1.0;
+        }
         else if (w == "mount_twist_l" || w == "mount_twist_r") value = g_wrist_lock[w.back() == 'l' ? 0 : 1].fore_turn_deg; // forearm's worst turn in the lock's first 0.8 s
         else if (w == "fingers_tracked_l" || w == "fingers_tracked_r") value = g_fwant[w.back() == 'l' ? 0 : 1].on ? 1.0 : 0.0;
         else if (w == "mount_beside_two_l" || w == "mount_beside_two_r")

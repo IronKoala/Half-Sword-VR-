@@ -1063,6 +1063,8 @@ namespace hsvr
         double pose_drink_tip = 0.0;
         // Seconds between sips while the bottle stays tipped at your mouth.
         double pose_drink_sip_s = 1.0;
+        // A tipped bottle pours out at most this much a second (the game loses 0.1 a tick; a wine bottle holds 0.5).
+        double pose_bottle_pour_per_s = 0.15;
         bool pose_drink_vr_mouth = true;
         double pose_mouth_fwd_cm = 3.0;
         double pose_mouth_down_cm = 9.0;
