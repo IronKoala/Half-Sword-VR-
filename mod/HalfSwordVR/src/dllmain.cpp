@@ -5335,14 +5335,6 @@ namespace
     bool cfg_scabbard_free() { return hsvr::config().pose_draw_scabbard_free; }
     bool try_draw(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Vec3& palm, const hsvr::Config& cfg);
     bool in_own_slot(UObject* pawn, UObject* w);
-    struct SlotTake
-    {
-        UObject* weapon = nullptr;
-        int slot = 0; // index into k_slots
-        double t0 = 0.0;
-    };
-    SlotTake g_slot_take[2];
-    void slot_take_tick(UObject* pawn);
     bool try_scabbard_grab(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Config& cfg);
     UObject* held_scabbard(int side); // the belt scabbard that hand holds, else null
     void scabbard_let_go(int side, const char* why);
@@ -17480,7 +17472,6 @@ namespace
             return;
         }
         keep_brought_object(pawn, mesh);
-        slot_take_tick(pawn);
         fist_trace(pawn);
         drop_trace(pawn);
         body_grab_tick(pawn, cfg);
@@ -23635,45 +23626,6 @@ namespace
         HSVR_LOG("Save: watching Override Player Character Equipment for mounted pavises");
     }
 
-    void slot_take_tick(UObject* pawn)
-    {
-        using namespace hsvr;
-        static bool tracked0 = track_freed(&g_slot_take[0].weapon), tracked1 = track_freed(&g_slot_take[1].weapon);
-        (void)tracked0;
-        (void)tracked1;
-        for (int side = 0; side < 2; ++side)
-        {
-            SlotTake& st = g_slot_take[side];
-            if (!st.weapon) continue;
-            const SlotDef& sd = k_slots[st.slot];
-            UObject* held = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
-            if (held != st.weapon || object_property(pawn, sd.var) != st.weapon)
-            {
-                if (object_property(pawn, sd.var) != st.weapon)
-                    HSVR_LOG("Draw: %ls off %ls: the game freed its slot after %.2f s", st.weapon->GetName().c_str(), sd.var, now_seconds() - st.t0);
-                st = SlotTake{};
-                continue;
-            }
-            // The back slot (pavise) is freed after one tick, not 0.4 s: the game never frees it on its own, and for those 0.4 s
-            // his hand pulled against the slot joint on his own back (playtest 11-24 marker 14: stamina 100 -> 0 in 0.1 s,
-            // then the pavise snapped free at 15 m/s, 63 rad/s and spun 3800 deg/s).
-            const double wait = std::wstring(sd.var) == STR("Weapon Slot Back") ? 0.03 : 0.4;
-            if (now_seconds() - st.t0 < wait) continue;
-            HSVR_LOG("Draw: stamina %.1f at the slot break (%.2f s after the take)", read_number_variable(pawn, STR("Stamina")), now_seconds() - st.t0);
-            free_slot(pawn, st.slot, st.weapon, wait < 0.1 ? "back slot: freed after one tick" : "the game had not after 0.4 s");
-            make_loose_simulating(st.weapon, "after the mod's slot break");
-            // The rebuilt body is a new physics body: the hold's no-collide joints against his own bodies
-            // (made at the take) no longer apply, and it was pinned on his own upper arm and pelvis (23:35Z
-            // test: 1100-1400 N, 80 cm behind). Made again for the new body.
-            if (UObject* b = object_property(st.weapon, STR("BaseMesh")))
-            {
-                clear_arm_ignore(side);
-                ignore_arm_collision(pawn, object_property(pawn, STR("Mesh")), st.weapon, b, side);
-            }
-            st = SlotTake{};
-        }
-    }
-
     bool try_draw(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Vec3& palm, const hsvr::Config& cfg)
     {
         using namespace hsvr;
@@ -23791,21 +23743,22 @@ namespace
             // No scabbard (an axe or mace hung on the belt): just taken, as any grab (Matthew 2026-11-19:
             // only weapons with a real scabbard are drawn). The game frees its belt joint on the first
             // tick it is held (Check Scabbard Unsheath State: no "Scabbard" tag, hs_draw_sheathe_calls.md
-            // Addendum 2).
+            // Addendum 2) only some of the time, so the mod frees it first (below).
             UObject* base0 = object_property(w, STR("BaseMesh"));
             Vec3 p0 = component_location(base0);
             Quat q0 = component_rotation(base0);
             if (best == 4 && cfg.pose_pavise_strap && pavise_spec(w)) remember_hung(mesh, w, p0, q0);
-            bool freed = false;
-            // The back slot (pavise) is freed before the hand takes it too: taken while still on its slot joint, his hand
-            // pulled against his own back until the mod broke the slot 0.4 s later (playtest 11-24 marker 14: stamina
-            // 100 -> 0 in 0.1 s, then the pavise snapped free at 15 m/s, 63 rad/s and spun 3800 deg/s).
-            if (!body_live(base0) || best == 4)
+            // Every slot is freed BEFORE the hand takes the item. Taken while still on its slot joint, the item was
+            // held by two joints at once (his hand's and the slot's on his pelvis/back) until the game broke the slot
+            // or the mod did 0.4 s later: back slot, playtest 11-24 marker 14 (stamina 100 -> 0 in 0.1 s, the pavise
+            // snapped free at 15 m/s, 63 rad/s); belt slots, Dec 7 playtest: 7 of 25 belt takes the game never freed
+            // (dagger 441 s and 879 s, bottle 982 s: stamina 100 -> 0.4-1.8 in 0.4 s, his pelvis or upper arm
+            // physics body thrown at 95-790 m/s the tick after the take, the hand snapping 35 cm at the break,
+            // knocking the lantern hung beside it and a candle stand).
             {
-                freed = true;
-                // Off the back (or any slot that left it without a live body): freed and rebuilt first,
-                // else the hand holds a body that cannot move (back_slot_physics.md).
-                free_slot(pawn, best, w, "it was not simulating");
+                // Freed and rebuilt first, else off the back the hand holds a body that cannot move
+                // (back_slot_physics.md).
+                free_slot(pawn, best, w, "freed before the hand takes it");
                 if (!make_loose_simulating(w, best == 4 ? "off his back" : "off his belt"))
                 {
                     HSVR_LOG("Draw: %s hand: %ls could not be made to simulate; not taken", side == 0 ? "left" : "right", w->GetName().c_str());
@@ -23825,12 +23778,6 @@ namespace
             // flags; they follow the SLOT's side): without UnSheathing, Check Scabbard Unsheath State's
             // "lock as seated" ((Back ? true : Z <= 20) and !UnSheathing) re-seated a back shield every
             // tick and never broke its joint (test 2026-11-21 21:40Z: the pavise stayed on his back).
-            if (!freed)
-            {
-                set_bool_property(pawn, name(L"Weapon UnSheathing %ls").c_str(), true);
-                set_bool_property(pawn, (std::wstring(sd.side == 0 ? STR("Block L") : STR("Block R")) + STR(" Weapon From Sheathing")).c_str(), true);
-                g_slot_take[side] = SlotTake{w, best, now_seconds()};
-            }
             controllers_buzz(side, 0.3f);
             if (class_name_starts(w, STR("Shield")) && pavise_on_forearm(w, side, cfg))
             {
