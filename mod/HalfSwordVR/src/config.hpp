@@ -1327,7 +1327,7 @@ namespace hsvr
         bool weapon_windup = true;
         double weapon_windup_window_s = 0.3;
         double weapon_windup_min_cm = 5.0;
-        double weapon_windup_full_cm = 40.0;
+        double weapon_windup_full_cm = 60.0; // Matthew 12-07: his swings 70-150 cm, flicks 11-30 cm
         double weapon_windup_min = 0.15;
         bool weapon_windup_log = true;
         // 1 = blood from your own cut-off limb stays at the stump. The game sticks the fountain to a
