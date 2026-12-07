@@ -545,6 +545,10 @@ namespace
     // a second; the view hopped at once and his body a frame later (playtest 11:44). -1e9 = not yet.
     double g_actor_z_smooth = -1e9;
     bool g_actor_z_smooth_on = false;
+    double g_actor_z_smooth_max = 50.0; // pose_actor_z_smooth_max_cm: a stair step is smoothed, a teleport is not
+    // test (hsvr.expect move_*), cleared by hsvr.mark: the view's biggest height change in a frame (cm), the highest
+    // Free Fall Rate (the game screams past 0.25), the fastest walk (cm/s)
+    double g_move_view_dz_max = 0.0, g_move_ffr_max = 0.0, g_move_speed_max = 0.0;
     void crouch_push_log(UObject* pawn, UObject* mesh);
     void item_watch_tick(UObject* pawn);
     void leg_guard_tick(UObject* pawn, UObject* mesh, const hsvr::Config& cfg);
@@ -572,7 +576,7 @@ namespace
         pawn->ProcessEvent(actor_fn, &actor);
         out.head_position = {socket.ReturnValue.X, socket.ReturnValue.Y, socket.ReturnValue.Z};
         out.actor_position = {actor.ReturnValue.X, actor.ReturnValue.Y, actor.ReturnValue.Z};
-        if (g_actor_z_smooth_on && g_actor_z_smooth > -1e8 && std::fabs(out.actor_position.z - g_actor_z_smooth) < 15.0)
+        if (g_actor_z_smooth_on && g_actor_z_smooth > -1e8 && std::fabs(out.actor_position.z - g_actor_z_smooth) < g_actor_z_smooth_max)
             out.actor_position.z = g_actor_z_smooth;
         out.has_head = true;
         double body_yaw = 0.0;
@@ -1522,14 +1526,21 @@ namespace
         g_pose.mesh_rotation_local = (body_inv * component_rotation(g_pose.mesh)).normalized();
 
         Vec3 head = socket_location(d, bone_fname("Head"));
-        g_pose.head_offset = (body_inv * socket_rotation(d, bone_fname("Head"))).normalized();
         {
-            // The head bone's forward is its +Y. Whatever yaw the spawn animation had it at is taken out, so the
-            // helmet's front is straight ahead of the eyes. (Over 45 deg: not a neutral head, left as it is.)
-            double head_yaw = flat_yaw(g_pose.head_offset.rotate(Vec3{0, 1, 0}));
-            bool straighten = by_facing && std::fabs(head_yaw) <= 45.0;
-            if (straighten) g_pose.head_offset = (quat_from_yaw_deg(-head_yaw) * g_pose.head_offset).normalized();
-            HSVR_LOG("Calibration: head bone %.2f deg from straight ahead (%s)", head_yaw, straighten ? "taken out" : "kept");
+            // The head bone as in the reference pose, where every bone's component-space rotation is the
+            // identity (Willie_Lopoly and SK_Body_Man ref skeletons: head cs quat (0,0,0,-1)) and Willie's
+            // eyes look straight down the mesh's +Y, level. Every helmet is modelled on that pose, so its eye
+            // slits only sit on your eyes when the head is held to the headset this way. Taking it from the
+            // head as the spawn animation had it at this tick (as before) baked that animation's nod and tilt
+            // into the helmet for the whole life (and its yaw: 2026-11-22 10:04Z).
+            Quat anim = (body_inv * socket_rotation(d, bone_fname("Head"))).normalized();
+            g_pose.head_offset = (body_inv * component_rotation(d)).normalized();
+            Quat diff = (g_pose.head_offset.inverse() * anim).normalized();
+            Vec3 f = diff.rotate(Vec3{0, 1, 0}), u = diff.rotate(Vec3{0, 0, 1});
+            HSVR_LOG("Calibration: head held as in the reference pose; the spawn animation's head was %.2f deg off it "
+                     "(nod %.2f, turn %.2f, tilt %.2f deg; no longer kept)",
+                     2.0 * std::acos((std::min)(1.0, std::fabs(diff.w))) * kRadToDeg, std::atan2(f.z, std::hypot(f.x, f.y)) * kRadToDeg,
+                     std::atan2(-f.x, f.y) * kRadToDeg, std::atan2(u.x, u.z) * kRadToDeg);
         }
         g_pose_anchor_local = body_inv.rotate(head - actor);
         g_pose_anchor_fixed = true;
@@ -4737,10 +4748,15 @@ namespace
             last_t = tnow;
             double tau = cfg.pose_actor_z_smooth_s;
             g_actor_z_smooth_on = tau > 1e-4;
-            if (!g_actor_z_smooth_on || g_actor_z_smooth < -1e8 || std::fabs(actor.z - g_actor_z_smooth) > 15.0 || !(dt > 0.0 && dt < 0.2))
+            // Stairs: the capsule steps a whole stair at once (pose_capsule_own_height); the view and his body ease over it.
+            g_actor_z_smooth_max = (std::max)(1.0, cfg.pose_actor_z_smooth_max_cm);
+            double before = g_actor_z_smooth;
+            if (!g_actor_z_smooth_on || g_actor_z_smooth < -1e8 || std::fabs(actor.z - g_actor_z_smooth) > g_actor_z_smooth_max || !(dt > 0.0 && dt < 0.2))
                 g_actor_z_smooth = actor.z;
             else
                 g_actor_z_smooth += (actor.z - g_actor_z_smooth) * (1.0 - std::exp(-dt / tau));
+            // test: the view's biggest height change in one frame since hsvr.mark (hsvr.expect move_view_dz_max)
+            if (before > -1e8 && dt > 0.0 && dt < 0.2) g_move_view_dz_max = (std::max)(g_move_view_dz_max, std::fabs(g_actor_z_smooth - before));
         }
         actor.z = g_actor_z_smooth;
         Vec3 place = actor + body.rotate(g_pose.mesh_offset_local);
@@ -4990,6 +5006,91 @@ namespace
     // (=body). The capsule hold keeps what the character movement did (it runs before his tick).
     bool g_stick_walking = false;
     double g_stick_walk_until = 0.0;
+    // Where the stick walks you this tick (world, unit) and how hard (0..1), for the speed terms after his tick.
+    hsvr::Vec3 g_stick_dir{0, 0, 0};
+    double g_stick_scale = 0.0;
+    // ---- Sprint: swing your arms (B&S) ---------------------------------------------------------------
+    // The flat game walks at "Walk Speed Rate Run" 1 or runs at "Running Speed Rate" (2): CapsLock flips it
+    // (Willie's event graph), and its MaxWalkSpeed scales with it. VR walks at
+    // pose_move_walk_rate (1 = the game's walk) and runs as Blade & Sorcery runs (PlayerControl.UpdateRunning,
+    // Locomotion.MoveWeighted): each hand's up-and-down speed in the room, |v.z| over pose_sprint_min..max_ms -> 0..1,
+    // averaged and eased (ratio += (target - ratio) * dt * pose_sprint_smoothing), 0 while both hands hold the same
+    // item; the run is added only while you walk within acos(pose_sprint_run_dot) of where your body faces.
+    // Then "Walk Speed Rate Run" = walk + (Running Speed Rate - walk) * ratio, so the game's own run maths
+    // (its combat-stance cut while running included) does the rest.
+    double g_sprint_ratio = 0.0;
+    double g_sprint_wsrr = 1.0;
+    std::atomic<double> g_fake_swing{-1.0}; // test: hsvr.fake_swing <m/s> = both hands' up-and-down speed (-1 = the controllers)
+
+    // Mouse and keyboard (or the pose off): the flat game's own Walk Speed Rate Run (its CapsLock state) as it was
+    // before VR walked him.
+    UObject* g_wsrr_pawn = nullptr;
+    double g_wsrr_game = -1.0;
+    void wsrr_restore(UObject* pawn)
+    {
+        if (g_wsrr_pawn != pawn) return;
+        if (g_wsrr_game >= 0.0) set_named_number(pawn, STR("Walk Speed Rate Run"), g_wsrr_game);
+        g_wsrr_pawn = nullptr, g_wsrr_game = -1.0;
+    }
+
+    void sprint_before_tick(UObject* pawn, const hsvr::Config& cfg, const hsvr::ControllerState& state, double body_yaw)
+    {
+        using namespace hsvr;
+        static double last_t = -1.0;
+        static double last_z[2] = {0.0, 0.0};
+        static bool have_z[2] = {false, false};
+        double now = now_seconds();
+        double dt = last_t < 0.0 ? 0.0 : now - last_t;
+        last_t = now;
+        double swing[2] = {0.0, 0.0};
+        for (int side = 0; side < 2; ++side)
+        {
+            const HandState& hs = state.hand[side];
+            // Tracking space (the room): your own swing, not the walk. OpenXR's +Y is up.
+            if (state.active && hs.grip_valid)
+            {
+                double z = hs.grip.py;
+                if (have_z[side] && dt > 1e-4 && dt < 0.2) swing[side] = std::fabs(z - last_z[side]) / dt;
+                last_z[side] = z, have_z[side] = true;
+            }
+            else
+                have_z[side] = false;
+        }
+        double fake = g_fake_swing.load();
+        if (fake >= 0.0) swing[0] = swing[1] = fake;
+        auto ratio_of = [&](double v) {
+            double lo = cfg.pose_sprint_min_ms, hi = (std::max)(cfg.pose_sprint_min_ms + 1e-3, cfg.pose_sprint_max_ms);
+            return (std::clamp)((v - lo) / (hi - lo), 0.0, 1.0);
+        };
+        UObject* wr = object_property(pawn, STR("Weapon R"));
+        UObject* wl = object_property(pawn, STR("Weapon L"));
+        bool same_item = (wr && wr == wl) || (wr && two_hands_hold(wr)) || (wl && two_hands_hold(wl));
+        if (!cfg.pose_sprint || same_item || !g_stick_walking)
+            g_sprint_ratio = 0.0;
+        else if (dt > 0.0 && dt < 0.2)
+            g_sprint_ratio += ((ratio_of(swing[0]) + ratio_of(swing[1])) * 0.5 - g_sprint_ratio) * (std::min)(1.0, dt * cfg.pose_sprint_smoothing);
+        // B&S adds the run only while walking forward (Locomotion.MoveWeighted: dot(body forward, move) > runDot).
+        double run = g_sprint_ratio;
+        if (g_stick_walking)
+        {
+            Vec3 fwd = quat_from_yaw_deg(body_yaw).rotate(Vec3{1, 0, 0});
+            if (fwd.x * g_stick_dir.x + fwd.y * g_stick_dir.y <= cfg.pose_sprint_run_dot) run = 0.0;
+        }
+        else
+            run = 0.0;
+        double walk = cfg.pose_move_walk_rate;
+        double rsr = read_number_variable(pawn, STR("Running Speed Rate"));
+        if (rsr <= 0.0) rsr = 2.0;
+        g_sprint_wsrr = walk + (rsr - walk) * run;
+        if (walk > 0.0 && !g_kbm.load())
+        {
+            if (g_wsrr_pawn != pawn) g_wsrr_pawn = pawn, g_wsrr_game = read_number_variable(pawn, STR("Walk Speed Rate Run"));
+            set_named_number(pawn, STR("Walk Speed Rate Run"), g_sprint_wsrr);
+        }
+        else
+            wsrr_restore(pawn);
+        if (run > 0.05) HSVR_LOG_EVERY(1.0, "Sprint: arm swing %.2f / %.2f m/s -> run %.2f, Walk Speed Rate Run %.2f (walk %.2f, run %.2f)", swing[0], swing[1], run, g_sprint_wsrr, walk, rsr);
+    }
 
     void stick_walk_before_tick(UObject* pawn)
     {
@@ -5007,36 +5108,27 @@ namespace
             x = g_fake_stick[0].load();
             y = g_fake_stick[1].load();
         }
+        double body_yaw = g_turn_valid ? wrap_deg(g_turn_yaw + g_body_rel) : actor_heading(pawn);
         double m = std::sqrt(x * x + y * y);
         double dz = cfg.pose_stick_dead_zone;
         g_stick_walking = m > dz;
-        if (!g_stick_walking) return;
+        // Both legs out: no walking at all (one bad leg slows him, after his tick with the other speed terms).
+        if (g_stick_walking && g_inj.pawn == pawn && g_inj.leg_speed <= 1e-3)
+        {
+            HSVR_LOG_EVERY(2.0, "Walk: both legs out: no walking");
+            g_stick_walking = false;
+        }
+        if (!g_stick_walking)
+        {
+            g_stick_scale = 0.0;
+            sprint_before_tick(pawn, cfg, state, body_yaw);
+            return;
+        }
+        // The stick's push goes in as the game's own gamepad does (its MaxWalkSpeed reads |Movement Input Vector|,
+        // and the engine caps the speed by the input's size as well). Speed terms that are not the stick (hurt, a bad
+        // leg, what you carry) go on MaxWalkSpeed after his tick, once: on the stick they counted twice.
         double scale = (std::min)(1.0, (m - dz) / (1.0 - dz));
-        // A bad leg: slower (injury_one_leg_speed); both: no walking at all.
-        if (g_inj.pawn == pawn && g_inj.leg_speed < 1.0)
-        {
-            scale *= g_inj.leg_speed;
-            HSVR_LOG_EVERY(2.0, "Walk: injured leg(s): stick x%.2f", g_inj.leg_speed);
-            if (scale <= 1e-3)
-            {
-                g_stick_walking = false;
-                return;
-            }
-        }
-        // Hurt: slower (Matthew 2026-12-07 1 AM: "as I take damage, overall I should move more slowly ... same way as my stamina
-        // decreases"). The game slows him by stamina inside MaxWalkSpeed (x MapRange(Stamina 100..0 -> 125..100)); his Health
-        // (100 = whole) does the same here on the stick, down to pose_move_health_min at 0.
-        {
-            double health = read_number_variable(pawn, STR("Health"));
-            if (health >= 0.0 && cfg.pose_move_health_min < 1.0)
-            {
-                double lo = (std::clamp)(cfg.pose_move_health_min, 0.0, 1.0);
-                double hf = lo + (1.0 - lo) * (std::clamp)(health, 0.0, 100.0) / 100.0;
-                scale *= hf;
-                if (hf < 0.99) HSVR_LOG_EVERY(2.0, "Walk: hurt (Health %.0f): stick x%.2f", health, hf);
-            }
-        }
-        double yaw = g_turn_valid ? wrap_deg(g_turn_yaw + g_body_rel) : actor_heading(pawn);
+        double yaw = body_yaw;
         if (cfg.pose_move_relative == "head")
         {
             Vec3 head_world;
@@ -5045,6 +5137,9 @@ namespace
         }
         // Stick up = forward (+X), right = right (+Y).
         Vec3 dir = quat_from_yaw_deg(yaw).rotate(Vec3{y / m, x / m, 0.0});
+        g_stick_dir = dir;
+        g_stick_scale = scale;
+        sprint_before_tick(pawn, cfg, state, body_yaw);
         Call add(pawn, STR("AddMovementInput"));
         add.three(STR("WorldDirection"), dir.x, dir.y, 0.0);
         add.number(STR("ScaleValue"), scale);
@@ -5063,6 +5158,121 @@ namespace
                     read_three(reinterpret_cast<uint8_t*>(movement) + vp->GetOffset_Internal(), vp, v);
             HSVR_LOG("Walk: stick %.2f toward %.0f deg, speed %.0f cm/s", scale, yaw, std::sqrt(v[0] * v[0] + v[1] * v[1]));
         }
+    }
+
+    // ---- Walk speed terms after his tick --------------------------------------------------------------
+    // His tick has just set CharacterMovement.MaxWalkSpeed from its own formula: walk/run, stamina,
+    // armour weight to strength, swing speed x weapon skill, legs' tonus, injuries' crawl, step height, reloading,
+    // ceiling, floor friction, size. Two of its terms come from his ragdoll and mean nothing on the posed body, and the
+    // flat game slows a ragdoll that carries weapons through their mass, which a posed body never feels. So, once a tick:
+    //  - direction: the game's MapRange(Normal(Movement Dislocation).X 1..-0.5 -> 1..0.75) x MapRange(|.Y| 0..1 -> 1..0.75)
+    //    reads where his capsule leads his physics hips (backward and sideways slower). Posed, that is just how your
+    //    hips sit under you; it is taken back out and the same curves are read from the stick's way against your body's
+    //    facing instead (pose_move_dir).
+    //  - weight: what you carry (held weapons and shields, belt and back slots, a strapped pavise), by the game's own
+    //    "Mass Default", against the game's legs-armour strength cap (FClamp(MapRange(Muscle Rate 0..1 -> 20..40), 1))
+    //    and its floor for a full load: x MapRange(kg / cap 0..1 -> 1..pose_move_weight_floor) (pose_move_weight).
+    //  - hurt: Health 100..0 -> 1..pose_move_health_min; a bad leg: x injury_one_leg_speed.
+    double g_move_dir_game = 1.0, g_move_dir_vr = 1.0, g_move_weight_kg = 0.0, g_move_weight_f = 1.0, g_move_hurt_f = 1.0, g_move_speed_cms = 0.0;
+
+    void own_gear(UObject* pawn, std::vector<UObject*>& out);
+    double weapon_mass_kg(UObject* w)
+    {
+        if (!w || gone(w)) return 0.0;
+        double m = read_number_variable(w, STR("Mass Default"));
+        if (m > 0.0) return m;
+        if (UObject* base = object_property(w, STR("BaseMesh")))
+        {
+            Call gm(base, STR("GetMass"));
+            if (gm.run()) return (std::max)(0.0, gm.number());
+        }
+        return 0.0;
+    }
+
+    void move_speed_after_tick(UObject* pawn)
+    {
+        using namespace hsvr;
+        {
+            g_move_ffr_max = (std::max)(g_move_ffr_max, read_number_variable(pawn, STR("Free Fall Rate")));
+            double v[3] = {0, 0, 0};
+            if (UObject* movement = object_property(pawn, STR("CharacterMovement")))
+                if (FProperty* vp = prop_chain(movement, STR("Velocity"))) read_three(reinterpret_cast<uint8_t*>(movement) + vp->GetOffset_Internal(), vp, v);
+            g_move_speed_max = (std::max)(g_move_speed_max, std::sqrt(v[0] * v[0] + v[1] * v[1]));
+        }
+        if (g_kbm.load()) return; // mouse and keyboard: exactly the flat game
+        Config cfg = config();
+        UObject* movement = object_property(pawn, STR("CharacterMovement"));
+        if (!movement) return;
+        FProperty* mws = prop_chain(movement, STR("MaxWalkSpeed"));
+        if (!mws) return;
+        double game = number_property(movement, mws);
+        double f = 1.0;
+        // Direction.
+        auto dir_curve = [](double nx, double ny) {
+            auto map = [](double v, double a, double b, double c, double d) {
+                double t = (std::clamp)((v - a) / (b - a), 0.0, 1.0);
+                return c + (d - c) * t;
+            };
+            return map(nx, 1.0, -0.5, 1.0, 0.75) * map(std::fabs(ny), 0.0, 1.0, 1.0, 0.75);
+        };
+        if (cfg.pose_move_dir)
+        {
+            double md[3] = {0, 0, 0};
+            if (FProperty* p = prop_chain(pawn, STR("Movement Dislocation"))) read_three(reinterpret_cast<uint8_t*>(pawn) + p->GetOffset_Internal(), p, md);
+            double len = std::sqrt(md[0] * md[0] + md[1] * md[1] + md[2] * md[2]);
+            // Normal(MD, 0.0001): zero below the tolerance.
+            g_move_dir_game = len > 1e-2 ? dir_curve(md[0] / len, md[1] / len) : dir_curve(0.0, 0.0);
+            double body_yaw = g_turn_valid ? wrap_deg(g_turn_yaw + g_body_rel) : actor_heading(pawn);
+            if (g_stick_scale > 0.0)
+            {
+                Quat inv = quat_from_yaw_deg(body_yaw).inverse();
+                Vec3 local = inv.rotate(g_stick_dir);
+                g_move_dir_vr = dir_curve(local.x, local.y);
+            }
+            else
+                g_move_dir_vr = 1.0;
+            if (g_move_dir_game > 1e-3) f *= g_move_dir_vr / g_move_dir_game;
+        }
+        // Weight.
+        g_move_weight_kg = 0.0;
+        if (cfg.pose_move_weight)
+        {
+            std::vector<UObject*> items;
+            own_gear(pawn, items);
+            for (const TCHAR* n : {STR("Weapon R"), STR("Weapon L")})
+                if (UObject* w = object_property(pawn, n))
+                    if (!is_a(w, STR("Weapon_Fists_C")) && std::find(items.begin(), items.end(), w) == items.end()) items.push_back(w);
+            for (UObject* w : items) g_move_weight_kg += weapon_mass_kg(w);
+            double mr = read_number_variable(pawn, STR("Muscle Rate"));
+            double cap = (std::max)(1.0, 20.0 + 20.0 * (mr < 0.0 ? 0.0 : mr));
+            double load = (std::clamp)(g_move_weight_kg / cap, 0.0, 1.0);
+            g_move_weight_f = 1.0 + ((std::clamp)(cfg.pose_move_weight_floor, 0.0, 1.0) - 1.0) * load;
+            f *= g_move_weight_f;
+        }
+        else
+            g_move_weight_f = 1.0;
+        // Hurt and legs.
+        g_move_hurt_f = 1.0;
+        {
+            double health = read_number_variable(pawn, STR("Health"));
+            if (health >= 0.0 && cfg.pose_move_health_min < 1.0)
+            {
+                double lo = (std::clamp)(cfg.pose_move_health_min, 0.0, 1.0);
+                g_move_hurt_f *= lo + (1.0 - lo) * (std::clamp)(health, 0.0, 100.0) / 100.0;
+            }
+            if (g_inj.pawn == pawn && g_inj.leg_speed < 1.0) g_move_hurt_f *= (std::max)(0.0, g_inj.leg_speed);
+            f *= g_move_hurt_f;
+        }
+        double out = game * f;
+        set_named_number(movement, STR("MaxWalkSpeed"), out);
+        set_named_number(movement, STR("MaxWalkSpeedCrouched"), out * 0.5); // the game's own 0.5
+        g_move_speed_cms = out;
+        if (g_stick_scale > 0.0)
+            HSVR_LOG_EVERY(1.0, "Speed: MaxWalkSpeed %.0f cm/s = the game's %.0f x direction %.2f (game's %.2f taken out) x carried %.1f kg %.2f x hurt %.2f; stick %.2f, "
+                                "Walk Speed Rate Run %.2f (run %.2f), Stamina %.0f, Equipment Weight To Strength %.2f, Aim Swing Speed %.0f",
+                           out, game, g_move_dir_vr, g_move_dir_game, g_move_weight_kg, g_move_weight_f, g_move_hurt_f, g_stick_scale, g_sprint_wsrr, g_sprint_ratio,
+                           read_number_variable(pawn, STR("Stamina")), read_number_variable(pawn, STR("Equipment Weight To Strength")),
+                           read_number_variable(pawn, STR("Aim Swing Speed")));
     }
 
     void turn_body_before_tick()
@@ -5687,6 +5897,7 @@ namespace
             g_step_h2_have = p != nullptr;
             g_step_h2_pre = p ? number_property(context, p) : 0.0;
         }
+        if (!g_pose_active.load() || g_kbm.load()) wsrr_restore(context);
         if (g_pose_active.load())
         {
             { HSVR_SUB("before:log_joint_before_tick"); log_joint_before_tick(context); }
@@ -27279,6 +27490,7 @@ namespace
         {
             { HSVR_SUB("after:keep_player_off_knees"); keep_player_off_knees(context, true); }
             { HSVR_SUB("after:crouch_after_tick"); crouch_after_tick(context); }
+            { HSVR_SUB("after:move_speed_after_tick"); move_speed_after_tick(context); }
             { HSVR_SUB("after:weapon_spring_after_tick"); weapon_spring_after_tick(context); }
             { HSVR_SUB("after:swing_speed_after_tick"); swing_speed_after_tick(context); }
             { HSVR_SUB("after:fist_flags_after_tick"); fist_flags_after_tick(context); }
@@ -27341,10 +27553,101 @@ namespace
             HSVR_LOG_EVERY(1.0, "Capsule: rose %.0f cm back out of a drop (kept height %.0f): kept, not a climb", rise, g_kept_z);
         }
         Vec3 keep{g_hold_location.x, g_hold_location.y, climb ? g_hold_location.z : now_at.z};
+        // ---- His capsule's height, the mod's own (pose_capsule_own_height) ----
+        // The game's height is his lower foot's step end + half height (+ Step Height 2) (capsule_movement.md 2d): made
+        // for a ragdoll that trails its capsule, it puts the capsule on the lowest stair any step end reaches, ~30 cm
+        // a tick on stairs, and the old clamps below fought it (Matthew 2026-12-07 3:40-5:00 AM: stairs "bouncy", legs
+        // folded to 150 deg, spine bent 98 deg, both foot traces off the ground -> Free Fall Rate 0.48 -> the game's
+        // fall scream, "Free Fall Rate > 0.25"). His CharacterMovement can't do it either: his capsule
+        // ignores WorldStatic, so its floor sweep never hits (walking_floor_loss.md). So, as CharacterMovement walks
+        // (MaxStepHeight 45): the floor under the capsule's middle, traced from his floor + pose_capsule_step_cm, is
+        // stood on (up or down a stair at once; the view and his body ease over it, pose_actor_z_smooth_max_cm); a
+        // floor further down than that, or none for a second, and he falls with gravity; the game's own height only
+        // while jumping (its Jump: Last Jump Power).
+        const bool own_height = hsvr::config().pose_capsule_own_height && g_pose.mesh;
+        if (own_height)
+        {
+            static double own_floor = 0.0, own_floor_t = -100.0, own_fall_v = 0.0, own_t = 0.0;
+            static bool own_have = false, own_air = false;
+            static UObject* own_pawn = nullptr;
+            static double said = 0.0, stepped_up = 0.0, stepped_down = 0.0, fell = 0.0;
+            static int steps_up = 0, steps_down = 0;
+            const double t_now = now_seconds();
+            const double dt = (std::min)(0.05, (std::max)(0.0, t_now - own_t));
+            own_t = t_now;
+            const double half = 90.0 * component_scale_z(g_pose.mesh);
+            const double step = (std::max)(5.0, hsvr::config().pose_capsule_step_cm);
+            const double prev = g_kept_have ? g_kept_z : g_hold_location.z;
+            if (own_pawn != context || !own_have)
+            {
+                own_pawn = context;
+                own_floor = prev - half;
+                own_have = true;
+                own_air = false;
+                own_fall_v = 0.0;
+            }
+            const bool forced_miss = t_now < g_floor_miss_until;
+            double floor_z = 0.0;
+            // From a stair's height over his floor; in the air from over his feet (a jump onto a box lands on it).
+            const double trace_from = (own_air ? (std::max)(own_floor, prev - half) : own_floor) + step + 2.0;
+            bool floor = !forced_miss && ground_below(context, keep.x, keep.y, trace_from, floor_z);
+            if (floor)
+                own_floor_t = t_now;
+            else if (t_now - own_floor_t < 1.0)
+            {
+                // Nothing under him for under a second (a kick lifts his feet; the trace can miss among loose items): the
+                // floor he stood on still holds him. Off a real ledge he falls after that.
+                floor_z = own_floor;
+                floor = true;
+            }
+            const double standing = floor_z + half;
+            FProperty* climbing_p = prop_chain(context, STR("Climbing In Air"));
+            const bool game_lifts = jumping || (climbing_p && number_property(context, climbing_p) > 0.5);
+            if (game_lifts)
+            {
+                // The game's jump (or its climb onto a ledge) lifts him; never under the floor.
+                keep.z = floor ? (std::max)(now_at.z, standing) : now_at.z;
+                own_air = true;
+                own_fall_v = 0.0;
+            }
+            else if (floor && !own_air && floor_z >= own_floor - step)
+            {
+                // Standing: on the floor, a stair up or down at once.
+                double d = floor_z - own_floor;
+                if (d > 2.0) stepped_up = (std::max)(stepped_up, d), ++steps_up;
+                if (d < -2.0) stepped_down = (std::max)(stepped_down, -d), ++steps_down;
+                keep.z = standing;
+                own_fall_v = 0.0;
+            }
+            else
+            {
+                // Off a ledge, or coming down from a jump: gravity from where he was.
+                own_air = true;
+                own_fall_v = (std::min)(1500.0, own_fall_v + 980.0 * dt);
+                keep.z = prev - own_fall_v * dt;
+                if (floor && keep.z <= standing)
+                {
+                    keep.z = standing;
+                    own_air = false;
+                    fell = (std::max)(fell, own_fall_v);
+                    own_fall_v = 0.0;
+                }
+            }
+            if (floor && !own_air) own_floor = floor_z;
+            if (t_now - said >= 1.0 && (steps_up || steps_down || fell > 0.0 || own_air))
+            {
+                said = t_now;
+                HSVR_LOG("Capsule height (own): stepped up %d (max %.1f cm), down %d (max %.1f cm), landed at %.0f cm/s, %s, floor %.1f, centre %.1f (the game's %.1f)",
+                         steps_up, stepped_up, steps_down, stepped_down, fell, own_air ? (game_lifts ? "jumping" : "falling") : "standing", own_floor, keep.z, now_at.z);
+                steps_up = steps_down = 0;
+                stepped_up = stepped_down = fell = 0.0;
+            }
+            climb = false;
+        }
         // Take the game's step term back out of the height (pose_capsule_no_step_offset): it bobbed the
         // capsule ~3 cm down through every step and snapped it back up as each foot landed.
         static double step_off_max = 0.0;
-        if (hsvr::config().pose_capsule_no_step_offset && g_step_h2_have && !climb)
+        if (!own_height && hsvr::config().pose_capsule_no_step_offset && g_step_h2_have && !climb)
         {
             auto flag_on = [&](const TCHAR* name) {
                 FProperty* p = prop_chain(context, name);
@@ -27362,7 +27665,7 @@ namespace
         // at least its standing height above the floor under it, less 15 cm (the game's own step
         // offset is within +-10).
         // (Superseded by pose_capsule_keep_on_floor, which holds him up without lifting him onto tables.)
-        if (hsvr::config().pose_capsule_floor_clamp && !hsvr::config().pose_capsule_keep_on_floor && g_pose.mesh)
+        if (!own_height && hsvr::config().pose_capsule_floor_clamp && !hsvr::config().pose_capsule_keep_on_floor && g_pose.mesh)
         {
             double floor_z = 0.0;
             // Only when the game dropped it this tick (its miss drop is ~77 cm): the trace can land on a
@@ -27394,7 +27697,7 @@ namespace
         // as a climb, and nothing else held it up: after a kick he sank 89 -> 2 cm over 17 s and stood
         // up again only when a jump turned the undo off (playtest 2026-11-23, 851-869 s).
         static int rises_kept = 0;
-        if (hsvr::config().pose_capsule_keep_on_floor && g_pose.mesh)
+        if (!own_height && hsvr::config().pose_capsule_keep_on_floor && g_pose.mesh)
         {
             auto flag_on = [&](const TCHAR* name) {
                 FProperty* p = prop_chain(context, name);
@@ -27589,10 +27892,15 @@ namespace
     }
 
     // ---- Your worn helmet in your own view (helmet_view) ----------------------------------------
-    // Real helmets block most of the view. helmet_view 1 hides the helmet (the piece worn in the
-    // game's "Head 2" slot) from your view only, 2 hides everything worn on the head (helmet and
-    // the hood/coif/cap under it, "Head 1"). Owner-no-see, like your head: everyone else still sees
-    // it, its shadow stays, and it still protects you.
+    // 0 Realistic: drawn like any other armour, so it blocks your view as a real one would and you
+    //   look out through its eye slits (they sit on your eyes: eye_forward_cm/eye_up_cm are Willie's
+    //   own eyes, measured from SK_Head_Willie).
+    // 1 Invisible: everything worn on your head (helmet, visor, and the hood/coif/cap under it) is not
+    //   drawn in your view. Same rule as Blade & Sorcery (Creature.RefreshRenderers: every renderer on
+    //   the "Head" manikin channel goes on the player camera's FPVHide layer).
+    // 2 See-through (middle-ground candidate): the face-covering pieces drawn faded (helmet_fade_*).
+    // 3 Clear window (middle-ground candidate): the eyes' near clip moves out to helmet_window_cm.
+    // Hidden = owner-no-see: everyone else still sees it, its shadow stays, and it still protects you.
     void helmet_view_update(const hsvr::Config& cfg, bool first_person)
     {
         static std::vector<UObject*> hidden;
@@ -27601,11 +27909,10 @@ namespace
         bool any_worn = false;
         for (const HeadWear& w : g_head_wear)
             if (w.comp && !gone(w.comp)) any_worn = true;
-        if (first_person && (cfg.helmet_view == 1 || cfg.helmet_view == 2 || cfg.helmet_view == 5))
+        if (first_person && (cfg.helmet_view == 1 || cfg.helmet_view == 2))
             for (const HeadWear& w : g_head_wear)
-                if (w.comp && !gone(w.comp) && (w.slot == 2 || cfg.helmet_view != 1) && (cfg.helmet_view != 5 || fade_face_covering(w.comp, cfg, nullptr))) want.push_back(w.comp);
-        // 3: a clear window. The eyes' near clip moves out to helmet_window_cm while something is
-        // worn on the head, so the walls right around your eyes (visor, cheek plates: 2-6 cm away)
+                if (w.comp && !gone(w.comp) && (cfg.helmet_view == 1 || fade_face_covering(w.comp, cfg, nullptr))) want.push_back(w.comp);
+        // 3: a clear window. The walls right around your eyes (visor, cheek plates: 2-6 cm away)
         // aren't drawn while the brim and shell further out still are. Anything else that close to
         // your eyes (food at your mouth) is cut too.
         double window = first_person && cfg.helmet_view == 3 && any_worn ? cfg.helmet_window_cm : 0.0;
@@ -27629,205 +27936,17 @@ namespace
         hidden = want;
     }
 
-    // ---- helmet_view 4 (experiment): the helmet half see-through for you -------------------------
-    // The armour master (M_Armor_Layered_Material_Master) is Masked and has the texture parameters
-    // RT_Damage / RT_Blood (default the canvas render target CRT_DamageMask); the game never sets them
-    // on armour. Mode 0 points one of them (helmet_see_through_param) at our own render target, filled
-    // white / black (test 1 / 2, to find out what drives the opacity mask) or with an ordered dither
-    // (test 0, density = helmet_see_through), and logs what each slot had. Mode 1 hides the helmet
-    // from you on alternate frames instead.
+    // Writes a raw value into a call's parameter (sizes clamped to the parameter).
     void put_raw(Call& c, const TCHAR* name, const void* data, size_t n)
     {
         if (FProperty* p = c.param(name)) std::memcpy(c.buffer.data() + p->GetOffset_Internal(), data, (std::min)(n, (size_t)p->GetSize()));
-    }
-    void put_vec2(Call& c, const TCHAR* name, double x, double y)
-    {
-        FProperty* p = c.param(name);
-        if (!p) return;
-        if (p->GetSize() >= 16) { double v[2] = {x, y}; put_raw(c, name, v, sizeof v); }
-        else { float v[2] = {(float)x, (float)y}; put_raw(c, name, v, sizeof v); }
     }
     void put_int(Call& c, const TCHAR* name, int32_t v)
     {
         put_raw(c, name, &v, sizeof v);
     }
-    struct SeeThroughSlot
-    {
-        UObject* comp;
-        UObject* mid;
-        std::wstring param;
-        UObject* original;
-    };
-    std::vector<SeeThroughSlot> g_see_slots;
-    UObject* g_see_rt = nullptr;
-    std::string g_see_key; // what the render target holds now
 
-    void see_through_restore()
-    {
-        for (const SeeThroughSlot& s : g_see_slots)
-        {
-            if (!s.mid || gone(s.mid) || gone(s.comp) || !object_alive(s.mid)) continue;
-            Call set(s.mid, STR("SetTextureParameterValue"));
-            set.name(STR("ParameterName"), FName(s.param.c_str(), FNAME_Add));
-            set.object(STR("Value"), s.original);
-            set.run();
-        }
-        if (!g_see_slots.empty()) HSVR_LOG("Helmet see-through: %zu material slot(s) given back their own texture", g_see_slots.size());
-        g_see_slots.clear();
-    }
-
-    // Fills our render target: test 1 white, 2 black, 0 an ordered (4x4 Bayer) dither in 8-texel cells
-    // where a white cell is drawn with probability 1 - see_through.
-    bool see_through_paint(UObject* world_ctx, const hsvr::Config& cfg)
-    {
-        static UObject* krl = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__KismetRenderingLibrary"));
-        if (!krl) { HSVR_LOG("Helmet see-through: no KismetRenderingLibrary"); return false; }
-        constexpr int size = 256, cell = 8;
-        if (!g_see_rt || gone(g_see_rt) || !object_alive(g_see_rt))
-        {
-            Call mk(krl, STR("CreateRenderTarget2D"));
-            mk.object(STR("WorldContextObject"), world_ctx);
-            put_int(mk, STR("Width"), size);
-            put_int(mk, STR("Height"), size);
-            mk.byte(STR("Format"), 2); // RTF_RGBA8
-            float black[4] = {0, 0, 0, 1};
-            put_raw(mk, STR("ClearColor"), black, sizeof black);
-            mk.run();
-            g_see_rt = mk.object_result();
-            if (!g_see_rt) { HSVR_LOG("Helmet see-through: CreateRenderTarget2D gave nothing"); return false; }
-            g_see_rt->SetRootSet();
-            g_see_key.clear();
-            HSVR_LOG("Helmet see-through: render target %ls made (%dx%d)", g_see_rt->GetFullName().c_str(), size, size);
-        }
-        char key[64];
-        std::snprintf(key, sizeof key, "%d/%.3f", cfg.helmet_see_through_test, cfg.helmet_see_through);
-        if (g_see_key == key) return true;
-        g_see_key = key;
-        float fill[4] = {0, 0, 0, 1};
-        if (cfg.helmet_see_through_test == 1) fill[0] = fill[1] = fill[2] = 1.0f;
-        Call clear(krl, STR("ClearRenderTarget2D"));
-        clear.object(STR("WorldContextObject"), world_ctx);
-        clear.object(STR("TextureRenderTarget"), g_see_rt);
-        put_raw(clear, STR("ClearColor"), fill, sizeof fill);
-        clear.run();
-        int drawn = 0;
-        if (cfg.helmet_see_through_test == 0)
-        {
-            static const int bayer[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
-            double keep = 1.0 - (std::clamp)(cfg.helmet_see_through, 0.0, 1.0);
-            Call begin(krl, STR("BeginDrawCanvasToRenderTarget"));
-            begin.object(STR("WorldContextObject"), world_ctx);
-            begin.object(STR("TextureRenderTarget"), g_see_rt);
-            begin.run();
-            UObject* canvas = begin.object_result(STR("Canvas"));
-            if (canvas)
-            {
-                Call draw(canvas, STR("K2_DrawTexture"));
-                for (int y = 0; y < size / cell; ++y)
-                    for (int x = 0; x < size / cell; ++x)
-                    {
-                        if ((bayer[(y % 4) * 4 + (x % 4)] + 0.5) / 16.0 >= keep) continue;
-                        std::fill(draw.buffer.begin(), draw.buffer.end(), uint8_t{0});
-                        put_vec2(draw, STR("ScreenPosition"), x * cell, y * cell);
-                        put_vec2(draw, STR("ScreenSize"), cell, cell);
-                        put_vec2(draw, STR("CoordinateSize"), 1, 1);
-                        float white[4] = {1, 1, 1, 1};
-                        put_raw(draw, STR("RenderColor"), white, sizeof white);
-                        draw.byte(STR("BlendMode"), 0); // opaque
-                        draw.run();
-                        ++drawn;
-                    }
-            }
-            Call end(krl, STR("EndDrawCanvasToRenderTarget"));
-            end.object(STR("WorldContextObject"), world_ctx);
-            if (FProperty* from = begin.param(STR("Context")))
-                put_raw(end, STR("Context"), begin.buffer.data() + from->GetOffset_Internal(), from->GetSize());
-            end.run();
-            if (!canvas) HSVR_LOG("Helmet see-through: BeginDrawCanvasToRenderTarget gave no canvas");
-        }
-        constexpr int cells = (size / cell) * (size / cell);
-        HSVR_LOG("Helmet see-through: render target filled (%s; %d of %d cells white)",
-                 cfg.helmet_see_through_test == 1 ? "all white" : cfg.helmet_see_through_test == 2 ? "all black" : "dither",
-                 cfg.helmet_see_through_test == 1 ? cells : drawn, cells);
-        return true;
-    }
-
-    void helmet_see_through_update(const hsvr::Config& cfg, bool first_person, UObject* pawn)
-    {
-        bool want = first_person && cfg.helmet_view == 4 && cfg.helmet_see_through_mode == 0;
-        std::wstring param(cfg.helmet_see_through_param.begin(), cfg.helmet_see_through_param.end());
-        std::vector<UObject*> comps;
-        if (want)
-            for (const HeadWear& w : g_head_wear)
-                if (w.comp && !gone(w.comp)) comps.push_back(w.comp);
-        // Start over when the pieces worn, the parameter or the mode change.
-        bool same = want && !g_see_slots.empty() && g_see_slots.front().param == param;
-        if (same)
-            for (const SeeThroughSlot& s : g_see_slots)
-                if (gone(s.comp) || std::find(comps.begin(), comps.end(), s.comp) == comps.end()) same = false;
-        if (same)
-            for (UObject* c : comps)
-                if (std::none_of(g_see_slots.begin(), g_see_slots.end(), [&](const SeeThroughSlot& s) { return s.comp == c; })) same = false;
-        if (!same) see_through_restore();
-        if (!want || comps.empty() || !pawn) return;
-        if (!see_through_paint(pawn, cfg)) return;
-        if (same) return;
-        FName pname(param.c_str(), FNAME_Add);
-        for (UObject* c : comps)
-        {
-            Call nm(c, STR("GetNumMaterials"));
-            nm.run();
-            int n = nm.integer();
-            for (int i = 0; i < n && i < 16; ++i)
-            {
-                Call gm(c, STR("GetMaterial"));
-                put_int(gm, STR("ElementIndex"), i);
-                gm.run();
-                UObject* m = gm.object_result();
-                if (!m) continue;
-                UObject* mid = m;
-                bool made = false;
-                if (m->GetClassPrivate()->GetName().find(STR("MaterialInstanceDynamic")) == std::wstring::npos)
-                {
-                    Call cd(c, STR("CreateDynamicMaterialInstance"));
-                    put_int(cd, STR("ElementIndex"), i);
-                    cd.object(STR("SourceMaterial"), m);
-                    cd.run();
-                    mid = cd.object_result();
-                    made = true;
-                }
-                if (!mid) continue;
-                Call get(mid, STR("K2_GetTextureParameterValue"));
-                get.name(STR("ParameterName"), pname);
-                get.run();
-                UObject* had = get.object_result();
-                if (!had) continue; // this slot's material has no such parameter: leave it alone (setting it back to none doesn't clear the override)
-                Call set(mid, STR("SetTextureParameterValue"));
-                set.name(STR("ParameterName"), pname);
-                set.object(STR("Value"), g_see_rt);
-                set.run();
-                g_see_slots.push_back({c, mid, param, had});
-                HSVR_LOG("Helmet see-through: %ls slot %d %ls%ls: %ls was %ls, now our render target", c->GetName().c_str(), i, mid->GetName().c_str(),
-                         made ? STR(" (new dynamic instance)") : STR(""), param.c_str(), had ? had->GetFullName().c_str() : STR("none"));
-            }
-        }
-    }
-
-    // Mode 1: the head pieces hidden from you on every other frame (called every frame).
-    void helmet_alternate_frames(const hsvr::Config& cfg, bool first_person)
-    {
-        static bool was = false;
-        static uint64_t frame = 0;
-        bool want = first_person && cfg.helmet_view == 4 && cfg.helmet_see_through_mode == 1;
-        if (!want && !was) return;
-        bool hide = want && (++frame % 2 == 0);
-        for (const HeadWear& w : g_head_wear)
-            if (w.comp && !gone(w.comp)) set_owner_hidden(w.comp, hide);
-        if (want != was) HSVR_LOG("Helmet see-through: alternate-frame hiding %s", want ? "on" : "off");
-        was = want;
-    }
-
-    // ---- helmet_view 5: your helmet faded (see-through) in your own view -------------------------
+    // ---- helmet_view 2: your helmet faded (see-through) in your own view -------------------------
     // The real head pieces are hidden from you (OwnerNoSee + CastHiddenShadow: others see them, the
     // shadow stays). Each gets an only-you-see copy: a SkeletalMeshComponent with the same mesh,
     // attached to the real piece and leader-posed by it (so it follows the helmet late move), no
@@ -27928,11 +28047,6 @@ namespace
         for (HeadWear& w : g_head_wear)
             if (gone(w.comp)) w.comp = nullptr;
         if (gone(g_fade_pawn)) g_fade_pawn = nullptr;
-        for (SeeThroughSlot& t : g_see_slots)
-        {
-            if (gone(t.comp)) t.comp = nullptr;
-            if (gone(t.mid)) t.mid = nullptr;
-        }
     });
 
     void fade_clear(const char* why)
@@ -28002,7 +28116,7 @@ namespace
     {
         static bool failed = false;
         static std::string failed_path;
-        bool want = first_person && cfg.helmet_view == 5 && pawn;
+        bool want = first_person && cfg.helmet_view == 2 && pawn;
         std::vector<UObject*> pieces;
         static std::string logged; // which pieces were last reported solid / faded
         std::string report;
@@ -28024,7 +28138,7 @@ namespace
         if (same)
             for (const FadeCopy& f : g_fade)
                 if (!f.real || !f.copy || gone(f.real) || gone(f.copy) || std::find(pieces.begin(), pieces.end(), f.real) == pieces.end()) same = false;
-        if (!same) fade_clear(!want ? "helmet_view not 5" : pawn != g_fade_pawn ? "new character" : "head pieces changed");
+        if (!same) fade_clear(!want ? "helmet_view not 2" : pawn != g_fade_pawn ? "new character" : "head pieces changed");
         if (!want || pieces.empty()) return true;
         if (same)
         {
@@ -28039,7 +28153,7 @@ namespace
         {
             failed = true;
             failed_path = cfg.helmet_fade_material;
-            HSVR_LOG("Helmet fade: %ls %ls; your helmet is just hidden from you instead (like helmet_view 1)", base ? STR("SkeletalMeshComponent class") : STR("material"),
+            HSVR_LOG("Helmet fade: %ls %ls; your helmet is just hidden from you instead", base ? STR("SkeletalMeshComponent class") : STR("material"),
                      base ? STR("not found") : (mpath + STR(" could not be loaded")).c_str());
             return false;
         }
@@ -28421,7 +28535,6 @@ namespace
         static bool hidden_tracked = on_freed([] { for (UObject*& o : hidden) if (gone(o)) o = nullptr; });
         static double last = 0.0;
         static bool see_fp = false; // first person, as of the last once-a-second check
-        helmet_alternate_frames(cfg, see_fp);
         double now = hsvr::now_seconds();
         if (now - last < 1.0) return;
         last = now;
@@ -28431,7 +28544,6 @@ namespace
         bool want = cfg.hide_own_head && willie && cfg.anchor == "head" && !hsvr::shared().third_person.load() && hsvr::shared().stereo_installed.load();
         see_fp = willie && pawn == g_helmet_pawn && cfg.anchor == "head" && !hsvr::shared().third_person.load() && hsvr::shared().stereo_installed.load();
         helmet_view_update(cfg, see_fp);
-        helmet_see_through_update(cfg, see_fp, pawn);
         helmet_fade_update(cfg, see_fp, pawn);
         UObject* parts[N] = {nullptr, nullptr};
         if (willie)
@@ -32236,6 +32348,7 @@ namespace
         g_fake_shift_right.store(0.0);
         g_fake_head_drop.store(-1.0);
         g_fake_head_speed.store(150.0);
+        g_fake_swing.store(-1.0);
         g_fake_arm_mode.store(0);
         g_fake_arm_epoch.fetch_add(1);
         g_fake_two_up.store(20.0);
@@ -32447,8 +32560,35 @@ namespace
         return true;
     }
 
+    // hsvr.expect move_*: walking speed, sprint, carried weight, stairs (see move_speed_after_tick, sprint_before_tick)
+    bool move_value(const std::string& w, double& value)
+    {
+        UObject* pawn = nullptr;
+        find_pawn_mesh(&pawn);
+        UObject* movement = pawn ? object_property(pawn, STR("CharacterMovement")) : nullptr;
+        if (w == "move_max_walk") { if (!movement) return false; value = read_number_variable(movement, STR("MaxWalkSpeed")); }
+        else if (w == "move_mod_max_walk") value = g_move_speed_cms; // the MaxWalkSpeed the mod set last, cm/s
+        else if (w == "move_speed_max") value = g_move_speed_max;       // fastest walk since hsvr.mark, cm/s
+        else if (w == "move_sprint") value = g_sprint_ratio;            // 0..1
+        else if (w == "move_wsrr") value = pawn ? read_number_variable(pawn, STR("Walk Speed Rate Run")) : -1.0;
+        else if (w == "move_weight_kg") value = g_move_weight_kg;
+        else if (w == "move_weight_f") value = g_move_weight_f;
+        else if (w == "move_dir_f") value = g_move_dir_vr;
+        else if (w == "move_ffr_max") value = g_move_ffr_max;           // highest Free Fall Rate since hsvr.mark
+        else if (w == "move_ffr") value = pawn ? read_number_variable(pawn, STR("Free Fall Rate")) : -1.0;
+        else if (w == "move_view_dz_max") value = g_move_view_dz_max;   // cm in one frame since hsvr.mark
+        else return false;
+        return true;
+    }
+
     bool script_value(const std::string& w, double& value)
     {
+        // Own helper, not one more else-if below (MSVC C1061: the chain is at the compiler's nesting limit).
+        if (w.rfind("move_", 0) == 0)
+        {
+            value = 0.0;
+            return move_value(w, value);
+        }
         UObject* pawn = nullptr;
         find_pawn_mesh(&pawn);
         value = 0.0;
@@ -33250,6 +33390,7 @@ namespace
             }
             if (entry.command == "hsvr.mark")
             {
+                g_move_view_dz_max = g_move_ffr_max = g_move_speed_max = 0.0;
                 g_count_letgo.store(0);
                 g_count_neck_snaps.store(0);
                 g_count_joint_breaks.store(0);
@@ -35139,6 +35280,13 @@ namespace
                 g_fake_tilt_roll.store(r);
                 g_fake_tilt_drop.store(d);
                 HSVR_LOG("Script: hsvr.fake_head_tilt pitch %.0f roll %.0f drop %.0f cm", p, r, d);
+            }
+            if (entry.command.rfind("hsvr.fake_swing ", 0) == 0)
+            {
+                // Test: both hands swing up and down at this speed, m/s (sprint); -1 = the controllers.
+                g_fake_swing.store(atof(entry.command.c_str() + 16));
+                HSVR_LOG("Script: hsvr.fake_swing %.2f m/s", g_fake_swing.load());
+                continue;
             }
             if (entry.command.rfind("hsvr.fake_head_speed ", 0) == 0)
             {
