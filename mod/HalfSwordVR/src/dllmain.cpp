@@ -10126,7 +10126,8 @@ namespace
     }
     // A Willie's strength now: the game's strength stat (Muscle Rate = passport Weight, character_stats.md
     // section 1) times his condition the way the game's grip rule reads it (arm tonus x All Body Tonus x
-    // consciousness, grab_and_mass.md), and pain weakens it (Matthew: MRC(Pain, 0..10 -> 1..0.1)).
+    // consciousness, grab_and_mass.md). Pain is left out here: one knock puts it over 10 (pctest 12-07: 14-34
+    // from a bump, his strength x0.1, so an equal foe "lost" at once); it still weakens his grip on the weapon.
     double willie_strength(UObject* w, int side, std::string* why = nullptr)
     {
         if (!w) return 0.0;
@@ -10134,13 +10135,11 @@ namespace
         double tonus = std::clamp(read_number_variable(w, side == 0 ? STR("Arm L Tonus") : STR("Arm R Tonus")), 0.0, 1.0);
         double body = std::clamp(read_number_variable(w, STR("All Body Tonus")) / 100.0, 0.0, 1.0);
         double conscious = std::clamp(read_number_variable(w, STR("Consciousness")) / 100.0, 0.0, 1.0);
-        double pain = read_number_variable(w, STR("Pain"));
-        double pain_k = 1.0 - 0.9 * std::clamp(pain / 10.0, 0.0, 1.0);
-        double s = muscle * tonus * body * conscious * pain_k;
+        double s = muscle * tonus * body * conscious;
         if (why)
         {
             char buf[200];
-            snprintf(buf, sizeof buf, "%.3f (Muscle Rate %.3f x arm tonus %.2f x body tonus %.2f x consciousness %.2f x pain %.2f)", s, muscle, tonus, body, conscious, pain_k);
+            snprintf(buf, sizeof buf, "%.3f (Muscle Rate %.3f x arm tonus %.2f x body tonus %.2f x consciousness %.2f)", s, muscle, tonus, body, conscious);
             *why = buf;
         }
         return s;
