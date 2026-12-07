@@ -94,7 +94,8 @@ def analyse(path, n_ep, agg):
         nb = qrot(q, (-8.0, 0.0, -20.0))
         neck = (hx + nb[0], hy + nb[1], hz + nb[2])
         sticks = [f(r, col, s + "_stick_" + a) or 0.0 for s in "lr" for a in "xy"]
-        fr.append(dict(t=t, head=(hx, hy, hz), neck=neck, facing=facing, right=right, pitch=pitch, pel=pel,
+        fz = [b[2] for b in (bone(r, col, "foot_l"), bone(r, col, "foot_r")) if b]
+        fr.append(dict(eye_h=(hz - min(fz)) if fz else None, t=t, head=(hx, hy, hz), neck=neck, facing=facing, right=right, pitch=pitch, pel=pel,
                        fl=bone(r, col, "foot_l"), frr=bone(r, col, "foot_r"), actor=(f(r, col, "actor_x"), f(r, col, "actor_y")),
                        stick=max(abs(s) for s in sticks), flags=int(f(r, col, "flags") or 0)))
     if len(fr) < 10:
@@ -127,6 +128,23 @@ def analyse(path, n_ep, agg):
             agg.setdefault(key + "_f", []).extend(fv)
         pv = [a["pitch"] for a in st]
         print(f"  head pitch standing (down +): p5/50/95 {pct(pv,5):.0f} {pct(pv,50):.0f} {pct(pv,95):.0f}")
+    # Where the pelvis sits by head pitch and eye height (eyes above the lower ankle bone; standing ~160).
+    agg.setdefault("rows", []).extend((a["pitch"], a["eye_h"], a["head_f"], a["head_s"], a["neck_f"]) for a in st if a["eye_h"] is not None)
+    if TS:
+        print("  time series (every 0.25 s): t | eye height | head pitch | pelvis fwd/side vs head | vs neck | foot_l, foot_r fwd vs head | capsule speed | standing")
+        last = -9.0
+        for a in fr:
+            if a["t"] - last < 0.25:
+                continue
+            last = a["t"]
+            ff = []
+            for k in ("fl", "frr"):
+                if a[k]:
+                    ff.append((a[k][0] - a["head"][0]) * a["facing"][0] + (a[k][1] - a["head"][1]) * a["facing"][1])
+            tm = a["t"] - (mark or 0.0)
+            eh = a["eye_h"] if a["eye_h"] is not None else float("nan")
+            print(f"    {tm:+6.2f} | {eh:5.0f} | {a['pitch']:4.0f} | {a['head_f']:6.1f} {a['head_s']:6.1f} | {a['neck_f']:6.1f} | "
+                  + " ".join(f"{x:6.1f}" for x in ff) + f" | {a['speed']:4.0f} | {int(a['standing'])}")
     # Episodes: pelvis moves vs the head while the head is still.
     eps = []
     i = 0
@@ -174,8 +192,15 @@ def analyse(path, n_ep, agg):
         print("    " + body[-1][:300])
 
 
+TS = False
+
+
 def main():
+    global TS
     args = sys.argv[1:]
+    if "--series" in args:
+        TS = True
+        args.remove("--series")
     n_ep = 8
     if "--episodes" in args:
         k = args.index("--episodes")
@@ -193,6 +218,23 @@ def main():
         fv = agg.get(key + "_f", [])
         if dv:
             print(f"  pelvis vs your {key} standing: dist p50/90/95/max {pct(dv,50):.1f} {pct(dv,90):.1f} {pct(dv,95):.1f} {max(dv):.1f}; fwd p5/50/95 {pct(fv,5):.1f} {pct(fv,50):.1f} {pct(fv,95):.1f}; over 5 cm {100.0*sum(d>5 for d in dv)/len(dv):.0f}%")
+    rows = agg.get("rows", [])
+    if rows:
+        print("  standing: median pelvis fwd vs head [vs neck] (cm, + = ahead of you), by head pitch (rows) and eye height (cols); n in ()")
+        eb = [(0, 120), (120, 140), (140, 150), (150, 160), (160, 175), (175, 300)]
+        pb = [(-90, 0), (0, 20), (20, 35), (35, 50), (50, 65), (65, 91)]
+        print("    pitch \\ eyes " + " ".join(f"{a:>4d}-{b:<4d}       " for a, b in eb))
+        for p0, p1 in pb:
+            cells = []
+            for e0, e1 in eb:
+                sel = [r for r in rows if p0 <= r[0] < p1 and e0 <= r[1] < e1]
+                if sel:
+                    cells.append(f"{pct([r[2] for r in sel],50):6.1f} [{pct([r[4] for r in sel],50):5.1f}]({len(sel):4d})")
+                else:
+                    cells.append(" " * 19)
+            print(f"    {p0:4d}..{p1:<4d}  " + " ".join(cells))
+        eh = [r[1] for r in rows]
+        print(f"  eye height standing p5/25/50/75/95: {pct(eh,5):.0f} {pct(eh,25):.0f} {pct(eh,50):.0f} {pct(eh,75):.0f} {pct(eh,95):.0f}")
     if agg.get("stand_s"):
         print(f"  hips moving on their own: {agg.get('eps', 0)} in {agg['stand_s']:.0f} s standing ({agg.get('eps_feet', 0)} with a foot stepping)")
 
