@@ -4664,8 +4664,6 @@ namespace
         P.step_height = cfg.body_step_height_cm;
         P.foot_spacing = cfg.body_foot_spacing_cm;
         P.loco_speed = cfg.body_moving_cms;
-        P.lean_max_cm = cfg.body_lean_max_cm;
-        P.lean_upright_cm = cfg.body_lean_upright_cm;
 
         body::Input in;
         in.dt = dt;
@@ -4846,9 +4844,9 @@ namespace
         {
             last_log = now;
             HSVR_LOG("Body: spine pitch %.0f, chest yaw %.0f (heading %.0f), hips %.0f cm over the floor (%.0f down), knees %.0f / %.0f deg, heels %.0f / %.0f, "
-                     "hips held up %.1f / pulled down %.1f cm, lean %.1f cm, %s%s (B&S weight %.2f), %s%s, %d steps; drawn vs sent worst %.2f cm (%s) mean %.2f",
+                     "hips held up %.1f / pulled down %.1f cm, crouch back %.1f cm, %s%s (B&S weight %.2f), %s%s, %d steps; drawn vs sent worst %.2f cm (%s) mean %.2f",
                      o.pitch_deg, o.torso_yaw_deg, heading, o.pos[body::J_PELVIS].z - floor_low, g_crouch_drop, o.knee_deg[0], o.knee_deg[1], o.heel_deg[0],
-                     o.heel_deg[1], o.hips_short_cm, o.hips_pulled_cm, o.lean_cm, o.walking ? "walking" : "standing", o.clips ? " on B&S clips" : "", o.locomotion_weight, o.stepping[0] ? "left stepping " : "",
+                     o.heel_deg[1], o.hips_short_cm, o.hips_pulled_cm, o.back_cm, o.walking ? "walking" : "standing", o.clips ? " on B&S clips" : "", o.locomotion_weight, o.stepping[0] ? "left stepping " : "",
                      o.stepping[1] ? "right stepping" : "", o.steps, B.err_worst, B.err_bone, B.err_n ? B.err_sum / B.err_n : 0.0);
             B.err_worst = B.err_sum = 0.0;
             B.err_n = 0;
@@ -4973,8 +4971,7 @@ namespace
                 {
                     static bool following = false;
                     double d = length(delta);
-                    // With the torso lean on, it starts only past the lean's reach (the body leans first, then steps).
-                    double start = cfg.body_lean_max_cm > 0.0 ? (std::max)(20.0, cfg.body_lean_max_cm) : 20.0;
+                    const double start = 20.0;
                     if (d > start && !following) HSVR_LOG_EVERY(1.0, "Room: his capsule follows your neck (%.0f cm from where it was, past %.0f)", d, start);
                     if (d > start) following = true;
                     if (following)
@@ -4985,7 +4982,7 @@ namespace
                         if (d * keep < 5.0) following = false;
                     }
                 }
-                if (length(delta) > 50.0 + (std::max)(20.0, cfg.body_lean_max_cm))
+                if (length(delta) > 70.0)
                 {
                     g_pose_room_moved_local = total; // recentred or tracking jumped: take it as the new start
                 }
@@ -33962,7 +33959,8 @@ namespace
             else if (w == "body_slip") value = mean(S.slip_sum, S.slip_n);    // planted foot sliding, cm/s mean
             else if (w == "body_slip_worst") value = S.slip_worst;
             else if (w == "body_steps") value = S.steps;
-            else if (w == "body_lean") value = g_body.last.lean_cm;          // now, cm
+            else if (w == "body_back") value = g_body.last.back_cm;          // now, cm: crouching put his hips this far behind your head
+            else if (w == "body_hips_off") value = g_body.last.hips_off_cm;  // now, cm: his pelvis from under your head joint, across the floor
             else if (w == "body_on_clips") value = g_body.last.clips ? 1.0 : 0.0; // now: the moving legs play B&S clips
             else if (w == "body_pitch") value = g_body.last.pitch_deg;        // now
             else if (w == "body_hips") value = g_body.last.pos[hsvr::body::J_PELVIS].z - (std::min)(g_body.floor_z[0], g_body.floor_z[1]); // now, cm over the floor
