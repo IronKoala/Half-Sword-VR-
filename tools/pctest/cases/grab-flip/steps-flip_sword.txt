@@ -15,8 +15,10 @@
 12:hsvr.expect flip_backs_r = 0 ticks the flip turned back
 12:hsvr.expect flip_step_r < 20 biggest turn in one tick (deg)
 12:hsvr.expect flip_step_r >= 0 (record) biggest turn in one tick (deg)
-12:hsvr.expect flip_palm_r < 0.3 into the reverse grip the blade side never swings through the palm (1 = straight through the fingers)
-12:hsvr.expect flip_back_r < -0.5 it swings over the back of the hand
+# Matthew 2026-12-07: the old way (over the back of the hand) "clips through the hand"; it turns the other way, through
+# the fingers, which open for it (blade = BaseMesh +Z, thumb side in the forward grip; palm = hand -Z).
+12:hsvr.expect flip_palm_r > 0.5 into the reverse grip the blade swings through the opened fingers (1 = straight through them)
+12:hsvr.expect flip_back_r > -0.3 not over the back of the hand
 12:hsvr.expect flip_palm_r >= -2 (record) most palmward
 12:hsvr.expect flip_open_r > 0.9 the hand opened during the flip
 12:hsvr.expect held_r = 1 still held

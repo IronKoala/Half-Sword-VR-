@@ -1,0 +1,2 @@
+crouch_lookdown|steps-crouch_lookdown.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+crouch_walk|steps-crouch_walk.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
