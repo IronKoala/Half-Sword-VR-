@@ -27258,6 +27258,21 @@ namespace
         // runs after every ProcessEvent (the override is posed-only, so the flag is never set unposed
         // except by his own Get Damage pre/post, which pairs it).
         if (!g_pose_active.load()) install_player_damage(false);
+        if (!(g_hold_capsule.load() || g_pose_active.load()))
+        {
+            // Mouse and keyboard (the plain game): only the read-only AI log, for flat reference runs.
+            // (Posing is off there, so his pawn is looked up once a second; the check order keeps other calls cheap.)
+            if (hsvr::config().dev_ai_threat_log > 0.0 && context && function &&
+                (g_receive_tick ? function == g_receive_tick : function->GetName() == STR("ReceiveTick")))
+            {
+                static UObject* me = nullptr;
+                static double look_at = 0.0;
+                double t = hsvr::now_seconds();
+                if (t >= look_at) look_at = t + 1.0, me = nullptr, find_pawn_mesh(&me);
+                if (context == me) ai_threat_log(context);
+            }
+            return;
+        }
         if (!is_receive_tick(context, function)) return;
         scabbard_restore(context); // first, posed or not: it was hidden for his tick only
         for (auto& pin : g_pawn_pins) set_variable(context, pin.first.c_str(), pin.second, nullptr, nullptr);
