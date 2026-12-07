@@ -32192,11 +32192,13 @@ namespace
         else if (w == "grab_close_l" || w == "grab_close_r") value = g_grab_close[w.back() == 'l' ? 0 : 1].load();
         else if (w == "grab_off_l" || w == "grab_off_r") value = g_grab_off[w.back() == 'l' ? 0 : 1].load();
         else if (w == "grab_speed_l" || w == "grab_speed_r") value = g_grab_speed[w.back() == 'l' ? 0 : 1].load();
-        else if (w == "flip_step_l" || w == "flip_step_r") value = g_flip_step[w.back() == 'l' ? 0 : 1].load();
-        else if (w == "flip_backs_l" || w == "flip_backs_r") value = g_flip_backs[w.back() == 'l' ? 0 : 1].load();
-        else if (w == "flip_palm_l" || w == "flip_palm_r") value = g_flip_palm[w.back() == 'l' ? 0 : 1].load();
-        else if (w == "flip_back_l" || w == "flip_back_r") value = g_flip_back[w.back() == 'l' ? 0 : 1].load();
-        else if (w == "flip_open_l" || w == "flip_open_r") value = g_flip_open_shown[w.back() == 'l' ? 0 : 1];
+        else if (w == "flip_step_l" || w == "flip_step_r" || w == "flip_backs_l" || w == "flip_backs_r")
+            value = w[6] == 't' ? g_flip_step[w.back() == 'l' ? 0 : 1].load() : (double)g_flip_backs[w.back() == 'l' ? 0 : 1].load();
+        else if (w.rfind("flip_", 0) == 0 && (w.back() == 'l' || w.back() == 'r') && (w.rfind("flip_palm_", 0) == 0 || w.rfind("flip_back_", 0) == 0 || w.rfind("flip_open_", 0) == 0))
+        {
+            int sd = w.back() == 'l' ? 0 : 1;
+            value = w[5] == 'p' ? g_flip_palm[sd].load() : w[5] == 'b' ? g_flip_back[sd].load() : g_flip_open_shown[sd];
+        }
         else if (w == "hand_floor_l" || w == "hand_floor_r")
         {
             // his hand bone's height above the floor he stands on (capsule bottom), cm
