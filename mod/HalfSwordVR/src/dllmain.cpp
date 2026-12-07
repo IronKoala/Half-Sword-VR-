@@ -10723,6 +10723,33 @@ namespace
                 d = (std::min)(d, d_vr);
             }
             bool close = d <= (at_mouth[side] ? cfg.pose_eat_cm + 10.0 : cfg.pose_eat_cm);
+            // Poured into the mouth from above: a tipped bottle's stream falls from its opening, so the opening need not touch the
+            // lips (Matthew 2026-12-07 afternoon, 0 sips in 2 tries: the water jug held upside down above his head, its opening at
+            // eye height ~10 cm to the side, 19-41 cm from the 12 cm mouth check; the wine tipped 45 deg, opening 20-24 cm off).
+            // In the stream: the mouth below the opening by up to pose_drink_pour_drop_cm, within pose_drink_pour_cm of straight under it.
+            bool pouring_in = false;
+            double pour_h = -1.0, pour_dz = 0.0;
+            if (bottle && opening && cfg.pose_drink_pour_cm > 0.0)
+            {
+                Quat r0 = component_rotation(item);
+                const double tip0 = dot(r0.rotate(Vec3{0, 0, 1}), Vec3{0, 0, 1});
+                if (tip0 < cfg.pose_drink_tip)
+                {
+                    const Vec3 o = component_location(opening);
+                    for (const Vec3* m : {&mouth, have_vr_mouth ? &vr_mouth : nullptr})
+                    {
+                        if (!m) continue;
+                        const double dz = o.z - m->z, h = std::hypot(o.x - m->x, o.y - m->y);
+                        if (dz >= -3.0 && dz <= cfg.pose_drink_pour_drop_cm && h <= cfg.pose_drink_pour_cm && (pour_h < 0.0 || h < pour_h))
+                        {
+                            pouring_in = true;
+                            pour_h = h;
+                            pour_dz = dz;
+                        }
+                    }
+                }
+            }
+            if (pouring_in) close = true;
             // Pouring, in real time. The game's spill rule (BP_Weapon_Consumable_Bottle_Master tick, read): |roll| of
             // its BaseMesh >= 75 deg when full (up to 180 as it empties) loses 0.1 a TICK, so a full bottle empties in 10 ticks,
             // 0.1 s at VR frame rates. In the flat game Drink ties the bottle to the head socket before it tips; in VR you tip it
@@ -10735,7 +10762,7 @@ namespace
             static double last_kept_log[2] = {-10.0, -10.0};
             if (bottle)
             {
-                const bool at_lips = d <= cfg.pose_eat_cm + 15.0;
+                const bool at_lips = d <= cfg.pose_eat_cm + 15.0 || pouring_in;
                 double now_liquid = read_number_variable(bottle, STR("Liquid Amount In Bottle"));
                 if (kept_bottle[side] == bottle && kept[side] >= 0.0 && now_liquid >= 0.0)
                 {
@@ -10824,8 +10851,10 @@ namespace
                         what = "Drink From Bottle";
                     }
                     if (kept_bottle[side] == bottle) kept[side] = read_number_variable(bottle, STR("Liquid Amount In Bottle")); // the sip's own take stays taken
-                    HSVR_LOG("Drink: %s hand's %ls at your mouth (%.0f cm; his %.0f, yours %.0f; neck %.2f): %s %s (liquid in mouth %.3f -> %.3f, in the bottle %.2f -> %.2f, body liquid %.4f -> %.4f)",
-                             side == 0 ? "left" : "right", bottle->GetName().c_str(), d, d_game, d_vr, tip, what, ok ? "called" : "MISSING", in_mouth,
+                    HSVR_LOG("Drink: %s hand's %ls at your mouth (%.0f cm; his %.0f, yours %.0f; neck %.2f%s): %s %s (liquid in mouth %.3f -> %.3f, in the bottle %.2f -> %.2f, body liquid %.4f -> %.4f)",
+                             side == 0 ? "left" : "right", bottle->GetName().c_str(), d, d_game, d_vr, tip,
+                             pouring_in ? (std::string("; poured in from ") + std::to_string((int)std::lround(pour_dz)) + " cm above, " + std::to_string((int)std::lround(pour_h)) + " to the side").c_str() : "",
+                             what, ok ? "called" : "MISSING", in_mouth,
                              read_number_variable(pawn, STR("Liquid In Mouth")), bottle_before, read_number_variable(bottle, STR("Liquid Amount In Bottle")), body_before,
                              read_number_variable(pawn, STR("Body Liquid")));
                 }
@@ -18077,6 +18106,38 @@ namespace
         return changed;
     }
 
+    // A pavise the game puts in a hand by itself (the spawn loadout's Set Up Left Hand Weapon, on the same tick as the right hand's
+    // weapon) goes straight onto that forearm, strapped, as if hung there by its strap (Matthew 2026-12-07 afternoon: "when spawning
+    // in with it, it needs to already be attached to the forearm instead of being held in hand"; 216.7 s it took him 19.5 s to put
+    // it on, the foe already on him). Only when no grip of that hand is closed: a pavise you take yourself stays in your hand.
+    void spawn_pavise_on_forearm(UObject* pawn, UObject* mesh, const hsvr::Config& cfg, const bool* grip_closed)
+    {
+        static UObject* last[2] = {nullptr, nullptr};
+        static bool tracked = on_freed([] { for (UObject*& o : last) if (gone(o)) o = nullptr; });
+        (void)tracked;
+        for (int side = 0; side < 2; ++side)
+        {
+            UObject* w = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
+            UObject* was = last[side];
+            last[side] = w;
+            if (!cfg.pose_pavise_spawn_on_forearm || !w || w == was || grip_closed[side] || g_pending_item[side] == w || is_mounted(w)) continue;
+            const PaviseSpec* spec = pavise_spec(w);
+            UObject* base = spec ? object_property(w, STR("BaseMesh")) : nullptr;
+            if (!base) continue;
+            const char* no = nullptr;
+            if (g_mount[side].weapon) no = "that forearm has one";
+            else if (bool_property(pawn, side == 0 ? STR("Hand L Torn Off") : STR("Hand R Torn Off"))) no = "that arm is cut off";
+            if (no)
+            {
+                HSVR_LOG("Pavise: the game put %ls in the %s hand: left there (%s)", w->GetName().c_str(), side == 0 ? "left" : "right", no);
+                continue;
+            }
+            const bool ok = mount_on(side, side, pawn, mesh, w, base, spec);
+            HSVR_LOG("Pavise: the game put %ls in the %s hand (spawn loadout, grip open): %s", w->GetName().c_str(), side == 0 ? "left" : "right",
+                     ok ? "strapped on that forearm" : "no joint could be made, it is loose");
+        }
+    }
+
     void grab_button(const hsvr::Config& cfg, const hsvr::ControllerState& state, bool menu_up)
     {
         using namespace hsvr;
@@ -18159,6 +18220,7 @@ namespace
         altar_chest_tick(pawn); // log only: the crypt altar chest (altar-chest logging, 2026-12-07)
         armour_tick(pawn, mesh, state, cfg);
         visor_tick(cfg, mesh);
+        spawn_pavise_on_forearm(pawn, mesh, cfg, held);
         for (int side = 0; side < 2; ++side)
         {
             float squeeze = g_fake_squeeze[side].load() >= 0.0f ? g_fake_squeeze[side].load() : state.hand[side].squeeze;

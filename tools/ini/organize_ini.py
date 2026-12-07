@@ -493,6 +493,7 @@ LAYOUT = [
         ('pose_shield_rim_cm', 'How near an outer edge the hand must be for a rim grab (cm).'),
         ('pose_shield_grab_face', '1 = a shield can be taken anywhere, flat faces too (old way).'),
         ('pose_pavise_forearm', '1 = pavises strap onto the forearm (light: either arm; heavy: left arm), not held in the hand. Only with pose_pavise_strap=0.'),
+        ('pose_pavise_spawn_on_forearm', '1 = a pavise you spawn with starts strapped on your forearm, not held in the hand.'),
         ('pose_pavise_strap', '1 = a pavise goes by its rear strap: the hand across from it takes it off your back and hangs it back; let go of the strap at the back of your other forearm to mount it there (that hand stays free); grab the strap to take it off or pass it.'),
         ('pose_pavise_mount_cm', 'How near the back of the other forearm you let go of the strap to mount a pavise (cm).'),
         ('pose_mount_fist_grip', 'Closing the hand of the arm a shield is mounted on: 1 = the fist closes on the handle by your palm and the shield stays strapped on; 3 = the handle is taken into that hand (the strap comes off until the hand opens); 2 = the game\'s own forearm grip; 0 = only closes on the strap. Opening the hand leaves it mounted.'),
@@ -659,6 +660,8 @@ LAYOUT = [
         ('pose_drink_tip', 'Bottle neck must point lower than this to drink (-1 to 1; 0 = level).'),
         ('pose_drink_sip_s', 'Seconds between sips.'),
         ('pose_bottle_pour_per_s', 'A tipped bottle pours out at most this much a second (a wine bottle holds 0.5; none at your mouth).'),
+        ('pose_drink_pour_cm', 'A tipped bottle also drinks when your mouth is within this of straight under its opening (cm; 0 = off).'),
+        ('pose_drink_pour_drop_cm', '... and at most this far below the opening (cm).'),
     ]),
     ('Armour on and off', 'Grip held + trigger held: put on, strip, take off.', [
         ('armor_hands', '1 = grip and hold the trigger to put armour on, take yours off, or strip a downed foe you hold.'),

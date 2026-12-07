@@ -626,6 +626,8 @@ namespace hsvr
         // forearm strap grip is kept (not moved into the hand) where the game has one for that hand
         // (light pavise both hands, heavy pavise left hand). Overrides pose_shield_in_hand for pavises.
         bool pose_pavise_forearm = true;
+        // A pavise the game puts in a hand by itself (spawn loadout), with that grip open, is strapped on that forearm at once.
+        bool pose_pavise_spawn_on_forearm = true;
         // Pavises by their rear strap (Matthew 2026-11-22), instead of pose_pavise_forearm: off the back
         // only with the hand across from the strap and held by it, passed by it, mounted on the other
         // forearm when let go within pose_pavise_mount_cm of that forearm's back (that hand stays free),
@@ -1083,6 +1085,10 @@ namespace hsvr
         double pose_drink_sip_s = 1.0;
         // A tipped bottle pours out at most this much a second (the game loses 0.1 a tick; a wine bottle holds 0.5).
         double pose_bottle_pour_per_s = 0.15;
+        // A tipped bottle drinks when your mouth is in its stream: up to pose_drink_pour_drop_cm below its opening and within
+        // pose_drink_pour_cm of straight under it (0 = only the pose_eat_cm touch).
+        double pose_drink_pour_cm = 12.0;
+        double pose_drink_pour_drop_cm = 45.0;
         bool pose_drink_vr_mouth = true;
         double pose_mouth_fwd_cm = 3.0;
         double pose_mouth_down_cm = 9.0;
