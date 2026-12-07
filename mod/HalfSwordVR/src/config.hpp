@@ -1323,6 +1323,14 @@ namespace hsvr
         // candidates. Others always see it and it always protects you.
         int helmet_view = 0;
         double helmet_window_cm = 7.0;
+        // Raise and lower your visor by hand: squeeze the grip with an empty hand on the front of your
+        // visor and lift it (or push it down); it stays where you leave it. visor_grab_cm: how near the
+        // visor's front your palm must be. Most it opens: sallet visors visor_max_deg_sallet (the game's
+        // own BP_Armor_Master "Visor Max Open", 50), armet visors visor_max_deg_armet (the game has none).
+        bool visor_raise = true;
+        double visor_grab_cm = 12.0;
+        double visor_max_deg_sallet = 50.0;
+        double visor_max_deg_armet = 90.0;
         // helmet_view 2: your helmet faded in your view (an only-you-see copy drawn with a translucent
         // material the game ships). helmet_fade_see_through 0 = solid, 1 = invisible. The material has
         // no colour texture: helmet_fade_tint is the metal colour "r,g,b" (0-1).
