@@ -27379,7 +27379,6 @@ namespace
         scabbard_restore(context); // first, posed or not: it was hidden for his tick only
         for (auto& pin : g_pawn_pins) set_variable(context, pin.first.c_str(), pin.second, nullptr, nullptr);
         if (!g_pose_active.load()) mount_tick(context); // its anchor follows the arm posed or not
-        { HSVR_SUB("after:ai_threat_log"); ai_threat_log(context); }
         if (g_pose_active.load())
         {
             { HSVR_SUB("after:keep_player_off_knees"); keep_player_off_knees(context, true); }
@@ -27387,6 +27386,7 @@ namespace
             { HSVR_SUB("after:weapon_spring_after_tick"); weapon_spring_after_tick(context); }
             { HSVR_SUB("after:swing_speed_after_tick"); swing_speed_after_tick(context); }
             { HSVR_SUB("after:vr_stance_after_tick"); vr_stance_after_tick(context); }
+            { HSVR_SUB("after:ai_threat_log"); ai_threat_log(context); } // after the stance is written
             { HSVR_SUB("after:fist_flags_after_tick"); fist_flags_after_tick(context); }
             { HSVR_SUB("after:neck_snap_after_tick"); neck_snap_after_tick(context); }
             // The game's 'Lawnmower Rate' (mouse waggle spam) integrates up at 2/s
