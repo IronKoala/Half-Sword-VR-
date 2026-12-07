@@ -1,5 +1,6 @@
 # Items hung on his belt, standing still then walking: how much they spin (Matthew 12-07: "constantly jittering").
 0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
 0.7:hsvr.watch_vars all
 1:hsvr.squeeze 1 1
 1.5:hsvr.squeeze 1 0
