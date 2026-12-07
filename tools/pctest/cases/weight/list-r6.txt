@@ -1,0 +1,8 @@
+big_gs1h_old|steps-big_gs1h.txt|pose_hold_flat_weight_power=0;pose_hold_flat_weight_cap_power=0
+big_gs1h_m1|steps-big_gs1h.txt|pose_hold_flat_weight_power=1;pose_hold_flat_weight_max_power=1
+big_gs1h_m2|steps-big_gs1h.txt|pose_hold_flat_weight_power=1;pose_hold_flat_weight_max_power=2
+big_gs1h_m4|steps-big_gs1h.txt|pose_hold_flat_weight_power=1;pose_hold_flat_weight_max_power=4
+big_sw1h_old|steps-big_sw1h.txt|pose_hold_flat_weight_power=0;pose_hold_flat_weight_cap_power=0
+big_sw1h_m2|steps-big_sw1h.txt|pose_hold_flat_weight_power=1;pose_hold_flat_weight_max_power=2
+big_polehammer_old|steps-big_polehammer.txt|pose_hold_flat_weight_power=0;pose_hold_flat_weight_cap_power=0
+big_polehammer_m2|steps-big_polehammer.txt|pose_hold_flat_weight_power=1;pose_hold_flat_weight_max_power=2

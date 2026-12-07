@@ -1,0 +1,9 @@
+big_gs1h|steps-big_gs1h.txt
+big_sw1h|steps-big_sw1h.txt
+big_polehammer|steps-big_polehammer.txt
+big_polehammer_f35|steps-big_polehammer.txt|pose_hold_flat_weight_max_floor=0.35
+big_polehammer_old|steps-big_polehammer.txt|pose_hold_flat_weight_power=0;pose_hold_flat_weight_cap_power=0;pose_hold_flat_weight_max_power=0
+small_polehammer|steps-small_polehammer.txt
+small_polehammer_old|steps-small_polehammer.txt|pose_hold_flat_weight_power=0;pose_hold_flat_weight_cap_power=0;pose_hold_flat_weight_max_power=0
+default_longsword|steps-default_longsword.txt
+default_longsword_old|steps-default_longsword.txt|pose_hold_flat_weight_power=0;pose_hold_flat_weight_cap_power=0;pose_hold_flat_weight_max_power=0

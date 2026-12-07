@@ -1,0 +1,7 @@
+big_gs1h|steps-big_gs1h.txt
+big_sw1h|steps-big_sw1h.txt
+big_longsword|steps-big_longsword.txt
+big_longsword_old|steps-big_longsword.txt|pose_hold_flat_weight_max_power=0
+big_polehammer|steps-big_polehammer.txt
+small_polehammer|steps-small_polehammer.txt
+default_longsword|steps-default_longsword.txt

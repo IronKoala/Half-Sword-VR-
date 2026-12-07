@@ -1,0 +1,7 @@
+big_longsword|steps-big_longsword.txt
+big_longsword_c2|steps-big_longsword.txt|pose_hold_flat_weight_cap_power=2
+big_longsword_old|steps-big_longsword.txt|pose_hold_flat_weight_power=0;pose_hold_flat_weight_cap_power=0
+big_polehammer|steps-big_polehammer.txt
+big_polehammer_old|steps-big_polehammer.txt|pose_hold_flat_weight_power=0;pose_hold_flat_weight_cap_power=0
+default_longsword|steps-default_longsword.txt
+big_arming|steps-big_arming.txt

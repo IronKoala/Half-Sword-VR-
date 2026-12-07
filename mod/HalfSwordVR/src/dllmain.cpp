@@ -19327,6 +19327,9 @@ namespace
         double tonus = -1.0, upper = -1.0, extra = -1.0, all = -1.0, stamina = -1.0; // -1 = not found (then 1 / 100)
         bool dislocated = false;
         TierLoad tier; // the held weapon's tier against his strength
+        int side = -1;
+        double size_frac = 1.0; // his size between the smallest (0) and biggest (1) body, as the gain reads it
+        double weight = 1.0; // the weapon's swing share against the arming sword's (flat_item_weight; 1 = as light or lighter)
     };
     // His arm bodies' inertia (kg m^2; GetInertiaTensor gives kg cm^2, principal, as the solver has them), once a second a side.
     bool arm_bone_inertia(UObject* mesh, int side, double& up_t, double& up_a, double& fo_t, double& fo_a, double& hand)
@@ -19373,6 +19376,7 @@ namespace
     FlatArm flat_arm(UObject* pawn, int side, const hsvr::Config& cfg, bool tuned = true, UObject* weapon = nullptr)
     {
         FlatArm f;
+        f.side = side;
         if (!pawn) return f;
         f.tonus = read_number_variable(pawn, side == 0 ? STR("Arm L Tonus") : STR("Arm R Tonus"));
         f.upper = read_number_variable(pawn, STR("Upper Body Tonus"));
@@ -19397,6 +19401,7 @@ namespace
         {
             double size = body_size_factor(pawn);
             double t = (std::min)(1.0, (std::max)(0.0, (size - 0.58) / (1.75 - 0.58)));
+            f.size_frac = t;
             double g0 = (std::max)(0.01, cfg.pose_hold_flat_gain_small), g1 = (std::max)(0.01, cfg.pose_hold_flat_gain_big);
             // Not on a fist or the empty hand (PC read of 5:14 PM: an empty hand pushing at 15-22 kN/m shot a loose buckler away; fist
             // wrist x30): there flat's own arm.
@@ -19435,6 +19440,45 @@ namespace
             bone_location(mesh, side == 0 ? "hand_l" : "hand_r", wr))
             f.shoulder = sh * 0.01, f.elbow = el * 0.01, f.wrist = wr * 0.01, f.bones = true; // m
         return f;
+    }
+    // A heavy weapon keeps less of the size gain (pose_hold_flat_weight_*): the game's own weight is the arm's share of the arm +
+    // weapon's inertia about the shoulder; the gain was tuned on the arming sword, so a weapon whose share is w of the sword's
+    // keeps w ^ power of the gain past x1. mass kg, I_c its inertia about its centre (kg cm^2, crosswise), com_cm its centre
+    // from the grip.
+    void flat_item_weight(FlatArm& f, UObject* weapon, double mass, double I_c, double com_cm, const hsvr::Config& cfg)
+    {
+        double p = cfg.pose_hold_flat_weight_power, pc = cfg.pose_hold_flat_weight_cap_power, pm = cfg.pose_hold_flat_weight_max_power;
+        if ((p <= 0.0 && pc <= 0.0 && pm <= 0.0) || f.gain <= 1.0 || mass <= 0.0) return;
+        double R = f.reach_m, I_sh = f.m_arm * R * R;
+        auto share = [&](double m, double I, double d) {
+            double l = R + (std::max)(0.0, d) * 0.01;
+            return I_sh / (I_sh + (std::max)(0.0, I) * 1e-4 + m * l * l);
+        };
+        double ref = share(cfg.pose_hold_flat_weight_ref_kg, cfg.pose_hold_flat_weight_ref_I, cfg.pose_hold_flat_weight_ref_com);
+        double w = ref > 0.0 ? (std::min)(1.0, share(mass, I_c, com_cm) / ref) : 1.0;
+        double g = 1.0 + (f.gain - 1.0) * std::pow(w, (std::max)(0.0, p));
+        double cf = std::pow(w, (std::max)(0.0, pc));
+        f.K *= g / f.gain;
+        f.C *= g / f.gain;
+        f.K_cap *= cf;
+        // The strength limit is cut by size past a default body (size 1.0): the biggest takes it whole, a default or smaller one none
+        // (his weapon tier weighs on him there).
+        const double t_def = (1.0 - 0.58) / (1.75 - 0.58);
+        double over = (std::max)(0.0, (f.size_frac - t_def) / (1.0 - t_def));
+        double mf = pm > 0.0 ? (std::max)((std::min)(1.0, cfg.pose_hold_flat_weight_max_floor), std::pow(w, pm * over)) : 1.0;
+        f.a_max *= mf;
+        f.weight = w;
+        static const void* logged[2] = {nullptr, nullptr};
+        static double logged_g[2] = {0.0, 0.0};
+        int s = f.side;
+        if (s >= 0 && s < 2 && (logged[s] != weapon || std::fabs(logged_g[s] - g) > 0.02 * g))
+        {
+            logged[s] = weapon, logged_g[s] = g;
+            HSVR_LOG("Weight: %s hand, %ls %.2f kg, %.0f kg cm^2, centre %.1f cm from the grip: swing share %.2f of the arming sword's "
+                     "(arm %.3f kg m^2 at the shoulder) -> size gain x%.2f of x%.2f, pull cap x%.2f, strength x%.2f",
+                     s == 0 ? "left" : "right", weapon ? weapon->GetName().c_str() : STR("?"), mass, I_c, com_cm, w, I_sh, g, f.gain, cf, mf);
+        }
+        f.gain = g;
     }
     // The arm's spring on its grip along n (world, unit): 1 / compliance from the shoulder (N/m), at most the dynamic cap.
     // grip: world, cm. The hand's own turn is taken at the wrist's limit (hand + forearm): a sustained load sits there.
@@ -19675,6 +19719,7 @@ namespace
         if (!two && flat)
         {
             FlatArm fa = flat_arm(pawn, side, cfg, !is_fist(weapon), weapon);
+            flat_item_weight(fa, weapon, mass, (std::max)(I.x, (std::max)(I.y, I.z)), length(com_l - pivot), cfg);
             FlatDrive fd = flat_drive(fa, mass, item_inertia_about(I, err_l), fa.m_arm, fa.I_hand, fa.I_fore, fa.I_fore_a + fa.I_up_a, rot.rotate(err_l), forearm_axis(side));
             Vec3 pk, pc;
             flat_pull_axes(fa, pivot_world, rot, m.joint_in_item, pk, pc);
@@ -19797,6 +19842,11 @@ namespace
         {
             fa1 = flat_arm(pawn, side, cfg, !is_fist(weapon), weapon);
             fa2 = flat_arm(pawn, s2, cfg, !is_fist(weapon), weapon);
+            {
+                double Ic = (std::max)(I.x, (std::max)(I.y, I.z));
+                flat_item_weight(fa1, weapon, mass, Ic, length(com_l - pivot), cfg);
+                flat_item_weight(fa2, weapon, mass, Ic, length(com_l - pivot), cfg);
+            }
             g_flat_k[side] = fa1.K, g_flat_m[side] = fa1.m_arm;
             g_flat_k[s2] = fa2.K, g_flat_m[s2] = fa2.m_arm;
             g_flat_gain[side] = fa1.gain, g_flat_gain[s2] = fa2.gain;
