@@ -27901,11 +27901,6 @@ namespace
         for (HeadWear& w : g_head_wear)
             if (gone(w.comp)) w.comp = nullptr;
         if (gone(g_fade_pawn)) g_fade_pawn = nullptr;
-        for (SeeThroughSlot& t : g_see_slots)
-        {
-            if (gone(t.comp)) t.comp = nullptr;
-            if (gone(t.mid)) t.mid = nullptr;
-        }
     });
 
     void fade_clear(const char* why)
