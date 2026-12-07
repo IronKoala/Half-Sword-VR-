@@ -1,0 +1,7 @@
+# Held-weapon jitter bisect (thread "Stop held weapons jittering"). One launch each (# fresh). log_frames=1 for frames.csv.
+walk_sword_base|steps-walk_sword.txt|log_frames=1
+walk_sword_base40|steps-walk_sword.txt|log_frames=1;extra_commands=t.MaxFPS 40
+walk_sword_no_own_height|steps-walk_sword.txt|log_frames=1;pose_capsule_own_height=0
+walk_sword_no_self_coll|steps-walk_sword.txt|log_frames=1;pose_hold_self_collision=0
+walk_sword_no_post_physics|steps-walk_sword.txt|log_frames=1;pose_post_physics=0
+walk_sword_no_hand_follows|steps-walk_sword.txt|log_frames=1;pose_hold_hand_follows=0
