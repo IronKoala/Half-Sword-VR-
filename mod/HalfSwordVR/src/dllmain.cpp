@@ -2947,7 +2947,11 @@ namespace
     struct WristLock
     {
         bool on = false;      // a bend is kept (from the grip until eased fully back out)
-        hsvr::Quat rel;       // hand off the fully twisted forearm, as it was at the grip
+        hsvr::Quat rel;       // hand off the locked forearm, as it was at the grip
+        double twist0 = 0.0;  // the hand's twist off the forearm's line at the grip (rad)
+        double lock_t0 = -1.0; // test: when the lock began
+        hsvr::Quat fore_ref;  // test: the drawn forearm then
+        double fore_turn_deg = 0.0; // test: the drawn forearm's worst turn off it in the lock's first 0.8 s (the shield's twist at the grip)
         double k = 0.0;       // 0 = the controller's wrist, 1 = locked
         double last = -1.0;
         double worst_deg = 0.0; // test: the DRAWN hand's most turn off the drawn forearm since fully locked (deg)
@@ -3863,23 +3867,35 @@ namespace
             const double dtl = wlk.last > 0.0 ? (std::min)(0.1, (std::max)(0.0, tnow - wlk.last)) : 0.0;
             wlk.last = tnow;
             const double step_k = cfg.pose_mount_wrist_lock_s > 0.0 ? dtl / cfg.pose_mount_wrist_lock_s : 1.0;
-            const Quat Wl_full = (Wl * quat_axis_angle(axis_local, twist)).normalized();
+            const double share0 = cfg.pose_forearm_twist_share;
+            // Locked, the forearm keeps the twist it had at the grip and from then on turns with every turn of the hand (so the
+            // shield on it turns with the hand). It used to take the hand's WHOLE twist as the lock eased in: the forearm, and the
+            // shield strapped to it, turned by the twist's other half (1 - share) the moment the hand closed (playtest 2026-12-07:
+            // 39 grips, twist 3-62 deg at the grip -> the pavise turned up to 31 deg on its own; Matthew "it still does a little twist").
             if (lock && !wlk.on)
             {
-                // Its bend off the forearm as it is now; its twist will be the forearm's (so the shield turns with it).
-                wlk.rel = (Wl_full.inverse() * Wh).normalized();
+                wlk.twist0 = twist;
+                const Quat Wl_at = (Wl * quat_axis_angle(axis_local, twist * share0)).normalized();
+                wlk.rel = (Wl_at.inverse() * Wh).normalized();
                 wlk.on = true;
                 wlk.worst_deg = 0.0;
-                HSVR_LOG("Wrist: %s wrist locked to its forearm and the shield (bend %.0f deg off the forearm, twist %.0f deg into it)", side == 0 ? "left" : "right",
-                         length(scaled_axis(wlk.rel)) * 57.2958, twist * 57.2958);
+                wlk.lock_t0 = tnow;
+                wlk.fore_ref = Wl_at;
+                wlk.fore_turn_deg = 0.0;
+                HSVR_LOG("Wrist: %s wrist locked to its forearm and the shield (bend %.0f deg off the forearm, twist %.0f deg into it; the forearm keeps its %.0f)",
+                         side == 0 ? "left" : "right", length(scaled_axis(wlk.rel)) * 57.2958, twist * 57.2958, twist * share0 * 57.2958);
             }
             wlk.k = lock ? (std::min)(1.0, wlk.k + step_k) : (std::max)(0.0, wlk.k - step_k);
             const double e = wlk.k * wlk.k * (3.0 - 2.0 * wlk.k);
-            const double share = cfg.pose_forearm_twist_share + (1.0 - cfg.pose_forearm_twist_share) * (wlk.on ? e : 0.0);
-            Wl = (Wl * quat_axis_angle(axis_local, twist * share)).normalized();
+            const double locked_twist = share0 * wlk.twist0 + wrap(twist - wlk.twist0);
+            const double fore_twist = wlk.on ? twist * share0 + (locked_twist - twist * share0) * e : twist * share0;
+            const Quat Wl_base = Wl;
+            Wl = (Wl * quat_axis_angle(axis_local, fore_twist)).normalized();
+            if (wlk.on && wlk.lock_t0 > 0.0 && tnow - wlk.lock_t0 <= 0.8)
+                wlk.fore_turn_deg = (std::max)(wlk.fore_turn_deg, length(scaled_axis((Wl * wlk.fore_ref.inverse()).normalized())) * 57.2958);
             if (wlk.on)
             {
-                const Quat locked = (Wl_full * wlk.rel).normalized();
+                const Quat locked = ((Wl_base * quat_axis_angle(axis_local, locked_twist)).normalized() * wlk.rel).normalized();
                 Wh = slerp_q(Wh, locked, e);
                 if (!lock && wlk.k <= 0.0)
                 {
@@ -7466,6 +7482,14 @@ namespace
         }
         g_hold[side] = HoldState{}; // a new hold (and slide) when anything is next held
         g_grip_log[side] = GripLog{}; // its 0.5 s "Grip:" line stops with the hold
+        // A grip still waiting for its hold goes with the item: kept, it named that item as "in the hand" long after (a lantern
+        // drawn and hung again within 0.7 s, before its hold started: for the rest of the session the forearm pavise was paired
+        // with the belted lantern instead of what the hand took, playtest 2026-12-07 2417-4609 s).
+        if (held && g_pending_item[side] == held)
+        {
+            g_pending_item[side] = nullptr;
+            g_pending_free[side] = FreeGrip{};
+        }
         HSVR_LOG("Hold: dropped with %ls(%ls)%s", name, names.c_str(), thrown ? " as a throw" : "");
         if (thrown && held)
         {
@@ -9946,6 +9970,9 @@ namespace
         return best;
     }
 
+    bool worn_on_forearm(UObject* w); // a shield strapped on either forearm (the mount)
+    bool forearm_has_mount(int arm);  // that forearm has one
+    void mount_beside(int arm, UObject* pawn, UObject* held);
     bool make_fist(int side, UObject* pawn, const hsvr::Config& cfg)
     {
         g_fist_blocked[side] = false;
@@ -10005,6 +10032,10 @@ namespace
                 {
                     if (!w || gone(w) || w->GetName().rfind(STR("Default__"), 0) == 0 || is_fist(w) || bool_property(w, STR("Is Sheathed"))) continue;
                     if (object_property(pawn, STR("Weapon L")) == w || object_property(pawn, STR("Weapon R")) == w || in_own_slot(pawn, w)) continue;
+                    // A shield strapped on his forearm is worn, not loose: the fist by it is his own hand on his own shield
+                    // (playtest 2026-12-07: 159 "waits: ... inside loose Shield_Pavise_Light" with it on the left forearm, so that
+                    // hand never made a fist and a punch with the pavise on only pushed).
+                    if (worn_on_forearm(w)) continue;
                     UObject* b = object_property(w, STR("BaseMesh"));
                     if (!b || hsvr::length(component_location(b) - at) > 250.0) continue;
                     double d = closest_on_weapon(w, at);
@@ -10018,6 +10049,8 @@ namespace
                 }
             }
         // Not inside what this hand just let go of (g_just_dropped): wait until the ball is clear of it.
+        if (cfg.pose_fist_clear_dropped && g_just_dropped[side].item && worn_on_forearm(g_just_dropped[side].item))
+            g_just_dropped[side] = JustDropped{}; // let go of onto a forearm (mounted): worn now, not dropped
         if (cfg.pose_fist_clear_dropped && g_just_dropped[side].item)
         {
             UObject* item = g_just_dropped[side].item;
@@ -10039,6 +10072,8 @@ namespace
         UObject* now = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
         bool ok = is_fist(now);
         if (ok) measure_fist_radius(now);
+        // On the arm with a strapped shield: the new ball and that shield stop colliding before the physics step.
+        if (ok && forearm_has_mount(side)) mount_beside(side, pawn, now);
         if (cfg.pose_fist_mark_spawned) set_bool_property(pawn, fist_spawned_name(side), ok);
         HSVR_LOG("Fist: %s hand %s", side == 0 ? "left" : "right", ok ? "is a fist" : "could not be made a fist");
         if (ok) g_fist_made_at[side] = hsvr::now_seconds();
@@ -10177,19 +10212,28 @@ namespace
                 at_mouth[side] = false;
                 continue;
             }
-            Call closest(item, STR("GetClosestPointOnCollision"));
-            closest.three(STR("Point"), mouth.x, mouth.y, mouth.z);
-            closest.run();
-            double d = closest.number();
-            if (d < 0.0) d = length(component_location(item) - mouth);
+            // A bottle: from its opening (the game's own "Spill Point Scene", where it pours from), not from its BaseMesh, the 2 cm grip
+            // dummy where the hand holds it (playtest 2026-12-07: one sip all session; with the neck in his face the dummy read 15-36 cm
+            // from the mouth, needing 12, and the tipped bottle poured itself empty: 0.30 -> 0.00 in 3 s, 1193-1196 s).
+            UObject* opening = bottle ? object_property(bottle, STR("Spill Point Scene")) : nullptr;
+            auto dist_to = [&](const Vec3& m) {
+                if (opening) return length(component_location(opening) - m);
+                if (bottle)
+                {
+                    double dd = closest_on_weapon(bottle, m);
+                    if (dd >= 0.0) return dd;
+                }
+                Call closest(item, STR("GetClosestPointOnCollision"));
+                closest.three(STR("Point"), m.x, m.y, m.z);
+                closest.run();
+                double dd = closest.number();
+                return dd >= 0.0 ? dd : length(component_location(item) - m);
+            };
+            double d = dist_to(mouth);
             double d_game = d, d_vr = -1.0;
             if (bottle && have_vr_mouth)
             {
-                Call cv(item, STR("GetClosestPointOnCollision"));
-                cv.three(STR("Point"), vr_mouth.x, vr_mouth.y, vr_mouth.z);
-                cv.run();
-                d_vr = cv.number();
-                if (d_vr < 0.0) d_vr = length(component_location(item) - vr_mouth);
+                d_vr = dist_to(vr_mouth);
                 d = (std::min)(d, d_vr);
             }
             bool close = d <= (at_mouth[side] ? cfg.pose_eat_cm + 10.0 : cfg.pose_eat_cm);
@@ -10264,9 +10308,9 @@ namespace
                 {
                     last_why[side] = now;
                     Vec3 ml = r.inverse().rotate(mouth - component_location(item));
-                    HSVR_LOG("Drink: %s hand's %ls tipped (neck %.2f) but %.0f cm from his mouth, %.0f from yours (needs %.0f); his mouth is at (%.1f, %.1f, %.1f) in its frame, "
+                    HSVR_LOG("Drink: %s hand's %ls tipped (neck %.2f) but its %s %.0f cm from his mouth, %.0f from yours (needs %.0f); his mouth is at (%.1f, %.1f, %.1f) in its frame, "
                              "yours %.1f cm from his; liquid %.2f",
-                             side == 0 ? "left" : "right", bottle->GetName().c_str(), tip, d_game, d_vr, cfg.pose_eat_cm, ml.x, ml.y, ml.z,
+                             side == 0 ? "left" : "right", bottle->GetName().c_str(), tip, opening ? "opening" : "nearest part", d_game, d_vr, cfg.pose_eat_cm, ml.x, ml.y, ml.z,
                              have_vr_mouth ? length(vr_mouth - mouth) : -1.0,
                              read_number_variable(bottle, STR("Liquid Amount In Bottle")));
                 }
@@ -10917,6 +10961,34 @@ namespace
             q.run();
             double d = q.number();
             if (d < 0.0 || (best >= 0.0 && d >= best)) continue;
+            // 0 is "inside". A part that says so for a point well outside its own box has a shape the query cannot measure
+            // (Bad Rabbit, a converted weapon, read 0.0 cm from 80-310 cm away, playtest 2026-12-07 03:31 log: every reach
+            // took it off his belt, "teleports to my hand"). Named once per part, and not taken as a touch.
+            if (d <= 1e-3)
+            {
+                hsvr::Vec3 o, e;
+                if (room_component_box(c, o, e))
+                {
+                    hsvr::Vec3 rel{std::fabs(point.x - o.x) - e.x, std::fabs(point.y - o.y) - e.y, std::fabs(point.z - o.z) - e.z};
+                    double outside = hsvr::length(hsvr::Vec3{(std::max)(0.0, rel.x), (std::max)(0.0, rel.y), (std::max)(0.0, rel.z)});
+                    if (outside > 2.0)
+                    {
+                        static std::unordered_set<UObject*> told;
+                        if (told.insert(c).second)
+                        {
+                            Call pq(c, STR("GetClosestPointOnCollision"));
+                            pq.three(STR("Point"), point.x, point.y, point.z);
+                            pq.run();
+                            hsvr::Vec3 on = pq.vec(STR("OutPointOnBody"));
+                            HSVR_LOG("Touch: %ls part %ls (%ls) reads 0 cm from a point %.1f cm outside its box (centre %.1f %.1f %.1f, half size %.1f %.1f %.1f; "
+                                     "its 'point on body' %.1f %.1f %.1f): a shape the distance query cannot measure; not a touch",
+                                     weapon->GetName().c_str(), c->GetName().c_str(), c->GetClassPrivate() ? c->GetClassPrivate()->GetName().c_str() : STR("?"), outside,
+                                     o.x, o.y, o.z, e.x, e.y, e.z, on.x, on.y, on.z);
+                        }
+                        continue;
+                    }
+                }
+            }
             best = d;
             if (out) *out = q.vec(STR("OutPointOnBody"));
             if (out_part) *out_part = c;
@@ -11318,6 +11390,8 @@ namespace
         double last_log = -1e9;
     };
     Mount g_mount[2];
+    bool worn_on_forearm(UObject* w) { return w && (w == g_mount[0].weapon || w == g_mount[1].weapon); }
+    bool forearm_has_mount(int arm) { return g_mount[arm].weapon != nullptr; }
     bool g_mount_tracked = on_freed([] {
         for (Mount& m : g_mount)
         {
@@ -11627,18 +11701,28 @@ namespace
         static const FName lower[2] = {bone_fname("lowerarm_l"), bone_fname("lowerarm_r")};
         static const FName wrist[2] = {bone_fname("hand_l"), bone_fname("hand_r")};
         Vec3 palm = hand_grab_point(mesh, side), on;
-        double d = to_segment(palm, socket_location(mesh, lower[arm]), socket_location(mesh, wrist[arm]), &on);
+        const Vec3 fa = socket_location(mesh, lower[arm]), fb = socket_location(mesh, wrist[arm]);
+        double d_palm = to_segment(palm, fa, fb, &on);
         // The socket's +Y is out of the back of the forearm (a shield's face there). Logged only: requiring
         // the palm on that side (>= -3 cm) failed every one of Matthew's mounts (playtest 2026-11-23 00:3xZ,
         // 6 of 6, his palm 3.4-8.1 cm on the palm side at 3.5-8.9 cm from the forearm). Distance alone.
         double behind = dot(palm - on, socket_rotation(mesh, sockets[arm]).rotate(Vec3{0, 1, 0}));
+        // The shield's own arm spot (where that forearm's socket sits on it once mounted) by the forearm also counts. The palm
+        // alone was the wrong point: on the light pavise the lower strap the hand holds is 16 cm from the arm spot, so with the
+        // shield laid on the forearm the palm read 20-32 cm (playtest 2026-12-07 2663-2710 s: 5 let-goes, "not mounted", the
+        // shield touching his left forearm, 0.0 cm, each time).
+        const auto& at = spec->at[arm];
+        const Vec3 spot = component_location(base) + component_rotation(base).rotate(Vec3{at.x, at.y, at.z});
+        const double d_spot = to_segment(spot, fa, fb);
+        double d = (std::min)(d_palm, d_spot);
         if (d > cfg.pose_pavise_mount_cm)
         {
             if (d < 40.0)
-                HSVR_LOG("Pavise: %s hand let go of the strap %.1f cm from the other forearm, %.1f cm to its back (needs %.0f cm): not mounted", hand, d, behind,
-                         cfg.pose_pavise_mount_cm);
+                HSVR_LOG("Pavise: %s hand let go of the strap %.1f cm from the other forearm, %.1f cm to its back; the shield's arm spot %.1f cm from it (needs %.0f cm): not mounted",
+                         hand, d_palm, behind, d_spot, cfg.pose_pavise_mount_cm);
             return false;
         }
+        HSVR_LOG("Pavise: %s hand let go of the strap by the other forearm: palm %.1f cm, the shield's arm spot %.1f cm from it", hand, d_palm, d_spot);
         // The shoulder's hung strap is a few cm from where the left forearm is held at the chest: with the
         // palm on that strap it was mounted on the arm whenever the palm was just on the arm's back side
         // (test b6_light_right 2026-11-22 19:24Z: strap 0.2 cm, arm 3.2 cm). The nearer wins.
@@ -11949,11 +12033,17 @@ namespace
     {
         Mount& m = g_mount[arm];
         if (!m.weapon || m.pawn != pawn) return;
+        // Weapon <S> names the item hanging on that side's first belt slot whenever the hand is empty (playtest 2026-12-07: after
+        // every let-go the left hand "held" the belted lantern, 2417-4609 s), so it is not in the hand.
+        if (held && in_own_slot(pawn, held)) held = nullptr;
         UObject* want = held ? held : g_pending_item[arm] ? g_pending_item[arm] : g_hold[arm].weapon;
+        if (want && in_own_slot(pawn, want)) want = nullptr;
         // That arm's hand as the second hand on a weapon the other hand holds: Weapon <S> of this side stays
         // empty, so it was never paired (playtest 2026-11-23 17:09: a war hammer two-handed with the light
         // pavise on the second hand's forearm hit the pavise over and over, 4.8-6.1 m/s, the hammer spinning
         // at 1000-4500 deg/s and the pavise knocked up to 18 cm / 65 deg off: "freaking out like crazy").
+        // Again 2026-12-07 2634-2638 s (bastard sword, 1123 deg/s with both hands still): Weapon L named the belted
+        // lantern, so the second-hand rule below never ran and the sword stayed solid against the pavise.
         if ((!want || is_fist(want)) && g_two.active && g_two.second == arm && g_two.weapon) want = g_two.weapon;
         if (want == m.weapon) want = nullptr;
         if (want == m.beside) return;
@@ -16109,6 +16199,10 @@ namespace
                         !bool_property(pawn, side == 0 ? STR("Grabbed L") : STR("Grabbed R")) && !scabbard_held(side) && !(g_two.active && side == g_two.second);
             // A hand wrapping what the game's grab holds is posed by the wrap (from your curls).
             if (wrap_active(side) && g_frig.ok) free = true;
+            // A hand closed on the handle of the shield strapped to its own forearm: the grip shape round that handle. Taken
+            // as free (Weapon <S> empty), your real fist's curls (1.0) were drawn through the handle (playtest 2026-12-07: 39
+            // grips, "Fingers shown: left curls 0.29/0.67/1.00/1.00/0.78"; Matthew: "the fingers bend unnaturally").
+            if (g_mount[side].weapon && g_mount[side].gripped) free = false;
             if (g_kbm.load()) free = false; // mouse and keyboard: the game's own hand
             const hsvr::HandState& h = state.hand[side];
             double target[5];
@@ -21990,7 +22084,10 @@ namespace
         UObject* pawn = live_posed_pawn();
         if (!weapon || !pawn) return;
         int side = weapon == object_property(pawn, STR("Weapon R")) ? 1 : weapon == object_property(pawn, STR("Weapon L")) ? 0 : -1;
+        // A shield strapped on a forearm hits for that arm (its blow is a punch with the shield on).
+        if (side < 0) side = g_mount[1].weapon == weapon ? 1 : g_mount[0].weapon == weapon ? 0 : -1;
         if (side < 0) return;
+        const bool strapped = g_mount[side].weapon == weapon;
         UFunction* fn = static_cast<UFunction*>(custom_data);
         uint8_t* locals = context.TheStack.Locals();
         if (!fn || !locals) return;
@@ -22127,7 +22224,10 @@ namespace
         // joint already presses the weapon on with up to 3000 N; with the arm's 3 kg added on top a sword strike sent a foe 1 m and
         // his buckler across the map, playtest 2026-11-24 7:27-7:28 PM: impulse 1760 -> 4263). Only a fist keeps it: its 0.05 kg
         // ball stands in for B&S's 1 kg physics hand, which carries the punch.
-        else if (cfg.hit_assist && is_fist(weapon) && ni_prop && ni_len > 1.0 && h.weapon == weapon && !stuck)
+        // A shield strapped on the forearm is the same: jointed to the drawn forearm, its blow was the 1.4 kg shield's alone, given
+        // way by the joint (playtest 2026-12-07: punches with the strapped pavise did impulse 0-254, health -0.3 on most, "only
+        // pushed him back"). In B&S the forearm it is strapped to carries it, as the physics hand carries a fist.
+        else if (cfg.hit_assist && (is_fist(weapon) && h.weapon == weapon || strapped) && ni_prop && ni_len > 1.0 && !stuck)
         {
             // Every other hit on a person (cuts, blunt blows, armour): the game reads the blow from
             // the contact impulse (its hit velocity is the larger of the weapon's speed and that
@@ -22156,7 +22256,7 @@ namespace
             // A fist: the 0.05 kg ball is thrown about by contacts (playtest 2026-11-20 909-910 s: the
             // ball at 2-4 m/s against his blocking arm while the hand moved 0.6-1.2 m/s, every contact
             // boosted to impulse 900-1500, a hit every 15-30 ms). Only the hand's own speed into him counts.
-            bool fist_hit = is_fist(weapon);
+            bool fist_hit = is_fist(weapon) || strapped;
             double ball_closing = closing;
             if (fist_hit)
             {
@@ -22165,10 +22265,10 @@ namespace
             }
             if (closing >= cfg.hit_assist_min_cms)
             {
-                double strength = (std::max)(0.05, h.body_strength);
+                double strength = (std::max)(0.05, strapped ? body_strength(pawn, side, cfg).total : h.body_strength);
                 boosted = ni_len + cfg.hit_arm_mass_kg * strength * closing;
                 write_three(locals + ni_prop->GetOffset_Internal(), ni_prop, n.x * boosted, n.y * boosted, n.z * boosted);
-                if (fist_hit) g_fist_boost[side] = {now, Vec3{n.x * boosted, n.y * boosted, n.z * boosted}};
+                if (is_fist(weapon)) g_fist_boost[side] = {now, Vec3{n.x * boosted, n.y * boosted, n.z * boosted}};
                 HSVR_LOG("Stab: hit assist: %s %ls on %ls %ls: impulse %.0f -> %.0f (struck point closing at %.0f cm/s, arm %.1f kg x strength %.0f%%)",
                          side == 0 ? "left" : "right", weapon->GetName().c_str(), victim_comp ? victim_comp->GetName().c_str() : STR("?"), bone_s.c_str(), ni_len, boosted,
                          closing, cfg.hit_arm_mass_kg, strength * 100.0);
@@ -22178,6 +22278,13 @@ namespace
                                victim_comp ? victim_comp->GetName().c_str() : STR("?"), bone_s.c_str(), ball_closing, closing);
         }
 
+        // The strapped shield's hit is not that hand's stab: what the hand holds keeps its own stab watch.
+        if (strapped)
+        {
+            HSVR_LOG("Stab: %s forearm's strapped %ls hit %ls %ls: impulse %.0f%s%.0f", side == 0 ? "left" : "right", weapon->GetName().c_str(),
+                     other->GetName().c_str(), bone_s.c_str(), ni_len, boosted > ni_len ? " -> " : " ", boosted > ni_len ? boosted : 0.0);
+            return;
+        }
         w.weapon = weapon;
         w.id = ++g_stab_count;
         w.hit_at = now;
@@ -23997,6 +24104,78 @@ namespace
     bool g_hang_watch_tracked = on_freed([] {
         if (gone(g_hang_watch.w) || gone(g_hang_watch.base) || gone(g_hang_watch.mesh)) g_hang_watch = HangWatch{};
     });
+    // Holster jitter (Matthew 2026-12-07: "equipment constantly jittering, which makes holstered weapons hard to grab"): every
+    // item on his own belt/back slots, how fast it turns and moves against the bone its slot hangs from, and how fast that bone's
+    // physics body moves against the bone as drawn. Logged every 5 s (worst of the window) and kept for the tests.
+    struct SlotJitter
+    {
+        double spin_max = 0.0, spin_sum = 0.0, rel_max = 0.0, body_max = 0.0;
+        int n = 0;
+    };
+    SlotJitter g_slot_jitter;          // since hsvr.slot_jitter_reset (tests)
+    SlotJitter g_slot_jitter_window;   // the log's 5 s window
+    void holster_jitter_tick(UObject* pawn)
+    {
+        using namespace hsvr;
+        UObject* mesh = pawn ? object_property(pawn, STR("Mesh")) : nullptr;
+        if (!mesh) return;
+        static double last_t = -1.0, last_log = -1.0;
+        static Vec3 last_pelvis{};
+        static std::unordered_map<UObject*, Vec3> last_rel;
+        const double now = now_seconds();
+        const double dt = last_t > 0.0 ? now - last_t : 0.0;
+        last_t = now;
+        const FName pelvis = bone_fname("pelvis");
+        const Vec3 pp = socket_location(mesh, pelvis);
+        const Quat pq = socket_rotation(mesh, pelvis);
+        double body_speed = -1.0;
+        if (dt > 1e-4 && dt < 0.1)
+        {
+            Call lv(mesh, STR("GetPhysicsLinearVelocity"));
+            lv.name(STR("BoneName"), pelvis);
+            if (lv.run()) body_speed = length(lv.vec() - (pp - last_pelvis) * (1.0 / dt)) / 100.0; // m/s off the drawn pelvis
+        }
+        last_pelvis = pp;
+        std::wstring line;
+        for (const SlotDef& sd : k_slots)
+        {
+            UObject* w = object_property(pawn, sd.var);
+            UObject* b = w ? object_property(w, STR("BaseMesh")) : nullptr;
+            if (!b) continue;
+            Call av(b, STR("GetPhysicsAngularVelocityInRadians"));
+            double spin = av.run() ? length(av.vec()) : 0.0;
+            Vec3 rel = pq.inverse().rotate(component_location(b) - pp);
+            double rel_speed = 0.0;
+            auto it = last_rel.find(w);
+            if (it != last_rel.end() && dt > 1e-4 && dt < 0.1) rel_speed = length(rel - it->second) / dt / 100.0;
+            last_rel[w] = rel;
+            for (SlotJitter* j : {&g_slot_jitter, &g_slot_jitter_window})
+            {
+                j->spin_max = (std::max)(j->spin_max, spin);
+                j->spin_sum += spin;
+                j->rel_max = (std::max)(j->rel_max, rel_speed);
+                j->body_max = (std::max)(j->body_max, body_speed);
+                ++j->n;
+            }
+            if (now - last_log >= 5.0)
+            {
+                wchar_t buf[256];
+                std::swprintf(buf, 256, L"%ls on %hs %.2f rad/s, %.2f m/s off the pelvis; ", w->GetName().c_str(), sd.socket, spin, rel_speed);
+                line += buf;
+            }
+        }
+        if (now - last_log >= 5.0 && g_slot_jitter_window.n > 0)
+        {
+            last_log = now;
+            const SlotJitter& j = g_slot_jitter_window;
+            HSVR_LOG("Holster jitter (5 s): slotted items spin worst %.2f rad/s, mean %.2f; worst %.2f m/s off the pelvis as drawn; the pelvis's physics body "
+                     "worst %.2f m/s off the drawn pelvis. Now: %ls",
+                     j.spin_max, j.spin_sum / j.n, j.rel_max, j.body_max, line.c_str());
+            g_slot_jitter_window = SlotJitter{};
+        }
+        for (auto it = last_rel.begin(); it != last_rel.end();) it = gone(it->first) ? last_rel.erase(it) : std::next(it);
+    }
+
     void hang_watch_start(UObject* pawn, UObject* w, const std::string& socket)
     {
         g_hang_watch = HangWatch{};
@@ -25565,6 +25744,7 @@ namespace
         draw_tick(pawn);
         scabbard_tick(pawn, cfg);
         mount_tick(pawn);
+        holster_jitter_tick(pawn);
         ceiling_watch(pawn);
         for (int side = 0; side < 2; ++side)
         {
@@ -32497,6 +32677,14 @@ namespace
         else if (w == "mount_snap_cm_l" || w == "mount_snap_cm_r") value = g_mount_step[w.back() == 'l' ? 0 : 1]; // biggest one-tick shield jump on the forearm since the last take (cm)
         else if (w == "wrist_lock_l" || w == "wrist_lock_r") value = g_wrist_lock[w.back() == 'l' ? 0 : 1].k; // 1 = wrist locked to forearm + shield
         else if (w == "wrist_lock_off_deg_l" || w == "wrist_lock_off_deg_r") value = g_wrist_lock[w.back() == 'l' ? 0 : 1].worst_deg; // hand's worst turn off its locked place
+        else if (w == "slot_spin_max") value = g_slot_jitter.spin_max; // rad/s, worst slotted item since hsvr.slot_jitter_reset
+        else if (w == "slot_spin_mean") value = g_slot_jitter.n ? g_slot_jitter.spin_sum / g_slot_jitter.n : 0.0;
+        else if (w == "slot_rel_max") value = g_slot_jitter.rel_max; // m/s, worst slotted item off the drawn pelvis
+        else if (w == "pelvis_body_max") value = g_slot_jitter.body_max; // m/s, the pelvis's physics body off the drawn pelvis
+        else if (w == "mount_twist_l" || w == "mount_twist_r") value = g_wrist_lock[w.back() == 'l' ? 0 : 1].fore_turn_deg; // forearm's worst turn in the lock's first 0.8 s
+        else if (w == "fingers_tracked_l" || w == "fingers_tracked_r") value = g_fwant[w.back() == 'l' ? 0 : 1].on ? 1.0 : 0.0;
+        else if (w == "mount_beside_two_l" || w == "mount_beside_two_r")
+            value = g_two.active && g_two.weapon && g_mount[w.back() == 'l' ? 0 : 1].beside == g_two.weapon ? 1.0 : 0.0; // the two-hand weapon no-collides with that forearm's shield
         else if (w == "mount_top_l" || w == "mount_top_r") value = g_mount_pick[w.back() == 'l' ? 0 : 1].handle == "top handle" ? 1.0 : 0.0; // last forearm take: the light pavise's top handle
         else if (w == "mount_upright_l" || w == "mount_upright_r") value = g_mount_pick[w.back() == 'l' ? 0 : 1].handle == "upright handle" ? 1.0 : 0.0;
         else if (w == "mount_pick_cm_l" || w == "mount_pick_cm_r") value = g_mount_pick[w.back() == 'l' ? 0 : 1].cm; // palm to the chosen handle at the take, -1 = none
@@ -35068,6 +35256,12 @@ namespace
                     g_hand_spread[side].store(cm);
                     HSVR_LOG("Script: hsvr.hand_spread %s %.1f cm", side == 0 ? "left" : "right", cm);
                 }
+                continue;
+            }
+            if (entry.command == "hsvr.slot_jitter_reset")
+            {
+                g_slot_jitter = SlotJitter{};
+                HSVR_LOG("Script: hsvr.slot_jitter_reset");
                 continue;
             }
             if (entry.command == "hsvr.two_reset")

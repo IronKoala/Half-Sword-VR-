@@ -1,0 +1,26 @@
+# Items hung on his belt, standing still then walking: how much they spin (Matthew 12-07: "constantly jittering").
+0.5:hsvr.fake_head_drop 0
+0.7:hsvr.watch_vars all
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2:hsvr.clear_belt
+2.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Improvized/BP_Weapon_Improv_Lantern_Chain.BP_Weapon_Improv_Lantern_Chain_C
+4.5:hsvr.sheathe_spawn 0
+6:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+8.5:hsvr.sheathe_spawn 0
+10:hsvr.arm_move 1
+10.5:hsvr.slot_state
+12:hsvr.slot_jitter_reset
+22:hsvr.expect slot_spin_mean >= 0 (record) standing: mean spin of slotted items (rad/s)
+22:hsvr.expect slot_spin_max >= 0 (record) standing: worst spin (rad/s)
+22:hsvr.expect slot_rel_max >= 0 (record) standing: worst speed off the drawn pelvis (m/s)
+22:hsvr.expect pelvis_body_max >= 0 (record) standing: pelvis physics body off the drawn pelvis (m/s)
+22.1:hsvr.slot_jitter_reset
+22.2:hsvr.stick 0 1
+26.5:hsvr.stick -9 0
+27:hsvr.expect slot_spin_mean >= 0 (record) walking: mean spin (rad/s)
+27:hsvr.expect slot_spin_max >= 0 (record) walking: worst spin (rad/s)
+27:hsvr.expect slot_rel_max >= 0 (record) walking: worst speed off the drawn pelvis (m/s)
+27:hsvr.expect pelvis_body_max >= 0 (record) walking: pelvis physics body off the drawn pelvis (m/s)
+27.5:hsvr.slot_state
+28:quit
