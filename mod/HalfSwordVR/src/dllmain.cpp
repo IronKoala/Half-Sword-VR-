@@ -5040,19 +5040,10 @@ namespace
         }
         actor.z = g_actor_z_smooth;
         Vec3 place = actor + body.rotate(g_pose.mesh_offset_local);
-        // Button crouch (B&S: the stick crouches as well as bending down): left stick click toggles it; the
+        // Button crouch (B&S: the stick crouches as well as bending down; crouch_input, locomotion_buttons): the
         // view goes down by this much (eased), and his body with it, since the body hangs from your head.
-        if (cfg.pose_crouch && cfg.pose_crouch_button_cm > 0.0)
+        if (cfg.pose_crouch && cfg.pose_crouch_button_cm > 0.0 && cfg.crouch_input != 0)
         {
-            static bool click_was = false;
-            bool click = state.hand[0].stick_click || g_fake_stick_click.load();
-            if (click && !click_was)
-            {
-                g_button_crouch_on = !g_button_crouch_on;
-                controllers_buzz(0, 0.25f);
-                HSVR_LOG("Crouch: left stick click: button crouch %s (%.0f cm)", g_button_crouch_on ? "on" : "off", cfg.pose_crouch_button_cm);
-            }
-            click_was = click;
             static double last = now_seconds();
             double tnow = now_seconds(), step = (std::min)(0.1, tnow - last) * cfg.pose_crouch_button_cms;
             last = tnow;
@@ -5060,7 +5051,7 @@ namespace
             g_button_crouch += (std::max)(-step, (std::min)(step, want - g_button_crouch));
         }
         else
-            g_button_crouch = 0.0;
+            g_button_crouch = 0.0, g_button_crouch_on = false;
         g_crouch_want_cm = g_crouch_drop; // (last frame's body solve)
         if (g_crouch_drop > 10.0) crouch_push_log(pawn, mesh);
         item_watch_tick(pawn);
@@ -5301,6 +5292,103 @@ namespace
     // (its combat-stance cut while running included) does the rest.
     double g_sprint_ratio = 0.0;
     double g_sprint_wsrr = 1.0;
+    bool g_sprint_button_on = false; // pose_sprint_mode 2/3: left stick click while walking; off when the stick is let go
+    std::atomic<double> g_fake_rstick_y{-9.0}; // test: hsvr.rstick_y <y> holds the right stick's up/down (-9 = the controller)
+
+    // The game's own kick (its "Kick Event": the one its jump-tap and the AI use; which leg from leg health and
+    // footing, its cooldown, the foot's physics does the hit; kick_input research 2026-11-19).
+    void fire_kick(UObject* pawn, const hsvr::Config& cfg, const char* how)
+    {
+        using namespace hsvr;
+        UFunction* kick = pawn ? func_chain(pawn, STR("Kick Event")) : nullptr;
+        if (!kick)
+        {
+            HSVR_LOG("Kick: %s, no Kick Event on %s", how, pawn ? "the character" : "(no character)");
+            return;
+        }
+        // B&S PlayerFoot.Kick: no kick while grounded and moving faster than Player.kickLocomotionMaxSpeed (3 m/s).
+        double now = now_seconds();
+        if (cfg.kick_max_speed_cms > 0.0 && now >= g_jump_until)
+        {
+            Call gv(pawn, STR("GetVelocity"));
+            if (gv.run())
+            {
+                Vec3 v = gv.vec();
+                double h = std::sqrt(v.x * v.x + v.y * v.y);
+                if (h > cfg.kick_max_speed_cms)
+                {
+                    HSVR_LOG("Kick: %s, moving %.0f cm/s (over kick_max_speed_cms %.0f, as B&S): no kick", how, h, cfg.kick_max_speed_cms);
+                    return;
+                }
+            }
+        }
+        if (bool_property(pawn, STR("Kick Cooldown")) || bool_property(pawn, STR("Kicking L")) || bool_property(pawn, STR("Kicking R")))
+        {
+            HSVR_LOG("Kick: %s, still kicking or cooling down, no kick", how);
+            return;
+        }
+        std::vector<uint8_t> block = param_block(kick);
+        pawn->ProcessEvent(kick, block.data());
+        g_kick_fired_at = now_seconds();
+        g_count_kicks.fetch_add(1);
+        HSVR_LOG("Kick: %s: Kick Event (kicking L %d R %d)", how, (int)bool_property(pawn, STR("Kicking L")), (int)bool_property(pawn, STR("Kicking R")));
+    }
+
+    // Left stick click and right stick up/down, as Blade & Sorcery has them (Matthew 2026-12-07: "kicking and
+    // crouching ... needs to mimic Blade and Sorcery, with crouch being a toggle"; decomp InputXR.UpdateControllers,
+    // PlayerControl.Turn):
+    //  - left (move) stick click = kick (kick_input 1). With pose_sprint_mode 2/3 a click while you walk is the
+    //    sprint instead (it runs until you let the stick go or click again); a click with the stick still kicks.
+    //    B&S itself never kicks while moving faster than 3 m/s, so a click while running is never wasted on a kick.
+    //    crouch_input 3 (the old left click crouch) takes the click from the kick.
+    //  - right (turn) stick pulled down past crouch_stick_dead_zone (B&S axisHeightDeadZone 0.7) = crouch:
+    //    crouch_input 1 toggles on each pull (B&S CrouchMode.Toggle), 2 crouches while held (CrouchMode.Hold).
+    void locomotion_buttons(UObject* pawn, const hsvr::Config& cfg, const hsvr::ControllerState& state)
+    {
+        using namespace hsvr;
+        bool live = state.active && state.focused && !g_kbm.load();
+        static bool click_was = false, down_was = false;
+        bool click = (live && state.hand[0].stick_click) || g_fake_stick_click.load();
+        bool pressed = click && !click_was;
+        click_was = click;
+        bool sprint_click = cfg.pose_sprint && (cfg.pose_sprint_mode == 2 || cfg.pose_sprint_mode == 3);
+        if (!g_stick_walking || !sprint_click) g_sprint_button_on = false;
+        if (pressed)
+        {
+            if (sprint_click && g_stick_walking)
+            {
+                g_sprint_button_on = !g_sprint_button_on;
+                controllers_buzz(0, 0.2f);
+                HSVR_LOG("Sprint: left stick click while walking: sprint %s", g_sprint_button_on ? "on" : "off");
+            }
+            else if (cfg.crouch_input == 3)
+            {
+                g_button_crouch_on = !g_button_crouch_on;
+                controllers_buzz(0, 0.25f);
+                HSVR_LOG("Crouch: left stick click: button crouch %s (%.0f cm)", g_button_crouch_on ? "on" : "off", cfg.pose_crouch_button_cm);
+            }
+            else if (cfg.kick_input == 1)
+                fire_kick(pawn, cfg, "left stick click");
+        }
+        double y = live ? state.hand[1].stick_y : 0.0;
+        if (g_fake_rstick_y.load() > -5.0) y = g_fake_rstick_y.load();
+        bool down = y < 0.0 && -y >= cfg.crouch_stick_dead_zone;
+        if (cfg.crouch_input == 1)
+        {
+            if (down && !down_was)
+            {
+                g_button_crouch_on = !g_button_crouch_on;
+                controllers_buzz(1, 0.25f);
+                HSVR_LOG("Crouch: right stick down: button crouch %s (%.0f cm)", g_button_crouch_on ? "on" : "off", cfg.pose_crouch_button_cm);
+            }
+        }
+        else if (cfg.crouch_input == 2)
+        {
+            if (down != g_button_crouch_on) HSVR_LOG("Crouch: right stick %s: button crouch %s", down ? "held down" : "let go", down ? "on" : "off");
+            g_button_crouch_on = down;
+        }
+        down_was = down;
+    }
     std::atomic<double> g_fake_swing{-1.0}; // test: hsvr.fake_swing <m/s> = both hands' up-and-down speed (-1 = the controllers)
 
     // Mouse and keyboard (or the pose off): the flat game's own Walk Speed Rate Run (its CapsLock state) as it was
@@ -5346,10 +5434,14 @@ namespace
         UObject* wr = object_property(pawn, STR("Weapon R"));
         UObject* wl = object_property(pawn, STR("Weapon L"));
         bool same_item = (wr && wr == wl) || (wr && two_hands_hold(wr)) || (wl && two_hands_hold(wl));
+        // pose_sprint_mode: 1 = arm swing (B&S), 2 = the left stick click's sprint (full run), 3 = whichever is more.
+        double want = 0.0;
+        if (cfg.pose_sprint_mode == 1 || cfg.pose_sprint_mode == 3) want = (ratio_of(swing[0]) + ratio_of(swing[1])) * 0.5;
+        if ((cfg.pose_sprint_mode == 2 || cfg.pose_sprint_mode == 3) && g_sprint_button_on) want = 1.0;
         if (!cfg.pose_sprint || same_item || !g_stick_walking)
             g_sprint_ratio = 0.0;
         else if (dt > 0.0 && dt < 0.2)
-            g_sprint_ratio += ((ratio_of(swing[0]) + ratio_of(swing[1])) * 0.5 - g_sprint_ratio) * (std::min)(1.0, dt * cfg.pose_sprint_smoothing);
+            g_sprint_ratio += (want - g_sprint_ratio) * (std::min)(1.0, dt * cfg.pose_sprint_smoothing);
         // B&S adds the run only while walking forward (Locomotion.MoveWeighted: dot(body forward, move) > runDot).
         double run = g_sprint_ratio;
         if (g_stick_walking)
@@ -5370,7 +5462,9 @@ namespace
         }
         else
             wsrr_restore(pawn);
-        if (run > 0.05) HSVR_LOG_EVERY(1.0, "Sprint: arm swing %.2f / %.2f m/s -> run %.2f, Walk Speed Rate Run %.2f (walk %.2f, run %.2f)", swing[0], swing[1], run, g_sprint_wsrr, walk, rsr);
+        if (run > 0.05)
+            HSVR_LOG_EVERY(1.0, "Sprint: arm swing %.2f / %.2f m/s, button %d -> run %.2f, Walk Speed Rate Run %.2f (walk %.2f, run %.2f)", swing[0], swing[1],
+                           (int)g_sprint_button_on, run, g_sprint_wsrr, walk, rsr);
     }
 
     void stick_walk_before_tick(UObject* pawn)
@@ -5399,6 +5493,7 @@ namespace
             HSVR_LOG_EVERY(2.0, "Walk: both legs out: no walking");
             g_stick_walking = false;
         }
+        locomotion_buttons(pawn, cfg, state);
         if (!g_stick_walking)
         {
             g_stick_scale = 0.0;
@@ -33493,6 +33588,9 @@ namespace
         g_floor_miss_until = -1.0;
         g_fake_rstick.store(false);
         g_fake_stick_click.store(false);
+        g_fake_rstick_y.store(-9.0);
+        g_button_crouch_on = false;
+        g_sprint_button_on = false;
         g_head_track.on = false;
         g_fake_stick[0].store(-9.0);
         g_fake_stick[1].store(0.0);
@@ -33706,6 +33804,11 @@ namespace
         else if (w == "move_mod_max_walk") value = g_move_speed_cms; // the MaxWalkSpeed the mod set last, cm/s
         else if (w == "move_speed_max") value = g_move_speed_max;       // fastest walk since hsvr.mark, cm/s
         else if (w == "move_sprint") value = g_sprint_ratio;            // 0..1
+        else if (w == "move_sprint_button") value = g_sprint_button_on ? 1.0 : 0.0; // pose_sprint_mode 2/3: the click's sprint is on
+        else if (w == "move_leg_speed") value = g_inj.leg_speed;        // one bad leg: share of the walk (injury_one_leg_speed)
+        else if (w == "move_hurt_f") value = g_move_hurt_f;             // the hurt/bad-leg factor on MaxWalkSpeed
+        else if (w == "button_crouch") value = g_button_crouch;         // cm the button crouch has him down now
+        else if (w == "button_crouch_on") value = g_button_crouch_on ? 1.0 : 0.0;
         else if (w == "move_wsrr") value = pawn ? read_number_variable(pawn, STR("Walk Speed Rate Run")) : -1.0;
         else if (w == "move_weight_kg") value = g_move_weight_kg;
         else if (w == "move_weight_f") value = g_move_weight_f;
@@ -36297,6 +36400,12 @@ namespace
                 HSVR_LOG("Script: hsvr.replay_mark");
                 continue;
             }
+            if (entry.command.rfind("hsvr.rstick_y ", 0) == 0)
+            {
+                g_fake_rstick_y.store(atof(entry.command.c_str() + 14));
+                HSVR_LOG("Script: hsvr.rstick_y %.2f", g_fake_rstick_y.load());
+                continue;
+            }
             if (entry.command.rfind("hsvr.stick_click ", 0) == 0)
             {
                 g_fake_stick_click.store(atoi(entry.command.c_str() + 17) != 0);
@@ -37211,30 +37320,12 @@ namespace
         bool a = (live && state.hand[1].primary) || g_fake_continue.load();
         if (!a)
         {
-            // A short tap of right A kicks (B&S: a kick is a button): the game's own "Kick Event" (the
-            // one its jump-tap and the AI use: leg from leg health and footing, its cooldown, the foot's
-            // physics does the hit; kick_input research 2026-11-19).
-            if (continue_since >= 0.0 && !continue_done && cfg.kick_on_a && now_seconds() - continue_since < cfg.kick_tap_s)
+            // kick_input 2: a short tap of right A kicks (the old way; B&S's is the left stick click, locomotion_buttons).
+            if (continue_since >= 0.0 && !continue_done && cfg.kick_input == 2 && now_seconds() - continue_since < cfg.kick_tap_s)
             {
                 UObject* pawn = nullptr;
                 find_pawn_mesh(&pawn);
-                UFunction* kick = pawn ? func_chain(pawn, STR("Kick Event")) : nullptr;
-                if (kick)
-                {
-                    std::vector<uint8_t> block = param_block(kick);
-                    bool busy = bool_property(pawn, STR("Kick Cooldown")) || bool_property(pawn, STR("Kicking L")) || bool_property(pawn, STR("Kicking R"));
-                    if (busy)
-                        HSVR_LOG("Kick: right A tapped, still kicking or cooling down, no kick");
-                    else
-                    {
-                        pawn->ProcessEvent(kick, block.data());
-                        g_kick_fired_at = now_seconds();
-                        HSVR_LOG("Kick: right A tapped: Kick Event (kicking L %d R %d)", (int)bool_property(pawn, STR("Kicking L")),
-                                 (int)bool_property(pawn, STR("Kicking R")));
-                    }
-                }
-                else
-                    HSVR_LOG("Kick: right A tapped, no Kick Event on %s", pawn ? "the character" : "(no character)");
+                fire_kick(pawn, cfg, "right A tapped");
             }
             continue_since = -1.0;
             continue_done = false;

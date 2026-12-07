@@ -1,0 +1,11 @@
+# Standing still, a left stick click is the game's kick (B&S: the move stick's click is Kick).
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+2.0:hsvr.mark
+2.2:hsvr.stick_click 1
+2.35:hsvr.stick_click 0
+2.5:hsvr.expect kicks = 1 one kick fired
+2.5:hsvr.expect button_crouch_on = 0 the click no longer crouches
+3.0:hsvr.expect move_sprint_button = 0 no sprint while standing
+6.0:hsvr.expect actor_z > 80 standing after the kick

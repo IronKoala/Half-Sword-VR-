@@ -459,6 +459,7 @@ namespace hsvr
         num("pose_sprint_max_ms", c.pose_sprint_max_ms);
         num("pose_sprint_smoothing", c.pose_sprint_smoothing);
         num("pose_sprint_run_dot", c.pose_sprint_run_dot);
+        integer("pose_sprint_mode", c.pose_sprint_mode);
         flag("pose_move_dir", c.pose_move_dir);
         flag("pose_move_weight", c.pose_move_weight);
         num("pose_move_weight_floor", c.pose_move_weight_floor);
@@ -845,8 +846,11 @@ namespace hsvr
         flag("pose_crouch", c.pose_crouch);
         num("pose_crouch_button_cm", c.pose_crouch_button_cm);
         num("pose_crouch_button_cms", c.pose_crouch_button_cms);
-        flag("kick_on_a", c.kick_on_a);
+        integer("crouch_input", c.crouch_input);
+        num("crouch_stick_dead_zone", c.crouch_stick_dead_zone);
+        integer("kick_input", c.kick_input);
         num("kick_tap_s", c.kick_tap_s);
+        num("kick_max_speed_cms", c.kick_max_speed_cms);
         flag("jump_on_x", c.jump_on_x);
         flag("slowmo_on_right_stick_click", c.slowmo_on_right_stick_click);
         flag("pose_crouch_keep_leg_ik", c.pose_crouch_keep_leg_ik);
