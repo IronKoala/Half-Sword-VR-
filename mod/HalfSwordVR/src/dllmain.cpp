@@ -6782,6 +6782,7 @@ namespace
         double flip_t0 = -1.0, flip_s = 0.4;
         hsvr::Quat flip_from_rel;
         hsvr::Vec3 flip_axis{1.0, 0.0, 0.0}; // the flip's turn axis, the weapon's own frame (square to its length)
+        double flip_roll = 0.0;              // rad about the weapon's length rolled in over the flip (lands in the old grip)
         UObject* flip_weapon = nullptr;
         bool drag_capped = false;      // dragging a body by a stuck weapon with all the hand's strength
         double drag_slip_since = -1.0; // ... since when, with the grip past reach (the grip slipping)
@@ -20652,8 +20653,8 @@ namespace
                 if (h.flip_weapon != weapon || u >= 1.0) h.flip_t0 = -1.0;
                 else
                 {
-                    double turn = 3.14159265358979 * wrap_smooth((std::max)(0.0, u));
-                    f2 = (h.flip_from_rel * quat_axis_angle(h.flip_axis, turn)).normalized();
+                    double e = wrap_smooth((std::max)(0.0, u));
+                    f2 = (h.flip_from_rel * quat_axis_angle(h.flip_axis, 3.14159265358979 * e) * quat_axis_angle(Vec3{0.0, 0.0, 1.0}, h.flip_roll * e)).normalized();
                 }
             }
         }
@@ -23102,8 +23103,8 @@ namespace
 
     // ---- Reverse grip flip (Saints & Sinners' knife, stabbing_and_ss_reference.md section 6) ----
     // A tap of the holding hand's B (right) / Y (left) turns a one-handed weapon end for end in the
-    // hand at the same spot on its handle: forward grip <-> ice-pick grip, a half turn forward, out over the
-    // fingertips (Matthew 2026-12-07; the edge then faces the other way). The weapon is not snapped:
+    // hand at the same spot on its handle: forward grip <-> ice-pick grip, the tip turning forward, out over the
+    // fingertips (Matthew 2026-12-07), landing with the edge as it was. The weapon is not snapped:
     // the hold glides it to the new grip over grip_flip_s (S&S: 200 cm/s and 500 deg/s, ~0.36 s for
     // the half turn), with a short buzz. Not while it is stuck in someone or held in two hands, and
     // not while the other hand's B/Y is held too (both together is the recenter/calibration chord).
@@ -23230,9 +23231,20 @@ namespace
                 if (length(a) > 0.1) axis_l = normalized(a);
                 else HSVR_LOG("Flip: %s hand: blade lies along the fingers (or no hand bones): turns about its own X", side == 0 ? "left" : "right");
             }
+            // It lands in the grip the old flip landed in (Matthew 2026-12-07 11:42Z: the forward flip is only the way it turns; the
+            // ice-pick grip is blade straight down, edge as before): a half turn about the seat's X. A half turn about axis_l
+            // gets the blade end for end too, but with the edge the other way; the two differ by a turn about the blade's own
+            // length (two half turns about axes square to it make a turn about it), which the flip rolls in as it goes.
+            const double pi = 3.14159265358979;
+            Quat land{1.0, 0.0, 0.0, 0.0};
+            Quat roll_q = (quat_axis_angle(axis_l, pi).inverse() * land).normalized();
+            double roll = 2.0 * std::atan2(roll_q.z, roll_q.w);
+            if (roll > pi) roll -= 2.0 * pi;
+            if (roll < -pi) roll += 2.0 * pi;
             h.flip_axis = axis_l;
+            h.flip_roll = roll;
             h.flip_from_rel = h.free.rel;
-            h.free.rel = (h.free.rel * quat_axis_angle(axis_l, 3.14159265358979)).normalized();
+            h.free.rel = (h.free.rel * land).normalized();
             h.flip_t0 = now;
             h.flip_s = (std::max)(0.05, cfg.grip_flip_s);
             h.flip_weapon = weapon;
@@ -23244,8 +23256,9 @@ namespace
             flip_at[side] = now;
             flip_from[side] = h.settle_from_rot;
             controllers_buzz(side, 0.35f);
-            HSVR_LOG("Flip: %s hand turns %ls end for end (%s grip), over %.2f s", side == 0 ? "left" : "right", weapon->GetName().c_str(),
-                     h.flipped ? "reversed" : "forward", h.settle_s);
+            HSVR_LOG("Flip: %s hand turns %ls end for end (%s grip), over %.2f s: forward about (%.2f, %.2f, %.2f), rolling %.0f deg about its length",
+                     side == 0 ? "left" : "right", weapon->GetName().c_str(), h.flipped ? "reversed" : "forward", h.settle_s, h.flip_axis.x, h.flip_axis.y,
+                     h.flip_axis.z, h.flip_roll * 57.2958);
         }
     }
 
