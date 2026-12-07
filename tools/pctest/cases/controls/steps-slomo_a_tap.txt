@@ -1,0 +1,12 @@
+# Slow motion moved to a short right A tap (slowmo_input 1), the right stick click being the kick now.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+2.0:hsvr.mark
+2.2:hsvr.press_a 1
+2.35:hsvr.press_a 0
+2.8:hsvr.expect move_slomo = 1 A tap: slow motion on
+2.8:hsvr.expect kicks = 0 A tap is no kick
+3.5:hsvr.press_a 1
+3.65:hsvr.press_a 0
+4.5:hsvr.expect move_slomo = 0 A tap again: slow motion off
