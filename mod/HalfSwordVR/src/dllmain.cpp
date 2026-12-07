@@ -24262,16 +24262,32 @@ namespace
             if (joint != par.joint || now - par.t > 1.0)
             {
                 par = Parent{joint, nullptr, FName{}, now, L"?"};
+                // Either end can be the item (round 4: belt items read their own BaseMesh as component 2, turn 0.00):
+                // the parent is the end that is not the item's BaseMesh.
                 Call who(joint, STR("GetConstrainedComponents"));
+                FProperty* c1p = joint ? who.param(STR("OutComponent1")) : nullptr;
+                FProperty* b1p = joint ? who.param(STR("OutBoneName1")) : nullptr;
                 FProperty* c2p = joint ? who.param(STR("OutComponent2")) : nullptr;
                 FProperty* b2p = joint ? who.param(STR("OutBoneName2")) : nullptr;
-                if (c2p && b2p && who.run())
+                if (c1p && b1p && c2p && b2p && who.run())
                 {
-                    par.comp = *reinterpret_cast<UObject**>(who.buffer.data() + c2p->GetOffset_Internal());
-                    par.bone = *reinterpret_cast<FName*>(who.buffer.data() + b2p->GetOffset_Internal());
+                    UObject* c1 = *reinterpret_cast<UObject**>(who.buffer.data() + c1p->GetOffset_Internal());
+                    UObject* c2 = *reinterpret_cast<UObject**>(who.buffer.data() + c2p->GetOffset_Internal());
+                    const bool first = c2 == b && c1 != b;
+                    par.comp = first ? c1 : c2;
+                    par.bone = *reinterpret_cast<FName*>(who.buffer.data() + (first ? b1p : b2p)->GetOffset_Internal());
+                    if (par.comp == b) par.comp = nullptr;
                     if (par.comp && !gone(par.comp))
-                        par.name = par.comp == mesh ? std::wstring(L"his ") + par.bone.ToString() : par.comp->GetName();
-                    else par.comp = nullptr;
+                    {
+                        UObject* owner = par.comp->GetOuterPrivate();
+                        par.name = par.comp == mesh ? std::wstring(L"his ") + par.bone.ToString()
+                                                    : (owner ? owner->GetName() + L"." : std::wstring()) + par.comp->GetName();
+                    }
+                    else
+                    {
+                        par.comp = nullptr;
+                        par.name = L"none (the item's own body at both ends)";
+                    }
                 }
             }
             Vec3 pw{};
@@ -27345,6 +27361,7 @@ namespace
         scabbard_restore(context); // first, posed or not: it was hidden for his tick only
         for (auto& pin : g_pawn_pins) set_variable(context, pin.first.c_str(), pin.second, nullptr, nullptr);
         if (!g_pose_active.load()) mount_tick(context); // its anchor follows the arm posed or not
+        if (!g_pose_active.load()) holster_jitter_tick(context); // measured in the plain game too (the baseline case)
         if (g_pose_active.load())
         {
             { HSVR_SUB("after:keep_player_off_knees"); keep_player_off_knees(context, true); }
