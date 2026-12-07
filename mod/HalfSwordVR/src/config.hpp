@@ -498,6 +498,15 @@ namespace hsvr
         // body (hold size x0.58) to pose_hold_flat_gain_big for the biggest (x1.75), evenly on a log scale between. 1 / 1 = flat's own.
         double pose_hold_flat_gain_small = 3.0;
         double pose_hold_flat_gain_big = 30.0;
+        // The size gain on a heavy weapon (Matthew 2026-12-06 10:23 PM: a max Willie swings greatswords 1:1). The game's own
+        // weight is the arm's share of the arm + weapon's swing inertia about the shoulder, I_arm / (I_arm + I_weapon)
+        // (flat_hs_weight_vs_hold.md); the gain above was tuned on the game's arming sword (pose_hold_flat_weight_ref_*), so on
+        // a weapon heavier than that only (that share / the sword's) ^ pose_hold_flat_weight_power of the gain past x1 is kept.
+        // 0 = the whole gain on every weapon (before).
+        double pose_hold_flat_weight_power = 0.5;
+        double pose_hold_flat_weight_ref_kg = 1.56;  // the arming sword (Blade_F_60): mass,
+        double pose_hold_flat_weight_ref_I = 471.0;  // its inertia about its centre (kg cm^2, crosswise),
+        double pose_hold_flat_weight_ref_com = 11.4; // its centre of mass from the grip (cm)
         // Test switch: linear and angular damping set on those hanging parts once held (0 = the game's own).
         double pose_hold_hanging_damping = 0.0;
         // Thin bits on a haft the hand slides over: a wide stretch no longer than ring_max_len_cm along the
