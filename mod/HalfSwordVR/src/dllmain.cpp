@@ -16529,6 +16529,10 @@ namespace
     };
     Disarm g_disarm[2];
     bool g_regrab[2] = {false, false}; // look again at once, as if the grip had just closed
+    // The weapon a tug was just won for: it is taken where the hand holds it, handle or not (pctest 12-07
+    // disarm_yield: the hand was on the mace's guard, the handles-only rule refused it and it fell).
+    UObject* g_disarm_won[2] = {nullptr, nullptr};
+    double g_disarm_give_at[2] = {-1.0, -1.0};
     void disarm_end(int side) { g_disarm[side] = Disarm{}; }
     bool own_or_taking(UObject* pawn, UObject* weapon_actor)
     {
@@ -16577,6 +16581,7 @@ namespace
         g.since = now_seconds();
         g.fallback_tried = true; // held already: no latch to wait for
         g_disarm[side] = Disarm{weapon, taker, taker_side, now_seconds(), -1.0, -10.0};
+        g_drive_held_until[side] = now_seconds() + 0.25; // from the first tick: the game's slip rule let go within 0.1 s (pctest 12-07)
         controllers_buzz(side, 0.4f);
         std::string st, mine_s, his_s;
         bool yields = willie_yields(taker, &st);
@@ -16629,6 +16634,20 @@ namespace
         for (int side = 0; side < 2; ++side)
         {
             Disarm& d = g_disarm[side];
+            if (g_disarm_give_at[side] >= 0.0 && now >= g_disarm_give_at[side])
+            {
+                g_disarm_give_at[side] = -1.0;
+                UObject* won = g_disarm_won[side];
+                const TCHAR* mine = side == 0 ? STR("Weapon L") : STR("Weapon R");
+                UObject* in_hand = object_property(pawn, mine);
+                bool free = object_alive(won) && !(in_hand && !is_fist(in_hand)) && !bool_property(pawn, side == 0 ? STR("Grabbed L") : STR("Grabbed R"));
+                if (free && is_fist(in_hand)) remove_fist(side, pawn, "taking the weapon you won");
+                bool given = free && give_hand_weapon(side, pawn, won) && object_property(pawn, mine) == won;
+                HSVR_LOG("Disarm: %s hand %s %ls", side == 0 ? "left" : "right", given ? "now holds" : "could not be given it (looks again):",
+                         object_alive(won) ? won->GetName().c_str() : STR("(gone)"));
+                if (given) g_disarm_won[side] = nullptr;
+                else g_regrab[side] = true;
+            }
             if (!d.weapon) continue;
             const char* hand = side == 0 ? "left" : "right";
             bool L = side == 0;
@@ -16642,6 +16661,10 @@ namespace
                 }
                 continue;
             }
+            // Your own grip is not the game's to drop while the two of you pull on one weapon (pctest 12-07
+            // disarm_yield: the game's slip rule let go 0.03 s into the pull, at a tug well under either grip):
+            // who keeps it is decided below, by yielding and strength.
+            g_drive_held_until[side] = now + 0.25;
             if (!object_alive(d.taker) || !object_alive(d.weapon))
             {
                 d = Disarm{};
@@ -16652,9 +16675,13 @@ namespace
             {
                 // He no longer holds it (he let go, or our pull won): it is yours.
                 HSVR_LOG("Disarm: %ls no longer holds %ls: your %s hand takes it", d.taker->GetName().c_str(), d.weapon->GetName().c_str(), hand);
-                d = Disarm{};
+                // Into your hand the game's way (Set Up Hand Weapon) a beat later, once his drop has run: a
+                // fresh search the next tick missed it (pctest 12-07: not simulating yet, the grip took his hand
+                // instead), and Set Up in the same tick as his drop crashed the game.
+                g_disarm_won[side] = d.weapon;
+                g_disarm_give_at[side] = now + 0.1;
                 release_object(side, pawn);
-                g_regrab[side] = true;
+                d = Disarm{};
                 continue;
             }
             // His grip on it, by the game's slip rule.
@@ -17098,7 +17125,12 @@ namespace
                     int hi = nearest_handle(hs, w0_rot.inverse().rotate(at - w0_pos), t, hd);
                     // B&S: a weapon is taken only by a handle (its grip, a haft stretch, a sword's blade);
                     // shields (straps or anywhere on the rim) and bottles still go where the hand touched.
-                    if (cfg.pose_grab_weapon_handles_only && !(hi >= 0 && hd <= cfg.pose_grab_handle_cm) && grab_needs_handle(best))
+                    bool won = best == g_disarm_won[side];
+                    g_disarm_won[side] = nullptr;
+                    if (won && !(hi >= 0 && hd <= cfg.pose_grab_handle_cm))
+                        HSVR_LOG("Grab: %s hand keeps %ls where it holds it, off its handles (nearest %s %.1f cm): the tug for it was won", hand, best->GetName().c_str(),
+                                 hi >= 0 ? hs[hi].name.c_str() : "none", hd);
+                    if (!won && cfg.pose_grab_weapon_handles_only && !(hi >= 0 && hd <= cfg.pose_grab_handle_cm) && grab_needs_handle(best))
                     {
                         HSVR_LOG("Grab: %s hand touched %ls off its handles (nearest %s %.1f cm away, needs %.0f): not taken", hand, best->GetName().c_str(),
                                  hi >= 0 ? hs[hi].name.c_str() : "none", hd, cfg.pose_grab_handle_cm);
@@ -31086,7 +31118,7 @@ namespace
         else if (w.rfind("room_", 0) == 0) known = room_value(w, value);
         else if (w == "carried_l" || w == "carried_r") value = object_alive(object_property(pawn, w.back() == 'l' ? STR("Carried Armor L Hand") : STR("Carried Armor R Hand"))) ? 1.0 : 0.0;
         else if (w == "worn") value = (double)armour_worn(pawn).size(); // your worn pieces (panties not counted)
-        else if (w == "foe_worn" || w == "foe_fallen" || w == "foe_yields" || w == "foe_armed")
+        else if (w == "foe_worn" || w == "foe_fallen" || w == "foe_yields" || w == "foe_armed" || w == "foe_armed_r")
         {
             // the first other Willie: his worn pieces / whether he is down / down or yielding (Fallen,
             // Downed, Give Up, Asleep, DED) / whether his right or left hand holds a weapon (not a fist)
@@ -31099,6 +31131,11 @@ namespace
             else if (w == "foe_worn") value = (double)armour_worn(foe).size();
             else if (w == "foe_fallen") value = bool_property(foe, STR("Fallen")) ? 1.0 : 0.0;
             else if (w == "foe_yields") value = willie_yields(foe) ? 1.0 : 0.0;
+            else if (w == "foe_armed_r") // his right hand only (a shield or second weapon in his left counts in foe_armed)
+            {
+                UObject* r = object_property(foe, STR("Weapon R"));
+                value = object_alive(r) && !is_fist(r) ? 1.0 : 0.0;
+            }
             else
             {
                 UObject* r = object_property(foe, STR("Weapon R"));
@@ -32311,6 +32348,63 @@ namespace
                 g_wall_ok = actor_location(player), g_wall_ok_have = true; // a test's placement, not a walk
                 HSVR_LOG("Script: hsvr.hand_to_scenery %d %.0f %s: was %.1f cm from it (point %.0f %.0f %.0f, hand %.0f %.0f %.0f), player moved by (%.0f, %.0f)",
                          side, cm, nm, d, on.x, on.y, on.z, hand.x, hand.y, hand.z, delta.x, delta.y);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.foe_weapon_at_hand ", 0) == 0)
+            {
+                // Disarm tests: "hsvr.foe_weapon_at_hand <side> [<cm>]": the first other Willie with a weapon in
+                // his right hand (Weapon R) and that weapon moved together (not turned) so the point <cm> along
+                // the weapon's own +Z from its actor origin (the grip anchor his hand holds) is at that hand's
+                // grab point: 15-20 puts your hand on the haft or blade beyond his fist, not on his hand.
+                using hsvr::Vec3;
+                int side = 1;
+                double cm = 0.0;
+                std::sscanf(entry.command.c_str() + 24, "%d %lf", &side, &cm);
+                side = side != 0 ? 1 : 0;
+                UObject* player = nullptr;
+                UObject* pm = find_pawn_mesh(&player);
+                if (!player || !pm) continue;
+                Vec3 hand = hand_grab_point(pm, side);
+                std::vector<UObject*> foes;
+                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), foes);
+                bool done = false;
+                for (UObject* foe : foes)
+                {
+                    if (done || !foe || foe == player || foe->GetName().rfind(STR("Default__"), 0) == 0) continue;
+                    UObject* fm = object_property(foe, STR("Mesh"));
+                    UObject* wpn = object_property(foe, STR("Weapon R"));
+                    if (!fm || !wpn) continue;
+                    done = true;
+                    UObject* wb = object_property(wpn, STR("BaseMesh"));
+                    auto spot = [&]() {
+                        Vec3 o = actor_location(wpn);
+                        return wb ? o + component_rotation(wb).rotate(Vec3{0, 0, cm}) : o;
+                    };
+                    Vec3 d = hand - spot();
+                    Call mv(foe, STR("K2_AddActorWorldOffset"));
+                    mv.three(STR("DeltaLocation"), d.x, d.y, d.z);
+                    mv.flag(STR("bTeleport"), true);
+                    mv.run();
+                    Call om(fm, STR("K2_AddWorldOffset"));
+                    om.three(STR("DeltaLocation"), d.x, d.y, d.z);
+                    om.flag(STR("bTeleport"), true);
+                    om.run();
+                    Vec3 d2 = hand - spot();
+                    if (hsvr::length(d2) > 1.0)
+                    {
+                        Call mw(wpn, STR("K2_AddActorWorldOffset"));
+                        mw.three(STR("DeltaLocation"), d2.x, d2.y, d2.z);
+                        mw.flag(STR("bTeleport"), true);
+                        mw.run();
+                    }
+                    Call still(fm, STR("SetAllPhysicsLinearVelocity"));
+                    still.three(STR("NewVel"), 0.0, 0.0, 0.0);
+                    still.run();
+                    Vec3 after = spot();
+                    HSVR_LOG("Script: hsvr.foe_weapon_at_hand %d %.0f: %ls's %ls at (%.0f, %.0f, %.0f) (moved %.0f cm, then %.0f), hand at (%.0f, %.0f, %.0f)", side, cm,
+                             foe->GetName().c_str(), wpn->GetName().c_str(), after.x, after.y, after.z, hsvr::length(d), hsvr::length(d2), hand.x, hand.y, hand.z);
+                }
+                if (!done) HSVR_LOG("Script: hsvr.foe_weapon_at_hand: no other Willie with a weapon in his right hand");
                 continue;
             }
             if (entry.command.rfind("hsvr.foe_bone_at_hand ", 0) == 0)
