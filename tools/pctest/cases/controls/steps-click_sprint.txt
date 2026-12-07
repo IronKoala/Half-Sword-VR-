@@ -1,5 +1,5 @@
 # pose_sprint_mode 2: left stick click while walking forward runs (no arm swing); letting the stick go ends it;
-# a click with the stick still kicks.
+# a left click with the stick still does nothing.
 0.5:hsvr.wait room_ready = 1 6 0 room revealed
 0.8:hsvr.player_immortal
 1.0:hsvr.fake_head_pose 1
@@ -21,4 +21,5 @@
 6.5:hsvr.stick 0 0
 8.9:hsvr.stick_click 1
 9.05:hsvr.stick_click 0
-9.2:hsvr.expect kicks = 1 standing click kicks
+9.2:hsvr.expect kicks = 0 standing left click: no kick (the kick is the right stick)
+9.2:hsvr.expect move_sprint_button = 0 standing left click: no sprint

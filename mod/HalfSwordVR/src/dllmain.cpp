@@ -5388,7 +5388,8 @@ namespace
     double g_sprint_wsrr = 1.0;
     double g_move_ref_speed = -1.0; // test: hsvr.move_ref keeps his walk speed now (cm/s) for hsvr.expect move_speed_vs_ref
     bool g_sprint_button_on = false; // pose_sprint_mode 2/3: left stick click while walking; off when the stick is let go
-    std::atomic<double> g_fake_rstick_y{-9.0}; // test: hsvr.rstick_y <y> holds the right stick's up/down (-9 = the controller)
+    std::atomic<double> g_fake_rstick_y{-9.0};
+    std::atomic<bool> g_slomo_tap{false}; // a right A tap for slow motion (slowmo_input 1): menu_buttons -> jump_slowmo_buttons // test: hsvr.rstick_y <y> holds the right stick's up/down (-9 = the controller)
 
     // The game's own kick (its "Kick Event": the one its jump-tap and the AI use; which leg from leg health and
     // footing, its cooldown, the foot's physics does the hit; kick_input research 2026-11-19).
@@ -5432,10 +5433,10 @@ namespace
     // Left stick click and right stick up/down, as Blade & Sorcery has them (Matthew 2026-12-07: "kicking and
     // crouching ... needs to mimic Blade and Sorcery, with crouch being a toggle"; B&S's InputXR.UpdateControllers,
     // PlayerControl.Turn):
-    //  - left (move) stick click = kick (kick_input 1). With pose_sprint_mode 2/3 a click while you walk is the
-    //    sprint instead (it runs until you let the stick go or click again); a click with the stick still kicks.
-    //    B&S itself never kicks while moving faster than 3 m/s, so a click while running is never wasted on a kick.
-    //    crouch_input 3 (the old left click crouch) takes the click from the kick.
+    //  - left (move) stick click: with pose_sprint_mode 2/3 a click while you walk is the sprint (it runs until you let
+    //    the stick go or click again). Kick is the right stick click (kick_input 1, Matthew 2026-12-07 23:57Z: "Move kick
+    //    to right stick that way left stick stays free for sprinting"); kick_input 3 = B&S's left click kick, with the
+    //    stick still. crouch_input 3 (the old left click crouch) takes a still click before the kick.
     //  - right (turn) stick pulled down past crouch_stick_dead_zone (B&S axisHeightDeadZone 0.7) = crouch:
     //    crouch_input 1 toggles on each pull (B&S CrouchMode.Toggle), 2 crouches while held (CrouchMode.Hold).
     void locomotion_buttons(UObject* pawn, const hsvr::Config& cfg, const hsvr::ControllerState& state)
@@ -5462,7 +5463,7 @@ namespace
                 controllers_buzz(0, 0.25f);
                 HSVR_LOG("Crouch: left stick click: button crouch %s (%.0f cm)", g_button_crouch_on ? "on" : "off", cfg.pose_crouch_button_cm);
             }
-            else if (cfg.kick_input == 1)
+            else if (cfg.kick_input == 3)
                 fire_kick(pawn, cfg, "left stick click");
         }
         double y = live ? state.hand[1].stick_y : 0.0;
@@ -34194,6 +34195,7 @@ namespace
         else if (w == "move_mod_max_walk") value = g_move_speed_cms; // the MaxWalkSpeed the mod set last, cm/s
         else if (w == "move_speed_max") value = g_move_speed_max;       // fastest walk since hsvr.mark, cm/s
         else if (w == "move_sprint") value = g_sprint_ratio;            // 0..1
+        else if (w == "move_slomo") value = pawn && bool_property(pawn, STR("Slomo Active")) ? 1.0 : 0.0; // the game's slow motion on
         else if (w == "move_sprint_button") value = g_sprint_button_on ? 1.0 : 0.0; // pose_sprint_mode 2/3: the click's sprint is on
         else if (w == "move_leg_speed") value = g_inj.leg_speed;
         else if (w == "move_speed_vs_ref" || w == "move_leg_tonus")
@@ -37736,12 +37738,16 @@ namespace
         bool a = (live && state.hand[1].primary) || g_fake_continue.load();
         if (!a)
         {
-            // kick_input 2: a short tap of right A kicks (the old way; B&S's is the left stick click, locomotion_buttons).
-            if (continue_since >= 0.0 && !continue_done && cfg.kick_input == 2 && now_seconds() - continue_since < cfg.kick_tap_s)
+            // A short tap of right A: slow motion (slowmo_input 1; run in jump_slowmo_buttons) or the kick (kick_input 2).
+            if (continue_since >= 0.0 && !continue_done && now_seconds() - continue_since < cfg.kick_tap_s)
             {
-                UObject* pawn = nullptr;
-                find_pawn_mesh(&pawn);
-                fire_kick(pawn, cfg, "right A tapped");
+                if (cfg.slowmo_input == 1) g_slomo_tap.store(true);
+                if (cfg.kick_input == 2)
+                {
+                    UObject* pawn = nullptr;
+                    find_pawn_mesh(&pawn);
+                    fire_kick(pawn, cfg, "right A tapped");
+                }
             }
             continue_since = -1.0;
             continue_done = false;
@@ -38002,14 +38008,18 @@ namespace
             }
         }
 
-        bool stick = (cfg.slowmo_on_right_stick_click && live && state.hand[1].stick_click) || g_fake_rstick.load();
-        if (stick && !stick_down)
+        // Right stick click: the kick (kick_input 1) or slow motion (slowmo_input 2). Right A tap: slow motion (slowmo_input 1).
+        bool stick = (live && state.hand[1].stick_click) || g_fake_rstick.load();
+        bool stick_pressed = stick && !stick_down;
+        if (stick_pressed && cfg.kick_input == 1) fire_kick(pawn, cfg, "right stick click");
+        bool tap = g_slomo_tap.exchange(false);
+        if ((stick_pressed && cfg.slowmo_input == 2) || (tap && cfg.slowmo_input == 1))
         {
             bool was = bool_property(pawn, STR("Slomo Active"));
             bool ok = call(STR("InpActEvt_SloMo_K2Node_InputActionEvent_8"));
             bool is = bool_property(pawn, STR("Slomo Active"));
-            HSVR_LOG("SloMo: right stick click: game's SloMo %s, Slomo Active %d -> %d (stamina %.2f, consciousness %.0f, Body Skill %.2f)",
-                     ok ? "called" : (pawn ? "NOT FOUND on the character" : "skipped (no character)"), (int)was, (int)is,
+            HSVR_LOG("SloMo: %s: game's SloMo %s, Slomo Active %d -> %d (stamina %.2f, consciousness %.0f, Body Skill %.2f)",
+                     tap ? "right A tapped" : "right stick click", ok ? "called" : (pawn ? "NOT FOUND on the character" : "skipped (no character)"), (int)was, (int)is,
                      read_number_variable(pawn, STR("Stamina")), read_number_variable(pawn, STR("Consciousness")), read_number_variable(pawn, STR("Body Skill (Temp)")));
         }
         stick_down = stick;

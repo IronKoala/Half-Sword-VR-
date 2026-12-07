@@ -351,8 +351,9 @@ namespace hsvr
         // How you sprint (Matthew 2026-12-07: B&S's arm swing his pick, a left stick click as the other way):
         // 1 = swing your arms (Blade & Sorcery, PlayerControl.UpdateRunning), 2 = left stick click while you walk
         // toggles a full run until you let the stick go (a click with the stick still is a kick, see kick_input),
-        // 3 = both. pose_sprint 0 turns all of it off.
-        int pose_sprint_mode = 1;
+        // 3 = both (default: Matthew 2026-12-07 23:57Z moved the kick to the right stick so the left click is the sprint).
+        // pose_sprint 0 turns all of it off.
+        int pose_sprint_mode = 3;
         // The game's backward/sideways slow-down (x0.75) read from the stick against your body's facing instead of from
         // where his ragdoll hips sit under the capsule.
         bool pose_move_dir = true;
@@ -1192,8 +1193,9 @@ namespace hsvr
         // Matthew's pick), 2 = held down crouches (B&S Hold), 3 = left stick click toggles it (the old way).
         int crouch_input = 1;
         double crouch_stick_dead_zone = 0.7;
-        // Kick control: the game's Kick Event. 0 = off, 1 = left stick click (Blade & Sorcery: InputXR, the move
-        // stick's click is Kick), 2 = a short tap (under kick_tap_s) of right A (the old way).
+        // Kick control: the game's Kick Event. 0 = off, 1 = right stick click (Matthew 2026-12-07 23:57Z: "Move kick to
+        // right stick that way left stick stays free for sprinting"), 2 = a short tap (under kick_tap_s) of right A,
+        // 3 = left stick click (Blade & Sorcery: InputXR, the move stick's click is Kick).
         // B&S's PlayerFoot.Kick does nothing while you move faster than Player.kickLocomotionMaxSpeed 3 m/s on the
         // ground: kick_max_speed_cms.
         int kick_input = 1;
@@ -1202,10 +1204,10 @@ namespace hsvr
         // Left X is the game's Jump key (Space): hold to gather, let go to leap (the game jumps only
         // once its Jump Rate has reached 0.5; a quick tap is the game's own tap-kick). 0 = off.
         bool jump_on_x = true;
-        // Right stick click is the game's SloMo key (F): toggles its slow motion (Slomo Timeline:
-        // time slows to 0.75..0.25 by his Body Skill, stamina drains faster, it ends by itself at
-        // stamina 0.5 or consciousness 50). 0 = off.
-        bool slowmo_on_right_stick_click = true;
+        // Slow motion: the game's SloMo key (F) toggles its slow motion (Slomo Timeline: time slows to 0.75..0.25 by his
+        // Body Skill, stamina drains faster, it ends by itself at stamina 0.5 or consciousness 50). Control: 0 = off, 1 = a short tap (under kick_tap_s) of right A (since the
+        // kick took the right stick click, 2026-12-07), 2 = right stick click (the old way).
+        int slowmo_input = 1;
         // Crouching keeps his legs on the leg IK: the animation's kneel and falling leg poses are kept
         // off (they sank the whole body 50-100 cm at a deep crouch). And the capsule is never put more
         // than 15 cm below its standing height over the floor (the game drops it ~77 cm when its foot
