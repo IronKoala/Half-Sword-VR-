@@ -1,0 +1,3 @@
+# Foes parry your real blade (pose_vr_parry); parry_off = the old behaviour (expect its parry check to FAIL).
+parry|C:/dev/hsvr-aisee/tools/pctest/cases/ai-see-blade/steps-parry.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3
+parry_off|C:/dev/hsvr-aisee/tools/pctest/cases/ai-see-blade/steps-parry.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;pose_vr_parry=0

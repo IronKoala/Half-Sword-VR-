@@ -478,6 +478,9 @@ namespace hsvr
         flag("pose_no_lawnmower", c.pose_no_lawnmower);
         flag("pose_vr_stance", c.pose_vr_stance);
         num("pose_vr_stance_deg", c.pose_vr_stance_deg);
+        flag("pose_vr_parry", c.pose_vr_parry);
+        num("pose_vr_parry_cm", c.pose_vr_parry_cm);
+        num("pose_vr_parry_cms", c.pose_vr_parry_cms);
         num("pose_stamina_force_cap_n", c.pose_stamina_force_cap_n);
         num("pose_stamina_torque_cap_nm", c.pose_stamina_torque_cap_nm);
         flag("pose_hold_ignore_body", c.pose_hold_ignore_body);

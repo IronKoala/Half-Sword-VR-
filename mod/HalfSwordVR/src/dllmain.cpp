@@ -28392,7 +28392,7 @@ namespace
             diag_add_vec(f, "AV", foe, STR("Aim Vector"));
             diag_add_vec(f, "AV0", foe, STR("Aim Vector_0"));
             diag_add(f, "dodging", diag_value(foe, STR("Dodging")));
-            diag_add(f, "skill", diag_value(foe, STR("Weapon Skill")));
+            diag_add(f, "skill", diag_value(foe, STR("Weapon Skill (Temp)")));
             UObject* ai = object_property(foe, STR("Controller"));
             std::string a;
             if (ai)
@@ -28413,6 +28413,124 @@ namespace
             }
             else a = " none";
             HSVR_LOG("AiSee: %.2f foe %ls:%s | AI:%s", now, foe->GetName().c_str(), f.c_str(), a.c_str());
+        }
+    }
+
+    // Every Willie in the level, taken again every 0.5 s. Willies the game frees leave it at once (gc_sync): a list that
+    // kept a freed Willie for up to 0.5 s made object_alive read freed memory (crash 2026-12-07 22:22Z, GC freed 2).
+    const std::vector<UObject*>& level_willies()
+    {
+        static std::vector<UObject*> willies;
+        static double list_at = 0.0;
+        static bool tracked = on_freed([] { erase_gone(willies); });
+        (void)tracked;
+        double now = hsvr::now_seconds();
+        if (now >= list_at)
+        {
+            list_at = now + 0.5;
+            willies.clear();
+            UObjectGlobals::FindAllOf(STR("Willie_BP_C"), willies);
+        }
+        return willies;
+    }
+
+    // ---- Foes parry your real blade (pose_vr_parry) -----------------------------------------------------
+    // The flat game has a parry cue (Willie_BP "Send Threat Location R", run on the foe): his Parrying R/L and Danger!
+    // come on for 0.2 s (Reset Parry), Threat Location R/L eases to the threat point in his spine_05/yaw frame
+    // (+Offset, x(1,0.5,1)), and his R/L Parry Rate - the weight of his manual-parry blends in ABP_Willie
+    // (Anim_Parry_RH_Manual, Anim_TwoHanded_Parry_Manual_BS) - grows while his own Aim Vector is within
+    // (30, or 45 if Immediate) x his weapon skill of that point (as aim (0.5 x local y, -local z)); needs skill >= 0.25,
+    // no zombie. The player's tick sent it from a camera trace and the mouse aim, but the shipped game never runs that
+    // (Willie UG block 546739: a branch on a literal false), so no foe ever parried, flat or VR (runs 1-3 + his fight
+    // 2026-12-07: Parrying 0 on every line). Matthew chose (2026-12-07 23:17Z) to have it back, from the real blade:
+    // each tick, for each foe within 300 cm, the point of each held blade nearest his chest; when it is within
+    // pose_vr_parry_cm and moving at him at >= pose_vr_parry_cms, he gets the cue at where the blade will be in
+    // min(0.15 s, time to reach him): an upward cut gives a low-to-high point, a thrust a point straight ahead.
+    // Immediate (the wider window) when it would reach him within 0.35 s. Offset (0, 0, -10): the flat call's
+    // offset with the aim centred.
+    double g_parry_max = 0.0; // test: the highest Parry Rate a cue gave (expect foe_parry_max)
+    void vr_parry_after_tick(UObject* pawn)
+    {
+        using hsvr::Vec3;
+        const hsvr::Config& cfg = hsvr::config();
+        if (!cfg.pose_vr_parry || !pawn) return;
+        double now = hsvr::now_seconds();
+        // Each held blade's grip and tip now and their speeds (from the last tick).
+        struct Blade { Vec3 grip, tip, v_grip, v_tip; double t = 0.0; bool moving = false; };
+        static Blade blade[2];
+        bool any = false;
+        for (int side = 0; side < 2; ++side)
+        {
+            Blade& b = blade[side];
+            UObject* w = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
+            UObject* base = w ? object_property(w, STR("BaseMesh")) : nullptr;
+            UObject* tipc = w ? object_property(w, STR("TippyTipScene")) : nullptr;
+            if (!base || !tipc)
+            {
+                b = Blade{};
+                continue;
+            }
+            Vec3 grip = component_location(base), tip = component_location(tipc);
+            double dt = now - b.t;
+            b.moving = b.t > 0.0 && dt > 1e-4 && dt < 0.1;
+            if (b.moving) b.v_grip = (grip - b.grip) * (1.0 / dt), b.v_tip = (tip - b.tip) * (1.0 / dt);
+            b.grip = grip, b.tip = tip, b.t = now;
+            any = any || b.moving;
+        }
+        if (!any) return;
+        static const FName chest_bone(STR("spine_05"), FNAME_Add);
+        Vec3 me = actor_location(pawn);
+        static double log_at = 0.0;
+        for (UObject* foe : level_willies())
+        {
+            if (!foe || foe == pawn || !object_alive(foe) || foe->GetName().rfind(STR("Default__"), 0) == 0) continue;
+            if (hsvr::length(actor_location(foe) - me) > 300.0) continue;
+            UObject* fm = object_property(foe, STR("Mesh"));
+            if (!fm) continue;
+            Vec3 chest = socket_location(fm, chest_bone);
+            // The most threatening blade point: nearest his chest, moving at him.
+            double best_t = 1e9, best_d = 0.0, best_c = 0.0;
+            Vec3 best_at;
+            for (const Blade& b : blade)
+            {
+                if (!b.moving) continue;
+                Vec3 seg = b.tip - b.grip;
+                double l2 = seg.x * seg.x + seg.y * seg.y + seg.z * seg.z;
+                if (l2 < 1.0) continue;
+                Vec3 rel = chest - b.grip;
+                double u = std::clamp((rel.x * seg.x + rel.y * seg.y + rel.z * seg.z) / l2, 0.0, 1.0);
+                Vec3 q = b.grip + seg * u;
+                Vec3 v = b.v_grip * (1.0 - u) + b.v_tip * u;
+                Vec3 to = chest - q;
+                double d = hsvr::length(to);
+                if (d < 1.0 || d > cfg.pose_vr_parry_cm) continue;
+                double c = (v.x * to.x + v.y * to.y + v.z * to.z) / d; // cm/s toward his chest
+                if (c < cfg.pose_vr_parry_cms) continue;
+                double t = d / c;
+                if (t >= best_t) continue;
+                best_t = t, best_d = d, best_c = c;
+                best_at = q + v * (std::min)(0.15, t);
+            }
+            if (best_t >= 1e9) continue;
+            bool immediate = best_t < 0.35;
+            Call cue(foe, STR("Send Threat Location R"));
+            if (!cue.fn)
+            {
+                HSVR_LOG_EVERY(30.0, "Parry: %ls has no Send Threat Location R", foe->GetName().c_str());
+                continue;
+            }
+            cue.three(STR("Threat Location"), best_at.x, best_at.y, best_at.z);
+            cue.three(STR("Offset"), 0.0, 0.0, -10.0);
+            cue.flag(STR("Immediate"), immediate);
+            cue.run();
+            g_parry_max = (std::max)({g_parry_max, read_number_variable(foe, STR("R Parry Rate")), read_number_variable(foe, STR("L Parry Rate"))});
+            if (now >= log_at)
+            {
+                log_at = now + 0.25;
+                HSVR_LOG("Parry: cue to %ls: blade %.0f cm from his chest, coming at %.0f cm/s (%.2f s)%s; his parry rate R %.2f L %.2f, skill %.2f",
+                         foe->GetName().c_str(), best_d, best_c, best_t, immediate ? ", immediate" : "", read_number_variable(foe, STR("R Parry Rate")),
+                         read_number_variable(foe, STR("L Parry Rate")), read_number_variable(foe, STR("Weapon Skill (Temp)")));
+            }
         }
     }
 
@@ -28446,18 +28564,7 @@ namespace
         static double tip_t[2] = {0.0, 0.0};
         // The nearest live foe's chest, within 500 cm.
         static const FName chest_bone(STR("spine_05"), FNAME_Add);
-        static std::vector<UObject*> willies;
-        static double list_at = 0.0;
-        // Willies the game frees leave the list at once (gc_sync). Without this the list kept a freed Willie for up
-        // to 0.5 s and object_alive read freed memory (crash 2026-12-07 22:22Z, 1513 s into play: GC freed 2 Willies).
-        static bool tracked = on_freed([] { erase_gone(willies); });
-        (void)tracked;
-        if (now >= list_at)
-        {
-            list_at = now + 0.5;
-            willies.clear();
-            UObjectGlobals::FindAllOf(STR("Willie_BP_C"), willies);
-        }
+        const std::vector<UObject*>& willies = level_willies();
         Vec3 me = actor_location(pawn);
         Vec3 chest;
         double best = 500.0;
@@ -28557,6 +28664,7 @@ namespace
             { HSVR_SUB("after:weapon_spring_after_tick"); weapon_spring_after_tick(context); }
             { HSVR_SUB("after:swing_speed_after_tick"); swing_speed_after_tick(context); }
             { HSVR_SUB("after:vr_stance_after_tick"); vr_stance_after_tick(context); }
+            { HSVR_SUB("after:vr_parry_after_tick"); vr_parry_after_tick(context); }
             { HSVR_SUB("after:ai_threat_log"); ai_threat_log(context); } // after the stance is written
             { HSVR_SUB("after:fist_flags_after_tick"); fist_flags_after_tick(context); }
             { HSVR_SUB("after:neck_snap_after_tick"); neck_snap_after_tick(context); }
@@ -33435,6 +33543,7 @@ namespace
     void case_reset_inputs()
     {
         g_arm_trace_s = 0.0;
+        g_parry_max = 0.0;
         g_fake_tilt_pitch.store(0.0);
         g_fake_tilt_roll.store(0.0);
         g_fake_tilt_drop.store(0.0);
@@ -33731,6 +33840,7 @@ namespace
         if (dec07_value(w, value)) return true;
         bool known = true, matched = true;
         // pose_vr_stance keys: kept out of the long else-if chain below (MSVC C1061: blocks nested too deeply)
+        if (w == "foe_parry_max") { value = g_parry_max; return true; } // pose_vr_parry: highest foe Parry Rate since the case began
         if (w == "stance" || w == "foe_threatened" || w == "foe_ai_threat")
         {
             if (w == "stance") value = bool_property(pawn, STR("Threatening Stance")) ? 1.0 : 0.0; // pose_vr_stance
