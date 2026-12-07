@@ -28735,17 +28735,33 @@ namespace
             UObject* weapon = helmet ? g_arm_ignore[side].weapon : nullptr; // held by this hand, as ignore_arm_collision has it
             if (weapon && (gone(weapon) || !object_alive(weapon))) weapon = nullptr;
             UObject* base = weapon ? object_property(weapon, STR("BaseMesh")) : nullptr;
+            // A piece of armour in the hand (put on with the 0.5 s hold) too: on its way onto your head it struck the
+            // helmet you wore, and every strike on CM_Helmet is the game's blow to your head (Matthew 12-07 crypt video
+            // 32:39, log 2185.06-2185.38: Cap_2 hit CM_Helmet three times, consciousness 100 -> 77 -> 68 -> 60: "it chokes me").
+            UObject* held_armor = nullptr;
+            if (!base && helmet && g_wrap[side].on && g_wrap[side].comp && !g_wrap[side].body && !g_wrap[side].world && object_alive(g_wrap[side].comp))
+            {
+                Call oc(g_wrap[side].comp, STR("GetOwner"));
+                oc.run();
+                UObject* owner = oc.object_result();
+                if (owner && owner != pawn && !is_a(owner, STR("Willie_BP_C")) && owner->GetClassPrivate()->GetName().find(STR("Armor")) != std::wstring::npos)
+                    held_armor = g_wrap[side].comp;
+            }
             step("finding the held weapon", side);
-            if (!base)
+            if (!base && !held_armor)
             {
                 clear_helmet_ignore(side);
                 step("removing the pairs (no weapon)", side);
                 continue;
             }
             std::vector<UObject*> wp, hp;
-            UObject* scabbard = own_scabbard(weapon);
-            step("own_scabbard", side);
-            attached_meshes(base, scabbard, wp);
+            if (base)
+            {
+                UObject* scabbard = own_scabbard(weapon);
+                step("own_scabbard", side);
+                attached_meshes(base, scabbard, wp);
+            }
+            else attached_meshes(held_armor, nullptr, wp);
             step("weapon parts", side);
             attached_meshes(helmet, nullptr, hp);
             step("helmet parts", side);
