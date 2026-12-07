@@ -28276,27 +28276,43 @@ namespace
         last = now;
         UObject* pawn = on ? live_posed_pawn() : nullptr;
         UObject* helmet = pawn ? object_property(pawn, STR("CM_Helmet")) : nullptr;
+        // Each step timed: one call froze the game 1.7 s (Dec 7 suite r4 far1, 51.41-53.11) right after
+        // 21 pairs were removed, and the log can't yet say which call took it. Steps over 20 ms are logged.
+        double step_t = hsvr::now_seconds();
+        auto step = [&](const char* what, int side) {
+            double t = hsvr::now_seconds();
+            if (t - step_t > 0.020) HSVR_LOG("Helmet pairs: SLOW %s (%s hand) took %.0f ms", what, side == 0 ? "left" : "right", (t - step_t) * 1000.0);
+            step_t = t;
+        };
         for (int side = 0; side < 2; ++side)
         {
             HelmetIgnore& g = g_helmet_ignore[side];
             UObject* weapon = helmet ? g_arm_ignore[side].weapon : nullptr; // held by this hand, as ignore_arm_collision has it
             if (weapon && (gone(weapon) || !object_alive(weapon))) weapon = nullptr;
             UObject* base = weapon ? object_property(weapon, STR("BaseMesh")) : nullptr;
+            step("finding the held weapon", side);
             if (!base)
             {
                 clear_helmet_ignore(side);
+                step("removing the pairs (no weapon)", side);
                 continue;
             }
             std::vector<UObject*> wp, hp;
-            attached_meshes(base, own_scabbard(weapon), wp);
+            UObject* scabbard = own_scabbard(weapon);
+            step("own_scabbard", side);
+            attached_meshes(base, scabbard, wp);
+            step("weapon parts", side);
             attached_meshes(helmet, nullptr, hp);
+            step("helmet parts", side);
             if (wp == g.weapon_parts && hp == g.helmet_parts) continue;
             clear_helmet_ignore(side);
+            step("removing the pairs (parts changed)", side);
             UClass* cls = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, STR("/Script/Engine.PhysicsConstraintComponent"));
             if (!cls) continue;
             for (UObject* w : wp)
                 for (UObject* h : hp)
                     if (UObject* j = no_collision_pair(pawn, cls, w, h)) g.joints.push_back(j);
+            step("making the pairs", side);
             g.weapon_parts = wp;
             g.helmet_parts = hp;
             HSVR_LOG("Helmet pairs: %s hand: %zu made, weapon [%ls] x his helmet [%ls]", side == 0 ? "left" : "right", g.joints.size(), name_list(wp).c_str(),
@@ -36946,7 +36962,8 @@ namespace
         // frames, menus, the switch off), so the pose still starts and releases.
         if (!cfg.pose_in_anim_update || hsvr::now_seconds() - g_pose_in_anim_at.load() > 0.25) { HSVR_SUB("tick:pose_body"); pose_body(cfg); }
         { HSVR_SUB("tick:hide_own_head"); hide_own_head(cfg); }
-        { HSVR_SUB("tick:helmet_ignore"); helmet_ignore_tick(cfg); hold_blocker_tick(cfg); }
+        { HSVR_SUB("tick:helmet_ignore"); helmet_ignore_tick(cfg); }
+        { HSVR_SUB("tick:hold_blocker"); hold_blocker_tick(cfg); }
         { HSVR_SUB("tick:grab_button"); grab_button(cfg, hsvr::controllers_state(), shared.menu_up.load()); }
         { HSVR_SUB("tick:watch_vars_tick"); watch_vars_tick(); }
         { HSVR_SUB("tick:whoosh_refresh"); whoosh_refresh(cfg); }
