@@ -1,0 +1,8 @@
+# Round 3: head grabs fall back to Grab Specific Object; grab_close measured without the skin shift
+two_hand_head|steps-two_hand_head_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+two_hand_head_nofb|steps-two_hand_head_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;pose_grab_body_fallback=0
+neck_deep|steps-grab_neck_deep.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+one_hand_wrench|steps-one_hand_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck10|../grab-flip/steps-grab_neck10.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+chest10|../grab-flip/steps-grab_chest10.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+two_hand_head_b|steps-two_hand_head_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar

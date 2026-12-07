@@ -1,0 +1,5 @@
+# Raise the visor by hand (thread "Rework helmet view modes", option C). hsvr.wear <path> <Module1> <Module2> <Module3>
+# installs the visor module (armets Module1, visored sallets Module2).
+visor_raise_spawn_sallet|steps-visor_raise_spawn_sallet.txt|helmet_view=0;visor_raise=1;eye_forward_cm=9.9;eye_up_cm=8.5
+visor_raise_sallet_d|steps-visor_raise_sallet_d.txt|helmet_view=0;visor_raise=1;eye_forward_cm=9.9;eye_up_cm=8.5
+visor_raise_armet|steps-visor_raise_armet.txt|helmet_view=0;visor_raise=1;eye_forward_cm=9.9;eye_up_cm=8.5

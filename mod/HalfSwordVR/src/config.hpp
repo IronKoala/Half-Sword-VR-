@@ -718,6 +718,8 @@ namespace hsvr
         // The hand on the rear grip (by the trigger) is the one that fires: within this of it (cm).
         double crossbow_trigger_grip_cm = 8.0;
         double pose_holster_zone_cm = 15.0;
+        // A pavise goes on the back when its strap (the palm or any of the held strap) is this near where the strap hangs.
+        double pose_holster_back_zone_cm = 22.0;
         // 1 = the zone counts from any part of the item as well as the palm (B&S holders take the item's own
         // collider); 0 = the palm only (playtest 2026-11-23: his palm stayed 19-23 cm off, items dropped).
         bool pose_holster_by_item = true;
@@ -757,7 +759,7 @@ namespace hsvr
         // turns back. follow_s: how fast it catches up with the hand's angle. let_go_cm: the hand pulled this
         // far off it for 0.3 s lets go. block_auto: keep the game's own teleporting off-hand grab from firing.
         bool pose_scabbard_grab = true;
-        double pose_scabbard_touch_cm = 8.0;
+        double pose_scabbard_touch_cm = 10.0; // 12-07: 8 -> 10, as a belt item's zone (his misses at 8.5-10.6 cm)
         double pose_scabbard_angle_deg = 30.0;
         double pose_scabbard_follow_s = 0.015; // ~1 tick: it carries a sheathed sword and the soft cone (0.05 left 11-18 deg)
         double pose_scabbard_let_go_cm = 25.0;
@@ -970,6 +972,8 @@ namespace hsvr
         // from there. The pull keeps this much slack (cm).
         bool pose_grab_body_in_place = true;
         double pose_grab_body_in_place_slack_cm = 2.0;
+        double pose_grab_body_skin_reach_cm = 12.0; // no_sink: a held Willie up to this far off your palm gets his drawn hand set onto his skin
+        bool pose_grab_body_no_sink = true; // held in place, his drawn hand stops at the held spot's surface instead of going into him (Matthew 12-07: hand into the middle of the neck)
         bool pose_grab_body_in_place_ride = false; // the drawn hand rides onto the held spot (and the game joint's hand end with it)
         // His drawn hand rides a held body (his framework): it stays with the palm on the held spot, fully
         // once the body is ride_full_cm from where your hand wants it (from ride_from_cm). If the body gets
@@ -1015,6 +1019,9 @@ namespace hsvr
         // and no further than it turned (playtest 2026-11-23: his head flopping as you dragged or choked him
         // snapped his neck with your hand still). 0 = any twist of his while you hold him counts (old).
         bool joint_break_twist_needs_wrist = true;
+        // The neck snaps only with both your hands on his head (not his neck), both wrists twisting the same way; a
+        // choke's bend never snaps it (Matthew 2026-12-07: "I can accidentally do it while choking them").
+        bool joint_break_neck_two_hands_head = true;
         // With that on, your wrist must have turned at least this far past where it was (degrees) before the
         // twist strains him, however weak he is (his own free range shrinks to 16 deg out cold).
         double joint_break_wrist_free_deg = 35.0;
@@ -1215,6 +1222,7 @@ namespace hsvr
         // Torso lean (Matthew 2026-11-25: "keep the torso leaning, it's immersive"): standing, his feet stay and
         // his spine bends to put his head at yours, up to this far (cm) of hip offset; further, he steps. 0 = off.
         double body_lean_max_cm = 35.0;
+        double body_lean_upright_cm = 6.0; // standing upright the lean holds his hips at most this far off from under your head (Matthew 12-07: spine not aligned with his)
         bool body_loco_from_input = true; // Matthew 12-07 "he kept readjusting his legs": the walk clips play from the stick, stick turn and room walking, not capsule creep or his root following your head
         double body_floor_cms = 200.0;
         // 1 = moving, his legs play Blade & Sorcery's own walk/run/crouch-walk clips (bs-crouch folder), as B&S does;
@@ -1323,6 +1331,14 @@ namespace hsvr
         // candidates. Others always see it and it always protects you.
         int helmet_view = 0;
         double helmet_window_cm = 7.0;
+        // Raise and lower your visor by hand: squeeze the grip with an empty hand on the front of your
+        // visor and lift it (or push it down); it stays where you leave it. visor_grab_cm: how near the
+        // visor's front your palm must be. Most it opens: sallet visors visor_max_deg_sallet (the game's
+        // own BP_Armor_Master "Visor Max Open", 50), armet visors visor_max_deg_armet (the game has none).
+        bool visor_raise = true;
+        double visor_grab_cm = 12.0;
+        double visor_max_deg_sallet = 50.0;
+        double visor_max_deg_armet = 90.0;
         // helmet_view 2: your helmet faded in your view (an only-you-see copy drawn with a translucent
         // material the game ships). helmet_fade_see_through 0 = solid, 1 = invisible. The material has
         // no colour texture: helmet_fade_tint is the metal colour "r,g,b" (0-1).

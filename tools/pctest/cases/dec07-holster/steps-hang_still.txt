@@ -12,6 +12,8 @@
 10:hsvr.arm_move 1
 10.5:hsvr.slot_state
 12:hsvr.slot_jitter_reset
+22:hsvr.expect slot_seen_mean >= 0 (record) standing: slotted items SEEN turning on him, mean (rad/s)
+22:hsvr.expect slot_seen_max >= 0 (record) standing: worst seen (rad/s)
 22:hsvr.expect slot_spin_mean >= 0 (record) standing: mean spin of slotted items (rad/s)
 22:hsvr.expect slot_spin_max >= 0 (record) standing: worst spin (rad/s)
 22:hsvr.expect slot_turn_mean >= 0 (record) standing: mean spin against what each item hangs from (rad/s)
@@ -25,6 +27,8 @@
 22.1:hsvr.slot_jitter_reset
 22.2:hsvr.stick 0 1
 26.5:hsvr.stick -9 0
+27:hsvr.expect slot_seen_mean >= 0 (record) walking: slotted items SEEN turning on him, mean (rad/s)
+27:hsvr.expect slot_seen_max >= 0 (record) walking: worst seen (rad/s)
 27:hsvr.expect slot_spin_mean >= 0 (record) walking: mean spin (rad/s)
 27:hsvr.expect slot_spin_max >= 0 (record) walking: worst spin (rad/s)
 27:hsvr.expect slot_turn_mean >= 0 (record) walking: mean spin against what each item hangs from (rad/s)
