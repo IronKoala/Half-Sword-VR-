@@ -4175,7 +4175,18 @@ namespace
         int side = -1;                    // the hand holding it, -1 none
         double hand_deg0 = 0.0, deg0 = 0.0; // at the grab: the hand's angle about the hinge and the visor's
         double looked = -10.0, last_log = 0.0, logged_deg = -1.0;
+        // Its hit collision (Willie_BP "Set Up Proxy Collisions": a hidden convex-hull static mesh tagged CM, welded
+        // onto CM_Helmet; Deal Complex Damage reads the armour from the hit component's tags, so where the proxy
+        // is, the visor protects). Turned with the visor; each move re-welds it onto CM_Helmet (UE 5.4
+        // FBodyInstance::SetWeldedBodyTransform: unweld + weld + mass update), so only every 5 deg, <= 5 a second
+        // while held, and once exactly where it is let go.
+        UObject* proxy = nullptr;
+        UObject* proxy_parent = nullptr;
+        hsvr::Vec3 proxy_base_loc;   // shut, in CM_Helmet's frame
+        hsvr::Quat proxy_base_rot;
+        double proxy_deg = 0.0, proxy_at = -10.0;
     } g_visor;
+    void attached_meshes(UObject* root, UObject* skip, std::vector<UObject*>& out, int depth);
     std::wstring visor_mesh_name(UObject* comp)
     {
         UObject* sk = object_property(comp, STR("SkeletalMesh"));
@@ -4183,6 +4194,68 @@ namespace
         std::wstring n = sk ? sk->GetName() : std::wstring();
         for (auto& ch : n) ch = (wchar_t)towlower(ch);
         return n;
+    }
+    // The visor's hit collision: on CM_Helmet, the static mesh named as the visor's mesh with CM_ for SK_
+    // (sk_armor_head_x_visor -> cm_armor_head_x_visor; the shell's own proxy has a different name).
+    void visor_find_proxy(const std::wstring& visor_mesh)
+    {
+        using namespace hsvr;
+        static bool t1 = track_freed(&g_visor.proxy), t2 = track_freed(&g_visor.proxy_parent);
+        (void)t1, (void)t2;
+        g_visor.proxy = g_visor.proxy_parent = nullptr;
+        g_visor.proxy_deg = 0.0;
+        UObject* pawn = g_helmet_pawn;
+        UObject* helmet = pawn ? object_property(pawn, STR("CM_Helmet")) : nullptr;
+        if (!helmet) return;
+        std::wstring want = visor_mesh.size() > 3 ? visor_mesh.substr(3) : visor_mesh; // without "sk_"
+        std::vector<UObject*> parts;
+        attached_meshes(helmet, nullptr, parts, 0);
+        std::wstring names;
+        for (UObject* c : parts)
+        {
+            if (c == helmet) continue;
+            UObject* sm = object_property(c, STR("StaticMesh"));
+            std::wstring n = sm ? sm->GetName() : std::wstring();
+            for (auto& ch : n) ch = (wchar_t)towlower(ch);
+            names += (names.empty() ? L"" : L", ") + n;
+            if (n.size() > 3 && n.substr(3) == want && !g_visor.proxy) g_visor.proxy = c;
+        }
+        if (!g_visor.proxy)
+        {
+            HSVR_LOG("Visor: its hit collision not found on CM_Helmet (looked for cm_%ls among: %ls): a raised visor still guards your face", want.c_str(), names.c_str());
+            return;
+        }
+        g_visor.proxy_parent = helmet;
+        Quat pr = component_rotation(helmet);
+        g_visor.proxy_base_loc = pr.inverse().rotate(component_location(g_visor.proxy) - component_location(helmet));
+        g_visor.proxy_base_rot = (pr.inverse() * component_rotation(g_visor.proxy)).normalized();
+        HSVR_LOG("Visor: its hit collision is %ls (%ls); it turns with the visor", g_visor.proxy->GetName().c_str(), (L"cm_" + want).c_str());
+    }
+    // The hit collision to the visor's angle, about the hinge on his head bone.
+    void visor_proxy_update(const hsvr::Config& cfg, UObject* pawn, bool force)
+    {
+        using namespace hsvr;
+        if (!g_visor.proxy || !g_visor.proxy_parent || gone(g_visor.proxy) || gone(g_visor.proxy_parent) || !g_visor.shape) return;
+        double want = cfg.visor_raise ? g_visor.deg : 0.0;
+        double now = now_seconds();
+        double diff = std::fabs(want - g_visor.proxy_deg);
+        if (diff < 0.01) return;
+        if (!force && (diff < 5.0 || now - g_visor.proxy_at < 0.2)) return;
+        UObject* body = pawn ? object_property(pawn, STR("Mesh")) : nullptr;
+        if (!body) return;
+        Vec3 head = socket_location(body, bone_fname("head"));
+        Quat head_rot = socket_rotation(body, bone_fname("head"));
+        Quat pr = component_rotation(g_visor.proxy_parent);
+        Vec3 base_at = component_location(g_visor.proxy_parent) + pr.rotate(g_visor.proxy_base_loc);
+        Quat base_rot = (pr * g_visor.proxy_base_rot).normalized();
+        Vec3 hinge = head + head_rot.rotate(Vec3{0.0, g_visor.shape->hinge_y, g_visor.shape->hinge_z});
+        Quat q = quat_axis_angle(head_rot.rotate(Vec3{1.0, 0.0, 0.0}), want * kDegToRad);
+        double t0 = now_seconds();
+        set_component_transform(g_visor.proxy, hinge + q.rotate(base_at - hinge), (q * base_rot).normalized(), true);
+        double ms = (now_seconds() - t0) * 1000.0;
+        g_visor.proxy_deg = want;
+        g_visor.proxy_at = now;
+        HSVR_LOG("Visor: hit collision turned to %.0f deg (%.2f ms)", want, ms);
     }
     // Your worn visor (kept while worn; looked for again twice a second otherwise).
     void visor_find()
@@ -4195,6 +4268,9 @@ namespace
         g_visor.shape = nullptr;
         g_visor.side = -1;
         g_visor.deg = 0.0;
+        g_visor.proxy = nullptr;
+        g_visor.proxy_parent = nullptr;
+        g_visor.proxy_deg = 0.0;
         double now = hsvr::now_seconds();
         if (now - g_visor.looked < 0.5) return;
         g_visor.looked = now;
@@ -4210,6 +4286,7 @@ namespace
                     g_visor.comp = w.comp;
                     g_visor.shape = &v;
                     g_visor.logged_deg = -1.0;
+                    visor_find_proxy(n);
                     HSVR_LOG("Visor: wearing %ls (%s visor, hinge %.2f cm forward %.2f cm up of the head bone): squeeze on its front to raise it", n.c_str(),
                              v.armet ? "armet" : "sallet", v.hinge_y, v.hinge_z);
                     return;
@@ -4343,8 +4420,9 @@ namespace
         {
             g_visor.side = -1;
             g_visor.deg = 0.0;
-            return;
         }
+        visor_proxy_update(cfg, g_helmet_pawn, g_visor.side < 0); // held: every 5 deg; let go (or off): where it is
+        if (!cfg.visor_raise) return;
         if (g_visor.side < 0 || !mesh) return;
         Vec3 bone;
         Quat rot;
@@ -33447,6 +33525,7 @@ namespace
         else if (w == "carried_l" || w == "carried_r") value = object_alive(object_property(pawn, w.back() == 'l' ? STR("Carried Armor L Hand") : STR("Carried Armor R Hand"))) ? 1.0 : 0.0;
         else if (w == "visor_deg") value = g_visor.comp ? g_visor.deg : -1.0; // your visor raised (deg), -1 none raisable worn
         else if (w == "visor_held") value = (double)g_visor.side; // the hand holding your visor, -1 none
+        else if (w == "visor_proxy_deg") value = g_visor.proxy ? g_visor.proxy_deg : -1.0; // its hit collision turned (deg), -1 not found
         else if (w == "worn") value = (double)armour_worn(pawn).size(); // your worn pieces (panties not counted)
         else if (w == "player_health") value = read_number_variable(pawn, STR("Health"));
         else if (w == "player_cons") value = read_number_variable(pawn, STR("Consciousness"));
