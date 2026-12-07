@@ -167,6 +167,16 @@ namespace hsvr::body
         return 0.5 * (1.0 - std::cos(2.0 * kPi * (std::min)(1.0, f.step.progress / kOverlap))) * h;
     }
 
+    // How far ahead of the ankles the middle of the support (heel edge to toes) lies.
+    // Matthew 2026-12-07 "standing still he keeps readjusting his legs": the feet were put with the ankles under
+    // his centre of mass and the lean held it there, 6 cm from the heels' edge (3 inside the margin), so any sway
+    // back was "off balance" and took a step. Half the standing balance steps in that night's replays were these.
+    double Solver::midfoot_ahead() const
+    {
+        if (!p.com_over_midfoot) return 0.0;
+        return 0.5 * (skel.ball_from_ankle.x + (kToesAhead - kHeelBack) * skel.scale);
+    }
+
     Vec3 Solver::spot(const Vec3& center, double yaw, int side, double spacing) const
     {
         double sign = side == 0 ? -1.0 : 1.0;
@@ -267,7 +277,7 @@ namespace hsvr::body
         Vec3 targets[2];
         // Where the feet belong: under the body as it would stand without the torso lean (com_home), so a
         // lean held still settles with a step under you after settle_delay, and a big lean steps there.
-        Vec3 home = flat(com_home + ahead_vel * kComAhead);
+        Vec3 home = flat(com_home + ahead_vel * kComAhead) - yaw_dir(root_yaw) * midfoot_ahead();
         for (int i = 0; i < 2; ++i) targets[i] = cross_guard(spot(home, root_yaw, i, p.foot_spacing), feet_[1 - i].pos, root_yaw, i);
         for (int i = 0; i < 2; ++i)
             if (feet_[i].stepping)
@@ -280,24 +290,45 @@ namespace hsvr::body
         double margin = p.support_margin * skel.scale;
         double outside = outside_support(ground) - margin;
         bool settled = still_time_ >= p.settle_delay;
+        // Standing with the torso lean holding him: the lean puts his centre of mass back over his feet (up to
+        // lean_max_cm), so the feet stay put while you look around, bend or reach. A step only once the lean
+        // can't reach (or a leg overreaches or the hips turn too far). Tonight's replays: 90% of the balance
+        // steps were "off balance" or "far from its spot" while standing (head still, feet moving 9-22 cm).
+        dbg_outside_ = outside + margin;
+        {
+            Vec3 fm = flat((feet_[0].pos + feet_[1].pos) * 0.5);
+            dbg_fwd_ = dot(ground - fm, yaw_dir(root_yaw));
+            dbg_side_ = dot(ground - fm, right_of(root_yaw));
+        }
+        if (lean_holds_)
+        {
+            outside = lean_short_ - margin;
+            settled = false;
+        }
         int best = -1;
         double best_need = 0.0;
         for (int i = 0; i < 2; ++i)
         {
             if (feet_[i].stepping) continue;
             double dist = length(flat(targets[i] - feet_[i].pos));
+            dbg_dist_[i] = dist;
             double limit = p.step_threshold * skel.scale * kLeftBias[i];
             bool turned = std::fabs(wrap(hips_yaw - feet_[i].yaw)) > p.step_angle_deg * kDegToRad;
+            if (lean_holds_ && outside <= 0.0) dist = (std::min)(dist, limit); // the lean holds him: no step to a spot he can lean to
             double reach = (skel.thigh + skel.shin) * p.step_reach;
             double overreach = length(flat(hip_joints[i] - feet_[i].pos)) - reach;
             double need;
+            int why;
             if (outside > 0.0 || overreach > 0.0 || dist > limit || turned)
+            {
                 need = 1.0 + (std::max)(0.0, outside / margin) + (std::max)(0.0, overreach / (10.0 * skel.scale)) + dist / limit;
+                why = outside > 0.0 ? 0 : overreach > 0.0 ? 1 : dist > limit ? 2 : 3;
+            }
             else if (settled && dist > p.settle_distance * skel.scale)
-                need = dist / limit;
+                need = dist / limit, why = 4;
             else
                 continue;
-            if (best < 0 || need > best_need) best = i, best_need = need;
+            if (best < 0 || need > best_need) best = i, best_need = need, best_why_ = why;
         }
         if (best >= 0)
         {
@@ -309,6 +340,7 @@ namespace hsvr::body
             double duration = p.step_time_max + (p.step_time_min - p.step_time_max) * urgency;
             f.stepping = true;
             f.step = Step{f.pos, f.yaw, 0.0, duration, len, false};
+            step_why_ = best_why_;
             still_time_ = 0.0;
         }
     }
@@ -436,7 +468,7 @@ namespace hsvr::body
         // the whole body sliding under your head. Past body_lean_max_cm of head offset he steps instead
         // (the balance steps), and walking there is no lean.
         {
-            Vec3 feet_mid = flat((feet_[0].pos + feet_[1].pos) * 0.5);
+            Vec3 feet_mid = flat((feet_[0].pos + feet_[1].pos) * 0.5) + yaw_dir((feet_[0].yaw + wrap(feet_[1].yaw - feet_[0].yaw) * 0.5)) * midfoot_ahead();
             Vec3 hips0 = chain.pos[0];
             com_home = lerp(hips0, head_joint, kComUpTheSpine);
             // centre of mass = hips + (head - hips) * k over the feet  ->  hips where it would be.
@@ -444,12 +476,14 @@ namespace hsvr::body
             Vec3 d = flat(want_hips - hips0);
             double dl = length(d);
             double cap = p.lean_max_cm * s;
+            lean_short_ = (std::max)(0.0, dl - cap);
             if (dl > cap) d = d * (cap / dl);
             // Only standing, and only once he has stood a moment: stopping from a walk, the feet are where the
             // walk left them and the balance steps bring them under him (a lean there pulled him back over feet
             // left 30 cm behind, on his toes; test run 5).
             stood_s_ = last_weight_ > 0.98 ? stood_s_ + dt : 0.0;
             d = d * (std::clamp((stood_s_ - 0.3) / 0.5, 0.0, 1.0) * last_weight_);
+            lean_holds_ = p.balance_by_lean && p.lean_max_cm > 0.0 && stood_s_ >= 0.8 && last_weight_ > 0.98;
             lean_vec_ = lerp(lean_vec_, d, smoothing(dt, p.lean_tau));
             double ls = length(chain.pos[5] - chain.pos[0]);
             double ll = length(lean_vec_);
@@ -473,7 +507,16 @@ namespace hsvr::body
         double hips_yaw = seg_yaw[0];
         Vec3 hips_now[2];
         hip_joints(chain, hips_now);
+        step_why_ = -1;
         feet_update(in, dt, com, com_home, root_yaw, hips_yaw, hips_now);
+        out.step_why = step_why_;
+        out.dbg_outside = dbg_outside_;
+        out.dbg_fwd = dbg_fwd_;
+        out.dbg_side = dbg_side_;
+        out.dbg_lean_short = lean_short_;
+        out.dbg_com_vel = length(flat(com_vel_));
+        out.dbg_dist[0] = dbg_dist_[0];
+        out.dbg_dist[1] = dbg_dist_[1];
         double lifts[2] = {foot_lift(feet_[0]), foot_lift(feet_[1])};
 
         // ---- moving: a gait cycle (B&S: moving, the legs are the locomotion animation's) ----
@@ -491,7 +534,7 @@ namespace hsvr::body
             // sway: crouching or bending over moves the hips fast without going anywhere.
             if (have_capsule_ && dt > 1e-4)
             {
-                Vec3 cv = flat(in.capsule - last_capsule_) * (1.0 / dt);
+                Vec3 cv = in.have_loco_vel ? flat(in.loco_vel) : flat(in.capsule - last_capsule_) * (1.0 / dt);
                 if (length(cv) > 2000.0) cv = {}; // a teleport or respawn
                 capsule_vel_ = lerp(capsule_vel_, cv, smoothing(dt, kVelocityTau));
             }
@@ -500,7 +543,8 @@ namespace hsvr::body
             Vec3 v = flat(capsule_vel_);
             double speed = length(v);
             double turn = 0.0;
-            if (dt > 1e-4) turn = std::fabs(wrap(root_yaw - last_root_yaw_)) * kRadToDeg / dt;
+            if (in.have_loco_turn) turn = std::fabs(in.loco_turn_dps);
+            else if (dt > 1e-4) turn = std::fabs(wrap(root_yaw - last_root_yaw_)) * kRadToDeg / dt;
             last_root_yaw_ = root_yaw;
             turn_rate_ += (turn - turn_rate_) * smoothing(dt, kVelocityTau);
             weight = 1.0 - std::clamp(speed / (p.loco_speed * s) + turn_rate_ / p.loco_turn_dps, 0.0, 1.0);
@@ -789,6 +833,9 @@ namespace hsvr::body
         out.pitch_deg = pitch_.value * kRadToDeg;
         out.torso_yaw_deg = torso_yaw * kRadToDeg;
         out.walking = weight < 0.5;
+        out.weight_now = weight;
+        out.loco_speed_now = length(flat(capsule_vel_));
+        out.loco_turn_now = turn_rate_;
         out.steps = steps_;
         out.valid = true;
         have_hips_ = true;

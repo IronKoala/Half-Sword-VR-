@@ -1431,6 +1431,7 @@ namespace
     double number_property(UObject* owner, FProperty* p);
 
     hsvr::Vec3 g_wall_ok;          // where his capsule last stood legally (pose_body_wall_stop)
+    hsvr::Vec3 g_room_follow_moved; // the room walking's capsule moves since the body solver last read them
     bool g_wall_ok_have = false;
     UObject* g_ground_ignore = nullptr; // ground_below also looks through this actor (room_lay: the item being laid)
     UObject* g_wall_pawn = nullptr; // whose (a respawn starts over)
@@ -4392,6 +4393,36 @@ namespace
         }
         in.heading_deg = heading;
         in.capsule = actor;
+        // Matthew 2026-12-07: "standing still ... he kept readjusting his legs". The walk weight came from the capsule's
+        // own motion, and it crept 20-70 cm/s while he stood (pushes, the game's corrections): 87% of tonight's
+        // standing steps started that way (offline solver replay). Now: the stick's walk plus the room walking.
+        if (cfg.body_loco_from_input)
+        {
+            static double last_t = -1.0;
+            double tn = now_seconds(), dtn = tn - last_t;
+            last_t = tn;
+            Vec3 v{0, 0, 0};
+            if (UObject* movement = object_property(pawn, STR("CharacterMovement")))
+                if (FProperty* vp = prop_chain(movement, STR("Velocity")))
+                {
+                    double vv[3] = {0, 0, 0};
+                    read_three(reinterpret_cast<uint8_t*>(movement) + vp->GetOffset_Internal(), vp, vv);
+                    v = Vec3{vv[0], vv[1], 0.0};
+                }
+            if (dtn > 1e-4 && dtn < 0.2) v = v + g_room_follow_moved * (1.0 / dtn);
+            g_room_follow_moved = {};
+            in.have_loco_vel = true;
+            in.loco_vel = v;
+            // The turn term: your stick turn only (smooth turn; a snap turn is a jump, not a walk), never his
+            // root following your head: looking around while standing dropped the weight and played the walk.
+            static double last_turn = 0.0;
+            static bool have_turn = false;
+            double dyaw = have_turn ? wrap_deg(g_turn_yaw - last_turn) : 0.0;
+            last_turn = g_turn_yaw;
+            have_turn = g_turn_valid;
+            in.have_loco_turn = true;
+            in.loco_turn_dps = (dtn > 1e-4 && dtn < 0.2 && std::fabs(dyaw) < 30.0) ? dyaw / dtn : 0.0;
+        }
         // The floor under each foot (traced; held when nothing is found).
         for (int side = 0; side < 2; ++side)
         {
@@ -4653,6 +4684,7 @@ namespace
                     double d = length(delta);
                     // With the torso lean on, it starts only past the lean's reach (the body leans first, then steps).
                     double start = cfg.body_lean_max_cm > 0.0 ? (std::max)(20.0, cfg.body_lean_max_cm) : 20.0;
+                    if (d > start && !following) HSVR_LOG_EVERY(1.0, "Room: his capsule follows your neck (%.0f cm from where it was, past %.0f)", d, start);
                     if (d > start) following = true;
                     if (following)
                     {
@@ -4692,6 +4724,7 @@ namespace
                     g_pose_room_moved_local.z = 0.0;
                     actor = actor + moved;
                     room = moved;
+                    g_room_follow_moved = g_room_follow_moved + moved;
                     g_wall_ok = actor_location(pawn), g_wall_ok_have = true;
                 }
             }
