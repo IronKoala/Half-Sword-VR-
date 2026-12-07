@@ -17,4 +17,4 @@
 10.0:hsvr.stick 0 1
 13.0:hsvr.stick 0 0
 13.3:hsvr.replay_mark
-13.4:hsvr.expect held_r = 1 the sword stayed in the hand
+19.0:hsvr.expect held_r = 1 the sword stayed in the hand
