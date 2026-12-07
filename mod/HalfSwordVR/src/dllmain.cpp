@@ -32381,7 +32381,7 @@ namespace
         UObject* pawn = nullptr;
         find_pawn_mesh(&pawn);
         value = 0.0;
-        bool known = true;
+        bool known = true, matched = true;
         if (w == "held_r") value = object_property(pawn, STR("Weapon R")) ? 1.0 : 0.0;
         else if (w == "fist_blade_r" || w == "fist_blade_knuckles_r" || w == "fist_blade_forearm_r" || w == "fist_blade_bar_r")
         {
@@ -32601,7 +32601,11 @@ namespace
         else if (w == "hand_path_l" || w == "hand_path_r") value = g_hand_path[w.back() == 'l' ? 0 : 1].sum(hsvr::now_seconds(), hsvr::config().weapon_windup_window_s); // cm
         else if (w == "punches") value = g_count_punches.load();               // punches with a blow in them
         else if (w == "punches_counted") value = g_count_punches_counted.load(); // of them, ones that took consciousness or health
-        else if (w == "lag_r") value = g_worst_lag[1].load();
+        else matched = false;
+        // The chain is split in two: MSVC stops at 128 nested blocks (C1061).
+        if (!matched)
+        {
+        if (w == "lag_r") value = g_worst_lag[1].load();
         else if (w == "lag_l") value = g_worst_lag[0].load();
         else if (w == "kick_speed") value = g_kick_speed.load(); // m/s, fastest loose weapon near his legs while crouched since hsvr.mark
         else if (w == "item_moved") value = g_watch_moved.load(); // cm the watched item moved since hsvr.mark (hsvr.watch_item)
@@ -32748,6 +32752,7 @@ namespace
             else known = false;
         }
         else known = false;
+        }
         return known;
     }
 
