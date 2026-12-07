@@ -18777,7 +18777,9 @@ namespace
     // So his Muscle Rate reads off the ladder as the tier he is built for, shifted so the weakest body the free-mode sliders
     // make (Muscle Rate -1) reaches pose_tier_weakest (1 Peasant, Matthew's line). Each tier the weapon sits above his weakens
     // the arm's drive on it (x (1 + n)^-pose_tier_drive_power: it lags and turns slowly) and multiplies the stamina its hold
-    // burns (x (1 + n)^pose_tier_stamina_power). At or under his tier nothing changes.
+    // burns (x 1 + pose_tier_stamina_gain x n^pose_tier_stamina_power: steep from the first tier, flattening after, so one
+    // tier over already tires him fast; test run 4dc206b on his flurry: x3.7 at 2 tiers barely dented the bar). At or under
+    // his tier nothing changes.
     struct WeaponTierEntry
     {
         const wchar_t* name;
@@ -18884,7 +18886,7 @@ namespace
         l.body = body_tier(l.mr, cfg);
         l.over = (std::max)(0.0, w.tier - l.body);
         l.drive = std::pow(1.0 + l.over, -cfg.pose_tier_drive_power);
-        l.stamina = std::pow(1.0 + l.over, cfg.pose_tier_stamina_power);
+        l.stamina = 1.0 + cfg.pose_tier_stamina_gain * std::pow(l.over, cfg.pose_tier_stamina_power);
         static UObject* logged_w = nullptr;
         static double logged_mr = -99.0;
         if (logged_w != weapon || std::fabs(logged_mr - l.mr) > 0.05)
