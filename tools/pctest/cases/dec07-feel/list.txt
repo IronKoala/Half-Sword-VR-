@@ -13,6 +13,5 @@ flip_sword|../grab-flip/steps-flip_sword.txt
 spit_handle|steps-spit_handle.txt
 # Draw with the trigger pulled mid-draw (mark 3332).
 draw_trigger|steps-draw_trigger.txt
-# Axe taken off the belt lands at the game's grip point; two-hand sheathe still works with the 10 cm scabbard reach.
+# Axe taken off the belt lands at the game's grip point.
 belt_axe_grip|steps-belt_axe_grip.txt
-sh_two_hand_r|../sheathe/steps-sh_two_hand_r.txt
