@@ -1,0 +1,6 @@
+# Damage (Matthew 2026-12-07): wrist flicks one-tap (weapon_windup); foes barely hurt you (pinned-item normal sign).
+flick|C:/dev/hsvr-armour2/tools/pctest/cases/damage/steps-flick.txt
+flick_off|C:/dev/hsvr-armour2/tools/pctest/cases/damage/steps-flick.txt|weapon_windup=0
+swing|C:/dev/hsvr-armour2/tools/pctest/cases/damage/steps-swing.txt
+foe_hits_you|C:/dev/hsvr-armour2/tools/pctest/cases/damage/steps-foe_hits_you.txt|test_room_tier=3
+foe_hits_you_off|C:/dev/hsvr-armour2/tools/pctest/cases/damage/steps-foe_hits_you.txt|test_room_tier=3;player_item_contact_speed=0

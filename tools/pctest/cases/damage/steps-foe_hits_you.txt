@@ -1,0 +1,16 @@
+# Foe blows on you (player_item_contact_speed, Matthew 2026-12-07: a foe wailing on him in a T-pose "barely doing
+# anything"; 76 of 112 fast blows in his fights came with the contact normal pointing into him and were zeroed).
+# The passive foe's weapon hits your head at 1200 cm/s straight at your face, once with the normal out of you,
+# once into you (hsvr.hit_me): both must hurt.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.7:hsvr.fake_look 0
+1:hsvr.arm_move 1
+2:hsvr.expect player_health >= 0 record: your health before
+2.1:hsvr.expect player_cons >= 0 record: your consciousness before
+2.5:hsvr.hit_me 1200 1
+3:hsvr.expect player_cons < 97 a blow with the normal out of you hurts
+5:hsvr.expect player_cons >= 0 record: consciousness before the second blow
+5.5:hsvr.hit_me 1200 -1
+6:hsvr.expect player_cons < 94 a blow with the normal into you hurts too (was zeroed)
+6.1:hsvr.expect player_health >= 0 record: your health after
