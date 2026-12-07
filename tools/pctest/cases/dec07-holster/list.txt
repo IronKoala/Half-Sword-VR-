@@ -1,2 +1,3 @@
 # Dec 7: holster jitter measurement (record only). Needs the usual test hook patch (slot_state / clear_belt).
 hang_still|steps-hang_still.txt
+knife_draw|steps-knife_draw.txt|pose_holster_zone_cm=12

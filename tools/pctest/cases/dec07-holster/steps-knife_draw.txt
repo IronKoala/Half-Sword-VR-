@@ -1,0 +1,32 @@
+# knife_hip, then the right hand draws the knife back off belt slot R 2 (next to the hung lantern). Dec 7: 7 of 25 belt takes the game never freed; the hand pulled against the slot joint for 0.4 s (stamina 100 -> 0.4, pelvis body thrown 95-790 m/s, the lantern beside it knocked). Now the slot is freed before the take.
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2:hsvr.arm_move 11
+3.2:hsvr.squeeze 1 1
+7:hsvr.arm_move 1
+8:hsvr.squeeze 1 0
+9:hsvr.expect slot_r1 = 0 right belt slot 1 emptied
+9.1:hsvr.expect slot_r2 = 0 right belt slot 2 empty
+9.3:hsvr.squeeze 1 1
+9.5:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Improvized/BP_Weapon_Improv_Lantern.BP_Weapon_Improv_Lantern_C
+10:hsvr.arm_park Sheath_Slot_R_3
+13:hsvr.squeeze 1 0
+14.5:hsvr.expect slot_r1 = 1 the lantern hung in belt slot R 1 (on R_3)
+14.6:hsvr.expect held_r = 0 hands empty
+14.7:hsvr.arm_move 1
+15.3:hsvr.squeeze 1 1
+15.5:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/BP_Weapon_Reforged_Baurnwehr_B_1.BP_Weapon_Reforged_Baurnwehr_B_1_C
+17:hsvr.expect held_r = 1 knife in the right hand
+17.5:hsvr.arm_park Sheath_Slot_R_1
+22.5:hsvr.slot_jitter_reset
+22.6:hsvr.arm_park Sheath_Slot_R_1
+24.5:hsvr.squeeze 1 1
+26:hsvr.expect held_r = 1 the knife drawn into the right hand
+26.1:hsvr.expect slot_r2 = 0 its belt slot emptied
+26.2:hsvr.expect slot_r1 = 1 the lantern still on the belt
+26.3:hsvr.expect stamina > 80 the draw did not pull against the slot (Dec 7: 100 -> 0.4)
+26.4:hsvr.expect pelvis_body_max < 20 pelvis physics body not thrown (Dec 7: 95-790 m/s)
+26.5:hsvr.expect slot_spin_max >= 0 (record) the hung lantern's worst spin during the draw (rad/s)
+27:quit
