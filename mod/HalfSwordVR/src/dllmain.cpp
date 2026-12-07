@@ -10231,6 +10231,36 @@ namespace
                 d = (std::min)(d, d_vr);
             }
             bool close = d <= (at_mouth[side] ? cfg.pose_eat_cm + 10.0 : cfg.pose_eat_cm);
+            // A bottle tipped at your mouth is drinking, not pouring out. The game's spill rule (BP_Weapon_Consumable_Bottle_Master
+            // tick, read): |roll| of its BaseMesh >= 75 deg when full (up to 180 as it empties) loses 0.1 a TICK, so
+            // a full bottle empties in 10 ticks. In the flat game Drink ties the bottle to the head socket first; in VR you tip
+            // it on the way to your mouth and it emptied before any sip (playtest 2026-12-07 1193-1196 s: 0.30 -> 0.00 in 3 s,
+            // one sip all session). Within 15 cm of the sip distance what it spilled is put back; the sips below take it.
+            static UObject* kept_bottle[2] = {nullptr, nullptr};
+            static double kept[2] = {-1.0, -1.0};
+            static double last_kept_log[2] = {-10.0, -10.0};
+            if (bottle && d <= cfg.pose_eat_cm + 15.0)
+            {
+                double now_liquid = read_number_variable(bottle, STR("Liquid Amount In Bottle"));
+                if (kept_bottle[side] == bottle && kept[side] >= 0.0 && now_liquid >= 0.0 && now_liquid < kept[side] - 1e-4)
+                {
+                    set_variable(bottle, STR("Liquid Amount In Bottle"), kept[side]);
+                    if (now - last_kept_log[side] > 1.0)
+                    {
+                        last_kept_log[side] = now;
+                        HSVR_LOG("Drink: %s hand's %ls spilled %.2f at your mouth (%.0f cm): kept in it for the sips (%.2f)", side == 0 ? "left" : "right",
+                                 bottle->GetName().c_str(), kept[side] - now_liquid, d, kept[side]);
+                    }
+                }
+                else
+                    kept[side] = now_liquid;
+                kept_bottle[side] = bottle;
+            }
+            else
+            {
+                kept_bottle[side] = nullptr;
+                kept[side] = -1.0;
+            }
             if (food)
             {
                 if (close && !at_mouth[side] && now - last_bite > 1.0)
@@ -10285,6 +10315,7 @@ namespace
                         ok = drink.run();
                         what = "Drink From Bottle";
                     }
+                    if (kept_bottle[side] == bottle) kept[side] = read_number_variable(bottle, STR("Liquid Amount In Bottle")); // the sip's own take stays taken
                     HSVR_LOG("Drink: %s hand's %ls at your mouth (%.0f cm; his %.0f, yours %.0f; neck %.2f): %s %s (liquid in mouth %.3f -> %.3f, in the bottle %.2f -> %.2f, body liquid %.4f -> %.4f)",
                              side == 0 ? "left" : "right", bottle->GetName().c_str(), d, d_game, d_vr, tip, what, ok ? "called" : "MISSING", in_mouth,
                              read_number_variable(pawn, STR("Liquid In Mouth")), bottle_before, read_number_variable(bottle, STR("Liquid Amount In Bottle")), body_before,
@@ -11701,22 +11732,27 @@ namespace
         // the palm on that side (>= -3 cm) failed every one of Matthew's mounts (playtest 2026-11-23 00:3xZ,
         // 6 of 6, his palm 3.4-8.1 cm on the palm side at 3.5-8.9 cm from the forearm). Distance alone.
         double behind = dot(palm - on, socket_rotation(mesh, sockets[arm]).rotate(Vec3{0, 1, 0}));
-        // The shield's own arm spot (where that forearm's socket sits on it once mounted) by the forearm also counts. The palm
-        // alone was the wrong point: on the light pavise the lower strap the hand holds is 16 cm from the arm spot, so with the
-        // shield laid on the forearm the palm read 20-32 cm (playtest 2026-12-07 2663-2710 s: 5 let-goes, "not mounted", the
-        // shield touching his left forearm, 0.0 cm, each time).
-        const auto& at = spec->at[arm];
-        const Vec3 spot = component_location(base) + component_rotation(base).rotate(Vec3{at.x, at.y, at.z});
-        const double d_spot = to_segment(spot, fa, fb);
-        double d = (std::min)(d_palm, d_spot);
-        if (d > cfg.pose_pavise_mount_cm)
+        // The shield laid on that forearm also counts. The palm alone was the wrong point: the lower strap the hand holds sits
+        // 16+ cm from where the forearm goes, so with the shield on the forearm the palm read 18-24 cm (playtest 2026-12-07
+        // 2663-2694 s: 4 let-goes in a row "not mounted", forearm -1.2..4.2 cm off the shield's back each time). The shield's
+        // arm spot was no better (test 395d084 remount_far_palm: 30 cm, the shield turned on the strap). Its own body within
+        // 4 cm of the forearm (the forearm against it) is what "laid on the forearm" means.
+        double d_body = 1e9;
+        for (double f : {0.25, 0.5, 0.75})
         {
-            if (d < 40.0)
-                HSVR_LOG("Pavise: %s hand let go of the strap %.1f cm from the other forearm, %.1f cm to its back; the shield's arm spot %.1f cm from it (needs %.0f cm): not mounted",
-                         hand, d_palm, behind, d_spot, cfg.pose_pavise_mount_cm);
+            double dd = closest_on_weapon(w, fa + (fb - fa) * f);
+            if (dd >= 0.0) d_body = (std::min)(d_body, dd);
+        }
+        const bool laid_on = d_body <= 4.0 && d_palm < 40.0;
+        if (d_palm > cfg.pose_pavise_mount_cm && !laid_on)
+        {
+            if (d_palm < 40.0)
+                HSVR_LOG("Pavise: %s hand let go of the strap %.1f cm from the other forearm, %.1f cm to its back; the shield %.1f cm from that forearm (needs palm %.0f cm or shield 4): not mounted",
+                         hand, d_palm, behind, d_body, cfg.pose_pavise_mount_cm);
             return false;
         }
-        HSVR_LOG("Pavise: %s hand let go of the strap by the other forearm: palm %.1f cm, the shield's arm spot %.1f cm from it", hand, d_palm, d_spot);
+        const double d = laid_on ? (std::min)(d_palm, d_body) : d_palm; // how near the forearm, against the belt strap's distance below
+        HSVR_LOG("Pavise: %s hand let go of the strap by the other forearm: palm %.1f cm, the shield %.1f cm from it", hand, d_palm, d_body);
         // The shoulder's hung strap is a few cm from where the left forearm is held at the chest: with the
         // palm on that strap it was mounted on the arm whenever the palm was just on the arm's back side
         // (test b6_light_right 2026-11-22 19:24Z: strap 0.2 cm, arm 3.2 cm). The nearer wins.
@@ -24186,6 +24222,114 @@ namespace
     };
     SlotJitter g_slot_jitter;          // since hsvr.slot_jitter_reset (tests)
     SlotJitter g_slot_jitter_window;   // the log's 5 s window
+    // pose_belt_slot_anchor: the four belt slots hang their item on the game's Slot R/L 1/2 Constraint from his pelvis physics
+    // body (Sheathe on Spawn / Create Sheath Constraint: SetConstrainedComponents(BaseMesh, None, Mesh, pelvis)). In VR that
+    // body is moved to the drawn pelvis afresh every step and runs off it: 1.1 m/s standing, 3.4 m/s walking (test 395d084
+    // hang_still), and the items on it spun up to 3.9 rad/s, 17.8 just after hanging (Matthew 12-07: "equipment constantly
+    // jittering ... made grabbing holstered weapons very difficult"). As the forearm pavise (mount_anchor), the joint's second
+    // body becomes a kinematic anchor kept every tick on the DRAWN pelvis, its frame unchanged in the world.
+    struct BeltAnchor
+    {
+        UObject* joint = nullptr;  // the slot's constraint we moved
+        UObject* item = nullptr;   // what hung on it then
+        UObject* anchor = nullptr; // ours
+        hsvr::Vec3 last{};
+        double checked = -1.0;
+        bool skip = false; // not on the pelvis: left as the game made it
+    };
+    BeltAnchor g_belt_anchor[4];
+    void belt_anchor_drop(BeltAnchor& a, const char* why)
+    {
+        if (a.anchor) HSVR_LOG("Slot: belt anchor for %ls removed (%s)", a.item && !gone(a.item) ? a.item->GetName().c_str() : STR("?"), why);
+        destroy_joint(a.anchor);
+        a = BeltAnchor{};
+    }
+    void belt_anchor_tick(UObject* pawn, const hsvr::Config& cfg)
+    {
+        using namespace hsvr;
+        static bool tracked = on_freed([] {
+            for (BeltAnchor& a : g_belt_anchor)
+                for (UObject** q : {&a.anchor, &a.joint, &a.item})
+                    if (gone(*q)) *q = nullptr;
+        });
+        (void)tracked;
+        UObject* mesh = pawn ? object_property(pawn, STR("Mesh")) : nullptr;
+        if (!mesh) return;
+        const FName pelvis = bone_fname("pelvis");
+        const Vec3 pp = socket_location(mesh, pelvis);
+        const Quat pq = socket_rotation(mesh, pelvis);
+        const double now = now_seconds();
+        for (int i = 0; i < 4; ++i)
+        {
+            const SlotDef& sd = k_slots[i];
+            BeltAnchor& a = g_belt_anchor[i];
+            UObject* joint = object_property(pawn, sd.constraint);
+            UObject* item = object_property(pawn, sd.var);
+            if ((a.joint || a.anchor || a.skip) && (a.joint != joint || a.item != item || !a.joint)) belt_anchor_drop(a, item ? "the slot changed" : "taken off the belt");
+            if (!joint || !item) continue;
+            if (a.anchor)
+            {
+                // Kept on the drawn pelvis; a jump of over 50 cm in a tick (a respawn, a teleport) is a teleport, not a pull.
+                set_component_transform(a.anchor, pp, pq, length(pp - a.last) > 50.0);
+                a.last = pp;
+            }
+            if (a.skip || (a.anchor && now - a.checked < 0.25)) continue;
+            a.checked = now;
+            Call who(joint, STR("GetConstrainedComponents"));
+            if (!who.run()) continue;
+            FProperty* c1p = who.param(STR("OutComponent1"));
+            FProperty* b1p = who.param(STR("OutBoneName1"));
+            FProperty* c2p = who.param(STR("OutComponent2"));
+            FProperty* b2p = who.param(STR("OutBoneName2"));
+            if (!c1p || !b1p || !c2p || !b2p) continue;
+            UObject* c1 = *reinterpret_cast<UObject**>(who.buffer.data() + c1p->GetOffset_Internal());
+            FName b1 = *reinterpret_cast<FName*>(who.buffer.data() + b1p->GetOffset_Internal());
+            UObject* c2 = *reinterpret_cast<UObject**>(who.buffer.data() + c2p->GetOffset_Internal());
+            FName b2 = *reinterpret_cast<FName*>(who.buffer.data() + b2p->GetOffset_Internal());
+            if (a.anchor && c2 == a.anchor) continue; // still ours
+            if (!cfg.pose_belt_slot_anchor || !c1) continue;
+            if (c2 != mesh || b2.ToString() != STR("pelvis"))
+            {
+                if (a.anchor) belt_anchor_drop(a, "the game joined it elsewhere");
+                a.joint = joint;
+                a.item = item;
+                a.skip = true;
+                HSVR_LOG("Slot: %ls on %ls hangs from %ls: left as it is (not his pelvis)", item->GetName().c_str(), sd.var, c2 == mesh ? b2.ToString().c_str() : STR("another body"));
+                continue;
+            }
+            // Frame 2 as it is now, in the world (pelvis frame), kept in the anchor's frame placed on the same pose.
+            auto n = [&](const TCHAR* x, const TCHAR* y) { return nested_number(joint, {STR("ConstraintInstance"), x, y}); };
+            Vec3 pos2{n(STR("Pos2"), STR("X")), n(STR("Pos2"), STR("Y")), n(STR("Pos2"), STR("Z"))};
+            Vec3 pri2{n(STR("PriAxis2"), STR("X")), n(STR("PriAxis2"), STR("Y")), n(STR("PriAxis2"), STR("Z"))};
+            Vec3 sec2{n(STR("SecAxis2"), STR("X")), n(STR("SecAxis2"), STR("Y")), n(STR("SecAxis2"), STR("Z"))};
+            if (!a.anchor)
+            {
+                a.anchor = mount_anchor(pawn, pp, pq);
+                a.last = pp;
+            }
+            if (!a.anchor) continue;
+            Call rj(joint, STR("SetConstrainedComponents"));
+            rj.object(STR("Component1"), c1);
+            rj.name(STR("BoneName1"), b1);
+            rj.object(STR("Component2"), a.anchor);
+            rj.name(STR("BoneName2"), FName(STR("None"), FNAME_Add));
+            bool ok = rj.run();
+            Call rp(joint, STR("SetConstraintReferencePosition"));
+            rp.byte_any({STR("Frame"), STR("frame")}, 1);
+            rp.three_any({STR("RefPosition"), STR("RefPos")}, pos2.x, pos2.y, pos2.z);
+            bool ok2 = rp.run();
+            Call ro(joint, STR("SetConstraintReferenceOrientation"));
+            ro.byte_any({STR("Frame"), STR("frame")}, 1);
+            ro.three_any({STR("PriAxis"), STR("PriAxis1")}, pri2.x, pri2.y, pri2.z);
+            ro.three_any({STR("SecAxis"), STR("SecAxis1")}, sec2.x, sec2.y, sec2.z);
+            bool ok3 = ro.run();
+            a.joint = joint;
+            a.item = item;
+            HSVR_LOG("Slot: %ls on %ls now hangs from an anchor kept on his drawn pelvis, not the pelvis body (%d%d%d; frame (%.1f, %.1f, %.1f))",
+                     item->GetName().c_str(), sd.var, (int)ok, (int)ok2, (int)ok3, pos2.x, pos2.y, pos2.z);
+        }
+    }
+
     void holster_jitter_tick(UObject* pawn)
     {
         using namespace hsvr;
@@ -25816,6 +25960,7 @@ namespace
         draw_tick(pawn);
         scabbard_tick(pawn, cfg);
         mount_tick(pawn);
+        belt_anchor_tick(pawn, hsvr::config());
         holster_jitter_tick(pawn);
         ceiling_watch(pawn);
         for (int side = 0; side < 2; ++side)
