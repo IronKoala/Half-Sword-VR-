@@ -9624,6 +9624,9 @@ namespace
         // you grab a crossbow"): the seat is never the one nearest to how the hand came; it is the one whose
         // forearm points most along seat_forearm (BaseMesh frame, down and back from the grip). Zero = off.
         hsvr::Vec3 seat_forearm{0, 0, 0};
+        // Always the game's own seat, however it was taken (a lantern: lamp below the fist, pointing forward when held out; Matthew
+        // 2026-12-07 evening: "it doesn't matter what direction I go to grab it from, it should always snap to just pointing forward").
+        bool game_seat_only = false;
         // A blade out of the fist (a push dagger, a katar: its tip far to the side of the grip line; Matthew
         // 2026-12-06, "Bad Rabbit"): the blade's way out from the grip in the BaseMesh frame, at right angles to
         // the grip line. The hand holds it like a fist round a bar: the grip across the knuckles, the blade the
@@ -19186,6 +19189,10 @@ namespace
         }
         HSVR_LOG("Handles: %ls: %s%s", item->GetName().c_str(), list.empty() ? "none (held where touched)" : list.c_str(),
                  unsure_tries.count(item) ? " (measured again after its parts appeared)" : "");
+        // Lanterns hang lamp-up on the belt, so "nearest to how it was" took 5 of 6 belt draws lamp above the fist, pointing back
+        // 110-127 deg when held out (evening playtest 2026-12-07; the plain grabs were all the game's seat, lamp below).
+        if (cfg.pose_lantern_game_seat && class_name_starts(item, STR("BP_Weapon_Improv_Lantern")))
+            for (Handle& h : hs) h.game_seat_only = true;
         return g_item_handles.emplace(item, std::move(hs)).first->second;
     }
 
@@ -19321,6 +19328,7 @@ namespace
                 double ang = 2.0 * std::acos((std::min)(1.0, d));
                 // A reversed blade (pommel up) only when clearly nearer: a sword picked up is held blade up.
                 double cost = ang + (i >= 2 ? hsvr::config().pose_grab_seat_reverse_bias_deg * 3.14159265358979 / 180.0 : 0.0);
+                if (hd.game_seat_only) cost = i == 0 ? 0.0 : 1e6;
                 if (fixed_pose)
                 {
                     // c = the item in the hand's frame: the forearm in the item's frame is c^-1 (forearm_h).
@@ -19344,7 +19352,8 @@ namespace
                 HSVR_LOG("Grab: %s hand takes its fixed pose on the %s: %s (%.0f deg from how it was; forearm fit %.2f / %.2f / %.2f / %.2f)", side == 0 ? "left" : "right",
                          hd.name.c_str(), flip_name[best], best_a * 180.0 / 3.14159265358979, fit[0], fit[1], fit[2], fit[3]);
             else
-                HSVR_LOG("Grab: %s hand seats it %s (%.0f deg from how it was)", side == 0 ? "left" : "right", flip_name[best], best_a * 180.0 / 3.14159265358979);
+                HSVR_LOG("Grab: %s hand seats it %s (%.0f deg from how it was)%s", side == 0 ? "left" : "right", flip_name[best], best_a * 180.0 / 3.14159265358979,
+                         hd.game_seat_only ? " (always this way: pose_lantern_game_seat)" : "");
         }
         return g;
     }
@@ -25375,6 +25384,30 @@ namespace
                  length(wv) > 1e-3 ? wl.y / length(wv) : 0.0, length(wv) > 1e-3 ? wl.z / length(wv) : 0.0, sl.x, sl.y, sl.z, sl.z, c.x, c.y, c.z);
     }
 
+    // A belt item hung without a real scabbard (a knife, a dagger, a scabbardless falchion: SheathSlot 0) hangs by its guard, as a
+    // sheathed sword does. The game's no-scabbard branch of Create Sheath Constraint pins the point 0.75 x its grip-to-top length up
+    // the weapon instead (SetConstraintReferencePosition Frame1 = BaseMesh, (0, 0, 0.75 x Length to Top R Default): R @2370-@2526,
+    // L @2059-@2223; only shields get 0), made for hafted tools that hang by the head: the kitchen knife was pinned 20.4 cm up its
+    // 27 cm, the handle swinging 8-20 cm out in front of the hip (Matthew 2026-12-07 evening: "It was like sitting out in front of
+    // me. Instead of on my hip. I think most of the knives do that"). The guard = the top of its grip handle (0 without one).
+    void hang_by_guard(UObject* pawn, UObject* w, int ts, int slot)
+    {
+        using namespace hsvr;
+        if (!hsvr::config().pose_hang_knife_by_guard || !w || read_number_variable(w, STR("SheathSlot")) != 0.0 || own_scabbard(w)) return;
+        UObject* base = object_property(w, STR("BaseMesh"));
+        UObject* joint = slot >= 0 && slot < 2 ? object_property(pawn, k_slots[slot_index(ts, slot)].constraint) : nullptr;
+        if (!base || !joint) return;
+        double guard = 0.0;
+        for (const Handle& hd : item_handles(w, base))
+            if (hd.name == "grip") guard = (std::max)(hd.a.z, hd.b.z);
+        Call rp(joint, STR("SetConstraintReferencePosition"));
+        rp.byte_any({STR("frame"), STR("Frame")}, 0);
+        rp.three_any({STR("RefPosition"), STR("RefPos")}, 0.0, 0.0, guard);
+        const bool ok = rp.run();
+        HSVR_LOG("Holster: %ls hangs by its guard, %.1f cm up from its grip point (the game pins scabbardless items 0.75 of their length up): %s",
+                 w->GetName().c_str(), guard, ok ? "set" : "NOT set (no SetConstraintReferencePosition)");
+    }
+
     bool holster_across(int side, int ts, UObject* pawn, UObject* w, const std::string& socket, uint8_t slot, double d, double kind)
     {
         using namespace hsvr;
@@ -25409,6 +25442,7 @@ namespace
                      hand, w->GetName().c_str(), d, socket.c_str(), now_in ? "something else" : "nothing", T);
             return false;
         }
+        hang_by_guard(pawn, w, ts, slot);
         bool locked = lock_hung(pawn, ts, slot);
         if (!locked)
             HSVR_LOG("Holster: %ls is on %s, but the game's Check %ls did not lock it: it can slide until that hand is empty", w->GetName().c_str(), socket.c_str(), T);
@@ -25660,6 +25694,7 @@ namespace
         Call make(pawn, nm(L"Create Sheath Constraint %ls").c_str());
         make.byte(STR("Slot"), (uint8_t)slot);
         bool made = make.run();
+        if (made) hang_by_guard(pawn, w, side, (int)slot);
         drop_weapon(side, pawn, false);
         hang_watch_start(pawn, w, socket);
         controllers_buzz(side, 0.4f);

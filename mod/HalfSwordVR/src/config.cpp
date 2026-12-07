@@ -597,6 +597,7 @@ namespace hsvr
         num("crossbow_trigger_grip_cm", c.crossbow_trigger_grip_cm);
         num("pose_holster_zone_cm", c.pose_holster_zone_cm);
         num("pose_holster_back_zone_cm", c.pose_holster_back_zone_cm);
+        flag("pose_hang_knife_by_guard", c.pose_hang_knife_by_guard);
         flag("pose_holster_by_item", c.pose_holster_by_item);
         num("pose_holster_max_speed", c.pose_holster_max_speed);
         num("pose_throw_multiplier", c.pose_throw_multiplier);
@@ -647,6 +648,7 @@ namespace hsvr
         num("pose_scabbard_grip_type", c.pose_scabbard_grip_type);
         flag("pose_scabbard_block_auto", c.pose_scabbard_block_auto);
         num("pose_grab_seat_reverse_bias_deg", c.pose_grab_seat_reverse_bias_deg);
+        flag("pose_lantern_game_seat", c.pose_lantern_game_seat);
         num("pose_swing_speed_lo", c.pose_swing_speed_lo);
         num("pose_swing_speed_hi", c.pose_swing_speed_hi);
         flag("pose_swing_from_chest", c.pose_swing_from_chest);
