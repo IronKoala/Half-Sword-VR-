@@ -5292,6 +5292,7 @@ namespace
     // (its combat-stance cut while running included) does the rest.
     double g_sprint_ratio = 0.0;
     double g_sprint_wsrr = 1.0;
+    double g_move_ref_speed = -1.0; // test: hsvr.move_ref keeps his walk speed now (cm/s) for hsvr.expect move_speed_vs_ref
     bool g_sprint_button_on = false; // pose_sprint_mode 2/3: left stick click while walking; off when the stick is let go
     std::atomic<double> g_fake_rstick_y{-9.0}; // test: hsvr.rstick_y <y> holds the right stick's up/down (-9 = the controller)
 
@@ -33589,6 +33590,7 @@ namespace
         g_fake_rstick.store(false);
         g_fake_stick_click.store(false);
         g_fake_rstick_y.store(-9.0);
+        g_move_ref_speed = -1.0;
         g_button_crouch_on = false;
         g_sprint_button_on = false;
         g_head_track.on = false;
@@ -33805,7 +33807,19 @@ namespace
         else if (w == "move_speed_max") value = g_move_speed_max;       // fastest walk since hsvr.mark, cm/s
         else if (w == "move_sprint") value = g_sprint_ratio;            // 0..1
         else if (w == "move_sprint_button") value = g_sprint_button_on ? 1.0 : 0.0; // pose_sprint_mode 2/3: the click's sprint is on
-        else if (w == "move_leg_speed") value = g_inj.leg_speed;        // one bad leg: share of the walk (injury_one_leg_speed)
+        else if (w == "move_leg_speed") value = g_inj.leg_speed;
+        else if (w == "move_speed_vs_ref" || w == "move_leg_tonus")
+        {
+            if (w == "move_leg_tonus")
+                value = pawn ? (std::min)(read_number_variable(pawn, STR("Leg L Tonus")), read_number_variable(pawn, STR("Leg R Tonus"))) : -1.0;
+            else
+            {
+                double v[3] = {0, 0, 0};
+                if (movement)
+                    if (FProperty* vp = prop_chain(movement, STR("Velocity"))) read_three(reinterpret_cast<uint8_t*>(movement) + vp->GetOffset_Internal(), vp, v);
+                value = g_move_ref_speed > 1.0 ? std::sqrt(v[0] * v[0] + v[1] * v[1]) / g_move_ref_speed : -1.0;
+            }
+        }        // one bad leg: share of the walk (injury_one_leg_speed)
         else if (w == "move_hurt_f") value = g_move_hurt_f;             // the hurt/bad-leg factor on MaxWalkSpeed
         else if (w == "move_button_crouch") value = g_button_crouch;         // cm the button crouch has him down now
         else if (w == "move_button_crouch_on") value = g_button_crouch_on ? 1.0 : 0.0;
@@ -36398,6 +36412,17 @@ namespace
             {
                 replay::g_fake_mark.store(true);
                 HSVR_LOG("Script: hsvr.replay_mark");
+                continue;
+            }
+            if (entry.command == "hsvr.move_ref")
+            {
+                double v[3] = {0, 0, 0};
+                UObject* pawn = nullptr;
+                find_pawn_mesh(&pawn);
+                if (UObject* movement = pawn ? object_property(pawn, STR("CharacterMovement")) : nullptr)
+                    if (FProperty* vp = prop_chain(movement, STR("Velocity"))) read_three(reinterpret_cast<uint8_t*>(movement) + vp->GetOffset_Internal(), vp, v);
+                g_move_ref_speed = std::sqrt(v[0] * v[0] + v[1] * v[1]);
+                HSVR_LOG("Script: hsvr.move_ref: walk speed %.1f cm/s kept", g_move_ref_speed);
                 continue;
             }
             if (entry.command.rfind("hsvr.rstick_y ", 0) == 0)
