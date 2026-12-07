@@ -8,3 +8,4 @@ jump_land|steps-jump_land.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
 # The capsule cases, since the capsule's height is now the mod's own
 capsule_drop_recover|../capsule/steps-capsule_drop_recover.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
 kick_loose_items|../capsule/steps-kick_loose_items.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+walk_into_wall|steps-walk_into_wall.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
