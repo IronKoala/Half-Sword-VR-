@@ -27,13 +27,18 @@
 25:hsvr.arm_move 1
 26:hsvr.slot_state
 26.2:hsvr.squeeze 0 1
-26.8:hsvr.expect mount_fwd_l = 1 grip: fist on the FORWARD grip (upright handle)
+26.8:hsvr.expect mount_top_l = 1 grip: fist on the TOP handle, the one by the hand (Matthew 12-06)
+26.8:hsvr.expect mount_upright_l = 0 grip: NOT the upright handle
+26.8:hsvr.expect mount_pick_cm_l < 5 grip: the chosen handle was within 5 cm of the palm
+26.8:hsvr.expect mount_handle_l = 1 grip: fist on a handle
 26.8:hsvr.expect mount_l = 1 grip: still strapped on the forearm
 26.8:hsvr.expect held_l = 0 grip: not taken into the hand
 27.5:hsvr.expect mount_off_l < 4 grip: on its (slid) place on the forearm
+27.5:hsvr.expect mount_l = 1 grip: still strapped
 27.6:hsvr.slot_state
 29.0:hsvr.expect mount_l = 1 held: still strapped after 3 s
-29.0:hsvr.expect mount_fwd_l = 1 held: fist still on the forward grip
+29.0:hsvr.expect mount_handle_l = 1 held: fist still on the handle
+29.0:hsvr.expect mount_top_l = 1 held: still the top handle
 29.0:hsvr.expect mount_off_l < 4 held: on its place
 29.2:hsvr.squeeze 0 0
 29.8:hsvr.expect mount_l = 1 open: still strapped
