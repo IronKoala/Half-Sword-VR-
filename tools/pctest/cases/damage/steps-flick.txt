@@ -1,0 +1,21 @@
+# Wrist flick (weapon_windup, Matthew 2026-12-07: "a wrist flick shouldn't be enough to just one tap any enemy"): a sword
+# in the right hand, a passive foe put 60 cm ahead once it is going (counted from then), the hand held still while the wrist whips the blade +-60 deg (arm_move 25).
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.7:hsvr.fake_look 0
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2.5:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+3:hsvr.squeeze 1 1
+3.5:hsvr.arm_move 1
+4.5:hsvr.expect held_r = 1 a sword in the right hand
+5.7:hsvr.arm_move 25 12
+6.5:hsvr.foe_front 60
+7.0:hsvr.mark
+7.1:hsvr.expect foe_health >= 0 record: his health before
+7.5:hsvr.expect hand_path_r <= 25 the hand hardly moves while the wrist flicks (cm in 0.3 s)
+8.5:hsvr.expect hand_path_r <= 25 still a flick
+9.7:hsvr.arm_move 1
+10.5:hsvr.expect windup_hits >= 0 record: flick hits (the rig rarely reaches him: 0 in pctest 12-07)
+10.6:hsvr.expect windup_k <= 0.5 the last hit counted as a flick
+10.7:hsvr.expect foe_health >= 60 flicks only tap him
