@@ -24254,8 +24254,22 @@ namespace
                                        side == 0 ? "left" : "right", only == 0 ? "left" : "right");
                         continue;
                     }
-                    h_best = strap; // held in the hand by the strap, wherever it was touched
-                    t_best = 0.5;
+                    // Held where the hand is: by the strap at the spot the hand is on, else by whichever handle the hand is on,
+                    // else where it touched the board. (It was always the strap's middle, wherever it was touched: Dec 7 2724.33
+                    // touched 2.9 cm away, the strap's middle 40 cm off, turned 90 deg: the drawn hand jumped 47 cm onto it in one
+                    // tick, then was pulled back to the controller over 0.2 s swinging the pavise at 27 m/s, into his sword, and
+                    // it flew off at 9.1 m/s.)
+                    Vec3 sab = strap->b - strap->a;
+                    double sl2 = dot(sab, sab);
+                    double su = sl2 > 1e-6 ? (std::min)(1.0, (std::max)(0.0, dot(local - strap->a, sab) / sl2)) : 0.5;
+                    double sd = length(local - (strap->a + sab * su));
+                    if (sd <= cfg.pose_grab_handle_cm)
+                    {
+                        h_best = strap;
+                        t_best = su;
+                    }
+                    else if (hd_best > cfg.pose_grab_handle_cm)
+                        h_best = nullptr; // on no handle: held where it touched
                 }
             if (d - need < best_d - best_need)
             {
