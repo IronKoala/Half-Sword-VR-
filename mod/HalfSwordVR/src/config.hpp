@@ -1109,6 +1109,10 @@ namespace hsvr
         // belly, neck...), cm. The *_cm keys below are the old bone-centre distances, used only where no
         // bone of the slot has a shape (a shirt measured from the spine bones needed the hand inside the chest).
         double armor_equip_surface_cm = 15.0;
+        // Shoes (the Feet slot) go on from farther: the feet are hard to reach in a headset (Matthew 2026-12-07 evening: "shoes
+        // are kind of annoying to put on"; 763.7 s read 26 cm from the foot, needing 15). Putting on checks only the carried
+        // piece's own slot, so this overlaps nothing; taking off keeps armor_take_surface_cm.
+        double armor_equip_feet_surface_cm = 35.0;
         double armor_take_surface_cm = 8.0;
         double armor_strip_surface_cm = 12.0;
         double armor_equip_cm = 30.0;
