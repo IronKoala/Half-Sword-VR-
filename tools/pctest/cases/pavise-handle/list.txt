@@ -1,0 +1,6 @@
+# Light pavise strapped on the left forearm: that hand's squeeze takes the handle next to the palm (top handle), not the upright
+# handle 12 cm away (Matthew 12-06; b4e74d6 forced the upright). The log line 'palm at ... to each fitting' gives every distance.
+# Needs the usual test hook patch (hand_at / slot_state / strap_ / mount_ / item_ expects).
+top_light_l_a|steps-top_light_l.txt
+top_light_l_b|steps-top_light_l.txt
+top_light_l_c|steps-top_light_l.txt
