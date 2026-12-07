@@ -38,7 +38,9 @@
 29.7:hsvr.hand_at 0 off 0
 30:hsvr.squeeze 0 1
 30:hsvr.trigger 0 1
-31.5:hsvr.expect fist_l = 1 fist: a fist is made by the strapped shield (12-07: 159 "waits ... inside loose Shield_Pavise_Light")
+# A strapped hand always sits by the handle (round 3: hand_at off left the palm 3.3 cm from it), so grip + trigger closes on the handle, which is the punch.
+31.5:hsvr.expect mount_handle_l = 1 fist: grip + trigger closes on the handle, strapped on (12-07: 159 "waits ... inside loose Shield_Pavise_Light")
+31.5:hsvr.expect fingers_tracked_l = 0 fist: fingers round the handle
 31.5:hsvr.expect mount_l = 1 fist: still strapped
 32:hsvr.trigger 0 0
 32:hsvr.squeeze 0 0

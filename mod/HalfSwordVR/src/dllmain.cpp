@@ -8301,14 +8301,9 @@ namespace
             bool held = false;
             for (UObject* c : willies)
                 if (c && !gone(c) && (object_property(c, STR("Weapon R")) == w || object_property(c, STR("Weapon L")) == w)) held = true;
-            // Hung on his own belt or back slot: paired too (pose_slot_items_pass_body). The game's Create Sheath Constraint ends in
-            // Event Reenable Last Parent Collision, so a hung item knocks on his moving legs, hips and worn gear all the time (Dec 7
-            // test hang_still: up to 3.9 rad/s standing, 4.2 walking, 17.8 just after hanging; Matthew: "equipment constantly
-            // jittering ... made grabbing holstered weapons very difficult"). B&S holsters ignore their holder's ragdoll.
-            const bool hung = !held && cfg.pose_slot_items_pass_body && in_own_slot(pawn, w);
             bool loose = !held && !bool_property(w, STR("Is Sheathed")) && !is_fist(w) && !in_own_slot(pawn, w) && !is_mounted(w);
             auto it = g_leg_guard.find(w);
-            if (!loose && !hung)
+            if (!loose)
             {
                 if (it != g_leg_guard.end())
                 {
@@ -8437,9 +8432,9 @@ namespace
             };
             if (it == g_leg_guard.end())
             {
-                if ((!hung && (nearest > within || kicking)) || !cls) continue;
+                if (nearest > within || kicking || !cls) continue;
                 LegGuard g;
-                make_pairs(g, hung ? "hung on his belt or back" : "new");
+                make_pairs(g, "new");
                 g_leg_guard[w] = std::move(g);
                 continue;
             }
@@ -8451,7 +8446,7 @@ namespace
                 leg_guard_drop(w, g, "his worn gear changed");
                 make_pairs(g, "his worn gear changed");
             }
-            if (hung || nearest <= within + 15.0)
+            if (nearest <= within + 15.0)
             {
                 g.clear_since = -1.0;
                 continue;
@@ -24223,6 +24218,7 @@ namespace
     struct SlotJitter
     {
         double spin_max = 0.0, spin_sum = 0.0, rel_max = 0.0, body_max = 0.0;
+        double turn_max = 0.0, turn_sum = 0.0; // spin against the body its slot joint hangs from (what a hand reaching for it sees)
         int n = 0;
     };
     SlotJitter g_slot_jitter;          // since hsvr.slot_jitter_reset (tests)
@@ -24256,7 +24252,36 @@ namespace
             UObject* b = w ? object_property(w, STR("BaseMesh")) : nullptr;
             if (!b) continue;
             Call av(b, STR("GetPhysicsAngularVelocityInRadians"));
-            double spin = av.run() ? length(av.vec()) : 0.0;
+            const Vec3 wv = av.run() ? av.vec() : Vec3{};
+            double spin = length(wv);
+            // The body the slot's joint joins it to (his Mesh bone, or a scabbard), read once a second.
+            struct Parent { UObject* joint = nullptr; UObject* comp = nullptr; FName bone{}; double t = -1.0; std::wstring name; };
+            static Parent parents[5];
+            Parent& par = parents[&sd - &k_slots[0]];
+            UObject* joint = object_property(pawn, sd.constraint);
+            if (joint != par.joint || now - par.t > 1.0)
+            {
+                par = Parent{joint, nullptr, FName{}, now, L"?"};
+                Call who(joint, STR("GetConstrainedComponents"));
+                FProperty* c2p = joint ? who.param(STR("OutComponent2")) : nullptr;
+                FProperty* b2p = joint ? who.param(STR("OutBoneName2")) : nullptr;
+                if (c2p && b2p && who.run())
+                {
+                    par.comp = *reinterpret_cast<UObject**>(who.buffer.data() + c2p->GetOffset_Internal());
+                    par.bone = *reinterpret_cast<FName*>(who.buffer.data() + b2p->GetOffset_Internal());
+                    if (par.comp && !gone(par.comp))
+                        par.name = par.comp == mesh ? std::wstring(L"his ") + par.bone.ToString() : par.comp->GetName();
+                    else par.comp = nullptr;
+                }
+            }
+            Vec3 pw{};
+            if (par.comp && !gone(par.comp))
+            {
+                Call pav(par.comp, STR("GetPhysicsAngularVelocityInRadians"));
+                if (pav.param(STR("BoneName"))) pav.name(STR("BoneName"), par.bone);
+                if (pav.run()) pw = pav.vec();
+            }
+            const double turn = length(wv - pw);
             Vec3 rel = pq.inverse().rotate(component_location(b) - pp);
             double rel_speed = 0.0;
             auto it = last_rel.find(w);
@@ -24266,14 +24291,17 @@ namespace
             {
                 j->spin_max = (std::max)(j->spin_max, spin);
                 j->spin_sum += spin;
+                j->turn_max = (std::max)(j->turn_max, turn);
+                j->turn_sum += turn;
                 j->rel_max = (std::max)(j->rel_max, rel_speed);
                 j->body_max = (std::max)(j->body_max, body_speed);
                 ++j->n;
             }
             if (now - last_log >= 5.0)
             {
-                wchar_t buf[256];
-                std::swprintf(buf, 256, L"%ls on %hs %.2f rad/s, %.2f m/s off the pelvis; ", w->GetName().c_str(), sd.socket, spin, rel_speed);
+                wchar_t buf[384];
+                std::swprintf(buf, 384, L"%ls on %hs (hangs from %ls) %.2f rad/s, %.2f against that, %.2f m/s off the pelvis; ", w->GetName().c_str(), sd.socket,
+                              par.name.c_str(), spin, turn, rel_speed);
                 line += buf;
             }
         }
@@ -24281,9 +24309,9 @@ namespace
         {
             last_log = now;
             const SlotJitter& j = g_slot_jitter_window;
-            HSVR_LOG("Holster jitter (5 s): slotted items spin worst %.2f rad/s, mean %.2f; worst %.2f m/s off the pelvis as drawn; the pelvis's physics body "
+            HSVR_LOG("Holster jitter (5 s): slotted items spin worst %.2f rad/s, mean %.2f; against what they hang from worst %.2f, mean %.2f; worst %.2f m/s off the pelvis as drawn; the pelvis's physics body "
                      "worst %.2f m/s off the drawn pelvis. Now: %ls",
-                     j.spin_max, j.spin_sum / j.n, j.rel_max, j.body_max, line.c_str());
+                     j.spin_max, j.spin_sum / j.n, j.turn_max, j.turn_sum / j.n, j.rel_max, j.body_max, line.c_str());
             g_slot_jitter_window = SlotJitter{};
         }
         for (auto it = last_rel.begin(); it != last_rel.end();) it = gone(it->first) ? last_rel.erase(it) : std::next(it);
@@ -32495,6 +32523,8 @@ namespace
     {
         if (w == "slot_spin_max") value = g_slot_jitter.spin_max; // rad/s, worst slotted item since hsvr.slot_jitter_reset
         else if (w == "slot_spin_mean") value = g_slot_jitter.n ? g_slot_jitter.spin_sum / g_slot_jitter.n : 0.0;
+        else if (w == "slot_turn_max") value = g_slot_jitter.turn_max; // rad/s, worst spin against the body the slot hangs from
+        else if (w == "slot_turn_mean") value = g_slot_jitter.n ? g_slot_jitter.turn_sum / g_slot_jitter.n : 0.0;
         else if (w == "slot_rel_max") value = g_slot_jitter.rel_max; // m/s, worst slotted item off the drawn pelvis
         else if (w == "pelvis_body_max") value = g_slot_jitter.body_max; // m/s, the pelvis's physics body off the drawn pelvis
         else if (w == "mount_twist_l" || w == "mount_twist_r") value = g_wrist_lock[w.back() == 'l' ? 0 : 1].fore_turn_deg; // forearm's worst turn in the lock's first 0.8 s
