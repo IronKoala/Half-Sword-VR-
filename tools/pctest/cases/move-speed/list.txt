@@ -1,0 +1,11 @@
+# Walk speed, sprint, carried weight, own capsule height (Matthew 2026-12-07 12:15Z: too fast, stairs bouncy +
+# fall scream, no sprint, weapons don't slow you). Cellar, like the other walk cases.
+walk_game_speed|steps-walk_game_speed.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+walk_backward|steps-walk_backward.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+sprint_swing|steps-sprint_swing.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+walk_weight|steps-walk_weight.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+jump_land|steps-jump_land.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+# The capsule cases, since the capsule's height is now the mod's own
+capsule_drop_recover|../capsule/steps-capsule_drop_recover.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+kick_loose_items|../capsule/steps-kick_loose_items.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+walk_into_wall|steps-walk_into_wall.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar

@@ -68,9 +68,13 @@ int main(int argc, char** argv)
             ref[c[in]] = Vec3{std::atof(c[iy].c_str()), -std::atof(c[ix].c_str()), std::atof(c[iz].c_str())};
         }
     }
-    double lean_sum = 0, lean_st = 0; int lean_n = 0;
+    double up_l = 0; int up_n = 0, up_big = 0; double lean_sum = 0, lean_st = 0, lean_f = 0, lean_s = 0; int lean_n = 0;
     body::Solver solver;
     if (getenv("BAL_LEAN")) solver.p.balance_by_lean = atoi(getenv("BAL_LEAN")) != 0;
+    if (getenv("LEANMAX")) solver.p.lean_max_cm = atof(getenv("LEANMAX"));
+    if (getenv("LEANUP")) solver.p.lean_upright_cm = atof(getenv("LEANUP"));
+    if (getenv("SETTLE")) solver.p.settle_distance = atof(getenv("SETTLE"));
+    if (getenv("SETTLEDELAY")) solver.p.settle_delay = atof(getenv("SETTLEDELAY"));
     if (getenv("MIDFOOT")) solver.p.com_over_midfoot = atoi(getenv("MIDFOOT")) != 0;
     solver.skel.scale = 1.0;
     for (int j = 0; j < body::J_COUNT; ++j)
@@ -176,8 +180,13 @@ int main(int argc, char** argv)
         }
         in.floor_z[0] = in.floor_z[1] = floor;
         body::Output o = solver.solve(in);
-        { static int ln = 0; lean_sum += o.lean_cm; if (o.locomotion_weight > 0.98) { lean_st += o.lean_cm; ++ln; lean_n = ln; } }
-        if (o.step_why >= 0 && o.step_why < 5) { static const char* wn[5] = {"off balance", "overreach", "far from spot", "turned", "settling"}; ++why_n[o.step_why]; if (getenv("STEP_LOG")) std::printf("step %.2f %s weight %.2f capsule %.0f cm/s turn %.0f deg/s outside %.1f fwd %.1f side %.1f leanshort %.1f comv %.0f dist %.1f/%.1f\n", t, wn[o.step_why], o.weight_now, o.loco_speed_now, o.loco_turn_now, o.dbg_outside, o.dbg_fwd, o.dbg_side, o.dbg_lean_short, o.dbg_com_vel, o.dbg_dist[0], o.dbg_dist[1]); }
+        { static int ln = 0; lean_sum += o.lean_cm; if (o.locomotion_weight > 0.98 && std::fabs(in.head_rot.rotate({1, 0, 0}).z) < 0.26) { up_l += o.lean_cm; ++up_n; if (o.lean_cm > 10.0) ++up_big; } if (o.locomotion_weight > 0.98) { lean_st += o.lean_cm; lean_f += o.lean_fwd_cm; lean_s += o.lean_side_cm; ++ln; lean_n = ln; } }
+        static std::vector<std::pair<double, Vec3>> eh;
+        eh.push_back({t, in.eyes});
+        while (!eh.empty() && eh.front().first < t - 1.0) eh.erase(eh.begin());
+        double head_moved = 0.0;
+        for (auto& e : eh) head_moved = (std::max)(head_moved, std::sqrt((e.second.x - in.eyes.x) * (e.second.x - in.eyes.x) + (e.second.y - in.eyes.y) * (e.second.y - in.eyes.y)));
+        if (o.step_why >= 0 && o.step_why < 5) { static const char* wn[5] = {"off balance", "overreach", "far from spot", "turned", "settling"}; ++why_n[o.step_why]; if (getenv("STEP_LOG")) std::printf("step %.2f %s weight %.2f capsule %.0f cm/s turn %.0f deg/s outside %.1f fwd %.1f side %.1f leanshort %.1f comv %.0f dist %.1f/%.1f headmoved1s %.0f\n", t, wn[o.step_why], o.weight_now, o.loco_speed_now, o.loco_turn_now, o.dbg_outside, o.dbg_fwd, o.dbg_side, o.dbg_lean_short, o.dbg_com_vel, o.dbg_dist[0], o.dbg_dist[1], head_moved); }
         if (!o.valid) continue;
         // The view itself jumped (the capsule stepping onto a body or a stair and back): the body follows
         // the eyes, so those frames say nothing about the solver; counted apart.
@@ -264,7 +273,8 @@ int main(int argc, char** argv)
     std::printf("frames %d: knee worst %.0f deg; dk %.1f deg; dpos %.1f cm; slide mean %.2f cm/s worst %.0f; jerk mean %.2f worst %.1f cm (old %.2f / %.1f); twitches %d (old %d)\n",
                 frames, worst_knee, worst_dknee, worst_kneepos, slide_n ? slide_sum / slide_n : 0.0, slide_worst,
                 acc_n ? acc_sum / acc_n : 0.0, acc_worst, acc_n ? old_acc_sum / acc_n : 0.0, old_acc_worst, twitch, old_twitch, frames_skipped);
-    std::printf("lean standing mean %.1f cm\n", lean_n ? lean_st / lean_n : 0.0);
+    std::printf("upright lean %.1f cm over10 %.0f%% n %d\n", up_n ? up_l / up_n : 0.0, up_n ? 100.0 * up_big / up_n : 0.0, up_n);
+    std::printf("lean standing mean %.1f cm fwd %.1f side %.1f\n", lean_n ? lean_st / lean_n : 0.0, lean_n ? lean_f / lean_n : 0.0, lean_n ? lean_s / lean_n : 0.0);
     std::printf("balance steps: off balance %d, overreach %d, far from spot %d, turned %d, settling %d\n", why_n[0], why_n[1], why_n[2], why_n[3], why_n[4]);
     return 0;
 }

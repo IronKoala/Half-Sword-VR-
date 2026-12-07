@@ -1,0 +1,6 @@
+# Dec 7 playtest (pavise strapped on the left forearm). Needs the usual test hook patch (hand_at / slot_state / strap_ / mount_ / item_ expects).
+grip_twist_fist|steps-grip_twist_fist.txt
+two_hand_strapped|steps-two_hand_strapped.txt
+# Same with the weapon-feel thread's pole-arm drive off (round 2: two_line_max 62 vs 40-44 before merging d29d9n)
+two_hand_strapped_far1|steps-two_hand_strapped.txt|pose_two_hand_far_strength=1
+back_hang|steps-back_hang.txt
