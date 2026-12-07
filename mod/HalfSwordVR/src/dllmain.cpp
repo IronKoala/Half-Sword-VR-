@@ -27109,6 +27109,22 @@ namespace
             }
             Quat d = (q * g_pose.posed_from_rot[side].inverse()).normalized();
             const Vec3 from = g_pose.posed_from_pos[side];
+            {
+                // How far the targets were carried (test/diagnosis: 0 = nothing moved between his pose and the hold).
+                static double sum[2] = {0, 0}, worst[2] = {0, 0}, said = 0.0;
+                static int n[2] = {0, 0};
+                double c = length(p - from);
+                sum[side] += c, worst[side] = (std::max)(worst[side], c), ++n[side];
+                double tn = now_seconds();
+                if (tn - said >= 1.0 && side == 1)
+                {
+                    said = tn;
+                    HSVR_LOG("Hold: hand targets carried to this frame: left mean %.2f max %.2f cm, right mean %.2f max %.2f cm (%s)", n[0] ? sum[0] / n[0] : 0.0, worst[0],
+                             n[1] ? sum[1] / n[1] : 0.0, worst[1], g_pose.posed_from_ctl[1] ? "controller" : "capsule");
+                    sum[0] = sum[1] = worst[0] = worst[1] = 0.0;
+                    n[0] = n[1] = 0;
+                }
+            }
             auto carry = [&](const Vec3& v) { return p + d.rotate(v - from); };
             g_pose.target[side] = carry(g_pose.target[side]);
             g_pose.raw_target[side] = carry(g_pose.raw_target[side]);
