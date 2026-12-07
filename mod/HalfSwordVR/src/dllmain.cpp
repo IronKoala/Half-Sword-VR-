@@ -27117,6 +27117,139 @@ namespace
         HSVR_LOG("Input: mouse and keyboard: the plain game (VR holds, joints, arm no-collide pairs and posing taken off; nothing dropped)");
     }
 
+    // ---- How foes read his attacks (dev_ai_threat_log, "AiSee:" lines; read only) ----------------------------
+    // The flat game tells a foe he is attacked three ways (ai-block-dodge, decompile 2026-12-07):
+    //  1. his own Willie_BP sends the foe a parry cue (Send Threat Location R, UG @546817-548764): where his Aim
+    //     Vector points, Immediate when Aim Swing Speed >= 30 or a thrust is in reach. The foe's Parry Rate (the
+    //     alpha of his parry blends) grows while his own Aim Vector is near that place.
+    //  2. the foe's AI_BP Sphere collects weapon boxes and works out Threat Level / AI Threat / AI Immediate
+    //     Threat / Threat Direction (AI UG @30062-36531): it guards toward that direction and dodges.
+    //  3. Threatening Stance (Willie UG @549435-550181) -> the AI's Being Threatened (@85676-86076).
+    // This logs each input and each foe's response so a run shows which of them works in VR.
+    double diag_value(UObject* o, const TCHAR* name)
+    {
+        FProperty* p = o ? prop_chain(o, name) : nullptr;
+        if (!p) return std::nan("");
+        uint8_t* at = reinterpret_cast<uint8_t*>(o) + p->GetOffset_Internal();
+        auto kind = p->GetClass().GetName();
+        if (kind == STR("IntProperty")) return *reinterpret_cast<int32_t*>(at);
+        if (kind == STR("ByteProperty") || kind == STR("EnumProperty")) return *at;
+        if (kind == STR("ArrayProperty")) return *reinterpret_cast<const int32_t*>(at + sizeof(void*));
+        return number_property(o, p);
+    }
+    void diag_add(std::string& out, const char* label, double v)
+    {
+        char b[64];
+        if (std::isnan(v)) snprintf(b, sizeof b, " %s -", label);
+        else snprintf(b, sizeof b, " %s %.4g", label, v);
+        out += b;
+    }
+    void diag_add_vec(std::string& out, const char* label, UObject* o, const TCHAR* name)
+    {
+        FProperty* p = o ? prop_chain(o, name) : nullptr;
+        char b[96];
+        if (!p) snprintf(b, sizeof b, " %s -", label);
+        else if (p->GetClass().GetName() == STR("StructProperty"))
+        {
+            double v[3];
+            read_three(reinterpret_cast<uint8_t*>(o) + p->GetOffset_Internal(), p, v);
+            snprintf(b, sizeof b, " %s (%.0f,%.0f,%.0f)", label, v[0], v[1], v[2]);
+        }
+        else snprintf(b, sizeof b, " %s %.4g", label, diag_value(o, name));
+        out += b;
+    }
+    void ai_threat_log(UObject* player)
+    {
+        using hsvr::Vec3;
+        double hz = hsvr::config().dev_ai_threat_log;
+        if (!(hz > 0.0) || !player) return;
+        double now = hsvr::now_seconds();
+        static double next = 0.0;
+        static Vec3 tip_was;
+        static double tip_t = 0.0;
+        // The blade's tip, every tick (its speed needs consecutive ticks), logged at hz.
+        Vec3 tip;
+        bool have_tip = false;
+        if (UObject* wr = object_property(player, STR("Weapon R")))
+        {
+            if (UObject* t = object_property(wr, STR("TippyTipScene"))) tip = component_location(t), have_tip = true;
+            else if (UObject* b = object_property(wr, STR("BaseMesh"))) tip = component_location(b), have_tip = true;
+        }
+        Vec3 tip_v;
+        if (have_tip && tip_t > 0.0 && now - tip_t > 1e-4 && now - tip_t < 0.1) tip_v = (tip - tip_was) * (1.0 / (now - tip_t));
+        tip_was = tip;
+        tip_t = have_tip ? now : 0.0;
+        if (now < next) return;
+        next = now + 1.0 / hz;
+        std::string me;
+        diag_add_vec(me, "AV", player, STR("Aim Vector"));
+        diag_add_vec(me, "AV0", player, STR("Aim Vector_0"));
+        diag_add(me, "ASS", diag_value(player, STR("Aim Swing Speed")));
+        diag_add(me, "thrR", diag_value(player, STR("R Thrust Alpha")));
+        diag_add(me, "thrL", diag_value(player, STR("L Thrust Alpha")));
+        diag_add(me, "stance", diag_value(player, STR("Threatening Stance")));
+        diag_add(me, "RactR", diag_value(player, STR("R Hand Active")));
+        diag_add(me, "downR", diag_value(player, STR("R Down")));
+        char tb[128];
+        snprintf(tb, sizeof tb, " tip %s (%.0f,%.0f,%.0f) %.0f cm/s", have_tip ? "" : "none", tip.x, tip.y, tip.z, hsvr::length(tip_v));
+        me += tb;
+        HSVR_LOG("AiSee: %.2f you:%s", now, me.c_str());
+        std::vector<UObject*> all;
+        UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
+        Vec3 my_at = actor_location(player);
+        static const FName chest_bone(STR("spine_05"), FNAME_Add);
+        int logged = 0;
+        for (UObject* foe : all)
+        {
+            if (!foe || foe == player || !object_alive(foe) || foe->GetName().rfind(STR("Default__"), 0) == 0) continue;
+            Vec3 at = actor_location(foe);
+            if (hsvr::length(at - my_at) > 500.0 || ++logged > 3) continue;
+            UObject* fm = object_property(foe, STR("Mesh"));
+            Vec3 chest = fm ? socket_location(fm, chest_bone) : at;
+            std::string f;
+            if (have_tip)
+            {
+                Vec3 to = chest - tip;
+                double d = hsvr::length(to);
+                double closing = d > 1.0 ? (tip_v.x * to.x + tip_v.y * to.y + tip_v.z * to.z) / d : 0.0;
+                char b[96];
+                snprintf(b, sizeof b, " tip->chest %.0f cm closing %.0f cm/s", d, closing);
+                f += b;
+            }
+            diag_add(f, "parryR", diag_value(foe, STR("Parrying R")));
+            diag_add(f, "parryL", diag_value(foe, STR("Parrying L")));
+            diag_add(f, "rateR", diag_value(foe, STR("R Parry Rate")));
+            diag_add(f, "rateL", diag_value(foe, STR("L Parry Rate")));
+            diag_add_vec(f, "thLocR", foe, STR("Threat Location R"));
+            diag_add(f, "immed", diag_value(foe, STR("AI Immediate Threat")));
+            diag_add(f, "danger", diag_value(foe, STR("Danger!")));
+            diag_add_vec(f, "AV", foe, STR("Aim Vector"));
+            diag_add_vec(f, "AV0", foe, STR("Aim Vector_0"));
+            diag_add(f, "dodging", diag_value(foe, STR("Dodging")));
+            diag_add(f, "skill", diag_value(foe, STR("Weapon Skill")));
+            UObject* ai = object_property(foe, STR("Controller"));
+            std::string a;
+            if (ai)
+            {
+                diag_add(a, "DED", diag_value(ai, STR("DED")));
+                diag_add(a, "level", diag_value(ai, STR("Threat Level")));
+                diag_add(a, "threat", diag_value(ai, STR("AI Threat")));
+                diag_add(a, "immed", diag_value(ai, STR("AI Immediate Threat")));
+                diag_add_vec(a, "dir", ai, STR("Threat Direction"));
+                diag_add_vec(a, "vel", ai, STR("Closest Threat Velocity"));
+                diag_add(a, "boxes", diag_value(ai, STR("Weapon Box Collisions")));
+                diag_add(a, "threatened", diag_value(ai, STR("Being Threatened")));
+                diag_add(a, "intent", diag_value(ai, STR("Attack Intent")));
+                diag_add(a, "bob", diag_value(ai, STR("Dodge Bob")));
+                diag_add(a, "dodging", diag_value(ai, STR("Dodging")));
+                diag_add(a, "stamina", diag_value(ai, STR("My Stamina")));
+                diag_add_vec(a, "AVAI", ai, STR("Aim Vector AI"));
+            }
+            else a = " none";
+            HSVR_LOG("AiSee: %.2f foe %ls:%s | AI:%s", now, foe->GetName().c_str(), f.c_str(), a.c_str());
+        }
+    }
+
     void capsule_after_tick(Hook::TCallbackIterationData<void>&, UObject* context, UFunction* function, void*)
     {
         gc_sync();
@@ -27129,6 +27262,7 @@ namespace
         scabbard_restore(context); // first, posed or not: it was hidden for his tick only
         for (auto& pin : g_pawn_pins) set_variable(context, pin.first.c_str(), pin.second, nullptr, nullptr);
         if (!g_pose_active.load()) mount_tick(context); // its anchor follows the arm posed or not
+        { HSVR_SUB("after:ai_threat_log"); ai_threat_log(context); }
         if (g_pose_active.load())
         {
             { HSVR_SUB("after:keep_player_off_knees"); keep_player_off_knees(context, true); }
@@ -33184,6 +33318,42 @@ namespace
                 double value = atof(rest.c_str() + sp + 1);
                 bool ok = set_variable(pawn, name.c_str(), value, nullptr, nullptr);
                 HSVR_LOG("Script: hsvr.pawn_set %ls = %g (%s)", name.c_str(), value, ok ? "set" : "NOT FOUND");
+                continue;
+            }
+            if (entry.command == "hsvr.foe_wake" || entry.command.rfind("hsvr.foe_wake ", 0) == 0)
+            {
+                // AI tests (dev_ai_threat_log): every foe's AI back on, the reverse of make_foe_passive (DED 0, its
+                // tick on), and kept on: the room's sweep leaves foes of a fighting slot alone.
+                UObject* player = nullptr;
+                find_pawn_mesh(&player);
+                std::vector<UObject*> ais;
+                UObjectGlobals::FindAllOf(STR("AI_BP_C"), ais);
+                int woken = 0;
+                for (UObject* ai : ais)
+                {
+                    if (!ai || ai->GetName().rfind(STR("Default__"), 0) == 0) continue;
+                    Call gp(ai, STR("K2_GetPawn"));
+                    gp.run();
+                    UObject* foe = gp.object_result();
+                    if (!foe || foe == player) continue;
+                    bool ded = set_variable(ai, STR("DED"), 0.0);
+                    Call tick(ai, STR("SetActorTickEnabled"));
+                    tick.first_flag(true);
+                    tick.run();
+                    bool slotted = false;
+                    for (TestRoom::Slot& sl : g_room.slots)
+                        if (sl.foe == foe) sl.fights = true, slotted = true;
+                    if (!slotted)
+                    {
+                        TestRoom::Slot sl{actor_location(foe), 0.0, foe, -1.0, {}};
+                        sl.book = true; // never replaced by the respawn
+                        sl.fights = true;
+                        g_room.slots.push_back(sl);
+                    }
+                    ++woken;
+                    HSVR_LOG("Script: hsvr.foe_wake: %ls (controller %ls) AI on (DED %s)", foe->GetName().c_str(), ai->GetName().c_str(), ded ? "0" : "NOT FOUND");
+                }
+                if (!woken) HSVR_LOG("Script: hsvr.foe_wake: no foe found");
                 continue;
             }
             if (entry.command.rfind("hsvr.foe_set ", 0) == 0)
