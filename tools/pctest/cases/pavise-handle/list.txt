@@ -4,3 +4,5 @@
 top_light_l_a|steps-top_light_l.txt
 top_light_l_b|steps-top_light_l.txt
 top_light_l_c|steps-top_light_l.txt
+# A/B, not gating: the 12-06 behaviour (wrist free, slide in one tick). Expect wrist_lock_off_deg and mount_snap_cm fails here.
+ab_free_wrist_snap|steps-top_light_l.txt|pose_mount_wrist_lock=0;pose_mount_slide_s=0
