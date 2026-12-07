@@ -605,6 +605,7 @@ namespace hsvr
         num("stab_yank_cm", c.stab_yank_cm);
         num("stab_yank_s", c.stab_yank_s);
         num("grip_flip_s", c.grip_flip_s);
+        integer("grip_flip_dir", c.grip_flip_dir);
         num("grip_flip_tap_s", c.grip_flip_tap_s);
         num("stab_wound_settle_s", c.stab_wound_settle_s);
         num("stab_wound_settle_max_s", c.stab_wound_settle_max_s);
@@ -722,6 +723,9 @@ namespace hsvr
         num("pose_grab_body_pull_hz", c.pose_grab_body_pull_hz);
         num("pose_grab_body_pull_slack_cm", c.pose_grab_body_pull_slack_cm);
         num("pose_grab_body_pull_min_kg", c.pose_grab_body_pull_min_kg);
+        flag("pose_grab_body_in_place", c.pose_grab_body_in_place);
+        num("pose_grab_body_in_place_slack_cm", c.pose_grab_body_in_place_slack_cm);
+        flag("pose_grab_body_in_place_ride", c.pose_grab_body_in_place_ride);
         flag("pose_grab_ride", c.pose_grab_ride);
         flag("pose_grab_ride_objects", c.pose_grab_ride_objects);
         num("pose_grab_ride_from_cm", c.pose_grab_ride_from_cm);
