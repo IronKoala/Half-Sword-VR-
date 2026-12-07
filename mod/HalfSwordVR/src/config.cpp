@@ -852,6 +852,15 @@ namespace hsvr
         num("whoosh_volume", c.whoosh_volume);
         flag("whoosh_log", c.whoosh_log);
         num("whoosh_log_min_speed", c.whoosh_log_min_speed);
+        flag("whoosh_swing", c.whoosh_swing);
+        num("whoosh_swing_min_speed", c.whoosh_swing_min_speed);
+        num("whoosh_swing_full_speed", c.whoosh_swing_full_speed);
+        num("whoosh_swing_rearm", c.whoosh_swing_rearm);
+        num("whoosh_swing_smooth_s", c.whoosh_swing_smooth_s);
+        num("whoosh_swing_min_gap_s", c.whoosh_swing_min_gap_s);
+        num("whoosh_swing_volume", c.whoosh_swing_volume);
+        num("whoosh_swing_min_volume", c.whoosh_swing_min_volume);
+        flag("whoosh_swing_others", c.whoosh_swing_others);
         flag("stab_assist", c.stab_assist);
         num("stab_min_speed_cms", c.stab_min_speed_cms);
         num("stab_min_into_cos", c.stab_min_into_cos);

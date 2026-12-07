@@ -1183,6 +1183,22 @@ namespace hsvr
         // "Whoosh:" lines every 0.5 s while a held weapon's whoosh point moves faster than whoosh_log_min_speed (cm/s) or it sounds.
         bool whoosh_log = true;
         double whoosh_log_min_speed = 300.0;
+        // Matthew 2026-12-06: "I swing, a whoosh plays. No other whooshing. The faster I swing, the louder."
+        // 1 = one whoosh per swing (the game's own Woosh_Blunt/Sharp one-shots, which this mod plays itself), no
+        // air loop at all (the loop above whooshed softly whenever the tip moved: walking, turning, holding).
+        // The swing is the weapon tip's speed relative to its holder (his body, in his body's own frame: walking,
+        // turning and stair steps don't count), smoothed over whoosh_swing_smooth_s. It plays at the swing's
+        // peak once that passes whoosh_swing_min_speed, louder up to whoosh_swing_full_speed, and plays again
+        // only after the speed falls under whoosh_swing_rearm x min. 0 = the B&S loop above (whoosh_bs).
+        bool whoosh_swing = true;
+        double whoosh_swing_min_speed = 4.0;   // m/s at the tip, relative to the holder
+        double whoosh_swing_full_speed = 12.0; // m/s: full volume
+        double whoosh_swing_rearm = 0.5;       // x min speed: the swing is over below this
+        double whoosh_swing_smooth_s = 0.04;   // time constant of the tip-velocity smoothing (cancels one-tick jolts)
+        double whoosh_swing_min_gap_s = 0.25;  // at least this long between two whooshes of one weapon
+        double whoosh_swing_volume = 1.0;      // volume at full speed
+        double whoosh_swing_min_volume = 0.2;  // volume of a swing just over the min speed
+        bool whoosh_swing_others = true;       // other Willies' swings whoosh the same way (0 = only yours)
         // Log every hit buzz ("Hit buzz:" lines).
         bool hit_buzz_log = true;
         // Every this many seconds a "Perf:" line: frame rate, the mod's own time per frame by part, and
