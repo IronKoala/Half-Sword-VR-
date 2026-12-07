@@ -772,6 +772,9 @@ namespace hsvr
         num("pose_eat_cm", c.pose_eat_cm);
         num("pose_drink_tip", c.pose_drink_tip);
         num("pose_drink_sip_s", c.pose_drink_sip_s);
+        flag("pose_drink_vr_mouth", c.pose_drink_vr_mouth);
+        num("pose_mouth_fwd_cm", c.pose_mouth_fwd_cm);
+        num("pose_mouth_down_cm", c.pose_mouth_down_cm);
         flag("armor_hands", c.armor_hands);
         num("armor_hold_s", c.armor_hold_s);
         num("armor_trigger_on", c.armor_trigger_on);

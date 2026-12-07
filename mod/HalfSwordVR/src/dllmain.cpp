@@ -10023,6 +10023,22 @@ namespace
         if (!cfg.pose_eat || !pawn) return;
         Vec3 mouth;
         if (!mouth_point(pawn, mouth)) return;
+        // Your own mouth, from the headset (eyes + mouth_from_eye_cm in its frame). The game's point (Voice Scene +
+        // his right x12.5) is where his body's mouth is, which in VR can sit well off yours: playtest 2026-12-07 01:06, a
+        // water jug turned over at your mouth (6-18 cm from it by the headset) never came within 12 cm of the game's
+        // point, so it was never drunk from. A bottle drinks at either.
+        Vec3 vr_mouth;
+        bool have_vr_mouth = false;
+        if (cfg.pose_drink_vr_mouth)
+        {
+            Vec3 hw;
+            Quat hr;
+            if (head_pose_world(cfg, controllers_state(), hw, hr))
+            {
+                vr_mouth = hw + hr.rotate(Vec3{cfg.pose_mouth_fwd_cm, 0.0, -cfg.pose_mouth_down_cm});
+                have_vr_mouth = true;
+            }
+        }
         static bool at_mouth[2] = {false, false};
         static double last_drink = -10.0, last_bite = -10.0;
         double now = now_seconds();
@@ -10054,6 +10070,16 @@ namespace
             closest.run();
             double d = closest.number();
             if (d < 0.0) d = length(component_location(item) - mouth);
+            double d_game = d, d_vr = -1.0;
+            if (bottle && have_vr_mouth)
+            {
+                Call cv(item, STR("GetClosestPointOnCollision"));
+                cv.three(STR("Point"), vr_mouth.x, vr_mouth.y, vr_mouth.z);
+                cv.run();
+                d_vr = cv.number();
+                if (d_vr < 0.0) d_vr = length(component_location(item) - vr_mouth);
+                d = (std::min)(d, d_vr);
+            }
             bool close = d <= (at_mouth[side] ? cfg.pose_eat_cm + 10.0 : cfg.pose_eat_cm);
             if (food)
             {
@@ -10109,8 +10135,8 @@ namespace
                         ok = drink.run();
                         what = "Drink From Bottle";
                     }
-                    HSVR_LOG("Drink: %s hand's %ls at your mouth (%.0f cm, neck %.2f): %s %s (liquid in mouth %.3f -> %.3f, in the bottle %.2f -> %.2f, body liquid %.4f -> %.4f)",
-                             side == 0 ? "left" : "right", bottle->GetName().c_str(), d, tip, what, ok ? "called" : "MISSING", in_mouth,
+                    HSVR_LOG("Drink: %s hand's %ls at your mouth (%.0f cm; his %.0f, yours %.0f; neck %.2f): %s %s (liquid in mouth %.3f -> %.3f, in the bottle %.2f -> %.2f, body liquid %.4f -> %.4f)",
+                             side == 0 ? "left" : "right", bottle->GetName().c_str(), d, d_game, d_vr, tip, what, ok ? "called" : "MISSING", in_mouth,
                              read_number_variable(pawn, STR("Liquid In Mouth")), bottle_before, read_number_variable(bottle, STR("Liquid Amount In Bottle")), body_before,
                              read_number_variable(pawn, STR("Body Liquid")));
                 }
@@ -10126,8 +10152,10 @@ namespace
                 {
                     last_why[side] = now;
                     Vec3 ml = r.inverse().rotate(mouth - component_location(item));
-                    HSVR_LOG("Drink: %s hand's %ls tipped (neck %.2f) but %.0f cm from your mouth (needs %.0f); the mouth is at (%.1f, %.1f, %.1f) in its frame, liquid %.2f",
-                             side == 0 ? "left" : "right", bottle->GetName().c_str(), tip, d, cfg.pose_eat_cm, ml.x, ml.y, ml.z,
+                    HSVR_LOG("Drink: %s hand's %ls tipped (neck %.2f) but %.0f cm from his mouth, %.0f from yours (needs %.0f); his mouth is at (%.1f, %.1f, %.1f) in its frame, "
+                             "yours %.1f cm from his; liquid %.2f",
+                             side == 0 ? "left" : "right", bottle->GetName().c_str(), tip, d_game, d_vr, cfg.pose_eat_cm, ml.x, ml.y, ml.z,
+                             have_vr_mouth ? length(vr_mouth - mouth) : -1.0,
                              read_number_variable(bottle, STR("Liquid Amount In Bottle")));
                 }
             }
@@ -23923,14 +23951,15 @@ namespace
             uint8_t slot;     // Sheath Slot <S> / Create Sheath Constraint's Slot byte
             double d;
             double palm_d = -1.0, item_d = -1.0;
+            bool near_first = false; // measured at the _1 spot, hung on _2
         };
         Vec3 palm = hand_grab_point(mesh, side);
         std::vector<Cand> cands;
         // How near: the palm OR any part of the item (B&S holders take an item whose own collider is in the
         // zone). Playtest 2026-11-23: a hammer, a mace and an axe let go at the hip all dropped, the palm
         // 19-23 cm from the slot socket each time (needs 15): he puts the item where it hangs, not his palm.
-        auto add = [&](int ts, const std::string& sock, uint8_t slot) {
-            Vec3 at = socket_location(mesh, bone_fname(sock));
+        auto add = [&](int ts, const std::string& sock, uint8_t slot, const std::string& near_sock = std::string()) {
+            Vec3 at = socket_location(mesh, bone_fname(near_sock.empty() ? sock : near_sock));
             double pd = length(palm - at), id = cfg.pose_holster_by_item ? closest_on_weapon(w, at) : -1.0;
             Cand c{ts, sock, slot, pd};
             c.palm_d = pd;
@@ -23962,12 +23991,17 @@ namespace
                 // The game's two belt slots on a hip are shared by belt items (sockets _1, _2) and hafted ones (_3, _4).
                 // A hammer, axe or lantern in slot 1 hangs on _3, lower and further back, so _1, at the hip, looks empty
                 // but a belt item is only offered _2, 21 cm higher (playtest 2026-12-07 01:18: a knife let go at the hip
-                // four times, 19-44 cm from _2, with the hammer on R_3 and the lantern on L_3). The _1 spot is offered too,
-                // kept in slot 2: Create Sheath Constraint hangs it on "<S> Sheath Slot Name", which is set to it.
+                // four times, 19-44 cm from _2, with the hammer on R_3 and the lantern on L_3). Let go by the _1 spot, it goes on
+                // _2 as usual. (Hung on _1 itself, kept in slot 2, the game's per-tick Check pulled it to _2 anyway, swinging,
+                // test 2026-12-07 07:59Z; made as across the body it hung by its tip, spinning: the across hang's known flaw.)
                 if (kind == 0.0 && !f1 && f2 && cfg.pose_holster_free_spot)
                 {
                     UObject* in1 = object_property(pawn, v1);
-                    if (in1 && in1 != w && read_number_variable(in1, STR("SheathSlot")) == 1.0) add(ts, "Sheath_Slot_" + tx + "_1", 1);
+                    if (in1 && in1 != w && read_number_variable(in1, STR("SheathSlot")) == 1.0)
+                    {
+                        add(ts, "Sheath_Slot_" + tx + "_2", 1, "Sheath_Slot_" + tx + "_1");
+                        cands.back().near_first = true;
+                    }
                 }
             }
         }
@@ -24011,6 +24045,9 @@ namespace
                      socket.c_str(), conc_r, conc_l);
             return false;
         }
+        if (best->near_first)
+            HSVR_LOG("Holster: %ls let go by the hip's first belt spot (%.0f cm), which looks empty but slot 1 holds a hafted item hanging lower: it goes in slot 2, on %s",
+                     w->GetName().c_str(), d, socket.c_str());
         if (best->ts != side) return holster_across(side, best->ts, pawn, w, socket, best->slot, d, kind);
         Call assign(pawn, nm(L"Assign %ls Weapon Slot").c_str());
         if (!assign.run())
@@ -24027,14 +24064,6 @@ namespace
         {
             HSVR_LOG("Holster: the game gave %ls no slot (%.0f); dropped", w->GetName().c_str(), slot);
             return false;
-        }
-        if ((int)slot == best->slot && kind == 0.0 && slot == 1.0 && socket != "Sheath_Slot_" + std::string(side == 0 ? "L" : "R") + "_2")
-        {
-            // The hip's own spot, kept in slot 2 (see the candidates above).
-            FName sock = bone_fname(socket.c_str());
-            bool named = set_variable(pawn, nm(L"%ls Sheath Slot Name").c_str(), 0.0, nullptr, &sock);
-            HSVR_LOG("Holster: %ls goes on %s, kept in slot %ls 2 (slot 1 holds a hafted item hanging lower): slot name %s", w->GetName().c_str(), socket.c_str(), S,
-                     named ? "set" : "NOT set");
         }
         Call make(pawn, nm(L"Create Sheath Constraint %ls").c_str());
         make.byte(STR("Slot"), (uint8_t)slot);
