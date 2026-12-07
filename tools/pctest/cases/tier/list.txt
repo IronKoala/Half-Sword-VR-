@@ -1,0 +1,7 @@
+# Weapon tier vs his strength (Matthew 2026-12-06 bug mark 2). Same recorded flurry on four Willie/weapon pairs.
+small_polehammer|steps-small_polehammer.txt
+small_pitchfork|steps-small_pitchfork.txt
+default_polehammer|steps-default_polehammer.txt
+big_polehammer|steps-big_polehammer.txt
+# The same without the tier rule (as installed 52083C00), for comparison.
+small_polehammer_off|steps-small_polehammer.txt|pose_tier_weight=0
