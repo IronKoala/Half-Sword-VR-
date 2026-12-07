@@ -438,7 +438,7 @@ namespace hsvr
         // B&S's stuck rule: touching something with the grip past his arm's length from the shoulder = let go at once.
         // pose_hold_joint: loose objects (cups, rocks) also go on a joint (pose_grab_joint); the hold itself always does.
         bool pose_hold_joint = true;
-        bool pose_hold_free_hand_collides = true; // (Matthew 2026-11-24 04:12Z chose solid, like B&S, with the rest stop pose_hand_held_weapon_stop_cm: parked axe 34 deg/s, 244-481 without the stop)
+        bool pose_hold_free_hand_collides = false; // 2026-12-07 off: playtest 2026-12-06 mark 3, the parked free hand kicked a one-hand-held two-handed sword every ~0.14 s through both rest stops (pctest park_ls_m20: 562 deg/s solid, 0.15 off). Was (Matthew 2026-11-24 04:12Z chose solid, like B&S, with the rest stop pose_hand_held_weapon_stop_cm: parked axe 34 deg/s, 244-481 without the stop)
         // With the free hand solid (above): its forearm and upper arm too (1, B&S Player Self Collision), or only the hand (0).
         bool pose_hold_free_arm_collides = true;
         // B&S: a hand that lets go of a weapon the other hand still holds passes through it for at least this long (s) and until its grip

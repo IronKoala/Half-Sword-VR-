@@ -9,7 +9,7 @@
 3.5:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
 5.5:hsvr.expect held_r = 1 sword in the right hand
 5.6:hsvr.expect own_scab_r = 1 it has its own scabbard
-6:hsvr.arm_move 11
+6:hsvr.arm_park Sheath_Slot_R_1
 9:hsvr.slot_state
 9.2:hsvr.squeeze 1 0
 12:hsvr.slot_state
