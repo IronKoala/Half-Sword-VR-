@@ -448,6 +448,7 @@ LAYOUT = [
         ('pose_hold_flat_gain_small', 'How much stronger than flat Half Sword the smallest Willie holds his weapons (wrist, pull and their limits together).'),
         ('pose_hold_flat_gain_big', 'The same for the biggest Willie; sizes between are in proportion.'),
         ('pose_hold_flat_weight_power', 'How much a weapon heavier than an arming sword loses of that gain, by its share of the arm and weapon swing: 0 = none (every weapon follows as tightly), 1 = the game's own weight ratio.'),
+        ('pose_hold_flat_weight_cap_power', 'The same on the arm's pull cap, which is what holds a two-handed weapon: 0 = none.'),
         ('pose_hold_flat_weight_ref_kg', 'The reference weapon the gain was tuned on (the arming sword): its mass in kg.'),
         ('pose_hold_flat_weight_ref_I', 'Its inertia about its centre, kg cm^2.'),
         ('pose_hold_flat_weight_ref_com', 'Its centre of mass from the grip, cm.'),
