@@ -1,6 +1,7 @@
 # Dec 7 mark 3332: a bastard sword drawn from the hip with the trigger pulled mid-draw started the handle's slide; the blade went
 # back into the scabbard (28.6 -> 6.3 cm out) and never came free. Knight passport 1 (a two-handed slide-grip sword) on the hip,
-# drawn with the trigger held from 0.4 s into the draw.
+# drawn with the trigger held from 0.4 s into the draw. Its draw needs 102 cm out, more than the rig's arm reaches (56), so the
+# check is the grip: it must stay where the hand took it (the slide took it 100% -> 0%, 12.5 cm, and lost 12 cm of draw).
 0.5:hsvr.fake_head_drop 0
 0.6:hsvr.fake_look 0
 1:hsvr.squeeze 1 1
@@ -13,9 +14,10 @@
 7.5:hsvr.expect held_r = 0 sheathed: not in the hand
 7.6:hsvr.expect slot_r1 >= 0 (record) on the right hip slot 1
 8:hsvr.arm_move 11 62
+8.6:hsvr.squeeze 1 0
 9.2:hsvr.squeeze 1 1
 9.6:hsvr.trigger 1 1
-14:hsvr.expect held_r = 1 drawn: in the hand
-14.1:hsvr.expect slot_r1 = 0 drawn: off the belt
+9.5:hsvr.expect handle_at_r >= 0 (record) where on the grip the hand took it (0..1)
+13.9:hsvr.expect handle_at_r > 0.9 the hand stayed where it took the grip (no slide mid-draw)
 14.2:hsvr.trigger 1 0
 14.5:quit
