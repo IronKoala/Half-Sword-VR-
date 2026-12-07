@@ -1324,6 +1324,17 @@ namespace hsvr
         // comes into your body part, not by how hard your posed body squeezes it out (a passive
         // Willie's tongs pinned between you took your consciousness 95 -> 55 in 2 s). Real blows unchanged.
         bool player_item_contact_speed = true;
+        // Wind-up (Matthew 2026-12-07: "a wrist flick shouldn't be enough to one tap any enemy"): your weapon's blow
+        // counts by how far your arm carried it. The game hurts by Rigidity x max(weapon speed, contact impulse),
+        // and a VR hand drives the weapon so hard that a flick of the wrist hits like a swing. The hit's speed and
+        // impulse are x MRC(hand path over the last window_s, min_cm..full_cm -> min..1) (hand path = against
+        // your body, so walking doesn't count). Stuck stabs and cuts already in him are not changed.
+        bool weapon_windup = true;
+        double weapon_windup_window_s = 0.3;
+        double weapon_windup_min_cm = 5.0;
+        double weapon_windup_full_cm = 40.0;
+        double weapon_windup_min = 0.15;
+        bool weapon_windup_log = true;
         // 1 = blood from your own cut-off limb stays at the stump. The game sticks the fountain to a
         // bone of the cut-off limb, which it only hides; the posed body keeps moving that hidden
         // bone (hand to controller, head to headset), so the blood floated in mid-air.

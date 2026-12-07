@@ -2980,7 +2980,7 @@ namespace
             int mode = g_fake_arm_mode.load();
             double now = now_seconds();
             Vec3 local;
-            if (mode == 1) local = Vec3{40.0, out * 15.0, -10.0};
+            if (mode == 1 || mode == 25) local = Vec3{40.0, out * 15.0, -10.0}; // 25: a wrist flick (the hand still, see below)
             else if (mode == 2 || mode == 3)
             {
                 double t = now * (mode == 2 ? 1.2 : 6.0) + side * 0.3;
@@ -3423,6 +3423,10 @@ namespace
                 }
                 grip_rot = (aim * body * rot_to_quat(60.0, 0.0, 0.0)).normalized();
             }
+            // Wrist-flick test (weapon_windup): hsvr.arm_move 25 <rad/s>: the right hand still, its wrist bent +-60 deg about
+            // the controller's sideways axis, so the blade's tip whips up and down while the hand hardly moves.
+            if (mode == 25 && side == 1)
+                grip_rot = (grip_rot * quat_axis_angle(Vec3{0, 1, 0}, 1.047 * std::sin(now * (std::max)(1.0, g_fake_two_up.load())))).normalized();
             if (mode == 23 && side == 1) grip_rot = (grip_rot * quat_axis_angle(Vec3{1, 0, 0}, 0.785 * std::sin(now * 2.0 * 3.14159265358979))).normalized();
             if (mode == 9) grip_rot = (body * quat_axis_angle(Vec3{0, 1, 0}, std::fmod(now, 6.0) / 6.0 * 2.0 * 3.14159265358979) * rot_to_quat(60.0, 0.0, 0.0)).normalized();
             if (double roll = g_fake_roll_deg[side].load(); roll != 0.0)
@@ -5192,6 +5196,33 @@ namespace
     double read_number_variable(UObject* owner, const TCHAR* name);
     double g_hand_world_v[2] = {0.0, 0.0}; // m/s
     double g_hand_rel_v[2] = {0.0, 0.0};   // m/s, each hand against his body (its capsule's own move, step snaps included, taken out)
+    // Each hand's path against his body over the last weapon_windup_window_s (cm): how far the arm carried the blow
+    // (weapon_windup). A wrist flick moves the hand a few cm; a swing carries it 40 cm and more.
+    struct HandPath
+    {
+        double t[64] = {};
+        double step[64] = {};
+        int head = 0, n = 0;
+        double sum(double now, double window) const
+        {
+            double s = 0.0;
+            for (int i = 0; i < n; ++i)
+            {
+                int k = (head - 1 - i + 64) % 64;
+                if (now - t[k] > window) break;
+                s += step[k];
+            }
+            return s;
+        }
+        void add(double now, double d)
+        {
+            t[head] = now;
+            step[head] = d;
+            head = (head + 1) % 64;
+            if (n < 64) ++n;
+        }
+    };
+    HandPath g_hand_path[2];
     hsvr::Vec3 g_body_move_v;              // cm/s, his capsule's move over the last tick (walk, stairs, step snaps)
     // A draw from a scabbard in progress, per hand (see try_draw).
     struct DrawState
@@ -5297,6 +5328,7 @@ namespace
                     g_hand_world_v[side] += (v - g_hand_world_v[side]) * (1.0 - std::exp(-d / 0.03));
                     double vr = length(at - last[side] - body_d) / d / 100.0;
                     g_hand_rel_v[side] += (vr - g_hand_rel_v[side]) * (1.0 - std::exp(-d / 0.05));
+                    g_hand_path[side].add(now_seconds(), (std::min)(30.0, length(at - last[side] - body_d)));
                 }
                 else g_hand_world_v[side] = g_hand_rel_v[side] = 0.0;
                 last[side] = at;
@@ -12757,6 +12789,37 @@ namespace
     // Test counters: punches (a fist's contacts on one Willie less than pose_fist_new_punch_gap_s apart)
     // with a blow in them, and of those the ones where a contact took consciousness or health.
     int g_punch_serial = 0, g_punch_blow_serial = -1, g_punch_counted_serial = -1;
+    // Wind-up (weapon_windup): your held weapon's hit on a Willie counts by how far your arm carried it.
+    // Playtest 2026-12-07 log: one-tap kills came from hits at 220-430 cm/s hand speed (a flick turns a long
+    // blade's tip fast while the hand hardly moves), and the hand drive pushes the contact impulse up to
+    // 4876 (2.74 kg at 7 m/s would be ~1900). The game's damage is Rigidity x max(|Hit Velocity|, ...), so
+    // both the velocity and the impulse it is given are scaled.
+    std::atomic<int> g_count_windup_hits{0};
+    double g_windup_last_k = -1.0;
+    void weapon_windup_hit(uint8_t* locals, FProperty* vel, FProperty* imp, int side, UObject* weapon, UObject* victim)
+    {
+        using namespace hsvr;
+        Config cfg = config();
+        if (!cfg.weapon_windup || !locals || !vel || !imp) return;
+        double now = now_seconds();
+        double path = g_hand_path[side].sum(now, cfg.weapon_windup_window_s);
+        if (g_two.active && g_two.weapon == weapon) path = (std::max)(path, g_hand_path[1 - side].sum(now, cfg.weapon_windup_window_s));
+        double lo = cfg.weapon_windup_min_cm, hi = (std::max)(lo + 1.0, cfg.weapon_windup_full_cm);
+        double k = std::clamp((path - lo) / (hi - lo), 0.0, 1.0);
+        k = cfg.weapon_windup_min + (1.0 - cfg.weapon_windup_min) * k;
+        Vec3 v = read_param_vec(locals, vel), j = read_param_vec(locals, imp);
+        g_windup_last_k = k;
+        g_count_windup_hits.fetch_add(1);
+        if (k < 0.999)
+        {
+            write_three(locals + vel->GetOffset_Internal(), vel, v.x * k, v.y * k, v.z * k);
+            write_three(locals + imp->GetOffset_Internal(), imp, j.x * k, j.y * k, j.z * k);
+        }
+        if (cfg.weapon_windup_log && (length(v) > 100.0 || length(j) > 100.0))
+            HSVR_LOG_EVERY(0.05, "Wind-up: your %s %ls hit %ls: hand path %.0f cm in %.2f s -> x%.2f (velocity %.0f, impulse %.0f; hand %.0f cm/s)", side == 0 ? "left" : "right",
+                           weapon->GetName().c_str(), victim->GetName().c_str(), path, cfg.weapon_windup_window_s, k, length(v), length(j), g_hand_rel_v[side] * 100.0);
+    }
+
     // Watches every 'Deal Complex Damage' a Willie gets: the player's fist hits are learnt (and logged).
     void punch_watch_hook(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
     {
@@ -12797,6 +12860,11 @@ namespace
         oc.run();
         UObject* owner = oc.object_result();
         int side = owner && owner == object_property(pawn, STR("Weapon R")) ? 1 : owner && owner == object_property(pawn, STR("Weapon L")) ? 0 : -1;
+        if (side >= 0 && owner && !is_fist(owner))
+        {
+            weapon_windup_hit(locals, vel, imp, side, owner, victim);
+            return;
+        }
         if (side < 0 || !is_fist(owner)) return;
         using namespace hsvr;
         Vec3 v = read_param_vec(locals, vel), ni = read_param_vec(locals, imp);
@@ -15281,6 +15349,7 @@ namespace
         if (ang < 1e-9) return a;
         return (quat_axis_angle(sa * (1.0 / ang), ang * u) * a).normalized();
     }
+    bool disarm_active(int side); // a hand on another Willie's held weapon (the tug)
     bool hand_rides_grab(int side)
     {
         const WrapGrab& g = g_wrap[side];
@@ -15295,7 +15364,9 @@ namespace
         if (!cfg.pose_grab_ride || !g.on || !g.seated || !g.comp || !g_pose.pawn) return false;
         if (!g.world)
         {
-            if (!g.body && !g.passenger && !cfg.pose_grab_ride_objects) return false;
+            // His weapon you took hold of rides too: he holds it back, so your drawn hand goes onto it (Matthew
+            // 2026-12-07: "your hand doesn't wrap around the enemy's weapon ... physically away from it").
+            if (!g.body && !g.passenger && !cfg.pose_grab_ride_objects && !disarm_active(side)) return false;
             if (g.in_place && !cfg.pose_grab_body_in_place_ride) return false;
             if (!bool_property(g_pose.pawn, side == 0 ? STR("Grabbed L") : STR("Grabbed R"))) return false;
         }
@@ -15320,6 +15391,14 @@ namespace
         if (g.far_base < 0.0 || off < g.far_base) g.far_base = off;
         if (off - g.far_base > cfg.pose_grab_ride_max_cm) { if (g.far_since < 0.0) g.far_since = now_seconds(); }
         else g.far_since = -1.0;
+        if (!g.world && !g.body && disarm_active(side))
+        {
+            // His weapon: the tug (disarm_tick) decides when your grip gives, not this distance (pctest 12-07
+            // disarm_palm: a passive foe's flail swung on its grip and this slipped a still hand at 0.5 s). Your
+            // drawn hand stays on it while it is near your controller, and goes back to the controller past 30 cm.
+            g.far_since = -1.0;
+            if (off > 30.0) u *= (std::max)(0.0, 1.0 - (off - 30.0) / 15.0);
+        }
         g.ride = u;
         g.ride_off = off;
         if (u <= 0.0) return false;
@@ -15670,7 +15749,15 @@ namespace
         Vec3 bp = boned ? socket_location(g.comp, g.bone) : component_location(g.comp);
         Quat bq = boned ? socket_rotation(g.comp, g.bone) : component_rotation(g.comp);
         Vec3 f1 = hq.inverse().rotate(palm - hp), f2 = bq.inverse().rotate(spot - bp);
-        if (length(f2) > 60.0 || length(spot - palm) > 40.0)
+        // A weapon part's frame can be far from where it is held: a halberd's Grip_0 frame sat 111 cm from the spot
+        // (playtest 2026-12-07 524 s, taking a foe's halberd), so the hand never seated and stayed 6 cm off it.
+        double frame_max = 60.0;
+        {
+            Call oc(g.comp, STR("GetOwner"));
+            oc.run();
+            if (is_a(oc.object_result(), STR("ModularWeaponBP_C"))) frame_max = 300.0;
+        }
+        if (length(f2) > frame_max || length(spot - palm) > 40.0)
         {
             // (14:04: a grab on an armour plate welded to him used the neck_02 frame 284 cm away; the
             // game's joint yanked him across the room.) Leave the game's joint as it built it.
@@ -15714,6 +15801,10 @@ namespace
             const WrapGrab& o = g_wrap[1 - side];
             g.passenger = !g.body && o.on && o.comp == g.comp && o.seated && !o.passenger;
             if (g.passenger) g.drive = false;
+            // His weapon (a disarm tug): the game's locked hand joint holds it on your palm, as before the seat. The mod's
+            // carry frees that joint and drives it with a weight-capped pull, which his hand out-pulled: the sword hung
+            // 47-75 cm off your palm with your joint force 0 (pctest 12-07 disarm_palm).
+            if (disarm_active(side)) g.drive = false;
             if (g.passenger && cfg.log_wrap) HSVR_LOG("Wrap: %s hand joins the other hand on %ls: it rides, the other hand carries it", hand, g.comp->GetName().c_str());
         }
         // pose_grab_body_in_place: the game's joint joins the hand to the touched spot where it is now (its two ends
@@ -16848,6 +16939,7 @@ namespace
     UObject* g_disarm_won[2] = {nullptr, nullptr};
     double g_disarm_give_at[2] = {-1.0, -1.0};
     void disarm_end(int side) { g_disarm[side] = Disarm{}; }
+    bool disarm_active(int side) { return g_disarm[side].weapon != nullptr; }
     bool own_or_taking(UObject* pawn, UObject* weapon_actor)
     {
         if (!pawn || !weapon_actor) return false;
@@ -21556,7 +21648,22 @@ namespace
         Vec3 at = P.loc ? read_param_vec(locals, P.loc) : Vec3{};
         if (!my_comp) my_comp = object_property(pawn, STR("Mesh"));
         Vec3 v_mine = hit_body_velocity(my_comp, bone, at);
-        double closing = (std::max)(0.0, -dot(v_item - v_mine, n_out));
+        // The normal's sign is not reliable: in play (2026-12-07 00:54 and 00:56 fights) 76 of 112 fast foe
+        // blows (axe 1570 cm/s into your head) came with a normal pointing INTO you, so their closing speed
+        // read 0 and they were zeroed: foes barely hurt you. The line is right, the sign is checked against
+        // the way from the contact into your body part (its centre of mass).
+        bool flipped = false;
+        {
+            Call cm(my_comp, STR("GetCenterOfMass"));
+            cm.name(STR("BoneName"), bone);
+            cm.run();
+            Vec3 in = cm.vec() - at;
+            if (length(in) > 0.5 && dot(n_out, in) > 0.0) n_out = n_out * -1.0, flipped = true;
+        }
+        // The item's own speed into you, not against your part's: your posed parts report pose snaps as speed (a
+        // still head read 535-623 cm/s in the 00:56 fight), which cancelled real blows. An item your body pushes
+        // out moves away from you, so it still counts nothing.
+        double closing = (std::max)(0.0, -dot(v_item, n_out));
         double new_speed = (std::min)(speed, closing);
         // Reduced mass of the item (its root body carries the welded parts) and your body part.
         double m_item = 0.0;
@@ -21576,8 +21683,9 @@ namespace
         write_three(locals + P.vel->GetOffset_Internal(), P.vel, v_item.x * kv, v_item.y * kv, v_item.z * kv);
         write_three(locals + P.imp->GetOffset_Internal(), P.imp, imp.x * ki, imp.y * ki, imp.z * ki);
         if (cfg.player_body_contact_log && (speed >= 200.0 || impulse >= 300.0))
-            HSVR_LOG_EVERY(0.2, "Pinned item: %ls on your %ls: velocity %.0f -> %.0f cm/s, impulse %.0f -> %.0f (closing %.0f cm/s, your part %.0f cm/s, item %.1f kg, part %.1f kg)",
-                           item->GetName().c_str(), bone.ToString().c_str(), speed, new_speed, impulse, new_impulse, closing, length(v_mine), m_item, m_mine);
+            HSVR_LOG_EVERY(0.2, "Pinned item: %ls on your %ls: velocity %.0f -> %.0f cm/s, impulse %.0f -> %.0f (closing %.0f cm/s, your part %.0f cm/s, item %.1f kg, part %.1f kg%s)",
+                           item->GetName().c_str(), bone.ToString().c_str(), speed, new_speed, impulse, new_impulse, closing, length(v_mine), m_item, m_mine,
+                           flipped ? ", normal turned out of you" : "");
     }
 
     void install_body_contact()
@@ -31759,6 +31867,8 @@ namespace
         g_count_punches.store(0);
         g_count_punches_counted.store(0);
         g_count_whooshes.store(0);
+        g_count_windup_hits.store(0);
+        g_windup_last_k = -1.0;
         g_fake_continue.store(false);
         g_fake_x.store(false);
         g_kbm_force.store(-1);
@@ -32018,11 +32128,34 @@ namespace
             int sd = w.back() == 'l' ? 0 : 1;
             value = g_arm_solved_valid[sd] && g_pose.driver ? length(socket_location(g_pose.driver, bone_fname(sd == 0 ? "hand_l" : "hand_r")) - g_arm_wanted_wrist[sd]) : -1.0;
         }
+        else if (w == "palm_gap_l" || w == "palm_gap_r")
+        {
+            // How far his drawn palm is from the surface of what the hand's grab holds (cm; -1 = holds nothing).
+            int sd = w.back() == 'l' ? 0 : 1;
+            const WrapGrab& g = g_wrap[sd];
+            value = -1.0;
+            if (g.on && object_alive(g.comp) && g_pose.mesh)
+            {
+                std::string sx = sd == 0 ? "_l" : "_r";
+                hsvr::Vec3 hp = socket_location(g_pose.mesh, bone_fname("hand" + sx));
+                hsvr::Quat hq = socket_rotation(g_pose.mesh, bone_fname("hand" + sx));
+                hsvr::Vec3 knuckle = socket_location(g_pose.mesh, bone_fname("middle_01" + sx));
+                hsvr::Config c2 = hsvr::config();
+                hsvr::Vec3 palm = hp + (knuckle - hp) * c2.pose_grab_palm_along + hsvr::normalized(hq.rotate(hsvr::Vec3{0, 0, -1})) * c2.pose_grab_palm_cm;
+                Call cp(g.comp, STR("GetClosestPointOnCollision"));
+                cp.three(STR("Point"), palm.x, palm.y, palm.z);
+                cp.name(STR("BoneName"), g.bone);
+                cp.run();
+                value = cp.number();
+            }
+        }
         else if (w == "held_l") value = object_property(pawn, STR("Weapon L")) ? 1.0 : 0.0;
         else if (w.rfind("room_", 0) == 0) known = room_value(w, value);
         else if (w == "carried_l" || w == "carried_r") value = object_alive(object_property(pawn, w.back() == 'l' ? STR("Carried Armor L Hand") : STR("Carried Armor R Hand"))) ? 1.0 : 0.0;
         else if (w == "worn") value = (double)armour_worn(pawn).size(); // your worn pieces (panties not counted)
-        else if (w == "foe_worn" || w == "foe_fallen" || w == "foe_yields" || w == "foe_armed" || w == "foe_armed_r")
+        else if (w == "player_health") value = read_number_variable(pawn, STR("Health"));
+        else if (w == "player_cons") value = read_number_variable(pawn, STR("Consciousness"));
+        else if (w == "foe_worn" || w == "foe_fallen" || w == "foe_yields" || w == "foe_armed" || w == "foe_armed_r" || w == "foe_health" || w == "foe_cons")
         {
             // the first other Willie: his worn pieces / whether he is down / down or yielding (Fallen,
             // Downed, Give Up, Asleep, DED) / whether his right or left hand holds a weapon (not a fist)
@@ -32035,6 +32168,8 @@ namespace
             else if (w == "foe_worn") value = (double)armour_worn(foe).size();
             else if (w == "foe_fallen") value = bool_property(foe, STR("Fallen")) ? 1.0 : 0.0;
             else if (w == "foe_yields") value = willie_yields(foe) ? 1.0 : 0.0;
+            else if (w == "foe_health") value = read_number_variable(foe, STR("Health"));
+            else if (w == "foe_cons") value = read_number_variable(foe, STR("Consciousness"));
             else if (w == "foe_armed_r") // his right hand only (a shield or second weapon in his left counts in foe_armed)
             {
                 UObject* r = object_property(foe, STR("Weapon R"));
@@ -32112,6 +32247,9 @@ namespace
         else if (w == "sheathe_backs") value = g_count_sheathe_back.load();     // sheathes pulled back out
         else if (w == "sheathes_seated") value = g_count_sheathe_seated.load(); // sheathes seated and locked
         else if (w == "whooshes") value = g_count_whooshes.load();             // swing whooshes of your weapons
+        else if (w == "windup_hits") value = g_count_windup_hits.load();     // your weapon's hits on Willies (weapon_windup)
+        else if (w == "windup_k") value = g_windup_last_k;                     // the last one's wind-up factor (-1 none)
+        else if (w == "hand_path_l" || w == "hand_path_r") value = g_hand_path[w.back() == 'l' ? 0 : 1].sum(hsvr::now_seconds(), hsvr::config().weapon_windup_window_s); // cm
         else if (w == "punches") value = g_count_punches.load();               // punches with a blow in them
         else if (w == "punches_counted") value = g_count_punches_counted.load(); // of them, ones that took consciousness or health
         else if (w == "lag_r") value = g_worst_lag[1].load();
@@ -34372,6 +34510,67 @@ namespace
             if (entry.command.rfind("hsvr.press_a ", 0) == 0)
             {
                 g_fake_continue.store(atoi(entry.command.c_str() + 13) != 0);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.hit_me ", 0) == 0)
+            {
+                // hsvr.hit_me <cm/s> <normal sign>: the nearest other Willie's held weapon (else any loose one) hits
+                // your head at <cm/s> coming straight at your face, made as the weapon's own Deal Complex Damage call
+                // on you, with the contact normal out of you (sign 1) or into you (-1, as 76 of 112 of his 12-07
+                // fight blows came). Tests player_item_contact_speed without a foe that has to land a blow.
+                double speed = 1000.0, sign = 1.0;
+                sscanf(entry.command.c_str() + 12, "%lf %lf", &speed, &sign);
+                UObject* pawn = nullptr;
+                find_pawn_mesh(&pawn);
+                UObject* me = pawn ? object_property(pawn, STR("Mesh")) : nullptr;
+                UObject* weapon = nullptr;
+                std::vector<UObject*> ws;
+                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), ws);
+                for (UObject* w : ws)
+                {
+                    if (!w || w == pawn || w->GetName().rfind(STR("Default__"), 0) == 0 || !object_alive(w)) continue;
+                    UObject* r = object_property(w, STR("Weapon R"));
+                    if (object_alive(r) && !is_fist(r)) { weapon = r; break; }
+                }
+                if (!weapon)
+                {
+                    std::vector<UObject*> mw;
+                    UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), mw);
+                    for (UObject* w : mw)
+                        if (w && w->GetName().rfind(STR("Default__"), 0) != 0 && object_alive(w) && !is_fist(w) && !own_or_taking(pawn, w)) { weapon = w; break; }
+                }
+                UObject* part = weapon ? object_property(weapon, STR("BaseMesh")) : nullptr;
+                if (!pawn || !me || !part)
+                {
+                    HSVR_LOG("Script: hsvr.hit_me: %s", !part ? "no weapon to hit you with" : "no player");
+                    continue;
+                }
+                static const FName head_bone(STR("head"), FNAME_Add);
+                hsvr::Vec3 head = socket_location(me, head_bone);
+                Call fwc(pawn, STR("GetActorForwardVector"));
+                fwc.run();
+                hsvr::Vec3 fwd = fwc.vec();
+                hsvr::Vec3 at = head + fwd * 8.0;
+                hsvr::Vec3 v = fwd * -speed, iv = v * 1.4, nrm = fwd * sign;
+                Call dc(pawn, STR("Deal Complex Damage"));
+                if (!dc.fn) continue;
+                uint8_t* base = dc.buffer.data();
+                dc.object(STR("Hit Component"), me);
+                dc.object(STR("Collided Component"), part);
+                dc.name(STR("Hit Bone"), head_bone);
+                dc.three(STR("Location"), at.x, at.y, at.z);
+                dc.three(STR("Normal"), nrm.x, nrm.y, nrm.z);
+                dc.three(STR("Hit Velocity"), v.x, v.y, v.z);
+                dc.three(STR("Hit Impulse"), iv.x, iv.y, iv.z);
+                auto num = [&](const TCHAR* n, double x) { if (FProperty* p = dc.param(n)) write_param_number(base, p, x); };
+                num(STR("Cutting Power"), 0.0);
+                num(STR("Rigidity"), 1.0);
+                num(STR("Kick Power"), 1.0);
+                num(STR("Blunt Destruction Int"), 1.0);
+                double h0 = read_number_variable(pawn, STR("Health")), c0 = read_number_variable(pawn, STR("Consciousness"));
+                dc.run();
+                HSVR_LOG("Script: hsvr.hit_me %.0f cm/s, normal %s you, with %ls: health %.2f -> %.2f, consciousness %.2f -> %.2f", speed, sign >= 0.0 ? "out of" : "into",
+                         weapon->GetName().c_str(), h0, read_number_variable(pawn, STR("Health")), c0, read_number_variable(pawn, STR("Consciousness")));
                 continue;
             }
             if (entry.command.rfind("hsvr.punch_sim ", 0) == 0)
