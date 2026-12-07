@@ -505,10 +505,11 @@ namespace hsvr
         // A heavy weapon is hard to turn (flat_item_weight): its share of the arm + weapon swing against the arming sword's, w;
         // past _from his turn strength is (w / from) ^ _power, at least _floor. Tuned on his own 12-06 swings: a medium Willie's
         // knight swords (w 0.84-0.98) keep x0.9-1, a 2.8 kg short sword or 100 cm longsword (0.65) x0.35, the 3.75 kg 110 cm
-        // greatsword (0.32) the floor one-handed. Two hands more than _two_cm apart (a polearm): no cut. _power 0 = off.
+        // greatsword (0.32) the floor one-handed. Two hands more than _two_cm apart (a polearm): no cut. The floor: at x0.05 a
+        // polehammer held in one hand sagged out of the second hand's reach (tests 2026-12-07); x0.2 let it take it. _power 0 = off.
         double pose_hold_flat_weight_max_power = 3.7;
         double pose_hold_flat_weight_max_from = 0.86;
-        double pose_hold_flat_weight_max_floor = 0.05;
+        double pose_hold_flat_weight_max_floor = 0.2;
         double pose_hold_flat_weight_two_cm = 25.0;
         double pose_hold_flat_weight_ref_kg = 1.56;  // the arming sword (Blade_F_60): mass,
         double pose_hold_flat_weight_ref_I = 471.0;  // its inertia about its centre (kg cm^2, crosswise),
