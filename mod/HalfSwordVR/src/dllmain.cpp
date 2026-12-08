@@ -9562,13 +9562,16 @@ namespace
             Vec3 centre = msum * (1.0 / mass);
             double rest = -mass * 9.81 * length(centre - hcom) * 0.01;
             double e = ek + er + ep - rest;
-            g_chain_e = e;
+            // The readers take the motion alone: a flail's head rests propped on its soft cone limits, not straight down, so the
+            // height term has no rest value to count from (test 2026-12-08: 6 J / 68 J held still, flat for 20 s).
+            double e_move = ek + er;
+            g_chain_e = e_move;
             if (g_chain_max_reset.exchange(false)) g_chain_e_max = 0.0;
-            if (e > g_chain_e_max.load()) g_chain_e_max = e;
+            if (e_move > g_chain_e_max.load()) g_chain_e_max = e_move;
             if (g_chain_ref_req.exchange(false))
             {
-                g_chain_e_ref = e;
-                HSVR_LOG("Chain: reference energy %.3f J", e);
+                g_chain_e_ref = e_move;
+                HSVR_LOG("Chain: reference motion energy %.3f J", e_move);
             }
             double now = now_seconds();
             if (now - last >= 0.1)
