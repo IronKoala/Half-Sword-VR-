@@ -25488,9 +25488,11 @@ namespace
         if (!base || !mesh) return;
         g_hang_watch = HangWatch{w, base, mesh, socket, hsvr::now_seconds(), 0};
     }
+    void guard_hung_tick();
     void hang_watch_tick()
     {
         using namespace hsvr;
+        guard_hung_tick();
         HangWatch& h = g_hang_watch;
         if (!h.w) return;
         static const double at[4] = {0.1, 0.5, 1.0, 2.0};
@@ -25522,6 +25524,37 @@ namespace
     // L; only shields get 0), made for hafted tools that hang by the head: the kitchen knife was pinned 20.4 cm up its
     // 27 cm, the handle swinging 8-20 cm out in front of the hip (Matthew 2026-12-07 evening: "It was like sitting out in front of
     // me. Instead of on my hip. I think most of the knives do that"). The guard = the top of its grip handle (0 without one).
+    // Its slide locked: the game's Check Scabbard Unsheath State leaves a scabbardless item's X/Y/Z limited 5 cm, not locked (pctest
+    // r23: the kitchen knife settled with its guard 10.8 cm from the socket). The game's Check runs when that hand is empty, after
+    // the let-go, so the lock is put back on for the first 2 s after the hang (watched in hang_watch_tick).
+    void lock_guard_pin(UObject* joint)
+    {
+        for (const TCHAR* fn : {STR("SetLinearXLimit"), STR("SetLinearYLimit"), STR("SetLinearZLimit")})
+        {
+            Call c(joint, fn);
+            c.byte(STR("ConstraintType"), 2); // locked
+            c.number(STR("LimitSize"), 0.0);
+            c.run();
+        }
+    }
+    struct GuardHung
+    {
+        UObject* w = nullptr;
+        UObject* joint = nullptr;
+        double t0 = -1.0;
+    };
+    GuardHung g_guard_hung;
+    void guard_hung_tick()
+    {
+        GuardHung& g = g_guard_hung;
+        if (!g.joint) return;
+        if (!object_alive(g.joint) || !object_alive(g.w) || hsvr::now_seconds() - g.t0 > 2.0)
+        {
+            g = GuardHung{};
+            return;
+        }
+        lock_guard_pin(g.joint);
+    }
     void hang_by_guard(UObject* pawn, UObject* w, int ts, int slot)
     {
         using namespace hsvr;
@@ -25536,8 +25569,10 @@ namespace
         rp.byte_any({STR("frame"), STR("Frame")}, 0);
         rp.three_any({STR("RefPosition"), STR("RefPos")}, 0.0, 0.0, guard);
         const bool ok = rp.run();
+        lock_guard_pin(joint);
+        g_guard_hung = GuardHung{w, joint, hsvr::now_seconds()};
         HSVR_LOG("Holster: %ls hangs by its guard, %.1f cm up from its grip point (the game pins scabbardless items 0.75 of their length up): %s",
-                 w->GetName().c_str(), guard, ok ? "set" : "NOT set (no SetConstraintReferencePosition)");
+                 w->GetName().c_str(), guard, ok ? "set, its slide locked" : "NOT set (no SetConstraintReferencePosition)");
     }
 
     bool holster_across(int side, int ts, UObject* pawn, UObject* w, const std::string& socket, uint8_t slot, double d, double kind)
