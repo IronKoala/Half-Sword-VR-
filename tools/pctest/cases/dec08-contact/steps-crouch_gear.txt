@@ -22,6 +22,7 @@
 24:hsvr.expect crouch_drop >= 20 still crouched (cm)
 24:hsvr.expect gear_hits >= 0 (record) crouched still 10 s: his belt gear hitting his body
 24:hsvr.expect gear_foot_hits >= 0 (record) crouched still 10 s: of those, on a foot bone
+24:hsvr.expect leash_moves <= 5 crouched still 10 s: the game no longer pulls the held capsule
 24:hsvr.expect foot_hits <= 2 crouched still 10 s: (almost) no footstep hits
 24.1:hsvr.slot_state
 25:quit
