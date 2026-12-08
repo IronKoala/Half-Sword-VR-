@@ -26976,7 +26976,7 @@ namespace
             int bones = 0, own = 0;
             // Mode 3: his own physics parts that are not his bones' bodies: the CM_* armour proxies and his worn gear's static
             // meshes (a weapon's collision ignores his Mesh's channel but blocks the proxies' channel), no bones.
-            if (mode == 3)
+            if (mode >= 3)
                 for (UObject* c : static_parts_of(pawn))
                 {
                     if (c == mesh || !physics_collides(c)) continue;
@@ -26986,7 +26986,7 @@ namespace
                 }
             for (FName b : physics_body_bones(mesh))
             {
-                if (mode == 3) break;
+                if (mode == 3) break; // 4: his bones too
                 const Vec3 bp = socket_location(mesh, b);
                 bool near_bone = false;
                 for (UObject* p : parts) near_bone = near_bone || length(component_location(p) - bp) < 40.0;
