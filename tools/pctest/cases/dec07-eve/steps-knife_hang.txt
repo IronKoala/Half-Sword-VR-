@@ -1,0 +1,25 @@
+# r24: checks at 2 s and 6 s after the hang (8 s); the re-lock (lock_guard_pin) runs for the first 2 s.
+# Evening playtest 2026-12-07: the kitchen knife hung "out in front of me, instead of on my hip": scabbardless items were pinned
+# 0.75 of their length up (20.4 cm up its 27 cm). r26 showed the game pins the grip point (3.4 cm from the socket) and the guard pin made it worse; now the hang is
+# the game's with its slide locked (pose_hang_knife_steady). Look for
+# "Holster: ... its slide on the belt locked" and "Test: hang_guard_cm" lines.
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2:hsvr.clear_belt
+2.5:hsvr.arm_move 1
+3:hsvr.squeeze 1 1
+3.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Tools/BP_Weapon_Tool_Knife_A.BP_Weapon_Tool_Knife_A_C
+4.5:hsvr.expect held_r = 1 the knife in the right hand
+5:hsvr.arm_park Sheath_Slot_R_1
+8:hsvr.squeeze 1 0
+9.5:hsvr.expect held_r = 0 let go
+9.6:hsvr.expect slot_r1 = 1 hung on belt slot R 1
+9.7:hsvr.arm_move 1
+10.0:hsvr.expect hang_guard_cm < 8.5 2 s after the hang: on the hip as the game hangs it (game 6.9, the old guard pin 10.9)
+10.1:hsvr.expect slot_joints >= 1 record: the slot joint Pos1/Pos2 and linear motions
+12.0:hsvr.slot_state
+14.0:hsvr.expect hang_guard_cm < 8.5 6 s after the hang, after the 2 s re-lock has ended: still there
+14.1:hsvr.expect slot_joints >= 1 record: the slot joint after the re-lock
+15:quit
