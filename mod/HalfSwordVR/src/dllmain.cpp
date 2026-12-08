@@ -9520,6 +9520,9 @@ namespace
     std::atomic<double> g_chain_e{0.0}, g_chain_e_max{0.0}, g_chain_e_ref{0.0};
     std::atomic<bool> g_chain_watch{false}, g_chain_ref_req{false}, g_chain_max_reset{false};
     std::atomic<double> g_chain_kick[2] = {0.0, 0.0};
+    // Test: hsvr.chain_projection <0|1>: the held item's own joints' projection off / on (UPhysicsConstraintComponent::
+    // SetProjectionEnabled), to tell the solver's projection from the hold as what puts energy into Flail_A. -1 = no request.
+    std::atomic<int> g_chain_projection{-1};
     std::vector<UObject*> hanging_bodies_of(UObject* w, UObject* base)
     {
         std::vector<UObject*> tree, scab, out;
@@ -9564,6 +9567,24 @@ namespace
             if (!w || gone(w) || is_fist(w)) continue;
             UObject* base = object_property(w, STR("BaseMesh"));
             if (!base) continue;
+            int proj = g_chain_projection.exchange(-1);
+            if (proj >= 0)
+            {
+                std::vector<UObject*> cons;
+                UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
+                int n = 0, missing = 0;
+                for (UObject* j : cons)
+                {
+                    if (!j || j->GetOuterPrivate() != w) continue;
+                    Call pe(j, STR("SetProjectionEnabled"));
+                    if (!pe.fn) { ++missing; continue; }
+                    pe.first_flag(proj != 0);
+                    pe.run();
+                    ++n;
+                }
+                HSVR_LOG("Chain: projection %s on %d joint(s) of %ls%s", proj ? "on" : "off", n, w->GetName().c_str(),
+                         missing ? " (SetProjectionEnabled not found on some: not changed)" : "");
+            }
             if (kick == 0.0 && !g_chain_watch.load()) continue;
             std::vector<UObject*> hang = hanging_bodies_of(w, base);
             if (hang.empty()) continue;
@@ -36115,6 +36136,7 @@ namespace
         g_chain_watch = false;
         g_chain_e_ref = 0.0;
         g_chain_kick[0] = g_chain_kick[1] = 0.0;
+        g_chain_projection = -1;
         g_parry_max = 0.0;
         g_space_max = 0.0;
         g_defend_ticks = 0.0;
@@ -39561,6 +39583,11 @@ namespace
             if (entry.command.rfind("hsvr.chain_watch ", 0) == 0)
             {
                 g_chain_watch = atoi(entry.command.c_str() + 17) != 0;
+                continue;
+            }
+            if (entry.command.rfind("hsvr.chain_projection ", 0) == 0)
+            {
+                g_chain_projection = atoi(entry.command.c_str() + 22) != 0 ? 1 : 0;
                 continue;
             }
             if (entry.command == "hsvr.chain_ref")
