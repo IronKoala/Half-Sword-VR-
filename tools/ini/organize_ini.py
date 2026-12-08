@@ -156,7 +156,11 @@ LAYOUT = [
         ('kick_input', 'Kick control: 1 = right stick click, 2 = a short tap of right A, 3 = left stick click (Blade & Sorcery), 0 = off.'),
         ('kick_tap_s', 'A right A press shorter than this (s) is a tap (kick_input 2, slowmo_input 1).'),
         ('kick_max_speed_cms', 'No kick while you move faster than this (cm/s; B&S 3 m/s).'),
-        ('jump_on_x', "1 = left X is the game's jump: hold, then let go to leap (a quick tap is the game's tap-kick)."),
+        ('jump_input', "Jump (the game's: hold, then let go to leap; a quick push is the game's tap-kick): 1 = right stick up, 2 = left D-pad Down (left X on other controllers; takes that button from the weapon wheel), 0 = off."),
+        ('wheel_input', 'Weapon wheel: 1 = a press of left D-pad Down (left X on other controllers) opens it in front of you, over everything; point a hand at a slot and squeeze its grip to put that item in that hand. 0 = off.'),
+        ('wheel_distance_m', 'How far in front of your eyes the weapon wheel opens (m).'),
+        ('wheel_size_m', "The weapon wheel's width (m)."),
+        ('wheel_pixels', "The weapon wheel picture's size (pixels; read when VR starts)."),
         ('slowmo_input', "Slow motion on/off: 1 = a short tap of right A, 2 = right stick click, 0 = off."),
     ]),
     ('Body solver', 'His hips, spine, neck, head and legs, solved from your headset and controllers (Chasm\'s VR Framework IK, Blade & Sorcery\'s standing/moving legs).', [

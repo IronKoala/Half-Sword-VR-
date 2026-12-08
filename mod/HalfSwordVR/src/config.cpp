@@ -863,7 +863,11 @@ namespace hsvr
         integer("kick_input", c.kick_input);
         num("kick_tap_s", c.kick_tap_s);
         num("kick_max_speed_cms", c.kick_max_speed_cms);
-        flag("jump_on_x", c.jump_on_x);
+        integer("jump_input", c.jump_input);
+        integer("wheel_input", c.wheel_input);
+        num("wheel_distance_m", c.wheel_distance_m);
+        num("wheel_size_m", c.wheel_size_m);
+        integer("wheel_pixels", c.wheel_pixels);
         integer("slowmo_input", c.slowmo_input);
         flag("pose_crouch_keep_leg_ik", c.pose_crouch_keep_leg_ik);
         flag("pose_player_no_kneel", c.pose_player_no_kneel);
