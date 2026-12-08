@@ -15664,6 +15664,8 @@ namespace
         int next = 0;
         int queries = 0, solves = 0;
         double w_off = 0.0, ease = 0.12;
+        bool convex_only = false; // a held weapon's part (pose_wrap_fist_blade): its convex hulls alone (the engine's query read
+                                  // the Bad Rabbit's cooked part 0 cm from 80-310 cm away, 2026-12-07 log)
         bool seated = false;
         int seat_tries = 0;
         double last_log = -10.0;
@@ -15705,6 +15707,17 @@ namespace
     };
     WrapGrab g_wrap[2];
     bool g_wrap_on_side(int side) { return g_wrap[side].on; }
+    // A weapon whose blade comes out of the fist (push dagger, fist_blade_seat): the game's grip shape closes round its
+    // dagger line (weapon_rSocket z, 60 deg from the knuckles' way), 31 deg off the bar as that seat holds it, so the
+    // fingers closed beside the bar (Matthew 2026-12-08: "the fingers don't wrap around the grip point"). They wrap the
+    // weapon's own collision instead, as a grabbed thing's (pose_wrap_fist_blade). Kept apart from g_wrap: the grab code
+    // (seating, drive, slip, let-go) never sees it; only the fingers do.
+    WrapGrab g_wrap_item[2];
+    bool item_wrap_active(int side)
+    {
+        const WrapGrab& g = g_wrap_item[side];
+        return g.on || (g.off_at >= 0.0 && hsvr::now_seconds() - g.off_at < g.ease);
+    }
     const double kWrapSamples[5] = {0.2, 0.4, 0.6, 0.8, 1.0};
     const double kWrapCrease = 0.5, kWrapSplay = 0.1, kWrapSunk = 0.5;
     const double kNoTouch = -9.0; // a solved joint that touched nothing (see wrap_fingers)
@@ -15850,6 +15863,12 @@ namespace
                 double bp = pad_by_bone ? body_skin_pad(*reinterpret_cast<FName*>(pa->buffer.data() + pa_bone->GetOffset_Internal())) : 0.0;
                 return (std::max)(0.0, d - bp) / cs;
             }
+            if (g->convex_only && !g->convex.empty())
+            {
+                ++queries;
+                double d = convex_distance(g->convex, oq.inverse().rotate(p - op) * (1.0 / os)) * os;
+                return (std::max)(0.0, d - pad) / cs;
+            }
             write_three(query->buffer.data() + q_point->GetOffset_Internal(), q_point, p.x, p.y, p.z);
             *reinterpret_cast<FName*>(query->buffer.data() + q_bone->GetOffset_Internal()) = g->bone;
             query->run();
@@ -15988,7 +16007,7 @@ namespace
     {
         HSVR_SUB("anim:wrap_fingers");
         using namespace hsvr;
-        WrapGrab& g = g_wrap[side];
+        WrapGrab& g = g_wrap[side].on || !item_wrap_active(side) ? g_wrap[side] : g_wrap_item[side];
         double now = now_seconds();
         double ease = g.ease;
         double w = g.on ? wrap_smooth((now - g.since) / ease) : g.w_off * (1.0 - wrap_smooth((now - g.off_at) / ease));
@@ -16488,6 +16507,55 @@ namespace
         return true;
     }
     // Game tick: a hand the game's grab holds something with (a body, a loose object) wraps it.
+    void item_wrap_tick(const hsvr::Config& cfg)
+    {
+        double now = hsvr::now_seconds();
+        for (int side = 0; side < 2; ++side)
+        {
+            WrapGrab& g = g_wrap_item[side];
+            const HoldState& h = g_hold[side];
+            UObject* weapon = h.weapon;
+            UObject* comp = nullptr;
+            bool want = cfg.pose_wrap && cfg.pose_wrap_fist_blade && cfg.pose_grip_fist_blade && weapon && !gone(weapon) && !is_fist(weapon) && h.free.set &&
+                        !h.free.forearm && !g_wrap[side].on && !(g_two.active && g_two.weapon == weapon) && g_pose.mesh;
+            if (want && !(h.flip_t0 >= 0.0 && h.flip_weapon == weapon && now - h.flip_t0 < h.flip_s))
+                if (UObject* bm = object_property(weapon, STR("BaseMesh")))
+                    for (const Handle& hd : item_handles(weapon, bm))
+                        if (hd.name == h.free.handle && length(hd.fist_blade) > 0.5)
+                        {
+                            // The part under the palm (the converted push dagger: one cooked part, bar and blade).
+                            hsvr::Vec3 palm = socket_location(g_pose.mesh, bone_fname(side == 0 ? "hand_l" : "hand_r"));
+                            UObject* part = nullptr;
+                            if (closest_on_weapon(weapon, palm, nullptr, &part) >= 0.0 && part) comp = part;
+                            break;
+                        }
+            if (comp && (!g.on || g.comp != comp))
+            {
+                g = WrapGrab{};
+                g.on = true;
+                g.comp = comp;
+                g.bone = FName(STR("None"), FNAME_Add);
+                g.since = now;
+                g.ease = (std::max)(0.01, cfg.pose_wrap_ease_s);
+                if (UObject* pawn = g_pose.pawn) g.rigidity = read_number_variable(pawn, STR("Hands Rigidity (Gauntlets)"));
+                g.convex_only = load_convex(comp, g.convex) && !g.convex.empty();
+                size_t tris = 0;
+                for (const ConvexShape& c : g.convex) tris += c.tris.size();
+                HSVR_LOG("Wrap: %s hand's fingers close on %ls's %ls (its blade comes out of the fist): %s", side == 0 ? "left" : "right", weapon->GetName().c_str(),
+                         comp->GetName().c_str(), g.convex_only ? "its convex hulls, measured exactly" : "no convex hulls read: the engine's distance");
+                if (g.convex_only) HSVR_LOG("Wrap: %s hand: %d convex hulls, %d triangles", side == 0 ? "left" : "right", (int)g.convex.size(), (int)tris);
+            }
+            else if (!comp && g.on)
+            {
+                g.w_off = wrap_smooth((now - g.since) / g.ease);
+                g.on = false;
+                g.off_at = now;
+                g.comp = nullptr;
+                HSVR_LOG("Wrap: %s hand's fingers let go of the weapon's grip (%d solves)", side == 0 ? "left" : "right", g.solves);
+            }
+        }
+    }
+
     void wrap_tick(const hsvr::Config& cfg, UObject* pawn)
     {
         double now = hsvr::now_seconds();
@@ -17135,6 +17203,8 @@ namespace
                         !bool_property(pawn, side == 0 ? STR("Grabbed L") : STR("Grabbed R")) && !scabbard_held(side) && !(g_two.active && side == g_two.second);
             // A hand wrapping what the game's grab holds is posed by the wrap (from your curls).
             if (wrap_active(side) && g_frig.ok) free = true;
+            // A push dagger's hand: the fingers wrap its bar (item_wrap_tick), from your curls where they touch nothing.
+            if (item_wrap_active(side) && g_frig.ok && !(g_mount[side].weapon && g_mount[side].gripped)) free = true;
             // A hand closed on the handle of the shield strapped to its own forearm: the grip shape round that handle. Taken
             // as free (Weapon <S> empty), your real fist's curls (1.0) were drawn through the handle (playtest 2026-12-07: 39
             // grips, "Fingers shown: left curls 0.29/0.67/1.00/1.00/0.78"; Matthew: "the fingers bend unnaturally").
@@ -18421,6 +18491,7 @@ namespace
         g_arm_fix_held.store(cfg.pose_arm_fresh_shoulder_held);
         g_wrap_untouched.store(cfg.pose_wrap_untouched_curl);
         if (pawn && g_pose_active.load()) wrap_tick(cfg, pawn);
+        if (pawn && g_pose_active.load()) item_wrap_tick(cfg);
         if (pawn && g_pose_active.load()) fingers_track_tick(cfg, state, pawn);
         {
             // Mouse and keyboard: the controllers' grips do nothing, and what the hands hold stays
@@ -34819,6 +34890,17 @@ namespace
         find_pawn_mesh(&pawn);
         value = 0.0;
         if (dec07_value(w, value)) return true;
+        if (w == "item_wrap_r" || w == "item_wrap_touch_r")
+        {
+            // pose_wrap_fist_blade: 1 while the right hand's fingers wrap its push dagger; how many fingers (of 5) have a
+            // segment that touched it in their last solve (unsolved fingers count as not touching).
+            const WrapGrab& g = g_wrap_item[1];
+            if (w == "item_wrap_r") value = g.on ? 1.0 : 0.0;
+            else
+                for (int f = 0; f < 5; ++f)
+                    if (g.on && g.solved[f] && g.curls[f][0] > kNoTouch + 0.5) value += 1.0;
+            return true;
+        }
         bool known = true, matched = true;
         // pose_vr_stance keys: kept out of the long else-if chain below (MSVC C1061: blocks nested too deeply)
         if (w == "foe_parry_max") { value = g_parry_max; return true; } // pose_vr_parry: highest foe Parry Rate since the case began
