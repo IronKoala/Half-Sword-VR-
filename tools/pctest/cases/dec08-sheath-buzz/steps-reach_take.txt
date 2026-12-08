@@ -1,0 +1,22 @@
+# Matthew 2026-12-08: "when the controller reaches the sheath and the sheath is now grabbable" one buzz, "when I actually grab
+# the sheath" two (pose_scabbard_reach_buzz). Sword drawn from the right hip, the empty left hand goes to its scabbard, then squeezes.
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2.5:hsvr.clear_belt
+3:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+4.5:hsvr.sheathe_spawn 0
+6:hsvr.arm_move 11
+7.2:hsvr.squeeze 1 1
+10.8:hsvr.expect held_r = 1 drawn from the right hip
+10.9:hsvr.arm_move 1
+10.95:hsvr.expect scab_reach_buzzes = 0 no reach buzz while the left hand is away
+11:hsvr.hand_at 0 scabbard 0
+13.9:hsvr.expect scab_reach_buzzes = 1 one buzz as the left hand reached the scabbard (and not again while it stays)
+13.9:hsvr.expect scab_take_buzzes = 0 no take buzz before the squeeze
+14:hsvr.squeeze 0 1
+14.6:hsvr.expect scab_l = 1 left hand holds the scabbard
+14.6:hsvr.expect scab_take_buzzes = 1 the second buzz of the take
+14.6:hsvr.expect scab_reach_buzzes = 1 no extra reach buzz from the take
+15:quit
