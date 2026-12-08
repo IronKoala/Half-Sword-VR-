@@ -1455,6 +1455,15 @@ namespace hsvr
         bool player_body_contact_speed = true;
         double player_body_contact_mass_scale = 1.0;
         bool player_body_contact_log = true;
+        // 1 = your thigh, calf, foot or ball touching another Willie carries no impulse (his hit event and
+        // yours) unless a kick is running (yours or his): walking over a downed Willie, or into one, never
+        // hurts him; only kicks do (Matthew 2026-12-08).
+        bool player_legs_no_body_hits = true;
+        // 1 = your own hung or strapped gear (belt/back slot items, a strapped pavise) hitting your posed body
+        // carries no impulse: no footstep sounds or bumps from your own lantern swinging into your legs.
+        bool player_own_gear_no_hits = true;
+        // 1 = log hits on your foot/ball bones (what makes the game's footstep sounds): "Foot hit:" lines.
+        bool player_foot_hit_log = true;
         // 1 = an item touching you (someone else's weapon, tool, a thrown thing) hurts by how fast it
         // comes into your body part, not by how hard your posed body squeezes it out (a passive
         // Willie's tongs pinned between you took your consciousness 95 -> 55 in 2 s). Real blows unchanged.

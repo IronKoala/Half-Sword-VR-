@@ -1,0 +1,21 @@
+# The same with player_legs_no_body_hits=0 (the installed behaviour): what walking over him did to his health.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.expect room_foes = 1 one passive foe
+0.7:hsvr.player_immortal
+0.8:hsvr.fake_head_drop 0
+0.9:hsvr.fake_look 0
+1.0:hsvr.foe_front 90
+1.5:hsvr.foe_set Consciousness 0
+1.6:hsvr.wait foe_fallen = 1 8 0.5 he is down (knocked out, alive)
+1.7:hsvr.foe_set Consciousness 0
+2.5:hsvr.mark
+2.6:hsvr.expect foe_health >= 0 (record) his health before
+2.6:hsvr.expect foe_cons >= 0 (record) his consciousness before
+2.7:hsvr.stick 0 1
+6.7:hsvr.stick -9 0
+7.5:hsvr.expect foe_dist >= 0 (record) where he is now (cm, actor to actor)
+7.5:hsvr.expect kicks = 0 no kick
+7.6:hsvr.expect leg_bumps >= 0 (record) leg contacts with him zeroed
+7.6:hsvr.expect foot_hits >= 0 (record) hits on his feet
+7.7:hsvr.expect foe_health >= 0 (record) his health after (old behaviour)
+8:quit

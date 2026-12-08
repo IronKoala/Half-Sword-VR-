@@ -22964,6 +22964,101 @@ namespace
         m.run();
         return m.number();
     }
+    // ---- Your legs on people, your own gear on you (Matthew 2026-12-08) ------------------------------
+    // "If I just walk over a downed Willie, my feet will basically just kill him ... walking on top of Willies
+    // just shouldn't deal any damage to them. Really only kicking them should." His body-hit block takes any
+    // contact of your calf or foot as a limb hit (threshold 100, 'Beig Hit By Limbs') and hurts himself with its
+    // impulse (Willie_BP UG @778944); a posed (kinematic) foot standing in a body on the floor is pushed out every
+    // physics step, so each step was a blow. With player_legs_no_body_hits, a contact between your thigh, calf,
+    // foot or ball and another Willie carries no impulse (both his event and yours) unless a kick is running:
+    // yours (the game's Kicking L/R, or within pose_feet_kick_free_s of firing one) or his.
+    std::atomic<int> g_count_leg_bumps{0};      // test: hsvr.expect leg_bumps: leg contacts with people zeroed since hsvr.mark
+    std::atomic<int> g_count_foot_hits{0};      // test: hsvr.expect foot_hits: hits on your foot/ball bones since hsvr.mark
+    std::atomic<int> g_count_gear_hits{0};      // test: hsvr.expect gear_hits: your own hung/strapped gear hitting your body since hsvr.mark
+    std::atomic<int> g_count_gear_foot_hits{0}; // test: hsvr.expect gear_foot_hits: of those, on a foot/ball bone
+    std::wstring g_leg_bump_bone;               // the leg bone of the last zeroed contact (for the log)
+    struct ContactParams;
+    bool is_leg_bone_name(const std::wstring& b)
+    {
+        return b.find(STR("thigh")) != std::wstring::npos || b.find(STR("calf")) != std::wstring::npos || b.find(STR("foot")) != std::wstring::npos ||
+               b.find(STR("ball")) != std::wstring::npos;
+    }
+    bool legs_walk_contact(UObject* pawn, UObject* him, UObject* my_comp, FName my_bone, const hsvr::Vec3& point, const hsvr::Config& cfg)
+    {
+        UObject* mesh = object_property(pawn, STR("Mesh"));
+        if (!mesh) return false;
+        // An armour proxy (greaves, sabatons) or no bone: the bone of his skeleton nearest the contact.
+        if (my_comp != mesh || my_bone == FName() || my_bone.ToString() == STR("None"))
+        {
+            if (!func_chain(mesh, STR("FindClosestBone_K2"))) return false;
+            Call fb(mesh, STR("FindClosestBone_K2"));
+            fb.three(STR("TestLocation"), point.x, point.y, point.z);
+            fb.flag(STR("bRequirePhysicsAsset"), true);
+            fb.run();
+            FProperty* rp = fb.param(STR("ReturnValue"));
+            if (!rp) return false;
+            my_bone = *reinterpret_cast<FName*>(fb.buffer.data() + rp->GetOffset_Internal());
+        }
+        std::wstring b = my_bone.ToString();
+        if (!is_leg_bone_name(b)) return false;
+        if (g_feet[0].kicking || g_feet[1].kicking || bool_property(pawn, STR("Kicking L")) || bool_property(pawn, STR("Kicking R")) ||
+            hsvr::now_seconds() - g_kick_fired_at < cfg.pose_feet_kick_free_s)
+            return false;
+        if (him && (bool_property(him, STR("Kicking L")) || bool_property(him, STR("Kicking R")))) return false;
+        g_leg_bump_bone = b;
+        return true;
+    }
+    // Every hit on your own body (your mesh's event): the game plays a footstep for any hit on a foot or ball bone
+    // that passes its gate (Willie_BP UG @793157-@794801: foot/ball, standing, impulse < 10000, then a sound of
+    // impulse x 0.00035, at most once per foot reset). Crouched still on Dec 8 (2260-2292 s, the lantern, the water
+    // bottle and the key on his belt 2-16 cm from his calves and feet) the steps came in a beat while nothing walked.
+    // Counted (foot_hits) and logged by what hit; with player_own_gear_no_hits your own hung or strapped gear
+    // (belt and back slots, a strapped pavise) hitting your posed body carries no impulse: the game's gate drops it
+    // (no step sound, no bump), as your hung gear does not hit a body that moves with it.
+    bool own_body_contact(Unreal::UnrealScriptFunctionCallableContext& context, UObject* pawn, UObject* other, const ContactParams& cp, uint8_t* imp_at,
+                          const hsvr::Config& cfg);
+    bool own_body_contact(Unreal::UnrealScriptFunctionCallableContext& context, UObject* pawn, UObject* other, const ContactParams& cp, uint8_t* imp_at,
+                          const hsvr::Config& cfg)
+    {
+        // Your gear, listed at most every 0.1 s (this runs for every hit on your body: pointer compares only).
+        static std::vector<UObject*> gear_list;
+        static UObject* gear_pawn = nullptr;
+        static double gear_t = -1.0;
+        double now = hsvr::now_seconds();
+        if (gear_pawn != pawn || now - gear_t >= 0.1 || now < gear_t)
+        {
+            own_gear(pawn, gear_list);
+            gear_pawn = pawn;
+            gear_t = now;
+        }
+        const bool gear = std::find(gear_list.begin(), gear_list.end(), other) != gear_list.end();
+        if (gear) g_count_gear_hits.fetch_add(1);
+        // Which of your bones: only when it is worth a BreakHitResult (gear, or the foot log, at most 120 a second).
+        static double window = 0.0;
+        static int n = 0;
+        if (now - window >= 1.0) window = now, n = 0;
+        if ((gear || cfg.player_foot_hit_log) && ++n <= 120 && cp.hit_p)
+        {
+            HitInfo hit = break_hit(context, cp.hit_p);
+            std::wstring b = hit.my_bone.ToString();
+            if (b.find(STR("foot")) != std::wstring::npos || b.find(STR("ball")) != std::wstring::npos)
+            {
+                g_count_foot_hits.fetch_add(1);
+                if (gear) g_count_gear_foot_hits.fetch_add(1);
+                if (cfg.player_foot_hit_log)
+                {
+                    double ni[3] = {0, 0, 0};
+                    if (cp.impulse_p) read_three(imp_at, cp.impulse_p, ni);
+                    HSVR_LOG_EVERY(0.25, "Foot hit: your %ls by %ls.%ls (%ls), impulse %.0f%s", b.c_str(), other->GetName().c_str(), hit.comp ? hit.comp->GetName().c_str() : STR("?"),
+                                   hit.bone.ToString().c_str(), std::sqrt(ni[0] * ni[0] + ni[1] * ni[1] + ni[2] * ni[2]),
+                                   gear && cfg.player_own_gear_no_hits ? ": your own gear, no hit (player_own_gear_no_hits)" : "");
+                }
+            }
+        }
+        if (!gear || !cfg.player_own_gear_no_hits || !cp.impulse_p) return false;
+        write_three(imp_at, cp.impulse_p, 0.0, 0.0, 0.0);
+        return true;
+    }
     void body_contact_hook(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
     {
         gc_sync();
@@ -22997,9 +23092,10 @@ namespace
         if (self != pawn && other != pawn) return;
         if (!self || !other || self == other) return;
         hsvr::Config cfg = hsvr::config();
-        if (!cfg.player_body_contact_speed) return;
-        if (!is_a(self == pawn ? other : self, STR("Willie_BP_C"))) return;
         uint8_t* imp_at = locals + cp.impulse;
+        if (self == pawn && own_body_contact(context, pawn, other, cp, imp_at, cfg)) return;
+        if (!cfg.player_body_contact_speed && !cfg.player_legs_no_body_hits) return;
+        if (!is_a(self == pawn ? other : self, STR("Willie_BP_C"))) return;
         double ni[3];
         read_three(imp_at, cp.impulse_p, ni);
         using namespace hsvr;
@@ -23015,6 +23111,16 @@ namespace
         FName my_bone = mine_self ? hit.my_bone : hit.bone;
         UObject* his_comp = mine_self ? other_comp : self_comp;
         FName his_bone = mine_self ? hit.bone : hit.my_bone;
+        if (cfg.player_legs_no_body_hits && legs_walk_contact(pawn, mine_self ? other : self, my_comp, my_bone, hit.point, cfg))
+        {
+            write_three(imp_at, cp.impulse_p, 0.0, 0.0, 0.0);
+            g_count_leg_bumps.fetch_add(1);
+            if (cfg.player_body_contact_log)
+                HSVR_LOG_EVERY(0.5, "Body contact: your %ls %s %ls's %ls: impulse %.0f -> 0 (your legs on a person hurt only in a kick, player_legs_no_body_hits)",
+                               g_leg_bump_bone.c_str(), mine_self ? "hit by" : "into", (mine_self ? other : self)->GetName().c_str(), his_bone.ToString().c_str(), raw);
+            return;
+        }
+        if (!cfg.player_body_contact_speed) return;
         double m_mine = body_part_mass(my_comp, my_bone);
         double m_his = body_part_mass(his_comp, his_bone);
         // A posed (kinematic) body part may report no mass: his matching part's (same skeleton).
@@ -34688,6 +34794,7 @@ namespace
         g_count_steps.store(0);
         body_stats_reset();
         g_count_kicks.store(0);
+        g_count_leg_bumps.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0);
         g_count_sheathe_back.store(0);
         g_count_fists_made.store(0);
         g_count_draws_free.store(0);
@@ -34973,6 +35080,11 @@ namespace
         find_pawn_mesh(&pawn);
         value = 0.0;
         if (dec07_value(w, value)) return true;
+        // Dec 8 (player_legs_no_body_hits, player_own_gear_no_hits): counters since hsvr.mark
+        if (w == "leg_bumps") { value = g_count_leg_bumps.load(); return true; }
+        if (w == "foot_hits") { value = g_count_foot_hits.load(); return true; }
+        if (w == "gear_hits") { value = g_count_gear_hits.load(); return true; }
+        if (w == "gear_foot_hits") { value = g_count_gear_foot_hits.load(); return true; }
         bool known = true, matched = true;
         // pose_vr_stance keys: kept out of the long else-if chain below (MSVC C1061: blocks nested too deeply)
         if (w == "foe_parry_max") { value = g_parry_max; return true; } // pose_vr_parry: highest foe Parry Rate since the case began
@@ -35836,6 +35948,7 @@ namespace
                 g_count_steps.store(0);
                 body_stats_reset();
                 g_count_kicks.store(0);
+        g_count_leg_bumps.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0);
                 g_count_sheathe_back.store(0);
                 g_count_sheathe_seated.store(0);
                 g_count_fists_made.store(0);
