@@ -16550,9 +16550,9 @@ namespace
     // Game tick: a hand the game's grab holds something with (a body, a loose object) wraps it.
     // The custom-weapons mod's visible model of a converted weapon: the ProceduralMeshComponent of that weapon attached to
     // a part (its collision cookers are never attached), its section 0 read back (KismetProceduralMeshLibrary
-    // GetSectionFromProceduralMesh), and the vertices within keep_cm of the world point 'near' and this side of the cut kept,
+    // GetSectionFromProceduralMesh), and the vertices within keep_cm of the world point 'around' and this side of the cut kept,
     // thinned to one per cell_cm cube, in the component's own (unscaled) frame.
-    bool load_visual_cloud(UObject* weapon, const hsvr::Vec3& near, double keep_cm, const hsvr::Vec3& cut_o_w, const hsvr::Vec3& cut_n_w, double cut_cm,
+    bool load_visual_cloud(UObject* weapon, const hsvr::Vec3& around, double keep_cm, const hsvr::Vec3& cut_o_w, const hsvr::Vec3& cut_n_w, double cut_cm,
                            double cell_cm, UObject*& proc, std::vector<SurfacePoint>& out)
     {
         using namespace hsvr;
@@ -16597,7 +16597,7 @@ namespace
             {
                 Vec3 v = read_vec_struct(reinterpret_cast<const uint8_t*>(va->Data) + (size_t)i * vs, vt);
                 Vec3 w = cp + cq.rotate(Vec3{v.x * s3.x, v.y * s3.y, v.z * s3.z});
-                if (length(w - near) > keep_cm || dot(w - cut_o_w, cut_n_w) > cut_cm) continue;
+                if (length(w - around) > keep_cm || dot(w - cut_o_w, cut_n_w) > cut_cm) continue;
                 auto key = std::make_tuple((int)std::floor(w.x / cell_cm), (int)std::floor(w.y / cell_cm), (int)std::floor(w.z / cell_cm));
                 if (!cells.insert(key).second) continue;
                 Vec3 n{0, 0, 1};
