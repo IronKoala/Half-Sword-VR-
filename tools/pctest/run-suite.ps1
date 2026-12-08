@@ -88,7 +88,10 @@ if ($Copy) {
 if (Test-Path $cmdPath) { throw "someone left a commands file; not touching anything" }
 if (Get-ChildItem "$mod\test-save-*.sav" -ErrorAction SilentlyContinue) { throw "save probes from another run are in the mod folder; not touching anything" }
 New-Item -ItemType Directory -Force $Out | Out-Null
-# The mod keeps only its newest 40 logs\HalfSwordVR-*.log, so test launches would push his play logs out:
+# Old results folders and play-log copies past their caps go (prune-runs.ps1). Only for a run of its own:
+# a chunk of run-parallel.ps1 lives inside that run's folder, which already did it.
+if ((Split-Path $Out -Parent).TrimEnd('\') -ieq $priv) { & (Join-Path (Split-Path $MyInvocation.MyCommand.Path -Parent) "prune-runs.ps1") -Private $priv -Skip $Out }
+# The mod keeps only its newest keep_logs_count logs\HalfSwordVR-*.log (and keep_logs_gb), so test launches would push his play logs out:
 # every one not yet kept is copied to private\play-logs first (only new ones: cheap after the first run).
 if (-not $Copy) {
   $keep = "$priv\play-logs"
