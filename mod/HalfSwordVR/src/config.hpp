@@ -419,6 +419,9 @@ namespace hsvr
         // 1 = while your blade is in his space he defends as his own defend mode does: his aim goes to the guard toward
         // it (Threat Direction, clamped 45) instead of his swing (Matthew's choice 2026-12-08).
         bool pose_vr_blade_defend = true;
+        // A tip pointed at a foe (within pose_vr_stance_deg) within this of his body line counts as a blade in his space
+        // (a thrust ready to go); 0 = off.
+        double pose_vr_thrust_space_cm = 100.0;
         double pose_stamina_force_cap_n = 250.0;  // playtest 2026-11-21: clean holds p90 60 N, real swings 36-216 N, snags up to 1019 N
         double pose_stamina_torque_cap_nm = 30.0; // clean holds p90 26.5 N m, swings 8-32, snags up to 290
         // (A blade in a wound is held by the same joint as ever, B&S. This switch only keeps the wound bookkeeping.)

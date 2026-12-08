@@ -1,0 +1,27 @@
+# A tip pointed at a foe is a thrust ready to go (pose_vr_thrust_space_cm): sword held still ahead, foe re-placed
+# 130 cm in front each second (tip about 30-60 cm off him, outside the 50 cm blade space). Read the "Threat: tip"
+# lines: when stance = 1 (pointed) his Threat Level must be kept up and he must guard (defends lines).
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.7:hsvr.fake_look 0
+0.8:hsvr.player_immortal
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2.5:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+3:hsvr.squeeze 1 1
+3.5:hsvr.arm_move 1
+4.5:hsvr.expect held_r = 1 a sword in the right hand
+5:hsvr.foe_front 130
+5.2:hsvr.foe_wake
+5.3:hsvr.mark
+6.05:hsvr.foe_front 130
+7.05:hsvr.foe_front 130
+8.05:hsvr.foe_front 130
+8.5:hsvr.expect stance >= 0 record: blade pointed at him (1) or not
+9.05:hsvr.foe_front 130
+10.05:hsvr.foe_front 130
+11.05:hsvr.foe_front 130
+12.05:hsvr.foe_front 130
+13:hsvr.expect foe_space_level > 0.4 the pointed tip was a threat to him
+13.1:hsvr.expect foe_defend_ticks > 10 he guarded toward it
+13.2:hsvr.expect held_r = 1 still holding
