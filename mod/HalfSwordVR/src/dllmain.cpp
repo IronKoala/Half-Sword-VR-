@@ -25504,7 +25504,7 @@ namespace
         {
             const char* why = nullptr;
             if (!pawn || !mesh) why = "no character";
-            else if (menu_up) why = "a menu is up";
+            else if (menu_up) why = hsvr::shared().game_paused.load() ? "the game is paused" : "a menu is up (no character)";
             else if (g_kbm.load()) why = "mouse and keyboard took over";
             else if (!enabled && !faked) why = "wheel_input off";
             if (why) wheel_close(why);
@@ -25513,7 +25513,10 @@ namespace
         {
             if (g_wheel.open) wheel_close("the button pressed again");
             else if (pawn && mesh && !menu_up && (enabled || faked)) wheel_open(cfg, state);
-            else HSVR_LOG("Wheel: button pressed, not opened (%s)", !pawn || !mesh ? "no character" : (menu_up ? "a menu is up" : "wheel_input off"));
+            else
+                HSVR_LOG("Wheel: button pressed, not opened (%s)", !pawn || !mesh ? "no character"
+                                                                   : (menu_up ? (hsvr::shared().game_paused.load() ? "the game is paused" : "a menu is up (no character)")
+                                                                              : "wheel_input off"));
         }
         if (!g_wheel.open) return;
 
@@ -34584,6 +34587,10 @@ namespace
         g_fake_wheel_button.store(false);
         g_fake_wheel_hover[0].store(-2);
         g_fake_wheel_hover[1].store(-2);
+        g_count_wheel_opens.store(0);
+        g_count_wheel_takes.store(0);
+        g_wheel_take_cm = -1.0;
+        wheel_close("test case reset");
         g_move_ref_speed = -1.0;
         g_button_crouch_on = false;
         g_sprint_button_on = false;
