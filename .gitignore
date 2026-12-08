@@ -4,3 +4,21 @@ out/
 *.user
 *.log
 __pycache__/
+
+# Build output never goes in the repo (Matthew 2026-12-08): build folders and compiled files.
+build-*/
+build_*/
+pctest-out*/
+*.obj
+*.o
+*.exe
+*.dll
+*.pdb
+*.lib
+*.exp
+*.ilk
+*.idb
+*.ipdb
+*.iobj
+*.pch
+*.pyc
