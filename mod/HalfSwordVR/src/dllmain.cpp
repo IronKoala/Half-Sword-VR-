@@ -32924,8 +32924,9 @@ namespace
             g_room.failed = true;
             return;
         }
+        else
+            HSVR_LOG("TestRoom: save copied to %ls", g_room.backup_path.c_str());
         g_room.save_time_known = file_time(g_room.save_path, g_room.save_time);
-        HSVR_LOG("TestRoom: save copied to %ls", g_room.backup_path.c_str());
 
         g_room.map_path.assign(cfg.test_room_map.begin(), cfg.test_room_map.end());
         size_t slash = g_room.map_path.find_last_of(L'/');
