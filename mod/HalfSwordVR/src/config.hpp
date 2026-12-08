@@ -184,6 +184,7 @@ namespace hsvr
         // The pretend headset holds still, looking dev_fake_yaw degrees to the left and
         // dev_fake_pitch degrees up of where it looked when the game started.
         bool dev_fake_still = false;
+        bool dev_cap_diag = false; // tests: one "CapDiag" log line per tick of a flat-arm hold (drives, caps, loads); changes nothing
         double dev_fake_yaw = 0.0;
         double dev_fake_pitch = 0.0;
         // How much the pretend headset moves when it is not held still: 1 = the full slow look

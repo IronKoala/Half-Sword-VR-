@@ -21529,6 +21529,12 @@ namespace
             out.torque_nm = jl.torque_nm;
             out.force_capped = jl.force_n >= fd.pos_max * 0.999;
             out.torque_capped = jl.torque_nm >= fd.rot_max * 0.999;
+            if (cfg.dev_cap_diag)
+                HSVR_LOG("CapDiag1: side %d lag %.2f deg %.2f | pos_k %.0f pos_c %.0f pos_max %.1f F %.1f | rot_k %.2f rot_c %.3f rot_max %.2f full %.2f carry %.2f need %.2f T %.2f | "
+                         "K %.0f C %.0f a_max %.0f K_cap %.0f m_arm %.3f gain %.2f ts %.3f I %.1f mu_h %.6f mu_f %.6f edge %.2f",
+                         side, length(stretch), length(err_l) * 57.2958, fd.pos_k, fd.pos_c, fd.pos_max, jl.force_n, fd.rot_k, fd.rot_c, fd.rot_max, fd.rot_full,
+                         fd.rot_carry, fa.hold_need, jl.torque_nm, fa.K, fa.C, fa.a_max, fa.K_cap, fa.m_arm, fa.gain, fa.turn_strength,
+                         item_inertia_about(I, err_l) * 1e4, fd.mu_h, fd.mu_f, fd.edge);
             HSVR_LOG_EVERY(0.5, "Hold: %s %ls (flat arm, one hand on its %s): grip %.1f cm / %.0f deg off (%.0f past the wrist's limit); pull %.0f N/m, %.0f N s/m (cap %.0f N), "
                                 "turn %.1f N m/rad, %.2f N m s/rad (cap %.1f N m: its weight about the grip %.1f of his %.1f, the heavy-weapon cut x%.2f on the rest; %.0f%% into the wrist's edge); carried %.0f N, %.1f N m | pull along the joint's X/Y/Z %.0f/%.0f/%.0f N/m "
                                 "(whole arm from the shoulder%s) | arm: K %.0f, C %.0f (tonus %.2f x upper body %.2f x extra %.2f%s = %.2f; x %.2f "
@@ -21808,6 +21814,15 @@ namespace
             out.torque_nm = l1.torque_nm;
             out.force_capped = l1.force_n >= fd1.pos_max * 0.999;
             out.torque_capped = fd1.rot_max > 0.0 && l1.torque_nm >= fd1.rot_max * 0.999;
+            if (cfg.dev_cap_diag)
+                HSVR_LOG("CapDiag2: main %d turner %d tmult %.2f | m lag %.2f deg %.2f pos_k %.0f pos_c %.0f pos_max %.1f F %.1f rot_k %.2f rot_c %.3f rot_max %.2f full %.2f carry %.2f need %.2f T %.2f "
+                         "K %.0f C %.0f a_max %.0f K_cap %.0f m_arm %.3f gain %.2f ts %.3f | o lag %.2f deg %.2f pos_k %.0f pos_c %.0f pos_max %.1f F %.1f rot_k %.2f rot_max %.2f T %.2f "
+                         "K %.0f C %.0f a_max %.0f K_cap %.0f m_arm %.3f gain %.2f ts %.3f | I1 %.1f I2 %.1f spacing %.1f",
+                         side, turner, t_mult, length(stretch), length(err_l) * 57.2958, fd1.pos_k, fd1.pos_c, fd1.pos_max, l1.force_n, fd1.rot_k, fd1.rot_c, fd1.rot_max,
+                         fd1.rot_full, fd1.rot_carry, fa1.hold_need, l1.torque_nm, fa1.K, fa1.C, fa1.a_max, fa1.K_cap, fa1.m_arm, fa1.gain, fa1.turn_strength,
+                         length(stretch2), length(err2_l) * 57.2958, fd2.pos_k, fd2.pos_c, fd2.pos_max, l2.force_n, fd2.rot_k, fd2.rot_max, l2.torque_nm,
+                         fa2.K, fa2.C, fa2.a_max, fa2.K_cap, fa2.m_arm, fa2.gain, fa2.turn_strength, item_inertia_about(I, err_l) * 1e4,
+                         item_inertia_about(I, err2_l) * 1e4, length(g_two.bs_local - pivot));
             HSVR_LOG_EVERY(0.5, "Hold: %ls (flat arms, two hands%s): %s grip %.1f cm / %.0f deg off (%.0f past the wrist), pull %.0f N/m, turn %.1f N m/rad, carried %.0f N, %.1f N m; "
                                 "%s grip %.1f cm / %.0f deg off (%.0f past the wrist), pull %.0f N/m, turn %.1f N m/rad, carried %.0f N, %.1f N m; arms K %.0f / %.0f, "
                                 "mass at the hand %.2f / %.2f kg",
