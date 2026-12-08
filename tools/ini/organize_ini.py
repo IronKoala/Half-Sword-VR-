@@ -193,6 +193,7 @@ LAYOUT = [
         ('pose_mesh_after_driver', '1 = his visible body always updates after his posed skeleton.'),
         ('pose_in_anim_update', "1 = body pose written inside his animation update (else the drawn hand showed last frame's solve)."),
         ('pose_post_physics', '1 = his skeleton and body tick after physics, so a hand on a held item sits where the item is drawn.'),
+        ('pose_hold_target_now', '1 = the hold carries each hand\'s target to this frame\'s controller and capsule before the physics step (else it uses the one worked out after last frame\'s physics: held items trailed a frame and bounced in view while walking or moving the head).'),
         ('pose_actor_z_smooth_s', "Smoothing of the capsule's height for his body and the view (s; walking hops ~2 cm)."),
         ('pose_actor_z_smooth_max_cm', 'Height changes up to this are smoothed for the view and his body (cm; a stair step); bigger ones are taken at once.'),
         ('pose_move_bodies', '1 = his body moves each frame without teleporting its physics bodies, so held weapons follow smoothly.'),
