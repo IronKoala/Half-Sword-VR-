@@ -1,0 +1,12 @@
+# Playtest 2026-12-07 8:36-8:59 PM CT (dll F69B73C5) markers.
+# Marker 1 (20:38:19) and 2 (20:41:23): a fist made by a hand that only holds the controller (Steam Frame hand skeleton reads ring and
+# little fingers bent with the grip sensor at 0; the index touching the trigger reads 0.65). hsvr.fingers stands in for that skeleton.
+fist_rest|steps-fist_rest.txt
+# Control: the old rule (skeleton counts for the grip): the same hand makes fists, as in the playtest.
+fist_rest_old|steps-fist_rest_old.txt|pose_fist_grip_sensor=0
+# Marker 3 (20:42:59): right hand cross-draws the 75 cm knight sword from the left hip with Matthew's own recorded motion
+# (tracks/draw-cross-r.csv, cut from replay-2026-12-07_20-42-59.csv -2.76..-1.36 by tools/replay/ctl_track.py). The track path is
+# the PC clone of this branch: C:\dev\hsvr-7g77uv.
+draw_cross|steps-draw_cross.txt|pose_draw_touch_cm=15
+# Control: draw along the scabbard's line only (the old rule): it should stop short and slide back as in the playtest.
+draw_cross_line|steps-draw_cross_line.txt|pose_draw_touch_cm=15;pose_draw_swivel=0

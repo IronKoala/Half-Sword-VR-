@@ -1,0 +1,38 @@
+# A blade held still in a foe's space is a threat (pose_vr_blade_space_cm): sword held out ahead (no swing), foe placed
+# once 90 cm in front and awake; his Threat Level must be kept up (foe_space_level) and the game's own keep-away
+
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.7:hsvr.fake_look 0
+0.8:hsvr.player_immortal
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2.5:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+3:hsvr.squeeze 1 1
+3.5:hsvr.arm_move 1
+4.5:hsvr.expect held_r = 1 a sword in the right hand
+# Foe re-placed 70 cm in front every second (he gets knocked off the spot otherwise, run10), so the still blade
+# stays in his space: his aim must be taken over by the guard (foe_defend_ticks). foe_dist is logged, not judged.
+5:hsvr.foe_front 70
+5.2:hsvr.foe_wake
+5.3:hsvr.mark
+6.05:hsvr.foe_front 70
+7.05:hsvr.foe_front 70
+8.05:hsvr.foe_front 70
+9.05:hsvr.foe_front 70
+10.05:hsvr.foe_front 70
+11.05:hsvr.foe_front 70
+12.05:hsvr.foe_front 70
+13.05:hsvr.foe_front 70
+14.05:hsvr.foe_front 70
+15.05:hsvr.foe_front 70
+16.5:hsvr.expect foe_space_level >= 0.5 your still blade was a threat to him
+16.6:hsvr.expect foe_defend_ticks > 20 he guarded toward it instead of swinging
+17.5:hsvr.expect foe_dist > 0 (distance logged)
+18.5:hsvr.expect foe_dist > 0 (distance logged)
+19.5:hsvr.expect foe_dist > 0 (distance logged)
+19.6:hsvr.expect held_r = 1 still holding
+# Blade gone (sword dropped): he must take up attacking again (read seq 3 / Player hit lines after 21 s in the log).
+20:hsvr.squeeze 1 0
+21:hsvr.foe_front 120
+26:hsvr.expect foe_dist > 0 (distance logged)

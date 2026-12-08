@@ -482,6 +482,8 @@ namespace hsvr
         flag("pose_vr_parry", c.pose_vr_parry);
         num("pose_vr_parry_cm", c.pose_vr_parry_cm);
         num("pose_vr_parry_cms", c.pose_vr_parry_cms);
+        num("pose_vr_blade_space_cm", c.pose_vr_blade_space_cm);
+        flag("pose_vr_blade_defend", c.pose_vr_blade_defend);
         num("pose_stamina_force_cap_n", c.pose_stamina_force_cap_n);
         num("pose_stamina_torque_cap_nm", c.pose_stamina_torque_cap_nm);
         flag("pose_hold_ignore_body", c.pose_hold_ignore_body);
@@ -615,6 +617,7 @@ namespace hsvr
         num("pose_draw_fit_margin_cm", c.pose_draw_fit_margin_cm);
         flag("pose_holster_free_spot", c.pose_holster_free_spot);
         num("pose_draw_step_cm", c.pose_draw_step_cm);
+        flag("pose_draw_swivel", c.pose_draw_swivel);
         flag("pose_draw_scabbard_free", c.pose_draw_scabbard_free);
         flag("stab_wound_hold", c.stab_wound_hold);
         flag("stab_no_rubber_band", c.stab_no_rubber_band);
@@ -671,6 +674,7 @@ namespace hsvr
         text("pose_fist_class", c.pose_fist_class);
         flag("pose_fist_mark_spawned", c.pose_fist_mark_spawned);
         flag("pose_fist_from_fingers", c.pose_fist_from_fingers);
+        flag("pose_fist_grip_sensor", c.pose_fist_grip_sensor);
         num("pose_fist_index_on", c.pose_fist_index_on);
         num("pose_fist_index_off", c.pose_fist_index_off);
         num("pose_fist_grip_on", c.pose_fist_grip_on);
