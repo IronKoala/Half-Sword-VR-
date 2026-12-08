@@ -52,9 +52,13 @@ namespace hsvr
         int gamma_mode = 0;
         // Show the game's flat picture (menus, HUD) on a floating panel.
         bool ui_panel = true;
-        // 0 = always shown (the menu-panel key hides it). 1 = the panel only shows while a menu is
-        // up (game paused, intro, main menu, or a mouse pointer showing); the key forces it on.
-        bool ui_panel_auto = false;
+        // The panel shows while a menu is up (game paused, intro, main menu, or a mouse pointer
+        // showing); the menu-panel key puts it up during play too.
+        // During play the game window holds only the game's HUD: full-screen edge pictures (pain,
+        // blood, heat, cold, waking up) and the win/defeat words. 1 = lay it over both eyes, fixed
+        // to the view, each edge of the flat picture on that edge of the view, as the flat game lays
+        // it over its picture. 0 = not shown in the headset.
+        bool ui_hud_view = true;
         double ui_distance_m = 1.1;
         double ui_width_m = 1.25;
         double ui_height_offset_m = -0.05;
