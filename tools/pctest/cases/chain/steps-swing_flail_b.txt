@@ -18,7 +18,8 @@
 11.1:hsvr.expect held_r = 1 still in the hand after 6 s of cuts
 11.1:hsvr.expect lag_r < 20 the handle stays within 20 cm of the hand while cutting
 11.1:hsvr.expect held_spin_max_r < 1500 no runaway spin of the handle
+11.1:hsvr.expect chain_e_max > 0 (log) the hanging parts' most motion energy during the cuts, J
 11.2:hsvr.arm_move 1
-12.2:hsvr.chain_ref
-17.2:hsvr.expect chain_decay < 0.5 hand stopped: 5 s later the chain has lost at least half its energy
+11.2:hsvr.chain_ref
+16.2:hsvr.expect chain_decay < 0.5 hand stopped: 5 s later the chain has lost at least half its energy
 17.3:hsvr.chain_watch 0

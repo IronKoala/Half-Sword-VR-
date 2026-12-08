@@ -556,6 +556,7 @@ namespace
     void item_watch_tick(UObject* pawn);
     void leg_guard_tick(UObject* pawn, UObject* mesh, const hsvr::Config& cfg);
     void shoulder_slot_tick(UObject* pawn, UObject* mesh, const hsvr::Config& cfg);
+    void hanging_damping_tick();
     void lamp_probe_tick(UObject* pawn);
     void chain_watch_tick(UObject* pawn);
     double g_slot_moved = 0.0, g_slot_speed = 0.0; // test: the back-slot item's move (cm) and speed (m/s) against his chest since hsvr.mark
@@ -5202,6 +5203,7 @@ namespace
         item_watch_tick(pawn);
         leg_guard_tick(pawn, object_property(pawn, STR("Mesh")), cfg);
         shoulder_slot_tick(pawn, object_property(pawn, STR("Mesh")), cfg);
+        hanging_damping_tick();
         lamp_probe_tick(pawn);
         chain_watch_tick(pawn);
         chain_calm_tick(pawn, cfg);
@@ -9290,6 +9292,82 @@ namespace
     // Lamp probe (Matthew 11-24: the held hanging lantern "feels like it's in zero gravity"): what a held item's hanging body
     // does (the chain lantern's lamp, "Weapon", on PhysicsConstraint1-6 below the handle): where it hangs from the handle,
     // its speed, and what the engine has on it (gravity, damping, mass), every 0.2 s while held. Test readers lamp_*.
+    // A held item's hanging bodies swing as hung things do, not in syrup (pose_hanging_damping_held, B&S's Unity rigidbody
+    // defaults: drag 0, angular drag 0.05). The game damps only BaseMesh when picked up (Set Weapon Damping Pick Up: 0.255,
+    // decomp ModularWeaponBP) and never touches a held item's own hanging bodies, so they keep their asset damping:
+    // - chain lantern lamp and links 1.0 / 5.0: after a shake 1.7 -> 0.1 m/s in 0.6 s, "it feels like it's in zero gravity"
+    //   (Matthew 11-24);
+    // - flail heads 0.5 / 0.5 (Flail_A/B, tool flail; test 2026-12-08 chain cases): "the part that actually moves around was
+    //   very, very floaty, very slow to physically react" (Matthew's marker 2026-12-08 16:46).
+    // Until 2026-12-08 this was done only for items with a hanging part named "Weapon" (the lantern's lamp), so flails kept
+    // the asset's damping. Now every held item's hanging bodies (its simulating parts outside BaseMesh's weld tree and its own
+    // scabbard, hanging_bodies_of), per hand; their own values come back when it leaves the hand.
+    std::vector<UObject*> hanging_bodies_of(UObject* w, UObject* base);
+    void hanging_damping_tick()
+    {
+        struct Saved
+        {
+            UObject* item = nullptr;
+            std::vector<std::pair<UObject*, std::pair<double, double>>> bodies; // hanging body -> its own (linear, angular) damping
+        };
+        static Saved saved[2];
+        static bool tr = on_freed([] {
+            for (Saved& s : saved)
+            {
+                if (gone(s.item)) s.item = nullptr;
+                s.bodies.erase(std::remove_if(s.bodies.begin(), s.bodies.end(), [](const auto& b) { return gone(b.first); }), s.bodies.end());
+            }
+        });
+        (void)tr;
+        const hsvr::Config& cfg = hsvr::config();
+        auto set_damping = [](UObject* c, double lin, double ang) {
+            Call l(c, STR("SetLinearDamping"));
+            first_number(l, lin);
+            l.run();
+            Call a(c, STR("SetAngularDamping"));
+            first_number(a, ang);
+            a.run();
+        };
+        for (int side = 0; side < 2; ++side)
+        {
+            UObject* w = held_weapon_of(side);
+            if (w && (gone(w) || is_fist(w))) w = nullptr;
+            Saved& s = saved[side];
+            if (s.item && s.item != w)
+            {
+                // Out of this hand. Still in the other hand: that hand's state takes it over, values kept as they were found.
+                Saved& o = saved[1 - side];
+                if (held_weapon_of(1 - side) == s.item && !o.item) o = s;
+                else
+                {
+                    for (auto& [c, d] : s.bodies)
+                        if (!gone(c) && object_alive(c)) set_damping(c, d.first, d.second);
+                    HSVR_LOG("Hanging: %zu hanging bodies of %ls back to their own damping (out of the hand)", s.bodies.size(), s.item->GetName().c_str());
+                }
+                s = Saved{};
+            }
+            if (!w || s.item == w || saved[1 - side].item == w || cfg.pose_hanging_damping_held < 0.0) continue;
+            UObject* base = object_property(w, STR("BaseMesh"));
+            if (!base) continue;
+            s.item = w;
+            std::wstring names;
+            for (UObject* c : hanging_bodies_of(w, base))
+            {
+                Call ld(c, STR("GetLinearDamping"));
+                Call ad(c, STR("GetAngularDamping"));
+                double l0 = ld.run() ? ld.number() : 0.0, a0 = ad.run() ? ad.number() : 0.0;
+                s.bodies.push_back({c, {l0, a0}});
+                set_damping(c, cfg.pose_hanging_damping_held, cfg.pose_hanging_damping_held);
+                wchar_t b[160];
+                swprintf(b, 160, L"%ls (%.2f / %.2f) ", c->GetName().c_str(), l0, a0);
+                names += b;
+            }
+            if (!s.bodies.empty())
+                HSVR_LOG("Hanging: %s hand's %ls: %zu hanging bodies' damping %.2f while held (their own: %ls)", side == 0 ? "left" : "right", w->GetName().c_str(), s.bodies.size(),
+                         cfg.pose_hanging_damping_held, names.c_str());
+        }
+    }
+
     double g_lamp_drop = 0.0, g_lamp_speed_max = 0.0, g_lamp_swing_max = 0.0;
     std::atomic<bool> g_lamp_reset{false};
     void lamp_probe_tick(UObject* pawn)
@@ -9317,64 +9395,6 @@ namespace
                     FProperty* sp = sim.run() ? sim.param(STR("ReturnValue")) : nullptr;
                     if (sp && *(sim.buffer.data() + sp->GetOffset_Internal())) lamp = c, base = b;
                 }
-        }
-        // A held item's hanging bodies (lamp, chain links) swing as hung things do, not in syrup: the chain lantern's lamp
-        // carries the asset's own linear damping 1.0 and angular damping 5.0 (Lamp: lines, test cases\lamp), so after a shake
-        // it went from 1.7 to 0.1 m/s in 0.6 s with no swing at all: "it feels like it's in zero gravity". B&S items keep
-        // Unity's rigidbody defaults (drag 0, angular drag 0.05). While held they get pose_hanging_damping_held; the asset's
-        // own values come back when it leaves the hand.
-        {
-            const hsvr::Config& cfg = hsvr::config();
-            static std::map<UObject*, std::pair<double, double>> saved; // hanging body -> its own (linear, angular) damping
-            static UObject* saved_for = nullptr;
-            static bool t2 = on_freed([] {
-                for (auto it = saved.begin(); it != saved.end();) it = gone(it->first) ? saved.erase(it) : std::next(it);
-                if (gone(saved_for)) saved_for = nullptr;
-            });
-            (void)t2;
-            UObject* held_item = nullptr;
-            if (lamp)
-                for (int side = 0; side < 2 && !held_item; ++side)
-                    if (UObject* w = held_weapon_of(side))
-                        if (object_property(w, STR("BaseMesh")) == base) held_item = w;
-            if (saved_for && saved_for != held_item)
-            {
-                for (auto& [c, d] : saved)
-                    if (!gone(c) && object_alive(c))
-                    {
-                        Call l(c, STR("SetLinearDamping"));
-                        first_number(l, d.first);
-                        l.run();
-                        Call a(c, STR("SetAngularDamping"));
-                        first_number(a, d.second);
-                        a.run();
-                    }
-                HSVR_LOG("Lamp: %zu hanging bodies back to their own damping (out of the hand)", saved.size());
-                saved.clear();
-                saved_for = nullptr;
-            }
-            if (held_item && !saved_for && cfg.pose_hanging_damping_held >= 0.0)
-            {
-                std::vector<UObject*> tree;
-                attached_meshes(base, nullptr, tree, 0);
-                for (UObject* c : static_parts_of(held_item))
-                {
-                    if (!c || c == base || std::find(tree.begin(), tree.end(), c) != tree.end() || !physics_collides(c)) continue;
-                    Call ld(c, STR("GetLinearDamping"));
-                    Call ad(c, STR("GetAngularDamping"));
-                    double l0 = ld.run() ? ld.number() : 0.0, a0 = ad.run() ? ad.number() : 0.0;
-                    saved[c] = {l0, a0};
-                    Call l(c, STR("SetLinearDamping"));
-                    first_number(l, cfg.pose_hanging_damping_held);
-                    l.run();
-                    Call a(c, STR("SetAngularDamping"));
-                    first_number(a, cfg.pose_hanging_damping_held);
-                    a.run();
-                }
-                saved_for = held_item;
-                HSVR_LOG("Lamp: %ls in the hand: %zu hanging bodies' damping %.2f (their own: lamp etc. kept to put back)", held_item->GetName().c_str(), saved.size(),
-                         cfg.pose_hanging_damping_held);
-            }
         }
         if (!lamp) { lamp_prev = nullptr; return; }
         Vec3 bp = component_location(base);
