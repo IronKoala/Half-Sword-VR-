@@ -2262,6 +2262,7 @@ namespace
     UObject* arm_ignore_weapon(int side);
     bool is_second_hand(int side);
     hsvr::Vec3 hand_grab_point(UObject* mesh, int side);
+    bool pavise_hang_point(UObject* mesh, UObject* w, hsvr::Vec3& p);
     void visor_test_grip(int side, hsvr::Vec3& grip, const hsvr::Quat& grip_rot, const hsvr::Config& cfg, double out);
     hsvr::Vec3 g_free_palm_unstopped[2]; // the free hand's palm middle where you put it, before the stops on a held weapon (for taking it)
     bool g_free_palm_valid[2] = {false, false};
@@ -3361,7 +3362,23 @@ namespace
                 std::string sock = g_park_socket;
                 double fwd = 0.0;
                 if (size_t sp = sock.find(' '); sp != std::string::npos) fwd = atof(sock.c_str() + sp + 1), sock.resize(sp);
-                if (UObject* mesh = object_property(g_pose.pawn, STR("Mesh")))
+                // "pavise_hang": to where the strap of the pavise in the right hand hangs on his back, at 60 cm/s (a hand
+                // putting it back; the shield itself may be held off that spot by its weight and by his body).
+                static Vec3 eased13{};
+                static double eased13_at = -10.0;
+                if (now - eased13_at > 0.5) eased13 = grip;
+                Vec3 hang_at;
+                UObject* mesh13 = object_property(g_pose.pawn, STR("Mesh"));
+                if (sock == "pavise_hang" && mesh13 && pavise_hang_point(mesh13, object_property(g_pose.pawn, STR("Weapon R")), hang_at))
+                {
+                    double dt13 = (std::min)(0.1, (std::max)(0.0, now - eased13_at));
+                    Vec3 d = hang_at - eased13;
+                    double dl = length(d), step = 60.0 * dt13;
+                    eased13 = dl <= step ? hang_at : eased13 + d * (step / dl);
+                    eased13_at = now;
+                    grip = eased13;
+                }
+                else if (UObject* mesh = sock == "pavise_hang" ? nullptr : mesh13)
                 {
                     grip = socket_location(mesh, bone_fname(sock));
                     if (fwd != 0.0)
@@ -9268,6 +9285,46 @@ namespace
             it = g_leg_guard.erase(it);
         }
     }
+    // The game's idle left upper arm against his chest (spine_05), as its idle animation holds it in the flat game (measured
+    // 2026-12-08, case dec08-pavise-anchor/flat_rest: upperarm_l at (17.78, -2.23, 2.13) cm turned (-0.2228, 0.5846, -0.0123,
+    // 0.7800), Mesh scale 0.969), scaled to his body now. The shoulder slot (Sheath_Slot_Shoulder_L, a socket on upperarm_l) is
+    // reckoned on this arm, not on his tracked one, by everything: the slot's joint (shoulder_slot_tick) and where a let-go hangs
+    // it (slot_socket_pose).
+    void idle_upperarm_l(UObject* mesh, hsvr::Vec3& p, hsvr::Quat& q)
+    {
+        using namespace hsvr;
+        FName chest = bone_fname("spine_05");
+        const Vec3 cp = socket_location(mesh, chest);
+        const Quat cq = socket_rotation(mesh, chest);
+        Call sc(mesh, STR("K2_GetComponentScale"));
+        const double scale = sc.run() ? sc.vec().x : 1.0;
+        p = cp + cq.rotate(Vec3{17.78, -2.23, 2.13} * (scale / 0.969));
+        q = (cq * Quat{-0.2228, 0.5846, -0.0123, 0.7800}.normalized()).normalized();
+    }
+
+    // A slot socket's pose. The shoulder slot with pose_shoulder_slot_on_chest: where it sits on the idle arm above (where its
+    // item hangs), not on his tracked left arm. (Matthew 2026-12-08: "very difficult to actually holster the Pavis ... onto my
+    // shoulder / back": the spot a let-go had to reach rode on his tracked left arm, so it moved whenever that arm did, and was
+    // not where the hung shield sits since e697055.)
+    void slot_socket_pose(UObject* mesh, const std::string& socket, hsvr::Vec3& p, hsvr::Quat& q)
+    {
+        using namespace hsvr;
+        FName sock = bone_fname(socket);
+        p = socket_location(mesh, sock);
+        q = socket_rotation(mesh, sock);
+        if (!config().pose_shoulder_slot_on_chest || socket != "Sheath_Slot_Shoulder_L") return;
+        FName arm = bone_fname("upperarm_l");
+        const Vec3 ap = socket_location(mesh, arm);
+        const Quat aiq = socket_rotation(mesh, arm).inverse();
+        const Vec3 rel_p = aiq.rotate(p - ap);
+        const Quat rel_q = (aiq * q).normalized();
+        Vec3 ip;
+        Quat iq;
+        idle_upperarm_l(mesh, ip, iq);
+        p = ip + iq.rotate(rel_p);
+        q = (iq * rel_q).normalized();
+    }
+
     // pose_shoulder_slot_on_chest: a shield slung on his shoulder (SheathSlot 2, the light pavise and the targe) hangs on the game's
     // Slot Back Constraint from Sheath_Slot_Shoulder_L, whose bone is upperarm_l (Willie skeleton sockets; Sheathe on Spawn
     // @6884 SetConstrainedComponents(BaseMesh, None, Mesh, GetSocketBoneName(socket))). In the flat game that arm is animated and
@@ -9344,15 +9401,7 @@ namespace
         // the chest. So the upper arm is put where the game's idle animation has it against spine_05 (measured 2026-12-08 in the
         // flat game, case dec08-pavise-anchor/flat_rest: upperarm_l at (17.78, -2.23, 2.13) cm, turned (-0.2228, 0.5846, -0.0123,
         // 0.7800), Mesh scale 0.969; the socket then lands at (24.38, 1.84, -11.30)), scaled to his body now.
-        if (bone == STR("upperarm_l"))
-        {
-            Call sc(mesh, STR("K2_GetComponentScale"));
-            const double scale = sc.run() ? sc.vec().x : 1.0;
-            const Vec3 arm_c = Vec3{17.78, -2.23, 2.13} * (scale / 0.969);
-            const Quat arm_q = Quat{-0.2228, 0.5846, -0.0123, 0.7800}.normalized();
-            bp = cp + cq.rotate(arm_c);
-            bq = (cq * arm_q).normalized();
-        }
+        if (bone == STR("upperarm_l")) idle_upperarm_l(mesh, bp, bq);
         Vec3 at_w = bp + bq.rotate(pos2), pri_w = bq.rotate(pri2), sec_w = bq.rotate(sec2);
         Vec3 at_c = cq.inverse().rotate(at_w - cp);
         Vec3 pri_c = normalized(cq.inverse().rotate(pri_w)), sec_c = normalized(cq.inverse().rotate(sec_w));
@@ -12233,9 +12282,11 @@ namespace
         using namespace hsvr;
         static bool tracked = on_freed([] { erase_gone_keys(g_hung); });
         (void)tracked;
-        FName sock = bone_fname(pavise_back_socket(w));
-        Quat iq = socket_rotation(mesh, sock).inverse();
-        g_hung[w] = HungPose{iq.rotate(p - socket_location(mesh, sock)), (iq * q).normalized()};
+        Vec3 sp;
+        Quat sq;
+        slot_socket_pose(mesh, pavise_back_socket(w), sp, sq);
+        Quat iq = sq.inverse();
+        g_hung[w] = HungPose{iq.rotate(p - sp), (iq * q).normalized()};
     }
 
     // Where its strap would be, hung again. Never seen hung: the socket's pose, 7 cm down it on the back
@@ -12243,14 +12294,52 @@ namespace
     void hung_strap(UObject* mesh, UObject* w, const Handle& strap, hsvr::Vec3& a, hsvr::Vec3& b)
     {
         using namespace hsvr;
-        FName sock = bone_fname(pavise_back_socket(w));
         HungPose hp{Vec3{0, 0, read_number_variable(w, STR("SheathSlot")) == 3.0 ? -7.0 : 0.0}, Quat{}};
         auto known = g_hung.find(w);
         if (known != g_hung.end()) hp = known->second;
-        Vec3 sp = socket_location(mesh, sock);
-        Quat sq = socket_rotation(mesh, sock);
+        Vec3 sp;
+        Quat sq;
+        slot_socket_pose(mesh, pavise_back_socket(w), sp, sq);
         a = sp + sq.rotate(hp.pos + hp.rot.rotate(strap.a));
         b = sp + sq.rotate(hp.pos + hp.rot.rotate(strap.b));
+    }
+
+    // How near the item's strap is to the segment a-b where his hand (the controller) has the item: the hold's target for it
+    // (HoldState::last_target_*), which neither its weight nor his own body in its way holds back. -1 = that hand's hold is not
+    // on it. (Matthew's Dec 8 4:46 PM playtest: four let-goes at his shoulder dropped at 23, 28, 23 and 36 cm, needing 22; the
+    // pavise was 13 cm behind his controller there, its turn at the hand's cap (166.5 s, "point held 13.1 cm ... behind the
+    // controller ... torque 23.2 N m (at its cap)"), its body against his own back and left arm.)
+    double hand_strap_to(int side, UObject* w, const Handle& strap, const hsvr::Vec3& a, const hsvr::Vec3& b)
+    {
+        using namespace hsvr;
+        const HoldState& h = g_hold[side];
+        if (h.weapon != w || !h.have_last) return -1.0;
+        double d = 1e9;
+        for (int k = 0; k <= 4; ++k)
+            d = (std::min)(d, to_segment(h.last_target_pos + h.last_target_rot.rotate(strap.a + (strap.b - strap.a) * (k / 4.0)), a, b));
+        return d;
+    }
+
+    // Test (hsvr.arm_park pavise_hang): the middle of the strap of the pavise in his right hand where it hangs on his back; with
+    // none in that hand, of the one on his back, where it is.
+    bool pavise_hang_point(UObject* mesh, UObject* w, hsvr::Vec3& p)
+    {
+        using namespace hsvr;
+        if (!mesh || !g_pose.pawn) return false;
+        UObject* on_back = object_property(g_pose.pawn, STR("Weapon Slot Back"));
+        if (!w) w = on_back;
+        UObject* base = w ? object_property(w, STR("BaseMesh")) : nullptr;
+        const Handle* strap = base ? pavise_strap(w, base) : nullptr;
+        if (!strap) return false;
+        if (w == on_back)
+        {
+            p = component_location(base) + component_rotation(base).rotate(handle_middle(*strap));
+            return true;
+        }
+        Vec3 a, b;
+        hung_strap(mesh, w, *strap, a, b);
+        p = (a + b) * 0.5;
+        return true;
     }
 
     bool held_by_strap(int side, UObject* w)
@@ -12680,7 +12769,9 @@ namespace
             Vec3 a, b;
             hung_strap(mesh, w, *strap, a, b);
             const int only = back_pavise_hand(mesh, w, (a + b) * 0.5);
-            const double hang = to_segment(palm, a, b);
+            double hang = to_segment(palm, a, b);
+            const double hand_hang = hand_strap_to(side, w, *strap, a, b); // where his hand has it (holster_snap reads the same)
+            if (hand_hang >= 0.0) hang = (std::min)(hang, hand_hang);
             // Palm against palm: a pavise slung on the shoulder lies on the left arm (the shield-on-forearm reading is 0 cm there),
             // so with the shield's own distance it was strapped on the arm every time it was let go right at the back (test
             // back_hang, round 13: palm 15.5-16.4 cm from the forearm, 0.1 cm from the hung strap, mounted 3 of 3).
@@ -26529,9 +26620,9 @@ namespace
         }
         else
             socket = cfg.pose_pavise_strap && pavise_strap(w, base) ? pavise_back_socket(w) : (kind == 2.0 ? "Sheath_Slot_Shoulder_L" : "Sheath_Slot_Back");
-        FName sock = bone_fname(socket.c_str());
-        const Vec3 at = socket_location(mesh, sock);
-        const Quat ar = socket_rotation(mesh, sock);
+        Vec3 at;
+        Quat ar;
+        slot_socket_pose(mesh, socket, at, ar);
         const Vec3 was = component_location(base);
         set_component_transform(base, at, ar, true);
         g_hold[side].settle_until = -1.0;
@@ -27322,7 +27413,7 @@ namespace
             std::string socket;
             uint8_t slot;     // Sheath Slot <S> / Create Sheath Constraint's Slot byte
             double d;
-            double palm_d = -1.0, item_d = -1.0;
+            double palm_d = -1.0, item_d = -1.0, hand_d = -1.0; // hand_d: the strap where his hand has the item (a pavise's hang)
             bool near_first = false; // measured at the _1 spot, hung on _2
             double zone = -1.0;      // its own zone (cm); -1 = pose_holster_zone_cm
         };
@@ -27407,6 +27498,9 @@ namespace
                     c.item_d = sd;
                     c.d = (std::min)(c.d, sd);
                 }
+                // Or where his hand has it: the shield's own body is held back by its weight and by his back and arm in its way.
+                c.hand_d = hand_strap_to(side, w, *strap, a, b);
+                if (c.hand_d >= 0.0) c.d = (std::min)(c.d, c.hand_d);
                 c.zone = cfg.pose_holster_back_zone_cm;
                 cands.push_back(c);
             }
@@ -27424,8 +27518,8 @@ namespace
         const double zone = best->zone > 0.0 ? best->zone : cfg.pose_holster_zone_cm;
         if (d > zone)
         {
-            HSVR_LOG("Holster: %s hand let go of %ls %.0f cm from %s (needs %.0f; palm %.0f, item %.0f): dropped", hand, w->GetName().c_str(), d, socket.c_str(),
-                     zone, best->palm_d, best->item_d);
+            HSVR_LOG("Holster: %s hand let go of %ls %.0f cm from %s (needs %.0f; palm %.0f, item %.0f, where your hand has it %.0f): dropped", hand,
+                     w->GetName().c_str(), d, socket.c_str(), zone, best->palm_d, best->item_d, best->hand_d);
             return false;
         }
         double conc_r = read_number_variable(pawn, STR("R Sheath Slot Concrete")), conc_l = read_number_variable(pawn, STR("L Sheath Slot Concrete"));
@@ -36092,6 +36186,12 @@ namespace
         else if (w == "pelvis_drawn_w_max") value = g_slot_jitter.pel_w_max;
         else if (w == "slot_rel_max") value = g_slot_jitter.rel_max; // m/s, worst slotted item off the drawn pelvis
         else if (w == "pelvis_body_max") value = g_slot_jitter.body_max; // m/s, the pelvis's physics body off the drawn pelvis
+        else if (w == "strap_l" || w == "strap_r")
+        {
+            UObject* pawn = nullptr;
+            find_pawn_mesh(&pawn);
+            value = pawn && held_by_strap(w.back() == 'l' ? 0 : 1, object_property(pawn, w.back() == 'l' ? STR("Weapon L") : STR("Weapon R"))) ? 1.0 : 0.0; // held by its strap
+        }
         else if (w == "slot_back")
         {
             UObject* pawn = nullptr;
