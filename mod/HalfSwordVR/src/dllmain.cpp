@@ -14569,14 +14569,19 @@ namespace
     // A loose object the mod itself holds (grab_drive: the game's joint is set free): the game's slip
     // rule reads that free joint and let go 0.5 s in (as soon as its own Hand Block Drop ran out), so
     // it is held off the same way while the mod carries the thing. Set each tick by grab_drive.
-    double g_drive_held_until[2] = {-1.0, -1.0};
+    // Counted in his ticks, not wall time: a 0.6 s frame stall used up a 0.25 s window in one tick and the slip rule dropped a carried
+    // shoe while the grip was still held (pctest r23 shoes_far; grip + trigger with the emptied hand then took his greaves off).
+    // 20 ticks ~ 0.25 s at 72-90 fps.
+    int g_drive_held_ticks[2] = {0, 0};
+    constexpr int k_drive_hold_ticks = 20;
     void body_grab_before_tick(UObject* pawn)
     {
         hsvr::Config cfg = hsvr::config();
         for (int side = 0; side < 2; ++side)
         {
             const BodyGrab& b = g_body_grab[side];
-            bool want = (cfg.pose_grab_body_no_slip && b.on && b.grip_t >= cfg.pose_grab_body_slip_below_t) || hsvr::now_seconds() < g_drive_held_until[side];
+            bool want = (cfg.pose_grab_body_no_slip && b.on && b.grip_t >= cfg.pose_grab_body_slip_below_t) || g_drive_held_ticks[side] > 0;
+            if (g_drive_held_ticks[side] > 0) --g_drive_held_ticks[side];
             const TCHAR* flag = side == 0 ? STR("L Hand Block Drop") : STR("R Hand Block Drop");
             if (want) set_bool_property(pawn, flag, true);
             else if (g_body_blocking[side]) set_bool_property(pawn, flag, false);
@@ -16220,7 +16225,7 @@ namespace
             want = clamp_length(want, 2000.0);
             want = want - cross(ang, r);
             want.z += 980.0 * dt; // the step's gravity, which the framework turns off while held
-            g_drive_held_until[side] = now + 0.25; // the game's slip rule held off while the mod carries it
+            g_drive_held_ticks[side] = k_drive_hold_ticks; // the game's slip rule held off while the mod carries it
             if (cfg.pose_hold_joint && cfg.pose_grab_joint &&
                 obj_joint(side, pawn, g.comp, g.bone, p, q, g.spot_local, palm, tq, com, g.mass, amax, aamax, cfg))
             {
@@ -16501,7 +16506,7 @@ namespace
                 if (o.on && o.comp == g.comp && !o.passenger)
                 {
                     free_game_joint(side, pawn); // the carrying hand moves it; this hand's joint must not fight
-                    g_drive_held_until[side] = now + 0.25;
+                    g_drive_held_ticks[side] = k_drive_hold_ticks;
                 }
                 else if (cfg.pose_grab_drive && g_pose.mesh)
                 {
@@ -17983,7 +17988,7 @@ namespace
         g.since = now_seconds();
         g.fallback_tried = true; // held already: no latch to wait for
         g_disarm[side] = Disarm{weapon, taker, taker_side, now_seconds(), -1.0, -10.0};
-        g_drive_held_until[side] = now_seconds() + 0.25; // from the first tick: the game's slip rule let go within 0.1 s (pctest 12-07)
+        g_drive_held_ticks[side] = k_drive_hold_ticks; // from the first tick: the game's slip rule let go within 0.1 s (pctest 12-07)
         controllers_buzz(side, 0.4f);
         std::string st, mine_s, his_s;
         bool yields = willie_yields(taker, &st);
@@ -18066,7 +18071,7 @@ namespace
             // Your own grip is not the game's to drop while the two of you pull on one weapon (pctest 12-07
             // disarm_yield: the game's slip rule let go 0.03 s into the pull, at a tug well under either grip):
             // who keeps it is decided below, by yielding and strength.
-            g_drive_held_until[side] = now + 0.25;
+            g_drive_held_ticks[side] = k_drive_hold_ticks;
             if (!object_alive(d.taker) || !object_alive(d.weapon))
             {
                 d = Disarm{};
