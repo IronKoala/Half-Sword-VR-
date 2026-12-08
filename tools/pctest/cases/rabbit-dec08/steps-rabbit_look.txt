@@ -14,6 +14,8 @@
 6:hsvr.expect fist_blade_bar_r >= 0 (record) grip vs the knuckle line (deg)
 6.1:hsvr.expect item_wrap_r = 1 fingers wrap its own collision (pose_wrap_fist_blade)
 6.1:hsvr.expect item_wrap_touch_r >= 4 fingers that touched its bar (of 5)
+6.15:hsvr.expect finger_tips_r < 12.5 fingers closed round the bar: fingertips from the hand bone (cm; open 15.8, fist 9)
+6.15:hsvr.expect finger_tips_r >= 0 (record) fingertips from the hand bone (cm)
 6.2:hsvr.weapon_dump 1
 6.4:hsvr.hide armor 1
 6.6:hsvr.photo_cam 1 35 0 0
