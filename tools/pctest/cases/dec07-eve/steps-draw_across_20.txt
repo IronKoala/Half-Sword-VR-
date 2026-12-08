@@ -1,0 +1,17 @@
+# r23: "-5 20" left the hand 14.6 cm from the grip and drew (that is the 14 cm case now); the control asks for 30.
+# Control for draw_across_14: the same reach 20 cm out from the grip must NOT draw.
+# take within 15 (pose_draw_touch_cm; the test copy's ini still says 10, so list.txt sets 15). The test room's own sword hangs in
+# its scabbard on his right hip (Weapon Slot R 1): the LEFT hand reaches across to 14 cm out from its grip and squeezes.
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+1:hsvr.squeeze 0 1
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 0 0
+1.5:hsvr.squeeze 1 0
+2:hsvr.expect slot_r1 = 1 his sword on the right hip
+2.1:hsvr.expect held_l = 0 left hand empty
+2.5:hsvr.arm_to_slot 0 0 -5 30
+5:hsvr.squeeze 0 1
+6.5:hsvr.expect held_l = 0 control: 20 cm out is too far, not drawn
+6.6:hsvr.expect slot_r1 = 1 control: still on the hip
+7:quit
