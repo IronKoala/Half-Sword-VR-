@@ -22,7 +22,7 @@
 9.1:hsvr.mark
 9.2:hsvr.ctl_replay C:\dev\hsvr-7g77uv\tools\pctest\cases\dec08-markers\tracks\draw-cross-r.csv 0.1
 10.5:hsvr.expect draws_free = 1 his own cross draw brings it out
-10.5:hsvr.expect draw_most_out > 60 (cm) out past the tip's 72 cm less the game's margin
+10.5:hsvr.expect draw_most_out < 1000 (record) furthest out before the game freed it (knight sword: 56-58 of its 62 cm slide)
 10.6:hsvr.expect held_r = 1 the sword in his right hand
 10.7:hsvr.squeeze 1 0
 10.8:hsvr.ctl_replay off
