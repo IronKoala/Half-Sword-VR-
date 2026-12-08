@@ -32,3 +32,7 @@
 18.5:hsvr.expect foe_dist > 0 (distance logged)
 19.5:hsvr.expect foe_dist > 0 (distance logged)
 19.6:hsvr.expect held_r = 1 still holding
+# Blade gone (sword dropped): he must take up attacking again (read seq 3 / Player hit lines after 21 s in the log).
+20:hsvr.squeeze 1 0
+21:hsvr.foe_front 120
+26:hsvr.expect foe_dist > 0 (distance logged)
