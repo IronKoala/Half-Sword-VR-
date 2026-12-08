@@ -23182,6 +23182,60 @@ namespace
         write_three(imp_at, cp.impulse_p, 0.0, 0.0, 0.0);
         return true;
     }
+    // Test: hsvr.foot_probe <s> logs both feet every frame for that long ("Foot probe:" lines): where the physics mesh's
+    // foot and ball are vs the posed driver's, the lowest point of each body's collision (GetClosestPointOnCollision
+    // from 100 cm below), its velocity and physics state, and the foot hits since the last frame. Crouched still, his
+    // planted feet took 20-30 floor hits a second (each a game footstep); standing, none: what moves or sinks them.
+    std::atomic<double> g_foot_probe_until{0.0};
+    void foot_probe_tick()
+    {
+        using namespace hsvr;
+        double now = now_seconds();
+        if (now > g_foot_probe_until.load()) return;
+        UObject* pawn = nullptr;
+        UObject* mesh = find_pawn_mesh(&pawn);
+        UObject* driver = pawn ? object_property(pawn, STR("DriverSkeleton")) : nullptr;
+        if (!mesh) return;
+        static int last_hits = 0;
+        static double last_t = 0.0;
+        int hits = g_count_foot_hits.load();
+        auto lowest = [&](FName bone, double& low, double& lin, int& sim) {
+            Vec3 at = socket_location(mesh, bone);
+            Call c(mesh, STR("GetClosestPointOnCollision"));
+            c.three(STR("Point"), at.x, at.y, at.z - 100.0);
+            c.name(STR("BoneName"), bone);
+            low = c.run() ? at.z - 100.0 + c.number() : -1e9;
+            Call lv(mesh, STR("GetPhysicsLinearVelocity"));
+            lv.name(STR("BoneName"), bone);
+            lin = lv.run() ? length(lv.vec()) : -1.0;
+            Call is(mesh, STR("IsSimulatingPhysics"));
+            is.name(STR("BoneName"), bone);
+            sim = -1;
+            if (is.run())
+                if (FProperty* sp = is.param(STR("ReturnValue"))) sim = *(is.buffer.data() + sp->GetOffset_Internal()) ? 1 : 0;
+            return at;
+        };
+        std::string line;
+        char buf[512];
+        Vec3 ml = component_location(mesh);
+        snprintf(buf, sizeof buf, "dt %.1f ms, hits +%d, crouch %.0f, mesh at (%.1f, %.1f, %.1f)", (now - last_t) * 1000.0, hits - last_hits, g_crouch_drop, ml.x, ml.y, ml.z);
+        line += buf;
+        for (int side = 0; side < 2; ++side)
+        {
+            FName foot(side == 0 ? STR("foot_l") : STR("foot_r"), FNAME_Add), ball(side == 0 ? STR("ball_l") : STR("ball_r"), FNAME_Add);
+            double fl, fv, bl, bv;
+            int fs, bs;
+            Vec3 f = lowest(foot, fl, fv, fs), b = lowest(ball, bl, bv, bs);
+            Vec3 df = driver ? socket_location(driver, foot) - f : Vec3{0, 0, 0};
+            snprintf(buf, sizeof buf, "; %s foot (%.1f, %.1f, %.1f) low %.1f v %.0f %s, ball z %.1f low %.1f v %.0f %s, driver-mesh foot (%.1f, %.1f, %.1f), solver %s floor %.1f",
+                     side == 0 ? "L" : "R", f.x, f.y, f.z, fl, fv, fs == 1 ? "sim" : fs == 0 ? "kin" : "?", b.z, bl, bv, bs == 1 ? "sim" : bs == 0 ? "kin" : "?",
+                     df.x, df.y, df.z, g_feet[side].stepping ? "stepping" : "planted", g_feet[side].ground_z);
+            line += buf;
+        }
+        HSVR_LOG("Foot probe: %s", line.c_str());
+        last_hits = hits;
+        last_t = now;
+    }
     void body_contact_hook(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
     {
         gc_sync();
@@ -38391,6 +38445,12 @@ namespace
                 g_fake_wobble_hz.store(hz);
                 HSVR_LOG("Script: hsvr.fake_head_wobble %.0f deg at %.2f Hz", a, hz);
             }
+            if (entry.command.rfind("hsvr.foot_probe ", 0) == 0)
+            {
+                double secs = atof(entry.command.c_str() + 16);
+                g_foot_probe_until.store(hsvr::now_seconds() + secs);
+                HSVR_LOG("Script: hsvr.foot_probe %.1f s (both feet every frame: \"Foot probe:\" lines)", secs);
+            }
             if (entry.command.rfind("hsvr.fake_head_pose ", 0) == 0)
             {
                 int fhp = atoi(entry.command.c_str() + 20);
@@ -40224,6 +40284,7 @@ namespace
         // Inside his animation update when that runs (pose_after_anim_update); here otherwise (first
         // frames, menus, the switch off), so the pose still starts and releases.
         if (!cfg.pose_in_anim_update || hsvr::now_seconds() - g_pose_in_anim_at.load() > 0.25) { HSVR_SUB("tick:pose_body"); pose_body(cfg); }
+        { HSVR_SUB("tick:foot_probe"); foot_probe_tick(); }
         { HSVR_SUB("tick:hide_own_head"); hide_own_head(cfg); }
         { HSVR_SUB("tick:helmet_ignore"); helmet_ignore_tick(cfg); }
         { HSVR_SUB("tick:hold_blocker"); hold_blocker_tick(cfg); }

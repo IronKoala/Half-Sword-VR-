@@ -1,2 +1,3 @@
-# Crouched still: what hits his feet (Foot hit: lines carry the foot's z, physics state and the solver's floor).
-crouch_gear_off|steps-crouch_gear_off.txt|player_own_gear_no_hits=0
+# Crouched still: what hits his feet (Foot hit: lines carry the foot's z, physics state and the solver's floor;
+# Foot probe: lines both feet every frame for 1 s standing and 2 s crouched).
+crouch_gear|steps-crouch_gear.txt|
