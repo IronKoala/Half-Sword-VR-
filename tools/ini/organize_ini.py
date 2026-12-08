@@ -534,7 +534,7 @@ LAYOUT = [
         ('pose_holster_snap', 'Holster snap for weapons without a scabbard.'),
         ('pose_holster_zone_cm', 'Let go of a scabbard-less weapon within this of its free belt slot (cm) to hang it there.'),
         ('pose_holster_back_zone_cm', 'Let go of a pavise by its strap with the strap this near where it hangs on your back (cm) to hang it there.'),
-        ('pose_hang_knife_by_guard', '1 = a knife or dagger without a scabbard hangs on your belt by its guard, handle at the hip (the game hangs it from high up its blade, handle out in front).'),
+        ('pose_hang_knife_steady', '1 = a knife or dagger without a scabbard is held still on your belt instead of swinging.'),
         ('pose_holster_by_item', '1 = that distance counts from any part of the item too, not only your palm (B&S-style).'),
         ('pose_holster_max_speed', '...moving slower than this (m/s; faster is a throw).'),
         ('pose_keep_scabbard_on_drop', '1 = a drawn weapon dropped or thrown leaves its scabbard on the belt.'),
