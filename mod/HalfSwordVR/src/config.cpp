@@ -910,6 +910,7 @@ namespace hsvr
         num("body_floor_cms", c.body_floor_cms);
         flag("body_bs_clips", c.body_bs_clips);
         flag("dev_pose_fake_tracking", c.dev_pose_fake_tracking);
+        num("dev_hung_pass_body", c.dev_hung_pass_body);
         flag("dev_grip_trace", c.dev_grip_trace);
         num("dev_ai_threat_log", c.dev_ai_threat_log);
         flag("stab_log", c.stab_log);

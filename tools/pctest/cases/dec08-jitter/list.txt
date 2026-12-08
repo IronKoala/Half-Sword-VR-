@@ -6,3 +6,7 @@ his_full|steps-his_full.txt
 his_head_only|steps-his_head_only.txt
 # His bodies placed by teleport each frame instead of kinematic targets (pose_move_bodies=0): does the per-frame move shake them?
 his_still_teleport|steps-his_still.txt|pose_move_bodies=0
+# Experiment: his body (and the other hung items) cannot touch what hangs on him (dev_hung_pass_body). Does the still rig stop jittering?
+rig_still_pass|steps-rig_still.txt|dev_hung_pass_body=1
+rig_still_pass_all|steps-rig_still.txt|dev_hung_pass_body=2
+his_still_pass_all|steps-his_still.txt|dev_hung_pass_body=2
