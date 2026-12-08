@@ -11,12 +11,12 @@ A native VR mod for Half Sword (Unreal Engine 5.4), written from scratch as a UE
 - Helmet view options (full helmet render, invisible, or a clear window) and raising a visor by hand.
 
 **Body and movement**
-- Willie's body follows you: Blade & Sorcery style spine and body turn under the headset, leaning, crouching, and feet that step and plant on the floor.
+- Willie's body follows you: his spine bends and his body turns to stay under the headset, leaning, crouching, and feet that step and plant on the floor.
 - Stick walking through the game's own movement (weight, stamina and leg injuries still slow you), smooth or snap turning.
-- Blade & Sorcery style controls: arm-swing sprint (or left stick click), crouch toggle, kick, jump and slow motion.
+- VR controls: arm-swing sprint (or left stick click), crouch toggle, kick, jump and slow motion.
 
 **Hands and weapons**
-- Blade & Sorcery style hold, ported wholesale: one physics joint per hand, the weapon's own weight and your strength make it lag and sag, and a two-handed hold follows B&S's dominant-hand rule.
+- Physics hold: one physics joint per hand, the weapon's own weight and your strength make it lag and sag, and a two-handed hold shares the weapon's weight between both hands.
 - Hold the trigger to slide your hand along a haft (longswords, spears, polearms); one-handed swords and daggers keep a fixed grip; flip a dagger or short blade to reverse grip.
 - Fingers wrap the grip, held weapons collide with your own body (not the holding arm), and hits buzz the controller.
 - Holsters and sheathing: draw from hips, belt and back; sheathing is two-handed and slides into the scabbard; knives hang on the hip.
