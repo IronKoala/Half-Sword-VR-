@@ -25016,6 +25016,119 @@ namespace
                                 {STR("Weapon Slot L 2"), 0, 1, STR("Slot L 2 Constraint"), "Sheath_Slot_L_2"},
                                 {STR("Weapon Slot Back"), 1, 2, STR("Slot Back Constraint"), "Sheath_Slot_Back"}};
 
+    // hsvr.slot_dump (Dec 8 jitter round 5: the back pavise kept turning 1.2-1.7 rad/s against him while his pelvis and chest
+    // bodies held dead still): each hung item's slot joint as the engine runs it (limits, softness, damping, projection,
+    // collision between the two), and each physics part of the item (simulating, mass, damping, collision) with its nearest gap
+    // to his body, capsule and armour proxies. Read only.
+    void slot_dump(UObject* pawn)
+    {
+        using namespace hsvr;
+        UObject* mesh = pawn ? object_property(pawn, STR("Mesh")) : nullptr;
+        if (!mesh) return;
+        static std::vector<FName> bones;
+        bones = physics_body_bones(mesh);
+        for (const SlotDef& sd : k_slots)
+        {
+            UObject* item = object_property(pawn, sd.var);
+            UObject* base = item ? object_property(item, STR("BaseMesh")) : nullptr;
+            if (!base) continue;
+            UObject* j = object_property(pawn, sd.constraint);
+            auto n = [&](std::initializer_list<const TCHAR*> path) { return nested_number(j, path); };
+            if (j)
+                HSVR_LOG("Slot dump %s: %ls on %ls joins '%s' to '%s' bone '%s'; linear %.0f/%.0f/%.0f limit %.2f soft %.0f k %.1f c %.1f; swing %.0f/%.0f %.1f/%.1f deg "
+                         "soft %.0f k %.1f c %.1f; twist %.0f %.1f deg soft %.0f k %.1f c %.1f; no collision %.0f, parent dominates %.0f, projection %.0f; "
+                         "drives lin pos %.0f/%.0f/%.0f vel %.0f, ang slerp pos %.0f vel %.0f",
+                         sd.socket, item->GetName().c_str(), j->GetName().c_str(), nested_name(j, {STR("ConstraintInstance"), STR("ConstraintBone1")}).c_str(),
+                         nested_name(j, {STR("ComponentName2"), STR("ComponentName")}).c_str(), nested_name(j, {STR("ConstraintInstance"), STR("ConstraintBone2")}).c_str(),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearLimit"), STR("XMotion")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearLimit"), STR("YMotion")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearLimit"), STR("ZMotion")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearLimit"), STR("Limit")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearLimit"), STR("bSoftConstraint")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearLimit"), STR("Stiffness")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearLimit"), STR("Damping")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), STR("Swing1Motion")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), STR("Swing2Motion")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), STR("Swing1LimitDegrees")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), STR("Swing2LimitDegrees")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), STR("bSoftConstraint")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), STR("Stiffness")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), STR("Damping")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("TwistLimit"), STR("TwistMotion")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("TwistLimit"), STR("TwistLimitDegrees")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("TwistLimit"), STR("bSoftConstraint")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("TwistLimit"), STR("Stiffness")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("TwistLimit"), STR("Damping")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("bDisableCollision")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("bParentDominates")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("bEnableProjection")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearDrive"), STR("XDrive"), STR("bEnablePositionDrive")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearDrive"), STR("YDrive"), STR("bEnablePositionDrive")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearDrive"), STR("ZDrive"), STR("bEnablePositionDrive")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearDrive"), STR("XDrive"), STR("bEnableVelocityDrive")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("AngularDrive"), STR("SlerpDrive"), STR("bEnablePositionDrive")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("AngularDrive"), STR("SlerpDrive"), STR("bEnableVelocityDrive")}));
+            std::vector<UObject*> parts{base};
+            for (UObject* c : static_parts_of(item))
+                if (std::find(parts.begin(), parts.end(), c) == parts.end()) parts.push_back(c);
+            if (UObject* sc = own_scabbard(item))
+                if (std::find(parts.begin(), parts.end(), sc) == parts.end()) parts.push_back(sc);
+            for (UObject* c : parts)
+            {
+                Call sim(c, STR("IsSimulatingPhysics"));
+                sim.name(STR("BoneName"), FName(STR("None"), FNAME_Add));
+                FProperty* sp = sim.run() ? sim.param(STR("ReturnValue")) : nullptr;
+                int simulating = sp ? (*(sim.buffer.data() + sp->GetOffset_Internal()) ? 1 : 0) : -1;
+                Call gm(c, STR("GetMass"));
+                double mass = gm.run() ? gm.number() : -1.0;
+                Call ld(c, STR("GetLinearDamping"));
+                double lin = ld.run() ? ld.number() : -1.0;
+                Call ad(c, STR("GetAngularDamping"));
+                double ang = ad.run() ? ad.number() : -1.0;
+                Call ce(c, STR("GetCollisionEnabled"));
+                int coll = -1;
+                if (ce.run())
+                    if (FProperty* cr = ce.param(STR("ReturnValue"))) coll = *(ce.buffer.data() + cr->GetOffset_Internal());
+                Call av(c, STR("GetPhysicsAngularVelocityInRadians"));
+                double spin = av.run() ? length(av.vec()) : -1.0;
+                // Nearest of his: a body, an armour proxy.
+                double nearest = 1e9;
+                std::wstring what = STR("-");
+                Vec3 cp = component_location(c);
+                for (const FName& b : bones)
+                {
+                    Call g(mesh, STR("GetClosestPointOnCollision"));
+                    g.three(STR("Point"), cp.x, cp.y, cp.z);
+                    g.name(STR("BoneName"), b);
+                    if (!g.run()) continue;
+                    Vec3 on_him = g.vec(STR("OutPointOnBody"));
+                    Call back(c, STR("GetClosestPointOnCollision"));
+                    back.three(STR("Point"), on_him.x, on_him.y, on_him.z);
+                    back.name(STR("BoneName"), FName(STR("None"), FNAME_Add));
+                    if (!back.run()) continue;
+                    double d = back.number();
+                    if (d >= 0.0 && d < nearest) nearest = d, what = b.ToString();
+                }
+                for (const TCHAR* name : k_cm_proxies)
+                    if (UObject* cm = object_property(pawn, name))
+                    {
+                        Call r(cm, STR("GetScaledSphereRadius"));
+                        double radius = r.run() ? r.number() : 0.0;
+                        Call back(c, STR("GetClosestPointOnCollision"));
+                        Vec3 at = component_location(cm);
+                        back.three(STR("Point"), at.x, at.y, at.z);
+                        back.name(STR("BoneName"), FName(STR("None"), FNAME_Add));
+                        if (!back.run()) continue;
+                        double d = back.number();
+                        if (d >= 0.0 && d - radius < nearest) nearest = (std::max)(0.0, d - radius), what = name;
+                    }
+                HSVR_LOG("Slot dump %s:   part %ls (%ls): simulating %d, mass %.2f kg, damping lin %.2f ang %.2f, collision %d, spin %.2f rad/s; nearest of his %ls %.1f cm",
+                         sd.socket, c->GetName().c_str(), c->GetClassPrivate()->GetName().c_str(), simulating, mass, lin, ang, coll, spin, what.c_str(),
+                         nearest > 1e8 ? -1.0 : nearest);
+            }
+        }
+    }
+
     // On one of his own belt/back slots: taken only through try_draw (the game's Draw Weapon frees its slot
     // joint). A plain grab of it left the slot joint holding it to his body while the hold pulled it to
     // the hand: the two fought (Matthew 2026-11-21: the pavise on his shoulder "glitches and freaks out").
@@ -39058,6 +39171,14 @@ namespace
                 g_slot_jitter = SlotJitter{};
                 g_sole_dsum = 0.0, g_sole_dn = 0;
                 HSVR_LOG("Script: hsvr.slot_jitter_reset");
+                continue;
+            }
+            if (entry.command == "hsvr.slot_dump")
+            {
+                UObject* pawn = nullptr;
+                find_pawn_mesh(&pawn);
+                HSVR_LOG("Script: hsvr.slot_dump");
+                slot_dump(pawn);
                 continue;
             }
             if (entry.command.rfind("hsvr.sole_trace ", 0) == 0)
