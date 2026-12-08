@@ -407,6 +407,12 @@ namespace hsvr
         bool pose_vr_parry = true;
         double pose_vr_parry_cm = 150.0;
         double pose_vr_parry_cms = 100.0;
+        // A held blade (still or moving) whose nearest point is within this of a foe's body line (pelvis to head) keeps
+        // his Threat Level at 0.5 there to 1 at 20 cm, so the game's own back-off and guard run on it. 0 = off.
+        double pose_vr_blade_space_cm = 50.0;
+        // 1 = while your blade is in his space he defends as his own defend mode does: his aim goes to the guard toward
+        // it (Threat Direction, clamped 45) instead of his swing (Matthew's choice 2026-12-08).
+        bool pose_vr_blade_defend = true;
         double pose_stamina_force_cap_n = 250.0;  // playtest 2026-11-21: clean holds p90 60 N, real swings 36-216 N, snags up to 1019 N
         double pose_stamina_torque_cap_nm = 30.0; // clean holds p90 26.5 N m, swings 8-32, snags up to 290
         // (A blade in a wound is held by the same joint as ever, B&S. This switch only keeps the wound bookkeeping.)
