@@ -29697,6 +29697,26 @@ namespace
                 Vec3 to = body - q;
                 double d = hsvr::length(to);
                 if (d < space_d) space_d = d, space_at = q, in_space = true;
+                // A tip pointed at him is a thrust ready to go (Matthew 2026-12-08 04:33Z: "If I'm just pointing the tip of
+                // a weapon at them, they don't seem to understand that that means I'm primed to thrust"): within
+                // pose_vr_thrust_space_cm of his body line and aimed at it within pose_vr_stance_deg, the tip counts as in
+                // his space, scaled so that cm out there weighs as pose_vr_blade_space_cm does for a blade beside him.
+                if (cfg.pose_vr_thrust_space_cm > cfg.pose_vr_blade_space_cm && cfg.pose_vr_blade_space_cm > 20.0)
+                {
+                    double bl = std::sqrt(l2);
+                    Vec3 along = seg * (1.0 / bl);
+                    Vec3 tip_body = ll > 1.0 ? pelvis + line * std::clamp(((b.tip - pelvis).x * line.x + (b.tip - pelvis).y * line.y + (b.tip - pelvis).z * line.z) / ll, 0.0, 1.0) : chest;
+                    Vec3 tt = tip_body - b.tip;
+                    double td = hsvr::length(tt);
+                    double aim = td > 1.0 ? (along.x * tt.x + along.y * tt.y + along.z * tt.z) / td : 1.0;
+                    if (td <= cfg.pose_vr_thrust_space_cm && aim >= std::cos(cfg.pose_vr_stance_deg * 3.14159265358979 / 180.0))
+                    {
+                        double eq = 20.0 + (std::max)(0.0, td - 20.0) * (cfg.pose_vr_blade_space_cm - 20.0) / (cfg.pose_vr_thrust_space_cm - 20.0);
+                        if (eq < space_d) space_d = eq, space_at = b.tip, in_space = true;
+                        HSVR_LOG_EVERY(0.5, "Threat: tip %.0f cm from %ls's body line, pointed at it (%.0f deg): a thrust ready to go, counts as %.0f cm",
+                                       td, foe->GetName().c_str(), std::acos(std::clamp(aim, -1.0, 1.0)) * 57.2957795, eq);
+                    }
+                }
                 if (d < 1.0 || d > cfg.pose_vr_parry_cm) continue;
                 double c = (v.x * to.x + v.y * to.y + v.z * to.z) / d; // cm/s toward his body line
                 // Coming at him, or sweeping fast through the space right in front of him (a rising or falling cut
