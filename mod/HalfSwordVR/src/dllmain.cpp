@@ -25642,7 +25642,7 @@ namespace
     // weapon wheel UI", Matthew 05:16Z), as the flat game opens it from its Inventory key, and shows it in front of your eyes,
     // where you look, on its own layer over everything (a closed helmet too). It stays there (in your play space) until another
     // press, a take or a holster. Each hand is on the slot button it covers as seen from your eyes (the line from between your
-    // eyes through the controller); the game's mouse pointer is put on that button, so the game's wheel shows it hovered.
+    // eyes through the controller); that button shows the game's own hovered look (wheel_looks_*), the desktop mouse none.
     // - An empty hand's grip takes that slot's item: the same take as reaching to the belt (draw_slot: the game's Draw Weapon,
     //   the slot freed, its saved slot emptied), then the item is put straight into the hand. A scabbarded sword is put out
     //   along its scabbard to the game's own break point, so the game frees it with all its bookkeeping (the scabbard stays on
@@ -25658,12 +25658,25 @@ namespace
         double size_m = 0.5;
         int hover[2] = {-1, -1};
         UObject* widget = nullptr;   // the game's UI_WeaponSelection
-        int mouse_hand = -1;         // the hand whose slot the game's pointer is on
         double scale = 1.0, view_w = 0.0, view_h = 0.0; // the game's UI scale and viewport (pixels), for where the wheel is drawn
         double layout_at = -1.0;
         int game_slot = -1;          // the widget's Selected Slot Int, as last logged
     };
     WheelState g_wheel;
+    // The game's slot buttons' looks (UI_WeaponSelection Construct styles each: Normal = Inventory-Slot-Taken or -Empty,
+    // Hovered = -Selected or -Empty). The mod lights the slot a hand is on by giving that button its own Hovered look as Normal,
+    // and every button's Hovered and Pressed looks are made its Normal one, so the desktop mouse lights nothing. Copies made and
+    // freed with the style property's own copy/destroy (its brushes hold shared render handles).
+    struct WheelButtonLook
+    {
+        UObject* button = nullptr;
+        FProperty* style = nullptr;               // UButton WidgetStyle (FButtonStyle)
+        int normal_at = -1, res_at = -1;          // Normal's offset in the style, ResourceObject's in a brush
+        std::vector<uint8_t> plain, lit;          // the button as it rests, and lit
+        UObject* plain_res = nullptr, *lit_res = nullptr;
+        bool is_lit = false;
+    };
+    WheelButtonLook g_wheel_look[hsvr::kWheelSlots];
     std::atomic<bool> g_fake_wheel_button{false};       // test: hsvr.press_wheel 1/0 holds the wheel button
     std::atomic<int> g_fake_wheel_hover[2] = {-2, -2};  // test: hsvr.wheel_hover <hand 0/1> <slot 0..4, -1 none, -2 the controllers>
     std::atomic<uint64_t> g_count_wheel_takes{0};
@@ -25725,12 +25738,129 @@ namespace
         return out;
     }
 
+    bool wheel_button_style(UObject* button, const std::vector<uint8_t>& look)
+    {
+        Call c(button, STR("SetStyle"));
+        FProperty* p = c.param(STR("InStyle"));
+        if (!p && c.fn)
+            for (FProperty* q : c.fn->ForEachProperty())
+            {
+                p = q;
+                break;
+            }
+        if (!p || (size_t)p->GetSize() > look.size()) return false;
+        uint8_t* at = c.buffer.data() + p->GetOffset_Internal();
+        p->InitializeValue(at);
+        p->CopyCompleteValue(at, look.data());
+        bool ran = c.run();
+        p->DestroyValue(at);
+        return ran;
+    }
+
+    void wheel_looks_free()
+    {
+        for (WheelButtonLook& b : g_wheel_look)
+        {
+            if (b.style)
+            {
+                if (!b.plain.empty()) b.style->DestroyValue(b.plain.data());
+                if (!b.lit.empty()) b.style->DestroyValue(b.lit.data());
+            }
+            b = WheelButtonLook{};
+        }
+    }
+
+    void wheel_looks_make(UObject* widget)
+    {
+        wheel_looks_free();
+        static const TCHAR* const names[hsvr::kWheelSlots] = {STR("R1"), STR("R2"), STR("L1"), STR("L2"), STR("B1")};
+        int made = 0;
+        for (int i = 0; i < hsvr::kWheelSlots; ++i)
+        {
+            WheelButtonLook& b = g_wheel_look[i];
+            UObject** bp = numbered_object_ptr(widget, names[i]);
+            UObject* button = bp ? *bp : nullptr;
+            FProperty* style = button ? prop_chain(button, STR("WidgetStyle")) : nullptr;
+            UScriptStruct* ss = style && style->GetClass().GetName() == STR("StructProperty") ? static_cast<FStructProperty*>(style)->GetStruct() : nullptr;
+            if (!ss) continue;
+            FProperty *normal = nullptr, *hovered = nullptr, *pressed = nullptr;
+            for (FProperty* m : ss->ForEachProperty())
+            {
+                if (m->GetName() == STR("Normal")) normal = m;
+                else if (m->GetName() == STR("Hovered")) hovered = m;
+                else if (m->GetName() == STR("Pressed")) pressed = m;
+            }
+            if (!normal || !hovered || normal->GetClass().GetName() != STR("StructProperty")) continue;
+            for (FProperty* m : static_cast<FStructProperty*>(normal)->GetStruct()->ForEachProperty())
+                if (m->GetName() == STR("ResourceObject")) b.res_at = m->GetOffset_Internal();
+            const uint8_t* live = reinterpret_cast<const uint8_t*>(button) + style->GetOffset_Internal();
+            const size_t n = (size_t)style->GetSize();
+            b.button = button;
+            b.style = style;
+            b.normal_at = normal->GetOffset_Internal();
+            b.plain.assign(n + 16, 0);
+            b.lit.assign(n + 16, 0);
+            style->InitializeValue(b.plain.data());
+            style->CopyCompleteValue(b.plain.data(), live);
+            style->InitializeValue(b.lit.data());
+            style->CopyCompleteValue(b.lit.data(), live);
+            uint8_t* L = b.lit.data();
+            uint8_t* P = b.plain.data();
+            normal->CopyCompleteValue(L + normal->GetOffset_Internal(), L + hovered->GetOffset_Internal()); // lit: its hovered look
+            hovered->CopyCompleteValue(P + hovered->GetOffset_Internal(), P + normal->GetOffset_Internal()); // the mouse lights nothing
+            if (pressed)
+            {
+                pressed->CopyCompleteValue(P + pressed->GetOffset_Internal(), P + normal->GetOffset_Internal());
+                pressed->CopyCompleteValue(L + pressed->GetOffset_Internal(), L + normal->GetOffset_Internal());
+            }
+            if (b.res_at >= 0)
+            {
+                b.plain_res = *reinterpret_cast<UObject**>(P + b.normal_at + b.res_at);
+                b.lit_res = *reinterpret_cast<UObject**>(L + b.normal_at + b.res_at);
+            }
+            if (wheel_button_style(button, b.plain)) ++made;
+            // Nor can the mouse pick one: a click on a hovered button would run the game's own Draw Weapon (Mouse Click Left).
+            Call vis(button, STR("SetVisibility"));
+            vis.byte(STR("InVisibility"), 3); // ESlateVisibility::HitTestInvisible
+            vis.run();
+        }
+        HSVR_LOG("Wheel: %d of %d slot buttons now lit by the hands, not the mouse", made, hsvr::kWheelSlots);
+    }
+
+    // Light the slots the hands are on (both hands may light one each).
+    void wheel_looks_light(const int hover[2])
+    {
+        for (int i = 0; i < hsvr::kWheelSlots; ++i)
+        {
+            WheelButtonLook& b = g_wheel_look[i];
+            if (!b.button || !object_alive(b.button)) continue;
+            const bool want = hover[0] == i || hover[1] == i;
+            if (want == b.is_lit) continue;
+            if (wheel_button_style(b.button, want ? b.lit : b.plain)) b.is_lit = want;
+        }
+    }
+
+    // Which slot buttons show lit now (bit i = slot i), read from the buttons themselves: Normal's texture is the lit one.
+    int wheel_lit_mask()
+    {
+        int mask = 0;
+        for (int i = 0; i < hsvr::kWheelSlots; ++i)
+        {
+            const WheelButtonLook& b = g_wheel_look[i];
+            if (!b.button || !object_alive(b.button) || b.res_at < 0 || b.lit_res == b.plain_res) continue;
+            const uint8_t* live = reinterpret_cast<const uint8_t*>(b.button) + b.style->GetOffset_Internal();
+            if (*reinterpret_cast<UObject* const*>(live + b.normal_at + b.res_at) == b.lit_res) mask |= 1 << i;
+        }
+        return mask;
+    }
+
     // The game's own wheel closed by its own Close Widget (GI Settings' Time Dilation back to 1, SetGlobalTimeDilation,
     // game-only input, no mouse pointer, RemoveFromParent: UI_WeaponSelection Close Widget).
     void wheel_close_widget()
     {
         UObject* w = g_wheel.widget;
         g_wheel.widget = nullptr;
+        wheel_looks_free();
         if (!w || !object_alive(w)) return;
         Call close(w, STR("Close Widget"));
         if (!close.run())
@@ -25745,7 +25875,6 @@ namespace
         if (!g_wheel.open) return;
         g_wheel.open = false;
         g_wheel.hover[0] = g_wheel.hover[1] = -1;
-        g_wheel.mouse_hand = -1;
         wheel_close_widget();
         hsvr::wheel_publish_close();
         HSVR_LOG("Wheel: closed (%s)", why);
@@ -25868,9 +25997,9 @@ namespace
         g_wheel.size_m = (std::max)(0.1, cfg.wheel_size_m);
         g_wheel.open = true;
         g_wheel.hover[0] = g_wheel.hover[1] = -1;
-        g_wheel.mouse_hand = -1;
         g_wheel.game_slot = -1;
         g_wheel.widget = wheel_open_widget(pawn);
+        if (g_wheel.widget) wheel_looks_make(g_wheel.widget); // after AddToViewport: its Construct styled the buttons
         g_wheel.layout_at = -1.0;
         wheel_layout(pawn);
         g_wheel.layout_at = now_seconds();
@@ -26038,23 +26167,19 @@ namespace
             if (hover[h] != g_wheel.hover[h] && hover[h] >= 0)
             {
                 controllers_buzz(h, 0.12f);
-                g_wheel.mouse_hand = h; // the game's pointer follows the hand that came onto a slot last
             }
             g_wheel.hover[h] = hover[h];
         }
-        if (g_wheel.mouse_hand < 0 || hover[g_wheel.mouse_hand] < 0) g_wheel.mouse_hand = hover[1] >= 0 ? 1 : (hover[0] >= 0 ? 0 : -1);
-        // The game's pointer on that hand's slot button (its middle), else the wheel's middle (on no button).
-        double mx = 0.0, my = 0.0;
-        if (g_wheel.mouse_hand >= 0) mx = kWheelButtonAt[hover[g_wheel.mouse_hand]][0], my = kWheelButtonAt[hover[g_wheel.mouse_hand]][1];
-        if (g_wheel.view_w > 0.0 && g_wheel.view_h > 0.0)
-            wheel_publish_mouse((float)(0.5 + mx * g_wheel.scale / g_wheel.view_w), (float)(0.5 + my * g_wheel.scale / g_wheel.view_h));
+        wheel_looks_light(hover);
         if (g_wheel.widget)
         {
             int gs = (int)read_number_variable(g_wheel.widget, STR("Selected Slot Int"));
-            if (gs != g_wheel.game_slot)
+            const int lit = wheel_lit_mask();
+            if (gs * 64 + lit != g_wheel.game_slot)
             {
-                g_wheel.game_slot = gs;
-                HSVR_LOG("Wheel: the game's wheel shows slot %d hovered (0 none; 1 R1, 2 R2, 3 L1, 4 L2, 5 back); hands on %d / %d", gs, hover[0] + 1, hover[1] + 1);
+                g_wheel.game_slot = gs * 64 + lit;
+                HSVR_LOG("Wheel: slots lit (bits R1 1, R2 2, L1 4, L2 8, back 16): %d; hands on %d / %d (0 none); the game's own mouse-hover slot %d (not shown)", lit,
+                         hover[0] + 1, hover[1] + 1, gs);
             }
         }
     }
@@ -35838,6 +35963,14 @@ namespace
                     std::swprintf(var, 16, L"Slot_%d", i);
                     if (UObject** at = numbered_object_ptr(g_wheel.widget, var); at && *at) value += 1.0;
                 }
+        }
+        else if (w == "wheel_lit") value = (double)wheel_lit_mask(); // slots shown lit, bit i = slot i (R1 1, R2 2, L1 4, L2 8, back 16)
+        else if (w == "wheel_mouse_proof") // slot buttons the mouse can neither light nor click (Visibility HitTestInvisible)
+        {
+            value = 0.0;
+            for (const WheelButtonLook& b : g_wheel_look)
+                if (b.button && object_alive(b.button))
+                    if (uint8_t* v = value_ptr<uint8_t>(b.button, STR("Visibility")); v && *v == 3) value += 1.0;
         }
         else if (w == "wheel_shown") value = g_wheel.widget && object_alive(g_wheel.widget) ? 1.0 : 0.0; // the game's own wheel is up
         else if (w == "wheel_hover_l" || w == "wheel_hover_r") value = (double)g_wheel.hover[w.back() == 'l' ? 0 : 1];

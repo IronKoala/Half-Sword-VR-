@@ -369,7 +369,6 @@ namespace hsvr
             // The weapon wheel (wheel.hpp): the game's own wheel widget, cut out of the flat UI copy into this swapchain.
             XrSwap wheel;
             bool wheel_ok = false;
-            float wheel_mouse[2] = {-1.0f, -1.0f}; // where the wheel last put the game's mouse pointer (uv of the window)
             // Copy of the window's back buffer (flat UI) that we can sample.
             Com<ID3D12Resource> ui_copy;
             DXGI_FORMAT ui_copy_format = DXGI_FORMAT_UNKNOWN;
@@ -2111,23 +2110,6 @@ float4 PSMain(VSOut i) : SV_Target
             return true;
         }
 
-        // The game's mouse pointer onto the wheel slot a hand is on, so the game's own wheel shows that slot hovered (its buttons
-        // change look on the pointer, UI_WeaponSelection's button styles), as the menu pointer moves it on the panel.
-        void wheel_mouse(const WheelFrame& wf, HWND game_window)
-        {
-            if (!wf.open || !game_window) return;
-            if (wf.mouse[0] == g.wheel_mouse[0] && wf.mouse[1] == g.wheel_mouse[1]) return;
-            g.wheel_mouse[0] = wf.mouse[0];
-            g.wheel_mouse[1] = wf.mouse[1];
-            RECT client{};
-            if (wf.mouse[0] < 0.0f || !GetClientRect(game_window, &client) || client.right <= 0 || client.bottom <= 0) return;
-            POINT p{(LONG)(wf.mouse[0] * client.right), (LONG)(wf.mouse[1] * client.bottom)};
-            POINT screen = p;
-            ClientToScreen(game_window, &screen);
-            SetCursorPos(screen.x, screen.y);
-            PostMessageW(game_window, WM_MOUSEMOVE, 0, MAKELPARAM(p.x, p.y));
-        }
-
         // Finishes the OpenXR frame that is open: copies the engine's eyes (and the flat UI) and submits.
         // With `submit` false nothing goes to the headset (the helper thread owns the frame loop
         // then); only the monitor picture is put together.
@@ -2423,12 +2405,7 @@ float4 PSMain(VSOut i) : SV_Target
                 {
                     wheel_acquired = draw_wheel(wf, ui_srv, ui_is_float, cfg, wheel_quad);
                     if (wheel_acquired) layers[layer_count++] = reinterpret_cast<const XrCompositionLayerBaseHeader*>(&wheel_quad);
-                    DXGI_SWAP_CHAIN_DESC scd{};
-                    swapchain->GetDesc(&scd);
-                    wheel_mouse(wf, scd.OutputWindow);
                 }
-                else
-                    g.wheel_mouse[0] = g.wheel_mouse[1] = -1.0f;
 
                 if (want_monitor && have_back_buffer) draw_monitor_picture(cfg, swapchain, have_item ? &item : nullptr, scene, scene_srv, ui_srv);
 

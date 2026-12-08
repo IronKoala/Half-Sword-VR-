@@ -1,0 +1,25 @@
+# The game's wheel lights the slot each hand is on (its own "selected" look), both hands at once, and the mouse lights nothing.
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+2:hsvr.arm_move 1
+2.5:hsvr.expect slot_r1 = 1 something on right belt slot 1 (the loadout)
+2.6:hsvr.expect slot_l1 = 1 something on left belt slot 1 (the loadout)
+3:hsvr.press_wheel 1
+3.1:hsvr.press_wheel 0
+3.3:hsvr.expect wheel_shown = 1 the game's own wheel is up
+3.4:hsvr.expect wheel_mouse_proof = 5 no slot button answers the mouse
+3.5:hsvr.wheel_hover 1 -1
+3.6:hsvr.wheel_hover 0 -1
+3.8:hsvr.expect wheel_lit = 0 no hand on a slot: none lit
+3.9:hsvr.wheel_hover 1 0
+4.1:hsvr.expect wheel_lit = 1 right hand on right belt 1: it is lit
+4.2:hsvr.wheel_hover 0 2
+4.4:hsvr.expect wheel_lit = 5 left hand on left belt 1 too: both lit
+4.5:hsvr.wheel_hover 1 -1
+4.7:hsvr.expect wheel_lit = 4 right hand off: only left belt 1 lit
+4.8:hsvr.wheel_hover 0 -1
+5.0:hsvr.expect wheel_lit = 0 both off: none lit
+5.2:hsvr.press_wheel 1
+5.3:hsvr.press_wheel 0
+5.5:hsvr.expect wheel_open = 0 closed
+6:quit
