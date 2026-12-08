@@ -1362,6 +1362,13 @@ namespace
         hsvr::Vec3 raw_target[2]; // the same before scaling your reach to his (for measuring your arm)
         hsvr::Vec3 reach_target[2]; // scaled to his reach but not yet clamped to it (where you mean his hand to be)
         bool hand_valid[2] = {false, false};
+        // What target/hand_rot were worked out from (pose_hold_target_now): the controller's world pose then, or for a
+        // hand the controller doesn't place (test hands, a limp arm) his capsule's place and heading. The hold carries
+        // them from this to the same thing as it is when the hold runs, before the physics step.
+        hsvr::Vec3 posed_from_pos[2];
+        hsvr::Quat posed_from_rot[2];
+        bool posed_from_ctl[2] = {false, false};
+        bool posed_from_valid[2] = {false, false};
         hsvr::Vec3 swivel_local[2]; // smoothed elbow direction, in the body's frame
         bool swivel_valid[2] = {false, false};
         double twist_deg = 0.0; // how far the spine and neck together turned this frame, for the log
@@ -3540,6 +3547,12 @@ namespace
         Quat Wh = (quat_from_two(fingers_world, thumb_world) * quat_from_two(a.fingers_local, a.thumb_local).inverse()).normalized();
         g_pose.hand_rot[side] = Wh;
         g_pose.hand_valid[side] = true;
+        g_pose.posed_from_ctl[side] = tracked && !limp;
+        if (g_pose.posed_from_ctl[side])
+            g_pose.posed_from_pos[side] = grip, g_pose.posed_from_rot[side] = grip_rot;
+        else if (g_pose.pawn)
+            g_pose.posed_from_pos[side] = actor_location(g_pose.pawn), g_pose.posed_from_rot[side] = quat_from_yaw_deg(actor_heading(g_pose.pawn));
+        g_pose.posed_from_valid[side] = g_pose.posed_from_ctl[side] || g_pose.pawn != nullptr;
         {
             // The play space's turn (stick turns), so a hand that does not turn in your room reads as still
             // even when the world turns around you; test hands are made in the actor's heading frame.
@@ -27125,10 +27138,68 @@ namespace
         }
     }
 
+    // The hold's hand targets for THIS frame (pose_hold_target_now). With pose_post_physics his pose, and with it each
+    // hand's target (g_pose.target / hand_rot), is worked out after the physics step, from the capsule, view anchor and
+    // controllers of that frame; the hold runs before the next physics step, so it drove every held item toward where
+    // the controller was a frame earlier in the world. The view is drawn from the capsule as it is now, so walking (the
+    // capsule's step changes with each frame's length: 13/27 ms frames at 2 m/s = 2.6/5.4 cm) and moving the head (the
+    // view anchor) shook a held item against the view while the hands, placed from the same anchor, stayed put
+    // (Matthew 2026-12-07 4:50 PM: "weapons are constantly jittering... micro teleports", falchion held out walking;
+    // his log: the hold's target at frame i matches the controller of frame i-1, p95 0.95 cm/frame^2 against 7.3 for
+    // frame i). Here each target is carried with whatever it was worked out from (the controller's world pose, or for
+    // test and limp hands his capsule and heading) to where that is now.
+    void hold_targets_now(UObject* pawn, const hsvr::Config& cfg)
+    {
+        using namespace hsvr;
+        if (!cfg.pose_hold_target_now || !pawn || pawn != g_pose.pawn) return;
+        ControllerState st = controllers_state();
+        for (int side = 0; side < 2; ++side)
+        {
+            if (!g_pose.hand_valid[side] || !g_pose.posed_from_valid[side]) continue;
+            Vec3 p;
+            Quat q;
+            if (g_pose.posed_from_ctl[side])
+            {
+                if (g_kbm.load() || !st.hand[side].grip_valid || !stereo_tracking_to_world(st.hand[side].grip, p, q)) continue;
+            }
+            else
+            {
+                p = actor_location(pawn);
+                q = quat_from_yaw_deg(actor_heading(pawn));
+            }
+            Quat d = (q * g_pose.posed_from_rot[side].inverse()).normalized();
+            const Vec3 from = g_pose.posed_from_pos[side];
+            {
+                // How far the targets were carried (test/diagnosis: 0 = nothing moved between his pose and the hold).
+                static double sum[2] = {0, 0}, worst[2] = {0, 0}, said = 0.0;
+                static int n[2] = {0, 0};
+                double c = length(p - from);
+                sum[side] += c, worst[side] = (std::max)(worst[side], c), ++n[side];
+                double tn = now_seconds();
+                if (tn - said >= 1.0 && side == 1)
+                {
+                    said = tn;
+                    HSVR_LOG("Hold: hand targets carried to this frame: left mean %.2f max %.2f cm, right mean %.2f max %.2f cm (%s)", n[0] ? sum[0] / n[0] : 0.0, worst[0],
+                             n[1] ? sum[1] / n[1] : 0.0, worst[1], g_pose.posed_from_ctl[1] ? "controller" : "capsule");
+                    sum[0] = sum[1] = worst[0] = worst[1] = 0.0;
+                    n[0] = n[1] = 0;
+                }
+            }
+            auto carry = [&](const Vec3& v) { return p + d.rotate(v - from); };
+            g_pose.target[side] = carry(g_pose.target[side]);
+            g_pose.raw_target[side] = carry(g_pose.raw_target[side]);
+            g_pose.reach_target[side] = carry(g_pose.reach_target[side]);
+            g_pose.hand_rot[side] = (d * g_pose.hand_rot[side]).normalized();
+            g_pose.posed_from_pos[side] = p; // carried: a second hold tick before the next pose carries on from here
+            g_pose.posed_from_rot[side] = q;
+        }
+    }
+
     void weapon_spring_after_tick(UObject* pawn)
     {
         using namespace hsvr;
         Config cfg = config();
+        hold_targets_now(pawn, cfg);
         keep_pending_in_hand(pawn);
         draw_tick(pawn);
         scabbard_tick(pawn, cfg);
@@ -28964,72 +29035,11 @@ namespace
         }
     }
 
-    void capsule_after_tick(Hook::TCallbackIterationData<void>&, UObject* context, UFunction* function, void*)
+    // The capsule kept where the mod wants it after his tick (the game's sideways pull put back, his height). Run before
+    // the hold (weapon_spring_after_tick) so the hold places the hands from where the capsule, and so the view, ends up
+    // this frame: run after it, the hold used the game's pulled spot, up to 10-38 cm off (his Dec 7 log, p50 8.6 cm).
+    void capsule_hold_tick(UObject* context)
     {
-        gc_sync();
-        HSVR_PROF(PerfCapsuleAfter);
-        // Unposed (pose_body=0 comparison runs): still install the hit log; no flag reset here, as this
-        // runs after every ProcessEvent (the override is posed-only, so the flag is never set unposed
-        // except by his own Get Damage pre/post, which pairs it).
-        if (!g_pose_active.load()) install_player_damage(false);
-        if (!(g_hold_capsule.load() || g_pose_active.load()))
-        {
-            // Mouse and keyboard (the plain game): only the read-only AI log, for flat reference runs.
-            // (Posing is off there, so his pawn is looked up once a second; the check order keeps other calls cheap.)
-            if (hsvr::config().dev_ai_threat_log > 0.0 && context && function &&
-                (g_receive_tick ? function == g_receive_tick : function->GetName() == STR("ReceiveTick")))
-            {
-                static UObject* me = nullptr;
-                static double look_at = 0.0;
-                double t = hsvr::now_seconds();
-                if (t >= look_at) look_at = t + 1.0, me = nullptr, find_pawn_mesh(&me);
-                if (context == me) ai_threat_log(context);
-            }
-            return;
-        }
-        if (!is_receive_tick(context, function)) return;
-        scabbard_restore(context); // first, posed or not: it was hidden for his tick only
-        for (auto& pin : g_pawn_pins) set_variable(context, pin.first.c_str(), pin.second, nullptr, nullptr);
-        if (!g_pose_active.load()) mount_tick(context); // its anchor follows the arm posed or not
-        if (g_pose_active.load())
-        {
-            { HSVR_SUB("after:keep_player_off_knees"); keep_player_off_knees(context, true); }
-            { HSVR_SUB("after:crouch_after_tick"); crouch_after_tick(context); }
-            { HSVR_SUB("after:move_speed_after_tick"); move_speed_after_tick(context); }
-            { HSVR_SUB("after:weapon_spring_after_tick"); weapon_spring_after_tick(context); }
-            { HSVR_SUB("after:swing_speed_after_tick"); swing_speed_after_tick(context); }
-            { HSVR_SUB("after:vr_stance_after_tick"); vr_stance_after_tick(context); }
-            { HSVR_SUB("after:vr_parry_after_tick"); vr_parry_after_tick(context); }
-            { HSVR_SUB("after:ai_threat_log"); ai_threat_log(context); } // after the stance is written
-            { HSVR_SUB("after:fist_flags_after_tick"); fist_flags_after_tick(context); }
-            { HSVR_SUB("after:neck_snap_after_tick"); neck_snap_after_tick(context); }
-            // The game's 'Lawnmower Rate' (mouse waggle spam, Willie @628040-630154) integrates up at 2/s
-            // whenever Aim Swing Speed >= 30..70 and |Aim Vector| < 30. In VR Aim Vector stays 0, so every
-            // fast real swing counted as spam: x up to 10 on the swing stamina burn and x0.5 on the grip
-            // slip threshold (playtest 2026-11-21: 99 -> 0 in 0.6 s flailing fists). Reset after each tick,
-            // it never grows past one tick's step (<= x1.27).
-            if (hsvr::config().pose_no_lawnmower) set_variable(context, STR("Lawnmower Rate"), 0.0, nullptr, nullptr);
-            { HSVR_SUB("after:body_grab_after_tick"); body_grab_after_tick(context); }
-            { HSVR_SUB("after:joint_strain_log"); joint_torque_tick(context); joint_break_tick(context); joint_strain_log(context); }
-            { HSVR_SUB("after:body_hit_watch"); body_hit_watch(context); }
-            { HSVR_SUB("after:elbow_tick"); elbow_tick(context); }
-            { HSVR_SUB("after:stump_blood_tick"); stump_blood_tick(context); }
-            { HSVR_SUB("after:player_dismember_tick"); player_dismember_tick(context); }
-            { HSVR_SUB("after:player_cut_release_tick"); player_cut_release_tick(context); }
-            { HSVR_SUB("after:dismember_watch_tick"); dismember_watch_tick(context); }
-            { HSVR_SUB("after:thrown_tick"); thrown_tick(context); }
-            { HSVR_SUB("after:frames_tick"); frames_tick(context); }
-            { HSVR_SUB("after:replay_tick"); replay::tick(context); }
-        }
-        { HSVR_SUB("after:install_player_damage"); install_player_damage(true); }
-        { HSVR_SUB("after:install_muscle_hooks"); install_muscle_hooks(); }
-        { HSVR_SUB("after:stab_no_rubber_band"); stab_no_rubber_band(context); }
-        { HSVR_SUB("after:cut_through_tick"); cut_through_tick(context); }
-        { HSVR_SUB("after:stab_log_tick"); stab_log_tick(context); }
-        { HSVR_SUB("after:install_hit_haptics"); install_hit_haptics(); }
-        { HSVR_SUB("after:install_body_contact"); install_body_contact(); }
-        { HSVR_SUB("after:install_mount_save"); install_mount_save(); }
-        { HSVR_SUB("after:grip_flip_tick"); grip_flip_tick(context); }
         if (!g_hold_have || !g_hold_capsule.load())
         {
             if (g_pose_active.load()) g_wall_ok = actor_location(context), g_wall_ok_have = true;
@@ -29379,6 +29389,78 @@ namespace
             if (UObject* movement = object_property(context, STR("CharacterMovement")))
                 if (FProperty* vp = prop_chain(movement, STR("Velocity")))
                     write_three(reinterpret_cast<uint8_t*>(movement) + vp->GetOffset_Internal(), vp, 0.0, 0.0, 0.0);
+    }
+
+    void capsule_after_tick(Hook::TCallbackIterationData<void>&, UObject* context, UFunction* function, void*)
+    {
+        gc_sync();
+        HSVR_PROF(PerfCapsuleAfter);
+        // Unposed (pose_body=0 comparison runs): still install the hit log; no flag reset here, as this
+        // runs after every ProcessEvent (the override is posed-only, so the flag is never set unposed
+        // except by his own Get Damage pre/post, which pairs it).
+        if (!g_pose_active.load()) install_player_damage(false);
+        if (!(g_hold_capsule.load() || g_pose_active.load()))
+        {
+            // Mouse and keyboard (the plain game): only the read-only AI log, for flat reference runs.
+            // (Posing is off there, so his pawn is looked up once a second; the check order keeps other calls cheap.)
+            if (hsvr::config().dev_ai_threat_log > 0.0 && context && function &&
+                (g_receive_tick ? function == g_receive_tick : function->GetName() == STR("ReceiveTick")))
+            {
+                static UObject* me = nullptr;
+                static double look_at = 0.0;
+                double t = hsvr::now_seconds();
+                if (t >= look_at) look_at = t + 1.0, me = nullptr, find_pawn_mesh(&me);
+                if (context == me) ai_threat_log(context);
+            }
+            return;
+        }
+        if (!is_receive_tick(context, function)) return;
+        scabbard_restore(context); // first, posed or not: it was hidden for his tick only
+        for (auto& pin : g_pawn_pins) set_variable(context, pin.first.c_str(), pin.second, nullptr, nullptr);
+        if (!g_pose_active.load()) mount_tick(context); // its anchor follows the arm posed or not
+        bool capsule_done = false;
+        if (g_pose_active.load())
+        {
+            { HSVR_SUB("after:keep_player_off_knees"); keep_player_off_knees(context, true); }
+            { HSVR_SUB("after:crouch_after_tick"); crouch_after_tick(context); }
+            { HSVR_SUB("after:move_speed_after_tick"); move_speed_after_tick(context); }
+            capsule_hold_tick(context);
+            capsule_done = true;
+            { HSVR_SUB("after:weapon_spring_after_tick"); weapon_spring_after_tick(context); }
+            { HSVR_SUB("after:swing_speed_after_tick"); swing_speed_after_tick(context); }
+            { HSVR_SUB("after:vr_stance_after_tick"); vr_stance_after_tick(context); }
+            { HSVR_SUB("after:vr_parry_after_tick"); vr_parry_after_tick(context); }
+            { HSVR_SUB("after:ai_threat_log"); ai_threat_log(context); } // after the stance is written
+            { HSVR_SUB("after:fist_flags_after_tick"); fist_flags_after_tick(context); }
+            { HSVR_SUB("after:neck_snap_after_tick"); neck_snap_after_tick(context); }
+            // The game's 'Lawnmower Rate' (mouse waggle spam, Willie @628040-630154) integrates up at 2/s
+            // whenever Aim Swing Speed >= 30..70 and |Aim Vector| < 30. In VR Aim Vector stays 0, so every
+            // fast real swing counted as spam: x up to 10 on the swing stamina burn and x0.5 on the grip
+            // slip threshold (playtest 2026-11-21: 99 -> 0 in 0.6 s flailing fists). Reset after each tick,
+            // it never grows past one tick's step (<= x1.27).
+            if (hsvr::config().pose_no_lawnmower) set_variable(context, STR("Lawnmower Rate"), 0.0, nullptr, nullptr);
+            { HSVR_SUB("after:body_grab_after_tick"); body_grab_after_tick(context); }
+            { HSVR_SUB("after:joint_strain_log"); joint_torque_tick(context); joint_break_tick(context); joint_strain_log(context); }
+            { HSVR_SUB("after:body_hit_watch"); body_hit_watch(context); }
+            { HSVR_SUB("after:elbow_tick"); elbow_tick(context); }
+            { HSVR_SUB("after:stump_blood_tick"); stump_blood_tick(context); }
+            { HSVR_SUB("after:player_dismember_tick"); player_dismember_tick(context); }
+            { HSVR_SUB("after:player_cut_release_tick"); player_cut_release_tick(context); }
+            { HSVR_SUB("after:dismember_watch_tick"); dismember_watch_tick(context); }
+            { HSVR_SUB("after:thrown_tick"); thrown_tick(context); }
+            { HSVR_SUB("after:frames_tick"); frames_tick(context); }
+            { HSVR_SUB("after:replay_tick"); replay::tick(context); }
+        }
+        { HSVR_SUB("after:install_player_damage"); install_player_damage(true); }
+        { HSVR_SUB("after:install_muscle_hooks"); install_muscle_hooks(); }
+        { HSVR_SUB("after:stab_no_rubber_band"); stab_no_rubber_band(context); }
+        { HSVR_SUB("after:cut_through_tick"); cut_through_tick(context); }
+        { HSVR_SUB("after:stab_log_tick"); stab_log_tick(context); }
+        { HSVR_SUB("after:install_hit_haptics"); install_hit_haptics(); }
+        { HSVR_SUB("after:install_body_contact"); install_body_contact(); }
+        { HSVR_SUB("after:install_mount_save"); install_mount_save(); }
+        { HSVR_SUB("after:grip_flip_tick"); grip_flip_tick(context); }
+        if (!capsule_done) capsule_hold_tick(context);
     }
 
     // ---- Your own head, hidden from your view only --------------------------------------------
