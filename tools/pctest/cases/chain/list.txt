@@ -1,0 +1,5 @@
+# Chain items held still, pushed once, then with tracking noise (hsvr.chain_watch: Chain: lines)
+lantern|steps-lantern.txt
+lantern_asset_damping|steps-lantern.txt|pose_hanging_damping_held=-1
+flail_tool|steps-flail_tool.txt
+flail_b|steps-flail_b.txt

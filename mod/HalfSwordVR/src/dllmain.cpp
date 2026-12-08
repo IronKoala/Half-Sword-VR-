@@ -557,6 +557,7 @@ namespace
     void leg_guard_tick(UObject* pawn, UObject* mesh, const hsvr::Config& cfg);
     void shoulder_slot_tick(UObject* pawn, UObject* mesh, const hsvr::Config& cfg);
     void lamp_probe_tick(UObject* pawn);
+    void chain_watch_tick(UObject* pawn);
     double g_slot_moved = 0.0, g_slot_speed = 0.0; // test: the back-slot item's move (cm) and speed (m/s) against his chest since hsvr.mark
     std::atomic<bool> g_slot_reset{false};
     void chain_calm_tick(UObject* pawn, const hsvr::Config& cfg);
@@ -5202,6 +5203,7 @@ namespace
         leg_guard_tick(pawn, object_property(pawn, STR("Mesh")), cfg);
         shoulder_slot_tick(pawn, object_property(pawn, STR("Mesh")), cfg);
         lamp_probe_tick(pawn);
+        chain_watch_tick(pawn);
         chain_calm_tick(pawn, cfg);
         arm_hanging_tick(pawn);
         {
@@ -9412,6 +9414,174 @@ namespace
         HSVR_LOG("Lamp: %.1f cm below the handle, %.1f cm out (world); in the handle's frame (%.1f, %.1f, %.1f); lamp %.2f m/s, handle %.2f m/s; gravity %d, "
                  "damping lin %.2f ang %.2f, mass %.2f kg; swing so far %.1f cm, speed vs handle max %.2f m/s",
                  -rel.z, length(Vec3{rel.x, rel.y, 0.0}), local.x, local.y, local.z, v, vh, (int)grav, lin, ang, mass, g_lamp_swing_max, g_lamp_speed_max);
+    }
+
+    // Chain probe (hsvr.chain_watch 1; Matthew 2026-12-08: flails and the hanging lantern's chain): a held item's hanging bodies
+    // (lantern lamp and links, flail links and head: its simulating parts outside BaseMesh's weld tree, as chain_calm_tick
+    // finds them) and the energy they carry against the handle, so "keeps swinging" can be told from "swings harder and
+    // harder": E = sum over them of 1/2 m |v - v_handle|^2 + 1/2 w.I.w + m g (z - z_handle), in J. Once per item: every hanging
+    // body's mass, inertia, damping, gravity, and every joint of the item in full (dump_joint). hsvr.chain_kick <side> <cm/s>
+    // pushes the hanging bodies sideways once; hsvr.chain_ref makes the energy now the reference for the chain_decay reader.
+    std::atomic<double> g_chain_e{0.0}, g_chain_e_max{0.0}, g_chain_e_ref{0.0};
+    std::atomic<bool> g_chain_watch{false}, g_chain_ref_req{false}, g_chain_max_reset{false};
+    std::atomic<double> g_chain_kick[2] = {0.0, 0.0};
+    std::vector<UObject*> hanging_bodies_of(UObject* w, UObject* base)
+    {
+        std::vector<UObject*> tree, scab, out;
+        attached_meshes(base, nullptr, tree, 0);
+        attached_meshes(own_scabbard(w), nullptr, scab, 0);
+        static const FName none_b = FName(STR("None"), FNAME_Add);
+        for (UObject* c : static_parts_of(w))
+        {
+            if (!c || c == base || std::find(tree.begin(), tree.end(), c) != tree.end() || std::find(scab.begin(), scab.end(), c) != scab.end()) continue;
+            if (!func_chain(c, STR("GetMass"))) continue;
+            Call sim(c, STR("IsSimulatingPhysics"));
+            sim.name(STR("BoneName"), none_b);
+            FProperty* sp = sim.run() ? sim.param(STR("ReturnValue")) : nullptr;
+            if (!(sp && *(sim.buffer.data() + sp->GetOffset_Internal()))) continue;
+            out.push_back(c);
+        }
+        return out;
+    }
+    void chain_watch_tick(UObject* pawn)
+    {
+        using namespace hsvr;
+        static UObject* dumped = nullptr;
+        static double last = -1.0;
+        static bool tr = track_freed(&dumped);
+        (void)tr;
+        if (!pawn) return;
+        for (int side = 0; side < 2; ++side)
+        {
+            double kick = g_chain_kick[side].exchange(0.0);
+            UObject* w = held_weapon_of(side);
+            if (!w || gone(w) || is_fist(w)) continue;
+            UObject* base = object_property(w, STR("BaseMesh"));
+            if (!base) continue;
+            if (kick == 0.0 && !g_chain_watch.load()) continue;
+            std::vector<UObject*> hang = hanging_bodies_of(w, base);
+            if (hang.empty()) continue;
+            Vec3 hp = component_location(base);
+            if (kick != 0.0)
+            {
+                // Sideways to him: across the line from his body to the handle, level.
+                Vec3 ap = actor_location(pawn);
+                Vec3 out{hp.x - ap.x, hp.y - ap.y, 0.0};
+                double l = length(out);
+                out = l > 1.0 ? out * (1.0 / l) : Vec3{1, 0, 0};
+                Vec3 sd{-out.y * kick, out.x * kick, 0.0};
+                for (UObject* c : hang)
+                {
+                    Call v(c, STR("SetPhysicsLinearVelocity"));
+                    v.three(STR("NewVel"), sd.x, sd.y, sd.z);
+                    v.flag(STR("bAddToCurrent"), true);
+                    v.run();
+                }
+                HSVR_LOG("Chain: kick: %zu hanging bodies of %ls pushed %.0f cm/s sideways", hang.size(), w->GetName().c_str(), kick);
+            }
+            if (!g_chain_watch.load()) continue;
+            if (dumped != w)
+            {
+                dumped = w;
+                for (UObject* c : hang)
+                {
+                    Call gm(c, STR("GetMass"));
+                    gm.run();
+                    Call it(c, STR("GetInertiaTensor"));
+                    it.run();
+                    Vec3 I = it.vec();
+                    Call ld(c, STR("GetLinearDamping"));
+                    Call ad(c, STR("GetAngularDamping"));
+                    double lin = ld.run() ? ld.number() : -1.0, ang = ad.run() ? ad.number() : -1.0;
+                    Call g(c, STR("IsGravityEnabled"));
+                    FProperty* gp = g.run() ? g.param(STR("ReturnValue")) : nullptr;
+                    Vec3 rel = component_rotation(base).inverse().rotate(component_location(c) - hp);
+                    UObject* parent = object_property(c, STR("AttachParent"));
+                    HSVR_LOG("Chain: %ls part %ls: mass %.3f kg, inertia %.1f/%.1f/%.1f kg cm^2, damping lin %.2f ang %.2f, gravity %d, at (%.1f, %.1f, %.1f) in the handle's "
+                             "frame, attached to %ls",
+                             w->GetName().c_str(), c->GetName().c_str(), gm.number(), I.x, I.y, I.z, lin, ang, gp ? (int)*(g.buffer.data() + gp->GetOffset_Internal()) : -1, rel.x,
+                             rel.y, rel.z, parent ? parent->GetName().c_str() : STR("nothing"));
+                }
+                Call bm(base, STR("GetMass"));
+                bm.run();
+                Call bi(base, STR("GetInertiaTensor"));
+                bi.run();
+                Vec3 BI = bi.vec();
+                Call bld(base, STR("GetLinearDamping"));
+                Call bad(base, STR("GetAngularDamping"));
+                double blin = bld.run() ? bld.number() : -1.0, bang = bad.run() ? bad.number() : -1.0;
+                HSVR_LOG("Chain: %ls handle (BaseMesh weld): mass %.3f kg, inertia %.1f/%.1f/%.1f kg cm^2, damping lin %.2f ang %.2f", w->GetName().c_str(), bm.number(), BI.x, BI.y,
+                         BI.z, blin, bang);
+                std::vector<UObject*> cons;
+                UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
+                for (UObject* j : cons)
+                    if (j && j->GetOuterPrivate() == w) dump_joint(j);
+                log_chaos_cvars();
+            }
+            // The handle's own speed at its centre of mass; each hanging body against it.
+            Call hc(base, STR("GetCenterOfMass"));
+            hc.run();
+            Vec3 hcom = hc.vec();
+            Call hv(base, STR("GetPhysicsLinearVelocity"));
+            hv.run();
+            Vec3 vh = hv.vec();
+            Call hw(base, STR("GetPhysicsAngularVelocityInRadians"));
+            hw.run();
+            Vec3 wh = hw.vec();
+            double ek = 0.0, er = 0.0, ep = 0.0, mass = 0.0, worst = 0.0;
+            Vec3 msum{};
+            for (UObject* c : hang)
+            {
+                Call gm(c, STR("GetMass"));
+                gm.run();
+                double m = gm.number();
+                if (!(m > 0.0)) continue;
+                Call cc(c, STR("GetCenterOfMass"));
+                cc.run();
+                Vec3 p = cc.vec();
+                Call cv(c, STR("GetPhysicsLinearVelocity"));
+                cv.run();
+                // Against the handle's point that sits where this body is (the handle's turn counted), in m/s.
+                Vec3 vr = (cv.vec() - (vh + cross(wh, p - hcom))) * 0.01;
+                Call cw(c, STR("GetPhysicsAngularVelocityInRadians"));
+                cw.run();
+                Vec3 wl = component_rotation(c).inverse().rotate(cw.vec() - wh);
+                Call it(c, STR("GetInertiaTensor"));
+                it.run();
+                Vec3 I = it.vec() * 1e-4; // kg m^2
+                ek += 0.5 * m * dot(vr, vr);
+                er += 0.5 * (I.x * wl.x * wl.x + I.y * wl.y * wl.y + I.z * wl.z * wl.z);
+                ep += m * 9.81 * (p.z - hcom.z) * 0.01;
+                mass += m;
+                msum = msum + p * m;
+                worst = (std::max)(worst, length(vr));
+            }
+            if (!(mass > 0.0)) continue;
+            // Potential counted from where the hanging mass would hang straight down at rest: its centre's drop then is its
+            // distance from the handle (for a chain hanging under its handle), so E = 0 at rest.
+            Vec3 centre = msum * (1.0 / mass);
+            double rest = -mass * 9.81 * length(centre - hcom) * 0.01;
+            double e = ek + er + ep - rest;
+            g_chain_e = e;
+            if (g_chain_max_reset.exchange(false)) g_chain_e_max = 0.0;
+            if (e > g_chain_e_max.load()) g_chain_e_max = e;
+            if (g_chain_ref_req.exchange(false))
+            {
+                g_chain_e_ref = e;
+                HSVR_LOG("Chain: reference energy %.3f J", e);
+            }
+            double now = now_seconds();
+            if (now - last >= 0.1)
+            {
+                last = now;
+                Vec3 off = component_rotation(base).inverse().rotate(centre - hcom);
+                HSVR_LOG("Chain: %s %ls: E %.3f J (move %.3f, turn %.3f, height %.3f above hanging still), %zu bodies %.2f kg centred (%.1f, %.1f, %.1f) cm in the handle's "
+                         "frame (%.1f cm, %.0f deg from straight down), worst %.2f m/s against the handle; handle %.2f m/s, %.0f deg/s; worst E %.3f",
+                         side == 0 ? "left" : "right", w->GetName().c_str(), e, ek, er, ep - rest, hang.size(), mass, off.x, off.y, off.z, length(centre - hcom),
+                         std::acos((std::max)(-1.0, (std::min)(1.0, -(centre.z - hcom.z) / (std::max)(1e-3, length(centre - hcom))))) * 57.2958, worst, length(vh) * 0.01,
+                         length(wh) * 57.2958, g_chain_e_max.load());
+            }
+        }
     }
 
     void crouch_push_log(UObject* pawn, UObject* mesh)
@@ -35365,6 +35535,9 @@ namespace
     void case_reset_inputs()
     {
         g_arm_trace_s = 0.0;
+        g_chain_watch = false;
+        g_chain_e_ref = 0.0;
+        g_chain_kick[0] = g_chain_kick[1] = 0.0;
         g_parry_max = 0.0;
         g_space_max = 0.0;
         g_defend_ticks = 0.0;
@@ -36030,6 +36203,9 @@ namespace
         else if (w == "item_moved") value = g_watch_moved.load(); // cm the watched item moved since hsvr.mark (hsvr.watch_item)
         else if (w == "lamp_drop") value = g_lamp_drop;           // cm the held item's hanging lamp is below its handle
         else if (w == "lamp_swing") value = g_lamp_swing_max;    // cm the lamp swung sideways from where it hung at hsvr.mark
+        else if (w == "chain_e") value = g_chain_e.load();         // J, the held item's hanging bodies against its handle (hsvr.chain_watch)
+        else if (w == "chain_e_max") value = g_chain_e_max.load(); // J, their most since hsvr.mark
+        else if (w == "chain_decay") value = g_chain_e_ref.load() > 1e-6 ? g_chain_e.load() / g_chain_e_ref.load() : -1.0; // now / at hsvr.chain_ref
         else if (w == "lamp_speed") value = g_lamp_speed_max;    // m/s, the lamp's worst speed against the handle since hsvr.mark
         else if (w == "slot_back_moved") value = g_slot_moved; // cm the back/shoulder-slot item moved against his chest since hsvr.mark
         else if (w == "slot_back_speed") value = g_slot_speed; // m/s, the same item's worst speed against his chest since hsvr.mark
@@ -36619,6 +36795,7 @@ namespace
                 g_watch_reset.store(true);
                 g_slot_reset.store(true);
                 g_lamp_reset.store(true);
+                g_chain_max_reset.store(true);
                 g_watch_moved.store(0.0);
                 g_watch_speed.store(0.0);
                 g_worst_lag[1].store(0.0);
@@ -38799,6 +38976,23 @@ namespace
                              g_ctl_track.rows.back()[0] - g_ctl_track.rows.front()[0], g_ctl_track.blend);
                 else
                     HSVR_LOG("Script: hsvr.ctl_replay: could not read %s", file);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.chain_watch ", 0) == 0)
+            {
+                g_chain_watch = atoi(entry.command.c_str() + 17) != 0;
+                continue;
+            }
+            if (entry.command == "hsvr.chain_ref")
+            {
+                g_chain_ref_req = true;
+                continue;
+            }
+            if (entry.command.rfind("hsvr.chain_kick ", 0) == 0)
+            {
+                int side = -1;
+                double cms = 0.0;
+                if (sscanf(entry.command.c_str() + 16, "%d %lf", &side, &cms) == 2 && (side == 0 || side == 1)) g_chain_kick[side] = cms;
                 continue;
             }
             if (entry.command.rfind("hsvr.spin_kick ", 0) == 0)
