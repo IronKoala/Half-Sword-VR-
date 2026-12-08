@@ -3,7 +3,7 @@
 0.5:hsvr.wait room_ready = 1 6 0 room revealed
 0.6:hsvr.expect room_foes = 1 one passive foe
 0.7:hsvr.player_immortal
-0.8:hsvr.fake_head_drop 0
+0.8:hsvr.fake_head_pose 1
 0.9:hsvr.fake_look 0
 1.0:hsvr.foe_front 90
 1.5:hsvr.foe_set Consciousness 0
@@ -12,13 +12,16 @@
 2.5:hsvr.mark
 2.6:hsvr.expect foe_health >= 0 (record) his health before
 2.6:hsvr.expect foe_cons >= 0 (record) his consciousness before
+2.6:hsvr.expect foe_dist >= 0 (record) how far he lies before the walk (cm)
 2.7:hsvr.stick 0 1
 6.7:hsvr.stick -9 0
 7.5:hsvr.expect foe_dist >= 0 (record) where he is now (cm, actor to actor)
 7.5:hsvr.expect kicks = 0 no kick
 7.6:hsvr.expect leg_bumps >= 0 (record) leg contacts with him zeroed
+7.6:hsvr.expect leg_contacts >= 0 (record) leg contacts with him (zeroed or not)
 7.6:hsvr.expect foot_hits >= 0 (record) hits on his feet
 7.7:hsvr.expect foe_health >= 0 (record) his health after
 7.7:hsvr.expect foe_health >= 95 walking over him did not hurt him
 7.8:hsvr.expect leg_bumps >= 1 his legs did touch the foe
+7.8:hsvr.expect leg_contacts >= 1 his legs touched him
 8:quit
