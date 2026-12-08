@@ -18486,6 +18486,7 @@ namespace
     }
 
     bool wheel_grip(int side, UObject* pawn, UObject* mesh, const hsvr::Config& cfg);
+    bool wheel_holster(int side, UObject* pawn, UObject* mesh, UObject* w, const hsvr::Config& cfg);
     void grab_button(const hsvr::Config& cfg, const hsvr::ControllerState& state, bool menu_up)
     {
         using namespace hsvr;
@@ -18658,6 +18659,7 @@ namespace
                     end_two_hand("the other hand let go");
                 }
                 if (mine && mount_fist_release(side, pawn, mesh, mine, hurt ? "arm hurt" : "grip released")) continue;
+                if (mine && !hurt && wheel_holster(side, pawn, mesh, mine, cfg)) continue; // over a slot of the open weapon wheel
                 if (mine && cfg.pose_grab_release_drops && !hurt && pavise_mount(side, pawn, mesh, mine, cfg)) continue;
                 if (mine && cfg.pose_grab_release_drops && !hurt && holster_snap(side, pawn, mesh, mine, cfg)) continue;
                 if (mine && (cfg.pose_grab_release_drops || hurt))
@@ -25449,33 +25451,51 @@ namespace
     }
 
     // ---- The weapon wheel (Matthew 2026-12-08, wheel.hpp) ----------------------------------------------------------------
-    // Left D-pad Down (wheel_input 1) opens it in front of your eyes, where you look, and it stays there (in your play space)
-    // until another press or a take. It shows the game's five weapon slots laid out like the body (back on top, right belt on the
-    // right, left belt on the left). Each hand picks the slot it covers as seen from your eyes (the line from between your eyes
-    // through the controller), so reaching out and moving the hand over a slot picks it; that hand's grip then takes the item:
-    // the same take as reaching to the belt (draw_slot: the game's Draw Weapon, the slot freed, its saved slot emptied), then the
-    // item is put straight into the hand. A scabbarded sword is put out along its scabbard to the game's own break point, so
-    // the game frees it with all its bookkeeping (the scabbard stays on the belt), and then into the hand.
+    // Left D-pad Down (wheel_input 1) opens the GAME'S OWN weapon wheel (UI_WeaponSelection: "let's just reuse the in-game
+    // weapon wheel UI", Matthew 05:16Z), as the flat game opens it from its Inventory key, and shows it in front of your eyes,
+    // where you look, on its own layer over everything (a closed helmet too). It stays there (in your play space) until another
+    // press, a take or a holster. Each hand is on the slot button it covers as seen from your eyes (the line from between your
+    // eyes through the controller); the game's mouse pointer is put on that button, so the game's wheel shows it hovered.
+    // - An empty hand's grip takes that slot's item: the same take as reaching to the belt (draw_slot: the game's Draw Weapon,
+    //   the slot freed, its saved slot emptied), then the item is put straight into the hand. A scabbarded sword is put out
+    //   along its scabbard to the game's own break point, so the game frees it with all its bookkeeping (the scabbard stays on
+    //   the belt), and then into the hand.
+    // - A hand holding an item lets go of it over a free slot: it is put there (wheel_holster): hung on that slot's socket as a
+    //   let-go at the hip hangs it, or a sword whose scabbard hangs there is put back into it.
+    // The game's widget is closed with its own Close Widget (time back to normal, game input, no pointer). While it is open the
+    // game runs at its wheel speed (Construct: GI Settings' Time Dilation 0.5), as in the flat game.
     struct WheelState
     {
         bool open = false;
         double c[3] = {0, 0, 0}, rx[3] = {1, 0, 0}, uy[3] = {0, 1, 0}, n[3] = {0, 0, 1}; // tracking space: centre, right, up, facing you
         double size_m = 0.5;
         int hover[2] = {-1, -1};
-        std::string sig; // what the picture shows now
+        UObject* widget = nullptr;   // the game's UI_WeaponSelection
+        int mouse_hand = -1;         // the hand whose slot the game's pointer is on
+        double scale = 1.0, view_w = 0.0, view_h = 0.0; // the game's UI scale and viewport (pixels), for where the wheel is drawn
+        double layout_at = -1.0;
+        int game_slot = -1;          // the widget's Selected Slot Int, as last logged
     };
     WheelState g_wheel;
     std::atomic<bool> g_fake_wheel_button{false};       // test: hsvr.press_wheel 1/0 holds the wheel button
     std::atomic<int> g_fake_wheel_hover[2] = {-2, -2};  // test: hsvr.wheel_hover <hand 0/1> <slot 0..4, -1 none, -2 the controllers>
     std::atomic<uint64_t> g_count_wheel_takes{0};
     std::atomic<uint64_t> g_count_wheel_opens{0};
+    std::atomic<uint64_t> g_count_wheel_holsters{0};
     double g_wheel_take_cm = -1.0; // the last take: cm from the hand's grip point to the item, 0.3 s after (tests)
+    double g_wheel_hang_cm = -1.0; // the last holster: cm from the item's grip point to its slot's socket, 1 s after (tests; -1 not in the slot)
     struct WheelTakeCheck
     {
         int side = -1;
         UObject* item = nullptr;
         double at = -1.0;
     } g_wheel_check;
+    struct WheelHangCheck
+    {
+        int slot = -1;
+        UObject* item = nullptr;
+        double at = -1.0;
+    } g_wheel_hang_check;
 
     const wchar_t* const k_wheel_where[hsvr::kWheelSlots] = {L"Right belt", L"Right belt 2", L"Left belt", L"Left belt 2", L"Back"};
 
@@ -25518,14 +25538,97 @@ namespace
         return out;
     }
 
+    // The game's own wheel closed by its own Close Widget (GI Settings' Time Dilation back to 1, SetGlobalTimeDilation,
+    // game-only input, no mouse pointer, RemoveFromParent: UI_WeaponSelection Close Widget).
+    void wheel_close_widget()
+    {
+        UObject* w = g_wheel.widget;
+        g_wheel.widget = nullptr;
+        if (!w || !object_alive(w)) return;
+        Call close(w, STR("Close Widget"));
+        if (!close.run())
+        {
+            HSVR_LOG("Wheel: the game's wheel has no Close Widget; removed");
+            Call(w, STR("RemoveFromParent")).run();
+        }
+    }
+
     void wheel_close(const char* why)
     {
         if (!g_wheel.open) return;
         g_wheel.open = false;
         g_wheel.hover[0] = g_wheel.hover[1] = -1;
-        g_wheel.sig.clear();
+        g_wheel.mouse_hand = -1;
+        wheel_close_widget();
         hsvr::wheel_publish_close();
         HSVR_LOG("Wheel: closed (%s)", why);
+    }
+
+    // The game's wheel, opened as Willie_BP opens it from its Inventory key (UG @103521-105241): Create UI_WeaponSelection, each
+    // Slot_1..5 (Weapon Slot R 1, R 2, L 1, L 2, Back) given its item's Icon, or Inventory-Slot-Empty when the slot is empty or
+    // its item is in a hand, then AddToViewport(0).
+    UObject* wheel_open_widget(UObject* pawn)
+    {
+        static UObject* wbl = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/UMG.Default__WidgetBlueprintLibrary"));
+        UObject* cls = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Game/UI/UI_WeaponSelection.UI_WeaponSelection_C"));
+        UObject* empty = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Game/UI/Icons/Weapon_Icons/Inventory-Slot-Empty.Inventory-Slot-Empty"));
+        if (!wbl || !cls)
+        {
+            HSVR_LOG("Wheel: the game's wheel is not loaded (WidgetBlueprintLibrary %s, UI_WeaponSelection_C %s): no picture", wbl ? "found" : "missing",
+                     cls ? "found" : "missing");
+            return nullptr;
+        }
+        Call create(wbl, STR("Create"));
+        create.object(STR("WorldContextObject"), pawn);
+        create.object(STR("WidgetType"), cls);
+        create.object(STR("OwningPlayer"), nullptr);
+        create.run();
+        UObject* w = create.object_result();
+        if (!w)
+        {
+            HSVR_LOG("Wheel: Create UI_WeaponSelection gave nothing: no picture");
+            return nullptr;
+        }
+        UObject* in_l = object_property(pawn, STR("Weapon L"));
+        UObject* in_r = object_property(pawn, STR("Weapon R"));
+        for (int i = 0; i < hsvr::kWheelSlots; ++i)
+        {
+            UObject* item = object_property(pawn, k_slots[i].var);
+            UObject* icon = item && object_alive(item) && item != in_l && item != in_r ? object_property(item, STR("Icon")) : empty;
+            wchar_t var[16];
+            std::swprintf(var, 16, L"Slot_%d", i + 1);
+            if (!set_variable(w, var, 0.0, icon, nullptr)) HSVR_LOG("Wheel: the game's wheel has no %ls", var);
+        }
+        Call add(w, STR("AddToViewport"));
+        add.run();
+        return w;
+    }
+
+    // Where the game draws its wheel: centred in the viewport, kWheelUnits across in its UI units (the UI scale converts).
+    void wheel_layout(UObject* pawn)
+    {
+        static UObject* wll = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/UMG.Default__WidgetLayoutLibrary"));
+        if (!wll) return;
+        Call sc(wll, STR("GetViewportScale"));
+        sc.object(STR("WorldContextObject"), pawn);
+        sc.run();
+        Call sz(wll, STR("GetViewportSize"));
+        sz.object(STR("WorldContextObject"), pawn);
+        sz.run();
+        double scale = sc.number(), vw = 0.0, vh = 0.0;
+        if (FProperty* p = sz.param(STR("ReturnValue")))
+        {
+            const uint8_t* at = sz.buffer.data() + p->GetOffset_Internal();
+            if (p->GetSize() >= 16) vw = reinterpret_cast<const double*>(at)[0], vh = reinterpret_cast<const double*>(at)[1];
+            else vw = reinterpret_cast<const float*>(at)[0], vh = reinterpret_cast<const float*>(at)[1];
+        }
+        if (scale <= 0.0 || vw < 16.0 || vh < 16.0) return;
+        const bool changed = scale != g_wheel.scale || vw != g_wheel.view_w || vh != g_wheel.view_h;
+        g_wheel.scale = scale, g_wheel.view_w = vw, g_wheel.view_h = vh;
+        const double hu = hsvr::kWheelUnits * 0.5 * scale / vw, hv = hsvr::kWheelUnits * 0.5 * scale / vh;
+        hsvr::wheel_publish_crop((float)(0.5 - hu), (float)(0.5 - hv), (float)(0.5 + hu), (float)(0.5 + hv));
+        if (changed)
+            HSVR_LOG("Wheel: the game draws its wheel %.0f px across in a %.0f x %.0f viewport (UI scale %.3f)", hsvr::kWheelUnits * scale, vw, vh, scale);
     }
 
     bool wheel_hand_full(int side, UObject* pawn)
@@ -25548,7 +25651,7 @@ namespace
         inline double dot3(const double a[3], const double b[3]) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
     } // namespace wheel_math
 
-    void wheel_open(const hsvr::Config& cfg, const hsvr::ControllerState& state)
+    void wheel_open(const hsvr::Config& cfg, const hsvr::ControllerState& state, UObject* pawn)
     {
         using namespace hsvr;
         using namespace wheel_math;
@@ -25574,15 +25677,37 @@ namespace
         g_wheel.size_m = (std::max)(0.1, cfg.wheel_size_m);
         g_wheel.open = true;
         g_wheel.hover[0] = g_wheel.hover[1] = -1;
-        g_wheel.sig.clear();
+        g_wheel.mouse_hand = -1;
+        g_wheel.game_slot = -1;
+        g_wheel.widget = wheel_open_widget(pawn);
+        g_wheel.layout_at = -1.0;
+        wheel_layout(pawn);
+        g_wheel.layout_at = now_seconds();
         wheel_publish_open(q, (float)g_wheel.size_m);
         g_count_wheel_opens.fetch_add(1);
         controllers_buzz(0, 0.2f);
-        HSVR_LOG("Wheel: opened %.2f m in front of your eyes (yaw %.0f, pitch %.0f deg; head %s)", d, yaw * 57.2958, pitch * 57.2958,
-                 state.head_valid ? "tracked" : "not tracked: a stand-in");
+        std::string items;
+        for (int i = 0; i < kWheelSlots; ++i)
+        {
+            std::wstring it = wheel_item_label(object_property(pawn, k_slots[i].var));
+            if (it.empty()) it = L"-";
+            std::wstring where = k_wheel_where[i];
+            items += std::string(i ? ", " : "") + std::string(where.begin(), where.end()) + ": " + std::string(it.begin(), it.end());
+        }
+        HSVR_LOG("Wheel: opened the game's wheel (%s) %.2f m in front of your eyes (yaw %.0f, pitch %.0f deg; head %s); slots: %s",
+                 g_wheel.widget ? "shown" : "NOT shown", d, yaw * 57.2958, pitch * 57.2958, state.head_valid ? "tracked" : "not tracked: a stand-in", items.c_str());
     }
 
-    // Every game tick: the wheel's button, what each hand is on, and its picture.
+    // The slot button at a point on the wheel (its uv, 0..1 from its top left), or -1.
+    int wheel_button_at(double u, double v)
+    {
+        const double x = (u - 0.5) * hsvr::kWheelUnits, y = (v - 0.5) * hsvr::kWheelUnits;
+        for (int i = 0; i < hsvr::kWheelSlots; ++i)
+            if (std::fabs(x - hsvr::kWheelButtonAt[i][0]) <= hsvr::kWheelButtonHalf && std::fabs(y - hsvr::kWheelButtonAt[i][1]) <= hsvr::kWheelButtonHalf) return i;
+        return -1;
+    }
+
+    // Every game tick: the wheel's button, what each hand is on, and the game's pointer.
     void wheel_tick(const hsvr::Config& cfg, bool menu_up)
     {
         using namespace hsvr;
@@ -25602,6 +25727,24 @@ namespace
                 g_wheel_take_cm = closest_on_weapon(g_wheel_check.item, hand_grab_point(mesh, side));
             HSVR_LOG("Wheel: 0.3 s after the take the %s hand %s (%.1f cm from its grip point)", side == 0 ? "left" : "right",
                      g_wheel_take_cm >= 0.0 ? "holds it" : "does NOT hold it", g_wheel_take_cm);
+        }
+        if (g_wheel_hang_check.at > 0.0 && now >= g_wheel_hang_check.at)
+        {
+            g_wheel_hang_check.at = -1.0;
+            g_wheel_hang_cm = -1.0;
+            const SlotDef& sd = k_slots[g_wheel_hang_check.slot];
+            UObject* w = g_wheel_hang_check.item;
+            UObject* base = object_alive(w) ? object_property(w, STR("BaseMesh")) : nullptr;
+            if (pawn && mesh && base && object_property(pawn, sd.var) == w)
+            {
+                // From its grip point to the nearest of the slot's sockets (a hafted item hangs on _3/_4, a pavise on its back socket).
+                double best = 1e9;
+                for (const char* sock : {sd.socket, "Sheath_Slot_R_3", "Sheath_Slot_R_4", "Sheath_Slot_L_3", "Sheath_Slot_L_4", "Sheath_Slot_Shoulder_L"})
+                    best = (std::min)(best, length(component_location(base) - socket_location(mesh, bone_fname(sock))));
+                g_wheel_hang_cm = best;
+            }
+            HSVR_LOG("Wheel: 1 s after the holster, %ls %s (grip point %.1f cm from its socket)", sd.var,
+                     g_wheel_hang_cm >= 0.0 ? "holds it" : "does NOT hold it", g_wheel_hang_cm);
         }
         // The button: left D-pad Down (the jump moved to the right stick). Its press waits jump_marker_guard_s and is dropped when
         // the bug marker (D-pad Left, under the same thumb) comes with it, as the jump on that button was (2026-11-23 playtest).
@@ -25638,22 +25781,37 @@ namespace
             else if (menu_up) why = "the game is paused";
             else if (g_kbm.load()) why = "mouse and keyboard took over";
             else if (!enabled && !faked) why = "wheel_input off";
+            else if (g_wheel.widget && !object_alive(g_wheel.widget)) why = "the game closed its wheel";
+            else if (g_wheel.widget)
+            {
+                Call in(g_wheel.widget, STR("IsInViewport"));
+                if (in.run() && in.buffer.size() > 0)
+                    if (FProperty* p = in.param(STR("ReturnValue")); p && !*(in.buffer.data() + p->GetOffset_Internal()))
+                    {
+                        g_wheel.widget = nullptr; // already off the screen: its own Close Widget ran (a mouse click, its key)
+                        why = "the game closed its wheel";
+                    }
+            }
             if (why) wheel_close(why);
         }
         if (fire)
         {
             if (g_wheel.open) wheel_close("the button pressed again");
-            else if (pawn && mesh && !menu_up && (enabled || faked)) wheel_open(cfg, state);
+            else if (pawn && mesh && !menu_up && (enabled || faked)) wheel_open(cfg, state, pawn);
             else
                 HSVR_LOG("Wheel: button pressed, not opened (%s)", !pawn || !mesh ? "no character"
                                                                    : (menu_up ? "the game is paused" : "wheel_input off"));
         }
         if (!g_wheel.open) return;
+        if (now - g_wheel.layout_at >= 1.0)
+        {
+            g_wheel.layout_at = now;
+            wheel_layout(pawn); // a resized window or a changed UI scale
+        }
 
         // What each hand is on, seen from your eyes.
         float cursor[2][2] = {{-1, -1}, {-1, -1}};
         int hover[2] = {-1, -1};
-        const double half = g_wheel.size_m * 0.5;
         for (int h = 0; h < 2; ++h)
         {
             int forced = g_fake_wheel_hover[h].load();
@@ -25662,8 +25820,8 @@ namespace
                 hover[h] = (std::min)(kWheelSlots - 1, forced);
                 if (forced >= 0)
                 {
-                    double a = wheel_slot_angle(forced), r = (kWheelInner + kWheelOuter) * 0.5 * 0.5;
-                    cursor[h][0] = (float)(0.5 + std::cos(a) * r), cursor[h][1] = (float)(0.5 - std::sin(a) * r);
+                    cursor[h][0] = (float)(0.5 + kWheelButtonAt[hover[h]][0] / kWheelUnits);
+                    cursor[h][1] = (float)(0.5 + kWheelButtonAt[hover[h]][1] / kWheelUnits);
                 }
                 continue;
             }
@@ -25679,50 +25837,141 @@ namespace
             double hit[3] = {e.px + dir[0] * t - g_wheel.c[0], e.py + dir[1] * t - g_wheel.c[1], e.pz + dir[2] * t - g_wheel.c[2]};
             double x = dot3(hit, g_wheel.rx), y = dot3(hit, g_wheel.uy);
             double u = x / g_wheel.size_m + 0.5, v = 0.5 - y / g_wheel.size_m;
-            if (u >= 0.0 && u <= 1.0 && v >= 0.0 && v <= 1.0) cursor[h][0] = (float)u, cursor[h][1] = (float)v;
-            double r = std::sqrt(x * x + y * y) / half;
-            if (r < kWheelInner * 0.6 || r > kWheelOuter * 1.3) continue; // the middle, or well off it
-            double ang = std::atan2(y, x), best = 1e9;
-            for (int i = 0; i < kWheelSlots; ++i)
-            {
-                double dd = std::fabs(std::remainder(ang - wheel_slot_angle(i), 2.0 * 3.14159265358979));
-                if (dd < best) best = dd, hover[h] = i;
-            }
+            if (u < 0.0 || u > 1.0 || v < 0.0 || v > 1.0) continue;
+            cursor[h][0] = (float)u, cursor[h][1] = (float)v;
+            hover[h] = wheel_button_at(u, v);
         }
         wheel_publish_cursors(cursor);
-        WheelSlotView views[kWheelSlots];
-        bool full[2] = {wheel_hand_full(0, pawn), wheel_hand_full(1, pawn)};
-        std::string sig;
-        for (int i = 0; i < kWheelSlots; ++i)
-        {
-            UObject* w = object_property(pawn, k_slots[i].var);
-            views[i].where = k_wheel_where[i];
-            views[i].item = wheel_item_label(w);
-            char b2[32];
-            std::snprintf(b2, sizeof b2, "%p,", (void*)w);
-            sig += b2;
-        }
         for (int h = 0; h < 2; ++h)
         {
-            if (hover[h] != g_wheel.hover[h] && hover[h] >= 0) controllers_buzz(h, 0.12f);
-            g_wheel.hover[h] = hover[h];
-            sig += std::to_string(hover[h]) + (full[h] ? "f" : "e") + ",";
-        }
-        if (sig != g_wheel.sig)
-        {
-            if (g_wheel.sig.empty())
+            if (hover[h] != g_wheel.hover[h] && hover[h] >= 0)
             {
-                std::string items;
-                for (int i = 0; i < kWheelSlots; ++i)
-                {
-                    std::wstring it = views[i].item.empty() ? std::wstring(L"-") : views[i].item;
-                    items += std::string(i ? ", " : "") + std::string(views[i].where.begin(), views[i].where.end()) + ": " + std::string(it.begin(), it.end());
-                }
-                HSVR_LOG("Wheel: shows %s", items.c_str());
+                controllers_buzz(h, 0.12f);
+                g_wheel.mouse_hand = h; // the game's pointer follows the hand that came onto a slot last
             }
-            g_wheel.sig = sig;
-            wheel_publish_picture(cfg.wheel_pixels, views, hover, full);
+            g_wheel.hover[h] = hover[h];
         }
+        if (g_wheel.mouse_hand < 0 || hover[g_wheel.mouse_hand] < 0) g_wheel.mouse_hand = hover[1] >= 0 ? 1 : (hover[0] >= 0 ? 0 : -1);
+        // The game's pointer on that hand's slot button (its middle), else the wheel's middle (on no button).
+        double mx = 0.0, my = 0.0;
+        if (g_wheel.mouse_hand >= 0) mx = kWheelButtonAt[hover[g_wheel.mouse_hand]][0], my = kWheelButtonAt[hover[g_wheel.mouse_hand]][1];
+        if (g_wheel.view_w > 0.0 && g_wheel.view_h > 0.0)
+            wheel_publish_mouse((float)(0.5 + mx * g_wheel.scale / g_wheel.view_w), (float)(0.5 + my * g_wheel.scale / g_wheel.view_h));
+        if (g_wheel.widget)
+        {
+            int gs = (int)read_number_variable(g_wheel.widget, STR("Selected Slot Int"));
+            if (gs != g_wheel.game_slot)
+            {
+                g_wheel.game_slot = gs;
+                HSVR_LOG("Wheel: the game's wheel shows slot %d hovered (0 none; 1 R1, 2 R2, 3 L1, 4 L2, 5 back); hands on %d / %d", gs, hover[0] + 1, hover[1] + 1);
+            }
+        }
+    }
+
+    // A hand letting go of what it holds while the wheel is open and that hand is on a slot: it is put into that slot. True =
+    // the let-go was the wheel's: put away, or refused and still held (a refusal never drops it at the wheel).
+    bool sheathe_cross_begin(int side, UObject* pawn, UObject* w, const SheathFit& fit);
+    bool holster_across(int side, int ts, UObject* pawn, UObject* w, const std::string& socket, uint8_t slot, double d, double kind);
+    UObject* scabbard_pinned_to(UObject* scab);
+    bool wheel_holster(int side, UObject* pawn, UObject* mesh, UObject* w, const hsvr::Config& cfg)
+    {
+        using namespace hsvr;
+        if (!g_wheel.open || !pawn || !mesh || !w || is_fist(w)) return false;
+        const int slot = g_wheel.hover[side];
+        if (slot < 0) return false; // off the slots: an ordinary let-go
+        const char* hand = side == 0 ? "left" : "right";
+        const SlotDef& sd = k_slots[slot];
+        auto refuse = [&](const char* why) {
+            const float t[4] = {0.0f, 0.06f, 0.12f, 0.18f}, v[4] = {0.7f, 0.0f, 0.7f, 0.0f};
+            controllers_hit(side, t, v, 4, 0.18, 0.7f);
+            HSVR_LOG("Wheel: %s hand let go of %ls over %ls: %s; still held", hand, w->GetName().c_str(), sd.var, why);
+            return true;
+        };
+        if (UObject* in = object_property(pawn, sd.var); in && in != w) return refuse("that slot holds something");
+        if (g_two.active && g_two.weapon == w) return refuse("held in two hands (let go with the other hand first)");
+        if (g_draw[side].active) return refuse("mid draw or sheathe");
+        const double kind = read_number_variable(w, STR("SheathSlot"));
+        const bool belt = sd.slot < 2;
+        if (belt ? (kind != 0.0 && kind != 1.0) : (kind != 2.0 && kind != 3.0))
+        {
+            char why[96];
+            std::snprintf(why, sizeof why, "it does not go there (its sheath slot type %.0f: 0/1 belt, 2/3 back)", kind);
+            return refuse(why);
+        }
+        UObject* base = object_property(w, STR("BaseMesh"));
+        if (!base) return refuse("it has no body");
+        double conc_r = read_number_variable(pawn, STR("R Sheath Slot Concrete")), conc_l = read_number_variable(pawn, STR("L Sheath Slot Concrete"));
+        if (conc_r != 11.0 || conc_l != 11.0 || bool_property(pawn, STR("Weapon UnSheathing R")) || bool_property(pawn, STR("Weapon UnSheathing L")) ||
+            bool_property(pawn, STR("R Weapon Sheathing")) || bool_property(pawn, STR("L Weapon Sheathing")))
+            return refuse("the game is mid sheathe or draw");
+
+        if (UObject* scab = own_scabbard(w))
+        {
+            // A sword goes into its own scabbard: where that scabbard hangs on him.
+            auto fit = g_sheath_fit.find(w);
+            if (scabbard_pinned_to(scab) != pawn) return refuse("its scabbard is not on you");
+            if (fit == g_sheath_fit.end() || fit->second.scab != scab) return refuse("its scabbard is on you, but not where the mod saw it drawn");
+            const SheathFit f = fit->second;
+            if (f.slot_side != sd.side || f.slot != sd.slot)
+            {
+                char why[96];
+                std::snprintf(why, sizeof why, "its scabbard hangs on the %s belt, slot %d", f.slot_side == 0 ? "left" : "right", f.slot + 1);
+                return refuse(why);
+            }
+            // Lined up at the mouth with its tip just in, the sheathe begun as a tip put to the mouth begins it (the game's
+            // Create Sheath Constraint makes its slide joint there), then all the way in and let go: the seat watch seats it.
+            const Quat sq = component_rotation(scab);
+            const Vec3 mouth = component_location(scab) + sq.rotate(f.mouth_local), ax = normalized(sq.rotate(f.axis_local));
+            Quat bq = component_rotation(base);
+            Vec3 xh = bq.rotate(Vec3{1, 0, 0});
+            if (std::fabs(dot(xh, ax)) > 0.95) xh = bq.rotate(Vec3{0, 1, 0});
+            const Vec3 x = normalized(xh - ax * dot(xh, ax));
+            const Quat seated_rot = quat_from_axes(x, cross(ax, x), ax);
+            double z0 = 0.0;
+            for (const Handle& hd : item_handles(w, base))
+                if (hd.name == "blade") z0 = (std::min)(hd.a.z, hd.b.z);
+            const double len = blade_length(w);
+            set_component_transform(base, mouth - ax * (len - 2.0), seated_rot, true); // the tip 2 cm in
+            g_hold[side].settle_until = -1.0;
+            if (!sheathe_cross_begin(side, pawn, w, f)) return refuse("the sheathe did not begin");
+            set_component_transform(base, mouth - ax * z0, seated_rot, true); // seated: the blade's start at the mouth
+            drop_weapon(side, pawn, false, true);
+            g_count_wheel_holsters.fetch_add(1);
+            g_wheel_hang_check = WheelHangCheck{slot, w, now_seconds() + 1.0};
+            controllers_buzz(side, 0.4f);
+            HSVR_LOG("Wheel: %s hand let go of %ls over %ls: put back into its scabbard (blade %.1f cm, seated at %.1f cm up the weapon)", hand, w->GetName().c_str(),
+                     sd.var, len, z0);
+            wheel_close("an item put away");
+            return true;
+        }
+
+        // Hung on that slot's socket as a let-go at the hip hangs it (holster_snap's hang): the item put on the socket first (its
+        // BaseMesh, the 2 cm grip dummy, is the grip point the game's slot joint pins), then the game's Create Sheath Constraint
+        // for that side and slot. Belt items hang on _1/_2, hafted ones on _3/_4 (Sheath Slot Type 1), the back by its type.
+        std::string socket;
+        if (belt)
+        {
+            const char* T = sd.side == 0 ? "L" : "R";
+            socket = std::string("Sheath_Slot_") + T + "_" + std::to_string((kind == 1.0 ? 3 : 1) + sd.slot);
+        }
+        else
+            socket = cfg.pose_pavise_strap && pavise_strap(w, base) ? pavise_back_socket(w) : (kind == 2.0 ? "Sheath_Slot_Shoulder_L" : "Sheath_Slot_Back");
+        FName sock = bone_fname(socket.c_str());
+        const Vec3 at = socket_location(mesh, sock);
+        const Quat ar = socket_rotation(mesh, sock);
+        const Vec3 was = component_location(base);
+        set_component_transform(base, at, ar, true);
+        g_hold[side].settle_until = -1.0;
+        if (!holster_across(side, sd.side, pawn, w, socket, (uint8_t)sd.slot, 0.0, kind))
+        {
+            set_component_transform(base, was, component_rotation(base), true);
+            return refuse("the game did not hang it");
+        }
+        g_count_wheel_holsters.fetch_add(1);
+        g_wheel_hang_check = WheelHangCheck{slot, w, now_seconds() + 1.0};
+        HSVR_LOG("Wheel: %s hand let go of %ls over %ls: hung on %s (moved %.1f cm)", hand, w->GetName().c_str(), sd.var, socket.c_str(), length(at - was));
+        wheel_close("an item put away");
+        return true;
     }
 
     // A grip squeezed while the wheel is open: the slot that hand is on goes into it. True = the squeeze was the wheel's
@@ -25739,12 +25988,17 @@ namespace
             HSVR_LOG("Wheel: %s grip: %s", hand, why);
             return true;
         };
+        UObject* mine = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
+        if (is_fist(mine)) remove_fist(side, pawn, "taking from the weapon wheel");
+        if (wheel_hand_full(side, pawn))
+        {
+            // A hand holding something puts it away by letting go over a slot (wheel_holster); its squeeze does nothing.
+            HSVR_LOG("Wheel: %s grip: that hand holds something (let go over a slot to put it there)", hand);
+            return true;
+        }
         if (slot < 0) return refuse("not on a slot: nothing taken");
         UObject* w = object_property(pawn, k_slots[slot].var);
         if (!w) return refuse("on an empty slot");
-        UObject* mine = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
-        if (is_fist(mine)) remove_fist(side, pawn, "taking from the weapon wheel");
-        if (wheel_hand_full(side, pawn)) return refuse("that hand already holds something");
         UObject* base = object_property(w, STR("BaseMesh"));
         if (!base) return refuse("the item has no body");
         // Its handle: the grip (a scabbarded sword's only one), a back pavise's strap, else its first; none = where it is nearest.
@@ -34831,7 +35085,9 @@ namespace
         g_fake_wheel_hover[1].store(-2);
         g_count_wheel_opens.store(0);
         g_count_wheel_takes.store(0);
+        g_count_wheel_holsters.store(0);
         g_wheel_take_cm = -1.0;
+        g_wheel_hang_cm = -1.0;
         wheel_close("test case reset");
         g_move_ref_speed = -1.0;
         g_button_crouch_on = false;
@@ -35372,6 +35628,9 @@ namespace
         else if (w == "wheel_opens") value = (double)g_count_wheel_opens.load(); // times it opened
         else if (w == "wheel_takes") value = (double)g_count_wheel_takes.load(); // items taken with it
         else if (w == "wheel_take_cm") value = g_wheel_take_cm;                 // the last take: item to the hand's grip point 0.3 s after (-1 not held)
+        else if (w == "wheel_holsters") value = (double)g_count_wheel_holsters.load(); // items put away with it
+        else if (w == "wheel_hang_cm") value = g_wheel_hang_cm;                 // the last holster: grip point to its socket 1 s after (-1 not in the slot)
+        else if (w == "wheel_shown") value = g_wheel.widget && object_alive(g_wheel.widget) ? 1.0 : 0.0; // the game's own wheel is up
         else if (w == "wheel_hover_l" || w == "wheel_hover_r") value = (double)g_wheel.hover[w.back() == 'l' ? 0 : 1];
         else if (w == "sheathe_backs") value = g_count_sheathe_back.load();     // sheathes pulled back out
         else if (w == "fists_made") value = g_count_fists_made.load();          // fists made since the case began
