@@ -1,4 +1,4 @@
-# max_spear_2h: max Willie (MR 2.0, Weight 2.0, Height 2.0), spear, two hand(s)
+# max_spear_2h: max Willie (MR 2.0, Weight 2.0, Height 2.0), spear, two hand(s), track greatsword-dec07-2h.csv
 0.5:hsvr.fake_head_drop 0
 0.6:hsvr.fake_look 0
 0.7:hsvr.pawn_set Muscle Rate 2.0

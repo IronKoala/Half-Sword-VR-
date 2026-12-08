@@ -1,4 +1,4 @@
-# med_longsword_2h: med Willie (MR 0.5, Weight 0.5, Height 0.5), longsword, two hand(s)
+# med_longsword_2h: med Willie (MR 0.5, Weight 0.5, Height 0.5), longsword, two hand(s), track greatsword-dec07-2h.csv
 0.5:hsvr.fake_head_drop 0
 0.6:hsvr.fake_look 0
 0.7:hsvr.pawn_set Muscle Rate 0.5

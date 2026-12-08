@@ -1,4 +1,4 @@
-# min_longsword_1h: min Willie (MR -1.0, Weight -1.0, Height -1.0), longsword, one hand(s)
+# min_longsword_1h: min Willie (MR -1.0, Weight -1.0, Height -1.0), longsword, one hand(s), track greatsword-dec07-1h.csv
 0.5:hsvr.fake_head_drop 0
 0.6:hsvr.fake_look 0
 0.7:hsvr.pawn_set Muscle Rate -1.0
@@ -23,6 +23,10 @@
 6:hsvr.ctl_replay C:\dev\hsvr-wt\tools\pctest\cases\weight\greatsword-dec07-1h.csv 0.5
 7.3:hsvr.two_reset
 7.3:hsvr.spin_reset 1
+9:hsvr.expect stamina >= 0 (record) the bar 3 s into his swing
+12:hsvr.expect stamina >= 0 (record) 6 s
+15:hsvr.expect stamina >= 0 (record) 9 s
+18:hsvr.expect stamina >= 0 (record) 12 s
 21.3:hsvr.expect held_r = 1 still held
 21.3:hsvr.expect stamina >= 0 (record) the bar after 14 s
 21.3:hsvr.expect one_gap_r_mid < 1000 (report) lag: median cm 1-3 m/s
