@@ -15669,6 +15669,13 @@ namespace
         double w_off = 0.0, ease = 0.12;
         bool convex_only = false; // a held weapon's part (pose_wrap_fist_blade): its convex hulls alone (the engine's query read
                                   // the Bad Rabbit's cooked part 0 cm from 80-310 cm away, 2026-12-07 log)
+        // Its bar only: the part's collision cut off this side of a plane (the part's own unscaled frame) across the blade,
+        // pose_wrap_fist_blade_cut_cm out from the grip line. The blade runs out the knuckles' way, along the straight fingers
+        // the wrap starts from, so whole, every finger touched it at the first sliver of bend and stayed open (test
+        // 2026-12-08: curls 0.00-0.10, fingertips 15.7 cm from the hand bone, an open hand's 15.8; a fist 9).
+        bool cut = false;
+        hsvr::Vec3 cut_o, cut_n;
+        double cut_cm = 0.0;
         bool seated = false;
         int seat_tries = 0;
         double last_log = -10.0;
@@ -15869,7 +15876,11 @@ namespace
             if (g->convex_only && !g->convex.empty())
             {
                 ++queries;
-                double d = convex_distance(g->convex, oq.inverse().rotate(p - op) * (1.0 / os)) * os;
+                hsvr::Vec3 q = oq.inverse().rotate(p - op) * (1.0 / os);
+                double d = convex_distance(g->convex, q) * os;
+                // The bar alone: past the cut (out along the blade) nothing counts. (The larger of the two distances is
+                // a lower bound of the distance to what is left: 0 only inside the bar's piece.)
+                if (g->cut) d = (std::max)(d, hsvr::dot(q - g->cut_o, g->cut_n) * os - g->cut_cm);
                 return (std::max)(0.0, d - pad) / cs;
             }
             write_three(query->buffer.data() + q_point->GetOffset_Internal(), q_point, p.x, p.y, p.z);
@@ -16521,6 +16532,7 @@ namespace
             UObject* comp = nullptr;
             bool want = cfg.pose_wrap && cfg.pose_wrap_fist_blade && cfg.pose_grip_fist_blade && weapon && !gone(weapon) && !is_fist(weapon) && h.free.set &&
                         !h.free.forearm && !g_wrap[side].on && !(g_two.active && g_two.weapon == weapon) && g_pose.mesh;
+            hsvr::Vec3 grip_w, blade_w;
             if (want && !(h.flip_t0 >= 0.0 && h.flip_weapon == weapon && now - h.flip_t0 < h.flip_s))
                 if (UObject* bm = object_property(weapon, STR("BaseMesh")))
                     for (const Handle& hd : item_handles(weapon, bm))
@@ -16530,6 +16542,9 @@ namespace
                             hsvr::Vec3 palm = socket_location(g_pose.mesh, bone_fname(side == 0 ? "hand_l" : "hand_r"));
                             UObject* part = nullptr;
                             if (closest_on_weapon(weapon, palm, nullptr, &part) >= 0.0 && part) comp = part;
+                            hsvr::Quat bq = component_rotation(bm);
+                            grip_w = component_location(bm) + bq.rotate((hd.a + hd.b) * 0.5);
+                            blade_w = bq.rotate(normalized(hd.fist_blade));
                             break;
                         }
             if (comp && (!g.on || g.comp != comp))
@@ -16542,10 +16557,21 @@ namespace
                 g.ease = (std::max)(0.01, cfg.pose_wrap_ease_s);
                 if (UObject* pawn = g_pose.pawn) g.rigidity = read_number_variable(pawn, STR("Hands Rigidity (Gauntlets)"));
                 g.convex_only = load_convex(comp, g.convex) && !g.convex.empty();
+                if (g.convex_only && cfg.pose_wrap_fist_blade_cut_cm > 0.0)
+                {
+                    // The cut in the part's own frame (it is welded to the BaseMesh: they keep their places).
+                    hsvr::Quat pq = component_rotation(comp);
+                    double ps = (std::max)(1e-3, component_scale_z(comp));
+                    g.cut = true;
+                    g.cut_o = pq.inverse().rotate(grip_w - component_location(comp)) * (1.0 / ps);
+                    g.cut_n = normalized(pq.inverse().rotate(blade_w));
+                    g.cut_cm = cfg.pose_wrap_fist_blade_cut_cm;
+                }
                 size_t tris = 0;
                 for (const ConvexShape& c : g.convex) tris += c.tris.size();
-                HSVR_LOG("Wrap: %s hand's fingers close on %ls's %ls (its blade comes out of the fist): %s", side == 0 ? "left" : "right", weapon->GetName().c_str(),
-                         comp->GetName().c_str(), g.convex_only ? "its convex hulls, measured exactly" : "no convex hulls read: the engine's distance");
+                HSVR_LOG("Wrap: %s hand's fingers close on %ls's %ls (its blade comes out of the fist): %s%s", side == 0 ? "left" : "right", weapon->GetName().c_str(),
+                         comp->GetName().c_str(), g.convex_only ? "its convex hulls, measured exactly" : "no convex hulls read: the engine's distance",
+                         g.cut ? ", the bar only (cut across the blade)" : "");
                 if (g.convex_only) HSVR_LOG("Wrap: %s hand: %d convex hulls, %d triangles", side == 0 ? "left" : "right", (int)g.convex.size(), (int)tris);
             }
             else if (!comp && g.on)
@@ -35044,6 +35070,14 @@ namespace
         find_pawn_mesh(&pawn);
         value = 0.0;
         if (dec07_value(w, value)) return true;
+        if (w == "finger_tips_r")
+        {
+            // The right hand's four fingertips (_03 bones) from its hand bone as drawn, mean cm (open hand ~15.8, fist ~9).
+            if (!g_pose.mesh) return true;
+            hsvr::Vec3 hand = socket_location(g_pose.mesh, bone_fname("hand_r"));
+            for (int f = 1; f < 5; ++f) value += 0.25 * hsvr::length(socket_location(g_pose.mesh, bone_fname(std::string(kFingerNames[f]) + "_03_r")) - hand);
+            return true;
+        }
         if (w == "item_wrap_r" || w == "item_wrap_touch_r")
         {
             // pose_wrap_fist_blade: 1 while the right hand's fingers wrap its push dagger; how many fingers (of 5) have a
