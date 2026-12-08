@@ -34,7 +34,6 @@ namespace hsvr
         float size_m = 0.4f; // edge of the square, metres
         float cursor[2][2] = {{-1, -1}, {-1, -1}}; // where each hand points on it (uv, -1 = nowhere): left, right
         float crop[4] = {0, 0, 0, 0};              // the square of the game's UI layer to show: u0, v0, u1, v1 (u1 <= u0 = not known yet)
-        float mouse[2] = {-1, -1};                 // where the game's mouse pointer goes (uv of the game window, -1 = left alone)
     };
 
     // ---- game thread ----
@@ -42,7 +41,6 @@ namespace hsvr
     void wheel_publish_close();
     void wheel_publish_cursors(const float cursor[2][2]);
     void wheel_publish_crop(float u0, float v0, float u1, float v1);
-    void wheel_publish_mouse(float u, float v);
 
     // ---- render thread ----
     void wheel_take_frame(WheelFrame& out);
