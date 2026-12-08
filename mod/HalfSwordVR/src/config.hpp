@@ -1492,6 +1492,11 @@ namespace hsvr
         bool player_body_contact_speed = true;
         double player_body_contact_mass_scale = 1.0;
         bool player_body_contact_log = true;
+        // 1 = in that cap, a contact of your hand or forearm (a punch, slap or shove) counts at the tracked hand's speed
+        // with hit_arm_mass_kg x your strength behind the part, as a flat Willie's simulated arm brings it; the posed
+        // hand's own velocity is the pose snapping (Dec 8: closing median 70 cm/s while punching, hand hits 840 -> 46,
+        // under the game's limb-hit gate of 100). 0 = the bare posed part (Nov 21 to Dec 8 behaviour).
+        bool player_body_contact_arm = true;
         // 1 = your thigh, calf, foot or ball touching another Willie carries no impulse (his hit event and
         // yours) unless a kick is running (yours or his): walking over a downed Willie, or into one, never
         // hurts him; only kicks do (Matthew 2026-12-08).
