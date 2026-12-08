@@ -769,6 +769,10 @@ namespace hsvr
         double pose_draw_fit_margin_cm = -1.0;
         bool pose_holster_free_spot = true;
         double pose_draw_step_cm = 6.0; // the most it moves along the scabbard per tick
+        // A drawn blade comes out as far as your hand is from the scabbard's mouth (a belt scabbard swivels toward the
+        // drawing hand), not only as far as the hand has gone along the scabbard's line: a cross draw from the far hip
+        // swings the hand off that line before the tip is out (playtest 2026-12-08). Sheathing still goes by the line.
+        bool pose_draw_swivel = true;
         // With the drawn hand on the weapon during a draw/sheathe too (pose_hold_hand_follows_draw), the
         // game's hand joint no longer pulls the blade along (it follows the hand, which is on the blade),
         // so the hold pulls with this share of its strength instead (test b3: 0.3 alone took 6.5 s).
@@ -821,6 +825,15 @@ namespace hsvr
         // touch sensors. index/grip/thumb_on: curls that close it; *_off: below these it opens.
         // 0 = the old way (a squeeze with nothing in reach).
         bool pose_fist_from_fingers = true;
+        // 1 = the fist's grip (middle, ring, little) is the controller's grip sensor alone; 0 = the larger of it
+        // and SteamVR's hand skeleton. Matthew's Steam Frame skeleton reads ring and little fingers fully bent
+        // (216-266 deg) with the grip sensor at 0.00, so with the skeleton his grip read 0.64-0.77 on a hand that
+        // only held the controller, and the index resting on the trigger (163 deg, 0.65) made it a fist each
+        // time (playtest 2026-12-08 20:38: left fist made and taken 7 times in 8 s while walking, squeeze 0.00
+        // every time; 20:41: a fist made the moment he let go of the pavise's handle). The index still counts
+        // from the skeleton (his punches close on trigger touch, not a pull), and the skeleton still shapes
+        // the visible fingers.
+        bool pose_fist_grip_sensor = true;
         double pose_fist_index_on = 0.65;
         double pose_fist_index_off = 0.4;
         double pose_fist_grip_on = 0.65;
