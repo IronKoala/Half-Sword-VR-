@@ -25764,7 +25764,11 @@ namespace
             UObject* icon = item && object_alive(item) && item != in_l && item != in_r ? object_property(item, STR("Icon")) : empty;
             wchar_t var[16];
             std::swprintf(var, 16, L"Slot_%d", i + 1);
-            if (!set_variable(w, var, 0.0, icon, nullptr)) HSVR_LOG("Wheel: the game's wheel has no %ls", var);
+            // By its number: a name lookup ignores the _N on the end and would write Slot_1 five times (the 0b599b8 test
+            // screenshot: the back's pavise icon in slot 1, slots 2-5 None, which Slate draws as white squares).
+            UObject** at = numbered_object_ptr(w, var);
+            if (at) *at = icon;
+            else HSVR_LOG("Wheel: the game's wheel has no %ls", var);
         }
         Call add(w, STR("AddToViewport"));
         add.run();
@@ -35806,6 +35810,17 @@ namespace
         else if (w == "wheel_take_cm") value = g_wheel_take_cm;                 // the last take: item to the hand's grip point 0.3 s after (-1 not held)
         else if (w == "wheel_holsters") value = (double)g_count_wheel_holsters.load(); // items put away with it
         else if (w == "wheel_hang_cm") value = g_wheel_hang_cm;                 // the last holster: grip point to its socket 1 s after (-1 not in the slot)
+        else if (w == "wheel_icons") // the game's wheel's slot pictures that are set (None draws a white square)
+        {
+            value = 0.0;
+            if (g_wheel.widget && object_alive(g_wheel.widget))
+                for (int i = 1; i <= hsvr::kWheelSlots; ++i)
+                {
+                    wchar_t var[16];
+                    std::swprintf(var, 16, L"Slot_%d", i);
+                    if (UObject** at = numbered_object_ptr(g_wheel.widget, var); at && *at) value += 1.0;
+                }
+        }
         else if (w == "wheel_shown") value = g_wheel.widget && object_alive(g_wheel.widget) ? 1.0 : 0.0; // the game's own wheel is up
         else if (w == "wheel_hover_l" || w == "wheel_hover_r") value = (double)g_wheel.hover[w.back() == 'l' ? 0 : 1];
         else if (w == "sheathe_backs") value = g_count_sheathe_back.load();     // sheathes pulled back out

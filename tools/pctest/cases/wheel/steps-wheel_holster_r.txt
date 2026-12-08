@@ -10,6 +10,7 @@
 3.1:hsvr.press_wheel 0
 3.3:hsvr.expect wheel_open = 1 the wheel opened
 3.35:hsvr.expect wheel_shown = 1 the game's own wheel is up
+3.36:hsvr.expect wheel_icons = 5 every slot has its picture (an item icon or the empty-slot disc)
 3.4:hsvr.wheel_hover 1 0
 3.7:hsvr.squeeze 1 1
 4.4:hsvr.expect held_r = 1 taken into the right hand
