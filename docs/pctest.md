@@ -101,10 +101,15 @@ Judge scripts that read a run folder's `HalfSwordVR.log` work on a case folder a
 
 ## Side effects to know
 
-- The mod keeps its newest 40 `logs\HalfSwordVR-*.log`; the runner copies any not yet kept to
-  `private\play-logs` before it launches, so test launches never lose his play logs.
-- Every launch with the test room adds one save copy (~5 MB) to the mod's `save_backups` (3.3 GB on
-  2026-11-22). Nothing deletes them.
+- The mod keeps its newest `keep_logs_count` (40) `logs\HalfSwordVR-*.log` and deep folders, at most
+  `keep_logs_gb` (8 GB) of them; the runner copies any log not yet kept to `private\play-logs` before it
+  launches, so test launches never lose his play logs.
+- A launch with the test room copies the save (~11 MB) to the mod's `save_backups` only when it differs from
+  the newest copy there; the newest `keep_save_backups` (30) stay.
+- `prune-runs.ps1` runs at the start of every run of its own: runner results folders in `private\` (top-level
+  folders holding `run.txt` or `results.csv`) over 20 GB in all go oldest first, but never the newest 10
+  nor any written in the last 48 h; `private\play-logs` is capped at 10 GB (newest 10 always stay). Nothing
+  else in `private\` (install backups, playtest copies, builds) is touched.
 - Worked examples (steps with waits): `HalfSwordDecomp\private\pctest-check\wait\`.
 
 ## Test copies: background and parallel runs (2026-11-23)
