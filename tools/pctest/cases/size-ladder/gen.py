@@ -10,15 +10,36 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = sys.argv[1] if len(sys.argv) > 1 else r"C:\dev\hsvr-wt"
 
 # name: (Muscle Rate, passport Weight, passport Height). Filled from the free-mode sliders' ranges (read on the PC).
+# Free-mode creator (UI_Tavern_Inventory FreeMode_Height_Sldr / FreeMode_Weight_Sldr, slider 0..1, middle 0.5):
+# passport Height/Weight = MapRangeClamped(slider, 0..1 -> -1..2); Muscle Rate = passport Weight.
+# Height -> actor scale MapRangeUnclamped(H, 0..1 -> 0.875..1.0) = 0.75 / 0.9375 / 1.125; Mass Scale 0.75 / 1.125 / 1.5.
 SIZES = {
     "min": (-1.0, -1.0, -1.0),
-    "med": (0.5, 0.5, 0.0),
-    "max": (2.0, 2.0, 1.0),
+    "med": (0.5, 0.5, 0.5),
+    "max": (2.0, 2.0, 2.0),
 }
-# class: give_weapon argument (path, or "passport <DA> <index>"). Filled on the PC.
-WEAPONS = {}
-# (class, two hands?) pairs to run
-PLAN = []
+K = "passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight"
+RW = "/Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/"
+# class: give_weapon argument (path, or "passport <DA> <index>"). "start" = keep the test room's start weapon
+# (his free-mode loadout: Blade_D_110 + Grip_15_T3, 3.40 kg, can't be sheathed = the greatsword; the live free-mode
+# list is empty in the test room, so "passport gi" can't give it).
+WEAPONS = {
+    "knife": "/Game/Assets/Weapons/Blueprints/Built_Weapons/Tools/BP_Weapon_Tool_Knife_A.BP_Weapon_Tool_Knife_A_C",  # Beggar 0.62 kg
+    "arming": K + " 3",      # Arming Sword, Commoner 1.56 kg
+    "axe1h": RW + "ModularWeaponBP_Axe.ModularWeaponBP_Axe_C",  # Commoner 1.28 kg
+    "mace1h": K + " 4",      # Mace, ManAtArms ~1.4 kg
+    "bastard": K + " 2",     # Bastard Sword (85 cm), Soldier
+    "longsword": K + " 1",   # Longsword (100 cm), ManAtArms 2.21 kg
+    "axe2h": K + " 5",       # Axe2H, Soldier ~3.5 kg
+    "pollaxe": K + " 0",     # Pollaxe (axe + hammer head): the 2H hammer and the heaviest polearm, Knight
+    "spear": K + " 9",       # Spear_B, Militia
+    "halberd": RW + "ModularWeaponBP_Halberd_B.ModularWeaponBP_Halberd_B_C",  # Militia 2.90 kg
+    "greatsword": "start",
+}
+# (class, two hands?, arm_move 7 offset for the second hand: -12 swords, 30 hafted)
+OFF = {"knife": -12, "arming": -12, "bastard": -12, "longsword": -12, "greatsword": -12}
+PLAN = [(c, False, OFF.get(c, 30)) for c in WEAPONS] + \
+       [(c, True, OFF.get(c, 30)) for c in ("longsword", "axe2h", "pollaxe", "spear", "halberd", "greatsword")]
 
 TRACK_1H = r"tools\pctest\cases\weight\greatsword-dec07-1h.csv"
 TRACK_2H = r"tools\pctest\cases\weight\greatsword-dec07-2h.csv"
@@ -31,18 +52,12 @@ HEAD = """0.5:hsvr.fake_head_drop 0
 0.8:hsvr.player_event Set Character Height
 0.9:hsvr.pawn_call Event Gain Muscle
 0.9:hsvr.player_immortal
-1:hsvr.squeeze 0 1
-1:hsvr.squeeze 1 1
-1.5:hsvr.squeeze 0 0
-1.5:hsvr.squeeze 1 0
-2.2:hsvr.expect var:Muscle_Rate > -5 (record) his Muscle Rate
+{drop}2.2:hsvr.expect var:Muscle_Rate > -5 (record) his Muscle Rate
 2.2:hsvr.expect var:Mass_Scale_(Set_in_BP) > 0 (record) his Mass Scale
-2.4:hsvr.expect held_r = 0 right hand empty
-2.5:hsvr.arm_move 1
+{empty}2.5:hsvr.arm_move 1
 2.6:hsvr.pawn_call Event Clear Sheathed Weapon Slots
 3:hsvr.squeeze 1 1
-3.5:hsvr.give_weapon {weapon}
-5:hsvr.weapon_dump 1
+{give}5:hsvr.weapon_dump 1
 5.5:hsvr.expect held_r = 1 weapon in the right hand
 """
 ONE = """6:hsvr.ctl_replay {repo}\\{track} 0.5
@@ -82,7 +97,11 @@ def main():
     for size, (mr, w, h) in SIZES.items():
         for cls, two, off in PLAN:
             name = f"{size}_{cls}_{'2h' if two else '1h'}"
-            body = HEAD.format(mr=mr, w=w, h=h, weapon=WEAPONS[cls])
+            start = WEAPONS[cls] == "start"
+            body = HEAD.format(mr=mr, w=w, h=h,
+                               drop="" if start else "1:hsvr.squeeze 0 1\n1:hsvr.squeeze 1 1\n1.5:hsvr.squeeze 0 0\n1.5:hsvr.squeeze 1 0\n",
+                               empty="" if start else "2.4:hsvr.expect held_r = 0 right hand empty\n",
+                               give="" if start else f"3.5:hsvr.give_weapon {WEAPONS[cls]}\n")
             body += (TWO.format(off=off, repo=REPO, track=TRACK_2H) if two else ONE.format(repo=REPO, track=TRACK_1H))
             with open(os.path.join(HERE, f"steps-{name}.txt"), "w", newline="\n") as f:
                 f.write(f"# {name}: {size} Willie (MR {mr}, Weight {w}, Height {h}), {cls}, {'two' if two else 'one'} hand(s)\n" + body)
