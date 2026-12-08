@@ -29423,6 +29423,11 @@ namespace
             if (FProperty* p = prop_chain(context, name)) write_three(reinterpret_cast<uint8_t*>(context) + p->GetOffset_Internal(), p, gx, gy, 0.0);
         if (UObject* pawn = object_property(context, STR("My Pawn")))
             if (FProperty* p = prop_chain(pawn, STR("Aim Vector_0"))) write_three(reinterpret_cast<uint8_t*>(pawn) + p->GetOffset_Internal(), p, gx, gy, 0.0);
+        // Defend mode starts no swing (an attack is set up only in attack mode, @52873-57716); one already under way
+        // kept running under the guard (run11: Attack Sequence 3 on half the guarded lines, 7 hits taken vs 1). So his
+        // attack is put back to its start (Attack Sequence 0, Swing Stage 0) as if he had not committed to it.
+        set_variable(context, STR("Attack Sequence"), 0.0, nullptr, nullptr);
+        set_variable(context, STR("Attack Swing Stage"), 0.0, nullptr, nullptr);
         g_defend_ticks += 1.0;
         HSVR_LOG_EVERY(0.5, "Threat: %ls defends: aim to the guard (%.0f, %.0f) after his AI tick", context->GetName().c_str(), gx, gy);
     }
