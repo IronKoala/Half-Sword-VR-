@@ -23050,9 +23050,32 @@ namespace
                 {
                     double ni[3] = {0, 0, 0};
                     if (cp.impulse_p) read_three(imp_at, cp.impulse_p, ni);
-                    HSVR_LOG_EVERY(0.25, "Foot hit: your %ls by %ls.%ls (%ls), impulse %.0f%s", b.c_str(), other->GetName().c_str(), hit.comp ? hit.comp->GetName().c_str() : STR("?"),
-                                   hit.bone.ToString().c_str(), std::sqrt(ni[0] * ni[0] + ni[1] * ni[1] + ni[2] * ni[2]),
-                                   gear && cfg.player_own_gear_no_hits ? ": your own gear, no hit (player_own_gear_no_hits)" : "");
+                    static double said = -1.0;
+                    if (now - said >= 0.25 || now < said)
+                    {
+                        said = now;
+                        // Where that foot is and whether its body simulates (a posed foot is kinematic): the crouched beat.
+                        UObject* mesh = object_property(pawn, STR("Mesh"));
+                        int simulating = -1;
+                        double bz = 0.0, lin = -1.0;
+                        if (mesh)
+                        {
+                            Call sim(mesh, STR("IsSimulatingPhysics"));
+                            sim.name(STR("BoneName"), hit.my_bone);
+                            if (sim.run())
+                                if (FProperty* sp = sim.param(STR("ReturnValue"))) simulating = *(sim.buffer.data() + sp->GetOffset_Internal()) ? 1 : 0;
+                            bz = socket_location(mesh, hit.my_bone).z;
+                            Call lv(mesh, STR("GetPhysicsLinearVelocity"));
+                            lv.name(STR("BoneName"), hit.my_bone);
+                            if (lv.run()) lin = hsvr::length(lv.vec());
+                        }
+                        int side = b.find(STR("_l")) != std::wstring::npos ? 0 : 1;
+                        HSVR_LOG("Foot hit: your %ls by %ls.%ls (%ls), impulse %.0f at z %.1f (bone z %.1f, %s, body speed %.0f cm/s; solver: %s, lift %.1f, floor %.1f, crouch %.0f)%s",
+                                 b.c_str(), other->GetName().c_str(), hit.comp ? hit.comp->GetName().c_str() : STR("?"), hit.bone.ToString().c_str(),
+                                 std::sqrt(ni[0] * ni[0] + ni[1] * ni[1] + ni[2] * ni[2]), hit.point.z, bz,
+                                 simulating == 1 ? "simulating" : simulating == 0 ? "kinematic" : "?", lin, g_feet[side].stepping ? "stepping" : "planted", g_feet[side].lift,
+                                 g_feet[side].ground_z, g_crouch_drop, gear && cfg.player_own_gear_no_hits ? ": your own gear, no hit (player_own_gear_no_hits)" : "");
+                    }
                 }
             }
         }
