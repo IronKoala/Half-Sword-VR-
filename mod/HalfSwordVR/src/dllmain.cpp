@@ -26044,9 +26044,17 @@ namespace
         if (!hsvr::config().pose_hang_knife_steady || !w || read_number_variable(w, STR("SheathSlot")) != 0.0 || own_scabbard(w)) return;
         UObject* joint = slot >= 0 && slot < 2 ? object_property(pawn, k_slots[slot_index(ts, slot)].constraint) : nullptr;
         if (!joint) return;
+        // By its grip point on either hip. The game's own hip side pins the grip point (Pos1 0), but the hang across the body
+        // (the other side's Create Sheath Constraint) pins 0.75 of its length up: the evening playtest's kitchen knife, hung
+        // with the right hand on Sheath_Slot_L_1, sat 20 cm up its blade with the handle out in front (pctest r27: 19.6 cm).
+        Call rp(joint, STR("SetConstraintReferencePosition"));
+        rp.byte_any({STR("frame"), STR("Frame")}, 0);
+        rp.three_any({STR("RefPosition"), STR("RefPos")}, 0.0, 0.0, 0.0);
+        const bool at_grip = rp.run();
         lock_guard_pin(joint);
         g_guard_hung = GuardHung{w, joint, hsvr::now_seconds()};
-        HSVR_LOG("Holster: %ls hung without a scabbard: its slide on the belt locked (the game leaves 5 cm)", w->GetName().c_str());
+        HSVR_LOG("Holster: %ls hung without a scabbard: by its grip point (%s), its slide on the belt locked (the game leaves 5 cm)", w->GetName().c_str(),
+                 at_grip ? "set" : "NOT set");
     }
 
     bool holster_across(int side, int ts, UObject* pawn, UObject* w, const std::string& socket, uint8_t slot, double d, double kind)
