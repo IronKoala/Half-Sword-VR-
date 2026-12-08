@@ -1,0 +1,426 @@
+=================== replay-2026-12-08_16-46-05.csv
+Replay replay-2026-12-08_16-46-05.csv
+  saved_local  2026-12-08 16:46:05
+  trigger      left D-pad Left held
+  map          Map_Arena_Cellar
+  vr           headset, controllers active
+  mod_built    Dec  8 2026 05:00:04
+  frames       1077, from t 101.5140 to 116.5037
+  before_s     10.00, after_s: 5.00
+  ticks      1077, 71.8 a second mean, worst 38 ms, 99th pct 16 ms
+Times are seconds from the mark (negative = before the press).
+Held items (what the mod's hold had / the game's weapon slot):
+  left    -9.99 ..   +5.00  hold nothing, slot nothing
+  right   -9.99 ..   +5.00  hold ModularWeaponBP_Flail_A_C_2147480134, slot ModularWeaponBP_Flail_A_C_2147480134
+Events:
+    -9.70  left trigger let go
+    -9.68  right trigger pulled
+    -9.64  right hand: sliding on
+    -9.20  right trigger let go
+    -9.14  right hand: sliding off
+    -9.00  left trigger pulled
+    -8.61  left trigger let go
+    -4.28  two hands off
+    -4.28  left grip let go
+    -0.81  left marker button (Frame left: D-pad Left) down
+    -0.19  left A/X (Frame left: D-pad Down) down
+    +0.00  *** MARK (button pressed) ***
+    +0.50  left A/X (Frame left: D-pad Down) up
+    +0.60  left marker button (Frame left: D-pad Left) up
+    +1.88  right hold's worst lag 26 cm behind the controller
+    +4.72  left grip pulled
+Log lines from 2 s before to 0.5 s after the mark (all of them: --log):
+    -0.24  Grip: left - mass 0.05 kg force 0 gap 77.7 cm slip 0.00, weapon 73 cm from hand, simulating 1, scale 1.00; right spring mass 0.76 kg force 0 gap 47.8 cm slip 0.00, weapon 38 cm from hand, simulating 1, scale 1.00
+    -0.24  Grip: contacts: his bodies within 4 cm of the weapon axis: lowerarm_r 3.8, hand_r 1.2, 
+    -0.24  Grip: contacts: overlapping components: Head touches BoxComponent /Game/Maps/Lighting/Arena_Cellar_Map_Lighting_LevelInstance_1.Arena_Cellar_Map_Lighting:PersistentLevel.BP_LightDetectionCollider_Box_C_3.Box; Head touch
+    -0.24  Grip: right weapon at (953, 878, 193), hand at (927, 876, 166), visible 1, joint between BaseMesh:None CharacterMesh0:hand_r 
+    -0.24  Grip: right joint stretch 41.8 cm (30.4, 8.4, 27.5) world, (20.7, -36.0, -4.7) hand frame, hand anchor Pos2 (-7.2, 1.3, -2.9) [spring -1, k x1, gravity -1, collision -1, target (0, 0, 0), broken 0, arm ignored 24, posed
+    -0.24  Grip: right turning error 0.0 deg
+    -0.24  Hold: right point held 1.0 cm and 6.7 deg behind the controller, hand force 11 N, torque 6.5 N m, dt 0.0142, stopped 1.0 cm, hand on weapon 1.00, contact miss 0.00 cm
+    -0.24  Grip: right bodies: hand body centre (-7.4, -0.0, 0.0) in the hand bone's frame, weapon body centre (-0.0, 0.0, 60.5) in its frame
+    -0.23  Pose: left hand re-aimed from this frame's shoulder: it had moved 0.01 cm since the solve; hand now 0.00 cm off its target
+    -0.23  Helmet: as drawn before the late move, off the view's head spot by worst 0.02 cm / 0.07 deg (mean 0.01 cm) over 18 frames, 2 head pieces; after the move worst 0.000 cm; the view's headset moved 0.02 cm / 0.07 deg since 
+    -0.22  Fingers left (splay 0.34): axes vs knuckles: along 0.99, thumb side 0.97, palm 0.98; thumb 0.82: -23/23/10 -> -2/28/37 deg, spread 42->38, tip 11.4 cm from hand, palmward 4.6->6.4; index 0.15: 22/15/13 -> 19/10/7 deg, s
+    -0.21  Fingers shown: left curls 0.82/0.15/0.21/0.67/0.23; _03 from the hand bone: thumb 9.8, index 15.5, middle 16.0, ring 12.6, pinky 13.5 cm (four-finger mean 14.4)
+    -0.21  Hold: right ModularWeaponBP_Flail_A_C_2147480134 (flat arm, one hand on its grip): grip 1.0 cm / 7 deg off (0 past the wrist's limit); pull 3808 N/m, 381 N s/m (cap 2917 N), turn 72.6 N m/rad, 7.26 N m s/rad (cap 18.7 N
+    -0.20  Hold: right drawn hand 0.0 cm / 0 deg from its grip on ModularWeaponBP_Flail_A_C_2147480134; item 1.0 cm from your controller
+    -0.20  Wheel: left D-pad Down came with the bug marker (D-pad Left): not a wheel press
+    -0.20  Wheel: left D-pad Down right after the bug marker: not a wheel press
+    -0.15  AiSee: 111.35 you: AV (0,0,0) AV0 (0,0,0) ASS 0 thrR 0 thrL 0 stance 0 RactR 0 downR 0 tip  (811,838,65) 8 cm/s
+    -0.15  AiSee: 111.35 foe Willie_BP_C_2147480309: tip->chest 352 cm closing -1 cm/s parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0.05116 | AI: DED 1 level 0 threat 0 i
+    -0.15  AiSee: 111.35 foe Willie_BP_C_2147480293: tip->chest 361 cm closing -2 cm/s parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0 | AI: DED 1 level 0 threat 0 immed 0
+    -0.15  AiSee: 111.35 foe Willie_BP_C_2147480281: tip->chest 360 cm closing -4 cm/s parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0.03244 | AI: DED 1 level 0 threat 0 i
+    -0.03  Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 87.1, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, 
+    +0.00  Replay: MARK 1 at t 111.505 (left D-pad Left held): saving 10 s before and recording 5 s more
+    +0.00  Helmet: vs the headset last frame: worst 0.00 cm / 0.00 deg, mean 0.00 cm over 18 frames; his head bone worst 0.00 cm
+    +0.00  Body: spine pitch 7, chest yaw -154 (heading -130), hips 94 cm over the floor (0 down), knees 10 / 10 deg, heels 5 / 6, hips held up 0.0 / pulled down 3.0 cm, crouch back 2.0 cm, soles 7.3 / 7.6 cm under the ankles (ank
+    +0.00  Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -131, chest -154, hips -154 (chest +0 from hips)
+    +0.00  Pose: wrists: left twist -38 deg, bend 16 deg; right twist 66 deg, bend 17 deg (twist before the forearm's share)
+    +0.00  Pose: actor (923, 927, 87) heading -130, pelvis gap 7 cm, room moved (0, 0) this frame (0.0, 0.0), head tracked, hands tracked/tracked, hand_l (894, 952, 97) target (894, 952, 97), hand_r (927, 876, 166) target (928, 87
+    +0.03  Helmet: as drawn before the late move, off the view's head spot by worst 0.04 cm / 0.06 deg (mean 0.02 cm) over 19 frames, 2 head pieces; after the move worst 0.000 cm; the view's headset moved 0.04 cm / 0.06 deg since 
+    +0.12  Turn: view straight ahead -130, body -130 (+0 from it), crouch 0 cm
+    +0.13  Hold: hand targets carried to this frame: left mean 0.05 max 0.12 cm, right mean 0.03 max 0.07 cm (controller)
+    +0.18  Grip: right joint before his tick: linX pos 0 k 0 c 0 max 0, slerp 0 k 50 max 0, mode 0, X motion 0, swing1 0
+    +0.18  Grip: right joint after his tick (the game's): linX pos 0 k 0 c 0 max 0, slerp 0 k 50 max 0, mode 0, X motion 0, swing1 0
+    +0.18  Stamina: right hand (flat arm): bar 100.0, burn 2.85 = joint 17 + 1063 (read; 12 N, 7.6 N m) x 0.01 x Muscle Rate 0.49 -> 0.85 x twist 1.00 (gate 0) x 4.0 x weapon tier 1.00, joint read / tuning gain 12.91; game's swing
+    +0.18  Grip: right joint after the mod's change: linX pos 0 k 0 c 0 max 0, slerp 0 k 50 max 0, mode 0, X motion 0, swing1 0
+    +0.24  Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 87.1, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, 
+    +0.25  Body: actor (923, 927, 87) pelvis (924, 934, 94) head (918, 932, 162) hand_l (894, 952, 97) hand_r (928, 877, 166) | head above actor 75 cm, physics pelvis 0
+    +0.25  Helmet: vs the headset last frame: worst 0.00 cm / 0.00 deg, mean 0.00 cm over 18 frames; his head bone worst 0.00 cm
+    +0.25  Body: spine pitch 7, chest yaw -154 (heading -130), hips 95 cm over the floor (0 down), knees 10 / 10 deg, heels 4 / 6, hips held up 0.0 / pulled down 3.0 cm, crouch back 2.0 cm, soles 7.4 / 7.8 cm under the ankles (ank
+    +0.26  Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -131, chest -154, hips -154 (chest +0 from hips)
+=================== replay-2026-12-08_16-46-15.csv
+Replay replay-2026-12-08_16-46-15.csv
+  saved_local  2026-12-08 16:46:15
+  trigger      left D-pad Left held
+  map          Map_Arena_Cellar
+  vr           headset, controllers active
+  mod_built    Dec  8 2026 05:00:04
+  frames       1076, from t 111.5740 to 126.5594
+  before_s     10.00, after_s: 5.00
+  ticks      1076, 71.7 a second mean, worst 28 ms, 99th pct 16 ms
+Times are seconds from the mark (negative = before the press).
+Held items (what the mod's hold had / the game's weapon slot):
+  left    -9.99 ..   +4.99  hold nothing, slot nothing
+  right   -9.99 ..   +4.89  hold ModularWeaponBP_Flail_A_C_2147480134, slot ModularWeaponBP_Flail_A_C_2147480134
+  right   +4.89 ..   +4.99  hold nothing, slot nothing
+Events:
+    -9.56  left A/X (Frame left: D-pad Down) up
+    -9.46  left marker button (Frame left: D-pad Left) up
+    -5.34  left grip pulled
+    -4.92  left grip let go
+    -4.47  two hands on
+    -4.47  left grip pulled
+    -2.14  left hand bone jumped 41 cm in one tick
+    -2.14  right item jumped 43 cm in one tick
+    -2.14  right hold's worst lag 29 cm behind the controller
+    -0.81  left marker button (Frame left: D-pad Left) down
+    -0.67  left A/X (Frame left: D-pad Down) down
+    +0.00  *** MARK (button pressed) ***
+    +0.50  left A/X (Frame left: D-pad Down) up
+    +0.58  left marker button (Frame left: D-pad Left) up
+    +4.83  two hands off
+    +4.83  left grip let go
+    +4.87  right grip let go
+    +4.89  right hand: free grip off
+Log lines from 2 s before to 0.5 s after the mark (all of them: --log):
+    -0.24  Grip: right turning error 0.0 deg
+    -0.24  Hold: right point held 8.9 cm and 33.8 deg behind the controller, hand force 481 N, torque 35.6 N m, dt 0.0143, stopped 8.9 cm, hand on weapon 1.00, contact miss 0.00 cm
+    -0.24  Grip: right bodies: hand body centre (-7.4, 0.0, -0.0) in the hand bone's frame, weapon body centre (-0.0, 0.0, 60.5) in its frame
+    -0.22  Two hands trail: hands 45.0 cm apart for 42.3 on the weapon, weapon 164 deg/s, main grip 8.9 cm behind, pull 481 N, turn 35.6 N m, hand speeds 0.0 / 0.1 m/s
+    -0.20  Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 92.2, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, 
+    -0.18  Hold: right drawn hand 1.6 cm / 3 deg from its grip on ModularWeaponBP_Flail_A_C_2147480134; item 2.5 cm from your controller
+    -0.13  AiSee: 121.44 you: AV (0,0,0) AV0 (0,0,0) ASS 0 thrR 0 thrL 0 stance 0 RactR 0 downR 0 tip  (947,667,161) 578 cm/s
+    -0.13  AiSee: 121.44 foe Willie_BP_C_2147480309: tip->chest 338 cm closing -14 cm/s parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0.05116 | AI: DED 1 level 1 threat 1 
+    -0.13  AiSee: 121.44 foe Willie_BP_C_2147480293: tip->chest 374 cm closing 25 cm/s parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0 | AI: DED 1 level 1 threat 1 immed 1
+    -0.13  AiSee: 121.44 foe Willie_BP_C_2147480281: tip->chest 467 cm closing 48 cm/s parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0.03244 | AI: DED 1 level 0 threat 0 i
+    -0.12  Whoosh: right ModularWeaponBP_Flail_A_C_2147480134 (VR hand, B&S 300-1400 cm/s): whoosh point speed max 1326 cm/s, intensity max 0.47, volume max 0.00, sliding 0/36 ticks
+    -0.11  Helmet: vs the headset last frame: worst 0.00 cm / 0.00 deg, mean 0.00 cm over 18 frames; his head bone worst 0.00 cm
+    -0.11  Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -79, chest -104, hips -104 (chest +0 from hips)
+    -0.11  Pose: wrists: left twist -60 deg, bend 21 deg; right twist -57 deg, bend 15 deg (twist before the forearm's share)
+    -0.11  Pose: actor (851, 837, 92) heading -130, pelvis gap 6 cm, room moved (0, 0) this frame (0.0, 0.0), head tracked, hands tracked/tracked, hand_l (825, 824, 131) target (819, 819, 125), hand_r (854, 793, 134) target (860, 
+    -0.09  Body: spine pitch 2, chest yaw -104 (heading -130), hips 95 cm over the floor (0 down), knees 10 / 10 deg, heels 6 / 5, hips held up 0.0 / pulled down 2.2 cm, crouch back 1.8 cm, soles 7.7 / 7.5 cm under the ankles (ank
+    -0.09  Helmet: as drawn before the late move, off the view's head spot by worst 0.08 cm / 0.49 deg (mean 0.04 cm) over 18 frames, 2 head pieces; after the move worst 0.000 cm; the view's headset moved 0.08 cm / 0.49 deg since 
+    -0.00  Replay: MARK 1 at t 121.566 (left D-pad Left held): saving 10 s before and recording 5 s more
+    +0.06  Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 92.2, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, 
+    +0.06  Hold: ModularWeaponBP_Flail_A_C_2147480134 (flat arms, two hands, one handle): right grip 1.3 cm / 31 deg off (0 past the wrist), pull 8129 N/m, turn 159.8 N m/rad, carried 65 N, 38.6 N m; left grip 1.9 cm / 42 deg off 
+    +0.10  Turn: view straight ahead -130, body -130 (+0 from it), crouch 0 cm
+    +0.11  Hold: hand targets carried to this frame: left mean 0.30 max 1.75 cm, right mean 0.34 max 2.24 cm (controller)
+    +0.14  Helmet: vs the headset last frame: worst 0.00 cm / 0.00 deg, mean 0.00 cm over 18 frames; his head bone worst 0.00 cm
+    +0.14  Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -78, chest -104, hips -105 (chest +0 from hips)
+    +0.14  Pose: wrists: left twist -55 deg, bend 47 deg; right twist -68 deg, bend 36 deg (twist before the forearm's share)
+    +0.14  Pose: actor (851, 837, 92) heading -130, pelvis gap 6 cm, room moved (0, 0) this frame (0.0, 0.0), head tracked, hands tracked/tracked, hand_l (820, 823, 139) target (820, 820, 125), hand_r (854, 797, 138) target (860, 
+    +0.15  Grip: right joint before his tick: linX pos 0 k 0 c 0 max 0, slerp 0 k 50 max 0, mode 0, X motion 0, swing1 0
+    +0.15  Grip: right joint after his tick (the game's): linX pos 0 k 0 c 0 max 0, slerp 0 k 50 max 0, mode 0, X motion 0, swing1 0
+    +0.15  Stamina: right hand (flat arm, two hands): bar 100.0, burn 16.92 = joint 383 + 6024 (read; 258 N, 40.6 N m) x 0.01 x Muscle Rate 0.49 -> 0.85 x twist 1.00 (gate 0) x 4.0 x weapon tier 1.00, joint read / tuning gain 12.9
+    +0.15  Grip: right joint after the mod's change: linX pos 0 k 0 c 0 max 0, slerp 0 k 50 max 0, mode 0, X motion 0, swing1 0
+    +0.16  Body: spine pitch 2, chest yaw -105 (heading -130), hips 95 cm over the floor (0 down), knees 10 / 10 deg, heels 6 / 5, hips held up 0.0 / pulled down 2.2 cm, crouch back 1.8 cm, soles 7.8 / 7.6 cm under the ankles (ank
+    +0.16  Helmet: as drawn before the late move, off the view's head spot by worst 0.08 cm / 0.13 deg (mean 0.03 cm) over 18 frames, 2 head pieces; after the move worst 0.000 cm; the view's headset moved 0.09 cm / 0.13 deg since 
+    +0.22  Body: actor (851, 837, 92) pelvis (852, 843, 100) head (851, 840, 167) hand_l (827, 826, 143) hand_r (857, 796, 137) | head above actor 75 cm, physics pelvis 0
+    +0.26  Grip: left - mass 0.05 kg force 0 gap 77.7 cm slip 0.00, weapon 73 cm from hand, simulating 1, scale 1.00; right spring mass 0.76 kg force 0 gap 47.8 cm slip 0.00, weapon 38 cm from hand, simulating 1, scale 1.00
+    +0.26  Grip: contacts: his bodies within 4 cm of the weapon axis: lowerarm_r 3.5, hand_r 1.2, hand_l 0.4, 
+    +0.26  Grip: contacts: overlapping components: Head touches BoxComponent /Game/Maps/Lighting/Arena_Cellar_Map_Lighting_LevelInstance_1.Arena_Cellar_Map_Lighting:PersistentLevel.BP_LightDetectionCollider_Box_C_3.Box; Head touch
+=================== replay-2026-12-08_16-46-31.csv
+Replay replay-2026-12-08_16-46-31.csv
+  saved_local  2026-12-08 16:46:31
+  trigger      left D-pad Left held
+  map          Map_Arena_Cellar
+  vr           headset, controllers active
+  mod_built    Dec  8 2026 05:00:04
+  frames       1077, from t 127.9078 to 142.8914
+  before_s     10.00, after_s: 5.00
+  ticks      1077, 71.8 a second mean, worst 28 ms, 99th pct 16 ms
+Times are seconds from the mark (negative = before the press).
+Held items (what the mod's hold had / the game's weapon slot):
+  left    -9.99 ..   +4.99  hold nothing, slot nothing
+  right   -9.99 ..   +4.99  hold nothing, slot nothing
+Events:
+    -0.81  left marker button (Frame left: D-pad Left) down
+    +0.00  *** MARK (button pressed) ***
+    +0.58  left marker button (Frame left: D-pad Left) up
+Log lines from 2 s before to 0.5 s after the mark (all of them: --log):
+    -0.74  AiSee: 137.17 you: AV (0,0,0) AV0 (0,0,0) ASS 0 thrR 0 thrL 0 stance 0 RactR 0 downR 0 tip none (0,0,0) 0 cm/s
+    -0.74  AiSee: 137.17 foe Willie_BP_C_2147480309: parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0.05116 | AI: DED 1 level 1 threat 1 immed 1 dir (-31,-32,0) vel (0,0,0)
+    -0.74  AiSee: 137.17 foe Willie_BP_C_2147480293: parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0 | AI: DED 1 level 1 threat 1 immed 1 dir (37,-26,0) vel (0,0,0) boxes 
+    -0.74  AiSee: 137.17 foe Willie_BP_C_2147480281: parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0.03244 | AI: DED 1 level 0 threat 0 immed 0 dir (0,0,0) vel (0,0,0) box
+    -0.70  Helmet: vs the headset last frame: worst 0.00 cm / 0.00 deg, mean 0.00 cm over 18 frames; his head bone worst 0.00 cm
+    -0.70  Body: spine pitch 10, chest yaw 16 (heading 25), hips 95 cm over the floor (0 down), knees 10 / 10 deg, heels 6 / 6, hips held up 0.0 / pulled down 2.1 cm, crouch back 1.9 cm, soles 7.7 / 7.7 cm under the ankles (ankles
+    -0.70  Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -8, chest 16, hips 16 (chest -0 from hips)
+    -0.70  Pose: wrists: left twist -39 deg, bend 26 deg; right twist 43 deg, bend 23 deg (twist before the forearm's share)
+    -0.70  Pose: actor (790, 816, 91) heading 25, pelvis gap 6 cm, room moved (0, 0) this frame (0.0, 0.0), head tracked, hands tracked/tracked, hand_l (811, 794, 102) target (811, 794, 102), hand_r (790, 841, 102) target (790, 84
+    -0.70  Helmet: as drawn before the late move, off the view's head spot by worst 0.02 cm / 0.06 deg (mean 0.01 cm) over 19 frames, 2 head pieces; after the move worst 0.000 cm; the view's headset moved 0.02 cm / 0.06 deg since 
+    -0.62  Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 90.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, 
+    -0.45  Helmet: vs the headset last frame: worst 0.00 cm / 0.00 deg, mean 0.00 cm over 18 frames; his head bone worst 0.00 cm
+    -0.45  Body: spine pitch 10, chest yaw 16 (heading 25), hips 95 cm over the floor (0 down), knees 10 / 10 deg, heels 6 / 6, hips held up 0.0 / pulled down 2.1 cm, crouch back 1.9 cm, soles 7.8 / 7.8 cm under the ankles (ankles
+    -0.45  Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -8, chest 16, hips 16 (chest -0 from hips)
+    -0.45  Pose: wrists: left twist -39 deg, bend 25 deg; right twist 43 deg, bend 23 deg (twist before the forearm's share)
+    -0.45  Pose: actor (790, 816, 91) heading 25, pelvis gap 6 cm, room moved (0, 0) this frame (0.0, 0.0), head tracked, hands tracked/tracked, hand_l (811, 794, 102) target (811, 794, 102), hand_r (790, 841, 102) target (790, 84
+    -0.45  Helmet: as drawn before the late move, off the view's head spot by worst 0.03 cm / 0.12 deg (mean 0.01 cm) over 18 frames, 2 head pieces; after the move worst 0.000 cm; the view's headset moved 0.03 cm / 0.12 deg since 
+    -0.40  Fingers left (splay 0.37): axes vs knuckles: along 0.99, thumb side 0.97, palm 0.98; thumb 0.82: -23/23/10 -> -2/28/37 deg, spread 42->38, tip 11.4 cm from hand, palmward 4.6->6.4; index 0.32: 22/15/13 -> 26/31/20 deg, 
+    -0.40  Fingers right (splay 0.37): axes vs knuckles: along 0.99, thumb side 0.97, palm 0.98; thumb 0.25: -26/22/10 -> -19/9/12 deg, spread 42->42, tip 13.1 cm from hand, palmward 4.6->4.6; index 0.22: 22/15/13 -> 23/20/14 deg,
+    -0.37  Fingers shown: left curls 0.82/0.32/0.24/0.28/0.23; _03 from the hand bone: thumb 9.8, index 14.4, middle 15.7, ring 14.8, pinky 13.6 cm (four-finger mean 14.6)
+    -0.37  Fingers shown: right curls 0.25/0.22/0.29/0.31/0.24; _03 from the hand bone: thumb 10.5, index 15.0, middle 15.3, ring 14.5, pinky 13.4 cm (four-finger mean 14.6)
+    -0.36  Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 90.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, 
+    -0.24  AiSee: 137.67 you: AV (0,0,0) AV0 (0,0,0) ASS 0 thrR 0 thrL 0 stance 0 RactR 0 downR 0 tip none (0,0,0) 0 cm/s
+    -0.24  AiSee: 137.67 foe Willie_BP_C_2147480309: parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0.05116 | AI: DED 1 level 1 threat 1 immed 1 dir (-31,-32,0) vel (0,0,0)
+    -0.24  AiSee: 137.67 foe Willie_BP_C_2147480293: parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0 | AI: DED 1 level 1 threat 1 immed 1 dir (37,-26,0) vel (0,0,0) boxes 
+    -0.24  AiSee: 137.67 foe Willie_BP_C_2147480281: parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0.03244 | AI: DED 1 level 0 threat 0 immed 0 dir (0,0,0) vel (0,0,0) box
+    -0.19  Helmet: vs the headset last frame: worst 0.00 cm / 0.00 deg, mean 0.00 cm over 19 frames; his head bone worst 0.00 cm
+    -0.19  Body: spine pitch 10, chest yaw 16 (heading 25), hips 95 cm over the floor (0 down), knees 10 / 10 deg, heels 6 / 6, hips held up 0.0 / pulled down 2.0 cm, crouch back 1.9 cm, soles 7.7 / 7.7 cm under the ankles (ankles
+    -0.19  Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -8, chest 16, hips 16 (chest -0 from hips)
+    -0.19  Pose: wrists: left twist -39 deg, bend 26 deg; right twist 43 deg, bend 23 deg (twist before the forearm's share)
+    -0.19  Pose: actor (790, 816, 91) heading 25, pelvis gap 6 cm, room moved (0, 0) this frame (0.0, 0.0), head tracked, hands tracked/tracked, hand_l (811, 794, 102) target (811, 794, 102), hand_r (790, 841, 102) target (790, 84
+    -0.19  Helmet: as drawn before the late move, off the view's head spot by worst 0.02 cm / 0.06 deg (mean 0.01 cm) over 19 frames, 2 head pieces; after the move worst 0.000 cm; the view's headset moved 0.02 cm / 0.06 deg since 
+    -0.16  Pose: left shoulder reaches 3%: 0.4 cm forward of where the chest has it; last frame's prediction off by 0.0 cm
+    -0.13  Turn: view straight ahead 25, body 25 (+0 from it), crouch 0 cm
+    -0.12  Hold: hand targets carried to this frame: left mean 0.03 max 0.07 cm, right mean 0.00 max 0.01 cm (controller)
+    -0.10  Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 90.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, 
+    -0.00  Replay: MARK 1 at t 137.902 (left D-pad Left held): saving 10 s before and recording 5 s more
+    +0.01  Body: actor (790, 816, 91) pelvis (785, 812, 99) head (794, 815, 165) hand_l (811, 793, 102) hand_r (790, 841, 102) | head above actor 74 cm, physics pelvis 0
+    +0.05  Controller left: from head fwd 7 right -20 up -71 cm, world (811, 794, 93) rot p-13 y59 r10, 9 cm from hand_l | trigger 0.00 grip 0.00 stick 0.00 0.00
+    +0.05  Controller right: from head fwd -20 right 24 up -72 cm, world (790, 842, 93) rot p-18 y-10 r-16, 9 cm from hand_r | trigger 0.00 grip 0.00 stick 0.00 0.00
+    +0.06  Helmet: vs the headset last frame: worst 0.00 cm / 0.00 deg, mean 0.00 cm over 18 frames; his head bone worst 0.00 cm
+    +0.06  Body: spine pitch 10, chest yaw 16 (heading 25), hips 95 cm over the floor (0 down), knees 10 / 10 deg, heels 6 / 6, hips held up 0.0 / pulled down 2.0 cm, crouch back 1.9 cm, soles 7.9 / 7.9 cm under the ankles (ankles
+    +0.06  Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -8, chest 16, hips 16 (chest -0 from hips)
+    +0.06  Pose: wrists: left twist -39 deg, bend 26 deg; right twist 43 deg, bend 23 deg (twist before the forearm's share)
+    +0.06  Pose: actor (790, 816, 91) heading 25, pelvis gap 6 cm, room moved (0, 0) this frame (0.0, 0.0), head tracked, hands tracked/tracked, hand_l (811, 793, 102) target (811, 793, 102), hand_r (790, 841, 102) target (790, 84
+    +0.06  Helmet: as drawn before the late move, off the view's head spot by worst 0.05 cm / 0.09 deg (mean 0.02 cm) over 18 frames, 2 head pieces; after the move worst 0.000 cm; the view's headset moved 0.05 cm / 0.09 deg since 
+    +0.08  Pose: anchor (799, 820, 173) base yaw 25 (camera yaw 25), camera (657, 773, 219), head bone found, first person
+    +0.12  Pose: right shoulder reaches 1%: 0.1 cm forward of where the chest has it; last frame's prediction off by 0.0 cm
+    +0.15  Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 90.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, 
+    +0.26  AiSee: 138.17 you: AV (0,0,0) AV0 (0,0,0) ASS 0 thrR 0 thrL 0 stance 0 RactR 0 downR 0 tip none (0,0,0) 0 cm/s
+    +0.26  AiSee: 138.17 foe Willie_BP_C_2147480309: parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0.05116 | AI: DED 1 level 1 threat 1 immed 1 dir (-31,-32,0) vel (0,0,0)
+    +0.26  AiSee: 138.17 foe Willie_BP_C_2147480293: parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0 | AI: DED 1 level 1 threat 1 immed 1 dir (37,-26,0) vel (0,0,0) boxes 
+=================== replay-2026-12-08_16-47-51.csv
+Replay replay-2026-12-08_16-47-51.csv
+  saved_local  2026-12-08 16:47:51
+  trigger      left D-pad Left held
+  map          Map_Arena_Cellar
+  vr           headset, controllers active
+  mod_built    Dec  8 2026 05:00:04
+  frames       1078, from t 207.3631 to 222.3367
+  before_s     10.00, after_s: 5.00
+  ticks      1078, 71.9 a second mean, worst 18 ms, 99th pct 16 ms
+Times are seconds from the mark (negative = before the press).
+Held items (what the mod's hold had / the game's weapon slot):
+  left    -9.99 ..   +4.77  hold nothing, slot nothing
+  left    +4.77 ..   +4.99  hold Shield_Pavise_Light_C_2147480059, slot Shield_Pavise_Light_C_2147480059
+  right   -9.99 ..   -7.20  hold Shield_Pavise_Light_C_2147480059, slot Shield_Pavise_Light_C_2147480059
+  right   -7.20 ..   +2.64  hold nothing, slot nothing
+  right   +2.64 ..   +2.84  hold nothing, slot Shield_Pavise_Light_C_2147480059
+  right   +2.84 ..   +4.77  hold Shield_Pavise_Light_C_2147480059, slot Shield_Pavise_Light_C_2147480059
+  right   +4.77 ..   +4.81  hold nothing, slot Weapon_Fists_C_2147478459
+  right   +4.81 ..   +4.99  hold Weapon_Fists_C_2147478459, slot Weapon_Fists_C_2147478459
+Events:
+    -8.86  left A/X (Frame left: D-pad Down) down
+    -8.72  left A/X (Frame left: D-pad Down) up
+    -7.22  right grip let go
+    -7.20  right hand: free grip off
+    -0.80  left marker button (Frame left: D-pad Left) down
+    +0.00  *** MARK (button pressed) ***
+    +0.46  left marker button (Frame left: D-pad Left) up
+    +2.64  right grip pulled
+    +2.84  right hand: free grip on
+    +2.85  right hold's worst lag 23 cm behind the controller
+    +4.77  left hand: free grip on
+    +4.77  left grip pulled
+    +4.77  right hand: free grip off
+Log lines from 2 s before to 0.5 s after the mark (all of them: --log):
+    -0.82  Capsule: the game moved it sideways up to 6.6 cm in a tick (put back), height 89.7, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, 
+    -0.80  AiSee: 216.55 you: AV (0,0,0) AV0 (0,0,0) ASS 0 thrR 0 thrL 0 stance 0 RactR 0 downR 0 tip none (0,0,0) 0 cm/s
+    -0.80  AiSee: 216.55 foe Willie_BP_C_2147480309: parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0.05116 | AI: DED 1 level 1 threat 1 immed 1 dir (-31,-32,0) vel (0,0,0)
+    -0.80  AiSee: 216.55 foe Willie_BP_C_2147480269: parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0.03039 | AI: DED 1 level 0 threat 0 immed 0 dir (0,0,0) vel (0,0,0) box
+    -0.80  Helmet: as drawn before the late move, off the view's head spot by worst 0.03 cm / 0.06 deg (mean 0.02 cm) over 19 frames, 2 head pieces; after the move worst 0.000 cm; the view's headset moved 0.03 cm / 0.06 deg since 
+    -0.76  Body: spine pitch 12, chest yaw -56 (heading -21), hips 94 cm over the floor (0 down), knees 10 / 10 deg, heels 3 / 4, hips held up 0.0 / pulled down 0.0 cm, crouch back 0.6 cm, soles 7.5 / 7.5 cm under the ankles (ankl
+    -0.72  Helmet: vs the headset last frame: worst 0.00 cm / 0.00 deg, mean 0.00 cm over 19 frames; his head bone worst 0.00 cm
+    -0.72  Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -89, chest -56, hips -56 (chest +0 from hips)
+    -0.72  Pose: wrists: left twist -3 deg, bend 24 deg; right twist 53 deg, bend 14 deg (twist before the forearm's share)
+    -0.72  Pose: actor (725, 687, 90) heading -21, pelvis gap 16 cm, room moved (14, 1) this frame (0.0, 0.0), head tracked, hands tracked/tracked, hand_l (697, 661, 100) target (697, 661, 100), hand_r (737, 710, 100) target (737,
+    -0.56  Capsule: the game moved it sideways up to 6.8 cm in a tick (put back), height 89.7, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, 
+    -0.54  Helmet: as drawn before the late move, off the view's head spot by worst 0.03 cm / 0.12 deg (mean 0.01 cm) over 19 frames, 2 head pieces; after the move worst 0.000 cm; the view's headset moved 0.03 cm / 0.12 deg since 
+    -0.50  Body: spine pitch 12, chest yaw -56 (heading -21), hips 94 cm over the floor (0 down), knees 10 / 10 deg, heels 4 / 4, hips held up 0.0 / pulled down 0.0 cm, crouch back 0.6 cm, soles 7.4 / 7.5 cm under the ankles (ankl
+    -0.47  Helmet: vs the headset last frame: worst 0.00 cm / 0.00 deg, mean 0.00 cm over 18 frames; his head bone worst 0.00 cm
+    -0.47  Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -89, chest -56, hips -56 (chest +0 from hips)
+    -0.47  Pose: wrists: left twist -2 deg, bend 24 deg; right twist 52 deg, bend 13 deg (twist before the forearm's share)
+    -0.47  Pose: actor (725, 687, 90) heading -21, pelvis gap 16 cm, room moved (14, 1) this frame (0.0, 0.0), head tracked, hands tracked/tracked, hand_l (697, 661, 100) target (697, 661, 100), hand_r (737, 710, 100) target (737,
+    -0.46  Fingers shown: left curls 0.82/0.30/0.25/0.29/0.23; _03 from the hand bone: thumb 9.8, index 14.5, middle 15.6, ring 14.7, pinky 13.5 cm (four-finger mean 14.6)
+    -0.44  Pose: right shoulder reaches 4%: 0.5 cm forward of where the chest has it; last frame's prediction off by 0.0 cm
+    -0.42  Pose: left hand re-aimed from this frame's shoulder: it had moved 0.01 cm since the solve; hand now 0.00 cm off its target
+    -0.33  Fingers left (splay 0.37): axes vs knuckles: along 0.99, thumb side 0.97, palm 0.98; thumb 0.82: -23/23/10 -> -2/28/37 deg, spread 42->38, tip 11.4 cm from hand, palmward 4.6->6.4; index 0.30: 22/15/13 -> 25/29/19 deg, 
+    -0.33  Fingers right (splay 0.31): axes vs knuckles: along 0.99, thumb side 0.97, palm 0.98; thumb 0.26: -25/22/10 -> -18/9/12 deg, spread 42->41, tip 13.1 cm from hand, palmward 4.6->4.6; index 0.34: 22/15/13 -> 26/31/21 deg,
+    -0.31  Capsule: the game moved it sideways up to 6.9 cm in a tick (put back), height 89.7, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, 
+    -0.30  Pose: left shoulder reaches 1%: 0.1 cm forward of where the chest has it; last frame's prediction off by 0.0 cm
+    -0.29  AiSee: 217.06 you: AV (0,0,0) AV0 (0,0,0) ASS 0 thrR 0 thrL 0 stance 0 RactR 0 downR 0 tip none (0,0,0) 0 cm/s
+    -0.29  AiSee: 217.06 foe Willie_BP_C_2147480309: parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0.05116 | AI: DED 1 level 1 threat 1 immed 1 dir (-31,-32,0) vel (0,0,0)
+    -0.29  AiSee: 217.06 foe Willie_BP_C_2147480269: parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0.03039 | AI: DED 1 level 0 threat 0 immed 0 dir (0,0,0) vel (0,0,0) box
+    -0.29  Helmet: as drawn before the late move, off the view's head spot by worst 0.02 cm / 0.06 deg (mean 0.01 cm) over 18 frames, 2 head pieces; after the move worst 0.000 cm; the view's headset moved 0.02 cm / 0.06 deg since 
+    -0.25  Body: spine pitch 12, chest yaw -56 (heading -21), hips 94 cm over the floor (0 down), knees 10 / 10 deg, heels 4 / 4, hips held up 0.0 / pulled down 0.0 cm, crouch back 0.6 cm, soles 7.4 / 7.4 cm under the ankles (ankl
+    -0.20  Helmet: vs the headset last frame: worst 0.00 cm / 0.00 deg, mean 0.00 cm over 19 frames; his head bone worst 0.00 cm
+    -0.20  Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -89, chest -56, hips -56 (chest +0 from hips)
+    -0.20  Pose: wrists: left twist -2 deg, bend 24 deg; right twist 53 deg, bend 14 deg (twist before the forearm's share)
+    -0.20  Pose: actor (725, 687, 90) heading -21, pelvis gap 16 cm, room moved (14, 1) this frame (0.0, 0.0), head tracked, hands tracked/tracked, hand_l (697, 662, 100) target (697, 662, 100), hand_r (737, 710, 100) target (737,
+    -0.18  Fingers shown: right curls 0.26/0.34/0.27/0.62/0.31; _03 from the hand bone: thumb 10.5, index 14.3, middle 15.5, ring 12.8, pinky 12.8 cm (four-finger mean 13.9)
+    -0.04  Turn: view straight ahead -18, body -21 (-2 from it), crouch 0 cm
+    -0.04  Capsule: the game moved it sideways up to 6.8 cm in a tick (put back), height 89.7, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, 
+=================== replay-2026-12-08_16-53-11.csv
+Replay replay-2026-12-08_16-53-11.csv
+  saved_local  2026-12-08 16:53:11
+  trigger      left D-pad Left held
+  map          Map_Arena_Cellar
+  vr           headset, controllers active
+  mod_built    Dec  8 2026 05:00:04
+  frames       1074, from t 527.8711 to 542.8617
+  before_s     10.00, after_s: 5.00
+  ticks      1074, 71.6 a second mean, worst 19 ms, 99th pct 17 ms
+Times are seconds from the mark (negative = before the press).
+Held items (what the mod's hold had / the game's weapon slot):
+  left   -10.00 ..   +4.99  hold nothing, slot nothing
+  right  -10.00 ..   +4.99  hold ModularWeaponBP_C_2147479955, slot ModularWeaponBP_C_2147479955
+Events:
+    -9.90  right hand: sliding on
+    -9.88  right trigger pulled
+    -8.64  right trigger let go
+    -8.61  right hand: sliding off
+    -7.51  right hand: sliding on
+    -7.49  right trigger pulled
+    -0.80  left marker button (Frame left: D-pad Left) down
+    +0.00  *** MARK (button pressed) ***
+    +0.52  left marker button (Frame left: D-pad Left) up
+    +1.82  right hold's worst lag 45 cm behind the controller
+Log lines from 2 s before to 0.5 s after the mark (all of them: --log):
+    -0.20  Controller left: from head fwd -43 right -39 up -68 cm, world (974, 833, 102) rot p-2 y128 r32, 11 cm from hand_l | trigger 0.00 grip 1.00 stick 0.00 0.00
+    -0.20  Controller right: from head fwd 32 right -1 up -33 cm, world (893, 810, 137) rot p30 y-170 r71, 30 cm from hand_r | trigger 1.00 grip 1.00 stick 0.00 0.00
+    -0.20  Body: actor (942, 795, 94) pelvis (943, 790, 97) head (937, 798, 169) hand_l (981, 824, 104) hand_r (907, 785, 127) | head above actor 74 cm, physics pelvis 0
+    -0.20  Turn: view straight ahead 114, body 115 (+1 from it), crouch 0 cm
+    -0.20  Hold: hand targets carried to this frame: left mean 0.12 max 0.27 cm, right mean 0.02 max 0.05 cm (controller)
+    -0.19  Helmet: vs the headset last frame: worst 0.00 cm / 0.00 deg, mean 0.00 cm over 19 frames; his head bone worst 0.00 cm
+    -0.19  Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head 170, chest 133, hips 133 (chest +0 from hips)
+    -0.19  Pose: wrists: left twist -42 deg, bend 101 deg; right twist -76 deg, bend 4 deg (twist before the forearm's share)
+    -0.19  Pose: actor (942, 795, 94) heading 115, pelvis gap 5 cm, room moved (-0, -1) this frame (0.0, 0.0), head tracked, hands tracked/tracked, hand_l (981, 824, 104) target (973, 829, 110), hand_r (907, 785, 127) target (897,
+    -0.14  Hold: right ModularWeaponBP_C_2147479955 trails 23.0 cm: -3.5 out from him, 21.1 to the side, -8.4 up; hand pull 361 N, turn 78.0 N m (capped); tilted 70 deg (hand wants 61, 30 apart); hanging: none
+    -0.13  Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 94.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, 
+    -0.11  Two hands trail: hands 87.8 cm apart for 86.2 on the weapon, weapon 6 deg/s, main grip 23.0 cm behind, pull 364 N, turn 79.1 N m (cap), hand speeds 0.0 / 0.0 m/s
+    -0.07  Hold: right drawn hand 0.9 cm / 0 deg from its grip on ModularWeaponBP_C_2147479955; item 23.0 cm from your controller
+    -0.04  Hold: ModularWeaponBP_C_2147479955 (flat arms, two hands, one handle): right grip 23.0 cm / 30 deg off (0 past the wrist), pull 9651 N/m, turn 196.4 N m/rad, carried 366 N, 81.4 N m; left grip 5.9 cm / 95 deg off (0 pas
+    -0.04  Grip: left - mass 0.00 kg force 0 gap 0.0 cm slip 0.00, weapon 0 cm from hand, simulating -1, scale 0.00; right spring mass 2.68 kg force 0 gap 60.2 cm slip 0.00, weapon 71 cm from hand, simulating 1, scale 1.00
+    -0.04  Grip: contacts: his bodies within 4 cm of the weapon axis: spine_03 2.3, lowerarm_r 2.7, hand_r 1.8, 
+    -0.04  Grip: contacts: overlapping components: Head touches BoxComponent /Game/Maps/Lighting/Arena_Cellar_Map_Lighting_LevelInstance_1.Arena_Cellar_Map_Lighting:PersistentLevel.BP_LightDetectionCollider_Box_C_3.Box; Head touch
+    -0.04  Grip: right weapon at (963, 821, 105), hand at (907, 784, 127), visible 1, joint between BaseMesh:None CharacterMesh0:hand_r 
+    -0.04  Grip: right joint stretch 39.1 cm (32.6, 17.2, -13.2) world, (19.7, -33.5, -5.1) hand frame, hand anchor Pos2 (-7.2, 1.3, -2.9) [spring -1, k x1, gravity -1, collision -1, target (0, 0, 0), broken 0, arm ignored 6, pose
+    -0.04  Grip: right turning error 180.0 deg
+    -0.04  Hold: right point held 23.0 cm and 30.2 deg behind the controller, hand force 366 N, torque 81.4 N m (at its cap), dt 0.0141, stopped 23.1 cm, hand on weapon 1.00, contact miss 0.00 cm
+    -0.04  Grip: right bodies: hand body centre (-7.6, -0.0, -0.0) in the hand bone's frame, weapon body centre (0.3, 0.0, 124.2) in its frame
+    -0.00  Two hands trail: hands 87.7 cm apart for 86.0 on the weapon, weapon 13 deg/s, main grip 23.1 cm behind, pull 388 N, turn 82.8 N m (cap), hand speeds 0.0 / 0.0 m/s
+    -0.00  Replay: MARK 1 at t 537.867 (left D-pad Left held): saving 10 s before and recording 5 s more
+    +0.05  Body: spine pitch 8, chest yaw 133 (heading 115), hips 95 cm over the floor (0 down), knees 10 / 10 deg, heels 6 / 1, hips held up 0.0 / pulled down 6.9 cm, crouch back 3.9 cm, soles 7.6 / 6.8 cm under the ankles (ankle
+    +0.05  Helmet: as drawn before the late move, off the view's head spot by worst 0.02 cm / 0.06 deg (mean 0.01 cm) over 18 frames, 2 head pieces; after the move worst 0.000 cm; the view's headset moved 0.02 cm / 0.06 deg since 
+    +0.06  Helmet: vs the headset last frame: worst 0.00 cm / 0.00 deg, mean 0.00 cm over 18 frames; his head bone worst 0.00 cm
+    +0.06  Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head 170, chest 133, hips 133 (chest +0 from hips)
+    +0.06  Pose: wrists: left twist -41 deg, bend 103 deg; right twist -76 deg, bend 5 deg (twist before the forearm's share)
+    +0.06  Pose: actor (942, 795, 94) heading 115, pelvis gap 5 cm, room moved (-0, -1) this frame (0.0, 0.0), head tracked, hands tracked/tracked, hand_l (980, 825, 103) target (972, 829, 110), hand_r (908, 784, 128) target (898,
+    +0.07  AiSee: 537.94 you: AV (0,0,0) AV0 (0,0,0) ASS 0 thrR 0 thrL 0 stance 0 RactR 0 downR 0 tip  (856,758,156) 24 cm/s
+    +0.07  AiSee: 537.94 foe Willie_BP_C_2147480309: tip->chest 319 cm closing 7 cm/s parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0.05116 | AI: DED 1 level 1 threat 1 im
+    +0.07  AiSee: 537.94 foe Willie_BP_C_2147480293: tip->chest 435 cm closing 3 cm/s parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0 | AI: DED 1 level 1 threat 1 immed 1 
+    +0.07  AiSee: 537.94 foe Willie_BP_C_2147475262: tip->chest 410 cm closing -4 cm/s parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0.9465 | AI: DED 1 level 0 threat 0 im
+    +0.11  Two hands trail: hands 87.6 cm apart for 86.0 on the weapon, weapon 13 deg/s, main grip 23.2 cm behind, pull 372 N, turn 82.4 N m (cap), hand speeds 0.0 / 0.0 m/s
+    +0.12  Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 94.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, 
+    +0.22  Two hands trail: hands 87.7 cm apart for 86.1 on the weapon, weapon 10 deg/s, main grip 23.1 cm behind, pull 362 N, turn 81.9 N m (cap), hand speeds 0.0 / 0.0 m/s
+    +0.24  Hold: right weapon 23 cm behind for 1.5 s: simulating 1, awake -1, velocity set (6, 5, 16) reads back (6, 5, 16), damping 0.00 / 0.00, responses to channels 0/1/5: 2 0 2, at (963.5, 820.9, 104.9)
+    +0.30  Body: spine pitch 8, chest yaw 133 (heading 115), hips 95 cm over the floor (0 down), knees 10 / 10 deg, heels 7 / 1, hips held up 0.0 / pulled down 6.9 cm, crouch back 3.9 cm, soles 7.5 / 6.9 cm under the ankles (ankle
+    +0.30  Helmet: as drawn before the late move, off the view's head spot by worst 0.02 cm / 0.06 deg (mean 0.01 cm) over 18 frames, 2 head pieces; after the move worst 0.000 cm; the view's headset moved 0.02 cm / 0.06 deg since 
+    +0.31  Helmet: vs the headset last frame: worst 0.00 cm / 0.00 deg, mean 0.00 cm over 18 frames; his head bone worst 0.00 cm
+    +0.31  Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head 170, chest 133, hips 133 (chest +0 from hips)
+    +0.31  Pose: wrists: left twist -40 deg, bend 104 deg; right twist -77 deg, bend 5 deg (twist before the forearm's share)
+    +0.31  Pose: actor (942, 795, 94) heading 115, pelvis gap 5 cm, room moved (-0, -1) this frame (0.0, 0.0), head tracked, hands tracked/tracked, hand_l (980, 824, 102) target (972, 829, 110), hand_r (909, 784, 130) target (898,
+    +0.33  Two hands trail: hands 87.6 cm apart for 86.1 on the weapon, weapon 5 deg/s, main grip 22.8 cm behind, pull 432 N, turn 96.0 N m (cap), hand speeds 0.0 / 0.0 m/s
+=================== replay-2026-12-08_16-53-56.csv
+Replay replay-2026-12-08_16-53-56.csv
+  saved_local  2026-12-08 16:53:56
+  trigger      left D-pad Left held
+  map          Map_Arena_Cellar
+  vr           headset, controllers active
+  mod_built    Dec  8 2026 05:00:04
+  frames       1071, from t 572.7855 to 587.7654
+  before_s     10.00, after_s: 5.00
+  ticks      1071, 71.4 a second mean, worst 29 ms, 99th pct 18 ms
+Times are seconds from the mark (negative = before the press).
+Held items (what the mod's hold had / the game's weapon slot):
+  left    -9.99 ..   -9.48  hold nothing, slot nothing
+  left    -9.48 ..   -9.43  hold nothing, slot Weapon_Fists_C_2147474587
+  left    -9.43 ..   -9.36  hold Weapon_Fists_C_2147474587, slot Weapon_Fists_C_2147474587
+  left    -9.36 ..   +4.99  hold nothing, slot nothing
+  right   -9.99 ..   +4.99  hold ModularWeaponBP_C_2147474623, slot ModularWeaponBP_C_2147474623
+Events:
+    -9.77  left grip pulled
+    -9.34  left grip let go
+    -9.12  left grip pulled
+    -8.66  left grip let go
+    -8.20  left grip pulled
+    -7.70  left grip let go
+    -7.34  left grip pulled
+    -6.93  left grip let go
+    -6.56  left grip pulled
+    -6.18  left grip let go
+    -5.87  left grip pulled
+    -5.54  left grip let go
+    -5.37  right hand: sliding on
+    -5.36  right trigger pulled
+    -5.35  right hand: sliding off
+    -5.25  right hand: sliding on
+    -4.90  right hand: sliding off
+    -4.85  right trigger let go
+    -4.82  right trigger pulled
+    -4.76  right hand: sliding on
+    -4.71  right hand: sliding off
+    -4.60  right hand: sliding on
+    -4.39  right hand: sliding off
+    -4.03  right trigger let go
+    -3.29  two hands on
+    -3.29  left grip pulled
+    -2.85  two hands off
+    -2.85  left grip let go
+    -2.62  right hand: sliding on
+    -2.59  right trigger pulled
+    -2.48  right hand: sliding off
+    -2.19  right trigger let go
+    -1.84  two hands on
+    -1.84  left grip pulled
+    -0.81  left marker button (Frame left: D-pad Left) down
+    +0.00  *** MARK (button pressed) ***
+    +0.33  left marker button (Frame left: D-pad Left) up
+Log lines from 2 s before to 0.5 s after the mark (all of them: --log):
+    -0.34  Grip: right joint after the mod's change: linX pos 0 k 0 c 0 max 0, slerp 0 k 50 max 0, mode 0, X motion 0, swing1 0
+    -0.33  Hold: ModularWeaponBP_C_2147474623 (flat arms, two hands, one handle): right grip 3.4 cm / 1 deg off (0 past the wrist), pull 9118 N/m, turn 172.9 N m/rad, carried 60 N, 3.3 N m; left grip 1.9 cm / 36 deg off (0 past th
+    -0.33  AiSee: 582.45 you: AV (0,0,0) AV0 (0,0,0) ASS 0 thrR 0 thrL 0 stance 0 RactR 0 downR 0 tip  (875,1182,183) 8 cm/s
+    -0.33  AiSee: 582.45 foe Willie_BP_C_2147480309: tip->chest 436 cm closing -4 cm/s parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0.05116 | AI: DED 1 level 1 threat 1 i
+    -0.33  AiSee: 582.45 foe Willie_BP_C_2147480293: tip->chest 320 cm closing -6 cm/s parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0 | AI: DED 1 level 1 threat 1 immed 1
+    -0.33  AiSee: 582.45 foe Willie_BP_C_2147474714: tip->chest 158 cm closing -4 cm/s parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0.8338 | AI: DED 1 level 0 threat 0 im
+    -0.31  Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 92.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, 
+    -0.26  Grip: left - mass 0.05 kg force 0 gap 0.9 cm slip 0.00, weapon 7 cm from hand, simulating 1, scale 1.00; right spring mass 2.46 kg force 0 gap 6.1 cm slip 0.00, weapon 7 cm from hand, simulating 1, scale 1.00
+    -0.26  Grip: contacts: his bodies within 4 cm of the weapon axis: lowerarm_r 3.4, hand_r 0.7, hand_l 0.0, 
+    -0.26  Grip: contacts: overlapping components: Head touches BoxComponent /Game/Maps/Lighting/Arena_Cellar_Map_Lighting_LevelInstance_1.Arena_Cellar_Map_Lighting:PersistentLevel.BP_LightDetectionCollider_Box_C_3.Box; Head touch
+    -0.26  Grip: right weapon at (913, 1228, 136), hand at (919, 1227, 134), visible 1, joint between BaseMesh:None CharacterMesh0:hand_r 
+    -0.26  Grip: right joint stretch 1.0 cm (0.9, -0.0, 0.5) world, (0.9, 0.4, -0.1) hand frame, hand anchor Pos2 (-7.2, 1.3, -2.9) [spring -1, k x1, gravity -1, collision -1, target (0, 0, 0), broken 0, arm ignored 6, posed mesh 
+    -0.26  Grip: right turning error 0.0 deg
+    -0.26  Hold: right point held 3.3 cm and 0.9 deg behind the controller, hand force 76 N, torque 4.8 N m, dt 0.0140, stopped 3.3 cm, hand on weapon 1.00, contact miss 0.00 cm
+    -0.26  Grip: right bodies: hand body centre (-7.6, 0.0, 0.0) in the hand bone's frame, weapon body centre (-0.0, 0.0, 12.0) in its frame

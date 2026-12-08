@@ -34,4 +34,8 @@
 21.5:hsvr.expect two_spin_max >= 0 (record) fastest spin deg/s
 21.5:hsvr.expect two_jitter >= 0 (record) spin reversals, % of two-hand ticks
 21.5:hsvr.expect two_jitter_own >= 0 (record) reversals not his hands' own, %
+21.5:hsvr.expect over2_deg_r >= -1 (record) overswing: median deg past the hand after a sharp stop (dev_overswing)
+21.5:hsvr.expect over2_max_r >= -1 (record) overswing: most deg
+21.5:hsvr.expect over2_back_r >= -1 (record) overswing: median s back within 3 deg
+21.5:hsvr.expect over2_n_r >= -1 (record) overswing: sharp stops
 21.6:hsvr.ctl_replay off

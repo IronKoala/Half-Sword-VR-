@@ -39,6 +39,8 @@ for name in sorted(os.listdir(out)):
         on_weapon=(f"{onw[-1]:.1f}" if onw else ""), hands_apart=(f"{sum(apart)/len(apart):.1f}" if apart else ""),
         pull_mean=(f"{sum(pulls)/len(pulls):.0f}" if pulls else ""), far=(far[-1] if far else ""),
         turn_x=(w2[-1] if w2 else ""),
+        over=g("over2_deg_r") if two else g("over_deg_r"), over_max=g("over2_max_r") if two else g("over_max_r"),
+        over_back=g("over2_back_r") if two else g("over_back_r"), over_n=g("over2_n_r") if two else g("over_n_r"),
         tier_s=(f"+{float(tl[-1].group(1)):.0f} d{tl[-1].group(2)} s{tl[-1].group(3)}" if tl else ""),
         tier=(tier[-1] if tier else ""), weight=(weight[-1] if weight else ""), err=";".join(gone)[:120]))
 w = csv.DictWriter(sys.stdout, fieldnames=list(rows[0].keys()), delimiter="|")

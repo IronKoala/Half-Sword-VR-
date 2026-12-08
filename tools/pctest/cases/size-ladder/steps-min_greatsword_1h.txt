@@ -27,4 +27,8 @@
 21.3:hsvr.expect one_turn_r_mid < 1000 (report) trail: median deg 1-3 m/s
 21.3:hsvr.expect one_turn_r_fast < 1000 (report) trail: median deg over 3 m/s
 21.3:hsvr.expect held_spin_max_r < 100000 (report) worst sustained spin deg/s
+21.3:hsvr.expect over_deg_r >= -1 (record) overswing: median deg past the hand after a sharp stop (dev_overswing)
+21.3:hsvr.expect over_max_r >= -1 (record) overswing: most deg
+21.3:hsvr.expect over_back_r >= -1 (record) overswing: median s back within 3 deg
+21.3:hsvr.expect over_n_r >= -1 (record) overswing: sharp stops
 21.4:hsvr.ctl_replay off
