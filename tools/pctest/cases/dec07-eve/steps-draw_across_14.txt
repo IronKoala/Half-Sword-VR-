@@ -1,0 +1,17 @@
+# r23: "-5 14" left the hand only 8.9 cm from the grip (the Draw line reports it); "-5 20" leaves it 14.6 cm, so this case uses 20.
+# Evening playtest 2026-12-07 marker 409.3: a reach across the body for a hip sword was refused at 14.0 cm (needs 10). Draws now
+# take within 15 (pose_draw_touch_cm; the test copy's ini still says 10, so list.txt sets 15). The test room's own sword hangs in
+# its scabbard on his right hip (Weapon Slot R 1): the LEFT hand reaches across to 14 cm out from its grip and squeezes.
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+1:hsvr.squeeze 0 1
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 0 0
+1.5:hsvr.squeeze 1 0
+2:hsvr.expect slot_r1 = 1 his sword on the right hip
+2.1:hsvr.expect held_l = 0 left hand empty
+2.5:hsvr.arm_to_slot 0 0 -5 20
+5:hsvr.squeeze 0 1
+6.5:hsvr.expect held_l = 1 drawn across the body into the left hand
+6.6:hsvr.expect slot_r1 = 0 off the right hip
+7:quit

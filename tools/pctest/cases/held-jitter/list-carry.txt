@@ -1,0 +1,2 @@
+# One walking case to read "Hold: hand targets carried" (does the capsule move between his pose and the hold?).
+walk_sword_now|steps-walk_sword.txt|log_frames=1

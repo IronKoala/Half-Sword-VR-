@@ -1,0 +1,19 @@
+# One broken leg: he walks at injury_one_leg_speed 0.7 of his good-leg walk (Matthew 2026-12-07: 30 %, not 50 %).
+# Same walk, same launch: good-leg speed kept first, then the leg broken (pinned; the game's tonus falls over seconds and
+# the mod's share follows it, game formula). Checked 2 s after, before he can reach a wall (~9 m).
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+2.0:hsvr.mark
+2.0:hsvr.stick 0 1
+3.5:hsvr.expect walk_speed >= 0 (record) good-leg walk, cm/s
+3.5:hsvr.move_ref
+3.6:hsvr.pawn_pin Leg L Broken 1
+5.6:hsvr.expect move_leg_tonus >= 0 (record) lower leg tonus
+5.6:hsvr.expect move_leg_speed >= 0 (record) the mod's share on top of the game's own tonus slow-down
+5.6:hsvr.expect move_max_walk >= 0 (record) MaxWalkSpeed cm/s
+5.6:hsvr.expect walk_speed >= 0 (record) bad-leg walk, cm/s
+5.6:hsvr.expect move_speed_vs_ref >= 0.66 bad-leg walk / good-leg walk
+5.6:hsvr.expect move_speed_vs_ref <= 0.74 bad-leg walk / good-leg walk
+5.7:hsvr.stick 0 0
+5.8:hsvr.pawn_pin off

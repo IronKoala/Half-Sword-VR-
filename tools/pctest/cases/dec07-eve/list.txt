@@ -1,0 +1,10 @@
+# Round 23 (2026-12-07 evening playtest fixes). Needs the usual test hook patch (slot_state, clear_belt, hang_guard_cm, lamp_below_r).
+knife_hang|steps-knife_hang.txt
+knife_hang_baurn|steps-knife_hang_baurn.txt
+lantern_draw|steps-lantern_draw.txt
+# The test copies' ini still has pose_draw_touch_cm=10 (and so does his): set the new 15 here.
+draw_across_14|steps-draw_across_14.txt|pose_draw_touch_cm=15
+draw_across_20|steps-draw_across_20.txt|pose_draw_touch_cm=15
+shoes_far|steps-shoes_far.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;pose_crouch_max_cm=85
+# Control: the old 15 cm feet zone (expect the Armour line to say "bring it within 15" if the hand stops 16-35 cm off).
+shoes_far_15|steps-shoes_far.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;pose_crouch_max_cm=85;armor_equip_feet_surface_cm=15
