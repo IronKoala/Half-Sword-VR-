@@ -9329,7 +9329,7 @@ namespace
             done.insert(joint);
             return;
         }
-        // Frame 2 (position and axes) as it is now, in the world, then in spine_05's frame.
+        // Frame 2 (position and axes) on the upper arm, then in spine_05's frame.
         auto n = [&](const TCHAR* a, const TCHAR* b) { return nested_number(joint, {STR("ConstraintInstance"), a, b}); };
         Vec3 pos2{n(STR("Pos2"), STR("X")), n(STR("Pos2"), STR("Y")), n(STR("Pos2"), STR("Z"))};
         Vec3 pri2{n(STR("PriAxis2"), STR("X")), n(STR("PriAxis2"), STR("Y")), n(STR("PriAxis2"), STR("Z"))};
@@ -9337,6 +9337,22 @@ namespace
         FName chest = bone_fname("spine_05");
         Vec3 bp = socket_location(mesh, b2), cp = socket_location(mesh, chest);
         Quat bq = socket_rotation(mesh, b2), cq = socket_rotation(mesh, chest);
+        // Matthew's Dec 8 4:46 PM playtest ("it wasn't sitting on my shoulder like it's supposed to. It was sitting down low by my
+        // ribcage"): frame 2 used to be moved to wherever his TRACKED left upper arm held it at that moment, so each hang landed
+        // somewhere else on his chest (that playtest: (24.8, 6.3, -8.9), (18.9, 19.9, 7.8), (23.8, 10.7, -10.3) cm, up to 20 cm
+        // apart, forward of his side). The flat game hangs it from the same socket on its idle arm, which keeps one pose against
+        // the chest. So the upper arm is put where the game's idle animation has it against spine_05 (measured 2026-12-08 in the
+        // flat game, case dec08-pavise-anchor/flat_rest: upperarm_l at (17.78, -2.23, 2.13) cm, turned (-0.2228, 0.5846, -0.0123,
+        // 0.7800), Mesh scale 0.969; the socket then lands at (24.38, 1.84, -11.30)), scaled to his body now.
+        if (bone == STR("upperarm_l"))
+        {
+            Call sc(mesh, STR("K2_GetComponentScale"));
+            const double scale = sc.run() ? sc.vec().x : 1.0;
+            const Vec3 arm_c = Vec3{17.78, -2.23, 2.13} * (scale / 0.969);
+            const Quat arm_q = Quat{-0.2228, 0.5846, -0.0123, 0.7800}.normalized();
+            bp = cp + cq.rotate(arm_c);
+            bq = (cq * arm_q).normalized();
+        }
         Vec3 at_w = bp + bq.rotate(pos2), pri_w = bq.rotate(pri2), sec_w = bq.rotate(sec2);
         Vec3 at_c = cq.inverse().rotate(at_w - cp);
         Vec3 pri_c = normalized(cq.inverse().rotate(pri_w)), sec_c = normalized(cq.inverse().rotate(sec_w));
@@ -9356,7 +9372,7 @@ namespace
         ro.three_any({STR("SecAxis"), STR("SecAxis1")}, sec_c.x, sec_c.y, sec_c.z);
         bool ok3 = ro.run();
         done.insert(joint);
-        HSVR_LOG("Slot: %ls on his shoulder slot hung from %ls: now from spine_05 (his chest), frame kept in place (%d%d%d; pos (%.1f, %.1f, %.1f))",
+        HSVR_LOG("Slot: %ls on his shoulder slot hung from %ls: now from spine_05 (his chest), where the game's idle arm hangs it (%d%d%d; pos (%.1f, %.1f, %.1f))",
                  item->GetName().c_str(), bone.c_str(), (int)ok, (int)ok2, (int)ok3, at_c.x, at_c.y, at_c.z);
     }
 
