@@ -52,9 +52,17 @@ namespace hsvr
         int gamma_mode = 0;
         // Show the game's flat picture (menus, HUD) on a floating panel.
         bool ui_panel = true;
-        // 0 = always shown (the menu-panel key hides it). 1 = the panel only shows while a menu is
-        // up (game paused, intro, main menu, or a mouse pointer showing); the key forces it on.
-        bool ui_panel_auto = false;
+        // The panel shows while a menu is up (game paused, intro, main menu, or a mouse pointer
+        // showing); the menu-panel key puts it up during play too.
+        // During play the game window holds only the game's HUD: full-screen edge pictures (pain,
+        // blood, heat, cold, waking up, low stamina). 1 = each becomes a vignette in the eyes, in the
+        // colour the game draws at that edge of the screen. 0 = not shown in the headset.
+        bool hud_vignette = true;
+        // Where the vignette starts: 0 = the middle of the view, 1 = its edge.
+        double hud_vignette_start = 0.55;
+        // 1 = the dark effects (waking up, dark vignette) too, from the flat picture's coverage
+        // alpha; skipped by itself when that alpha does not look like coverage.
+        bool hud_vignette_dark = true;
         double ui_distance_m = 1.1;
         double ui_width_m = 1.25;
         double ui_height_offset_m = -0.05;
