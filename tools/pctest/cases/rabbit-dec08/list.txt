@@ -1,0 +1,6 @@
+# 2026-12-08 Bad Rabbit (custom-weapons push dagger on a Tool_Knife_A): "the hand doesn't properly grip" it, and ~20
+# belt squeezes missed it (touch 14-35 cm, needs 10). Needs the ZT-Bad-Rabbit pack in the copy's HalfSwordCustomWeapon\weapons.
+# Pictures: take a screenshot at each "SNAP" expect.
+rabbit_look|steps-rabbit_look.txt
+rabbit_look_game_fingers|steps-rabbit_look.txt|pose_wrap_fist_blade=0
+rabbit_belt_take|steps-rabbit_belt_take.txt
