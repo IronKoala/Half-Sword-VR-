@@ -23320,9 +23320,12 @@ namespace
         FName my_bone = mine_self ? hit.my_bone : hit.bone;
         UObject* his_comp = mine_self ? other_comp : self_comp;
         FName his_bone = mine_self ? hit.bone : hit.my_bone;
-        // His hand or arm on your leg is his blow (a punch, a grab): not a walk-on, left to the rules below.
+        // His hand or arm on your leg, in YOUR mesh's event, is his blow (a punch, a grab: the game has him deal it to you),
+        // not a walk-on: left to the rules below. In HIS mesh's event your leg is the limb that hits (the game has you deal
+        // it to him), whichever of his bones it lands on: stepping on a downed man's arm is still a walk-on (test round 6:
+        // your foot into his lowerarm_r 1608 -> 474 got through).
         const std::wstring his_b = his_bone.ToString();
-        const bool his_arm = his_b.find(STR("hand")) != std::wstring::npos || his_b.find(STR("arm")) != std::wstring::npos;
+        const bool his_arm = mine_self && (his_b.find(STR("hand")) != std::wstring::npos || his_b.find(STR("arm")) != std::wstring::npos);
         if (!his_arm && legs_walk_contact(pawn, mine_self ? other : self, my_comp, my_bone, hit.point, cfg) && (g_count_leg_contacts.fetch_add(1), cfg.player_legs_no_body_hits))
         {
             write_three(imp_at, cp.impulse_p, 0.0, 0.0, 0.0);
