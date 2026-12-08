@@ -4948,7 +4948,8 @@ namespace
                                          length(dd));
                                 t += buf;
                             }
-                            HSVR_LOG("Sole trace body: mesh at (%.3f, %.3f, %.3f); %ls", ml.x, ml.y, ml.z, t.c_str());
+                            HSVR_LOG("Sole trace body: mesh at (%.3f, %.3f, %.3f); %ls simulating pelvis %d spine_05 %d", ml.x, ml.y, ml.z, t.c_str(),
+                                     is_simulating(pmesh, "pelvis"), is_simulating(pmesh, "spine_05"));
                         }
                     }
                 }
