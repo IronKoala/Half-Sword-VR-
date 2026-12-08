@@ -1,0 +1,4 @@
+# Walking over / kicking a knocked-out foe put at his feet after he fell.
+walk_over_downed|steps-walk_over_downed.txt
+walk_over_downed_off|steps-walk_over_downed_off.txt|player_legs_no_body_hits=0
+kick_downed|steps-kick_downed.txt
