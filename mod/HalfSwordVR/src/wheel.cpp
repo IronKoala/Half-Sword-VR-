@@ -13,7 +13,6 @@ namespace hsvr
         std::mutex g_mutex;
         WheelFrame g_frame; // pixels kept here; wheel_take_frame copies them out
 
-        constexpr double kPi = 3.14159265358979323846;
         // Laid out like the body: the back slot on top, the right belt slots on the right, the left ones on the left
         // (R1 above R2, L1 above L2). k_slots order: R1, R2, L1, L2, Back.
         const double kSlotDeg[kWheelSlots] = {18.0, -54.0, 162.0, -126.0, 90.0};
