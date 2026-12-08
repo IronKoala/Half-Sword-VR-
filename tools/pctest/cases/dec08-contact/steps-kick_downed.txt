@@ -4,8 +4,10 @@
 0.7:hsvr.player_immortal
 0.8:hsvr.fake_head_pose 1
 0.9:hsvr.fake_look 0
-1.5:hsvr.foe_set Consciousness 0
-1.6:hsvr.wait foe_fallen = 1 8 0.5 he is down
+1.5:hsvr.test_room_beat
+1.6:hsvr.wait foe_fallen = 1 8 0.5 he is down (beaten: Health 0, Dying, not dead)
+1.65:hsvr.foe_set Health 100
+1.66:hsvr.expect foe_health >= 99 his health back up so walking damage shows
 1.7:hsvr.foe_set Consciousness 0
 2.0:hsvr.foe_front 70
 2.2:hsvr.foe_set Consciousness 0
@@ -13,11 +15,15 @@
 2.6:hsvr.expect foe_health >= 0 (record) his health before
 2.7:hsvr.press_rstick 1
 2.85:hsvr.press_rstick 0
+3.5:hsvr.foe_set Consciousness 0
 4.0:hsvr.press_rstick 1
 4.15:hsvr.press_rstick 0
+4.5:hsvr.foe_set Consciousness 0
+5.5:hsvr.foe_set Consciousness 0
 5.5:hsvr.press_rstick 1
 5.65:hsvr.press_rstick 0
 7.0:hsvr.expect kicks >= 1 kicked
+7.0:hsvr.expect foe_fallen >= 0 (record) still down at the end
 7.0:hsvr.expect foe_dist >= 0 (record) where he is now (cm)
 7.1:hsvr.expect foe_health >= 0 (record) his health after the kicks (expect lower if a kick reached him)
 7.1:hsvr.expect leg_bumps >= 0 (record) leg contacts zeroed (none expected during the kicks)
