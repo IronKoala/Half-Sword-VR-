@@ -99,7 +99,9 @@ LAYOUT = [
     ]),
     ('Menus, panel and keys', 'Key codes are Windows virtual keys: 36 Home (recenter), 35 End (panel), 45 Insert (view), 34 Page Down (mode).', [
         ('ui_panel', 'Show menus on a floating panel.'),
-        ('ui_hud_view', "The game's HUD (pain, blood, heat, cold edges) during play: 1 = laid over your view, 0 = not shown. The panel shows only while a menu is up (End puts it up during play too)."),
+        ('hud_vignette', "The game's screen edge effects (pain, blood, heat, cold, waking up) during play: 1 = VR vignettes in their own colours, 0 = not shown. The panel shows only while a menu is up (End puts it up during play too)."),
+        ('hud_vignette_start', 'Where the edge-effect vignette starts: 0 = the middle of your view, 1 = its edge.'),
+        ('hud_vignette_dark', '1 = the dark edge effects (waking up, dark vignette) too.'),
         ('ui_distance_m', 'Menu panel distance in front of you (m).'),
         ('ui_width_m', 'Menu panel width (m).'),
         ('ui_height_offset_m', 'Menu panel height offset from your eyes (m; negative = lower).'),
