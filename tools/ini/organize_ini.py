@@ -472,6 +472,7 @@ LAYOUT = [
         ('pose_hold_flat_weight_ref_I', "Its inertia about its centre, kg cm^2."),
         ('pose_hold_flat_weight_ref_com', "Its centre of mass from the grip, cm."),
         ('pose_hold_flat_weight_one_handers', "1 = the heavy-weapon cut also on weapons the game makes for one hand (0 = only two-handers held in one hand)."),
+        ('pose_hold_flat_weight_at_grip', "1 = where you hold it matters: your wrist first carries the weapon's weight about your grip (none at its balance point), the heavy-weapon cut only on what is left to swing it with (0 = the cut on all of it wherever you hold it)."),
         ('pose_two_hand_far_strength', "Pole arm in both hands, wide apart: both arms' drive x this (1.1 = 10% easier)."),
         ('pose_stamina_gate', 'Hand burn smaller than this per tick is ignored (the game uses 10; 0 = all counts).'),
         ('pose_stamina_still_m_s', 'Stamina: below this hand speed against his body (m/s) only the held weight tires him; from 3x it the whole hold force counts (0 = off).'),
