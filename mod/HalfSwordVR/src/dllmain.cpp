@@ -4767,6 +4767,7 @@ namespace
     // hsvr.slot_jitter_reset, and the frames left of hsvr.sole_trace.
     double g_sole_dsum = 0.0;
     int g_sole_dn = 0;
+    double g_sole_lift_last[2] = {0.0, 0.0}; // last frame's ankle lift (the solver's input is rebuilt each frame)
     int g_sole_trace_frames = 0;
     bool body_tick(const hsvr::Config& cfg, UObject* pawn, UObject* driver, const hsvr::ControllerState& state, double heading, const hsvr::Vec3& actor)
     {
@@ -4862,42 +4863,93 @@ namespace
         if (cfg.pose_foot_sole_clear_cm >= 0.0)
             if (UObject* pmesh = object_property(pawn, STR("Mesh")))
             {
+                // Dec 8 jitter (still rig round 3, hsvr.sole_trace): his foot's physics body does not sit exactly on the drawn
+                // foot bone: frame to frame it is off by up to 0.2 cm on its own (centre of mass up 0.18 cm while the bone held
+                // still), while its lowest point against its own centre of mass stays within 0.01 cm (4.07). Measuring the sole
+                // from the drawn bone to the physics body's lowest point put that body's own wander straight into the ankle
+                // height, which moved the drawn legs and hips every frame of a still stand (drawn pelvis 0.6 cm/s, ankle lift
+                // 0.1-0.2 cm a frame), and the next frame's body followed the new pose: a loop that never settles.
+                // So the sole is read off the body against ITSELF (centre of mass to lowest point, one instant) and set on the
+                // drawn bone by where that centre of mass sits in the bone's frame (a fixed fact of his physics asset, averaged
+                // over about a second so the body's wander drops out).
                 static FName bones[4] = {FName(STR("foot_l"), FNAME_Add), FName(STR("ball_l"), FNAME_Add), FName(STR("foot_r"), FNAME_Add),
                                          FName(STR("ball_r"), FNAME_Add)};
+                static UObject* com_for = nullptr;
+                static Vec3 com_local[4];
+                static bool com_have[4] = {false, false, false, false};
+                static double com_t = -1.0;
+                if (com_for != pmesh) com_for = pmesh, com_have[0] = com_have[1] = com_have[2] = com_have[3] = false;
+                const double com_dt = com_t > 0.0 ? (std::max)(0.0, (std::min)(0.1, now - com_t)) : 0.0;
+                com_t = now;
                 for (int side = 0; side < 2; ++side)
                 {
-                    if (g_feet[side].kicking) { in.sole_lift[side] = 0.0; continue; }
+                    const double lift_was = g_sole_lift_last[side];
+                    if (g_feet[side].kicking) { in.sole_lift[side] = 0.0; g_sole_lift_last[side] = 0.0; continue; }
                     double bone_z = socket_location(pmesh, bones[side * 2]).z, below = -1.0;
+                    double trace_com_z = 0.0, trace_self = 0.0;
                     for (int k = 0; k < 2; ++k)
                     {
-                        Vec3 at = socket_location(pmesh, bones[side * 2 + k]);
+                        const int b = side * 2 + k;
+                        Vec3 at = socket_location(pmesh, bones[b]);
+                        Quat rot = socket_rotation(pmesh, bones[b]);
                         Call c(pmesh, STR("GetClosestPointOnCollision"));
                         c.three(STR("Point"), at.x, at.y, at.z - 200.0);
-                        c.name(STR("BoneName"), bones[side * 2 + k]);
+                        c.name(STR("BoneName"), bones[b]);
                         if (!c.run()) continue;
                         double d = c.number();
                         if (d <= 0.0) continue; // no body for that bone
-                        below = (std::max)(below, bone_z - (at.z - 200.0 + d));
+                        const double low_z = at.z - 200.0 + d;
+                        Call cm(pmesh, STR("GetCenterOfMass"));
+                        cm.name(STR("BoneName"), bones[b]);
+                        if (!cm.run()) continue;
+                        const Vec3 com = cm.vec();
+                        const Vec3 local = rot.inverse().rotate(com - at);
+                        if (!com_have[b] || length(local - com_local[b]) > 10.0) com_local[b] = local, com_have[b] = true;
+                        else com_local[b] = com_local[b] + (local - com_local[b]) * (std::min)(1.0, com_dt / 1.0);
+                        const double self = com.z - low_z;                       // the body's sole under its own centre of mass
+                        const double com_drawn_z = at.z + rot.rotate(com_local[b]).z; // that centre of mass on the drawn bone
+                        below = (std::max)(below, bone_z - (com_drawn_z - self));
+                        if (k == 0) trace_com_z = com.z, trace_self = self;
                     }
                     if (below > 0.0 && below < 30.0)
                         B.sole_below[side] = below;
-                    const double lift_was = in.sole_lift[side];
                     in.sole_lift[side] = (std::min)(10.0, (std::max)(0.0, B.sole_below[side] + cfg.pose_foot_sole_clear_cm - B.solver.skel.ankle_height));
+                    g_sole_lift_last[side] = in.sole_lift[side];
                     g_sole_dsum += std::fabs(in.sole_lift[side] - lift_was), ++g_sole_dn;
-                    // hsvr.sole_trace N: frame by frame, the drawn foot bone against its physics body (centre of mass) and
-                    // the lowest point measured, to tell whether the measurement mixes two different moments.
+                    // hsvr.sole_trace N: frame by frame, the drawn foot bone against its physics body, and his pelvis and chest
+                    // bodies against their drawn bones (what the belt and back slots hang from).
                     if (g_sole_trace_frames > 0)
                     {
                         static double prev_bone[2] = {0.0, 0.0};
-                        Call cm(pmesh, STR("GetCenterOfMass"));
-                        cm.name(STR("BoneName"), bones[side * 2]);
-                        const double com_z = cm.run() ? cm.vec().z : 0.0;
-                        HSVR_LOG("Sole trace %s: drawn foot bone z %.3f (was %.3f, %+.3f), physics centre of mass z %.3f (bone - com %.3f), "
-                                 "lowest point under the bone %.3f cm, ankle lift %.3f (was %.3f)",
-                                 side == 0 ? "left" : "right", bone_z, prev_bone[side], bone_z - prev_bone[side], com_z, bone_z - com_z, below,
-                                 in.sole_lift[side], lift_was);
+                        HSVR_LOG("Sole trace %s: drawn foot bone z %.3f (%+.3f), physics centre of mass z %.3f (bone - com %.3f), body's sole under its "
+                                 "centre %.3f, lowest point under the bone %.3f cm, ankle lift %.3f (%+.3f)",
+                                 side == 0 ? "left" : "right", bone_z, bone_z - prev_bone[side], trace_com_z, bone_z - trace_com_z, trace_self, below,
+                                 in.sole_lift[side], in.sole_lift[side] - lift_was);
                         prev_bone[side] = bone_z;
-                        if (side == 1) --g_sole_trace_frames;
+                        if (side == 1)
+                        {
+                            --g_sole_trace_frames;
+                            static FName tb[2] = {FName(STR("pelvis"), FNAME_Add), FName(STR("spine_05"), FNAME_Add)};
+                            static Vec3 prev_off[2];
+                            const Vec3 ml = component_location(pmesh);
+                            std::wstring t;
+                            for (int i = 0; i < 2; ++i)
+                            {
+                                Vec3 at = socket_location(pmesh, tb[i]);
+                                Quat rot = socket_rotation(pmesh, tb[i]);
+                                Call cm(pmesh, STR("GetCenterOfMass"));
+                                cm.name(STR("BoneName"), tb[i]);
+                                if (!cm.run()) continue;
+                                Vec3 off = rot.inverse().rotate(cm.vec() - at);
+                                Vec3 dd = off - prev_off[i];
+                                prev_off[i] = off;
+                                wchar_t buf[200];
+                                swprintf(buf, 200, L"%ls body off its bone (%.3f, %.3f, %.3f), change %.3f cm; ", i ? L"spine_05" : L"pelvis", off.x, off.y, off.z,
+                                         length(dd));
+                                t += buf;
+                            }
+                            HSVR_LOG("Sole trace body: mesh at (%.3f, %.3f, %.3f); %ls", ml.x, ml.y, ml.z, t.c_str());
+                        }
                     }
                 }
             }
