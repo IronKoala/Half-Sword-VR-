@@ -549,6 +549,10 @@ namespace hsvr
         double pose_hold_flat_weight_max_floor = 0.2;
         double pose_hold_flat_weight_two_cm = 25.0;
         bool pose_hold_flat_weight_one_handers = false; // 1 = the heavy-weapon cut on the game's one-handed weapons too (0: two-handers held in one hand only; Matthew 2026-12-07 axe)
+        // 1 = one hand's whole turn first carries the weapon's weight about where that hand grips it (m g x its centre's sideways
+        // distance), the heavy-weapon cut only on the rest: holding it at its balance point leaves the most to swing it with
+        // (Matthew 2026-12-07). 0 = the cut on the whole turn wherever he holds it (before).
+        bool pose_hold_flat_weight_at_grip = true;
         double pose_two_hand_far_strength = 1.1;        // x both arms' drive on a hafted weapon held with the hands far apart (Matthew 2026-12-07: pole arms "about 10% easier")
         double pose_hold_flat_weight_ref_kg = 1.56;  // the arming sword (Blade_F_60): mass,
         double pose_hold_flat_weight_ref_I = 471.0;  // its inertia about its centre (kg cm^2, crosswise),
