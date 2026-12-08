@@ -1244,7 +1244,7 @@ namespace hsvr
         int wheel_input = 1;
         double wheel_distance_m = 0.55; // how far in front of your eyes it opens (m)
         double wheel_size_m = 0.50;     // its width (m)
-        int wheel_pixels = 768;         // its picture's size (pixels; read when VR starts)
+        int wheel_pixels = 768;         // its layer's resolution (pixels; read when VR starts); the picture is the game's own wheel
         // Slow motion: the game's SloMo key (F) toggles its slow motion (Slomo Timeline: time slows to 0.75..0.25 by his
         // Body Skill, stamina drains faster, it ends by itself at stamina 0.5 or consciousness 50). Control: 0 = off, 1 = a short tap (under kick_tap_s) of right A (since the
         // kick took the right stick click, 2026-12-07), 2 = right stick click (the old way).
