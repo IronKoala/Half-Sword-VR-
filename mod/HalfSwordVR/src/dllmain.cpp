@@ -25037,7 +25037,7 @@ namespace
             if (j)
                 HSVR_LOG("Slot dump %s: %ls on %ls joins '%s' to '%s' bone '%s'; linear %.0f/%.0f/%.0f limit %.2f soft %.0f k %.1f c %.1f; swing %.0f/%.0f %.1f/%.1f deg "
                          "soft %.0f k %.1f c %.1f; twist %.0f %.1f deg soft %.0f k %.1f c %.1f; no collision %.0f, parent dominates %.0f, projection %.0f; "
-                         "drives lin pos %.0f/%.0f/%.0f vel %.0f, ang slerp pos %.0f vel %.0f",
+                         "drives lin pos %.0f/%.0f/%.0f vel %.0f (k %.0f c %.0f max %.0f), ang slerp pos %.0f vel %.0f (k %.0f c %.0f max %.0f)",
                          sd.socket, item->GetName().c_str(), j->GetName().c_str(), nested_name(j, {STR("ConstraintInstance"), STR("ConstraintBone1")}).c_str(),
                          nested_name(j, {STR("ComponentName2"), STR("ComponentName")}).c_str(), nested_name(j, {STR("ConstraintInstance"), STR("ConstraintBone2")}).c_str(),
                          n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearLimit"), STR("XMotion")}),
@@ -25066,8 +25066,14 @@ namespace
                          n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearDrive"), STR("YDrive"), STR("bEnablePositionDrive")}),
                          n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearDrive"), STR("ZDrive"), STR("bEnablePositionDrive")}),
                          n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearDrive"), STR("XDrive"), STR("bEnableVelocityDrive")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearDrive"), STR("XDrive"), STR("Stiffness")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearDrive"), STR("XDrive"), STR("Damping")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearDrive"), STR("XDrive"), STR("MaxForce")}),
                          n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("AngularDrive"), STR("SlerpDrive"), STR("bEnablePositionDrive")}),
-                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("AngularDrive"), STR("SlerpDrive"), STR("bEnableVelocityDrive")}));
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("AngularDrive"), STR("SlerpDrive"), STR("bEnableVelocityDrive")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("AngularDrive"), STR("SlerpDrive"), STR("Stiffness")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("AngularDrive"), STR("SlerpDrive"), STR("Damping")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("AngularDrive"), STR("SlerpDrive"), STR("MaxForce")}));
             std::vector<UObject*> parts{base};
             for (UObject* c : static_parts_of(item))
                 if (std::find(parts.begin(), parts.end(), c) == parts.end()) parts.push_back(c);
@@ -27038,6 +27044,29 @@ namespace
         }
     }
 
+    // Holster jitter experiment dev_back_joint (2026-12-08 round 10): the back slot's joint as the game makes it has linear
+    // position drives on X/Y/Z and an orientation (SLERP) drive inside a 2.5 cm hard linear limit and 5 deg soft swing/twist
+    // limits; with his body dead still the pavise on it still shakes. 1 = those drives off (the limits stay: it still hangs and
+    // swings in them), set once per joint.
+    void back_joint_dev_tick(UObject* pawn, const hsvr::Config& cfg)
+    {
+        if (cfg.dev_back_joint < 1.0 || !pawn) return;
+        static UObject* done = nullptr;
+        static bool tracked = track_freed(&done);
+        (void)tracked;
+        UObject* item = object_property(pawn, STR("Weapon Slot Back"));
+        UObject* joint = object_property(pawn, STR("Slot Back Constraint"));
+        if (!item || !joint || joint == done) return;
+        Call pos(joint, STR("SetLinearPositionDrive"));
+        pos.run(); // all three off
+        Call slerp(joint, STR("SetOrientationDriveSLERP"));
+        slerp.first_flag(false);
+        slerp.run();
+        done = joint;
+        HSVR_LOG("Back joint (dev_back_joint %.0f): %ls on %ls: position and orientation drives off", cfg.dev_back_joint, item->GetName().c_str(),
+                 joint->GetName().c_str());
+    }
+
     void hang_watch_start(UObject* pawn, UObject* w, const std::string& socket)
     {
         g_hang_watch = HangWatch{};
@@ -28857,6 +28886,7 @@ namespace
         mount_tick(pawn);
         holster_jitter_tick(pawn);
         hung_pass_tick(pawn, cfg);
+        back_joint_dev_tick(pawn, cfg);
         ceiling_watch(pawn);
         for (int side = 0; side < 2; ++side)
         {

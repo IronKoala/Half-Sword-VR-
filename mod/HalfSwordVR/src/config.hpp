@@ -1335,6 +1335,9 @@ namespace hsvr
         // bodies within 40 cm of it and his capsule; 2 = also with the other hung items; 3 = only with his own physics parts that
         // are not bone bodies (CM_* armour proxies, his worn gear); 4 = 1 and 3 together; 5 = only its simulating bodies vs his arms and CM_Arm proxies. 0 = off (the game's own collision).
         double dev_hung_pass_body = 0.0;
+        // Holster jitter experiment (2026-12-08): 1 = the back slot's joint gets its position and orientation drives switched off
+        // (its limits stay). 0 = the game's joint.
+        double dev_back_joint = 0.0;
         // Log the right-hand grip every tick (hand bone, hand physics body, weapon anchor, wrist target).
         bool dev_grip_trace = false;
         // Log how foes read his attacks ("AiSee:" lines, this many per second; 0 off): his Aim Vector, Aim Swing
