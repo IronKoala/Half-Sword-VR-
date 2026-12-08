@@ -59,9 +59,9 @@ namespace hsvr
                 "near_clip_cm=%.1f\n"
                 "gamma_mode=%d\n"
                 "ui_panel=%d\n"
-                "; The game's HUD (pain, blood, heat, cold edges) during play: 1 = over the view, 0 = not shown.\n"
-                "; The panel itself shows while a menu is up (the menu-panel key puts it up during play too).\n"
-                "ui_hud_view=%d\n"
+                "; The game's screen edge effects (pain, blood, heat, cold) during play: 1 = VR vignettes in their colours, 0 = not shown.\n"
+                "; The panel itself shows only while a menu is up (the menu-panel key puts it up during play too).\n"
+                "hud_vignette=%d\n"
                 "ui_distance_m=%.2f\n"
                 "ui_width_m=%.2f\n"
                 "ui_height_offset_m=%.2f\n"
@@ -107,7 +107,7 @@ namespace hsvr
                 "stereo_slot_offset=%d\n"
                 "dev_fake_headset=%d\n",
                 d.enabled, d.vr_auto, d.vr_auto_processes.c_str(), d.render_scale, d.world_scale, d.anchor.c_str(), d.head_bone.c_str(), d.heading.c_str(),
-                d.eye_forward_cm, d.eye_up_cm, d.anchor_smoothing, d.near_clip_cm, d.gamma_mode, d.ui_panel, d.ui_hud_view,
+                d.eye_forward_cm, d.eye_up_cm, d.anchor_smoothing, d.near_clip_cm, d.gamma_mode, d.ui_panel, d.hud_vignette,
                 d.ui_distance_m, d.ui_width_m, d.ui_height_offset_m, d.ui_opacity_gain, d.ui_menu_backdrop, d.ui_use_alpha, d.mirror_window, (unsigned)d.recenter_key, (unsigned)d.toggle_ui_key, (unsigned)d.toggle_view_key, (unsigned)d.toggle_mode_key,
                 d.predict_frames, d.pose_max_age, d.separate_render_target, d.sharpen, d.screen_percentage, d.extra_commands.c_str(), d.fix_clouds, d.cloud_mode, d.light_samples, d.idle_helper, d.log_poses, d.log_input, d.capture_seconds, d.stereo_slot_offset, d.dev_fake_headset);
         fprintf(f,
@@ -345,7 +345,9 @@ namespace hsvr
         num("near_clip_cm", c.near_clip_cm);
         integer("gamma_mode", c.gamma_mode);
         flag("ui_panel", c.ui_panel);
-        flag("ui_hud_view", c.ui_hud_view);
+        flag("hud_vignette", c.hud_vignette);
+        num("hud_vignette_start", c.hud_vignette_start);
+        flag("hud_vignette_dark", c.hud_vignette_dark);
         flag("ui_pointer", c.ui_pointer);
         flag("menu_buttons", c.menu_buttons);
         num("menu_continue_hold_s", c.menu_continue_hold_s);
