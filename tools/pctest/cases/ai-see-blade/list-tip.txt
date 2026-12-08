@@ -1,0 +1,5 @@
+# A tip pointed at a foe is a thrust ready to go (pose_vr_thrust_space_cm). tip_off = the old behaviour.
+tip|C:/dev/hsvr-aisee/tools/pctest/cases/ai-see-blade/steps-tip.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3
+tip_off|C:/dev/hsvr-aisee/tools/pctest/cases/ai-see-blade/steps-tip.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;pose_vr_thrust_space_cm=0
+tip_far|C:/dev/hsvr-aisee/tools/pctest/cases/ai-see-blade/steps-tip-far.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3
+tip_far_off|C:/dev/hsvr-aisee/tools/pctest/cases/ai-see-blade/steps-tip-far.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;pose_vr_thrust_space_cm=0
