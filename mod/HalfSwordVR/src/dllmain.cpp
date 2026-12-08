@@ -26777,9 +26777,9 @@ namespace
             for (FName b : physics_body_bones(mesh))
             {
                 const Vec3 bp = socket_location(mesh, b);
-                bool near = false;
-                for (UObject* p : parts) near = near || length(component_location(p) - bp) < 40.0;
-                if (!near) continue;
+                bool near_bone = false;
+                for (UObject* p : parts) near_bone = near_bone || length(component_location(p) - bp) < 40.0;
+                if (!near_bone) continue;
                 ++bones;
                 for (UObject* p : parts)
                     if (UObject* j = no_collision_pair(pawn, cls, p, mesh, b)) js.push_back(j);
