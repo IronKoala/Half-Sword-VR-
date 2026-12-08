@@ -169,6 +169,16 @@ namespace hsvr
         double jump_marker_guard_s = 0.15;
         double replay_before_s = 10.0;
         double replay_after_s = 5.0;
+        // How much of earlier runs the mod keeps (Dec 8 2026: logs\ had grown to 39 GB and filled C:).
+        // Checked once at launch; the oldest go first. logs\ holds each earlier run's log and its deep
+        // recording folder (up to ~2 GB a run with log_frames): at most keep_logs_gb in all and
+        // keep_logs_count of each, the newest 2 of each always kept. replays\: at most keep_replays_gb,
+        // the newest 50 always kept. save_backups\: the newest keep_save_backups test-room save copies.
+        // 0 = no cap.
+        double keep_logs_gb = 8.0;
+        int keep_logs_count = 40;
+        double keep_replays_gb = 3.0;
+        int keep_save_backups = 30;
         // Write "Input:" lines to the log: which window has the keyboard, Esc and menu clicks,
         // gamepad sticks, and how fast the view is turning.
         bool log_input = true;

@@ -32655,7 +32655,7 @@ namespace
     // play/game/combat mode back, so a hook puts the test values back right after it. The game still
     // saves during a fight (start, ~1 s, death, pause menu); every such write is undone at once by
     // copying back the copy of GameProgress.sav made at boot (save_backups\ in the mod folder, one
-    // per launch, never deleted). Leaving the room map restores the save, loads it into the game
+    // per launch unless the newest copy already holds the same save; the newest keep_save_backups stay). Leaving the room map restores the save, loads it into the game
     // instance and puts back every game-instance value the room changed. No room without that copy.
     struct TestRoom
     {
@@ -32866,6 +32866,34 @@ namespace
         });
     }
 
+    // The newest save_backups\GameProgress.sav.*.bak when its bytes equal `save`, else empty.
+    std::wstring room_same_backup(const std::wstring& dir, const std::wstring& save)
+    {
+        std::wstring newest;
+        WIN32_FIND_DATAW fd{};
+        HANDLE h = FindFirstFileW((dir + L"\\GameProgress.sav.*.bak").c_str(), &fd);
+        if (h == INVALID_HANDLE_VALUE) return std::wstring();
+        do
+            if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && std::wstring(fd.cFileName) > newest) newest = fd.cFileName;
+        while (FindNextFileW(h, &fd));
+        FindClose(h);
+        if (newest.empty()) return std::wstring();
+        std::wstring path = dir + L"\\" + newest;
+        auto read_all = [](const std::wstring& p, std::string& out) {
+            FILE* f = _wfsopen(p.c_str(), L"rb", _SH_DENYNO);
+            if (!f) return false;
+            char buf[1 << 16];
+            size_t n;
+            while ((n = fread(buf, 1, sizeof(buf), f)) > 0) out.append(buf, n);
+            bool ok = !ferror(f);
+            fclose(f);
+            return ok;
+        };
+        std::string a, b;
+        if (!read_all(save, a) || !read_all(path, b) || a.empty() || a != b) return std::wstring();
+        return path;
+    }
+
     // Boot step (M+2 after the first menu): copy the save, set Free Mode in the game instance.
     void room_boot(const hsvr::Config& cfg)
     {
@@ -32881,7 +32909,15 @@ namespace
         swprintf(name, 96, L"\\GameProgress.sav.%04d%02d%02d-%02d%02d%02dZ.bak", (int)utc.wYear, (int)utc.wMonth, (int)utc.wDay, (int)utc.wHour, (int)utc.wMinute,
                  (int)utc.wSecond);
         g_room.backup_path = dir + name;
-        if (saved.empty() || !CopyFileW(g_room.save_path.c_str(), g_room.backup_path.c_str(), TRUE))
+        // Test launches mostly start from the same save (every run puts it back): when the newest copy
+        // already holds exactly this save, that copy serves this launch too instead of a new ~11 MB one.
+        std::wstring same = saved.empty() ? std::wstring() : room_same_backup(dir, g_room.save_path);
+        if (!same.empty())
+        {
+            g_room.backup_path = same;
+            HSVR_LOG("TestRoom: the save equals the newest copy %ls; using it for this launch", same.c_str());
+        }
+        else if (saved.empty() || !CopyFileW(g_room.save_path.c_str(), g_room.backup_path.c_str(), TRUE))
         {
             HSVR_LOG("TestRoom: could not copy %ls to %ls (error %lu); no test room this launch", g_room.save_path.c_str(), g_room.backup_path.c_str(), GetLastError());
             g_room.backup_path.clear();
@@ -40538,6 +40574,10 @@ class HalfSwordVR : public CppUserModBase
         hsvr::log_open();
         HSVR_LOG("HalfSwordVR 0.1.0 loaded");
         hsvr::config_reload_if_changed(true);
+        {
+            hsvr::Config c = hsvr::config();
+            hsvr::prune_old_files(c.keep_logs_gb, c.keep_logs_count, c.keep_replays_gb, c.keep_save_backups);
+        }
     }
 
     ~HalfSwordVR() override = default;

@@ -599,6 +599,10 @@ namespace hsvr
         num("jump_marker_guard_s", c.jump_marker_guard_s);
         num("replay_before_s", c.replay_before_s);
         num("replay_after_s", c.replay_after_s);
+        num("keep_logs_gb", c.keep_logs_gb);
+        integer("keep_logs_count", c.keep_logs_count);
+        num("keep_replays_gb", c.keep_replays_gb);
+        integer("keep_save_backups", c.keep_save_backups);
         flag("pose_keep_scabbard_on_drop", c.pose_keep_scabbard_on_drop);
         flag("crossbow", c.crossbow);
         num("crossbow_string_reach_cm", c.crossbow_string_reach_cm);
