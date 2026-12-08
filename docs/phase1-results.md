@@ -19,7 +19,7 @@ Played by Matthew in the headset: "everything looks good" (commit 0a2e88e).
 | Key | Does |
 | --- | --- |
 | Home | Recenter the view and the menu panel |
-| End | Hide or show the menu panel during play (menus always show) |
+| End | Show or hide the menu panel during play (menus always show it) |
 | Insert | Switch between the view from the head and the game's own camera |
 | Page Down | Flip between full-resolution mode and the fallback through the game window |
 
@@ -38,7 +38,7 @@ Played by Matthew in the headset: "everything looks good" (commit 0a2e88e).
 
 ## Findings worth keeping
 
-- The game's HUD (`UI_HUD_C`) holds full-screen edge overlays named `Vignette_Hot`, `Vignette_Cold`, `Vignette_Pain`, `Vignette`, `Vignette_WakeUp`. They are game information and are shown as the game draws them. On the panel they appear as a frame around the panel, not around the whole view.
+- The game's HUD (`UI_HUD_C`) holds full-screen edge overlays named `Vignette_Hot`, `Vignette_Cold`, `Vignette_Pain`, `Vignette`, `Vignette_WakeUp` (plus `HPDmg1-3` blood screens and the win/defeat words). They are game information. They used to sit on the panel, where they read as a flat coloured frame in front of the player; since Dec 2026 (`ui_hud_view=1`) the HUD is laid over both eyes during play, each edge of the flat picture on that edge of the view, and the panel shows only while a menu is up.
 - The game hides the Windows mouse pointer in menus; `PlayerController.bShowMouseCursor` tells when a menu wants one.
 - The engine's input, pause and hit-testing code has no special case for stereo when `XRSystem` is empty, and the viewport size stays the window size.
 - A character head-hiding feature was built and removed again at Matthew's request.

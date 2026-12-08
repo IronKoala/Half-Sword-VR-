@@ -40509,14 +40509,7 @@ namespace
         {
             bool toggled = !shared.ui_toggled.load();
             shared.ui_toggled.store(toggled);
-            if (cfg.ui_panel_auto)
-            {
-                HSVR_LOG(toggled ? "Key: menu panel always shown" : "Key: menu panel shown only while a menu is up");
-            }
-            else
-            {
-                HSVR_LOG(toggled ? "Key: menu panel hidden during play (menus still show)" : "Key: menu panel shown");
-            }
+            HSVR_LOG(toggled ? "Key: menu panel always shown" : "Key: menu panel shown only while a menu is up");
         }
         if (mode)
         {
