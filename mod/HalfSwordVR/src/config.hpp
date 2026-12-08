@@ -348,6 +348,12 @@ namespace hsvr
         double pose_sprint_max_ms = 2.0;
         double pose_sprint_smoothing = 2.0;
         double pose_sprint_run_dot = 0.75;
+        // How you sprint (Matthew 2026-12-07: B&S's arm swing his pick, a left stick click as the other way):
+        // 1 = swing your arms (Blade & Sorcery, PlayerControl.UpdateRunning), 2 = left stick click while you walk
+        // toggles a full run until you let the stick go (a click with the stick still is a kick, see kick_input),
+        // 3 = both (default: Matthew 2026-12-07 23:57Z moved the kick to the right stick so the left click is the sprint).
+        // pose_sprint 0 turns all of it off.
+        int pose_sprint_mode = 3;
         // The game's backward/sideways slow-down (x0.75) read from the stick against your body's facing instead of from
         // where his ragdoll hips sit under the capsule.
         bool pose_move_dir = true;
@@ -555,6 +561,10 @@ namespace hsvr
         double pose_hold_flat_weight_max_floor = 0.2;
         double pose_hold_flat_weight_two_cm = 25.0;
         bool pose_hold_flat_weight_one_handers = false; // 1 = the heavy-weapon cut on the game's one-handed weapons too (0: two-handers held in one hand only; Matthew 2026-12-07 axe)
+        // 1 = one hand's whole turn first carries the weapon's weight about where that hand grips it (m g x its centre's sideways
+        // distance), the heavy-weapon cut only on the rest: holding it at its balance point leaves the most to swing it with
+        // (Matthew 2026-12-07). 0 = the cut on the whole turn wherever he holds it (before).
+        bool pose_hold_flat_weight_at_grip = true;
         double pose_two_hand_far_strength = 1.1;        // x both arms' drive on a hafted weapon held with the hands far apart (Matthew 2026-12-07: pole arms "about 10% easier")
         double pose_hold_flat_weight_ref_kg = 1.56;  // the arming sword (Blade_F_60): mass,
         double pose_hold_flat_weight_ref_I = 471.0;  // its inertia about its centre (kg cm^2, crosswise),
@@ -698,6 +708,7 @@ namespace hsvr
         // His posed skeleton and visible body tick after the physics step (with pose_in_anim_update), so a
         // drawn hand riding a held item sits on it where it is drawn this frame (no guess ahead).
         bool pose_post_physics = true;
+        bool pose_hold_target_now = true;
         // The capsule's height as his body and the view use it, smoothed over this time (s): walking, the
         // game's capsule hops ~2 cm about once a second. 0 = the capsule's own height.
         double pose_actor_z_smooth_s = 0.08;
@@ -740,6 +751,8 @@ namespace hsvr
         double pose_holster_zone_cm = 15.0;
         // A pavise goes on the back when its strap (the palm or any of the held strap) is this near where the strap hangs.
         double pose_holster_back_zone_cm = 22.0;
+        // A knife or other belt item without a scabbard is held still on the belt (its slide locked; the game leaves it 5 cm).
+        bool pose_hang_knife_steady = true;
         // 1 = the zone counts from any part of the item as well as the palm (B&S holders take the item's own
         // collider); 0 = the palm only (playtest 2026-11-23: his palm stayed 19-23 cm off, items dropped).
         bool pose_holster_by_item = true;
@@ -787,6 +800,7 @@ namespace hsvr
         double pose_scabbard_let_go_cm = 25.0;
         double pose_scabbard_grip_type = 2.0;
         bool pose_scabbard_block_auto = true;
+        bool pose_lantern_game_seat = true; // a lantern always sits lamp below the fist, pointing forward (Matthew 2026-12-07 evening)
         double pose_grab_seat_reverse_bias_deg = 0.0; // a reversed seat must be this much nearer to win (Matthew 2026-11-25: 0, B&S nearest pose; was 45)
         double pose_swing_speed_lo = 1.5;
         double pose_swing_speed_hi = 7.0;
@@ -1188,16 +1202,37 @@ namespace hsvr
         // Left stick click toggles a button crouch this deep (cm, eased at _cms); 0 = off.
         double pose_crouch_button_cm = 40.0;
         double pose_crouch_button_cms = 120.0;
-        // A short tap (under kick_tap_s) of right A kicks: the game's Kick Event.
-        bool kick_on_a = true;
+        // Crouch control (Blade & Sorcery: PlayerControl.Turn, the turn stick pulled down past axisHeightDeadZone 0.7,
+        // GameManager.options.stickCrouchMode): 0 = off, 1 = right stick down toggles the crouch (B&S Toggle,
+        // Matthew's pick), 2 = held down crouches (B&S Hold), 3 = left stick click toggles it (the old way).
+        int crouch_input = 1;
+        double crouch_stick_dead_zone = 0.7;
+        // Kick control: the game's Kick Event. 0 = off, 1 = right stick click (Matthew 2026-12-07 23:57Z: "Move kick to
+        // right stick that way left stick stays free for sprinting"), 2 = a short tap (under kick_tap_s) of right A,
+        // 3 = left stick click (Blade & Sorcery: InputXR, the move stick's click is Kick).
+        // B&S's PlayerFoot.Kick does nothing while you move faster than Player.kickLocomotionMaxSpeed 3 m/s on the
+        // ground: kick_max_speed_cms.
+        int kick_input = 1;
         double kick_tap_s = 0.35;
-        // Left X is the game's Jump key (Space): hold to gather, let go to leap (the game jumps only
-        // once its Jump Rate has reached 0.5; a quick tap is the game's own tap-kick). 0 = off.
-        bool jump_on_x = true;
-        // Right stick click is the game's SloMo key (F): toggles its slow motion (Slomo Timeline:
-        // time slows to 0.75..0.25 by his Body Skill, stamina drains faster, it ends by itself at
-        // stamina 0.5 or consciousness 50). 0 = off.
-        bool slowmo_on_right_stick_click = true;
+        double kick_max_speed_cms = 300.0;
+        // The game's Jump key (Space): hold to gather, let go to leap (the game jumps only once its Jump Rate has reached 0.5;
+        // a quick tap is the game's own tap-kick). jump_input: 1 = right stick pushed up past crouch_stick_dead_zone (Matthew
+        // 2026-12-08: "bind jump to right stick up"; the push must be more up than sideways, so a turn doesn't jump),
+        // 2 = left D-pad Down (Steam Frame; left X on other controllers, the old binding; it takes the button from the weapon
+        // wheel), 0 = off.
+        int jump_input = 1;
+        // The weapon wheel (wheel.hpp; Matthew 2026-12-08): wheel_input 1 = a press of left D-pad Down (left X on other
+        // controllers) opens it in front of your view, drawn over everything (a full helmet too); each hand points at a slot
+        // and its grip puts that slot's item straight into that hand; another press (or taking one) closes it. 0 = off.
+        // The press waits jump_marker_guard_s and is dropped when the bug marker (D-pad Left) comes with it.
+        int wheel_input = 1;
+        double wheel_distance_m = 0.55; // how far in front of your eyes it opens (m)
+        double wheel_size_m = 0.50;     // its width (m)
+        int wheel_pixels = 768;         // its picture's size (pixels; read when VR starts)
+        // Slow motion: the game's SloMo key (F) toggles its slow motion (Slomo Timeline: time slows to 0.75..0.25 by his
+        // Body Skill, stamina drains faster, it ends by itself at stamina 0.5 or consciousness 50). Control: 0 = off, 1 = a short tap (under kick_tap_s) of right A (since the
+        // kick took the right stick click, 2026-12-07), 2 = right stick click (the old way).
+        int slowmo_input = 1;
         // Crouching keeps his legs on the leg IK: the animation's kneel and falling leg poses are kept
         // off (they sank the whole body 50-100 cm at a deep crouch). And the capsule is never put more
         // than 15 cm below its standing height over the floor (the game drops it ~77 cm when its foot
@@ -1433,7 +1468,7 @@ namespace hsvr
         bool injury_limbs = true;
         double injury_limb_health = 25.0;
         // One leg badly hurt: you walk at this share of your normal speed (stick walking).
-        double injury_one_leg_speed = 0.5;
+        double injury_one_leg_speed = 0.7; // Matthew 2026-12-07: 30 % slower, not 50 %
         // Both legs badly hurt (or the back broken, which drops both legs' tonus in the game): no
         // walking and he falls over (physics on, the view stays on his head) until a leg recovers.
         bool injury_two_legs_fall = true;

@@ -1,0 +1,7 @@
+# Held-weapon jitter (thread "Stop held weapons jittering"): walking with a sword held out, the hold's targets
+# carried to this frame (pose_hold_target_now=1) vs last frame's (0), at 72 and 40 fps. One launch each (# fresh).
+# log_frames=1 for frames.csv; tools/replay/held_jitter.py and the in-view check read them.
+walk_sword_now|steps-walk_sword.txt|log_frames=1
+walk_sword_old|steps-walk_sword.txt|log_frames=1;pose_hold_target_now=0
+walk_sword_now40|steps-walk_sword.txt|log_frames=1;extra_commands=t.MaxFPS 40
+walk_sword_old40|steps-walk_sword.txt|log_frames=1;pose_hold_target_now=0;extra_commands=t.MaxFPS 40

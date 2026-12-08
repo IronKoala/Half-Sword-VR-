@@ -1,0 +1,25 @@
+# The left hand takes right belt slot 1's item across the body off the wheel; the right hand's squeeze while on nothing takes nothing.
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+1:hsvr.squeeze 0 1
+1.1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 0 0
+1.6:hsvr.squeeze 1 0
+2:hsvr.arm_move 1
+2.5:hsvr.expect slot_r1 = 1 something hangs on right belt slot 1 (the loadout)
+2.6:hsvr.expect held_r = 0 right hand empty (the loadout's sword in it is let go first)
+3:hsvr.press_wheel 1
+3.1:hsvr.press_wheel 0
+3.3:hsvr.expect wheel_open = 1 the wheel opened
+3.4:hsvr.wheel_hover 1 -1
+3.5:hsvr.squeeze 1 1
+3.9:hsvr.expect wheel_open = 1 a squeeze off the wheel leaves it open
+4.0:hsvr.expect held_r = 0 and takes nothing
+4.1:hsvr.squeeze 1 0
+4.2:hsvr.wheel_hover 0 0
+4.4:hsvr.squeeze 0 1
+5.2:hsvr.expect wheel_open = 0 closed by the take
+5.3:hsvr.expect slot_r1 = 0 its slot emptied
+5.4:hsvr.expect wheel_take_cm >= 0 (record) item to the left hand's grip point 0.3 s after the take (cm)
+5.5:hsvr.expect wheel_take_cm < 8 straight into the left hand (cm)
+6:quit

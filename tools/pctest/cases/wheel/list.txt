@@ -1,0 +1,6 @@
+# Weapon wheel + jump on the right stick (Matthew 2026-12-08): left D-pad Down opens the wheel, a hand on a slot and its grip
+# puts that slot's item straight into that hand; right stick up is the jump.
+wheel_take_r|steps-wheel_take_r.txt
+wheel_take_l|steps-wheel_take_l.txt
+wheel_toggle|steps-wheel_toggle.txt
+jump_stick_up|steps-jump_stick_up.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
