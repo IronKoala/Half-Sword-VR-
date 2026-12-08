@@ -23,7 +23,6 @@ namespace hsvr
         std::lock_guard<std::mutex> lock(g_mutex);
         g_frame.open = false;
         for (auto& c : g_frame.cursor) c[0] = c[1] = -1.0f;
-        g_frame.mouse[0] = g_frame.mouse[1] = -1.0f;
         g_frame.crop[0] = g_frame.crop[1] = g_frame.crop[2] = g_frame.crop[3] = 0.0f;
     }
 
@@ -37,12 +36,6 @@ namespace hsvr
     {
         std::lock_guard<std::mutex> lock(g_mutex);
         g_frame.crop[0] = u0, g_frame.crop[1] = v0, g_frame.crop[2] = u1, g_frame.crop[3] = v1;
-    }
-
-    void wheel_publish_mouse(float u, float v)
-    {
-        std::lock_guard<std::mutex> lock(g_mutex);
-        g_frame.mouse[0] = u, g_frame.mouse[1] = v;
     }
 
     void wheel_take_frame(WheelFrame& out)

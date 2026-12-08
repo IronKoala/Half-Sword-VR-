@@ -6,3 +6,4 @@ wheel_toggle|steps-wheel_toggle.txt
 jump_stick_up|steps-jump_stick_up.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
 wheel_holster_r|steps-wheel_holster_r.txt
 wheel_holster_full|steps-wheel_holster_full.txt
+wheel_light|steps-wheel_light.txt
