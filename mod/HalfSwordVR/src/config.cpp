@@ -603,7 +603,7 @@ namespace hsvr
         num("crossbow_trigger_grip_cm", c.crossbow_trigger_grip_cm);
         num("pose_holster_zone_cm", c.pose_holster_zone_cm);
         num("pose_holster_back_zone_cm", c.pose_holster_back_zone_cm);
-        flag("pose_hang_knife_by_guard", c.pose_hang_knife_by_guard);
+        flag("pose_hang_knife_steady", c.pose_hang_knife_steady);
         flag("pose_holster_by_item", c.pose_holster_by_item);
         num("pose_holster_max_speed", c.pose_holster_max_speed);
         num("pose_throw_multiplier", c.pose_throw_multiplier);
