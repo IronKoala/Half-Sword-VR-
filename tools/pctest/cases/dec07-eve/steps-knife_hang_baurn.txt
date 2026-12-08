@@ -1,0 +1,23 @@
+# knife_hang with a Baurnwehr D (scabbardless; pinned 44 cm up its 58 before). Same checks.
+# 0.75 of their length up (20.4 cm up its 27 cm). Now (pose_hang_knife_by_guard) the slot pins its guard (grip top). Look for
+# "Holster: ... hangs by its guard ... set" and "Test: hang_guard_cm" lines.
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2:hsvr.clear_belt
+2.5:hsvr.arm_move 1
+3:hsvr.squeeze 1 1
+3.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/BP_Weapon_Reforged_Baurnwehr_D.BP_Weapon_Reforged_Baurnwehr_D_C
+4.5:hsvr.expect held_r = 1 the Baurnwehr (scabbardless dagger) in the right hand
+5:hsvr.arm_park Sheath_Slot_R_1
+8:hsvr.squeeze 1 0
+9.5:hsvr.expect held_r = 0 let go
+9.6:hsvr.expect slot_r1 = 1 hung on belt slot R 1
+9.7:hsvr.arm_move 1
+10.0:hsvr.expect hang_guard_cm < 5 2 s after the hang: its guard at the hip socket (r23: 11 cm)
+10.1:hsvr.expect slot_joints >= 1 record: the slot joint Pos1/Pos2 and linear motions
+12.0:hsvr.slot_state
+14.0:hsvr.expect hang_guard_cm < 5 6 s after the hang, after the 2 s re-lock has ended: still at the socket
+14.1:hsvr.expect slot_joints >= 1 record: the slot joint after the re-lock
+15:quit

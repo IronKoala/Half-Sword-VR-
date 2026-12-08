@@ -9828,6 +9828,9 @@ namespace
         // you grab a crossbow"): the seat is never the one nearest to how the hand came; it is the one whose
         // forearm points most along seat_forearm (BaseMesh frame, down and back from the grip). Zero = off.
         hsvr::Vec3 seat_forearm{0, 0, 0};
+        // Always the game's own seat, however it was taken (a lantern: lamp below the fist, pointing forward when held out; Matthew
+        // 2026-12-07 evening: "it doesn't matter what direction I go to grab it from, it should always snap to just pointing forward").
+        bool game_seat_only = false;
         // A blade out of the fist (a push dagger, a katar: its tip far to the side of the grip line; Matthew
         // 2026-12-06, "Bad Rabbit"): the blade's way out from the grip in the BaseMesh frame, at right angles to
         // the grip line. The hand holds it like a fist round a bar: the grip across the knuckles, the blade the
@@ -14663,14 +14666,19 @@ namespace
     // A loose object the mod itself holds (grab_drive: the game's joint is set free): the game's slip
     // rule reads that free joint and let go 0.5 s in (as soon as its own Hand Block Drop ran out), so
     // it is held off the same way while the mod carries the thing. Set each tick by grab_drive.
-    double g_drive_held_until[2] = {-1.0, -1.0};
+    // Counted in his ticks, not wall time: a 0.6 s frame stall used up a 0.25 s window in one tick and the slip rule dropped a carried
+    // shoe while the grip was still held (pctest r23 shoes_far; grip + trigger with the emptied hand then took his greaves off).
+    // 20 ticks ~ 0.25 s at 72-90 fps.
+    int g_drive_held_ticks[2] = {0, 0};
+    constexpr int k_drive_hold_ticks = 20;
     void body_grab_before_tick(UObject* pawn)
     {
         hsvr::Config cfg = hsvr::config();
         for (int side = 0; side < 2; ++side)
         {
             const BodyGrab& b = g_body_grab[side];
-            bool want = (cfg.pose_grab_body_no_slip && b.on && b.grip_t >= cfg.pose_grab_body_slip_below_t) || hsvr::now_seconds() < g_drive_held_until[side];
+            bool want = (cfg.pose_grab_body_no_slip && b.on && b.grip_t >= cfg.pose_grab_body_slip_below_t) || g_drive_held_ticks[side] > 0;
+            if (g_drive_held_ticks[side] > 0) --g_drive_held_ticks[side];
             const TCHAR* flag = side == 0 ? STR("L Hand Block Drop") : STR("R Hand Block Drop");
             if (want) set_bool_property(pawn, flag, true);
             else if (g_body_blocking[side]) set_bool_property(pawn, flag, false);
@@ -16314,7 +16322,7 @@ namespace
             want = clamp_length(want, 2000.0);
             want = want - cross(ang, r);
             want.z += 980.0 * dt; // the step's gravity, which the framework turns off while held
-            g_drive_held_until[side] = now + 0.25; // the game's slip rule held off while the mod carries it
+            g_drive_held_ticks[side] = k_drive_hold_ticks; // the game's slip rule held off while the mod carries it
             if (cfg.pose_hold_joint && cfg.pose_grab_joint &&
                 obj_joint(side, pawn, g.comp, g.bone, p, q, g.spot_local, palm, tq, com, g.mass, amax, aamax, cfg))
             {
@@ -16595,7 +16603,7 @@ namespace
                 if (o.on && o.comp == g.comp && !o.passenger)
                 {
                     free_game_joint(side, pawn); // the carrying hand moves it; this hand's joint must not fight
-                    g_drive_held_until[side] = now + 0.25;
+                    g_drive_held_ticks[side] = k_drive_hold_ticks;
                 }
                 else if (cfg.pose_grab_drive && g_pose.mesh)
                 {
@@ -18077,7 +18085,7 @@ namespace
         g.since = now_seconds();
         g.fallback_tried = true; // held already: no latch to wait for
         g_disarm[side] = Disarm{weapon, taker, taker_side, now_seconds(), -1.0, -10.0};
-        g_drive_held_until[side] = now_seconds() + 0.25; // from the first tick: the game's slip rule let go within 0.1 s (pctest 12-07)
+        g_drive_held_ticks[side] = k_drive_hold_ticks; // from the first tick: the game's slip rule let go within 0.1 s (pctest 12-07)
         controllers_buzz(side, 0.4f);
         std::string st, mine_s, his_s;
         bool yields = willie_yields(taker, &st);
@@ -18160,7 +18168,7 @@ namespace
             // Your own grip is not the game's to drop while the two of you pull on one weapon (pctest 12-07
             // disarm_yield: the game's slip rule let go 0.03 s into the pull, at a tug well under either grip):
             // who keeps it is decided below, by yielding and strength.
-            g_drive_held_until[side] = now + 0.25;
+            g_drive_held_ticks[side] = k_drive_hold_ticks;
             if (!object_alive(d.taker) || !object_alive(d.weapon))
             {
                 d = Disarm{};
@@ -19390,6 +19398,10 @@ namespace
         }
         HSVR_LOG("Handles: %ls: %s%s", item->GetName().c_str(), list.empty() ? "none (held where touched)" : list.c_str(),
                  unsure_tries.count(item) ? " (measured again after its parts appeared)" : "");
+        // Lanterns hang lamp-up on the belt, so "nearest to how it was" took 5 of 6 belt draws lamp above the fist, pointing back
+        // 110-127 deg when held out (evening playtest 2026-12-07; the plain grabs were all the game's seat, lamp below).
+        if (cfg.pose_lantern_game_seat && class_name_starts(item, STR("BP_Weapon_Improv_Lantern")))
+            for (Handle& h : hs) h.game_seat_only = true;
         return g_item_handles.emplace(item, std::move(hs)).first->second;
     }
 
@@ -19525,6 +19537,7 @@ namespace
                 double ang = 2.0 * std::acos((std::min)(1.0, d));
                 // A reversed blade (pommel up) only when clearly nearer: a sword picked up is held blade up.
                 double cost = ang + (i >= 2 ? hsvr::config().pose_grab_seat_reverse_bias_deg * 3.14159265358979 / 180.0 : 0.0);
+                if (hd.game_seat_only) cost = i == 0 ? 0.0 : 1e6;
                 if (fixed_pose)
                 {
                     // c = the item in the hand's frame: the forearm in the item's frame is c^-1 (forearm_h).
@@ -19548,7 +19561,8 @@ namespace
                 HSVR_LOG("Grab: %s hand takes its fixed pose on the %s: %s (%.0f deg from how it was; forearm fit %.2f / %.2f / %.2f / %.2f)", side == 0 ? "left" : "right",
                          hd.name.c_str(), flip_name[best], best_a * 180.0 / 3.14159265358979, fit[0], fit[1], fit[2], fit[3]);
             else
-                HSVR_LOG("Grab: %s hand seats it %s (%.0f deg from how it was)", side == 0 ? "left" : "right", flip_name[best], best_a * 180.0 / 3.14159265358979);
+                HSVR_LOG("Grab: %s hand seats it %s (%.0f deg from how it was)%s", side == 0 ? "left" : "right", flip_name[best], best_a * 180.0 / 3.14159265358979,
+                         hd.game_seat_only ? " (always this way: pose_lantern_game_seat)" : "");
         }
         return g;
     }
@@ -25576,9 +25590,11 @@ namespace
         if (!base || !mesh) return;
         g_hang_watch = HangWatch{w, base, mesh, socket, hsvr::now_seconds(), 0};
     }
+    void guard_hung_tick();
     void hang_watch_tick()
     {
         using namespace hsvr;
+        guard_hung_tick();
         HangWatch& h = g_hang_watch;
         if (!h.w) return;
         static const double at[4] = {0.1, 0.5, 1.0, 2.0};
@@ -25602,6 +25618,86 @@ namespace
         HSVR_LOG("Holster watch %.1f s: %ls on %s: BaseMesh %s; spin %.2f rad/s, about its own (%.2f, %.2f, %.2f); slot point at (%.1f, %.1f, %.1f) cm in its frame (along the weapon %.1f), centre of mass (%.1f, %.1f, %.1f)",
                  age, h.w->GetName().c_str(), h.socket.c_str(), body_state(h.base).c_str(), length(wv), length(wv) > 1e-3 ? wl.x / length(wv) : 0.0,
                  length(wv) > 1e-3 ? wl.y / length(wv) : 0.0, length(wv) > 1e-3 ? wl.z / length(wv) : 0.0, sl.x, sl.y, sl.z, sl.z, c.x, c.y, c.z);
+    }
+
+    // A belt item hung without a real scabbard (a knife, a dagger, a scabbardless falchion: SheathSlot 0) hangs by its guard, as a
+    // sheathed sword does. The game's no-scabbard branch of Create Sheath Constraint pins the point 0.75 x its grip-to-top length up
+    // the weapon instead (SetConstraintReferencePosition Frame1 = BaseMesh, (0, 0, 0.75 x Length to Top R Default): R,
+    // L; only shields get 0), made for hafted tools that hang by the head: the kitchen knife was pinned 20.4 cm up its
+    // 27 cm, the handle swinging 8-20 cm out in front of the hip (Matthew 2026-12-07 evening: "It was like sitting out in front of
+    // me. Instead of on my hip. I think most of the knives do that"). The guard = the top of its grip handle (0 without one).
+    // Its slide locked: the game's Check Scabbard Unsheath State leaves a scabbardless item's X/Y/Z limited 5 cm, not locked (pctest
+    // r23: the kitchen knife settled with its guard 10.8 cm from the socket). The game's Check runs when that hand is empty, after
+    // the let-go, so the lock is put back on for the first 2 s after the hang (watched in hang_watch_tick).
+    void lock_guard_pin(UObject* joint)
+    {
+        for (const TCHAR* fn : {STR("SetLinearXLimit"), STR("SetLinearYLimit"), STR("SetLinearZLimit")})
+        {
+            Call c(joint, fn);
+            c.byte(STR("ConstraintType"), 2); // locked
+            c.number(STR("LimitSize"), 0.0);
+            c.run();
+        }
+    }
+    struct GuardHung
+    {
+        UObject* w = nullptr;
+        UObject* joint = nullptr;
+        double t0 = -1.0;
+    };
+    GuardHung g_guard_hung;
+    void guard_hung_tick()
+    {
+        GuardHung& g = g_guard_hung;
+        if (!g.joint) return;
+        if (!object_alive(g.joint) || !object_alive(g.w) || hsvr::now_seconds() - g.t0 > 2.0)
+        {
+            g = GuardHung{};
+            return;
+        }
+        lock_guard_pin(g.joint);
+    }
+    void hang_by_guard(UObject* pawn, UObject* w, int ts, int slot, const std::string& socket)
+    {
+        using namespace hsvr;
+        if (!hsvr::config().pose_hang_knife_by_guard || !w || read_number_variable(w, STR("SheathSlot")) != 0.0 || own_scabbard(w)) return;
+        UObject* base = object_property(w, STR("BaseMesh"));
+        UObject* joint = slot >= 0 && slot < 2 ? object_property(pawn, k_slots[slot_index(ts, slot)].constraint) : nullptr;
+        if (!base || !joint) return;
+        double guard = 0.0;
+        for (const Handle& hd : item_handles(w, base))
+            if (hd.name == "grip") guard = (std::max)(hd.a.z, hd.b.z);
+        Call rp(joint, STR("SetConstraintReferencePosition"));
+        rp.byte_any({STR("frame"), STR("Frame")}, 0);
+        rp.three_any({STR("RefPosition"), STR("RefPos")}, 0.0, 0.0, guard);
+        const bool ok = rp.run();
+        // Frame 2 at the hip socket itself: the game joins it to the socket's BONE (SetConstrainedComponents(BaseMesh, None, Mesh,
+        // GetSocketBoneName(socket)), Frame 2 at that bone's origin (pctest r24 joint dump: Pos2 (0, 0, 0), the guard pinned 11 cm
+        // from Sheath_Slot_R_1). The socket in that bone's frame.
+        bool at_socket = false;
+        Vec3 sl{0, 0, 0};
+        if (UObject* mesh = object_property(pawn, STR("Mesh")); mesh && !socket.empty())
+        {
+            FName sock = bone_fname(socket.c_str());
+            Call gb(mesh, STR("GetSocketBoneName"));
+            gb.name(STR("InSocketName"), sock);
+            FProperty* rv = gb.fn && gb.run() ? gb.param(STR("ReturnValue")) : nullptr;
+            if (rv)
+            {
+                FName bone = *reinterpret_cast<FName*>(gb.buffer.data() + rv->GetOffset_Internal());
+                sl = socket_rotation(mesh, bone).inverse().rotate(socket_location(mesh, sock) - socket_location(mesh, bone));
+                Call r2(joint, STR("SetConstraintReferencePosition"));
+                r2.byte_any({STR("frame"), STR("Frame")}, 1);
+                r2.three_any({STR("RefPosition"), STR("RefPos")}, sl.x, sl.y, sl.z);
+                at_socket = r2.run();
+            }
+        }
+        lock_guard_pin(joint);
+        g_guard_hung = GuardHung{w, joint, hsvr::now_seconds()};
+        HSVR_LOG("Holster: %ls hangs by its guard, %.1f cm up from its grip point (the game pins scabbardless items 0.75 of their length up): %s; "
+                 "on %s itself %s (%.1f, %.1f, %.1f) in its bone's frame",
+                 w->GetName().c_str(), guard, ok ? "set, its slide locked" : "NOT set (no SetConstraintReferencePosition)", socket.c_str(),
+                 at_socket ? "at" : "NOT moved to", sl.x, sl.y, sl.z);
     }
 
     bool holster_across(int side, int ts, UObject* pawn, UObject* w, const std::string& socket, uint8_t slot, double d, double kind)
@@ -25638,6 +25734,7 @@ namespace
                      hand, w->GetName().c_str(), d, socket.c_str(), now_in ? "something else" : "nothing", T);
             return false;
         }
+        hang_by_guard(pawn, w, ts, slot, socket);
         bool locked = lock_hung(pawn, ts, slot);
         if (!locked)
             HSVR_LOG("Holster: %ls is on %s, but the game's Check %ls did not lock it: it can slide until that hand is empty", w->GetName().c_str(), socket.c_str(), T);
@@ -25889,6 +25986,7 @@ namespace
         Call make(pawn, nm(L"Create Sheath Constraint %ls").c_str());
         make.byte(STR("Slot"), (uint8_t)slot);
         bool made = make.run();
+        if (made) hang_by_guard(pawn, w, side, (int)slot, socket);
         drop_weapon(side, pawn, false);
         hang_watch_start(pawn, w, socket);
         controllers_buzz(side, 0.4f);
