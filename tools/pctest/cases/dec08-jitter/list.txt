@@ -1,0 +1,8 @@
+# Dec 8 standing-still jitter: hung belt items under his own recorded head/controller motion vs the still rig. Record only.
+rig_still|steps-rig_still.txt
+his_still|steps-his_still.txt
+his_full|steps-his_full.txt
+# Which part of his motion: head only, hands still.
+his_head_only|steps-his_head_only.txt
+# His bodies placed by teleport each frame instead of kinematic targets (pose_move_bodies=0): does the per-frame move shake them?
+his_still_teleport|steps-his_still.txt|pose_move_bodies=0

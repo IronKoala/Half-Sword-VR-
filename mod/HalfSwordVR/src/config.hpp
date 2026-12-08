@@ -802,6 +802,8 @@ namespace hsvr
         // far off it for 0.3 s lets go. block_auto: keep the game's own teleporting off-hand grab from firing.
         bool pose_scabbard_grab = true;
         double pose_scabbard_touch_cm = 10.0; // 12-07: 8 -> 10, as a belt item's zone (his misses at 8.5-10.6 cm)
+        // Matthew 2026-12-08: one buzz when an empty hand comes within reach of a belt scabbard it could take, two when it takes it.
+        bool pose_scabbard_reach_buzz = true;
         double pose_scabbard_angle_deg = 30.0;
         double pose_scabbard_follow_s = 0.015; // ~1 tick: it carries a sheathed sword and the soft cone (0.05 left 11-18 deg)
         double pose_scabbard_let_go_cm = 25.0;

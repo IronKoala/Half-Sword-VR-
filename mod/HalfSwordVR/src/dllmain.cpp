@@ -28069,7 +28069,7 @@ namespace
 
     // The belt scabbard the hand at `at` would take (try_scabbard_grab's rules), and how far it is; false if none.
     bool find_scabbard_grab(int side, UObject* pawn, const hsvr::Vec3& at, const hsvr::Config& cfg, UObject*& best, double& best_d, hsvr::Vec3& best_touch,
-                            bool log)
+                            bool log, double slack_cm = 0.0)
     {
         using namespace hsvr;
         best = nullptr;
@@ -28108,7 +28108,7 @@ namespace
         }
         if (!best) return false;
         const char* hand = side == 0 ? "left" : "right";
-        if (best_d > cfg.pose_scabbard_touch_cm)
+        if (best_d > cfg.pose_scabbard_touch_cm + slack_cm)
         {
             if (log && best_d < 30.0) HSVR_LOG("Scabbard: %s hand squeezed %.1f cm from a belt scabbard (needs %.0f)", hand, best_d, cfg.pose_scabbard_touch_cm);
             return false;
@@ -28122,7 +28122,7 @@ namespace
             {
                 Vec3 local = component_rotation(best).inverse().rotate(at - component_location(best));
                 double d = length(local - Vec3{0, 0, (std::min)(z1, (std::max)(z0, local.z))});
-                if (d > cfg.pose_grab_handle_cm)
+                if (d > cfg.pose_grab_handle_cm + slack_cm)
                 {
                     if (log)
                         HSVR_LOG("Scabbard: %s hand squeezed %.1f cm from the handle of %ls (needs %.0f): not taken", hand, d, best->GetName().c_str(),
@@ -28140,6 +28140,51 @@ namespace
         hsvr::Vec3 touch;
         return find_scabbard_grab(side, pawn, at, cfg, s, d, touch, false) ? d : 1e9;
     }
+    // Matthew 2026-12-08 (pose_scabbard_reach_buzz): "when the controller reaches the sheath and the sheath is now grabbable" one
+    // buzz, "when I actually grab the sheath" two. The reach buzz fires once as an empty hand comes within try_scabbard_grab's
+    // own reach of a belt scabbard, and again only after the hand has left it (3 cm past that reach, or nothing to take).
+    double g_scab_second_buzz[2] = {-1.0, -1.0};
+    int g_scab_reach_buzzes = 0, g_scab_take_buzzes = 0; // tests
+    bool g_scab_reach_armed[2] = {true, true};
+    void scabbard_reach_buzz_tick(UObject* pawn, UObject* mesh, const hsvr::Config& cfg)
+    {
+        using namespace hsvr;
+        const double now = now_seconds();
+        for (int side = 0; side < 2; ++side)
+        {
+            if (g_scab_second_buzz[side] > 0.0 && now >= g_scab_second_buzz[side])
+            {
+                g_scab_second_buzz[side] = -1.0;
+                controllers_buzz(side, 0.3f);
+                ++g_scab_take_buzzes;
+            }
+            if (!cfg.pose_scabbard_reach_buzz || !cfg.pose_scabbard_grab) continue;
+            UObject* own = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
+            const bool empty = !(own && !is_fist(own)) && !scabbard_held(side) && !hand_holds_thing(side, pawn) && g_pose.hand_valid[side];
+            if (!empty)
+            {
+                g_scab_reach_armed[side] = !scabbard_held(side) ? g_scab_reach_armed[side] : false;
+                continue;
+            }
+            UObject* best = nullptr;
+            double d = 1e9;
+            Vec3 touch;
+            const Vec3 at = hand_grab_point(mesh, side);
+            const bool can = find_scabbard_grab(side, pawn, at, cfg, best, d, touch, false);
+            if (can && g_scab_reach_armed[side])
+            {
+                g_scab_reach_armed[side] = false;
+                controllers_buzz(side, 0.3f);
+                ++g_scab_reach_buzzes;
+                HSVR_LOG("Scabbard: %s hand within reach of %ls (%.1f cm): one buzz", side == 0 ? "left" : "right", best->GetName().c_str(), d);
+            }
+            else if (!can && !g_scab_reach_armed[side])
+            {
+                // Out of reach: armed again once 3 cm past it (or no scabbard near at all), so the edge does not buzz on and off.
+                if (!find_scabbard_grab(side, pawn, at, cfg, best, d, touch, false, 3.0)) g_scab_reach_armed[side] = true;
+            }
+        }
+    }
     bool try_scabbard_grab(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Config& cfg)
     {
         using namespace hsvr;
@@ -28150,6 +28195,7 @@ namespace
         const char* hand = side == 0 ? "left" : "right";
         take_scabbard(side, mesh, best, best_touch, g_pose.hand_rot[side], Quat{}, false, cfg, &at);
         controllers_buzz(side, 0.3f);
+        if (cfg.pose_scabbard_reach_buzz) g_scab_second_buzz[side] = now_seconds() + 0.12; // taken: two buzzes (reach gave one)
         HSVR_LOG("Scabbard: %s hand took %ls at %.1f cm along it (%.1f cm from the hand); it turns up to %.0f deg on the belt", hand, best->GetName().c_str(),
                  best_touch.z, best_d, cfg.pose_scabbard_angle_deg);
         return true;
@@ -28235,6 +28281,7 @@ namespace
         using namespace hsvr;
         UObject* mesh = object_property(pawn, STR("Mesh"));
         if (!mesh) return;
+        scabbard_reach_buzz_tick(pawn, mesh, cfg);
         double now = now_seconds();
         for (int side = 0; side < 2; ++side)
         {
@@ -35699,6 +35746,8 @@ namespace
         value = 0.0;
         if (dec07_value(w, value)) return true;
         // Dec 8 (player_legs_no_body_hits, player_own_gear_no_hits): counters since hsvr.mark
+        if (w == "scab_reach_buzzes") { value = g_scab_reach_buzzes; return true; } // pose_scabbard_reach_buzz: reach buzzes since the launch
+        if (w == "scab_take_buzzes") { value = g_scab_take_buzzes; return true; }   // its second buzz on a scabbard taken
         if (w == "leg_bumps") { value = g_count_leg_bumps.load(); return true; }
         if (w == "leg_contacts") { value = g_count_leg_contacts.load(); return true; }
         if (w == "foot_hits") { value = g_count_foot_hits.load(); return true; }
