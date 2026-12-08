@@ -9526,6 +9526,7 @@ namespace
         attached_meshes(base, nullptr, tree, 0);
         attached_meshes(own_scabbard(w), nullptr, scab, 0);
         static const FName none_b = FName(STR("None"), FNAME_Add);
+        std::vector<UObject*> sims;
         for (UObject* c : static_parts_of(w))
         {
             if (!c || c == base || std::find(tree.begin(), tree.end(), c) != tree.end() || std::find(scab.begin(), scab.end(), c) != scab.end()) continue;
@@ -9534,6 +9535,16 @@ namespace
             sim.name(STR("BoneName"), none_b);
             FProperty* sp = sim.run() ? sim.param(STR("ReturnValue")) : nullptr;
             if (!(sp && *(sim.buffer.data() + sp->GetOffset_Internal()))) continue;
+            sims.push_back(c);
+        }
+        // A part attached to another of them is welded into it (a flail's Blade1 on its Head: no joint of its own), one body:
+        // its GetMass / Get/SetLinearDamping answer for the body it is welded into (UPrimitiveComponent::GetBodyInstance with
+        // welded = true). Counted twice, Flail_A's head weighed double; and putting the damping back in order (Head 0.5, then
+        // Blade1's "own" 0.05, read after the head was set) left the head at 0.05 after the let-go.
+        for (UObject* c : sims)
+        {
+            UObject* parent = object_property(c, STR("AttachParent"));
+            if (parent && std::find(sims.begin(), sims.end(), parent) != sims.end()) continue;
             out.push_back(c);
         }
         return out;
