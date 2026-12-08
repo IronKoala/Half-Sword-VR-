@@ -25,6 +25,7 @@
 26:hsvr.expect pelvis_drawn_v_mean >= 0 (record) the drawn pelvis frame to frame, mean (m/s)
 26:hsvr.expect pelvis_drawn_w_mean >= 0 (record) its turn, mean (rad/s)
 26:hsvr.expect pelvis_drawn_w_max >= 0 (record) worst turn (rad/s)
+26:hsvr.expect sole_lift_change >= 0 (record) ankle lift change a frame (cm; dlls before Dec 8 ee02db3 lack it)
 26.1:hsvr.replay_mark
 26.5:hsvr.slot_state
 26.6:hsvr.head_replay off
