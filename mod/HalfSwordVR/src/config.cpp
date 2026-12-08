@@ -883,7 +883,6 @@ namespace hsvr
         flag("pose_capsule_own_height", c.pose_capsule_own_height);
         num("pose_capsule_step_cm", c.pose_capsule_step_cm);
         flag("pose_capsule_no_step_offset", c.pose_capsule_no_step_offset);
-        flag("pose_capsule_cancel_leash", c.pose_capsule_cancel_leash);
         num("pose_wrist_forward_cm", c.pose_wrist_forward_cm);
         num("pose_wrist_right_cm", c.pose_wrist_right_cm);
         num("pose_wrist_up_cm", c.pose_wrist_up_cm);

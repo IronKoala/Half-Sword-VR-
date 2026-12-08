@@ -1284,10 +1284,6 @@ namespace hsvr
         // (walking_floor_loss.md). On: the mod takes that step term (read before his tick) back out, except
         // while he climbs, jumps or is fallen.
         bool pose_capsule_no_step_offset = true;
-        // 1 = the game's capsule leash (pull the capsule to within 10 cm of his hips) aims at where the mod holds the
-        // capsule, so the two never fight: crouched still, the fight shook his planted feet on the floor and every
-        // shake was one of the game's footstep sounds (Matthew 2026-12-08).
-        bool pose_capsule_cancel_leash = true;
         // Where the wrist sits relative to the controller's grip, in the controller's frame
         // (forward, right, up, cm), and how the hand is turned relative to the controller (degrees).
         // Defaults: the wrist 8 cm from the palm centre back along the fingers and 2 cm toward the

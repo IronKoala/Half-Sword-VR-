@@ -1,3 +1,2 @@
-# Crouched still: footstep hits with the leash cancelled (fix) and fighting (old).
-crouch_gear|steps-crouch_gear.txt
-crouch_leash_off|steps-crouch_leash_off.txt|pose_capsule_cancel_leash=0
+# Crouched still: what hits his feet (Foot hit: lines carry the foot's z, physics state and the solver's floor).
+crouch_gear_off|steps-crouch_gear_off.txt|player_own_gear_no_hits=0

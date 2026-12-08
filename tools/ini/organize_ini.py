@@ -207,7 +207,6 @@ LAYOUT = [
         ('pose_capsule_own_height', "1 = his capsule stands on the floor under it, a stair up or down at once, falls off ledges; the game's own height only while jumping (0 = the old floor rules above)."),
         ('pose_capsule_step_cm', "Highest stair he steps up or down in one go (cm; the game's own MaxStepHeight 45)."),
         ('pose_capsule_no_step_offset', "1 = the game's per-step capsule dip is taken out (walking no longer bobs the view ~2 cm twice a second)."),
-        ('pose_capsule_cancel_leash', "1 = the game's capsule leash aims where the mod holds the capsule, so they never fight (crouched still, the fight shook his feet on the floor: rhythmic footstep sounds)."),
     ]),
     ('Your damage and injuries', 'What hurts you and what injuries do.', [
         ('player_takes_damage', '1 = hits on your body hurt you as in the flat game (health, consciousness, bleeding).'),
