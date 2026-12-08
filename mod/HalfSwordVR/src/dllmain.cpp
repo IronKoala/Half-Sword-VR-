@@ -39291,6 +39291,50 @@ namespace
                 HSVR_LOG("Script: hsvr.slot_jitter_reset");
                 continue;
             }
+            // hsvr.arm_rest_dump: both upper arms and the shoulder slot sockets in his chest's (spine_05) frame, and the back
+            // slot item; run in the flat game (hsvr.input_mode keyboard) it gives where the game's own idle arm hangs the pavise.
+            if (entry.command == "hsvr.arm_rest_dump")
+            {
+                using namespace hsvr;
+                UObject* pawn = nullptr;
+                UObject* mesh = find_pawn_mesh(&pawn);
+                if (mesh)
+                {
+                    FName chest = bone_fname("spine_05");
+                    Vec3 cp = socket_location(mesh, chest);
+                    Quat cq = socket_rotation(mesh, chest);
+                    Quat ci = cq.inverse();
+                    for (const char* bn : {"upperarm_l", "upperarm_r", "Sheath_Slot_Shoulder_L", "Sheath_Slot_Shoulder_R", "Sheath_Slot_Back"})
+                    {
+                        FName b = bone_fname(bn);
+                        Vec3 at = ci.rotate(socket_location(mesh, b) - cp);
+                        Quat q = (ci * socket_rotation(mesh, b)).normalized();
+                        HSVR_LOG("Arm rest: %s in spine_05's frame at (%.2f, %.2f, %.2f), rotation (%.4f, %.4f, %.4f, %.4f)", bn, at.x, at.y, at.z, q.x, q.y, q.z, q.w);
+                    }
+                    for (const char* side : {"l", "r"})
+                    {
+                        FName arm = bone_fname(std::string("upperarm_") + side);
+                        FName sock = bone_fname(std::string("Sheath_Slot_Shoulder_") + (side[0] == 'l' ? "L" : "R"));
+                        Quat aq = socket_rotation(mesh, arm);
+                        Vec3 at = aq.inverse().rotate(socket_location(mesh, sock) - socket_location(mesh, arm));
+                        Quat q = (aq.inverse() * socket_rotation(mesh, sock)).normalized();
+                        HSVR_LOG("Arm rest: shoulder slot socket in upperarm_%s's frame at (%.2f, %.2f, %.2f), rotation (%.4f, %.4f, %.4f, %.4f)", side, at.x, at.y, at.z, q.x, q.y,
+                                 q.z, q.w);
+                    }
+                    if (UObject* it = pawn ? object_property(pawn, STR("Weapon Slot Back")) : nullptr)
+                        if (UObject* b = object_property(it, STR("BaseMesh")))
+                        {
+                            Vec3 at = ci.rotate(component_location(b) - cp);
+                            Quat q = (ci * component_rotation(b)).normalized();
+                            HSVR_LOG("Arm rest: back slot item %ls BaseMesh in spine_05's frame at (%.2f, %.2f, %.2f), rotation (%.4f, %.4f, %.4f, %.4f)",
+                                     it->GetName().c_str(), at.x, at.y, at.z, q.x, q.y, q.z, q.w);
+                        }
+                    Call sc(mesh, STR("K2_GetComponentScale"));
+                    Vec3 scale = sc.run() ? sc.vec() : Vec3{1, 1, 1};
+                    HSVR_LOG("Arm rest: his Mesh scale (%.3f, %.3f, %.3f)", scale.x, scale.y, scale.z);
+                }
+                continue;
+            }
             if (entry.command == "hsvr.slot_dump")
             {
                 UObject* pawn = nullptr;
