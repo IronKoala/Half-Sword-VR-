@@ -2336,6 +2336,11 @@ namespace
     // each tick, binned by the hand's speed as B&S's logs are (bs_hold_measured.md: under 1, 1-3, over 3 m/s), for medians.
     std::mutex g_one_bins_mu;
     std::vector<double> g_one_gap[2][3], g_one_turn[2][3];
+    // Test measure (dev_overswing=1; hsvr.expect over_*, cleared by hsvr.two_reset, under g_one_bins_mu): each time the hand's turn
+    // stops sharply (its turn rate falls under a quarter of a 300+ deg/s peak of the last 0.2 s), how far the weapon then swings on
+    // past the hand along that turn (deg, its most in the next 1 s) and how long it takes to come back within 3 deg (s; 1 = never).
+    // [side][0 one hand, 1 two hands]
+    std::vector<double> g_over_deg[2][2], g_over_back[2][2];
     double one_bin_median(std::vector<double> v)
     {
         if (v.empty()) return -1.0;
@@ -23753,6 +23758,81 @@ namespace
             prev_tp[side] = target_pivot;
             prev_tt[side] = tn;
         }
+        if (cfg.dev_overswing)
+        {
+            // (test measure over_*: see g_over_deg)
+            struct OverSample
+            {
+                double t, w;
+                Vec3 axis;
+            };
+            struct OverState
+            {
+                Quat prev_t;
+                double prev_tn = -1.0, t0 = 0.0, best = 0.0, back = -1.0, peak = 0.0, last_ev = -10.0;
+                bool on = false, passed = false;
+                int mode = 0;
+                Vec3 axis;
+                std::deque<OverSample> ring;
+            };
+            static OverState os[2];
+            OverState& o = os[side];
+            double tn = now_seconds();
+            int mode = (g_two.active && g_two.weapon == weapon) ? 1 : 0;
+            bool skip = h.handle_slide || (g_draw[side].active && g_draw[side].weapon == weapon);
+            double dt_o = tn - o.prev_tn;
+            if (skip || o.prev_tn < 0.0 || dt_o > 0.1)
+            {
+                o.ring.clear();
+                o.on = false;
+            }
+            else if (dt_o > 1e-4)
+            {
+                Vec3 wv = scaled_axis((target_rot * o.prev_t.inverse()).normalized()) * (57.2958 / dt_o); // the hand's turn rate, deg/s (world axis)
+                double ws = length(wv);
+                Vec3 e = scaled_axis((rot * target_rot.inverse()).normalized()) * 57.2958; // the weapon off the hand, deg (world axis)
+                if (o.on)
+                {
+                    double ahead = dot(e, o.axis);
+                    if (ahead > o.best) o.best = ahead;
+                    if (o.best > 3.0) o.passed = true;
+                    if (o.back < 0.0 && o.passed && ahead < 3.0) o.back = tn - o.t0;
+                    // done: 1 s on, back within 3 deg, the hand turning hard again, or one hand <-> two hands
+                    bool done = tn - o.t0 >= 1.0 || o.back >= 0.0 || ws > 0.5 * o.peak || mode != o.mode;
+                    if (done)
+                    {
+                        if (mode == o.mode)
+                        {
+                            std::lock_guard<std::mutex> lk(g_one_bins_mu);
+                            if (g_over_deg[side][o.mode].size() < 100000)
+                            {
+                                g_over_deg[side][o.mode].push_back((std::max)(0.0, o.best));
+                                g_over_back[side][o.mode].push_back(o.back >= 0.0 ? o.back : (o.passed ? 1.0 : 0.0));
+                            }
+                        }
+                        o.on = false;
+                    }
+                }
+                o.ring.push_back(OverSample{tn, ws, ws > 1e-3 ? wv * (1.0 / ws) : Vec3{0, 0, 0}});
+                while (!o.ring.empty() && tn - o.ring.front().t > 0.2) o.ring.pop_front();
+                if (!o.on && tn - o.last_ev > 0.5)
+                {
+                    const OverSample* pk = nullptr;
+                    for (const OverSample& s : o.ring)
+                        if (!pk || s.w > pk->w) pk = &s;
+                    if (pk && pk->w >= 300.0 && ws < 0.25 * pk->w)
+                    {
+                        o.on = true, o.passed = false;
+                        o.t0 = tn, o.last_ev = tn;
+                        o.peak = pk->w, o.axis = pk->axis;
+                        o.best = dot(e, o.axis), o.back = -1.0;
+                        o.mode = mode;
+                    }
+                }
+            }
+            o.prev_t = target_rot;
+            o.prev_tn = tn;
+        }
     }
 
     // The kick hunt (kick-test1): the game's Check Stuck In Static Mesh (MW @77374), run on a 1 s
@@ -38498,6 +38578,20 @@ namespace
             if (w.rfind("one_n_", 0) == 0) value = (double)g_one_gap[sd][b].size();
             else value = one_bin_median(w.rfind("one_gap_", 0) == 0 ? g_one_gap[sd][b] : g_one_turn[sd][b]);
         }
+        else if (w.rfind("over_", 0) == 0 || w.rfind("over2_", 0) == 0)
+        {
+            // dev_overswing: over[2]_{deg,max,back,n}_{r,l} (2 = two hands): median overswing (deg), its most, median time back (s), count
+            int sd = w.size() > 2 && w.substr(w.size() - 2) == "_l" ? 0 : 1;
+            int md = w.rfind("over2_", 0) == 0 ? 1 : 0;
+            std::string what = w.substr(md ? 6 : 5);
+            what = what.substr(0, what.find('_'));
+            std::lock_guard<std::mutex> lk(g_one_bins_mu);
+            const std::vector<double>& dv = g_over_deg[sd][md];
+            if (what == "n") value = (double)dv.size();
+            else if (what == "max") value = dv.empty() ? -1.0 : *std::max_element(dv.begin(), dv.end());
+            else if (what == "back") value = one_bin_median(g_over_back[sd][md]);
+            else value = one_bin_median(dv);
+        }
         else if (w == "two_line") value = g_two_line_now.load();
         else if (w == "two_off") value = g_two_off_now.load();
         else if (w == "two_gap")
@@ -41463,6 +41557,8 @@ namespace
                     std::lock_guard<std::mutex> lk(g_one_bins_mu);
                     for (int i = 0; i < 2; ++i)
                         for (int b = 0; b < 3; ++b) g_one_gap[i][b].clear(), g_one_turn[i][b].clear();
+                    for (int i = 0; i < 2; ++i)
+                        for (int m2 = 0; m2 < 2; ++m2) g_over_deg[i][m2].clear(), g_over_back[i][m2].clear();
                 }
                 HSVR_LOG("Script: hsvr.two_reset");
                 continue;
