@@ -1,0 +1,13 @@
+# Jump on right stick up (jump_input 1): hold up, let go, he leaps and lands back standing.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+2.0:hsvr.expect actor_z > 80 standing before
+2.0:hsvr.expect actor_z >= 0 (record) capsule z before
+2.2:hsvr.rstick_y 1
+2.8:hsvr.rstick_y 0
+3.1:hsvr.expect actor_z >= 0 (record) capsule z in the jump
+3.2:hsvr.expect move_button_crouch_on = 0 not a crouch
+5.0:hsvr.wait actor_z > 80 3 0.3 landed standing
+5.5:hsvr.expect actor_z < 110 not left in the air
+7:quit

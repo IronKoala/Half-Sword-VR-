@@ -1,0 +1,12 @@
+# One press opens the wheel, another closes it; nothing is taken.
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+2:hsvr.press_wheel 1
+2.1:hsvr.press_wheel 0
+2.3:hsvr.expect wheel_open = 1 opened by a press
+3:hsvr.press_wheel 1
+3.1:hsvr.press_wheel 0
+3.3:hsvr.expect wheel_open = 0 closed by the next press
+3.4:hsvr.expect wheel_opens = 1 opened once
+3.5:hsvr.expect wheel_takes = 0 nothing taken
+4:quit

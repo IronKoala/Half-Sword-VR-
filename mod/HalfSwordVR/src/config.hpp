@@ -1209,9 +1209,20 @@ namespace hsvr
         int kick_input = 1;
         double kick_tap_s = 0.35;
         double kick_max_speed_cms = 300.0;
-        // Left X is the game's Jump key (Space): hold to gather, let go to leap (the game jumps only
-        // once its Jump Rate has reached 0.5; a quick tap is the game's own tap-kick). 0 = off.
-        bool jump_on_x = true;
+        // The game's Jump key (Space): hold to gather, let go to leap (the game jumps only once its Jump Rate has reached 0.5;
+        // a quick tap is the game's own tap-kick). jump_input: 1 = right stick pushed up past crouch_stick_dead_zone (Matthew
+        // 2026-12-08: "bind jump to right stick up"; the push must be more up than sideways, so a turn doesn't jump),
+        // 2 = left D-pad Down (Steam Frame; left X on other controllers, the old binding; it takes the button from the weapon
+        // wheel), 0 = off.
+        int jump_input = 1;
+        // The weapon wheel (wheel.hpp; Matthew 2026-12-08): wheel_input 1 = a press of left D-pad Down (left X on other
+        // controllers) opens it in front of your view, drawn over everything (a full helmet too); each hand points at a slot
+        // and its grip puts that slot's item straight into that hand; another press (or taking one) closes it. 0 = off.
+        // The press waits jump_marker_guard_s and is dropped when the bug marker (D-pad Left) comes with it.
+        int wheel_input = 1;
+        double wheel_distance_m = 0.55; // how far in front of your eyes it opens (m)
+        double wheel_size_m = 0.50;     // its width (m)
+        int wheel_pixels = 768;         // its picture's size (pixels; read when VR starts)
         // Slow motion: the game's SloMo key (F) toggles its slow motion (Slomo Timeline: time slows to 0.75..0.25 by his
         // Body Skill, stamina drains faster, it ends by itself at stamina 0.5 or consciousness 50). Control: 0 = off, 1 = a short tap (under kick_tap_s) of right A (since the
         // kick took the right stick click, 2026-12-07), 2 = right stick click (the old way).
