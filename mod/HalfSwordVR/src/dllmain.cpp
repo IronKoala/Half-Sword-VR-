@@ -29342,6 +29342,18 @@ namespace
                 diag_add(a, "boxes", diag_value(ai, STR("Weapon Box Collisions")));
                 diag_add(a, "threatened", diag_value(ai, STR("Being Threatened")));
                 diag_add(a, "intent", diag_value(ai, STR("Attack Intent")));
+                // His mode (AI UG @114394): attack (5) whenever Attack Intent >= 1 or > Defend Intent x Fear, else defend
+                // (4) if Defend > Retreat, else retreat (2/0) or hold (3). The guard toward Threat Direction is used only
+                // outside attack (@138742-138937), the keep-away range only in hold/defend when threatened (@107132).
+                diag_add(a, "mode", diag_value(ai, STR("Combat Behavior")));
+                diag_add(a, "range", diag_value(ai, STR("Combat Range")));
+                diag_add(a, "fear", diag_value(ai, STR("Fear")));
+                diag_add(a, "defend", diag_value(ai, STR("Defend Intent")));
+                diag_add(a, "retreat", diag_value(ai, STR("Retreat Intent")));
+                diag_add(a, "seq", diag_value(ai, STR("Attack Sequence")));
+                diag_add(a, "stage", diag_value(ai, STR("Attack Swing Stage")));
+                diag_add(a, "dist", diag_value(ai, STR("Distance To Target")));
+                diag_add(a, "reach", diag_value(ai, STR("Active Weapon Length")));
                 diag_add(a, "bob", diag_value(ai, STR("Dodge Bob")));
                 diag_add(a, "dodging", diag_value(ai, STR("Dodging")));
                 diag_add(a, "stamina", diag_value(ai, STR("My Stamina")));
@@ -29389,6 +29401,103 @@ namespace
     // and 25 higher than the guard (run 7, offset (0,0,-10): parry rate <= 0.12, guard and parry point apart). So
     // Offset = (0, 2 g.x - L.y, -g.y - L.z) with g = the guard's aim for this blade point: when he guards it, he parries it.
     double g_parry_max = 0.0; // test: the highest Parry Rate a cue gave (expect foe_parry_max)
+    double g_space_max = 0.0; // test: the highest Threat Level a blade held in his space gave (expect foe_space_level)
+
+    // A blade point in his spine_05 / control-yaw frame (ly sideways, lz up, as Send Threat Location R and the AI guard
+    // take it) and the guard's aim for it (gx, gy): Threat Direction = (ly, -lz) + (0, -15), clamped to 45 as the AI
+    // clamps it (AI UG @138379-138425).
+    void guard_point(UObject* foe, const hsvr::Vec3& chest, const hsvr::Vec3& at, double& ly, double& lz, double& gx, double& gy)
+    {
+        double yaw = 0.0;
+        if (ue::FRotator* r = value_ptr<ue::FRotator>(foe, STR("Current Control Rotation"))) yaw = r->Yaw * 3.14159265358979 / 180.0;
+        hsvr::Vec3 rel = at - chest;
+        ly = -std::sin(yaw) * rel.x + std::cos(yaw) * rel.y, lz = rel.z;
+        gx = ly, gy = -lz - 15.0;
+        double gl = std::hypot(gx, gy);
+        if (gl > 45.0) gx *= 45.0 / gl, gy *= 45.0 / gl;
+    }
+
+    // ---- A blade held in his space is a threat (pose_vr_blade_space_cm) ----------------------------------------
+    // His AI only counts a weapon box that is closing on him (AI UG @30062-36531) and takes 0.1 a tick off Threat Level
+    // whenever his own weapon is nearer you than yours is to him, so a blade held still at his throat was no threat at
+    // all (Matthew 2026-12-08: "I can just have my blade near their throat and they won't really react"). Threat Level
+    // is what the game's own reactions run on: every 0.2 s the distance he keeps from you gets Threat Level x (your
+    // longest weapon + 100..1000 cm by his Fear) added (@104390-106286: he backs off), between his swings his aim is
+    // pulled toward Threat Direction by Threat Level (@137798: he guards), AI Threat (> Attack Intent x 0.9) feeds his
+    // Defend Intent (@110513) and his defend/hold modes keep away (@107132). So while a held blade's nearest point is
+    // within pose_vr_blade_space_cm of his body line (pelvis to head), his Threat Level is kept at least
+    // 0.5 at that distance rising to 1 at 20 cm, with Threat Direction on it; it then decays as the game decays it.
+    // His defend mode while your blade is in his space (pose_vr_blade_defend; Matthew chose it 2026-12-08 03:49Z: "He
+    // switches to defending"). The AI picks a mode every tick and attack wins whenever Attack Intent >= 1 or > Defend
+    // Intent x Fear (AI UG @114394); inside his weapon's reach Attack Intent is clamped to 1 (@112515-112937) and Fear
+    // starts at 0 and moves 1% a second (@93125), so no input reaches defend there. The mode is worked out and used for
+    // the aim in the same tick (Sequence @93577: intents and mode @108586, then the aim @116142 -> @136859-140890),
+    // so it can't be set from outside either. What defend mode does with a threat is: aim = Threat Direction clamped to
+    // 45 (@138379-138937: S12 when Combat Behavior != 5) and no new swing; the keep-away comes from Threat Level
+    // (blade_in_space). So after his AI's tick, while a blade is in his space, his aim is set to that guard (Aim Vector
+    // AI, its Past, and his pawn's Aim Vector_0 as the AI writes it @140890) - the swing his attack mode wound up is
+    // taken over by the guard, as switching to defend would. It lapses 0.1 s after the blade leaves; his own aim then
+    // eases back from the guard (VInterpTo @140629).
+    struct Defend { double gx = 0.0, gy = 0.0, until = 0.0; };
+    std::unordered_map<UObject*, Defend> g_defend; // by his AI controller
+    double g_defend_ticks = 0.0; // test: his AI ticks whose aim the guard took over (expect foe_defend_ticks)
+    void ai_defend_after_tick(Hook::TCallbackIterationData<void>&, UObject* context, UFunction* function, void*)
+    {
+        if (g_defend.empty() || !context || !function) return;
+        static const FName tick_name(STR("ReceiveTick"), FNAME_Add);
+        if (function->GetNamePrivate().GetComparisonIndex() != tick_name.GetComparisonIndex()) return;
+        auto it = g_defend.find(context);
+        if (it == g_defend.end()) return;
+        double now = hsvr::now_seconds();
+        if (now > it->second.until || !object_alive(context))
+        {
+            g_defend.erase(it);
+            return;
+        }
+        const double gx = it->second.gx, gy = it->second.gy;
+        for (const TCHAR* name : {STR("Aim Vector AI"), STR("Aim Vector AI Past")})
+            if (FProperty* p = prop_chain(context, name)) write_three(reinterpret_cast<uint8_t*>(context) + p->GetOffset_Internal(), p, gx, gy, 0.0);
+        if (UObject* pawn = object_property(context, STR("My Pawn")))
+            if (FProperty* p = prop_chain(pawn, STR("Aim Vector_0"))) write_three(reinterpret_cast<uint8_t*>(pawn) + p->GetOffset_Internal(), p, gx, gy, 0.0);
+        // Defend mode starts no swing (an attack is set up only in attack mode, @52873-57716); one already under way
+        // kept running under the guard (run11: Attack Sequence 3 on half the guarded lines, 7 hits taken vs 1). So his
+        // attack is put back to its start (Attack Sequence 0, Swing Stage 0) as if he had not committed to it.
+        set_variable(context, STR("Attack Sequence"), 0.0, nullptr, nullptr);
+        set_variable(context, STR("Attack Swing Stage"), 0.0, nullptr, nullptr);
+        g_defend_ticks += 1.0;
+        HSVR_LOG_EVERY(0.5, "Threat: %ls defends: aim to the guard (%.0f, %.0f) after his AI tick", context->GetName().c_str(), gx, gy);
+    }
+
+    void blade_in_space(UObject* foe, const hsvr::Vec3& chest, const hsvr::Vec3& at, double d, bool blow_coming)
+    {
+        const hsvr::Config& cfg = hsvr::config();
+        double cm = cfg.pose_vr_blade_space_cm;
+        if (!(cm > 20.0)) return;
+        UObject* ai = object_property(foe, STR("Controller"));
+        if (!ai) return;
+        double want = 0.5 + 0.5 * std::clamp((cm - d) / (cm - 20.0), 0.0, 1.0);
+        double level = read_number_variable(ai, STR("Threat Level"));
+        if (level < want) set_variable(ai, STR("Threat Level"), want), level = want;
+        double intent = read_number_variable(ai, STR("Attack Intent"));
+        bool threat = level > intent * 0.9; // the AI's own rule (@34615), so the guard and Defend Intent see it this tick
+        if (threat) set_bool_property(ai, STR("AI Threat"), true);
+        double ly, lz, gx, gy;
+        guard_point(foe, chest, at, ly, lz, gx, gy);
+        if (!blow_coming) // a blow on its way sets Threat Direction to its own guard point (vr_parry_after_tick)
+            if (FProperty* dp = prop_chain(ai, STR("Threat Direction")))
+                write_three(reinterpret_cast<uint8_t*>(ai) + dp->GetOffset_Internal(), dp, gx, gy, 0.0);
+        if (cfg.pose_vr_blade_defend)
+        {
+            static bool tracked = on_freed([] { erase_gone_keys(g_defend); });
+            (void)tracked;
+            Defend& df = g_defend[ai];
+            if (!blow_coming || df.until <= 0.0) df.gx = gx, df.gy = gy; // a blow on its way: its parry guard point (set below)
+            df.until = hsvr::now_seconds() + 0.1;
+        }
+        g_space_max = (std::max)(g_space_max, level);
+        HSVR_LOG_EVERY(0.5, "Threat: blade held %.0f cm from %ls's body line: Threat Level %.2f (Attack Intent %.2f, AI Threat %s)",
+                       d, foe->GetName().c_str(), level, intent, threat ? "on" : "off");
+    }
     void vr_parry_after_tick(UObject* pawn)
     {
         using hsvr::Vec3;
@@ -29434,6 +29543,10 @@ namespace
             // The most threatening blade point: nearest his body line, moving at it.
             double best_t = 1e9, best_d = 0.0, best_c = 0.0;
             Vec3 best_at;
+            // The blade point nearest his body line, moving or held still (pose_vr_blade_space_cm, below).
+            double space_d = cfg.pose_vr_blade_space_cm;
+            Vec3 space_at;
+            bool in_space = false;
             for (const Blade& b : blade)
             {
                 if (!b.moving) continue;
@@ -29450,6 +29563,7 @@ namespace
                 Vec3 body = ll > 1.0 ? pelvis + line * std::clamp(((q - pelvis).x * line.x + (q - pelvis).y * line.y + (q - pelvis).z * line.z) / ll, 0.0, 1.0) : chest;
                 Vec3 to = body - q;
                 double d = hsvr::length(to);
+                if (d < space_d) space_d = d, space_at = q, in_space = true;
                 if (d < 1.0 || d > cfg.pose_vr_parry_cm) continue;
                 double c = (v.x * to.x + v.y * to.y + v.z * to.z) / d; // cm/s toward his body line
                 // Coming at him, or sweeping fast through the space right in front of him (a rising or falling cut
@@ -29462,6 +29576,7 @@ namespace
                 best_t = t, best_d = d, best_c = c;
                 best_at = q + v * (std::min)(0.15, t);
             }
+            if (in_space) blade_in_space(foe, chest, space_at, space_d, best_t < 0.35);
             if (best_t >= 1e9) continue;
             bool immediate = best_t < 0.35;
             Call cue(foe, STR("Send Threat Location R"));
@@ -29471,14 +29586,8 @@ namespace
                 continue;
             }
             cue.three(STR("Threat Location"), best_at.x, best_at.y, best_at.z);
-            // The blade point in his spine_05 / control-yaw frame (as Send Threat Location R and the AI guard take it).
-            double yaw = 0.0;
-            if (ue::FRotator* r = value_ptr<ue::FRotator>(foe, STR("Current Control Rotation"))) yaw = r->Yaw * 3.14159265358979 / 180.0;
-            Vec3 rel = best_at - chest;
-            double ly = -std::sin(yaw) * rel.x + std::cos(yaw) * rel.y, lz = rel.z;
-            double gx = ly, gy = -lz - 15.0; // the guard's aim for it, clamped to 45 as the AI clamps it
-            double gl = std::hypot(gx, gy);
-            if (gl > 45.0) gx *= 45.0 / gl, gy *= 45.0 / gl;
+            double ly, lz, gx, gy;
+            guard_point(foe, chest, best_at, ly, lz, gx, gy);
             cue.three(STR("Offset"), 0.0, 2.0 * gx - ly, -gy - lz);
             cue.flag(STR("Immediate"), immediate);
             cue.run();
@@ -29486,6 +29595,9 @@ namespace
             // Direction = the guard point above), so its guard (AI UG @138379-140890) turns his weapon to where the
             // parry above is weighed. Without this his aim was rarely there (run 8: Parry Rate <= 0.15). His AI
             // recomputes these from the weapon boxes every tick; this only adds the blade he hasn't boxed yet.
+            if (immediate && cfg.pose_vr_blade_defend)
+                if (UObject* ai = object_property(foe, STR("Controller")))
+                    if (auto df = g_defend.find(ai); df != g_defend.end()) df->second.gx = gx, df->second.gy = gy;
             if (immediate)
                 if (UObject* ai = object_property(foe, STR("Controller")))
                 {
@@ -34532,6 +34644,8 @@ namespace
     {
         g_arm_trace_s = 0.0;
         g_parry_max = 0.0;
+        g_space_max = 0.0;
+        g_defend_ticks = 0.0;
         g_fake_tilt_pitch.store(0.0);
         g_fake_tilt_roll.store(0.0);
         g_fake_tilt_drop.store(0.0);
@@ -34862,6 +34976,8 @@ namespace
         bool known = true, matched = true;
         // pose_vr_stance keys: kept out of the long else-if chain below (MSVC C1061: blocks nested too deeply)
         if (w == "foe_parry_max") { value = g_parry_max; return true; } // pose_vr_parry: highest foe Parry Rate since the case began
+        if (w == "foe_defend_ticks") { value = g_defend_ticks; return true; } // pose_vr_blade_defend: AI ticks guarded
+        if (w == "foe_space_level") { value = g_space_max; return true; } // pose_vr_blade_space_cm: highest Threat Level a held blade gave
         if (w == "stance" || w == "foe_threatened" || w == "foe_ai_threat")
         {
             if (w == "stance") value = bool_property(pawn, STR("Threatening Stance")) ? 1.0 : 0.0; // pose_vr_stance
@@ -35012,7 +35128,7 @@ namespace
         else if (w == "worn") value = (double)armour_worn(pawn).size(); // your worn pieces (panties not counted)
         else if (w == "player_health") value = read_number_variable(pawn, STR("Health"));
         else if (w == "player_cons") value = read_number_variable(pawn, STR("Consciousness"));
-        else if (w == "foe_worn" || w == "foe_fallen" || w == "foe_yields" || w == "foe_armed" || w == "foe_armed_r" || w == "foe_health" || w == "foe_cons")
+        else if (w == "foe_worn" || w == "foe_fallen" || w == "foe_yields" || w == "foe_armed" || w == "foe_armed_r" || w == "foe_health" || w == "foe_cons" || w == "foe_dist")
         {
             // the first other Willie: his worn pieces / whether he is down / down or yielding (Fallen,
             // Downed, Give Up, Asleep, DED) / whether his right or left hand holds a weapon (not a fist)
@@ -35027,6 +35143,7 @@ namespace
             else if (w == "foe_yields") value = willie_yields(foe) ? 1.0 : 0.0;
             else if (w == "foe_health") value = read_number_variable(foe, STR("Health"));
             else if (w == "foe_cons") value = read_number_variable(foe, STR("Consciousness"));
+            else if (w == "foe_dist") value = hsvr::length(actor_location(foe) - actor_location(pawn)); // cm, actor to actor
             else if (w == "foe_armed_r") // his right hand only (a shield or second weapon in his left counts in foe_armed)
             {
                 UObject* r = object_property(foe, STR("Weapon R"));
@@ -39679,6 +39796,7 @@ class HalfSwordVR : public CppUserModBase
         Hook::RegisterProcessEventPreCallback(&ev_pre, {false, false, STR("HalfSwordVR"), STR("CostProbePre")});
         Hook::RegisterProcessEventPostCallback(&ev_post, {false, false, STR("HalfSwordVR"), STR("CostProbePost")});
         Hook::RegisterProcessEventPostCallback(&capsule_after_tick, {false, false, STR("HalfSwordVR"), STR("CapsuleAfter")});
+        Hook::RegisterProcessEventPostCallback(&ai_defend_after_tick, {false, false, STR("HalfSwordVR"), STR("AiDefendAfter")});
         Hook::RegisterProcessEventPostCallback(&pose_after_anim_update, {false, false, STR("HalfSwordVR"), STR("PoseAfterAnim")});
         Hook::RegisterProcessEventPostCallback(&feet_after_anim_update, {false, false, STR("HalfSwordVR"), STR("FeetAfterAnim")});
         Hook::RegisterProcessEventPostCallback(&fingers_after_anim_update, {false, false, STR("HalfSwordVR"), STR("FingersAfterAnim")});

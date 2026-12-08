@@ -494,6 +494,8 @@ LAYOUT = [
         ('pose_vr_parry', '1 = foes parry your blade when it comes at them (the game\'s own parry, switched off in the base game).'),
         ('pose_vr_parry_cm', 'How near a foe\'s chest your blade must be for him to parry it (cm).'),
         ('pose_vr_parry_cms', 'How fast your blade must be coming at him (cm/s).'),
+        ('pose_vr_blade_defend', '1 = while your blade is in his space he stops his swing and guards toward it (his own defend move).'),
+        ('pose_vr_blade_space_cm', 'Your blade held this near a foe\'s body (cm) is a threat to him even when still: he backs off and guards (0 = off).'),
         ('pose_stamina_force_cap_n', "Hold force counted for stamina is capped here (N; snags don't drain you)."),
         ('pose_stamina_torque_cap_nm', 'Hold torque counted for stamina is capped here (N m).'),
     ]),

@@ -482,6 +482,8 @@ namespace hsvr
         flag("pose_vr_parry", c.pose_vr_parry);
         num("pose_vr_parry_cm", c.pose_vr_parry_cm);
         num("pose_vr_parry_cms", c.pose_vr_parry_cms);
+        num("pose_vr_blade_space_cm", c.pose_vr_blade_space_cm);
+        flag("pose_vr_blade_defend", c.pose_vr_blade_defend);
         num("pose_stamina_force_cap_n", c.pose_stamina_force_cap_n);
         num("pose_stamina_torque_cap_nm", c.pose_stamina_torque_cap_nm);
         flag("pose_hold_ignore_body", c.pose_hold_ignore_body);
