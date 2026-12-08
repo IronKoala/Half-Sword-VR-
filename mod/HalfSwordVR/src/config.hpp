@@ -307,6 +307,7 @@ namespace hsvr
         bool pose_legs_pass_loose = true;
         bool pose_shoulder_slot_on_chest = true; // a shield slung on his shoulder slot hangs from his chest (spine_05), not his tracked left upper arm (Matthew 11-24: pavise jitters on his back standing still)
         double pose_hanging_damping_held = 0.05; // a held item's hanging bodies (chain lantern lamp and links, flail links and head): linear and angular damping while held, B&S-like (Unity drag 0 / angular 0.05); the asset has 1.0 / 5.0 (Matthew 11-24: "zero gravity"); < 0 = leave as is
+        bool pose_hold_hanging_load = true; // the hold's arm sees a held item's hanging bodies (flail head and links, lantern lamp and chain) as part of its weight and turn (mass, centre, inertia at where they hang now), not the handle alone (Matthew 2026-12-08: flail head floaty; Flail_A's handle whipped 1000-5700 deg/s against a still hand)
         double pose_stamina_still_m_s = 0.5; // stamina: below this hand speed against his body only the held weight tires him, from 3x it all the hold's force/turn (Matthew 11-24: walking, crouch-walking, stairs drained stamina); 0 = off
         // How near his legs (hip, knee, ankle or toe point) a loose weapon must come to pass through them (cm). It
         // collides with them again once 15 cm farther than this for 0.3 s, or when a hand takes it.

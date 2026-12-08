@@ -21730,6 +21730,91 @@ namespace
     }
 
 
+    // What the arm holds: the item's handle (BaseMesh's weld) and its hanging bodies together (pose_hold_hanging_load), for the
+    // flat arm's weight and turn: mass, centre of mass (world) and inertia about that centre (item frame, kg cm^2, diagonal),
+    // each hanging body counted where it hangs now (its own inertia as a ball of its largest value, plus m r^2). The drive's
+    // units (bs_drive_joint) stay the handle's own: Chaos turns them into force through the handle body alone.
+    // Before (since the B&S port; hanging_mass() no longer called): the arm saw the handle only. Flail_A (Matthew's marker
+    // 2026-12-08 16:46, "very floaty, very slow to physically react"): 0.76 kg handle with its head on a chain 140 cm out,
+    // turn cap 13.7 N m from the handle's own weight; the head's pull flung the handle 1000-5700 deg/s and 100-175 deg off
+    // a still hand, and a test swing with the head's damping at 0.05 never settled (motion energy up to 12 kJ).
+    struct ItemLoad
+    {
+        double mass = 0.0;
+        hsvr::Vec3 com;   // world, cm
+        hsvr::Vec3 I;     // about com, item frame, kg cm^2
+        double hanging = 0.0; // kg of it that hangs
+    };
+    ItemLoad item_load(UObject* weapon, UObject* base, double mass, const hsvr::Vec3& I, const hsvr::Vec3& com, const hsvr::Quat& rot)
+    {
+        using namespace hsvr;
+        ItemLoad L{mass, com, I, 0.0};
+        if (!hsvr::config().pose_hold_hanging_load || !weapon || !base) return L;
+        struct Cached
+        {
+            UObject* base = nullptr;
+            double at = -10.0;
+            std::vector<UObject*> bodies;
+        };
+        static std::map<UObject*, Cached> cache;
+        static bool tr = on_freed([] {
+            for (auto it = cache.begin(); it != cache.end();) it = gone(it->first) ? cache.erase(it) : std::next(it);
+        });
+        (void)tr;
+        double now = now_seconds();
+        Cached& c = cache[weapon];
+        if (c.base != base || now - c.at > 0.5)
+        {
+            c.base = base;
+            c.at = now;
+            c.bodies = hanging_bodies_of(weapon, base);
+        }
+        if (c.bodies.empty()) return L;
+        struct P
+        {
+            double m;
+            Vec3 p;   // world, cm
+            double i; // own inertia, kg cm^2
+        };
+        std::vector<P> parts;
+        double M = mass;
+        Vec3 msum = com * mass;
+        for (UObject* b : c.bodies)
+        {
+            if (!b || gone(b)) continue;
+            Call gm(b, STR("GetMass"));
+            gm.run();
+            double m = gm.number();
+            if (!(m > 0.0)) continue;
+            Call cc(b, STR("GetCenterOfMass"));
+            cc.run();
+            Call it(b, STR("GetInertiaTensor"));
+            it.run();
+            Vec3 bi = it.vec();
+            parts.push_back(P{m, cc.vec(), (std::max)(0.0, (std::max)(bi.x, (std::max)(bi.y, bi.z)))});
+            M += m;
+            msum = msum + cc.vec() * m;
+        }
+        if (parts.empty()) return L;
+        L.mass = M;
+        L.hanging = M - mass;
+        L.com = msum * (1.0 / M);
+        Quat inv = rot.inverse();
+        auto add = [&](double m, const Vec3& at_w) {
+            Vec3 r = inv.rotate(at_w - L.com);
+            L.I.x += m * (r.y * r.y + r.z * r.z);
+            L.I.y += m * (r.x * r.x + r.z * r.z);
+            L.I.z += m * (r.x * r.x + r.y * r.y);
+        };
+        add(mass, com);
+        for (const P& q : parts)
+        {
+            L.I.x += q.i, L.I.y += q.i, L.I.z += q.i;
+            add(q.m, q.p);
+        }
+        return L;
+    }
+
     // One tick of the hold for the hand `side` (the main hand when both hold). target_*: where the item would be exactly
     // in that hand; pos/rot/com: where it is now. Second hand: g_two. Returns what the drives do (for the log, stamina).
     BsDrive bs_hold_joint(int side, UObject* pawn, UObject* base, UObject* weapon, double mass, const hsvr::Vec3& pivot, const hsvr::Quat& hand_to_item,
@@ -21760,6 +21845,14 @@ namespace
         set_component_transform(m.sphere, target_pos, target_rot, false);
         Vec3 I = bs_joint_inertia(base);
         Vec3 com_l = rot.inverse().rotate(com - pos);
+        // The arm's view of it (weight, turn): with its hanging bodies (item_load); the drive's units: the handle's own (I, mass, com_l).
+        ItemLoad load = item_load(weapon, base, mass, I, com, rot);
+        Vec3 load_com_l = rot.inverse().rotate(load.com - pos);
+        if (load.hanging > 0.0)
+            HSVR_LOG_EVERY(2.0, "Hold: %s %ls: the arm holds %.2f kg (%.2f of it hanging on its own joints), centre %.1f cm from the grip, inertia %.0f/%.0f/%.0f kg cm^2 "
+                                "(the handle alone %.2f kg, %.1f cm, %.0f/%.0f/%.0f)",
+                           side == 0 ? "left" : "right", weapon->GetName().c_str(), load.mass, load.hanging, length(load_com_l - pivot), load.I.x, load.I.y, load.I.z, mass,
+                           length(com_l - pivot), I.x, I.y, I.z);
         Vec3 err_l = rot.inverse().rotate(scaled_axis((target_rot * rot.inverse()).normalized()));
         double mk = (std::max)(0.0, body), mc = (std::max)(1.0, mk * 0.5); // B&S jointForceMultiplier: spring & cap x it, damper x max(1, it/2)
         double hk, hc;
@@ -21772,14 +21865,14 @@ namespace
         if (!two && flat)
         {
             FlatArm fa = flat_arm(pawn, side, cfg, !is_fist(weapon), weapon);
-            flat_item_weight(fa, weapon, mass, (std::max)(I.x, (std::max)(I.y, I.z)), length(com_l - pivot), cfg);
+            flat_item_weight(fa, weapon, load.mass, (std::max)(load.I.x, (std::max)(load.I.y, load.I.z)), length(load_com_l - pivot), cfg);
             if (cfg.pose_hold_flat_weight_at_grip)
             {
                 // Its weight's turn about his grip (gravity is world -Z): m g x its centre's sideways distance from the grip.
-                Vec3 r = (com - pivot_world) * 0.01;
-                fa.hold_need = mass * 9.81 * std::sqrt(r.x * r.x + r.y * r.y);
+                Vec3 r = (load.com - pivot_world) * 0.01;
+                fa.hold_need = load.mass * 9.81 * std::sqrt(r.x * r.x + r.y * r.y);
             }
-            FlatDrive fd = flat_drive(fa, mass, item_inertia_about(I, err_l), fa.m_arm, fa.I_hand, fa.I_fore, fa.I_fore_a + fa.I_up_a, rot.rotate(err_l), forearm_axis(side));
+            FlatDrive fd = flat_drive(fa, load.mass, item_inertia_about(load.I, err_l), fa.m_arm, fa.I_hand, fa.I_fore, fa.I_fore_a + fa.I_up_a, rot.rotate(err_l), forearm_axis(side));
             Vec3 pk, pc;
             flat_pull_axes(fa, pivot_world, rot, m.joint_in_item, pk, pc);
             fd.pos_k = (pk.x + pk.y + pk.z) / 3.0, fd.pos_c = (pc.x + pc.y + pc.z) / 3.0;
@@ -21904,10 +21997,10 @@ namespace
             fa1 = flat_arm(pawn, side, cfg, !is_fist(weapon), weapon);
             fa2 = flat_arm(pawn, s2, cfg, !is_fist(weapon), weapon);
             {
-                double Ic = (std::max)(I.x, (std::max)(I.y, I.z));
+                double Ic = (std::max)(load.I.x, (std::max)(load.I.y, load.I.z));
                 bool two_apart = length(g_two.bs_local - pivot) > cfg.pose_hold_flat_weight_two_cm;
-                flat_item_weight(fa1, weapon, mass, Ic, length(com_l - pivot), cfg, two_apart);
-                flat_item_weight(fa2, weapon, mass, Ic, length(com_l - pivot), cfg, two_apart);
+                flat_item_weight(fa1, weapon, load.mass, Ic, length(load_com_l - pivot), cfg, two_apart);
+                flat_item_weight(fa2, weapon, load.mass, Ic, length(load_com_l - pivot), cfg, two_apart);
                 // A pole arm in both hands, wide apart: both arms' drive x pose_two_hand_far_strength (Matthew 2026-12-07, medium
                 // Willie: "it needs to be about 10% easier to wield pole arms ... the two-handed sword was perfectly fine"). Pull and
                 // turn, spring, damper and their caps alike, as a stronger arm has them; swords (one grip) are left as they are.
@@ -21944,14 +22037,14 @@ namespace
                 err2_l = Vec3{0, 0, 0};
                 shaft_roll = true;
             }
-            fd1 = flat_drive(fa1, mass, item_inertia_about(I, err_l), sm, sh, sf, st, rot.rotate(err_l), forearm_axis(side));
-            fd2 = flat_drive(fa2, mass, item_inertia_about(I, err2_l), sm, sh, sf, st, rot.rotate(err2_l), forearm_axis(s2));
+            fd1 = flat_drive(fa1, load.mass, item_inertia_about(load.I, err_l), sm, sh, sf, st, rot.rotate(err_l), forearm_axis(side));
+            fd2 = flat_drive(fa2, load.mass, item_inertia_about(load.I, err2_l), sm, sh, sf, st, rot.rotate(err2_l), forearm_axis(s2));
             if (!xbow_line)
             {
                 // The turning hand's drive: its own arm's one-hand turn (as it would turn the item alone), x t_mult.
                 const FlatArm& ft = main_turns ? fa1 : fa2;
                 const Vec3& et = main_turns ? err_l : err2_l;
-                fdt = flat_drive(ft, mass, item_inertia_about(I, et), ft.m_arm, ft.I_hand, ft.I_fore, ft.I_fore_a + ft.I_up_a, rot.rotate(et), forearm_axis(turner));
+                fdt = flat_drive(ft, load.mass, item_inertia_about(load.I, et), ft.m_arm, ft.I_hand, ft.I_fore, ft.I_fore_a + ft.I_up_a, rot.rotate(et), forearm_axis(turner));
                 fdt.rot_k *= t_mult, fdt.rot_c *= t_mult, fdt.rot_max *= t_mult;
                 FlatDrive& fdm = main_turns ? fd1 : fd2;
                 FlatDrive& fdo = main_turns ? fd2 : fd1;

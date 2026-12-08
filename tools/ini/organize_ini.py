@@ -189,6 +189,7 @@ LAYOUT = [
         ('pose_legs_pass_loose_cm', 'How near his legs a loose weapon must come to pass through them (cm).'),
         ('pose_shoulder_slot_on_chest', '1 = a shield slung on the shoulder slot hangs from his chest (spine_05), not his tracked left upper arm.'),
         ('pose_hanging_damping_held', "A held item's hanging parts (chain lantern lamp and links, flail links and head): damping while held, B&S-like (assets: lantern 1.0 / 5.0, flail heads 0.5; < 0 = leave as is)."),
+        ('pose_hold_hanging_load', "1 = your arm feels a held item's hanging parts (flail head and links, lantern lamp and chain) as part of its weight and turn, not the handle alone."),
         ('pose_legs_pass_capsule_channel', "Test switch: 1 = such a weapon also ignores the capsule's whole collision channel (0 = per item only)."),
         ('pose_chain_no_self_collision', "1 = a chain item's own parts (chain lantern, flail: handle, links, lamp) don't bump each other."),
         ('pose_chain_damping', "Damping on a chain item's hanging parts so a loose one settles (0 = the game's own)."),

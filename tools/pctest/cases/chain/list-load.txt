@@ -1,0 +1,10 @@
+# The arm holds the flail's head too (pose_hold_hanging_load): Flail_A (Matthew's marker 2026-12-08 16:46) with and without
+# it, at the new head damping 0.05 and the game's own 0.5; the other flails and the lantern with it.
+swing_flail_a|steps-swing_flail_a.txt
+swing_flail_a_noload|steps-swing_flail_a.txt|pose_hold_hanging_load=0
+swing_flail_a_game|steps-swing_flail_a.txt|pose_hanging_damping_held=-1
+flail_a|steps-flail_a.txt
+swing_flail_b|steps-swing_flail_b.txt
+swing_flail_tool|steps-swing_flail_tool.txt
+swing_lantern|steps-swing_lantern.txt
+lantern|steps-lantern.txt
