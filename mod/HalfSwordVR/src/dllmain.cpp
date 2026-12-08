@@ -2296,6 +2296,8 @@ namespace
     std::atomic<double> g_grab_close[2] = {0.0, 0.0}; // (test: most the held bone came closer to his hand bone than at the seat, cm: the snap to you)
     std::atomic<int> g_count_neck_snaps{0}, g_count_joint_breaks{0}; // joint_break_tick's snaps / all breaks (hsvr.expect neck_snaps, joint_breaks)
     std::atomic<int> g_count_sheathe_back{0}, g_count_sheathe_seated{0}; // test: hsvr.expect sheathe_backs / sheathes_seated
+    std::atomic<int> g_count_fists_made{0};                               // test: hsvr.expect fists_made
+    std::atomic<int> g_count_draws_free{0}, g_draw_most_out_cm10{0};      // test: hsvr.expect draws_free / draw_most_out (cm, the last draw's furthest)
     std::atomic<int> g_count_whooshes{0}; // test: hsvr.expect whooshes: swing whooshes of your weapons since hsvr.mark
     std::atomic<int> g_count_punches{0}, g_count_punches_counted{0}; // tests: fist blows that started a new punch / of them, ones that took consciousness or health
     std::atomic<double> g_worst_lag[2] = {0.0, 0.0};
@@ -10780,6 +10782,7 @@ namespace
         if (cfg.pose_fist_mark_spawned) set_bool_property(pawn, fist_spawned_name(side), ok);
         HSVR_LOG("Fist: %s hand %s", side == 0 ? "left" : "right", ok ? "is a fist" : "could not be made a fist");
         if (ok) g_fist_made_at[side] = hsvr::now_seconds();
+        if (ok) g_count_fists_made.fetch_add(1);
         return ok;
     }
 
@@ -17260,17 +17263,26 @@ namespace
                 if (is_fist(object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R")))) remove_fist(side, pawn, "arm hurt");
                 continue;
             }
-            float index = g_fake_trigger[side].load() >= 0.0f ? g_fake_trigger[side].load() : h.curl[1];
-            float grip = g_fake_squeeze[side].load() >= 0.0f ? g_fake_squeeze[side].load() : (h.curl[2] + h.curl[3] + h.curl[4]) / 3.0f;
-            float thumb = g_fake_thumb[side].load() >= 0.0f ? g_fake_thumb[side].load() : h.curl[0];
+            // Curls: the larger of the hand skeleton's and the sensors' (hsvr.fingers stands in for the skeleton here too: a
+            // test hand that only holds the controller); the grip from the grip sensor alone (pose_fist_grip_sensor).
+            float c[5];
+            for (int f = 0; f < 5; ++f)
+            {
+                float fake = g_fake_fingers[side][f].load();
+                c[f] = fake >= 0.0f ? (std::max)(fake, h.sensor_curl[f]) : h.curl[f];
+                if (cfg.pose_fist_grip_sensor && f >= 2) c[f] = h.sensor_curl[f];
+            }
+            float index = g_fake_trigger[side].load() >= 0.0f ? g_fake_trigger[side].load() : c[1];
+            float grip = g_fake_squeeze[side].load() >= 0.0f ? g_fake_squeeze[side].load() : (c[2] + c[3] + c[4]) / 3.0f;
+            float thumb = g_fake_thumb[side].load() >= 0.0f ? g_fake_thumb[side].load() : c[0];
             bool was = g_finger_fist[side];
             bool now = was ? (index >= cfg.pose_fist_index_off && grip >= cfg.pose_fist_grip_off && thumb >= cfg.pose_fist_thumb_off)
                            : (index >= cfg.pose_fist_index_on && grip >= cfg.pose_fist_grip_on && thumb >= cfg.pose_fist_thumb_on);
             g_finger_fist[side] = now;
             const char* hand = side == 0 ? "left" : "right";
             if (now != was)
-                HSVR_LOG("Fist: %s hand %s (curls thumb %.2f index %.2f grip %.2f; skeleton %d: %.0f/%.0f/%.0f/%.0f/%.0f deg; trigger %.2f touch %d, squeeze %.2f, thumb touch %d)",
-                         hand, now ? "closed" : "opened", thumb, index, grip, (int)h.joints_valid, h.joint_deg[0], h.joint_deg[1], h.joint_deg[2], h.joint_deg[3],
+                HSVR_LOG("Fist: %s hand %s (curls thumb %.2f index %.2f grip %.2f%s; skeleton %d: %.0f/%.0f/%.0f/%.0f/%.0f deg; trigger %.2f touch %d, squeeze %.2f, thumb touch %d)",
+                         hand, now ? "closed" : "opened", thumb, index, grip, cfg.pose_fist_grip_sensor ? " (grip from its sensor)" : " (grip from skeleton or sensor)", (int)h.joints_valid, h.joint_deg[0], h.joint_deg[1], h.joint_deg[2], h.joint_deg[3],
                          h.joint_deg[4], h.trigger, (int)h.trigger_touch, h.squeeze, (int)h.thumb_touch);
             UObject* mine = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
             // Slaps (Matthew 2026-11-19): the game has no open-hand weapon; an empty hand swung at Aim Swing
@@ -22041,6 +22053,28 @@ namespace
             Vec3 ax = bq.rotate(Vec3{0, 0, 1});
             Vec3 want = target_pos + target_rot.rotate(pivot), have = bp + bq.rotate(pivot);
             double d = dot(want - have, ax);
+            // A scabbard on a belt swivels toward the hand that pulls the blade, so a drawn blade comes out as far as your hand
+            // is from the scabbard's mouth, not only as far as your hand has gone along the scabbard's line (pose_draw_swivel).
+            // Along the line alone, a cross draw ran out of arm: playtest 2026-12-08 20:42:57, right hand drawing a 75 cm
+            // blade from the left hip, out 55 cm along the line when the hand swung off it (77 cm off the line, 85 cm from the
+            // mouth); its tip needs 72 cm; the blade followed the hand's shadow on the line back in to 1 cm. All 4 right-hand
+            // draws from the left hip that night ended let go mid-draw (38-55 cm out); left-hand draws came free at 64 cm.
+            if (cfg.pose_draw_swivel && !g_draw[side].sheathing)
+            {
+                auto fit = g_sheath_fit.find(weapon);
+                if (fit != g_sheath_fit.end() && fit->second.scab == g_draw[side].scabbard && fit->second.scab && !gone(fit->second.scab))
+                {
+                    UObject* scab = fit->second.scab;
+                    Vec3 mouth = component_location(scab) + component_rotation(scab).rotate(fit->second.mouth_local);
+                    double grip_out = dot(mouth - have, ax); // how far the grip is outside the mouth along the line
+                    Vec3 r = want - mouth;
+                    double along = -dot(r, ax);             // your hand along the line, outward
+                    double hand_out = along > 0.0 ? length(r) : along;
+                    d = grip_out - hand_out;
+                    HSVR_LOG_EVERY(0.5, "Draw: %s hand %.1f cm from the mouth (%.1f along the line, %.1f off it): grip %.1f cm out of the mouth, wants %.1f", side == 0 ? "left" : "right",
+                                   length(r), along, std::sqrt((std::max)(0.0, dot(r, r) - along * along)), grip_out, hand_out);
+                }
+            }
             // At most a fast hand's travel per tick (no yank when the hand starts far from where it is held).
             d = (std::min)(cfg.pose_draw_step_cm, (std::max)(-cfg.pose_draw_step_cm, d));
             target_rot = bq;
@@ -26964,8 +26998,10 @@ namespace
                              back ? "pulls it back out: the game frees it as in a draw" : "pushes it in again", z);
                 }
             }
+            if (!d.sheathing) g_draw_most_out_cm10.store((std::max)(g_draw_most_out_cm10.load(), (int)(z * 10.0)));
             if (!unsheathing && conc == 11.0)
             {
+                if (!d.sheathing) g_count_draws_free.fetch_add(1);
                 HSVR_LOG("Draw: %s hand drew %ls free after %.2f s (out %.1f cm)%s", side == 0 ? "left" : "right", d.weapon->GetName().c_str(), now - d.t0, z,
                          d.sheathing ? " (pulled back out of a sheathe)" : "");
                 HoldState& h = g_hold[side];
@@ -34524,6 +34560,7 @@ namespace
             g_fake_trigger[i].store(-1.0f);
             g_fake_squeeze[i].store(-1.0f);
             g_fake_thumb[i].store(-1.0f);
+            for (auto& f : g_fake_fingers[i]) f.store(-1.0f);
             g_worst_lag[i].store(0.0);
         }
         g_kick_speed.store(0.0);
@@ -34538,6 +34575,9 @@ namespace
         body_stats_reset();
         g_count_kicks.store(0);
         g_count_sheathe_back.store(0);
+        g_count_fists_made.store(0);
+        g_count_draws_free.store(0);
+        g_draw_most_out_cm10.store(0);
         g_count_sheathe_seated.store(0);
         g_count_punches.store(0);
         g_count_punches_counted.store(0);
@@ -34942,6 +34982,13 @@ namespace
             }
         }
         else if (w == "held_l") value = object_property(pawn, STR("Weapon L")) ? 1.0 : 0.0;
+        else if (w == "belt_r1" || w == "belt_r2" || w == "belt_l1" || w == "belt_l2" || w == "belt_back") // something in that slot
+        {
+            int k = w == "belt_r1" ? 0 : w == "belt_r2" ? 1 : w == "belt_l1" ? 2 : w == "belt_l2" ? 3 : 4;
+            value = object_property(pawn, k_slots[k].var) ? 1.0 : 0.0;
+        }
+        else if (w == "drawing_r") value = g_draw[1].active && !g_draw[1].sheathing ? 1.0 : 0.0;
+        else if (w == "drawing_l") value = g_draw[0].active && !g_draw[0].sheathing ? 1.0 : 0.0;
         else if (w.size() == 7 && w.rfind("slot_", 0) == 0 && (w[5] == 'r' || w[5] == 'l') && (w[6] == '1' || w[6] == '2'))
         {
             // slot_r1 .. slot_l2: 1 when that belt slot holds something.
@@ -35074,6 +35121,9 @@ namespace
         else if (w == "wheel_take_cm") value = g_wheel_take_cm;                 // the last take: item to the hand's grip point 0.3 s after (-1 not held)
         else if (w == "wheel_hover_l" || w == "wheel_hover_r") value = (double)g_wheel.hover[w.back() == 'l' ? 0 : 1];
         else if (w == "sheathe_backs") value = g_count_sheathe_back.load();     // sheathes pulled back out
+        else if (w == "fists_made") value = g_count_fists_made.load();          // fists made since the case began
+        else if (w == "draws_free") value = g_count_draws_free.load();          // draws the game freed
+        else if (w == "draw_most_out") value = g_draw_most_out_cm10.load() / 10.0; // the last draw's furthest out (cm)
         else if (w == "sheathes_seated") value = g_count_sheathe_seated.load(); // sheathes seated and locked
         else if (w == "whooshes") value = g_count_whooshes.load();             // swing whooshes of your weapons
         else if (w == "windup_hits") value = g_count_windup_hits.load();     // your weapon's hits on Willies (weapon_windup)
@@ -35671,6 +35721,9 @@ namespace
                 g_count_kicks.store(0);
                 g_count_sheathe_back.store(0);
                 g_count_sheathe_seated.store(0);
+                g_count_fists_made.store(0);
+                g_count_draws_free.store(0);
+                g_draw_most_out_cm10.store(0);
                 g_worst_lag[0].store(0.0);
                 g_kick_speed.store(0.0);
                 g_watch_reset.store(true);
