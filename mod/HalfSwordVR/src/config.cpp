@@ -960,6 +960,9 @@ namespace hsvr
         flag("player_body_contact_speed", c.player_body_contact_speed);
         num("player_body_contact_mass_scale", c.player_body_contact_mass_scale);
         flag("player_body_contact_log", c.player_body_contact_log);
+        flag("player_legs_no_body_hits", c.player_legs_no_body_hits);
+        flag("player_own_gear_no_hits", c.player_own_gear_no_hits);
+        flag("player_foot_hit_log", c.player_foot_hit_log);
         flag("player_item_contact_speed", c.player_item_contact_speed);
         flag("weapon_windup", c.weapon_windup);
         num("weapon_windup_window_s", c.weapon_windup_window_s);

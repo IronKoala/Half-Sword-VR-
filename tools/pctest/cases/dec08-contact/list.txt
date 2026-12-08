@@ -1,0 +1,7 @@
+# Dec 8 playtest (Matthew): rhythmic footsteps while crouched still; walking over a downed Willie kills him.
+# ON = the fix (player_own_gear_no_hits / player_legs_no_body_hits = 1), OFF = the old behaviour for comparison.
+crouch_gear|steps-crouch_gear.txt
+crouch_gear_off|steps-crouch_gear_off.txt|player_own_gear_no_hits=0
+walk_over_downed|steps-walk_over_downed.txt
+walk_over_downed_off|steps-walk_over_downed_off.txt|player_legs_no_body_hits=0
+kick_downed|steps-kick_downed.txt

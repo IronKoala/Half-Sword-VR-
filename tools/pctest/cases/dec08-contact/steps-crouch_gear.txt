@@ -1,0 +1,28 @@
+# Dec 8: crouched still with a lantern and a water bottle on the belt, the game played footsteps in a beat (it plays one for
+# each hit on a foot/ball bone). With player_own_gear_no_hits his own belt gear never counts as a hit.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.player_immortal
+0.7:hsvr.fake_head_drop 0
+0.8:hsvr.fake_look 0
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2:hsvr.clear_belt
+2.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Improvized/BP_Weapon_Improv_Lantern.BP_Weapon_Improv_Lantern_C
+4.5:hsvr.sheathe_spawn 3
+5:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Consumable/BP_Weapon_Consumable_Bottle_Water.BP_Weapon_Consumable_Bottle_Water_C
+7.5:hsvr.sheathe_spawn 1
+8:hsvr.arm_move 1
+8.5:hsvr.slot_state
+9:hsvr.mark
+12:hsvr.expect foot_hits >= 0 (record) standing still 3 s: hits on his feet
+12:hsvr.expect gear_hits >= 0 (record) standing still 3 s: his belt gear hitting him
+12.1:hsvr.rstick_y -1
+12.3:hsvr.rstick_y 0
+14:hsvr.expect move_button_crouch_on = 1 crouched (toggle)
+14.1:hsvr.mark
+24:hsvr.expect crouch_drop >= 20 still crouched (cm)
+24:hsvr.expect gear_hits >= 0 (record) crouched still 10 s: his belt gear hitting his body
+24:hsvr.expect gear_foot_hits >= 0 (record) crouched still 10 s: of those, on a foot bone
+24:hsvr.expect foot_hits <= 2 crouched still 10 s: (almost) no footstep hits
+24.1:hsvr.slot_state
+25:quit
