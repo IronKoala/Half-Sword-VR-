@@ -404,8 +404,88 @@ namespace hsvr
         std::mutex g_queue_mutex;
         std::vector<Com<ID3D12CommandQueue>> g_seen_queues;
 
+        // ---- keeping the add-on's window copy and the mod's own work in order ----------------
+        // An add-on (frame generation / Streamline) copies the game's finished stand-in picture
+        // (its menus) into the real window buffer. The mod reads that same window buffer for the
+        // menu panel and wipes window buffers and stand-ins after each Present. If the add-on
+        // submits its copy on a queue other than the mod's, nothing orders the two on the GPU:
+        // the panel can be read mid-copy (part old, part new, tile by tile) or a wipe can land on
+        // a picture still being copied. So the command lists that copy into a window buffer are
+        // noted (note_copy_into_window), and when one is executed on another queue that queue
+        // first waits for the mod's last submitted work, then signals a fence that the mod's next
+        // submit waits for.
+        std::mutex g_wcopy_mutex;
+        std::vector<ID3D12CommandList*> g_wcopy_lists; // recorded a copy into a window buffer, not executed yet (identity only)
+        std::atomic<bool> g_wcopy_pending{false};
+        std::atomic<ID3D12CommandQueue*> g_mod_queue{nullptr}; // identity only
+        std::atomic<ID3D12Fence*> g_mod_fence{nullptr};        // the mod's own fence (owned by g)
+        std::atomic<UINT64> g_mod_fence_submitted{0};          // last value the mod's queue was told to signal
+        Com<ID3D12Fence> g_wcopy_fence;                        // signalled by the add-on's queue after its copy
+        std::atomic<UINT64> g_wcopy_value{0};
+        UINT64 g_wcopy_waited = 0; // present thread only
+        std::atomic<uint64_t> g_wcopy_same_queue{0}, g_wcopy_other_queue{0};
+        std::atomic<ID3D12CommandQueue*> g_wcopy_logged_queue{nullptr};
+
+        void note_window_copy_list(ID3D12CommandList* list)
+        {
+            if (!list) return;
+            std::lock_guard<std::mutex> lock(g_wcopy_mutex);
+            for (ID3D12CommandList* l : g_wcopy_lists)
+                if (l == list) return;
+            if (g_wcopy_lists.size() >= 32) g_wcopy_lists.erase(g_wcopy_lists.begin()); // recorded and never executed
+            g_wcopy_lists.push_back(list);
+            g_wcopy_pending.store(true, std::memory_order_relaxed);
+        }
+
         void STDMETHODCALLTYPE hooked_execute(ID3D12CommandQueue* self, UINT count, ID3D12CommandList* const* lists)
         {
+            if (g_wcopy_pending.load(std::memory_order_relaxed) && self && lists)
+            {
+                ID3D12CommandQueue* mod_queue = g_mod_queue.load(std::memory_order_relaxed);
+                bool copies = false;
+                {
+                    std::lock_guard<std::mutex> lock(g_wcopy_mutex);
+                    for (UINT i = 0; i < count; ++i)
+                    {
+                        for (size_t k = 0; k < g_wcopy_lists.size(); ++k)
+                        {
+                            if (g_wcopy_lists[k] != lists[i]) continue;
+                            g_wcopy_lists.erase(g_wcopy_lists.begin() + (std::ptrdiff_t)k);
+                            copies = true;
+                            break;
+                        }
+                    }
+                    g_wcopy_pending.store(!g_wcopy_lists.empty(), std::memory_order_relaxed);
+                }
+                if (copies && mod_queue)
+                {
+                    if (self == mod_queue)
+                    {
+                        g_wcopy_same_queue.fetch_add(1, std::memory_order_relaxed);
+                    }
+                    else
+                    {
+                        g_wcopy_other_queue.fetch_add(1, std::memory_order_relaxed);
+                        if (g_wcopy_logged_queue.exchange(self) != self)
+                        {
+                            HSVR_LOG("D3D: the menus are copied into the window on another queue (%p; the mod's is %p): the two are now kept in order with fences",
+                                     (void*)self, (void*)mod_queue);
+                        }
+                        ID3D12Fence* mod_fence = g_mod_fence.load();
+                        if (g_wcopy_fence && mod_fence)
+                        {
+                            // Not before the mod's last wipe of these pictures is done...
+                            UINT64 ours = g_mod_fence_submitted.load();
+                            if (ours) self->Wait(mod_fence, ours);
+                            g_original_execute(self, count, lists);
+                            // ...and the mod's next read of the window waits for this copy.
+                            UINT64 v = g_wcopy_value.load() + 1;
+                            if (SUCCEEDED(self->Signal(g_wcopy_fence.get(), v))) g_wcopy_value.store(v);
+                            return;
+                        }
+                    }
+                }
+            }
             if (!g_queue_search_over.load(std::memory_order_relaxed) && self)
             {
                 std::lock_guard<std::mutex> lock(g_queue_mutex);
@@ -791,9 +871,10 @@ float4 PSMain(VSOut i) : SV_Target
         CopyResourceFn g_original_copy_resource = nullptr;
         CopyTextureRegionFn g_original_copy_region = nullptr;
 
-        void note_copy_into_window(ID3D12Resource* dst, ID3D12Resource* src)
+        // True when this is a copy from another picture into one of the window's buffers.
+        bool note_copy_into_window(ID3D12Resource* dst, ID3D12Resource* src)
         {
-            if (!dst || !src || dst == src || !g_standin_watch.load(std::memory_order_relaxed)) return;
+            if (!dst || !src || dst == src || !g_standin_watch.load(std::memory_order_relaxed)) return false;
             bool into_window = false, from_window = false;
             for (auto& buffer : g_window_buffers)
             {
@@ -801,7 +882,7 @@ float4 PSMain(VSOut i) : SV_Target
                 into_window = into_window || b == dst;
                 from_window = from_window || b == src;
             }
-            if (!into_window || from_window) return;
+            if (!into_window || from_window) return false;
             std::lock_guard<std::mutex> lock(g_standin_mutex);
             uint64_t now = g_presents_done.load();
             ++g_standin_copies;
@@ -811,11 +892,11 @@ float4 PSMain(VSOut i) : SV_Target
                 one.last_seen = now;
                 g_standin_cycle_known = true;
                 g_standin_latest = src;
-                return;
+                return true;
             }
             // A new source. Only a picture of the window's own size counts.
             D3D12_RESOURCE_DESC a = dst->GetDesc(), b = src->GetDesc();
-            if (b.Dimension != D3D12_RESOURCE_DIMENSION_TEXTURE2D || a.Width != b.Width || a.Height != b.Height) return;
+            if (b.Dimension != D3D12_RESOURCE_DIMENSION_TEXTURE2D || a.Width != b.Width || a.Height != b.Height) return true;
             // One that turns up after the round was complete means the window was rebuilt: start again.
             if (g_standin_cycle_known || g_standins.size() >= 8)
             {
@@ -828,11 +909,12 @@ float4 PSMain(VSOut i) : SV_Target
             one.last_seen = now;
             g_standins.push_back(std::move(one));
             g_standin_latest = src;
+            return true;
         }
 
         void STDMETHODCALLTYPE hooked_copy_resource(ID3D12GraphicsCommandList* self, ID3D12Resource* dst, ID3D12Resource* src)
         {
-            note_copy_into_window(dst, src);
+            if (note_copy_into_window(dst, src)) note_window_copy_list(self);
             g_original_copy_resource(self, dst, src);
         }
 
@@ -841,7 +923,7 @@ float4 PSMain(VSOut i) : SV_Target
         {
             if (dst && src && x == 0 && y == 0 && dst->Type == D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX && src->Type == D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX)
             {
-                note_copy_into_window(dst->pResource, src->pResource);
+                if (note_copy_into_window(dst->pResource, src->pResource)) note_window_copy_list(self);
             }
             g_original_copy_region(self, dst, x, y, z, src, box);
         }
@@ -990,6 +1072,9 @@ float4 PSMain(VSOut i) : SV_Target
                 HSVR_LOG("Hook: picture copies %s (command list functions are in %ls)", whole && region ? "watched" : "could not be watched", name);
             }
             if (FAILED(g.device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(g.fence.put())))) return false;
+            if (!g_wcopy_fence && FAILED(g.device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(g_wcopy_fence.put())))) return false;
+            g_mod_fence.store(g.fence.get());
+            g_mod_queue.store(g.queue.get());
             g.fence_event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
             D3D12_DESCRIPTOR_HEAP_DESC hd{};
             hd.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
@@ -1149,9 +1234,17 @@ float4 PSMain(VSOut i) : SV_Target
         void end_commands()
         {
             g.cmd->Close();
+            // Read or wipe window pictures only after the add-on's last copy into them (see g_wcopy_fence).
+            UINT64 copied = g_wcopy_value.load();
+            if (g_wcopy_fence && copied > g_wcopy_waited)
+            {
+                g.queue->Wait(g_wcopy_fence.get(), copied);
+                g_wcopy_waited = copied;
+            }
             ID3D12CommandList* lists[] = {g.cmd.get()};
             g.queue->ExecuteCommandLists(1, lists);
             g.queue->Signal(g.fence.get(), ++g.fence_counter);
+            g_mod_fence_submitted.store(g.fence_counter);
             g.ring[g.ring_index].fence_value = g.fence_counter;
         }
 
@@ -2372,6 +2465,8 @@ float4 PSMain(VSOut i) : SV_Target
                          g_standin_cycle_known ? "known" : "not known yet", (unsigned long long)g_standin_copies, (unsigned long long)g_standin_wipes,
                          (unsigned long long)g_standin_restarts);
             }
+            HSVR_LOG("Window: copies into the window executed on the mod's queue %llu, on another queue %llu (kept in order with fences)",
+                     (unsigned long long)g_wcopy_same_queue.load(), (unsigned long long)g_wcopy_other_queue.load());
             HSVR_LOG("Pairing: poses waiting at a Present %zu to %zu, too old and dropped %llu (all session), Presents between pose and picture 0:%llu 1:%llu 2:%llu 3:%llu 4+:%llu",
                      depth_min, depth_max, (unsigned long long)stale, (unsigned long long)age[0], (unsigned long long)age[1],
                      (unsigned long long)age[2], (unsigned long long)age[3], (unsigned long long)age[4]);
