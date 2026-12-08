@@ -26974,9 +26974,35 @@ namespace
             std::vector<UObject*>& js = g_hung_pass[w];
             const std::vector<UObject*> parts = parts_of(w);
             int bones = 0, own = 0;
+            // Mode 5: only its simulating bodies against his arms (upper arm, forearm, hand, both sides) and the CM_Arm_L/R proxies:
+            // a handful of pairs (mode 4's 544 pairs dropped the game to 45 fps, which changes the physics it was meant to test).
+            if (mode == 5)
+            {
+                std::vector<UObject*> sim_parts;
+                for (UObject* p : parts)
+                {
+                    Call sim(p, STR("IsSimulatingPhysics"));
+                    sim.name(STR("BoneName"), FName(STR("None"), FNAME_Add));
+                    FProperty* sp = sim.run() ? sim.param(STR("ReturnValue")) : nullptr;
+                    if (sp && *(sim.buffer.data() + sp->GetOffset_Internal())) sim_parts.push_back(p);
+                }
+                for (const char* bn : {"upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r"})
+                {
+                    ++bones;
+                    for (UObject* p : sim_parts)
+                        if (UObject* j = no_collision_pair(pawn, cls, p, mesh, bone_fname(bn))) js.push_back(j);
+                }
+                for (const TCHAR* pn : {STR("CM_Arm_L"), STR("CM_Arm_R")})
+                    if (UObject* c = object_property(pawn, pn))
+                    {
+                        ++own;
+                        for (UObject* p : sim_parts)
+                            if (UObject* j = no_collision_pair(pawn, cls, p, c)) js.push_back(j);
+                    }
+            }
             // Mode 3: his own physics parts that are not his bones' bodies: the CM_* armour proxies and his worn gear's static
             // meshes (a weapon's collision ignores his Mesh's channel but blocks the proxies' channel), no bones.
-            if (mode >= 3)
+            if (mode == 3 || mode == 4)
                 for (UObject* c : static_parts_of(pawn))
                 {
                     if (c == mesh || !physics_collides(c)) continue;
@@ -26986,7 +27012,7 @@ namespace
                 }
             for (FName b : physics_body_bones(mesh))
             {
-                if (mode == 3) break; // 4: his bones too
+                if (mode == 3 || mode == 5) break; // 4: his bones too
                 const Vec3 bp = socket_location(mesh, b);
                 bool near_bone = false;
                 for (UObject* p : parts) near_bone = near_bone || length(component_location(p) - bp) < 40.0;
@@ -26995,7 +27021,7 @@ namespace
                 for (UObject* p : parts)
                     if (UObject* j = no_collision_pair(pawn, cls, p, mesh, b)) js.push_back(j);
             }
-            if (mode != 3)
+            if (mode != 3 && mode != 5)
                 if (UObject* cap = object_property(pawn, STR("CapsuleComponent")))
                     for (UObject* p : parts)
                         if (UObject* j = no_collision_pair(pawn, cls, p, cap)) js.push_back(j);
