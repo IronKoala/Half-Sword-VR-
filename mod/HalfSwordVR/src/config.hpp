@@ -997,6 +997,12 @@ namespace hsvr
         double pose_wrap_gauntlet_pad_cm = 0.85;
         double pose_wrap_halfgauntlet_pad_cm = 1.0;
         bool pose_wrap_open_base = true;
+        // A held weapon whose blade comes out of the fist (push dagger): the fingers wrap its own collision (its bar), not the
+        // game's dagger grip shape, which closes 31 deg off the bar (Matthew 2026-12-08). 0 = the game's grip shape.
+        bool pose_wrap_fist_blade = true;
+        // ...measured on its bar only: its collision out along the blade past this many cm from the grip line is left out
+        // (the blade lies along the straight fingers the wrap starts from). 0 = the whole part.
+        double pose_wrap_fist_blade_cut_cm = 2.5;
         // What the game's grab holds is pulled onto the palm (the spot on it nearest the palm), not into
         // the fist: palm = hand bone + along x (middle knuckle - hand bone) + palm_cm toward the palm.
         bool pose_grab_seat_palm = true;
