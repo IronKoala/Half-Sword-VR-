@@ -894,6 +894,7 @@ namespace hsvr
         num("pose_forearm_twist_share", c.pose_forearm_twist_share);
         flag("pose_feet_free_on_kick", c.pose_feet_free_on_kick);
         num("pose_feet_kick_free_s", c.pose_feet_kick_free_s);
+        num("pose_foot_sole_clear_cm", c.pose_foot_sole_clear_cm);
         flag("body_solver", c.body_solver);
         num("body_knee_max_deg", c.body_knee_max_deg);
         num("body_hips_pull_max_cm", c.body_hips_pull_max_cm);

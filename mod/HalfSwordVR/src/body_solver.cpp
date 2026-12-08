@@ -645,12 +645,12 @@ namespace hsvr::body
             double a = thigh_len[i], b = shin_len[i];
             double fold = p.knee_max_flexion_deg * kDegToRad;
             double closest = std::sqrt(a * a + b * b + 2.0 * a * b * std::cos(fold));
-            Vec3 fa = ankle_at(draw[i], lifts[i], 0.0, nullptr);
+            Vec3 fa = ankle_at(draw[i], lifts[i] + in.sole_lift[i], 0.0, nullptr);
             double hor = length(flat(hip - fa));
             lo = fa.z + std::sqrt((std::max)(0.0, closest * closest - hor * hor));
             // Flat-footed reach: hips a little too high (your eyes over his) come down a few cm rather than
             // standing him on his toes; only past hips_pull_max_cm do the heels rise.
-            Vec3 ra = ankle_at(draw[i], lifts[i], 0.0, nullptr);
+            Vec3 ra = ankle_at(draw[i], lifts[i] + in.sole_lift[i], 0.0, nullptr);
             double reach = (a + b) * p.leg_stretch;
             double hor2 = length(flat(hip - ra));
             hi = ra.z + std::sqrt((std::max)(0.0, reach * reach - hor2 * hor2));
@@ -740,18 +740,18 @@ namespace hsvr::body
             }
             else
             {
-                if (length(ankle_at(f, lifts[i], 0.0, nullptr) - hip) > reach)
+                if (length(ankle_at(f, lifts[i] + in.sole_lift[i], 0.0, nullptr) - hip) > reach)
                 {
                     double lo = 0.0, hi = p.heel_lift_max_deg * kDegToRad;
                     for (int it = 0; it < 12; ++it)
                     {
                         double mid = 0.5 * (lo + hi);
-                        if (length(ankle_at(f, lifts[i], mid, nullptr) - hip) > reach) lo = mid;
+                        if (length(ankle_at(f, lifts[i] + in.sole_lift[i], mid, nullptr) - hip) > reach) lo = mid;
                         else hi = mid;
                     }
                     heel = hi;
                 }
-                ankle = ankle_at(f, lifts[i], heel, &ball);
+                ankle = ankle_at(f, lifts[i] + in.sole_lift[i], heel, &ball);
             }
             // Two-bone: the knee in the plane of the leg and knee_dir; eased into straight; never past the fold limit.
             double d = length(ankle - hip);
