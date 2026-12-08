@@ -4763,6 +4763,11 @@ namespace
 
     // Poses his body this frame. Returns false when it could not (no head pose, no skeleton): the caller
     // leaves those bones to the game.
+    // Ankle lift from the sole measurement: how much it changes frame to frame (cm, both feet) since
+    // hsvr.slot_jitter_reset, and the frames left of hsvr.sole_trace.
+    double g_sole_dsum = 0.0;
+    int g_sole_dn = 0;
+    int g_sole_trace_frames = 0;
     bool body_tick(const hsvr::Config& cfg, UObject* pawn, UObject* driver, const hsvr::ControllerState& state, double heading, const hsvr::Vec3& actor)
     {
         using namespace hsvr;
@@ -4876,7 +4881,24 @@ namespace
                     }
                     if (below > 0.0 && below < 30.0)
                         B.sole_below[side] = below;
+                    const double lift_was = in.sole_lift[side];
                     in.sole_lift[side] = (std::min)(10.0, (std::max)(0.0, B.sole_below[side] + cfg.pose_foot_sole_clear_cm - B.solver.skel.ankle_height));
+                    g_sole_dsum += std::fabs(in.sole_lift[side] - lift_was), ++g_sole_dn;
+                    // hsvr.sole_trace N: frame by frame, the drawn foot bone against its physics body (centre of mass) and
+                    // the lowest point measured, to tell whether the measurement mixes two different moments.
+                    if (g_sole_trace_frames > 0)
+                    {
+                        static double prev_bone[2] = {0.0, 0.0};
+                        Call cm(pmesh, STR("GetCenterOfMass"));
+                        cm.name(STR("BoneName"), bones[side * 2]);
+                        const double com_z = cm.run() ? cm.vec().z : 0.0;
+                        HSVR_LOG("Sole trace %s: drawn foot bone z %.3f (was %.3f, %+.3f), physics centre of mass z %.3f (bone - com %.3f), "
+                                 "lowest point under the bone %.3f cm, ankle lift %.3f (was %.3f)",
+                                 side == 0 ? "left" : "right", bone_z, prev_bone[side], bone_z - prev_bone[side], com_z, bone_z - com_z, below,
+                                 in.sole_lift[side], lift_was);
+                        prev_bone[side] = bone_z;
+                        if (side == 1) --g_sole_trace_frames;
+                    }
                 }
             }
         // The game's kick has a leg: the leg is left to it.
@@ -35757,7 +35779,8 @@ namespace
     // compiler's nesting limit, so new values go in helpers like this one).
     bool dec07_value(const std::string& w, double& value)
     {
-        if (w == "slot_spin_max") value = g_slot_jitter.spin_max; // rad/s, worst slotted item since hsvr.slot_jitter_reset
+        if (w == "sole_lift_change") value = g_sole_dn ? g_sole_dsum / g_sole_dn : 0.0; // cm a frame, ankle lift change
+        else if (w == "slot_spin_max") value = g_slot_jitter.spin_max; // rad/s, worst slotted item since hsvr.slot_jitter_reset
         else if (w == "slot_spin_mean") value = g_slot_jitter.n ? g_slot_jitter.spin_sum / g_slot_jitter.n : 0.0;
         else if (w == "slot_turn_max") value = g_slot_jitter.turn_max; // rad/s, worst spin against the body the slot hangs from
         else if (w == "slot_turn_mean") value = g_slot_jitter.n ? g_slot_jitter.turn_sum / g_slot_jitter.n : 0.0;
@@ -38980,7 +39003,14 @@ namespace
             if (entry.command == "hsvr.slot_jitter_reset")
             {
                 g_slot_jitter = SlotJitter{};
+                g_sole_dsum = 0.0, g_sole_dn = 0;
                 HSVR_LOG("Script: hsvr.slot_jitter_reset");
+                continue;
+            }
+            if (entry.command.rfind("hsvr.sole_trace ", 0) == 0)
+            {
+                g_sole_trace_frames = atoi(entry.command.c_str() + 16);
+                HSVR_LOG("Script: hsvr.sole_trace %d frames", g_sole_trace_frames);
                 continue;
             }
             if (entry.command == "hsvr.two_reset")
