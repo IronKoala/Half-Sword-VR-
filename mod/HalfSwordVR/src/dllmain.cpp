@@ -29404,6 +29404,7 @@ namespace
     // eases back from the guard (VInterpTo).
     struct Defend { double gx = 0.0, gy = 0.0, until = 0.0; };
     std::unordered_map<UObject*, Defend> g_defend; // by his AI controller
+    double g_defend_ticks = 0.0; // test: his AI ticks whose aim the guard took over (expect foe_defend_ticks)
     void ai_defend_after_tick(Hook::TCallbackIterationData<void>&, UObject* context, UFunction* function, void*)
     {
         if (g_defend.empty() || !context || !function) return;
@@ -29422,6 +29423,8 @@ namespace
             if (FProperty* p = prop_chain(context, name)) write_three(reinterpret_cast<uint8_t*>(context) + p->GetOffset_Internal(), p, gx, gy, 0.0);
         if (UObject* pawn = object_property(context, STR("My Pawn")))
             if (FProperty* p = prop_chain(pawn, STR("Aim Vector_0"))) write_three(reinterpret_cast<uint8_t*>(pawn) + p->GetOffset_Internal(), p, gx, gy, 0.0);
+        g_defend_ticks += 1.0;
+        HSVR_LOG_EVERY(0.5, "Threat: %ls defends: aim to the guard (%.0f, %.0f) after his AI tick", context->GetName().c_str(), gx, gy);
     }
 
     void blade_in_space(UObject* foe, const hsvr::Vec3& chest, const hsvr::Vec3& at, double d, bool blow_coming)
@@ -34601,6 +34604,7 @@ namespace
         g_arm_trace_s = 0.0;
         g_parry_max = 0.0;
         g_space_max = 0.0;
+        g_defend_ticks = 0.0;
         g_fake_tilt_pitch.store(0.0);
         g_fake_tilt_roll.store(0.0);
         g_fake_tilt_drop.store(0.0);
@@ -34927,6 +34931,7 @@ namespace
         bool known = true, matched = true;
         // pose_vr_stance keys: kept out of the long else-if chain below (MSVC C1061: blocks nested too deeply)
         if (w == "foe_parry_max") { value = g_parry_max; return true; } // pose_vr_parry: highest foe Parry Rate since the case began
+        if (w == "foe_defend_ticks") { value = g_defend_ticks; return true; } // pose_vr_blade_defend: AI ticks guarded
         if (w == "foe_space_level") { value = g_space_max; return true; } // pose_vr_blade_space_cm: highest Threat Level a held blade gave
         if (w == "stance" || w == "foe_threatened" || w == "foe_ai_threat")
         {
