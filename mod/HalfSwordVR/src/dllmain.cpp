@@ -26558,6 +26558,9 @@ namespace
         // velocities above can read a steady 0.12-0.16 rad/s while nothing visibly moves (round 10), so this tells real motion.
         double seen_max = 0.0, seen_sum = 0.0;
         int seen_n = 0;
+        // The same per slot (R1, R2, L1, L2, Back): which item it is.
+        double slot_seen_max[5] = {}, slot_seen_sum[5] = {};
+        int slot_seen_n[5] = {};
     };
     SlotJitter g_slot_jitter;          // since hsvr.slot_jitter_reset (tests)
     SlotJitter g_slot_jitter_window;   // the log's 5 s window
@@ -26664,11 +26667,15 @@ namespace
             {
                 Quat dq = (relq * iq->second.inverse()).normalized();
                 const double seen = 2.0 * std::acos((std::min)(1.0, std::fabs(dq.w))) / dt;
+                const int si = (int)(&sd - &k_slots[0]);
                 for (SlotJitter* j : {&g_slot_jitter, &g_slot_jitter_window})
                 {
                     j->seen_max = (std::max)(j->seen_max, seen);
                     j->seen_sum += seen;
                     ++j->seen_n;
+                    j->slot_seen_max[si] = (std::max)(j->slot_seen_max[si], seen);
+                    j->slot_seen_sum[si] += seen;
+                    ++j->slot_seen_n[si];
                 }
             }
             last_relq[w] = relq;
@@ -26694,6 +26701,18 @@ namespace
         {
             last_log = now;
             const SlotJitter& j = g_slot_jitter_window;
+            {
+                std::string per;
+                for (int i = 0; i < 5; ++i)
+                    if (j.slot_seen_n[i])
+                    {
+                        char b[96];
+                        std::snprintf(b, sizeof b, "%s%s mean %.3f worst %.2f", per.empty() ? "" : "; ", k_slots[i].socket, j.slot_seen_sum[i] / j.slot_seen_n[i],
+                                      j.slot_seen_max[i]);
+                        per += b;
+                    }
+                HSVR_LOG("Holster jitter (5 s) seen per slot (rad/s): %s", per.c_str());
+            }
             HSVR_LOG("Holster jitter (5 s): drawn pelvis moves worst %.2f m/s mean %.3f, turns worst %.2f rad/s mean %.3f; slotted items seen turning on him worst %.2f rad/s mean %.3f; their physics spin worst %.2f rad/s, mean %.2f; against what they hang from worst %.2f, mean %.2f; worst %.2f m/s off the pelvis as drawn; the pelvis's physics body "
                      "worst %.2f m/s off the drawn pelvis. Now: %ls",
                      j.pel_v_max, j.pel_n ? j.pel_v_sum / j.pel_n : 0.0, j.pel_w_max, j.pel_n ? j.pel_w_sum / j.pel_n : 0.0, j.seen_max, j.seen_n ? j.seen_sum / j.seen_n : 0.0, j.spin_max, j.spin_sum / j.n, j.turn_max, j.turn_sum / j.n, j.rel_max, j.body_max, line.c_str());
@@ -26701,6 +26720,83 @@ namespace
         }
         for (auto it = last_rel.begin(); it != last_rel.end();) it = gone(it->first) ? last_rel.erase(it) : std::next(it);
         for (auto it = last_relq.begin(); it != last_relq.end();) it = gone(it->first) ? last_relq.erase(it) : std::next(it);
+    }
+
+    // Holster jitter experiment (dev_hung_pass_body): is it his own body knocking what hangs on him? Each hung item's bodies
+    // (BaseMesh, its welded and attached parts, its scabbard) get no-collide pairs with his bodies within 40 cm and his capsule
+    // (2: and with the other hung items); taken away when the item leaves its slot.
+    std::unordered_map<UObject*, std::vector<UObject*>> g_hung_pass;
+    void hung_pass_tick(UObject* pawn, const hsvr::Config& cfg)
+    {
+        using namespace hsvr;
+        static bool tracked = on_freed([] {
+            for (auto it = g_hung_pass.begin(); it != g_hung_pass.end();) it = gone(it->first) ? g_hung_pass.erase(it) : std::next(it);
+        });
+        (void)tracked;
+        static double last = -1.0;
+        const double now = now_seconds();
+        if (now - last < 0.25) return;
+        last = now;
+        const int mode = (int)cfg.dev_hung_pass_body;
+        UObject* mesh = pawn ? object_property(pawn, STR("Mesh")) : nullptr;
+        std::vector<UObject*> hung;
+        if (mode > 0 && mesh)
+            for (const SlotDef& sd : k_slots)
+                if (UObject* w = object_property(pawn, sd.var))
+                    if (!gone(w) && !is_fist(w)) hung.push_back(w);
+        for (auto it = g_hung_pass.begin(); it != g_hung_pass.end();)
+        {
+            if (std::find(hung.begin(), hung.end(), it->first) != hung.end()) { ++it; continue; }
+            for (UObject* j : it->second)
+                if (j && !gone(j) && object_alive(j))
+                {
+                    Call d(j, STR("K2_DestroyComponent"));
+                    d.object(STR("Object"), j);
+                    d.run();
+                }
+            HSVR_LOG("Hung pass: %ls off his slots (or switched off): %zu pairs removed", gone(it->first) ? STR("(gone)") : it->first->GetName().c_str(), it->second.size());
+            it = g_hung_pass.erase(it);
+        }
+        if (mode <= 0 || !mesh) return;
+        UClass* cls = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, STR("/Script/Engine.PhysicsConstraintComponent"));
+        if (!cls) return;
+        auto parts_of = [](UObject* w) {
+            std::vector<UObject*> parts;
+            UObject* base = object_property(w, STR("BaseMesh"));
+            if (base) attached_meshes(base, nullptr, parts, 0);
+            if (UObject* sc = own_scabbard(w)) attached_meshes(sc, nullptr, parts, 0);
+            if (base && std::find(parts.begin(), parts.end(), base) == parts.end()) parts.push_back(base);
+            return parts;
+        };
+        for (UObject* w : hung)
+        {
+            if (g_hung_pass.count(w)) continue;
+            std::vector<UObject*>& js = g_hung_pass[w];
+            const std::vector<UObject*> parts = parts_of(w);
+            int bones = 0;
+            for (FName b : physics_body_bones(mesh))
+            {
+                const Vec3 bp = socket_location(mesh, b);
+                bool near = false;
+                for (UObject* p : parts) near = near || length(component_location(p) - bp) < 40.0;
+                if (!near) continue;
+                ++bones;
+                for (UObject* p : parts)
+                    if (UObject* j = no_collision_pair(pawn, cls, p, mesh, b)) js.push_back(j);
+            }
+            if (UObject* cap = object_property(pawn, STR("CapsuleComponent")))
+                for (UObject* p : parts)
+                    if (UObject* j = no_collision_pair(pawn, cls, p, cap)) js.push_back(j);
+            int others = 0;
+            if (mode >= 2)
+                for (UObject* o : hung)
+                    if (o != w && g_hung_pass.count(o) && !g_hung_pass[o].empty())
+                        for (UObject* p : parts)
+                            for (UObject* q : parts_of(o))
+                                if (UObject* j = no_collision_pair(pawn, cls, p, q)) js.push_back(j), ++others;
+            HSVR_LOG("Hung pass: %ls (%zu bodies) hung on him: no-collide with %d of his bones within 40 cm and his capsule, %d with other hung items: %zu pairs",
+                     w->GetName().c_str(), parts.size(), bones, others, js.size());
+        }
     }
 
     void hang_watch_start(UObject* pawn, UObject* w, const std::string& socket)
@@ -28521,6 +28617,7 @@ namespace
         scabbard_tick(pawn, cfg);
         mount_tick(pawn);
         holster_jitter_tick(pawn);
+        hung_pass_tick(pawn, cfg);
         ceiling_watch(pawn);
         for (int side = 0; side < 2; ++side)
         {
@@ -35457,7 +35554,7 @@ namespace
         g_count_steps.store(0);
         body_stats_reset();
         g_count_kicks.store(0);
-        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0);
+        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0); g_scab_reach_buzzes = g_scab_take_buzzes = 0;
         g_count_sheathe_back.store(0);
         g_count_fists_made.store(0);
         g_count_draws_free.store(0);
@@ -36657,7 +36754,7 @@ namespace
                 g_count_steps.store(0);
                 body_stats_reset();
                 g_count_kicks.store(0);
-        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0);
+        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0); g_scab_reach_buzzes = g_scab_take_buzzes = 0;
                 g_count_sheathe_back.store(0);
                 g_count_sheathe_seated.store(0);
                 g_count_fists_made.store(0);
