@@ -25560,7 +25560,7 @@ namespace
         }
         lock_guard_pin(g.joint);
     }
-    void hang_by_guard(UObject* pawn, UObject* w, int ts, int slot)
+    void hang_by_guard(UObject* pawn, UObject* w, int ts, int slot, const std::string& socket)
     {
         using namespace hsvr;
         if (!hsvr::config().pose_hang_knife_by_guard || !w || read_number_variable(w, STR("SheathSlot")) != 0.0 || own_scabbard(w)) return;
@@ -25574,10 +25574,33 @@ namespace
         rp.byte_any({STR("frame"), STR("Frame")}, 0);
         rp.three_any({STR("RefPosition"), STR("RefPos")}, 0.0, 0.0, guard);
         const bool ok = rp.run();
+        // Frame 2 at the hip socket itself: the game joins it to the socket's BONE (SetConstrainedComponents(BaseMesh, None, Mesh,
+        // GetSocketBoneName(socket)), Frame 2 at that bone's origin (pctest r24 joint dump: Pos2 (0, 0, 0), the guard pinned 11 cm
+        // from Sheath_Slot_R_1). The socket in that bone's frame.
+        bool at_socket = false;
+        Vec3 sl{0, 0, 0};
+        if (UObject* mesh = object_property(pawn, STR("Mesh")); mesh && !socket.empty())
+        {
+            FName sock = bone_fname(socket.c_str());
+            Call gb(mesh, STR("GetSocketBoneName"));
+            gb.name(STR("InSocketName"), sock);
+            FProperty* rv = gb.fn && gb.run() ? gb.param(STR("ReturnValue")) : nullptr;
+            if (rv)
+            {
+                FName bone = *reinterpret_cast<FName*>(gb.buffer.data() + rv->GetOffset_Internal());
+                sl = socket_rotation(mesh, bone).inverse().rotate(socket_location(mesh, sock) - socket_location(mesh, bone));
+                Call r2(joint, STR("SetConstraintReferencePosition"));
+                r2.byte_any({STR("frame"), STR("Frame")}, 1);
+                r2.three_any({STR("RefPosition"), STR("RefPos")}, sl.x, sl.y, sl.z);
+                at_socket = r2.run();
+            }
+        }
         lock_guard_pin(joint);
         g_guard_hung = GuardHung{w, joint, hsvr::now_seconds()};
-        HSVR_LOG("Holster: %ls hangs by its guard, %.1f cm up from its grip point (the game pins scabbardless items 0.75 of their length up): %s",
-                 w->GetName().c_str(), guard, ok ? "set, its slide locked" : "NOT set (no SetConstraintReferencePosition)");
+        HSVR_LOG("Holster: %ls hangs by its guard, %.1f cm up from its grip point (the game pins scabbardless items 0.75 of their length up): %s; "
+                 "on %s itself %s (%.1f, %.1f, %.1f) in its bone's frame",
+                 w->GetName().c_str(), guard, ok ? "set, its slide locked" : "NOT set (no SetConstraintReferencePosition)", socket.c_str(),
+                 at_socket ? "at" : "NOT moved to", sl.x, sl.y, sl.z);
     }
 
     bool holster_across(int side, int ts, UObject* pawn, UObject* w, const std::string& socket, uint8_t slot, double d, double kind)
@@ -25614,7 +25637,7 @@ namespace
                      hand, w->GetName().c_str(), d, socket.c_str(), now_in ? "something else" : "nothing", T);
             return false;
         }
-        hang_by_guard(pawn, w, ts, slot);
+        hang_by_guard(pawn, w, ts, slot, socket);
         bool locked = lock_hung(pawn, ts, slot);
         if (!locked)
             HSVR_LOG("Holster: %ls is on %s, but the game's Check %ls did not lock it: it can slide until that hand is empty", w->GetName().c_str(), socket.c_str(), T);
@@ -25866,7 +25889,7 @@ namespace
         Call make(pawn, nm(L"Create Sheath Constraint %ls").c_str());
         make.byte(STR("Slot"), (uint8_t)slot);
         bool made = make.run();
-        if (made) hang_by_guard(pawn, w, side, (int)slot);
+        if (made) hang_by_guard(pawn, w, side, (int)slot, socket);
         drop_weapon(side, pawn, false);
         hang_watch_start(pawn, w, socket);
         controllers_buzz(side, 0.4f);
