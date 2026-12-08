@@ -34,6 +34,8 @@
 16.8:hsvr.arm_to_slot 1 0 0 0
 18.1:hsvr.squeeze 1 1
 19.1:hsvr.expect held_r = 1 squeezed on its grip: taken
-19.2:hsvr.squeeze 1 0
-19.5:hsvr.slot_state
-20:quit
+20.5:hsvr.expect item_wrap_touch_r >= 4 drawn off the belt: fingers on its bar (of 5)
+20.5:hsvr.expect finger_tips_r < 11 drawn off the belt: fingers closed round the bar (cm)
+20.6:hsvr.squeeze 1 0
+21:hsvr.slot_state
+21.5:quit

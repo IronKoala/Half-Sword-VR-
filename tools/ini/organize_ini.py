@@ -282,6 +282,7 @@ LAYOUT = [
         ('pose_wrap_open_base', "1 = a wrapping hand starts from the open hand (not the game's grab shape)."),
         ('pose_wrap_fist_blade', "1 = a push dagger's fingers wrap its bar (its own collision), not the game's dagger grip shape."),
         ('pose_wrap_fist_blade_cut_cm', "Its bar only: collision out along the blade past this many cm from the grip line is left out (0 = all of it)."),
+        ('pose_wrap_fist_blade_visual', "1 = on a converted weapon the fingers wrap its visible model, not its convex collision pieces."),
         ('pose_fingers_anim_only', "1 = finger shapes go only to the animation's copy of the grip type, so the game's two-hand rules never see them."),
     ]),
     ('Grabbing', 'Picking things up: reach, handles, how an item seats in the hand.', [

@@ -753,6 +753,7 @@ namespace hsvr
         flag("pose_wrap_open_base", c.pose_wrap_open_base);
         flag("pose_wrap_fist_blade", c.pose_wrap_fist_blade);
         num("pose_wrap_fist_blade_cut_cm", c.pose_wrap_fist_blade_cut_cm);
+        flag("pose_wrap_fist_blade_visual", c.pose_wrap_fist_blade_visual);
         flag("pose_grab_seat_palm", c.pose_grab_seat_palm);
         num("pose_grab_palm_cm", c.pose_grab_palm_cm);
         num("pose_grab_scenery_gap_cm", c.pose_grab_scenery_gap_cm);

@@ -1003,6 +1003,9 @@ namespace hsvr
         // ...measured on its bar only: its collision out along the blade past this many cm from the grip line is left out
         // (the blade lies along the straight fingers the wrap starts from). 0 = the whole part.
         double pose_wrap_fist_blade_cut_cm = 2.5;
+        // ...on a converted weapon, round its visible model (the custom-weapons mod's mesh), not its convex collision pieces,
+        // which fill a ring handle solid. 0 = the collision.
+        bool pose_wrap_fist_blade_visual = true;
         // What the game's grab holds is pulled onto the palm (the spot on it nearest the palm), not into
         // the fist: palm = hand bone + along x (middle knuckle - hand bone) + palm_cm toward the palm.
         bool pose_grab_seat_palm = true;
