@@ -1,0 +1,24 @@
+# The right hand takes what hangs on right belt slot 1 (the loadout's) off the wheel: in the hand at once, slot emptied.
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2:hsvr.arm_move 1
+2.5:hsvr.expect slot_r1 = 1 something hangs on right belt slot 1 (the loadout)
+2.6:hsvr.expect held_r = 0 right hand empty
+3:hsvr.press_wheel 1
+3.1:hsvr.press_wheel 0
+3.3:hsvr.expect wheel_open = 1 the wheel opened
+3.4:hsvr.wheel_hover 1 0
+3.6:hsvr.expect wheel_hover_r = 0 right hand on right belt 1
+3.7:hsvr.squeeze 1 1
+4.4:hsvr.expect wheel_open = 0 closed by the take
+4.5:hsvr.expect wheel_takes = 1 one take
+4.6:hsvr.expect held_r = 1 the item in the right hand
+4.7:hsvr.expect slot_r1 = 0 its slot emptied
+4.8:hsvr.expect wheel_take_cm >= 0 (record) item to the hand's grip point 0.3 s after the take (cm)
+4.9:hsvr.expect wheel_take_cm < 8 straight into the hand (cm)
+5:hsvr.expect stamina > 80 no pull against the slot or scabbard
+6.5:hsvr.expect held_r = 1 still held 2.5 s later
+6.6:hsvr.expect slot_r1 = 0 not put back on the belt
+7:quit

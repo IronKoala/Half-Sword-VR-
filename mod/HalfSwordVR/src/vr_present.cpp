@@ -1,6 +1,7 @@
 #include "vr_present.hpp"
 
 #include "controllers.hpp"
+#include "wheel.hpp"
 
 #include "config.hpp"
 #include "engine_slot.hpp"
@@ -338,7 +339,7 @@ namespace hsvr
         };
 
         constexpr int kRing = 8;
-        constexpr int kSrvPerFrame = 2;
+        constexpr int kSrvPerFrame = 3; // 0 scene, 1 flat UI, 2 weapon wheel
 
         struct Gfx
         {
@@ -365,6 +366,14 @@ namespace hsvr
             DXGI_FORMAT xr_format = DXGI_FORMAT_UNKNOWN;
             XrSwap eye[2];
             XrSwap ui;
+            // The weapon wheel (wheel.hpp): its picture from the game thread, uploaded when it changes.
+            XrSwap wheel;
+            bool wheel_ok = false;
+            Com<ID3D12Resource> wheel_tex;
+            int wheel_tex_size = 0;
+            uint32_t wheel_version = 0xFFFFFFFFu;
+            D3D12_RESOURCE_STATES wheel_state = D3D12_RESOURCE_STATE_COPY_DEST;
+            Com<ID3D12Resource> wheel_upload[kRing];
             // Copy of the window's back buffer (flat UI) that we can sample.
             Com<ID3D12Resource> ui_copy;
             DXGI_FORMAT ui_copy_format = DXGI_FORMAT_UNKNOWN;
@@ -404,8 +413,88 @@ namespace hsvr
         std::mutex g_queue_mutex;
         std::vector<Com<ID3D12CommandQueue>> g_seen_queues;
 
+        // ---- keeping the add-on's window copy and the mod's own work in order ----------------
+        // An add-on (frame generation / Streamline) copies the game's finished stand-in picture
+        // (its menus) into the real window buffer. The mod reads that same window buffer for the
+        // menu panel and wipes window buffers and stand-ins after each Present. If the add-on
+        // submits its copy on a queue other than the mod's, nothing orders the two on the GPU:
+        // the panel can be read mid-copy (part old, part new, tile by tile) or a wipe can land on
+        // a picture still being copied. So the command lists that copy into a window buffer are
+        // noted (note_copy_into_window), and when one is executed on another queue that queue
+        // first waits for the mod's last submitted work, then signals a fence that the mod's next
+        // submit waits for.
+        std::mutex g_wcopy_mutex;
+        std::vector<ID3D12CommandList*> g_wcopy_lists; // recorded a copy into a window buffer, not executed yet (identity only)
+        std::atomic<bool> g_wcopy_pending{false};
+        std::atomic<ID3D12CommandQueue*> g_mod_queue{nullptr}; // identity only
+        std::atomic<ID3D12Fence*> g_mod_fence{nullptr};        // the mod's own fence (owned by g)
+        std::atomic<UINT64> g_mod_fence_submitted{0};          // last value the mod's queue was told to signal
+        Com<ID3D12Fence> g_wcopy_fence;                        // signalled by the add-on's queue after its copy
+        std::atomic<UINT64> g_wcopy_value{0};
+        UINT64 g_wcopy_waited = 0; // present thread only
+        std::atomic<uint64_t> g_wcopy_same_queue{0}, g_wcopy_other_queue{0};
+        std::atomic<ID3D12CommandQueue*> g_wcopy_logged_queue{nullptr};
+
+        void note_window_copy_list(ID3D12CommandList* list)
+        {
+            if (!list) return;
+            std::lock_guard<std::mutex> lock(g_wcopy_mutex);
+            for (ID3D12CommandList* l : g_wcopy_lists)
+                if (l == list) return;
+            if (g_wcopy_lists.size() >= 32) g_wcopy_lists.erase(g_wcopy_lists.begin()); // recorded and never executed
+            g_wcopy_lists.push_back(list);
+            g_wcopy_pending.store(true, std::memory_order_relaxed);
+        }
+
         void STDMETHODCALLTYPE hooked_execute(ID3D12CommandQueue* self, UINT count, ID3D12CommandList* const* lists)
         {
+            if (g_wcopy_pending.load(std::memory_order_relaxed) && self && lists)
+            {
+                ID3D12CommandQueue* mod_queue = g_mod_queue.load(std::memory_order_relaxed);
+                bool copies = false;
+                {
+                    std::lock_guard<std::mutex> lock(g_wcopy_mutex);
+                    for (UINT i = 0; i < count; ++i)
+                    {
+                        for (size_t k = 0; k < g_wcopy_lists.size(); ++k)
+                        {
+                            if (g_wcopy_lists[k] != lists[i]) continue;
+                            g_wcopy_lists.erase(g_wcopy_lists.begin() + (std::ptrdiff_t)k);
+                            copies = true;
+                            break;
+                        }
+                    }
+                    g_wcopy_pending.store(!g_wcopy_lists.empty(), std::memory_order_relaxed);
+                }
+                if (copies && mod_queue)
+                {
+                    if (self == mod_queue)
+                    {
+                        g_wcopy_same_queue.fetch_add(1, std::memory_order_relaxed);
+                    }
+                    else
+                    {
+                        g_wcopy_other_queue.fetch_add(1, std::memory_order_relaxed);
+                        if (g_wcopy_logged_queue.exchange(self) != self)
+                        {
+                            HSVR_LOG("D3D: the menus are copied into the window on another queue (%p; the mod's is %p): the two are now kept in order with fences",
+                                     (void*)self, (void*)mod_queue);
+                        }
+                        ID3D12Fence* mod_fence = g_mod_fence.load();
+                        if (g_wcopy_fence && mod_fence)
+                        {
+                            // Not before the mod's last wipe of these pictures is done...
+                            UINT64 ours = g_mod_fence_submitted.load();
+                            if (ours) self->Wait(mod_fence, ours);
+                            g_original_execute(self, count, lists);
+                            // ...and the mod's next read of the window waits for this copy.
+                            UINT64 v = g_wcopy_value.load() + 1;
+                            if (SUCCEEDED(self->Signal(g_wcopy_fence.get(), v))) g_wcopy_value.store(v);
+                            return;
+                        }
+                    }
+                }
+            }
             if (!g_queue_search_over.load(std::memory_order_relaxed) && self)
             {
                 std::lock_guard<std::mutex> lock(g_queue_mutex);
@@ -493,6 +582,7 @@ cbuffer Constants : register(b0)
     float4 view1;
     float4 view2;
     float4 eyeTan;
+    float4 cursor2;  // a second pointer, drawn orange (the weapon wheel's right hand); xy = uv (negative = none), z = aspect, w = radius
 };
 Texture2D sourceTexture : register(t0);
 SamplerState linearSampler : register(s0);
@@ -548,6 +638,16 @@ float4 PSMain(VSOut i) : SV_Target
             a = 1.0;
         }
     }
+    if (cursor2.x >= 0.0)
+    {
+        float2 d = (i.uv - cursor2.xy) * float2(cursor2.z, 1.0);
+        float r = length(d);
+        if (r < cursor2.w)
+        {
+            rgb = r < cursor2.w * 0.6 ? float3(1.0, 0.55, 0.1) : float3(0.0, 0.0, 0.0);
+            a = 1.0;
+        }
+    }
     // No cursor: cursor.y dims the picture (0 as it is .. 1 black), for the test room being built.
     if (cursor.x < 0.0 && cursor.y > 0.0) rgb *= 1.0 - saturate(cursor.y);
     if (params.x > 0.5)
@@ -565,6 +665,7 @@ float4 PSMain(VSOut i) : SV_Target
             float cursor[4];
             float view[3][4]; // see the shader: zero = a plain copy of uv_rect
             float eye_tan[4];
+            float cursor2[4]; // see the shader (zero radius = none)
         };
 
         DXGI_FORMAT sampling_format(DXGI_FORMAT f, bool& is_float)
@@ -791,9 +892,10 @@ float4 PSMain(VSOut i) : SV_Target
         CopyResourceFn g_original_copy_resource = nullptr;
         CopyTextureRegionFn g_original_copy_region = nullptr;
 
-        void note_copy_into_window(ID3D12Resource* dst, ID3D12Resource* src)
+        // True when this is a copy from another picture into one of the window's buffers.
+        bool note_copy_into_window(ID3D12Resource* dst, ID3D12Resource* src)
         {
-            if (!dst || !src || dst == src || !g_standin_watch.load(std::memory_order_relaxed)) return;
+            if (!dst || !src || dst == src || !g_standin_watch.load(std::memory_order_relaxed)) return false;
             bool into_window = false, from_window = false;
             for (auto& buffer : g_window_buffers)
             {
@@ -801,7 +903,7 @@ float4 PSMain(VSOut i) : SV_Target
                 into_window = into_window || b == dst;
                 from_window = from_window || b == src;
             }
-            if (!into_window || from_window) return;
+            if (!into_window || from_window) return false;
             std::lock_guard<std::mutex> lock(g_standin_mutex);
             uint64_t now = g_presents_done.load();
             ++g_standin_copies;
@@ -811,11 +913,11 @@ float4 PSMain(VSOut i) : SV_Target
                 one.last_seen = now;
                 g_standin_cycle_known = true;
                 g_standin_latest = src;
-                return;
+                return true;
             }
             // A new source. Only a picture of the window's own size counts.
             D3D12_RESOURCE_DESC a = dst->GetDesc(), b = src->GetDesc();
-            if (b.Dimension != D3D12_RESOURCE_DIMENSION_TEXTURE2D || a.Width != b.Width || a.Height != b.Height) return;
+            if (b.Dimension != D3D12_RESOURCE_DIMENSION_TEXTURE2D || a.Width != b.Width || a.Height != b.Height) return true;
             // One that turns up after the round was complete means the window was rebuilt: start again.
             if (g_standin_cycle_known || g_standins.size() >= 8)
             {
@@ -828,11 +930,12 @@ float4 PSMain(VSOut i) : SV_Target
             one.last_seen = now;
             g_standins.push_back(std::move(one));
             g_standin_latest = src;
+            return true;
         }
 
         void STDMETHODCALLTYPE hooked_copy_resource(ID3D12GraphicsCommandList* self, ID3D12Resource* dst, ID3D12Resource* src)
         {
-            note_copy_into_window(dst, src);
+            if (note_copy_into_window(dst, src)) note_window_copy_list(self);
             g_original_copy_resource(self, dst, src);
         }
 
@@ -841,7 +944,7 @@ float4 PSMain(VSOut i) : SV_Target
         {
             if (dst && src && x == 0 && y == 0 && dst->Type == D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX && src->Type == D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX)
             {
-                note_copy_into_window(dst->pResource, src->pResource);
+                if (note_copy_into_window(dst->pResource, src->pResource)) note_window_copy_list(self);
             }
             g_original_copy_region(self, dst, x, y, z, src, box);
         }
@@ -990,6 +1093,9 @@ float4 PSMain(VSOut i) : SV_Target
                 HSVR_LOG("Hook: picture copies %s (command list functions are in %ls)", whole && region ? "watched" : "could not be watched", name);
             }
             if (FAILED(g.device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(g.fence.put())))) return false;
+            if (!g_wcopy_fence && FAILED(g.device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(g_wcopy_fence.put())))) return false;
+            g_mod_fence.store(g.fence.get());
+            g_mod_queue.store(g.queue.get());
             g.fence_event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
             D3D12_DESCRIPTOR_HEAP_DESC hd{};
             hd.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
@@ -1002,6 +1108,14 @@ float4 PSMain(VSOut i) : SV_Target
             if (!create_xr_swapchain(g.eye[0], w, h, "left eye")) return false;
             if (!create_xr_swapchain(g.eye[1], w, h, "right eye")) return false;
             if (!create_xr_swapchain(g.ui, 1920, 1080, "menu panel")) return false;
+            {
+                int ws = (std::max)(128, (std::min)(2048, config().wheel_pixels));
+                g.wheel_ok = create_xr_swapchain(g.wheel, ws, ws, "weapon wheel"); // without it VR goes on, no wheel
+                g.wheel_tex.reset();
+                g.wheel_tex_size = 0;
+                g.wheel_version = 0xFFFFFFFFu;
+                for (auto& u : g.wheel_upload) u.reset();
+            }
             g.ready = true;
             std::thread(idle_pump_thread).detach();
             return true;
@@ -1149,9 +1263,17 @@ float4 PSMain(VSOut i) : SV_Target
         void end_commands()
         {
             g.cmd->Close();
+            // Read or wipe window pictures only after the add-on's last copy into them (see g_wcopy_fence).
+            UINT64 copied = g_wcopy_value.load();
+            if (g_wcopy_fence && copied > g_wcopy_waited)
+            {
+                g.queue->Wait(g_wcopy_fence.get(), copied);
+                g_wcopy_waited = copied;
+            }
             ID3D12CommandList* lists[] = {g.cmd.get()};
             g.queue->ExecuteCommandLists(1, lists);
             g.queue->Signal(g.fence.get(), ++g.fence_counter);
+            g_mod_fence_submitted.store(g.fence_counter);
             g.ring[g.ring_index].fence_value = g.fence_counter;
         }
 
@@ -1961,6 +2083,111 @@ float4 PSMain(VSOut i) : SV_Target
             if (shot) g_capture.fence_value = g.fence_counter;
         }
 
+        // The weapon wheel into its swapchain (its picture uploaded first when it changed) and its quad layer. Inside
+        // end_frame's command list. True when an image was acquired (released after the list is submitted).
+        bool draw_wheel(WheelFrame& wf, XrCompositionLayerQuad& quad)
+        {
+            const int n = wf.pixels_size;
+            if (!g.wheel_tex || g.wheel_tex_size != n)
+            {
+                g.wheel_tex.reset();
+                for (auto& u : g.wheel_upload) u.reset();
+                D3D12_HEAP_PROPERTIES heap{D3D12_HEAP_TYPE_DEFAULT};
+                D3D12_RESOURCE_DESC d{};
+                d.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+                d.Width = (UINT64)n;
+                d.Height = (UINT)n;
+                d.DepthOrArraySize = 1;
+                d.MipLevels = 1;
+                d.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+                d.SampleDesc.Count = 1;
+                d.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
+                if (FAILED(g.device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &d, D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(g.wheel_tex.put()))))
+                {
+                    HSVR_LOG_EVERY(10.0, "Wheel: could not make its %dx%d texture", n, n);
+                    g.wheel_tex.reset();
+                    return false;
+                }
+                g.wheel_tex_size = n;
+                g.wheel_state = D3D12_RESOURCE_STATE_COPY_DEST;
+                g.wheel_version = 0xFFFFFFFFu;
+                if (wf.pixels.empty()) wheel_take_frame(wf, g.wheel_version); // the picture again, now that it is wanted
+            }
+            if (wf.version != g.wheel_version && wf.pixels.size() == (size_t)n * n)
+            {
+                // This ring slot's previous list is finished (begin_commands waited on it), so its upload buffer is free.
+                Com<ID3D12Resource>& up = g.wheel_upload[g.ring_index];
+                D3D12_RESOURCE_DESC td = g.wheel_tex->GetDesc();
+                D3D12_PLACED_SUBRESOURCE_FOOTPRINT fp{};
+                UINT64 total = 0;
+                g.device->GetCopyableFootprints(&td, 0, 1, 0, &fp, nullptr, nullptr, &total);
+                if (!up)
+                {
+                    D3D12_HEAP_PROPERTIES heap{D3D12_HEAP_TYPE_UPLOAD};
+                    D3D12_RESOURCE_DESC bd{};
+                    bd.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+                    bd.Width = total;
+                    bd.Height = 1;
+                    bd.DepthOrArraySize = 1;
+                    bd.MipLevels = 1;
+                    bd.SampleDesc.Count = 1;
+                    bd.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+                    if (FAILED(g.device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &bd, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(up.put()))))
+                    {
+                        HSVR_LOG_EVERY(10.0, "Wheel: could not make its upload buffer");
+                        up.reset();
+                        return false;
+                    }
+                }
+                uint8_t* mapped = nullptr;
+                D3D12_RANGE none{0, 0};
+                if (FAILED(up->Map(0, &none, reinterpret_cast<void**>(&mapped))) || !mapped) return false;
+                for (int y = 0; y < n; ++y) memcpy(mapped + fp.Offset + (size_t)y * fp.Footprint.RowPitch, wf.pixels.data() + (size_t)y * n, (size_t)n * 4);
+                up->Unmap(0, nullptr);
+                transition(g.wheel_tex.get(), g.wheel_state, D3D12_RESOURCE_STATE_COPY_DEST);
+                D3D12_TEXTURE_COPY_LOCATION dst{};
+                dst.pResource = g.wheel_tex.get();
+                dst.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+                dst.SubresourceIndex = 0;
+                D3D12_TEXTURE_COPY_LOCATION src{};
+                src.pResource = up.get();
+                src.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+                src.PlacedFootprint = fp;
+                g.cmd->CopyTextureRegion(&dst, 0, 0, 0, &src, nullptr);
+                transition(g.wheel_tex.get(), D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+                g.wheel_state = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+                g.wheel_version = wf.version;
+            }
+            if (g.wheel_state != D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE) return false; // no picture yet
+            g.cmd->SetPipelineState(g.pipeline.get());
+            D3D12_GPU_DESCRIPTOR_HANDLE srv = write_srv(2, g.wheel_tex.get(), DXGI_FORMAT_B8G8R8A8_UNORM);
+            BlitConstants c{};
+            c.uv_rect[2] = 1.0f;
+            c.uv_rect[3] = 1.0f;
+            c.params[0] = is_srgb_format(g.xr_format) ? 1.0f : 0.0f;
+            c.params[1] = 2.0f; // alpha from the picture (premultiplied)
+            c.params[2] = 0.0f;
+            c.params[3] = 0.0f;
+            c.cursor[0] = wf.cursor[0][0] >= 0.0f ? wf.cursor[0][0] : -1.0f;
+            c.cursor[1] = wf.cursor[0][0] >= 0.0f ? wf.cursor[0][1] : 0.0f;
+            c.cursor[2] = 1.0f;
+            c.cursor[3] = 0.02f;
+            c.cursor2[0] = wf.cursor[1][0] >= 0.0f ? wf.cursor[1][0] : -1.0f;
+            c.cursor2[1] = wf.cursor[1][1];
+            c.cursor2[2] = 1.0f;
+            c.cursor2[3] = 0.02f;
+            if (!blit_to_swapchain(g.wheel, srv, c)) return false;
+            quad.layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT; // premultiplied
+            quad.space = g_local_space.load();
+            quad.eyeVisibility = XR_EYE_VISIBILITY_BOTH;
+            quad.subImage.swapchain = g.wheel.handle;
+            quad.subImage.imageRect = {{0, 0}, {g.wheel.width, g.wheel.height}};
+            quad.pose.orientation = {wf.pose.qx, wf.pose.qy, wf.pose.qz, wf.pose.qw};
+            quad.pose.position = {wf.pose.px, wf.pose.py, wf.pose.pz};
+            quad.size = {wf.size_m, wf.size_m};
+            return true;
+        }
+
         // Finishes the OpenXR frame that is open: copies the engine's eyes (and the flat UI) and submits.
         // With `submit` false nothing goes to the headset (the helper thread owns the frame loop
         // then); only the monitor picture is put together.
@@ -1977,7 +2204,9 @@ float4 PSMain(VSOut i) : SV_Target
             XrCompositionLayerProjectionView views[2]{{XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}, {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}};
             XrCompositionLayerProjection projection{XR_TYPE_COMPOSITION_LAYER_PROJECTION};
             XrCompositionLayerQuad quad{XR_TYPE_COMPOSITION_LAYER_QUAD};
-            const XrCompositionLayerBaseHeader* layers[2]{};
+            XrCompositionLayerQuad wheel_quad{XR_TYPE_COMPOSITION_LAYER_QUAD};
+            const XrCompositionLayerBaseHeader* layers[3]{};
+            bool wheel_acquired = false;
             uint32_t layer_count = 0;
             bool eyes_acquired[2]{false, false};
             bool ui_acquired = false;
@@ -2243,6 +2472,15 @@ float4 PSMain(VSOut i) : SV_Target
                     }
                 }
 
+                // ---- weapon wheel: its own layer, after the eyes and the panel, so it is over everything (a helmet too) ----
+                if (render && g.wheel_ok)
+                {
+                    static WheelFrame wf;
+                    wheel_take_frame(wf, g.wheel_version);
+                    if (wf.open && wf.pixels_size > 0) wheel_acquired = draw_wheel(wf, wheel_quad);
+                    if (wheel_acquired) layers[layer_count++] = reinterpret_cast<const XrCompositionLayerBaseHeader*>(&wheel_quad);
+                }
+
                 if (want_monitor && have_back_buffer) draw_monitor_picture(cfg, swapchain, have_item ? &item : nullptr, scene, scene_srv, ui_srv);
 
                 if (separate && have_back_buffer)
@@ -2297,6 +2535,7 @@ float4 PSMain(VSOut i) : SV_Target
                     if (eyes_acquired[e]) release_swapchain(g.eye[e]);
                 }
                 if (ui_acquired) release_swapchain(g.ui);
+                if (wheel_acquired) release_swapchain(g.wheel);
             }
 
             if (!submit) return;
@@ -2372,6 +2611,8 @@ float4 PSMain(VSOut i) : SV_Target
                          g_standin_cycle_known ? "known" : "not known yet", (unsigned long long)g_standin_copies, (unsigned long long)g_standin_wipes,
                          (unsigned long long)g_standin_restarts);
             }
+            HSVR_LOG("Window: copies into the window executed on the mod's queue %llu, on another queue %llu (kept in order with fences)",
+                     (unsigned long long)g_wcopy_same_queue.load(), (unsigned long long)g_wcopy_other_queue.load());
             HSVR_LOG("Pairing: poses waiting at a Present %zu to %zu, too old and dropped %llu (all session), Presents between pose and picture 0:%llu 1:%llu 2:%llu 3:%llu 4+:%llu",
                      depth_min, depth_max, (unsigned long long)stale, (unsigned long long)age[0], (unsigned long long)age[1],
                      (unsigned long long)age[2], (unsigned long long)age[3], (unsigned long long)age[4]);

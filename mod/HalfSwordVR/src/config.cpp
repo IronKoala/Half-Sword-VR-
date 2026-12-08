@@ -459,6 +459,7 @@ namespace hsvr
         num("pose_sprint_max_ms", c.pose_sprint_max_ms);
         num("pose_sprint_smoothing", c.pose_sprint_smoothing);
         num("pose_sprint_run_dot", c.pose_sprint_run_dot);
+        integer("pose_sprint_mode", c.pose_sprint_mode);
         flag("pose_move_dir", c.pose_move_dir);
         flag("pose_move_weight", c.pose_move_weight);
         num("pose_move_weight_floor", c.pose_move_weight_floor);
@@ -522,6 +523,7 @@ namespace hsvr
         num("pose_hold_flat_weight_max_floor", c.pose_hold_flat_weight_max_floor);
         num("pose_hold_flat_weight_two_cm", c.pose_hold_flat_weight_two_cm);
         flag("pose_hold_flat_weight_one_handers", c.pose_hold_flat_weight_one_handers);
+        flag("pose_hold_flat_weight_at_grip", c.pose_hold_flat_weight_at_grip);
         num("pose_two_hand_far_strength", c.pose_two_hand_far_strength);
         num("pose_hold_flat_weight_ref_kg", c.pose_hold_flat_weight_ref_kg);
         num("pose_hold_flat_weight_ref_I", c.pose_hold_flat_weight_ref_I);
@@ -579,6 +581,7 @@ namespace hsvr
         flag("pose_fingers_anim_only", c.pose_fingers_anim_only);
         flag("pose_in_anim_update", c.pose_in_anim_update);
         flag("pose_post_physics", c.pose_post_physics);
+        flag("pose_hold_target_now", c.pose_hold_target_now);
         num("pose_actor_z_smooth_s", c.pose_actor_z_smooth_s);
         num("pose_actor_z_smooth_max_cm", c.pose_actor_z_smooth_max_cm);
         flag("pose_feed_swing_speed", c.pose_feed_swing_speed);
@@ -602,6 +605,7 @@ namespace hsvr
         num("crossbow_trigger_grip_cm", c.crossbow_trigger_grip_cm);
         num("pose_holster_zone_cm", c.pose_holster_zone_cm);
         num("pose_holster_back_zone_cm", c.pose_holster_back_zone_cm);
+        flag("pose_hang_knife_steady", c.pose_hang_knife_steady);
         flag("pose_holster_by_item", c.pose_holster_by_item);
         num("pose_holster_max_speed", c.pose_holster_max_speed);
         num("pose_throw_multiplier", c.pose_throw_multiplier);
@@ -652,6 +656,7 @@ namespace hsvr
         num("pose_scabbard_grip_type", c.pose_scabbard_grip_type);
         flag("pose_scabbard_block_auto", c.pose_scabbard_block_auto);
         num("pose_grab_seat_reverse_bias_deg", c.pose_grab_seat_reverse_bias_deg);
+        flag("pose_lantern_game_seat", c.pose_lantern_game_seat);
         num("pose_swing_speed_lo", c.pose_swing_speed_lo);
         num("pose_swing_speed_hi", c.pose_swing_speed_hi);
         flag("pose_swing_from_chest", c.pose_swing_from_chest);
@@ -855,10 +860,17 @@ namespace hsvr
         flag("pose_crouch", c.pose_crouch);
         num("pose_crouch_button_cm", c.pose_crouch_button_cm);
         num("pose_crouch_button_cms", c.pose_crouch_button_cms);
-        flag("kick_on_a", c.kick_on_a);
+        integer("crouch_input", c.crouch_input);
+        num("crouch_stick_dead_zone", c.crouch_stick_dead_zone);
+        integer("kick_input", c.kick_input);
         num("kick_tap_s", c.kick_tap_s);
-        flag("jump_on_x", c.jump_on_x);
-        flag("slowmo_on_right_stick_click", c.slowmo_on_right_stick_click);
+        num("kick_max_speed_cms", c.kick_max_speed_cms);
+        integer("jump_input", c.jump_input);
+        integer("wheel_input", c.wheel_input);
+        num("wheel_distance_m", c.wheel_distance_m);
+        num("wheel_size_m", c.wheel_size_m);
+        integer("wheel_pixels", c.wheel_pixels);
+        integer("slowmo_input", c.slowmo_input);
         flag("pose_crouch_keep_leg_ik", c.pose_crouch_keep_leg_ik);
         flag("pose_player_no_kneel", c.pose_player_no_kneel);
         flag("pose_capsule_floor_clamp", c.pose_capsule_floor_clamp);
