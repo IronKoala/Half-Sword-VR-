@@ -6321,6 +6321,39 @@ namespace
                  read_number_variable(pawn, STR("R_GripType_Current")), read_number_variable(pawn, STR("Aim Swing Speed")));
     }
 
+    // ---- The game's capsule leash, cancelled while the mod holds the capsule (pose_capsule_cancel_leash) ----
+    // Every tick his ReceiveTick pulls the capsule to within 'Capsule Max Dislocation' (10 cm) of a point on his body:
+    // T = lerp(pelvis + pelvis right x -2.5, spine_05 + spine_05 right x -5, a) + Pain Stumble Delayed + Stumble Direction
+    // + dodge, XY only (a from Consciousness and Upper Tilt Front). The mod puts the
+    // capsule back after his tick (capsule_hold_tick). Crouched, the posed hips sit 15 cm behind the capsule (crouch
+    // back), so the two fought every tick (Dec 8 log: "moved it sideways up to 11.3 cm (put back)" each line), and his
+    // planted, kinematic feet hit the floor about 30-44 times a second (test copy B round 3: 299 floor hits in 10 s
+    // crouched still, 0 standing; foot bone on the solver's floor, body speed 52-61 cm/s): each hit is one of the game's
+    // footstep sounds, the rhythmic steps Matthew heard. 'Stumble Direction' is used by nothing but
+    // this leash (set by a kick at and the knock-back at, eased to 0 at before the leash): set
+    // to the capsule minus the middle of the two points (divided by its ease, 1 - 5 dt), the leash's target is the
+    // capsule within half the pelvis-to-chest spread, inside its 10 cm, and it leaves the capsule where the mod has it.
+    std::atomic<int> g_count_leash_moves{0}; // test: hsvr.expect leash_moves: ticks the game moved the held capsule since hsvr.mark
+    void cancel_game_leash(UObject* pawn)
+    {
+        using namespace hsvr;
+        UObject* mesh = g_pose.mesh;
+        if (!mesh || !pawn) return;
+        if (bool_property(pawn, STR("Fallen")) || bool_property(pawn, STR("Upper Body Spawned"))) return;
+        FProperty* sd = prop_chain(pawn, STR("Stumble Direction"));
+        if (!sd || sd->GetClass().GetName() != STR("StructProperty")) return;
+        static const FName pelvis = bone_fname("pelvis"), chest = bone_fname("spine_05");
+        Vec3 p = socket_location(mesh, pelvis) + socket_rotation(mesh, pelvis).rotate({0, 1, 0}) * -2.5;
+        Vec3 c = socket_location(mesh, chest) + socket_rotation(mesh, chest).rotate({0, 1, 0}) * -5.0;
+        Vec3 mid = (p + c) * 0.5;
+        static double last_t = -1.0;
+        double t = now_seconds(), dt = last_t > 0.0 ? std::clamp(t - last_t, 0.001, 0.05) : 1.0 / 72.0;
+        last_t = t;
+        double keep = (std::max)(0.5, 1.0 - 5.0 * dt);
+        Vec3 want{(g_hold_location.x - mid.x) / keep, (g_hold_location.y - mid.y) / keep, 0.0};
+        write_three(reinterpret_cast<uint8_t*>(pawn) + sd->GetOffset_Internal(), sd, want.x, want.y, 0.0);
+    }
+
     void capsule_before_tick(Hook::TCallbackIterationData<void>&, UObject* context, UFunction* function, void*)
     {
         gc_sync();
@@ -6376,6 +6409,7 @@ namespace
             }
         }
         g_hold_have = true;
+        if (g_pose_active.load() && g_hold_capsule.load() && hsvr::config().pose_capsule_cancel_leash) cancel_game_leash(context);
         {
             FProperty* p = prop_chain(context, STR("Step Height 2"));
             g_step_h2_have = p != nullptr;
@@ -30424,6 +30458,7 @@ namespace
         static double moved_max = 0.0;
         static int climbs = 0;
         moved_max = (std::max)(moved_max, length(moved));
+        if (length(moved) > 0.5) g_count_leash_moves.fetch_add(1);
         if (climb) ++climbs;
         double now = now_seconds();
         if (now - last_line >= 0.25)
@@ -35095,7 +35130,7 @@ namespace
         g_count_steps.store(0);
         body_stats_reset();
         g_count_kicks.store(0);
-        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0);
+        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_leash_moves.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0);
         g_count_sheathe_back.store(0);
         g_count_fists_made.store(0);
         g_count_draws_free.store(0);
@@ -35386,6 +35421,7 @@ namespace
         // Dec 8 (player_legs_no_body_hits, player_own_gear_no_hits): counters since hsvr.mark
         if (w == "leg_bumps") { value = g_count_leg_bumps.load(); return true; }
         if (w == "leg_contacts") { value = g_count_leg_contacts.load(); return true; }
+        if (w == "leash_moves") { value = g_count_leash_moves.load(); return true; }
         if (w == "foot_hits") { value = g_count_foot_hits.load(); return true; }
         if (w == "gear_hits") { value = g_count_gear_hits.load(); return true; }
         if (w == "gear_foot_hits") { value = g_count_gear_foot_hits.load(); return true; }
@@ -36255,7 +36291,7 @@ namespace
                 g_count_steps.store(0);
                 body_stats_reset();
                 g_count_kicks.store(0);
-        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0);
+        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_leash_moves.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0);
                 g_count_sheathe_back.store(0);
                 g_count_sheathe_seated.store(0);
                 g_count_fists_made.store(0);
