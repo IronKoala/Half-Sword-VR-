@@ -25504,7 +25504,7 @@ namespace
         {
             const char* why = nullptr;
             if (!pawn || !mesh) why = "no character";
-            else if (menu_up) why = hsvr::shared().game_paused.load() ? "the game is paused" : "a menu is up (no character)";
+            else if (menu_up) why = "the game is paused";
             else if (g_kbm.load()) why = "mouse and keyboard took over";
             else if (!enabled && !faked) why = "wheel_input off";
             if (why) wheel_close(why);
@@ -25515,8 +25515,7 @@ namespace
             else if (pawn && mesh && !menu_up && (enabled || faked)) wheel_open(cfg, state);
             else
                 HSVR_LOG("Wheel: button pressed, not opened (%s)", !pawn || !mesh ? "no character"
-                                                                   : (menu_up ? (hsvr::shared().game_paused.load() ? "the game is paused" : "a menu is up (no character)")
-                                                                              : "wheel_input off"));
+                                                                   : (menu_up ? "the game is paused" : "wheel_input off"));
         }
         if (!g_wheel.open) return;
 
@@ -39535,7 +39534,9 @@ namespace
         {
             menu_buttons(cfg, nullptr); // lets a held Escape go
             jump_slowmo_buttons(cfg);
-            wheel_tick(cfg, true); // the game in the background: closed
+            // Like the jump: the controllers count while the headset has the game (OpenXR focus), whatever window has the desktop's
+            // keyboard (a test copy's window took it in the 2026-12-08 run and the wheel refused every press).
+            wheel_tick(cfg, shared.menu_up.load() || shared.game_paused.load());
             return;
         }
         menu_buttons(cfg, GetForegroundWindow());
