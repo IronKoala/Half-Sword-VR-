@@ -25122,9 +25122,21 @@ namespace
                         double d = back.number();
                         if (d >= 0.0 && d - radius < nearest) nearest = (std::max)(0.0, d - radius), what = name;
                     }
-                HSVR_LOG("Slot dump %s:   part %ls (%ls): simulating %d, mass %.2f kg, damping lin %.2f ang %.2f, collision %d, spin %.2f rad/s; nearest of his %ls %.1f cm",
+                // Its response to his Mesh's and his CM_Cuirass proxy's object channels (0 ignore, 1 overlap, 2 block).
+                auto response_to = [&](UObject* other) {
+                    if (!other) return -1;
+                    Call ot(other, STR("GetCollisionObjectType"));
+                    FProperty* op = ot.run() ? ot.param(STR("ReturnValue")) : nullptr;
+                    if (!op) return -1;
+                    Call rr(c, STR("GetCollisionResponseToChannel"));
+                    rr.byte_any({STR("Channel")}, *(ot.buffer.data() + op->GetOffset_Internal()));
+                    FProperty* rp = rr.run() ? rr.param(STR("ReturnValue")) : nullptr;
+                    return rp ? (int)*(rr.buffer.data() + rp->GetOffset_Internal()) : -1;
+                };
+                HSVR_LOG("Slot dump %s:   part %ls (%ls): simulating %d, mass %.2f kg, damping lin %.2f ang %.2f, collision %d, spin %.2f rad/s; nearest of his %ls %.1f cm; "
+                         "response to his Mesh %d, CM_Cuirass %d",
                          sd.socket, c->GetName().c_str(), c->GetClassPrivate()->GetName().c_str(), simulating, mass, lin, ang, coll, spin, what.c_str(),
-                         nearest > 1e8 ? -1.0 : nearest);
+                         nearest > 1e8 ? -1.0 : nearest, response_to(mesh), response_to(object_property(pawn, STR("CM_Cuirass"))));
             }
         }
     }
@@ -26961,9 +26973,20 @@ namespace
             if (g_hung_pass.count(w)) continue;
             std::vector<UObject*>& js = g_hung_pass[w];
             const std::vector<UObject*> parts = parts_of(w);
-            int bones = 0;
+            int bones = 0, own = 0;
+            // Mode 3: his own physics parts that are not his bones' bodies: the CM_* armour proxies and his worn gear's static
+            // meshes (a weapon's collision ignores his Mesh's channel but blocks the proxies' channel), no bones.
+            if (mode == 3)
+                for (UObject* c : static_parts_of(pawn))
+                {
+                    if (c == mesh || !physics_collides(c)) continue;
+                    ++own;
+                    for (UObject* p : parts)
+                        if (UObject* j = no_collision_pair(pawn, cls, p, c)) js.push_back(j);
+                }
             for (FName b : physics_body_bones(mesh))
             {
+                if (mode == 3) break;
                 const Vec3 bp = socket_location(mesh, b);
                 bool near_bone = false;
                 for (UObject* p : parts) near_bone = near_bone || length(component_location(p) - bp) < 40.0;
@@ -26972,18 +26995,20 @@ namespace
                 for (UObject* p : parts)
                     if (UObject* j = no_collision_pair(pawn, cls, p, mesh, b)) js.push_back(j);
             }
-            if (UObject* cap = object_property(pawn, STR("CapsuleComponent")))
-                for (UObject* p : parts)
-                    if (UObject* j = no_collision_pair(pawn, cls, p, cap)) js.push_back(j);
+            if (mode != 3)
+                if (UObject* cap = object_property(pawn, STR("CapsuleComponent")))
+                    for (UObject* p : parts)
+                        if (UObject* j = no_collision_pair(pawn, cls, p, cap)) js.push_back(j);
             int others = 0;
-            if (mode >= 2)
+            if (mode == 2)
                 for (UObject* o : hung)
                     if (o != w && g_hung_pass.count(o) && !g_hung_pass[o].empty())
                         for (UObject* p : parts)
                             for (UObject* q : parts_of(o))
                                 if (UObject* j = no_collision_pair(pawn, cls, p, q)) js.push_back(j), ++others;
-            HSVR_LOG("Hung pass: %ls (%zu bodies) hung on him: no-collide with %d of his bones within 40 cm and his capsule, %d with other hung items: %zu pairs",
-                     w->GetName().c_str(), parts.size(), bones, others, js.size());
+            HSVR_LOG("Hung pass: %ls (%zu bodies) hung on him: no-collide with %d of his bones within 40 cm and his capsule, %d of his own parts (proxies, gear), "
+                     "%d with other hung items: %zu pairs",
+                     w->GetName().c_str(), parts.size(), bones, own, others, js.size());
         }
     }
 
