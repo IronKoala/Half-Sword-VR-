@@ -339,7 +339,7 @@ namespace hsvr
         };
 
         constexpr int kRing = 8;
-        constexpr int kSrvPerFrame = 3; // 0 scene, 1 flat UI, 2 weapon wheel
+        constexpr int kSrvPerFrame = 3; // 0 scene, 1 flat UI (the weapon wheel is cut from it), 2 spare
 
         struct Gfx
         {
@@ -366,14 +366,10 @@ namespace hsvr
             DXGI_FORMAT xr_format = DXGI_FORMAT_UNKNOWN;
             XrSwap eye[2];
             XrSwap ui;
-            // The weapon wheel (wheel.hpp): its picture from the game thread, uploaded when it changes.
+            // The weapon wheel (wheel.hpp): the game's own wheel widget, cut out of the flat UI copy into this swapchain.
             XrSwap wheel;
             bool wheel_ok = false;
-            Com<ID3D12Resource> wheel_tex;
-            int wheel_tex_size = 0;
-            uint32_t wheel_version = 0xFFFFFFFFu;
-            D3D12_RESOURCE_STATES wheel_state = D3D12_RESOURCE_STATE_COPY_DEST;
-            Com<ID3D12Resource> wheel_upload[kRing];
+            float wheel_mouse[2] = {-1.0f, -1.0f}; // where the wheel last put the game's mouse pointer (uv of the window)
             // Copy of the window's back buffer (flat UI) that we can sample.
             Com<ID3D12Resource> ui_copy;
             DXGI_FORMAT ui_copy_format = DXGI_FORMAT_UNKNOWN;
@@ -1111,10 +1107,6 @@ float4 PSMain(VSOut i) : SV_Target
             {
                 int ws = (std::max)(128, (std::min)(2048, config().wheel_pixels));
                 g.wheel_ok = create_xr_swapchain(g.wheel, ws, ws, "weapon wheel"); // without it VR goes on, no wheel
-                g.wheel_tex.reset();
-                g.wheel_tex_size = 0;
-                g.wheel_version = 0xFFFFFFFFu;
-                for (auto& u : g.wheel_upload) u.reset();
             }
             g.ready = true;
             std::thread(idle_pump_thread).detach();
@@ -2083,100 +2075,31 @@ float4 PSMain(VSOut i) : SV_Target
             if (shot) g_capture.fence_value = g.fence_counter;
         }
 
-        // The weapon wheel into its swapchain (its picture uploaded first when it changed) and its quad layer. Inside
-        // end_frame's command list. True when an image was acquired (released after the list is submitted).
-        bool draw_wheel(WheelFrame& wf, XrCompositionLayerQuad& quad)
+        // The weapon wheel: the square of the flat UI copy where the game draws its own wheel (UI_WeaponSelection, opened by the
+        // game thread) into its swapchain, and its quad layer. Inside end_frame's command list. True when an image was acquired
+        // (released after the list is submitted).
+        bool draw_wheel(const WheelFrame& wf, D3D12_GPU_DESCRIPTOR_HANDLE ui_srv, bool ui_is_float, const Config& cfg, XrCompositionLayerQuad& quad)
         {
-            const int n = wf.pixels_size;
-            if (!g.wheel_tex || g.wheel_tex_size != n)
-            {
-                g.wheel_tex.reset();
-                for (auto& u : g.wheel_upload) u.reset();
-                D3D12_HEAP_PROPERTIES heap{D3D12_HEAP_TYPE_DEFAULT};
-                D3D12_RESOURCE_DESC d{};
-                d.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
-                d.Width = (UINT64)n;
-                d.Height = (UINT)n;
-                d.DepthOrArraySize = 1;
-                d.MipLevels = 1;
-                d.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
-                d.SampleDesc.Count = 1;
-                d.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
-                if (FAILED(g.device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &d, D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(g.wheel_tex.put()))))
-                {
-                    HSVR_LOG_EVERY(10.0, "Wheel: could not make its %dx%d texture", n, n);
-                    g.wheel_tex.reset();
-                    return false;
-                }
-                g.wheel_tex_size = n;
-                g.wheel_state = D3D12_RESOURCE_STATE_COPY_DEST;
-                g.wheel_version = 0xFFFFFFFFu;
-                if (wf.pixels.empty()) wheel_take_frame(wf, g.wheel_version); // the picture again, now that it is wanted
-            }
-            if (wf.version != g.wheel_version && wf.pixels.size() == (size_t)n * n)
-            {
-                // This ring slot's previous list is finished (begin_commands waited on it), so its upload buffer is free.
-                Com<ID3D12Resource>& up = g.wheel_upload[g.ring_index];
-                D3D12_RESOURCE_DESC td = g.wheel_tex->GetDesc();
-                D3D12_PLACED_SUBRESOURCE_FOOTPRINT fp{};
-                UINT64 total = 0;
-                g.device->GetCopyableFootprints(&td, 0, 1, 0, &fp, nullptr, nullptr, &total);
-                if (!up)
-                {
-                    D3D12_HEAP_PROPERTIES heap{D3D12_HEAP_TYPE_UPLOAD};
-                    D3D12_RESOURCE_DESC bd{};
-                    bd.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-                    bd.Width = total;
-                    bd.Height = 1;
-                    bd.DepthOrArraySize = 1;
-                    bd.MipLevels = 1;
-                    bd.SampleDesc.Count = 1;
-                    bd.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-                    if (FAILED(g.device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &bd, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(up.put()))))
-                    {
-                        HSVR_LOG_EVERY(10.0, "Wheel: could not make its upload buffer");
-                        up.reset();
-                        return false;
-                    }
-                }
-                uint8_t* mapped = nullptr;
-                D3D12_RANGE none{0, 0};
-                if (FAILED(up->Map(0, &none, reinterpret_cast<void**>(&mapped))) || !mapped) return false;
-                for (int y = 0; y < n; ++y) memcpy(mapped + fp.Offset + (size_t)y * fp.Footprint.RowPitch, wf.pixels.data() + (size_t)y * n, (size_t)n * 4);
-                up->Unmap(0, nullptr);
-                transition(g.wheel_tex.get(), g.wheel_state, D3D12_RESOURCE_STATE_COPY_DEST);
-                D3D12_TEXTURE_COPY_LOCATION dst{};
-                dst.pResource = g.wheel_tex.get();
-                dst.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
-                dst.SubresourceIndex = 0;
-                D3D12_TEXTURE_COPY_LOCATION src{};
-                src.pResource = up.get();
-                src.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
-                src.PlacedFootprint = fp;
-                g.cmd->CopyTextureRegion(&dst, 0, 0, 0, &src, nullptr);
-                transition(g.wheel_tex.get(), D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
-                g.wheel_state = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-                g.wheel_version = wf.version;
-            }
-            if (g.wheel_state != D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE) return false; // no picture yet
+            if (!ui_srv.ptr || wf.crop[2] <= wf.crop[0] || wf.crop[3] <= wf.crop[1]) return false;
             g.cmd->SetPipelineState(g.pipeline.get());
-            D3D12_GPU_DESCRIPTOR_HANDLE srv = write_srv(2, g.wheel_tex.get(), DXGI_FORMAT_B8G8R8A8_UNORM);
             BlitConstants c{};
-            c.uv_rect[2] = 1.0f;
-            c.uv_rect[3] = 1.0f;
-            c.params[0] = is_srgb_format(g.xr_format) ? 1.0f : 0.0f;
-            c.params[1] = 2.0f; // alpha from the picture (premultiplied)
-            c.params[2] = 0.0f;
+            c.uv_rect[0] = wf.crop[0];
+            c.uv_rect[1] = wf.crop[1];
+            c.uv_rect[2] = wf.crop[2] - wf.crop[0];
+            c.uv_rect[3] = wf.crop[3] - wf.crop[1];
+            c.params[0] = (is_srgb_format(g.xr_format) && !ui_is_float) ? 1.0f : 0.0f;
+            c.params[1] = cfg.ui_use_alpha ? 2.0f : 1.0f; // as the menu panel shows the same layer
+            c.params[2] = (float)cfg.ui_opacity_gain;
             c.params[3] = 0.0f;
             c.cursor[0] = wf.cursor[0][0] >= 0.0f ? wf.cursor[0][0] : -1.0f;
             c.cursor[1] = wf.cursor[0][0] >= 0.0f ? wf.cursor[0][1] : 0.0f;
             c.cursor[2] = 1.0f;
-            c.cursor[3] = 0.02f;
+            c.cursor[3] = 0.015f;
             c.cursor2[0] = wf.cursor[1][0] >= 0.0f ? wf.cursor[1][0] : -1.0f;
             c.cursor2[1] = wf.cursor[1][1];
             c.cursor2[2] = 1.0f;
-            c.cursor2[3] = 0.02f;
-            if (!blit_to_swapchain(g.wheel, srv, c)) return false;
+            c.cursor2[3] = 0.015f;
+            if (!blit_to_swapchain(g.wheel, ui_srv, c)) return false;
             quad.layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT; // premultiplied
             quad.space = g_local_space.load();
             quad.eyeVisibility = XR_EYE_VISIBILITY_BOTH;
@@ -2186,6 +2109,23 @@ float4 PSMain(VSOut i) : SV_Target
             quad.pose.position = {wf.pose.px, wf.pose.py, wf.pose.pz};
             quad.size = {wf.size_m, wf.size_m};
             return true;
+        }
+
+        // The game's mouse pointer onto the wheel slot a hand is on, so the game's own wheel shows that slot hovered (its buttons
+        // change look on the pointer, UI_WeaponSelection's button styles), as the menu pointer moves it on the panel.
+        void wheel_mouse(const WheelFrame& wf, HWND game_window)
+        {
+            if (!wf.open || !game_window) return;
+            if (wf.mouse[0] == g.wheel_mouse[0] && wf.mouse[1] == g.wheel_mouse[1]) return;
+            g.wheel_mouse[0] = wf.mouse[0];
+            g.wheel_mouse[1] = wf.mouse[1];
+            RECT client{};
+            if (wf.mouse[0] < 0.0f || !GetClientRect(game_window, &client) || client.right <= 0 || client.bottom <= 0) return;
+            POINT p{(LONG)(wf.mouse[0] * client.right), (LONG)(wf.mouse[1] * client.bottom)};
+            POINT screen = p;
+            ClientToScreen(game_window, &screen);
+            SetCursorPos(screen.x, screen.y);
+            PostMessageW(game_window, WM_MOUSEMOVE, 0, MAKELPARAM(p.x, p.y));
         }
 
         // Finishes the OpenXR frame that is open: copies the engine's eyes (and the flat UI) and submits.
@@ -2245,6 +2185,11 @@ float4 PSMain(VSOut i) : SV_Target
                 }
                 // The panel shows the game window: menus, and during a fight the game's own edge
                 // tints (heat, cold, pain), which tell the player things, so it is on by default.
+                // The game's weapon wheel shows the mouse pointer too (UI-only input while it is open); it is shown on its own
+                // layer, not on the panel.
+                WheelFrame wf;
+                wheel_take_frame(wf);
+                if (wf.open) pointer_showing = game_pointer = false;
                 bool menu_showing = shared().menu_up.load() || pointer_showing || game_pointer;
                 bool toggled = shared().ui_toggled.load();
                 // The End key hides the panel during play only: a menu always brings it up, or a
@@ -2252,7 +2197,8 @@ float4 PSMain(VSOut i) : SV_Target
                 bool panel_on = cfg.ui_panel_auto ? (menu_showing || toggled) : (!toggled || menu_showing);
                 bool want_ui = separate && cfg.ui_panel && panel_on;
                 bool want_monitor = separate && cfg.mirror_window;
-                bool need_back_buffer = separate ? (want_ui || want_monitor) : (render && have_item);
+                bool want_wheel = separate && render && g.wheel_ok && wf.open;
+                bool need_back_buffer = separate ? (want_ui || want_monitor || want_wheel) : (render && have_item);
                 bool have_back_buffer = need_back_buffer && copy_back_buffer(swapchain);
 
                 ID3D12Resource* scene = separate ? item.scene.get() : (have_back_buffer ? g.ui_copy.get() : nullptr);
@@ -2473,13 +2419,16 @@ float4 PSMain(VSOut i) : SV_Target
                 }
 
                 // ---- weapon wheel: its own layer, after the eyes and the panel, so it is over everything (a helmet too) ----
-                if (render && g.wheel_ok)
+                if (want_wheel && have_back_buffer)
                 {
-                    static WheelFrame wf;
-                    wheel_take_frame(wf, g.wheel_version);
-                    if (wf.open && wf.pixels_size > 0) wheel_acquired = draw_wheel(wf, wheel_quad);
+                    wheel_acquired = draw_wheel(wf, ui_srv, ui_is_float, cfg, wheel_quad);
                     if (wheel_acquired) layers[layer_count++] = reinterpret_cast<const XrCompositionLayerBaseHeader*>(&wheel_quad);
+                    DXGI_SWAP_CHAIN_DESC scd{};
+                    swapchain->GetDesc(&scd);
+                    wheel_mouse(wf, scd.OutputWindow);
                 }
+                else
+                    g.wheel_mouse[0] = g.wheel_mouse[1] = -1.0f;
 
                 if (want_monitor && have_back_buffer) draw_monitor_picture(cfg, swapchain, have_item ? &item : nullptr, scene, scene_srv, ui_srv);
 

@@ -1,0 +1,31 @@
+# The right hand takes right belt slot 1's item off the game's wheel, then lets go of it over that slot on the wheel: it goes back.
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2:hsvr.arm_move 1
+2.5:hsvr.expect slot_r1 = 1 something hangs on right belt slot 1 (the loadout)
+2.6:hsvr.expect held_r = 0 right hand empty
+3:hsvr.press_wheel 1
+3.1:hsvr.press_wheel 0
+3.3:hsvr.expect wheel_open = 1 the wheel opened
+3.35:hsvr.expect wheel_shown = 1 the game's own wheel is up
+3.4:hsvr.wheel_hover 1 0
+3.7:hsvr.squeeze 1 1
+4.4:hsvr.expect held_r = 1 taken into the right hand
+4.5:hsvr.expect slot_r1 = 0 its slot emptied
+4.6:hsvr.expect wheel_shown = 0 the game's wheel closed by the take
+5.5:hsvr.press_wheel 1
+5.6:hsvr.press_wheel 0
+5.8:hsvr.expect wheel_open = 1 opened again
+5.9:hsvr.wheel_hover 1 0
+6.2:hsvr.squeeze 1 0
+6.6:hsvr.expect wheel_holsters = 1 one item put away
+6.7:hsvr.expect wheel_open = 0 closed by the holster
+6.8:hsvr.expect held_r = 0 the hand let go of it
+6.9:hsvr.expect slot_r1 = 1 back on right belt slot 1
+7.8:hsvr.expect wheel_hang_cm >= 0 (record) grip point to its socket 1 s after (cm)
+7.9:hsvr.expect wheel_hang_cm < 60 on him, not left at the wheel (cm)
+9:hsvr.expect slot_r1 = 1 still there 2.5 s later
+9.1:hsvr.expect held_r = 0 not back in the hand
+10:quit

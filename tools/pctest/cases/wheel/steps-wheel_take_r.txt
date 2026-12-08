@@ -9,6 +9,7 @@
 3:hsvr.press_wheel 1
 3.1:hsvr.press_wheel 0
 3.3:hsvr.expect wheel_open = 1 the wheel opened
+3.35:hsvr.expect wheel_shown = 1 the game's own wheel is up
 3.4:hsvr.wheel_hover 1 0
 3.6:hsvr.expect wheel_hover_r = 0 right hand on right belt 1
 3.7:hsvr.squeeze 1 1
