@@ -22973,6 +22973,7 @@ namespace
     // foot or ball and another Willie carries no impulse (both his event and yours) unless a kick is running:
     // yours (the game's Kicking L/R, or within pose_feet_kick_free_s of firing one) or his.
     std::atomic<int> g_count_leg_bumps{0};      // test: hsvr.expect leg_bumps: leg contacts with people zeroed since hsvr.mark
+    std::atomic<int> g_count_leg_contacts{0};   // test: hsvr.expect leg_contacts: leg contacts with people seen (zeroed or not) since hsvr.mark
     std::atomic<int> g_count_foot_hits{0};      // test: hsvr.expect foot_hits: hits on your foot/ball bones since hsvr.mark
     std::atomic<int> g_count_gear_hits{0};      // test: hsvr.expect gear_hits: your own hung/strapped gear hitting your body since hsvr.mark
     std::atomic<int> g_count_gear_foot_hits{0}; // test: hsvr.expect gear_foot_hits: of those, on a foot/ball bone
@@ -23111,7 +23112,10 @@ namespace
         FName my_bone = mine_self ? hit.my_bone : hit.bone;
         UObject* his_comp = mine_self ? other_comp : self_comp;
         FName his_bone = mine_self ? hit.bone : hit.my_bone;
-        if (cfg.player_legs_no_body_hits && legs_walk_contact(pawn, mine_self ? other : self, my_comp, my_bone, hit.point, cfg))
+        // His hand or arm on your leg is his blow (a punch, a grab): not a walk-on, left to the rules below.
+        const std::wstring his_b = his_bone.ToString();
+        const bool his_arm = his_b.find(STR("hand")) != std::wstring::npos || his_b.find(STR("arm")) != std::wstring::npos;
+        if (!his_arm && legs_walk_contact(pawn, mine_self ? other : self, my_comp, my_bone, hit.point, cfg) && (g_count_leg_contacts.fetch_add(1), cfg.player_legs_no_body_hits))
         {
             write_three(imp_at, cp.impulse_p, 0.0, 0.0, 0.0);
             g_count_leg_bumps.fetch_add(1);
@@ -34794,7 +34798,7 @@ namespace
         g_count_steps.store(0);
         body_stats_reset();
         g_count_kicks.store(0);
-        g_count_leg_bumps.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0);
+        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0);
         g_count_sheathe_back.store(0);
         g_count_fists_made.store(0);
         g_count_draws_free.store(0);
@@ -35082,6 +35086,7 @@ namespace
         if (dec07_value(w, value)) return true;
         // Dec 8 (player_legs_no_body_hits, player_own_gear_no_hits): counters since hsvr.mark
         if (w == "leg_bumps") { value = g_count_leg_bumps.load(); return true; }
+        if (w == "leg_contacts") { value = g_count_leg_contacts.load(); return true; }
         if (w == "foot_hits") { value = g_count_foot_hits.load(); return true; }
         if (w == "gear_hits") { value = g_count_gear_hits.load(); return true; }
         if (w == "gear_foot_hits") { value = g_count_gear_foot_hits.load(); return true; }
@@ -35948,7 +35953,7 @@ namespace
                 g_count_steps.store(0);
                 body_stats_reset();
                 g_count_kicks.store(0);
-        g_count_leg_bumps.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0);
+        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0);
                 g_count_sheathe_back.store(0);
                 g_count_sheathe_seated.store(0);
                 g_count_fists_made.store(0);

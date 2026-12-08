@@ -2,8 +2,7 @@
 # each hit on a foot/ball bone). With player_own_gear_no_hits his own belt gear never counts as a hit.
 0.5:hsvr.wait room_ready = 1 6 0 room revealed
 0.6:hsvr.player_immortal
-0.7:hsvr.fake_head_drop 0
-0.8:hsvr.fake_look 0
+0.7:hsvr.fake_head_pose 1
 1:hsvr.squeeze 1 1
 1.5:hsvr.squeeze 1 0
 2:hsvr.clear_belt

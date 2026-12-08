@@ -2,7 +2,7 @@
 0.5:hsvr.wait room_ready = 1 6 0 room revealed
 0.6:hsvr.expect room_foes = 1 one passive foe
 0.7:hsvr.player_immortal
-0.8:hsvr.fake_head_drop 0
+0.8:hsvr.fake_head_pose 1
 0.9:hsvr.fake_look 0
 1.0:hsvr.foe_front 70
 1.5:hsvr.foe_set Consciousness 0
