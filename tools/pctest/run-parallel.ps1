@@ -23,6 +23,7 @@ $here = Split-Path $MyInvocation.MyCommand.Path -Parent
 $priv = "C:\Users\matth\Documents\Codex\HSVR-Private"
 if (-not $Out) { $Out = "$priv\parallel-" + [IO.Path]::GetFileNameWithoutExtension($List) + "-" + (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHHmmss") + "Z" }
 New-Item -ItemType Directory -Force $Out | Out-Null
+& (Join-Path $here "prune-runs.ps1") -Private $priv -Skip $Out   # old results folders past their caps go
 function Say([string]$t) { $line = (Get-Date).ToUniversalTime().ToString("HH:mm:ss") + "Z " + $t; Add-Content "$Out\run.txt" $line -Encoding ascii; Write-Host $line }
 
 Add-Type -Namespace HsvrPc -Name Idle -MemberDefinition @'
