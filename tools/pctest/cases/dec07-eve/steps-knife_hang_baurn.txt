@@ -15,7 +15,9 @@
 9.5:hsvr.expect held_r = 0 let go
 9.6:hsvr.expect slot_r1 = 1 hung on belt slot R 1
 9.7:hsvr.arm_move 1
-11.7:hsvr.slot_state
-11.8:hsvr.expect hang_guard_cm >= 0 a scabbardless item hangs on the belt (record cm)
-11.9:hsvr.expect hang_guard_cm < 5 its guard at the hip socket, not the handle out in front (was 20 cm along the blade)
-12.5:quit
+10.0:hsvr.expect hang_guard_cm < 5 2 s after the hang: its guard at the hip socket (r23: 11 cm)
+10.1:hsvr.expect slot_joints >= 1 record: the slot joint Pos1/Pos2 and linear motions
+12.0:hsvr.slot_state
+14.0:hsvr.expect hang_guard_cm < 5 6 s after the hang, after the 2 s re-lock has ended: still at the socket
+14.1:hsvr.expect slot_joints >= 1 record: the slot joint after the re-lock
+15:quit
