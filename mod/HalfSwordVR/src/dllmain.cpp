@@ -15,6 +15,8 @@
 #include <cwctype>
 #include <functional>
 #include <map>
+#include <set>
+#include <tuple>
 #include <memory>
 #include <thread>
 #include <share.h>
@@ -15676,6 +15678,13 @@ namespace
         bool cut = false;
         hsvr::Vec3 cut_o, cut_n;
         double cut_cm = 0.0;
+        // A converted weapon: its visible model's surface round the bar (the custom-weapons mod's ProceduralMeshComponent,
+        // vertices and normals in that component's frame), put into the world (cloud) before each finger's solve. Its
+        // collision is convex pieces: the Bad Rabbit's handle is ONE hull of 417 cm3 for a model of 129 cm3 (pack json),
+        // a solid block from 6.8 cm out along the blade to 14.5 cm back toward the wrist, so fingers stopped on its faces
+        // with the fingertips 11.9 cm from the hand (a fist 8.9; test 2026-12-08 05:48Z).
+        UObject* cloud_comp = nullptr;
+        std::vector<SurfacePoint> cloud_local;
         bool seated = false;
         int seat_tries = 0;
         double last_log = -10.0;
@@ -16057,6 +16066,24 @@ namespace
             ws.q_bone = q.param(STR("BoneName"));
             if (q.fn && ws.q_point && ws.q_bone)
             {
+                if (g.cloud_comp && !g.cloud_local.empty())
+                {
+                    // A held weapon's visible model: its surface points where the weapon is now.
+                    g.cloud.clear();
+                    if (object_alive(g.cloud_comp))
+                    {
+                        Vec3 mp = component_location(g.cloud_comp);
+                        Quat mq = component_rotation(g.cloud_comp);
+                        Call sc(g.cloud_comp, STR("K2_GetComponentScale"));
+                        sc.run();
+                        Vec3 s3 = sc.vec();
+                        if (std::fabs(s3.x) < 1e-3 || std::fabs(s3.y) < 1e-3 || std::fabs(s3.z) < 1e-3) s3 = Vec3{1, 1, 1};
+                        g.cloud.reserve(g.cloud_local.size());
+                        for (const SurfacePoint& sp : g.cloud_local)
+                            g.cloud.push_back(SurfacePoint{mp + mq.rotate(Vec3{sp.p.x * s3.x, sp.p.y * s3.y, sp.p.z * s3.z}),
+                                                           normalized(mq.rotate(Vec3{sp.n.x / s3.x, sp.n.y / s3.y, sp.n.z / s3.z}))});
+                    }
+                }
                 ws.cp = component_location(g_frig.driver);
                 ws.cq = component_rotation(g_frig.driver);
                 ws.cs = component_scale_z(g_frig.driver);
@@ -16521,6 +16548,70 @@ namespace
         return true;
     }
     // Game tick: a hand the game's grab holds something with (a body, a loose object) wraps it.
+    // The custom-weapons mod's visible model of a converted weapon: the ProceduralMeshComponent of that weapon attached to
+    // a part (its collision cookers are never attached), its section 0 read back (KismetProceduralMeshLibrary
+    // GetSectionFromProceduralMesh), and the vertices within keep_cm of the world point 'near' and this side of the cut kept,
+    // thinned to one per cell_cm cube, in the component's own (unscaled) frame.
+    bool load_visual_cloud(UObject* weapon, const hsvr::Vec3& near, double keep_cm, const hsvr::Vec3& cut_o_w, const hsvr::Vec3& cut_n_w, double cut_cm,
+                           double cell_cm, UObject*& proc, std::vector<SurfacePoint>& out)
+    {
+        using namespace hsvr;
+        out.clear();
+        proc = nullptr;
+        static UObject* lib = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/ProceduralMeshComponent.Default__KismetProceduralMeshLibrary"));
+        if (!lib || !weapon) return false;
+        std::vector<UObject*> comps;
+        UObjectGlobals::FindAllOf(STR("ProceduralMeshComponent"), comps);
+        for (UObject* c : comps)
+        {
+            if (!c || c->GetOuterPrivate() != weapon || !object_alive(c)) continue;
+            Call ap(c, STR("GetAttachParent"));
+            if (ap.fn && ap.run() && ap.object_result()) { proc = c; break; }
+        }
+        if (!proc) return false;
+        Call get(lib, STR("GetSectionFromProceduralMesh"));
+        FProperty* pv = get.param(STR("Vertices"));
+        FProperty* pn = get.param(STR("Normals"));
+        FProperty* ps = get.param(STR("SectionIndex"));
+        if (!get.fn || !pv || !pn || !ps) return false;
+        get.object(STR("InProcMesh"), proc);
+        *reinterpret_cast<int32_t*>(get.buffer.data() + ps->GetOffset_Internal()) = 0;
+        get.run();
+        const RawArray* va = reinterpret_cast<const RawArray*>(get.buffer.data() + pv->GetOffset_Internal());
+        const RawArray* na = reinterpret_cast<const RawArray*>(get.buffer.data() + pn->GetOffset_Internal());
+        FProperty* vin = static_cast<FArrayProperty*>(pv)->GetInner();
+        FProperty* nin = static_cast<FArrayProperty*>(pn)->GetInner();
+        UScriptStruct* vt = struct_type(vin);
+        UScriptStruct* nt = struct_type(nin);
+        int32_t vs = vin->GetSize(), ns = nin->GetSize();
+        Vec3 cp = component_location(proc);
+        Quat cq = component_rotation(proc);
+        Call sc(proc, STR("K2_GetComponentScale"));
+        sc.run();
+        Vec3 s3 = sc.vec();
+        if (std::fabs(s3.x) < 1e-3 || std::fabs(s3.y) < 1e-3 || std::fabs(s3.z) < 1e-3) s3 = Vec3{1, 1, 1};
+        std::set<std::tuple<int, int, int>> cells;
+        int total = va->Num;
+        if (va->Data && vt && va->Num > 0 && va->Num < 2000000)
+            for (int32_t i = 0; i < va->Num; ++i)
+            {
+                Vec3 v = read_vec_struct(reinterpret_cast<const uint8_t*>(va->Data) + (size_t)i * vs, vt);
+                Vec3 w = cp + cq.rotate(Vec3{v.x * s3.x, v.y * s3.y, v.z * s3.z});
+                if (length(w - near) > keep_cm || dot(w - cut_o_w, cut_n_w) > cut_cm) continue;
+                auto key = std::make_tuple((int)std::floor(w.x / cell_cm), (int)std::floor(w.y / cell_cm), (int)std::floor(w.z / cell_cm));
+                if (!cells.insert(key).second) continue;
+                Vec3 n{0, 0, 1};
+                if (na->Data && nt && i < na->Num) n = read_vec_struct(reinterpret_cast<const uint8_t*>(na->Data) + (size_t)i * ns, nt);
+                if (length(n) < 1e-6) continue;
+                out.push_back(SurfacePoint{v, normalized(n)});
+            }
+        for (FProperty* p : get.fn->ForEachProperty())
+            if (p->GetClass().GetName() == STR("ArrayProperty")) p->DestroyValue(get.buffer.data() + p->GetOffset_Internal());
+        HSVR_LOG("Wrap: %ls's visible model %ls: %d vertices, %d kept round the grip (%.0f cm, past the cut left out, one per %.1f cm)", weapon->GetName().c_str(),
+                 proc->GetName().c_str(), total, (int)out.size(), keep_cm, cell_cm);
+        return out.size() >= 8;
+    }
+
     void item_wrap_tick(const hsvr::Config& cfg)
     {
         double now = hsvr::now_seconds();
@@ -16567,10 +16658,21 @@ namespace
                     g.cut_n = normalized(pq.inverse().rotate(blade_w));
                     g.cut_cm = cfg.pose_wrap_fist_blade_cut_cm;
                 }
+                // The visible model, where there is one (a converted weapon): the fingers wrap what you see.
+                if (cfg.pose_wrap_fist_blade_visual)
+                {
+                    UObject* proc = nullptr;
+                    if (load_visual_cloud(weapon, grip_w, 12.0, grip_w, blade_w, cfg.pose_wrap_fist_blade_cut_cm > 0.0 ? cfg.pose_wrap_fist_blade_cut_cm : 1e9, 0.3, proc,
+                                          g.cloud_local))
+                        g.cloud_comp = proc;
+                    else
+                        g.cloud_local.clear();
+                }
                 size_t tris = 0;
                 for (const ConvexShape& c : g.convex) tris += c.tris.size();
                 HSVR_LOG("Wrap: %s hand's fingers close on %ls's %ls (its blade comes out of the fist): %s%s", side == 0 ? "left" : "right", weapon->GetName().c_str(),
-                         comp->GetName().c_str(), g.convex_only ? "its convex hulls, measured exactly" : "no convex hulls read: the engine's distance",
+                         comp->GetName().c_str(),
+                         g.cloud_comp ? "its visible model's surface" : g.convex_only ? "its convex hulls, measured exactly" : "no convex hulls read: the engine's distance",
                          g.cut ? ", the bar only (cut across the blade)" : "");
                 if (g.convex_only) HSVR_LOG("Wrap: %s hand: %d convex hulls, %d triangles", side == 0 ? "left" : "right", (int)g.convex.size(), (int)tris);
             }
