@@ -4632,6 +4632,7 @@ namespace
         double scale = 1.0;
         double last_t = -1.0;
         double floor_z[2] = {0.0, 0.0};
+        double sole_below[2] = {0.0, 0.0}; // his foot+ball collision's lowest point under the foot bone, last measured (cm)
         bool have_floor[2] = {false, false};
         hsvr::body::Output last;
         hsvr::Vec3 sent[hsvr::body::J_COUNT]; // where each bone was sent last frame (his component space), for the drawn-vs-sent check
@@ -4847,6 +4848,37 @@ namespace
             else if (!B.have_floor[side]) B.floor_z[side] = actor.z - 87.0 * B.scale;
             in.floor_z[side] = B.floor_z[side];
         }
+        // Dec 8 (crouched still, rhythmic footsteps): the solver stood the ankle at the reference pose's foot bone height
+        // (8.0 cm), but his foot's collision reaches 8.2-8.8 cm under the foot bone depending on how the foot is turned
+        // (test round 5: crouched, bone z 8.0 with the sole 0.2 cm inside the floor: a floor hit every ~83 ms, each a
+        // game footstep; standing the legs held the bone at 9.6, the sole 0.8 cm over it: no hits). So each frame the
+        // foot and ball bodies' lowest point is measured under the posed foot bone (his body's own shape as it is turned
+        // now, not where it is), and the ankle stands high enough for that sole to clear the floor by pose_foot_sole_clear_cm.
+        if (cfg.pose_foot_sole_clear_cm >= 0.0)
+            if (UObject* pmesh = object_property(pawn, STR("Mesh")))
+            {
+                static FName bones[4] = {FName(STR("foot_l"), FNAME_Add), FName(STR("ball_l"), FNAME_Add), FName(STR("foot_r"), FNAME_Add),
+                                         FName(STR("ball_r"), FNAME_Add)};
+                for (int side = 0; side < 2; ++side)
+                {
+                    if (g_feet[side].kicking) { in.sole_lift[side] = 0.0; continue; }
+                    double bone_z = socket_location(pmesh, bones[side * 2]).z, below = -1.0;
+                    for (int k = 0; k < 2; ++k)
+                    {
+                        Vec3 at = socket_location(pmesh, bones[side * 2 + k]);
+                        Call c(pmesh, STR("GetClosestPointOnCollision"));
+                        c.three(STR("Point"), at.x, at.y, at.z - 200.0);
+                        c.name(STR("BoneName"), bones[side * 2 + k]);
+                        if (!c.run()) continue;
+                        double d = c.number();
+                        if (d <= 0.0) continue; // no body for that bone
+                        below = (std::max)(below, bone_z - (at.z - 200.0 + d));
+                    }
+                    if (below > 0.0 && below < 30.0)
+                        B.sole_below[side] = below;
+                    in.sole_lift[side] = (std::min)(10.0, (std::max)(0.0, B.sole_below[side] + cfg.pose_foot_sole_clear_cm - B.solver.skel.ankle_height));
+                }
+            }
         // The game's kick has a leg: the leg is left to it.
         for (int side = 0; side < 2; ++side)
         {
@@ -4959,9 +4991,9 @@ namespace
         {
             last_log = now;
             HSVR_LOG("Body: spine pitch %.0f, chest yaw %.0f (heading %.0f), hips %.0f cm over the floor (%.0f down), knees %.0f / %.0f deg, heels %.0f / %.0f, "
-                     "hips held up %.1f / pulled down %.1f cm, crouch back %.1f cm, %s%s (B&S weight %.2f), %s%s, %d steps; drawn vs sent worst %.2f cm (%s) mean %.2f",
+                     "hips held up %.1f / pulled down %.1f cm, crouch back %.1f cm, soles %.1f / %.1f cm under the ankles (ankles up %.1f / %.1f), %s%s (B&S weight %.2f), %s%s, %d steps; drawn vs sent worst %.2f cm (%s) mean %.2f",
                      o.pitch_deg, o.torso_yaw_deg, heading, o.pos[body::J_PELVIS].z - floor_low, g_crouch_drop, o.knee_deg[0], o.knee_deg[1], o.heel_deg[0],
-                     o.heel_deg[1], o.hips_short_cm, o.hips_pulled_cm, o.back_cm, o.walking ? "walking" : "standing", o.clips ? " on B&S clips" : "", o.locomotion_weight, o.stepping[0] ? "left stepping " : "",
+                     o.heel_deg[1], o.hips_short_cm, o.hips_pulled_cm, o.back_cm, B.sole_below[0], B.sole_below[1], in.sole_lift[0], in.sole_lift[1], o.walking ? "walking" : "standing", o.clips ? " on B&S clips" : "", o.locomotion_weight, o.stepping[0] ? "left stepping " : "",
                      o.stepping[1] ? "right stepping" : "", o.steps, B.err_worst, B.err_bone, B.err_n ? B.err_sum / B.err_n : 0.0);
             B.err_worst = B.err_sum = 0.0;
             B.err_n = 0;

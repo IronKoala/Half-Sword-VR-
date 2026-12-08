@@ -99,6 +99,8 @@ namespace hsvr::body
         double loco_turn_dps = 0.0;  // root following your head (looking around is not walking; turned balance steps cover it)
         Vec3 velocity;             // the capsule's velocity, world cm/s (stick walking and room walking)
         double floor_z[2] = {0.0, 0.0}; // the floor under each foot (world z)
+        double sole_lift[2] = {0.0, 0.0}; // how much higher each ankle stands than the reference pose's ankle height so the
+                                          // foot's own collision (foot and ball bodies) clears the floor (cm)
         bool reset = false;        // start over (new pawn, recentre, teleport)
         bool kick[2] = {false, false};
         Vec3 kick_ankle[2];        // where a kick puts the ankle, world

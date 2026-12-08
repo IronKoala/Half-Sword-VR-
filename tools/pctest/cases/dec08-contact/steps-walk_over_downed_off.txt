@@ -16,9 +16,6 @@
 2.6:hsvr.expect foe_cons >= 0 (record) his consciousness before
 2.6:hsvr.expect foe_dist >= 0 (record) how far he lies before the walk (cm)
 2.7:hsvr.stick 0 1
-3.5:hsvr.foe_set Consciousness 0
-4.5:hsvr.foe_set Consciousness 0
-5.5:hsvr.foe_set Consciousness 0
 6.7:hsvr.stick -9 0
 7.5:hsvr.expect foe_dist >= 0 (record) where he is now (cm, actor to actor)
 7.5:hsvr.expect kicks = 0 no kick
@@ -27,4 +24,5 @@
 7.6:hsvr.expect leg_contacts >= 0 (record) leg contacts with him (zeroed or not)
 7.6:hsvr.expect foot_hits >= 0 (record) hits on his feet
 7.7:hsvr.expect foe_health >= 0 (record) his health after (old behaviour)
+7.7:hsvr.expect foe_cons >= 0 (record) his consciousness after
 8:quit

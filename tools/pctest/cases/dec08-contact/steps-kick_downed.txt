@@ -15,16 +15,14 @@
 2.6:hsvr.expect foe_health >= 0 (record) his health before
 2.7:hsvr.press_rstick 1
 2.85:hsvr.press_rstick 0
-3.5:hsvr.foe_set Consciousness 0
 4.0:hsvr.press_rstick 1
 4.15:hsvr.press_rstick 0
-4.5:hsvr.foe_set Consciousness 0
-5.5:hsvr.foe_set Consciousness 0
 5.5:hsvr.press_rstick 1
 5.65:hsvr.press_rstick 0
 7.0:hsvr.expect kicks >= 1 kicked
 7.0:hsvr.expect foe_fallen >= 0 (record) still down at the end
 7.0:hsvr.expect foe_dist >= 0 (record) where he is now (cm)
 7.1:hsvr.expect foe_health >= 0 (record) his health after the kicks (expect lower if a kick reached him)
+7.1:hsvr.expect foe_cons >= 0 (record) his consciousness after
 7.1:hsvr.expect leg_bumps >= 0 (record) leg contacts zeroed (none expected during the kicks)
 8:quit
