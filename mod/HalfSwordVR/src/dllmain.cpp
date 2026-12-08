@@ -20789,6 +20789,9 @@ namespace
         TierLoad tier; // the held weapon's tier against his strength
         int side = -1;
         double turn_strength = 1.0; // x the most turn the arm puts into its weapon (flat_item_weight)
+        // N m: the turn its weight needs about this hand's grip right now, |(centre - grip) x m g| (one hand only; 0 = none).
+        // The heavy-weapon cut (turn_strength) is not taken off this part: see flat_drive (pose_hold_flat_weight_at_grip).
+        double hold_need = 0.0;
         double weight = 1.0; // the weapon's swing share against the arming sword's (flat_item_weight; 1 = as light or lighter)
     };
     // His arm bodies' inertia (kg m^2; GetInertiaTensor gives kg cm^2, principal, as the solver has them), once a second a side.
@@ -20994,6 +20997,7 @@ namespace
     {
         double pos_k = 0, pos_c = 0, pos_max = 0, rot_k = 0, rot_c = 0, rot_max = 0;
         double mu_m = 0, mu_h = 0, mu_f = 0, over_deg = 0, edge = 0; // edge: how far into the wrist's limit (0..1)
+        double rot_full = 0, rot_carry = 0; // N m: his whole turn before the heavy-weapon cut, and the part of it its weight takes
     };
     // The wrist limit's rounded edge: x = how far past the limit (rad); ramp(x) is the turn the forearm takes, ramp'(x) its share.
     double wrist_ramp(double x, double& slope)
@@ -21038,7 +21042,18 @@ namespace
         d.over_deg = over * 57.2958;
         d.rot_k = ang > 1e-4 ? (std::max)(f.K * d.mu_h, dot(torque, e_w) / (ang * ang)) : f.K * d.mu_h;
         d.rot_c = f.C * damp;
-        d.rot_max = f.a_max * cap * f.turn_strength;
+        // Where his hand is on it (Matthew 2026-12-07: "if I hold a weapon at its balance point, it's going to be a lot easier to
+        // wield than if I held it far away from the balance point"). His arm's whole turn, full, first carries the weapon's
+        // weight about his grip (hold_need: none at the balance point, m g d with its centre d out to the side); the heavy-weapon
+        // cut is on what is left, the turn that swings it. So the further his hand is from its balance point the less he has to
+        // swing it with, and past full it droops; at the balance point all of it (x the cut) swings it. Before, the cut was on
+        // the whole turn wherever he held it: his one-handed polearm (2.57 kg, 12-07 7 PM) got 4 N m of 20 at 21 cm and at 95 cm
+        // from its centre alike, and drooped in both (its weight 5.4 and 24 N m there).
+        double full = f.a_max * cap;
+        double carry = (std::min)(full, (std::max)(0.0, f.hold_need));
+        d.rot_max = carry + (full - carry) * f.turn_strength;
+        d.rot_full = full;
+        d.rot_carry = carry;
         return d;
     }
     // The item's inertia (kg m^2) about its centre for a turn about err_l (item frame), from the joint's view of it (kg cm^2).
@@ -21084,6 +21099,8 @@ namespace
     JointLoad g_hold_load[2];
     double g_flat_k[2] = {-1.0, -1.0}, g_flat_m[2] = {-1.0, -1.0}; // test measures: the last flat-arm K (1/s^2), arm mass at the hand (kg)
     double g_flat_pull[2] = {-1.0, -1.0}; // test measure: the whole-arm pull's softest axis (N/m)
+    // test measures (one hand, flat arm): its turn cap (N m), his whole turn before the heavy-weapon cut, its weight's turn about the grip
+    double g_turn_cap[2] = {-1.0, -1.0}, g_turn_full[2] = {-1.0, -1.0}, g_turn_need[2] = {-1.0, -1.0};
     double g_flat_gain[2] = {1.0, 1.0};   // the tuning gain (pose_hold_flat_gain_*) on each hand's drive this tick
     // The part of the turn `q` (world) about the unit axis `a` (world): its twist (swing-twist split).
     hsvr::Quat twist_about(const hsvr::Quat& q, const hsvr::Vec3& a)
@@ -21210,6 +21227,12 @@ namespace
         {
             FlatArm fa = flat_arm(pawn, side, cfg, !is_fist(weapon), weapon);
             flat_item_weight(fa, weapon, mass, (std::max)(I.x, (std::max)(I.y, I.z)), length(com_l - pivot), cfg);
+            if (cfg.pose_hold_flat_weight_at_grip)
+            {
+                // Its weight's turn about his grip (gravity is world -Z): m g x its centre's sideways distance from the grip.
+                Vec3 r = (com - pivot_world) * 0.01;
+                fa.hold_need = mass * 9.81 * std::sqrt(r.x * r.x + r.y * r.y);
+            }
             FlatDrive fd = flat_drive(fa, mass, item_inertia_about(I, err_l), fa.m_arm, fa.I_hand, fa.I_fore, fa.I_fore_a + fa.I_up_a, rot.rotate(err_l), forearm_axis(side));
             Vec3 pk, pc;
             flat_pull_axes(fa, pivot_world, rot, m.joint_in_item, pk, pc);
@@ -21218,6 +21241,7 @@ namespace
             g_flat_m[side] = fa.m_arm;
             g_flat_gain[side] = fa.gain;
             g_flat_pull[side] = (std::min)((std::min)(pk.x, pk.y), pk.z);
+            g_turn_cap[side] = fd.rot_max, g_turn_full[side] = fd.rot_full, g_turn_need[side] = fa.hold_need;
             bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, slide_c, err_l, &pk, &pc);
             JointLoad jl = joint_load(m.con, h.dt);
             g_hold_load[side] = jl;
@@ -21228,12 +21252,13 @@ namespace
             out.force_capped = jl.force_n >= fd.pos_max * 0.999;
             out.torque_capped = jl.torque_nm >= fd.rot_max * 0.999;
             HSVR_LOG_EVERY(0.5, "Hold: %s %ls (flat arm, one hand on its %s): grip %.1f cm / %.0f deg off (%.0f past the wrist's limit); pull %.0f N/m, %.0f N s/m (cap %.0f N), "
-                                "turn %.1f N m/rad, %.2f N m s/rad (cap %.0f N m; %.0f%% into the wrist's edge); carried %.0f N, %.1f N m | pull along the joint's X/Y/Z %.0f/%.0f/%.0f N/m "
+                                "turn %.1f N m/rad, %.2f N m s/rad (cap %.1f N m: its weight about the grip %.1f of his %.1f, the heavy-weapon cut x%.2f on the rest; %.0f%% into the wrist's edge); carried %.0f N, %.1f N m | pull along the joint's X/Y/Z %.0f/%.0f/%.0f N/m "
                                 "(whole arm from the shoulder%s) | arm: K %.0f, C %.0f (tonus %.2f x upper body %.2f x extra %.2f%s = %.2f; x %.2f "
                                 "from All Body Tonus %.0f, stamina %.0f; x %.2f tuning gain for his size), arm mass at the hand %.2f kg, inertia %s: hand %.1f, forearm %.0f/%.0f, upper arm %.0f/%.0f kg cm^2 "
                                 "(Mass Scale %.3f, scale %.4f); item %.2f kg, %.0f kg cm^2 about this turn",
                            side == 0 ? "left" : "right", weapon->GetName().c_str(), h.free.handle.empty() ? "grip" : h.free.handle.c_str(), length(stretch),
-                           length(err_l) * 57.2958, fd.over_deg, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, fd.edge * 100.0, jl.force_n, jl.torque_nm,
+                           length(err_l) * 57.2958, fd.over_deg, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, fd.rot_carry, fd.rot_full, fa.turn_strength,
+                           fd.edge * 100.0, jl.force_n, jl.torque_nm,
                            pk.x, pk.y, pk.z, fa.bones ? "" : "; his bones not found: the cap", fa.K, fa.C,
                            fa.tonus, fa.upper, fa.extra, fa.dislocated ? " x dislocated" : "", fa.k, fa.M, fa.all, fa.stamina, fa.gain, fa.m_arm, "body shapes",
                            fa.I_hand * 1e4, fa.I_fore * 1e4, fa.I_fore_a * 1e4, fa.I_up_t * 1e4, fa.I_up_a * 1e4,
@@ -34442,14 +34467,16 @@ namespace
         else if (w == "two_turn_mean") value = g_two_mean_n.load() > 0 ? g_two_turn_sum.load() / g_two_mean_n.load() : 0.0;
         else if (w == "two_hold_lag_mean") value = g_two_mean_n.load() > 0 ? g_two_hlag_sum.load() / g_two_mean_n.load() : 0.0;
         else if (w == "two_off_max") value = g_two_off_cm.load();
-        else if (w.rfind("one_gap_r_", 0) == 0 || w.rfind("one_turn_r_", 0) == 0 || w.rfind("one_n_r_", 0) == 0)
+        else if (w.rfind("one_gap_r_", 0) == 0 || w.rfind("one_turn_r_", 0) == 0 || w.rfind("one_n_r_", 0) == 0 || w.rfind("one_gap_l_", 0) == 0 ||
+                 w.rfind("one_turn_l_", 0) == 0 || w.rfind("one_n_l_", 0) == 0)
         {
-            // one hand (right), by the hand's speed: _slow under 1 m/s, _mid 1-3, _fast over 3 (B&S's bins); median cm / deg, or the tick count
+            // one hand (_r_ right, _l_ left), by the hand's speed: _slow under 1 m/s, _mid 1-3, _fast over 3 (B&S's bins); median cm / deg, or the tick count
             std::string bin = w.substr(w.rfind('_') + 1);
             int b = bin == "slow" ? 0 : bin == "mid" ? 1 : 2;
+            int sd = w.find("_l_") != std::string::npos ? 0 : 1;
             std::lock_guard<std::mutex> lk(g_one_bins_mu);
-            if (w.rfind("one_n_r_", 0) == 0) value = (double)g_one_gap[1][b].size();
-            else value = one_bin_median(w.rfind("one_gap_r_", 0) == 0 ? g_one_gap[1][b] : g_one_turn[1][b]);
+            if (w.rfind("one_n_", 0) == 0) value = (double)g_one_gap[sd][b].size();
+            else value = one_bin_median(w.rfind("one_gap_", 0) == 0 ? g_one_gap[sd][b] : g_one_turn[sd][b]);
         }
         else if (w == "two_line") value = g_two_line_now.load();
         else if (w == "two_off") value = g_two_off_now.load();
@@ -34475,6 +34502,9 @@ namespace
         else if (w == "flat_k_l" || w == "flat_k_r") value = g_flat_k[w.back() == 'l' ? 0 : 1];       // flat-arm hold: K (1/s^2), -1 = not run
         else if (w == "flat_arm_kg_l" || w == "flat_arm_kg_r") value = g_flat_m[w.back() == 'l' ? 0 : 1]; // its arm mass at the hand (kg)
         else if (w == "flat_pull_l" || w == "flat_pull_r") value = g_flat_pull[w.back() == 'l' ? 0 : 1]; // whole-arm pull, softest axis (N/m)
+        else if (w == "turn_cap_l" || w == "turn_cap_r") value = g_turn_cap[w.back() == 'l' ? 0 : 1];    // one hand's turn cap (N m)
+        else if (w == "turn_full_l" || w == "turn_full_r") value = g_turn_full[w.back() == 'l' ? 0 : 1]; // his whole turn before the heavy-weapon cut (N m)
+        else if (w == "turn_need_l" || w == "turn_need_r") value = g_turn_need[w.back() == 'l' ? 0 : 1]; // its weight's turn about the grip (N m)
         else if (w == "hold_n_l" || w == "hold_n_r") value = g_hold_load[w.back() == 'l' ? 0 : 1].force_n; // what that hand's joint carried (N)
         else if (w == "own_scab_l" || w == "own_scab_r")
         {
