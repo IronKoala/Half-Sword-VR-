@@ -1,4 +1,4 @@
-# Round 6: the still rig with each hung item's slot joint and parts dumped (hsvr.slot_dump) at 20 s and 26 s.
+# Round 6/8: the still rig with each hung item's slot joint and parts dumped (hsvr.slot_dump) at 20 s and 26 s.
 # Dec 8 YouTube playtest 66:24 (log 4144-4150): "I'm standing still, look at all this jitter, everything's bouncing".
 # His belt then: water bottle R1, sword in its scabbard R2, lantern L1. Still rig head and hands (baseline).
 # Records how much the hung items turn against his drawn pelvis (slot_seen_*). His play there: mean 0.56-1.8 rad/s; the rig's still head: 0.00015.
@@ -21,6 +21,8 @@
 14.1:hsvr.sole_trace 40
 20:hsvr.slot_dump
 24:hsvr.sole_trace 40
+26:hsvr.expect slot_spin_mean >= 0 (record) hung items' physics spin, mean (rad/s): the pavise's buzz
+26:hsvr.expect slot_spin_max >= 0 (record) worst physics spin (rad/s)
 26:hsvr.expect slot_seen_mean >= 0 (record) slotted items SEEN turning on him, mean (rad/s)
 26:hsvr.expect slot_seen_max >= 0 (record) worst seen (rad/s)
 26:hsvr.expect slot_rel_max >= 0 (record) worst speed off the drawn pelvis (m/s)
