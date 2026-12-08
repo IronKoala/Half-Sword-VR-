@@ -1,0 +1,36 @@
+# Evening playtest 2026-12-07: "Half the time it would face the wrong way": 5 of 6 belt draws seated the lantern lamp above the
+# fist (pointing back). Now (pose_lantern_game_seat) a lantern always takes the game's seat: lamp below the fist. Look for
+# "Grab: right hand seats it as the game seats it ... (always this way: pose_lantern_game_seat)" and "Test: lamp_below_r".
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2:hsvr.clear_belt
+2.5:hsvr.arm_move 1
+3:hsvr.squeeze 1 1
+3.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Improvized/BP_Weapon_Improv_Lantern.BP_Weapon_Improv_Lantern_C
+4.5:hsvr.expect held_r = 1 the lantern in the right hand
+5:hsvr.arm_park Sheath_Slot_R_3
+8:hsvr.squeeze 1 0
+9.5:hsvr.expect held_r = 0 let go
+9.6:hsvr.expect slot_r1 = 1 hung on the belt (slot R 1, on R_3)
+9.7:hsvr.arm_move 1
+11.5:hsvr.slot_state
+# Draw: the right hand onto its handle (BaseMesh) on belt slot R 1, then squeeze.
+12:hsvr.arm_to_slot 1 0 0 0
+14:hsvr.squeeze 1 1
+15.5:hsvr.expect held_r = 1 drawn into the right hand
+15.6:hsvr.expect slot_r1 = 0 off the belt
+16:hsvr.arm_move 1
+18:hsvr.expect lamp_below_r > 3 drawn: the lamp hangs below the fist (lamp-up = negative)
+# Let it fall in front, turn the hand over (palm up) and take it again off the floor.
+18.5:hsvr.squeeze 1 0
+20:hsvr.expect held_r = 0 dropped
+20.2:hsvr.hand_roll 1 180
+20.5:hsvr.arm_to_item 3 Lantern
+23:hsvr.squeeze 1 1
+24.5:hsvr.expect held_r = 1 taken off the floor with the hand turned over
+24.8:hsvr.hand_roll 1 0
+25:hsvr.arm_move 1
+27:hsvr.expect lamp_below_r > 3 grabbed: the lamp hangs below the fist
+28:quit
