@@ -1,0 +1,12 @@
+# Matthew 2026-12-07 7 PM: does the balance point matter? _was = the heavy-weapon cut on the whole turn (before).
+halberd_1h|steps-halberd_1h.txt
+halberd_1h_was|steps-halberd_1h.txt|pose_hold_flat_weight_at_grip=0
+halberd_left_15|steps-halberd_left_15.txt
+halberd_left_35|steps-halberd_left_35.txt
+halberd_left_55|steps-halberd_left_55.txt
+halberd_left_15_was|steps-halberd_left_15.txt|pose_hold_flat_weight_at_grip=0
+halberd_left_35_was|steps-halberd_left_35.txt|pose_hold_flat_weight_at_grip=0
+halberd_left_55_was|steps-halberd_left_55.txt|pose_hold_flat_weight_at_grip=0
+# His own one-handed greatsword swings (12-07 1 AM): must stay heavy to swing (one_turn_r_mid near the installed numbers).
+med_ls1h|steps-med_ls1h.txt
+med_ls1h_was|steps-med_ls1h.txt|pose_hold_flat_weight_at_grip=0
