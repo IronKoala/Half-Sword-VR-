@@ -34,6 +34,7 @@ for name in sorted(os.listdir(out)):
         spin=g("two_spin_max") if two else g("held_spin_max_r"),
         held=g("two_hand") if two else g("held_r"),
         took2=exp.get("two_hand_first", ("", ""))[1] if two else "",
+        jit=g("two_jitter"), jit_own=g("two_jitter_own"),
         stamina=g("stamina"), stam_min=(f"{min(stam):.0f}" if stam else ""),
         on_weapon=(f"{onw[-1]:.1f}" if onw else ""), hands_apart=(f"{sum(apart)/len(apart):.1f}" if apart else ""),
         pull_mean=(f"{sum(pulls)/len(pulls):.0f}" if pulls else ""), far=(far[-1] if far else ""),

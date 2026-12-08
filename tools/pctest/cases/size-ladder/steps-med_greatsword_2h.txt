@@ -32,4 +32,6 @@
 21.5:hsvr.expect two_turn_mean >= 0 (record) trail: mean deg off the main wrist
 21.5:hsvr.expect two_hold_lag_mean >= 0 (record) lag: mean cm behind the main hand
 21.5:hsvr.expect two_spin_max >= 0 (record) fastest spin deg/s
+21.5:hsvr.expect two_jitter >= 0 (record) spin reversals, % of two-hand ticks
+21.5:hsvr.expect two_jitter_own >= 0 (record) reversals not his hands' own, %
 21.6:hsvr.ctl_replay off
