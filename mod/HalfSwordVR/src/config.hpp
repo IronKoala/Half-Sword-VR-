@@ -1347,7 +1347,7 @@ namespace hsvr
         // no-collide joints do not reach); 7 = the back slot item's parts ignore his Mesh's object channel (every Willie's: test only). 8 = the back item ignores every channel. 0 = off (the game's own collision).
         double dev_hung_pass_body = 0.0;
         // Holster jitter experiment (2026-12-08): 1 = the back slot's joint gets its position and orientation drives switched off
-        // (its limits stay). 0 = the game's joint. 2 = projection off; 3 = parent dominates off.
+        // (its limits stay). 0 = the game's joint. 2 = projection off; 3 = parent dominates off (no such BP function); 4 = held by the world, not his chest.
         double dev_back_joint = 0.0;
         // Log the right-hand grip every tick (hand bone, hand physics body, weapon anchor, wrist target).
         bool dev_grip_trace = false;
