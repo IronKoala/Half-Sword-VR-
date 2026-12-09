@@ -9547,6 +9547,7 @@ namespace
     // Test: hsvr.chain_profile <mass|parent> <0|1>: the held item's own joints' bEnableMassConditioning / bParentDominates
     // (ProfileInstance), pushed to the physics by re-joining each joint to the same two bodies. 0 = no request.
     std::atomic<int> g_chain_profile_which{0}, g_chain_profile_value{0};
+    std::atomic<double> g_chain_damping{-1.0}; // test: hsvr.chain_damping <v>: the held item's hanging bodies' linear and angular damping, once
     // A joint's angular limit at 180 deg or more is no limit, but Chaos still solves it, at its swing/twist decomposition's
     // singular point (Flail_A: Head<->Link 1 cone 180/180, Link 1<->Grip twist 180, all "limited", soft). Such limits made free.
     int chain_free_half_turn_limits(UObject* w)
@@ -9661,6 +9662,21 @@ namespace
             if (!w || gone(w) || is_fist(w)) continue;
             UObject* base = object_property(w, STR("BaseMesh"));
             if (!base) continue;
+            double dmp = g_chain_damping.exchange(-1.0);
+            if (dmp >= 0.0)
+            {
+                std::vector<UObject*> hb = hanging_bodies_of(w, object_property(w, STR("BaseMesh")));
+                for (UObject* c : hb)
+                {
+                    Call l(c, STR("SetLinearDamping"));
+                    first_number(l, dmp);
+                    l.run();
+                    Call a(c, STR("SetAngularDamping"));
+                    first_number(a, dmp);
+                    a.run();
+                }
+                HSVR_LOG("Chain: damping %.2f on %zu hanging bodies of %ls (test)", dmp, hb.size(), w->GetName().c_str());
+            }
             int pw = g_chain_profile_which.exchange(0);
             if (pw) chain_profile_set(w, pw, g_chain_profile_value.load() != 0);
             int proj = g_chain_projection.exchange(-1);
@@ -36158,6 +36174,7 @@ namespace
         g_chain_kick[0] = g_chain_kick[1] = 0.0;
         g_chain_projection = -1;
         g_chain_profile_which = 0;
+        g_chain_damping = -1.0;
         g_parry_max = 0.0;
         g_space_max = 0.0;
         g_defend_ticks = 0.0;
@@ -39604,6 +39621,11 @@ namespace
             if (entry.command.rfind("hsvr.chain_watch ", 0) == 0)
             {
                 g_chain_watch = atoi(entry.command.c_str() + 17) != 0;
+                continue;
+            }
+            if (entry.command.rfind("hsvr.chain_damping ", 0) == 0)
+            {
+                g_chain_damping = atof(entry.command.c_str() + 19);
                 continue;
             }
             if (entry.command.rfind("hsvr.chain_profile ", 0) == 0)
