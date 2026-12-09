@@ -725,8 +725,8 @@ namespace hsvr
         // what lies there or nothing.
         bool pose_grab_world_no_floor = true;
         // 1 = items before scenery: a loose weapon within pose_grab_radius_cm of the hand is taken instead of fixed scenery
-        // (a table, wall, shelf) that the squeeze would otherwise hold (Matthew 2026-12-09). Inside the touch distance
-        // weapons already win; 0 = the old order (a weapon past pose_grab_touch_cm lost to the table under it).
+        // (a table, wall, shelf), or instead of an empty fist when nothing else is in reach (Matthew 2026-12-09). Inside the
+        // touch distance weapons already win; 0 = the old rule (only within pose_grab_touch_cm; past it the table won).
         bool pose_grab_items_first = true;
         double pose_grab_world_floor_cm = 12.0;
         // Two hands on one weapon (B&S rules): squeeze the free hand on a weapon the other hand holds,
