@@ -23940,6 +23940,32 @@ namespace
         last_hits = hits;
         last_t = now;
     }
+    hsvr::Vec3 stab_ctrl_velocity(int side);
+    std::atomic<int> g_count_arm_contacts{0}; // test: hsvr.expect arm_contacts: your hand/forearm contacts with people since hsvr.mark
+    double g_last_arm_contact_impulse = 0.0;   // the last one's impulse after the cap
+    // Which hand (0 left, 1 right) a contact of your body belongs to when it is that hand or its forearm, else -1. An
+    // armour proxy (a gauntlet, a vambrace) or no bone: the bone of your skeleton nearest the contact.
+    int hand_or_forearm_side(UObject* pawn, UObject* my_comp, FName my_bone, const hsvr::Vec3& point)
+    {
+        UObject* mesh = object_property(pawn, STR("Mesh"));
+        if (!mesh) return -1;
+        if (my_comp != mesh || my_bone == FName() || my_bone.ToString() == STR("None"))
+        {
+            if (!func_chain(mesh, STR("FindClosestBone_K2"))) return -1;
+            Call fb(mesh, STR("FindClosestBone_K2"));
+            fb.three(STR("TestLocation"), point.x, point.y, point.z);
+            fb.flag(STR("bRequirePhysicsAsset"), true);
+            fb.run();
+            FProperty* rp = fb.param(STR("ReturnValue"));
+            if (!rp) return -1;
+            my_bone = *reinterpret_cast<FName*>(fb.buffer.data() + rp->GetOffset_Internal());
+        }
+        const std::wstring b = my_bone.ToString();
+        if (b.rfind(STR("hand_"), 0) != 0 && b.rfind(STR("lowerarm_"), 0) != 0) return -1;
+        // hand_l, lowerarm_l, lowerarm_twist_01_l ...: the side is the last letter.
+        if (b.size() < 2 || b[b.size() - 2] != L'_') return -1;
+        return b.back() == L'l' ? 0 : b.back() == L'r' ? 1 : -1;
+    }
     void body_contact_hook(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
     {
         gc_sync();
@@ -24014,19 +24040,41 @@ namespace
         if (!(m_mine > 0.0)) m_mine = m_his;
         if (!(m_mine > 0.0) || !(m_his > 0.0)) return;
         m_mine *= (std::max)(0.0, cfg.player_body_contact_mass_scale);
+        Vec3 v_mine = hit_body_velocity(my_comp, my_bone, hit.point);
+        // Your hand or forearm (a punch, a slap, a shove): the posed part's own velocity is the pose snapping, not the
+        // blow (Dec 8 01:43 log: 75 hand contacts, the posed hand's closing speed median 70 cm/s while the controller
+        // drove it at punch speed; "impulse 940 -> 14 (closing 21 cm/s, your part 1051 cm/s)"), and a free 0.8 kg hand
+        // is not what a flat Willie's simulated arm brings: it is jointed to his arm and body. So a contact of your hand
+        // or forearm counts at the tracked hand's speed, with the arm's mass behind it at his strength (the same arm the
+        // fist hit assist uses, hit_arm_mass_kg x strength): the game's own limb-hit rule (clamp 1500, gate 100) then
+        // scores it as the flat game scores a punch.
+        const char* arm_note = "";
+        int arm_side = cfg.player_body_contact_arm ? hand_or_forearm_side(pawn, my_comp, my_bone, hit.point) : -1;
+        if (arm_side >= 0 && g_pose.hand_valid[arm_side])
+        {
+            m_mine += cfg.hit_arm_mass_kg * (std::max)(0.05, g_hold[arm_side].body_strength);
+            v_mine = stab_ctrl_velocity(arm_side);
+            arm_note = " [tracked hand + arm]";
+        }
         double mu = m_mine * m_his / (m_mine + m_his);
         Vec3 dir = n * (1.0 / raw);
-        Vec3 v_mine = hit_body_velocity(my_comp, my_bone, hit.point);
         Vec3 v_his = hit_body_velocity(his_comp, his_bone, hit.point);
         double closing = std::fabs(dot(v_mine - v_his, dir)); // cm/s along the contact normal
         double cap = mu * closing;
-        if (cap >= raw) return;
+        if (arm_side >= 0) g_count_arm_contacts.fetch_add(1), g_last_arm_contact_impulse = (std::min)(cap, raw);
+        if (cap >= raw)
+        {
+            if (arm_side >= 0 && cfg.player_body_contact_log && raw >= 100.0)
+                HSVR_LOG_EVERY(0.2, "Body contact: your %ls %s %ls's %ls: impulse %.0f kept (closing %.0f cm/s, cap %.0f)%s", my_bone.ToString().c_str(),
+                               mine_self ? "hit by" : "into", (mine_self ? other : self)->GetName().c_str(), his_bone.ToString().c_str(), raw, closing, cap, arm_note);
+            return;
+        }
         double k = cap / raw;
         write_three(imp_at, cp.impulse_p, ni[0] * k, ni[1] * k, ni[2] * k);
         if (cfg.player_body_contact_log && raw >= 300.0)
-            HSVR_LOG_EVERY(0.2, "Body contact: your %ls (%.1f kg) %s %ls's %ls (%.1f kg): impulse %.0f -> %.0f (closing %.0f cm/s, your part %.0f cm/s, his %.0f cm/s)%s",
+            HSVR_LOG_EVERY(0.2, "Body contact: your %ls (%.1f kg) %s %ls's %ls (%.1f kg): impulse %.0f -> %.0f (closing %.0f cm/s, your part %.0f cm/s, his %.0f cm/s)%s%s",
                            my_bone.ToString().c_str(), m_mine, mine_self ? "hit by" : "into", (mine_self ? other : self)->GetName().c_str(), his_bone.ToString().c_str(),
-                           m_his, raw, cap, closing, length(v_mine), length(v_his), cp.self_comp < 0 ? " [armour proxy]" : "");
+                           m_his, raw, cap, closing, length(v_mine), length(v_his), cp.self_comp < 0 ? " [armour proxy]" : "", arm_note);
     }
 
     // ---- Items pinned against your body (player_item_contact_speed) --------------------------------
@@ -24205,6 +24253,7 @@ namespace
     hsvr::Vec3 g_stab_ctrl_vel[2];
     double g_stab_ctrl_time[2] = {-1.0, -1.0};
     int g_stab_count = 0;
+    hsvr::Vec3 stab_ctrl_velocity(int side) { return g_stab_ctrl_vel[side]; }
 
     double stab_var(UObject* owner, const TCHAR* name)
     {
@@ -36705,7 +36754,7 @@ namespace
         g_count_steps.store(0);
         body_stats_reset();
         g_count_kicks.store(0);
-        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0); g_scab_reach_buzzes = g_scab_take_buzzes = 0;
+        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0); g_count_arm_contacts.store(0); g_scab_reach_buzzes = g_scab_take_buzzes = 0;
         g_count_sheathe_back.store(0);
         g_count_fists_made.store(0);
         g_count_draws_free.store(0);
@@ -37016,6 +37065,8 @@ namespace
         if (w == "foot_hits") { value = g_count_foot_hits.load(); return true; }
         if (w == "gear_hits") { value = g_count_gear_hits.load(); return true; }
         if (w == "gear_foot_hits") { value = g_count_gear_foot_hits.load(); return true; }
+        if (w == "arm_contacts") { value = g_count_arm_contacts.load(); return true; }    // player_body_contact_arm: hand/forearm contacts with people
+        if (w == "arm_contact_imp") { value = g_last_arm_contact_impulse; return true; } // the last one's impulse after the cap
         if (w == "finger_tips_r")
         {
             // The right hand's four fingertips (_03 bones) from its hand bone as drawn, mean cm (open hand ~15.8, fist ~9).
@@ -37926,7 +37977,7 @@ namespace
                 g_count_steps.store(0);
                 body_stats_reset();
                 g_count_kicks.store(0);
-        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0); g_scab_reach_buzzes = g_scab_take_buzzes = 0;
+        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0); g_count_arm_contacts.store(0); g_scab_reach_buzzes = g_scab_take_buzzes = 0;
                 g_count_sheathe_back.store(0);
                 g_count_sheathe_seated.store(0);
                 g_count_fists_made.store(0);
@@ -38714,10 +38765,10 @@ namespace
                 UObject* player = nullptr;
                 find_pawn_mesh(&player);
                 if (!player) continue;
-                Call fw(player, STR("GetActorForwardVector"));
-                fw.run();
-                Vec3 f = fw.vec();
-                f.z = 0.0;
+                // Along the heading the stick walks (the controller's yaw): the actor's own forward can still be
+                // the spawn's facing early in a room (80 cm out at 13 deg while he walked at 95, 2026-12-09 05:28Z).
+                double hy = actor_heading(player) * 3.14159265358979 / 180.0;
+                Vec3 f{std::cos(hy), std::sin(hy), 0.0};
                 double fl = length(f);
                 if (fl < 1e-3) continue;
                 f = f * (1.0 / fl);
@@ -38746,12 +38797,21 @@ namespace
                 for (UObject* foe : foes)
                 {
                     if (!foe || foe == player || foe->GetName().rfind(STR("Default__"), 0) == 0) continue;
+                    UObject* fm = object_property(foe, STR("Mesh"));
+                    // As room_place_foes: his body stops simulating while he is moved and comes back to
+                    // physics at rest (room_settle_foes). Moved while simulating, the pose drives saw the
+                    // jump and threw him 2-7 m along it (punch-feel runs 2026-12-09 02:28-03:49Z).
+                    if (fm)
+                    {
+                        Call sim(fm, STR("SetAllBodiesSimulatePhysics"));
+                        sim.first_flag(false);
+                        sim.run();
+                    }
                     Call mv(foe, STR("K2_SetActorLocationAndRotation"));
                     mv.three(STR("NewLocation"), at.x, at.y, at.z);
                     mv.three(STR("NewRotation"), 0.0, yaw, 0.0);
                     mv.flag(STR("bTeleport"), true);
                     mv.run();
-                    UObject* fm = object_property(foe, STR("Mesh"));
                     Vec3 before, after;
                     if (fm)
                     {
@@ -38760,10 +38820,11 @@ namespace
                         off.three(STR("DeltaLocation"), at.x - before.x, at.y - before.y, 0.0);
                         off.flag(STR("bTeleport"), true);
                         off.run();
-                        Call still(fm, STR("SetAllPhysicsLinearVelocity"));
-                        still.three(STR("NewVel"), 0.0, 0.0, 0.0);
-                        still.run();
                         after = socket_location(fm, pelvis_bone);
+                        if (std::find(g_room.settling.begin(), g_room.settling.end(), fm) == g_room.settling.end())
+                            g_room.settling.push_back(fm);
+                        g_room.settled = false;
+                        g_room.settle_at = hsvr::now_seconds();
                     }
                     ++moved;
                     HSVR_LOG("Script: hsvr.foe_front: %ls put %.0f cm in front of him%s, at (%.0f, %.0f, %.0f), yaw %.0f; his pelvis was (%.0f, %.0f, %.0f), now (%.0f, %.0f, %.0f)%s",
