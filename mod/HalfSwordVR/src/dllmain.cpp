@@ -9687,6 +9687,7 @@ namespace
     // Test: hsvr.chain_projection <0|1>: the held item's own joints' projection off / on (UPhysicsConstraintComponent::
     // SetProjectionEnabled), to tell the solver's projection from the hold as what puts energy into Flail_A. -1 = no request.
     std::atomic<int> g_chain_projection{-1};
+    std::atomic<int> g_chain_twist{-1}; // test: hsvr.chain_twist <0 free|1 limited|2 locked>: the item's limited twist limits, once
     // Test: hsvr.chain_profile <mass|parent> <0|1>: the held item's own joints' bEnableMassConditioning / bParentDominates
     // (ProfileInstance), pushed to the physics by re-joining each joint to the same two bodies. 0 = no request.
     std::atomic<int> g_chain_profile_which{0}, g_chain_profile_value{0};
@@ -9869,6 +9870,29 @@ namespace
                              w->GetName().c_str(), c->GetName().c_str(), ok ? "set" : "NOT SET: no InertiaTensorScale", m, I0.x, I0.y, I0.z, I1.x, I1.y, I1.z);
                 }
             }
+            int twm = g_chain_twist.exchange(-1);
+            if (twm >= 0)
+            {
+                // Test: the item's limited twist limits (Flail_A Head<->Link 1: 45 deg soft) made free / kept / locked. Chaos reads
+                // twist off a swing-twist split that turns singular at a 180 deg swing, and that joint's cone is free (180).
+                std::vector<UObject*> cons;
+                UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
+                int n = 0;
+                for (UObject* j : cons)
+                {
+                    if (!j || j->GetOuterPrivate() != w) continue;
+                    double tw = nested_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("TwistLimit"), STR("TwistLimitDegrees")});
+                    if (!(tw < 179.0)) continue;
+                    Call c1(j, STR("SetAngularTwistLimit"));
+                    c1.byte(STR("ConstraintType"), (uint8_t)twm);
+                    c1.byte(STR("MotionType"), (uint8_t)twm);
+                    c1.number(STR("TwistLimitAngle"), tw);
+                    c1.run();
+                    ++n;
+                    HSVR_LOG("Chain: twist limit %.0f deg of %ls made %s (test)", tw, j->GetName().c_str(), twm == 0 ? "free" : twm == 1 ? "limited" : "locked");
+                }
+                HSVR_LOG("Chain: %d twist limit(s) of %ls changed (test)", n, w->GetName().c_str());
+            }
             double cone = g_chain_cone_deg.exchange(-1.0);
             if (cone >= 0.0)
             {
@@ -10026,6 +10050,30 @@ namespace
                 bool hj = hold_joint_state(side, w, sp, sr, held_l);
                 Vec3 grip = hj ? component_location(base) + component_rotation(base).rotate(held_l) : Vec3{};
                 double stretch = hj ? length(grip - sp) : 0.0;
+                // Each of the item's own joints' current swing / twist angles, this tick and last (the swing-twist split).
+                static UObject* ang_w[2] = {nullptr, nullptr};
+                static std::vector<UObject*> ang_j[2];
+                static std::vector<Vec3> ang_prev[2];
+                if (ang_w[side] != w)
+                {
+                    ang_w[side] = w;
+                    ang_j[side].clear();
+                    ang_prev[side].clear();
+                    std::vector<UObject*> cons;
+                    UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
+                    for (UObject* j : cons)
+                        if (j && j->GetOuterPrivate() == w) ang_j[side].push_back(j);
+                }
+                std::vector<Vec3> ang_now;
+                for (UObject* j : ang_j[side])
+                {
+                    if (gone(j)) { ang_now.push_back(Vec3{}); continue; }
+                    Call s1(j, STR("GetCurrentSwing1"));
+                    Call s2(j, STR("GetCurrentSwing2"));
+                    Call tq(j, STR("GetCurrentTwist"));
+                    double a1 = s1.run() ? s1.number() : 0.0, a2 = s2.run() ? s2.number() : 0.0, a3 = tq.run() ? tq.number() : 0.0;
+                    ang_now.push_back(Vec3{a1, a2, a3});
+                }
                 double t = now_seconds();
                 double e_now = ek + er;
                 if (q.ok && q.w == w && hj && t - q.t < 0.1)
@@ -10040,8 +10088,15 @@ namespace
                                  "held point off the sphere %.1f -> %.1f cm, it moved %.1f cm; hanging E %.2f -> %.2f J, worst %.2f m/s",
                                  side == 0 ? "left" : "right", w->GetName().c_str(), dv, dw, (t - q.t) * 1000.0, length(vh) * 0.01, length(wh) * 57.2958, sphere_jump,
                                  sphere_turn, q.stretch, stretch, length(grip - q.grip), q.e, e_now, worst);
+                        for (size_t k = 0; k < ang_j[side].size() && k < ang_now.size(); ++k)
+                        {
+                            Vec3 a0 = k < ang_prev[side].size() ? ang_prev[side][k] : Vec3{};
+                            HSVR_LOG("Chain: POP   joint %ls: swing1 %.0f -> %.0f, swing2 %.0f -> %.0f, twist %.0f -> %.0f deg", ang_j[side][k]->GetName().c_str(), a0.x,
+                                     ang_now[k].x, a0.y, ang_now[k].y, a0.z, ang_now[k].z);
+                        }
                     }
                 }
+                ang_prev[side] = ang_now;
                 q.w = w, q.vh = vh, q.wh = wh, q.sp = sp, q.sr = sr, q.grip = grip, q.t = t, q.e = e_now, q.stretch = stretch, q.ok = hj;
             }
             // Potential counted from where the hanging mass would hang straight down at rest: its centre's drop then is its
@@ -36784,6 +36839,7 @@ namespace
         g_chain_e_ref = 0.0;
         g_chain_kick[0] = g_chain_kick[1] = 0.0;
         g_chain_projection = -1;
+        g_chain_twist = -1;
         g_chain_profile_which = 0;
         g_chain_damping = -1.0;
         g_chain_inertia_floor = -1.0;
@@ -40290,6 +40346,11 @@ namespace
                     g_chain_profile_value = v;
                     g_chain_profile_which = std::string(what) == "mass" ? 1 : std::string(what) == "parent" ? 2 : std::string(what) == "free180" ? 3 : 0;
                 }
+                continue;
+            }
+            if (entry.command.rfind("hsvr.chain_twist ", 0) == 0)
+            {
+                g_chain_twist = atoi(entry.command.c_str() + 17);
                 continue;
             }
             if (entry.command.rfind("hsvr.chain_projection ", 0) == 0)
