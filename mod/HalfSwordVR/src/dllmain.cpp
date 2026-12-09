@@ -9613,7 +9613,8 @@ namespace
     // (ProfileInstance), pushed to the physics by re-joining each joint to the same two bodies. 0 = no request.
     std::atomic<int> g_chain_profile_which{0}, g_chain_profile_value{0};
     bool nested_set_number(UObject* owner, std::initializer_list<const TCHAR*> path, double value);
-    std::atomic<double> g_chain_bend_max{0.0}; // reader chain_bend_max: the hanging mass's most angle off the handle's axis since hsvr.mark, deg
+    std::atomic<double> g_chain_bend_max{0.0};
+    std::atomic<double> g_chain_rel_max{0.0}; // reader chain_rel_max: the fastest a hanging body moved against the handle since hsvr.mark, m/s // reader chain_bend_max: the hanging mass's most angle off the handle's axis since hsvr.mark, deg
     // Test: hsvr.chain_cone <deg> <stiffness> <damping>: the item's own joints' cone limits under 179 deg get this angle
     // (limited) and soft stiffness / damping, pushed to the physics by re-joining. deg < 0 = no request.
     std::atomic<double> g_chain_cone_deg{-1.0}, g_chain_cone_k{0.0}, g_chain_cone_c{0.0};
@@ -9901,7 +9902,8 @@ namespace
             {
                 Vec3 c_l = component_rotation(base).inverse().rotate(msum * (1.0 / mass) - hcom);
                 double bend = std::atan2(std::sqrt(c_l.x * c_l.x + c_l.y * c_l.y), c_l.z) * 57.2958;
-                if (g_chain_max_reset.load()) g_chain_bend_max = 0.0;
+                if (g_chain_max_reset.load()) g_chain_bend_max = 0.0, g_chain_rel_max = 0.0;
+                if (worst > g_chain_rel_max.load()) g_chain_rel_max = worst;
                 if (bend > g_chain_bend_max.load()) g_chain_bend_max = bend;
             }
             if (g_chain_max_reset.exchange(false)) g_chain_e_max = 0.0;
@@ -36996,6 +36998,7 @@ namespace
         else if (w == "lamp_swing") value = g_lamp_swing_max;    // cm the lamp swung sideways from where it hung at hsvr.mark
         else if (w == "chain_e") value = g_chain_e.load();         // J, the held item's hanging bodies against its handle (hsvr.chain_watch)
         else if (w == "chain_e_max") value = g_chain_e_max.load(); // J, their most since hsvr.mark
+        else if (w == "chain_rel_max") value = g_chain_rel_max.load(); // m/s, the fastest a hanging body moved against the handle since hsvr.mark
         else if (w == "chain_bend_max") value = g_chain_bend_max.load(); // deg, the hanging mass's most angle off the handle's axis since hsvr.mark
         else if (w == "chain_decay") value = g_chain_e_ref.load() > 1e-6 ? g_chain_e.load() / g_chain_e_ref.load() : -1.0; // now / at hsvr.chain_ref
         else if (w == "lamp_speed") value = g_lamp_speed_max;    // m/s, the lamp's worst speed against the handle since hsvr.mark
