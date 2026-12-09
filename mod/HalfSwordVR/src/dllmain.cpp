@@ -22231,6 +22231,20 @@ namespace
         // TEMP TEST: the flat game's arrangement (hsvr.hold_hand_body): item locked to a simulated hand body, the drive on the hand.
         bool hand_mode = false;
         double hand_kg = g_hold_hand_kg.load(), hand_I = g_hold_hand_I.load();
+        static double arm_kg[2] = {0, 0}, arm_I[2] = {0, 0};
+        if (hand_kg < 0.0 && !is_fist(weapon))
+        {
+            // -1: his own arm's mass and inertia at the hand, from his body's shapes (the flat-arm model's numbers), x -kg.
+            if (!(g_hand_body[side] && g_hand_for[side] == weapon) || arm_kg[side] <= 0.0)
+            {
+                FlatArm fa0 = flat_arm(pawn, side, cfg, true, weapon);
+                arm_kg[side] = fa0.m_arm * -hand_kg;
+                arm_I[side] = (fa0.I_hand + fa0.I_fore) * 1e4 * -hand_kg;
+                HSVR_LOG("Hold: TEST hand body from his arm: arm mass at the hand %.2f kg, hand %.1f + forearm %.1f kg cm^2, x%.1f", fa0.m_arm, fa0.I_hand * 1e4,
+                         fa0.I_fore * 1e4, -hand_kg);
+            }
+            hand_kg = arm_kg[side], hand_I = arm_I[side];
+        }
         if (hand_kg > 0.0 && !is_fist(weapon) && !(g_two.active && g_two.weapon == weapon))
         {
             UObject*& hb = g_hand_body[side];
