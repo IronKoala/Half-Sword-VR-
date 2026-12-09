@@ -9632,6 +9632,12 @@ namespace
     // Test: hsvr.chain_projection <0|1>: the held item's own joints' projection off / on (UPhysicsConstraintComponent::
     // SetProjectionEnabled), to tell the solver's projection from the hold as what puts energy into Flail_A. -1 = no request.
     std::atomic<int> g_chain_projection{-1};
+    // TEMPORARY TEST (remove before install): hsvr.hold_trace <0|1> logs the one-hand flat hold every tick (error, wrist edge,
+    // spring, cap, the joint's torque, the handle's spin); hsvr.hold_edge <0|1> turns the wrist-edge term off/on (default on);
+    // hsvr.hold_cap <x> scales the turn cap (default 1).
+    std::atomic<bool> g_hold_trace{false};
+    std::atomic<int> g_hold_edge{1};
+    std::atomic<double> g_hold_cap{1.0};
     // Test: hsvr.chain_profile <mass|parent> <0|1>: the held item's own joints' bEnableMassConditioning / bParentDominates
     // (ProfileInstance), pushed to the physics by re-joining each joint to the same two bodies. 0 = no request.
     std::atomic<int> g_chain_profile_which{0}, g_chain_profile_value{0};
@@ -21976,6 +21982,7 @@ namespace
             double sw = length(swv);
             double s_sw, s_tw;
             double r_sw = wrist_ramp(sw - 45.0 / 57.2958, s_sw), r_tw = has_fa ? wrist_ramp(std::fabs(tw) - 85.0 / 57.2958, s_tw) : (s_tw = 0.0, 0.0);
+            if (!g_hold_edge.load()) r_sw = s_sw = r_tw = s_tw = 0.0;
             if (sw > 1e-6) torque = torque + swv * (f.K * d.mu_f * r_sw / sw);
             if (has_fa) torque = torque + fa * (f.K * mu_t * r_tw * (tw < 0.0 ? -1.0 : 1.0));
             damp += d.mu_f * s_sw + mu_t * s_tw;
@@ -21997,6 +22004,7 @@ namespace
         double full = f.a_max * cap;
         double carry = (std::min)(full, (std::max)(0.0, f.hold_need));
         d.rot_max = carry + (full - carry) * f.turn_strength;
+        d.rot_max *= g_hold_cap.load();
         d.rot_full = full;
         d.rot_carry = carry;
         return d;
@@ -22190,6 +22198,18 @@ namespace
             g_turn_cap[side] = fd.rot_max, g_turn_full[side] = fd.rot_full, g_turn_need[side] = fa.hold_need;
             bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, slide_c, err_l, &pk, &pc);
             JointLoad jl = joint_load(m.con, h.dt);
+            if (g_hold_trace.load())
+            {
+                Call av(base, STR("GetPhysicsAngularVelocityInRadians"));
+                av.run();
+                Call lv(base, STR("GetPhysicsLinearVelocity"));
+                lv.run();
+                Vec3 hv = lv.vec();
+                HSVR_LOG("HoldTrace: %s err %.1f deg (%.1f past the wrist, edge %.0f%%), stretch %.1f cm | turn %.0f N m/rad, cap %.1f N m, joint %.1f N m%s, %.0f N | "
+                         "handle spin %.0f deg/s, %.2f m/s",
+                         side == 0 ? "L" : "R", length(err_l) * 57.2958, fd.over_deg, fd.edge * 100.0, length(stretch), fd.rot_k, fd.rot_max, jl.torque_nm,
+                         jl.torque_nm >= fd.rot_max * 0.999 ? " (CAP)" : "", jl.force_n, length(av.vec()) * 57.2958, length(hv) * 0.01);
+            }
             g_hold_load[side] = jl;
             g_hold_load_two = false;
             out.turns = true;
@@ -36765,6 +36785,9 @@ namespace
         g_chain_e_ref = 0.0;
         g_chain_kick[0] = g_chain_kick[1] = 0.0;
         g_chain_projection = -1;
+        g_hold_trace = false;
+        g_hold_edge = 1;
+        g_hold_cap = 1.0;
         g_chain_profile_which = 0;
         g_chain_damping = -1.0;
         g_chain_cone_deg = -1.0;
@@ -40234,6 +40257,9 @@ namespace
                     HSVR_LOG("Script: hsvr.ctl_replay: could not read %s", file);
                 continue;
             }
+            if (entry.command.rfind("hsvr.hold_trace ", 0) == 0) { g_hold_trace = atoi(entry.command.c_str() + 16) != 0; continue; }
+            if (entry.command.rfind("hsvr.hold_edge ", 0) == 0) { g_hold_edge = atoi(entry.command.c_str() + 15); continue; }
+            if (entry.command.rfind("hsvr.hold_cap ", 0) == 0) { g_hold_cap = atof(entry.command.c_str() + 14); continue; }
             if (entry.command.rfind("hsvr.chain_watch ", 0) == 0)
             {
                 g_chain_watch = atoi(entry.command.c_str() + 17) != 0;
