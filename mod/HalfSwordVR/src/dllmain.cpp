@@ -9996,6 +9996,14 @@ namespace
                                  "held point off the sphere %.1f -> %.1f cm, it moved %.1f cm; hanging E %.2f -> %.2f J, worst %.2f m/s",
                                  side == 0 ? "left" : "right", w->GetName().c_str(), dv, dw, (t - q.t) * 1000.0, length(vh) * 0.01, length(wh) * 57.2958, sphere_jump,
                                  sphere_turn, q.stretch, stretch, length(grip - q.grip), q.e, e_now, worst);
+                        if (UObject* gj = object_property(pawn, side == 0 ? STR("PhysicsConstraint L Hand") : STR("PhysicsConstraint R Hand")))
+                        {
+                            Call gf(gj, STR("GetConstraintForce"));
+                            if (gf.run())
+                                HSVR_LOG("Chain: POP   the game's hand joint: force %.0f, torque %.0f (game units) | %s", length(gf.vec(STR("OutLinearForce"))),
+                                         length(gf.vec(STR("OutAngularForce"))), joint_settings(gj).c_str());
+                        }
+                        else HSVR_LOG("Chain: POP   the game's hand joint: none");
                         HSVR_LOG("Chain: POP   fold at the pole's tip %.0f -> %.0f deg (180 = head folded back along the pole), pole %.0f deg above level", fold_prev[side], fold,
                                  pole_up);
                         for (size_t k = 0; k < ang_j[side].size() && k < ang_now.size(); ++k)
@@ -22225,10 +22233,18 @@ namespace
                 Call lv(base, STR("GetPhysicsLinearVelocity"));
                 lv.run();
                 Vec3 hv = lv.vec();
+                double gjf = -1.0, gjt = -1.0;
+                double gx = -1.0;
+                if (UObject* gj = object_property(pawn, side == 0 ? STR("PhysicsConstraint L Hand") : STR("PhysicsConstraint R Hand")))
+                {
+                    Call gf(gj, STR("GetConstraintForce"));
+                    if (gf.run()) gjf = length(gf.vec(STR("OutLinearForce"))), gjt = length(gf.vec(STR("OutAngularForce")));
+                    gx = nested_number(gj, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearLimit"), STR("XMotion")});
+                }
                 HSVR_LOG("HoldTrace: %s err %.1f deg (%.1f past the wrist, edge %.0f%%), stretch %.1f cm | turn %.0f N m/rad, cap %.1f N m, joint %.1f N m%s, %.0f N | "
-                         "handle spin %.0f deg/s, %.2f m/s",
+                         "handle spin %.0f deg/s, %.2f m/s | game's hand joint X motion %.0f, force %.0f, torque %.0f",
                          side == 0 ? "L" : "R", length(err_l) * 57.2958, fd.over_deg, fd.edge * 100.0, length(stretch), fd.rot_k, fd.rot_max, jl.torque_nm,
-                         jl.torque_nm >= fd.rot_max * 0.999 ? " (CAP)" : "", jl.force_n, length(av.vec()) * 57.2958, length(hv) * 0.01);
+                         jl.torque_nm >= fd.rot_max * 0.999 ? " (CAP)" : "", jl.force_n, length(av.vec()) * 57.2958, length(hv) * 0.01, gx, gjf, gjt);
             }
             g_hold_load[side] = jl;
             g_hold_load_two = false;
@@ -36806,6 +36822,7 @@ namespace
         g_chain_kick[0] = g_chain_kick[1] = 0.0;
         g_chain_projection = -1;
         g_hold_trace = false;
+        g_break_joint = false;
         g_hold_edge = 1;
         g_hold_cap = 1.0;
         g_chain_profile_which = 0;
