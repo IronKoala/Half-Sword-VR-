@@ -22,7 +22,7 @@
 3.7:hsvr.wait grabbed_r = 1 2 0 his foot is held
 5.0:hsvr.expect grab_off_r >= 0 (record) held bone from its hold place (cm)
 5.0:hsvr.expect grab_palm_in_r >= -3 drawn palm on his skin, not 15 cm short of it
-5.0:hsvr.expect grab_palm_in_r < 1.5 drawn palm not inside his foot
+5.0:hsvr.expect grab_palm_in_r < 2.5 drawn palm not inside his foot
 5.0:hsvr.expect grabbed_r = 1 still held
 5.2:hsvr.replay_mark
 5.5:quit

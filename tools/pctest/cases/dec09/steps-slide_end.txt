@@ -18,7 +18,7 @@
 6:hsvr.ctl_replay C:\dev\hsvr-dtzv14\tools\pctest\cases\dec09\slide-bastard-dec09.csv 0.5
 6.5:hsvr.trigger 1 1
 20.9:hsvr.replay_mark
-21.2:hsvr.expect held_r = 1 still held
-21.3:hsvr.trigger 1 0
-21.4:hsvr.ctl_replay off
-22:quit
+26.2:hsvr.expect held_r = 1 still held
+26.3:hsvr.trigger 1 0
+26.4:hsvr.ctl_replay off
+27:quit

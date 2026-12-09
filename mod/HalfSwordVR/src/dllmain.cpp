@@ -41538,8 +41538,20 @@ namespace
             // Pressed jumps (Last Jump Power = Jump Rate); otherwise any Jump Rate above 0 is its Kick Event (the tap-kick).
             // jump_tap_hop: the kick is on its own button only (Matthew 2026-12-09), so a tap is raised to the smallest jump
             // and lowered to jump_tap_power after the release, and a release that could not jump drops its Jump Rate first.
-            const bool can_jump = pawn && (bool_property(pawn, STR("R Foot Near Ground")) || bool_property(pawn, STR("L Foot Near Ground"))) &&
-                                  !bool_property(pawn, STR("Jump Pressed"));
+            // On the ground: the game's own foot flags, or the mod's foot traces (found the floor within 0.25 s). The game's
+            // flags read 0 after a held wind-up with his legs posed by the mod (pctest dec09 jump_hands: both 1 s holds
+            // "no foot near the ground", no jump), so when only the traces see the floor the game's flags are set for its check.
+            const bool game_feet = pawn && (bool_property(pawn, STR("R Foot Near Ground")) || bool_property(pawn, STR("L Foot Near Ground")));
+            bool mod_feet = false;
+            for (int side = 0; side < 2; ++side)
+                if (g_feet[side].have_ground && now - g_feet[side].ground_t <= 0.25) mod_feet = true;
+            const bool already = pawn && (bool_property(pawn, STR("Jump Pressed")) || bool_property(pawn, STR("Climbing In Air")));
+            const bool can_jump = pawn && (game_feet || mod_feet) && !already;
+            if (cfg.jump_tap_hop && can_jump && !game_feet && rate > 0.0)
+            {
+                set_bool_property(pawn, STR("R Foot Near Ground"), true);
+                set_bool_property(pawn, STR("L Foot Near Ground"), true);
+            }
             bool hop = false;
             const char* what = rate >= 0.5 ? "a jump if a foot is near the ground" : (rate > 0.0 ? "the game's tap-kick" : "nothing");
             if (cfg.jump_tap_hop && pawn && rate > 0.0)
@@ -41560,9 +41572,9 @@ namespace
             }
             bool ok = call(STR("InpActEvt_Jump_K2Node_InputActionEvent_15"));
             if (hop && ok) set_variable(pawn, STR("Last Jump Power"), (std::max)(0.0, cfg.jump_tap_power));
-            HSVR_LOG("Jump: %s let go after %.2f s (Jump Rate %.2f: %s): game's Jump release %s%s", from_dpad ? "left D-pad Down" : "right stick up", now - x_since, rate,
-                     what, ok ? "called" : (pawn ? "NOT FOUND on the character" : "skipped (no character)"),
-                     hop && ok ? " (Last Jump Power set to jump_tap_power)" : "");
+            HSVR_LOG("Jump: %s let go after %.2f s (Jump Rate %.2f: %s): game's Jump release %s%s [feet near ground: game %d, mod traces %d; already jumping/climbing %d]",
+                     from_dpad ? "left D-pad Down" : "right stick up", now - x_since, rate, what, ok ? "called" : (pawn ? "NOT FOUND on the character" : "skipped (no character)"),
+                     hop && ok ? " (Last Jump Power set to jump_tap_power)" : "", (int)game_feet, (int)mod_feet, (int)already);
             if (hop) rate = 0.5;
             if (!cfg.jump_tap_hop && ok && pawn && rate > 0.0 && rate < 0.5) g_kick_fired_at = now_seconds(); // the tap-kick: legs to the game (pose_feet_free_on_kick)
             if (ok && pawn && rate >= 0.5)

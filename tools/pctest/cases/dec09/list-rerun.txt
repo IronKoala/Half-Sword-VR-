@@ -1,0 +1,6 @@
+kick_standing|steps-kick_standing.txt
+slide_end|steps-slide_end.txt
+jump_hands|steps-jump_hands.txt
+foot_grab|steps-foot_grab.txt
+climb_jump|steps-climb_jump.txt
+respawn_grip|steps-respawn_grip.txt
