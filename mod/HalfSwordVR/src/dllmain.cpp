@@ -19470,11 +19470,25 @@ namespace
         // a new squeeze on the next tick (fist-eat test 3: a fist made and opened every tick).
         static UObject* last_pawn = nullptr;
         static bool last_pawn_tracked = track_freed(&last_pawn);
+        // A grip still closed from the last character (held across a new round's spawn) is not a squeeze of this one: it
+        // does nothing (no grab, no let-go) and counts as open for the spawn loadout, until it is let go and squeezed again (playtest
+        // 2026-12-09 06:09:37: the round spawned while his left grip still held the old pavise; read as a new squeeze, the hand
+        // took the new loadout pavise by its strap instead of it strapping on, and it fell when the grip eased).
+        static bool stale[2] = {false, false};
         if (pawn != last_pawn)
         {
             last_pawn = pawn;
-            held[0] = held[1] = false;
+            for (int side = 0; side < 2; ++side)
+            {
+                const float sq = g_fake_squeeze[side].load() >= 0.0f ? g_fake_squeeze[side].load() : state.hand[side].squeeze;
+                held[side] = false;
+                stale[side] = pawn && sq > 0.6f;
+            }
+            if (stale[0] || stale[1])
+                HSVR_LOG("Grab: new character with the %s grip still closed from the last one: not a squeeze until let go", stale[0] && stale[1] ? "both" : stale[0] ? "left" : "right");
         }
+        for (int side = 0; side < 2; ++side)
+            if (stale[side] && (g_fake_squeeze[side].load() >= 0.0f ? g_fake_squeeze[side].load() : state.hand[side].squeeze) <= 0.35f) stale[side] = false;
         // Not marked as the game's fist (pose_fist_mark_spawned 0: its one-shot removal fired at once,
         // "R Hand Active" being 0 in VR, fist test 6), so its other reasons are the mod's: knocked
         // out or falling, the fist opens.
@@ -19582,6 +19596,7 @@ namespace
                     release_object(side, pawn);
                 if (scabbard_held(side)) scabbard_let_go(side, "arm hurt");
             }
+            if (stale[side]) continue; // closed since before this character: not a squeeze
             bool now_held = held[side] ? squeeze > 0.35f : squeeze > 0.6f;
             if (now_held == held[side]) continue;
             held[side] = now_held;
