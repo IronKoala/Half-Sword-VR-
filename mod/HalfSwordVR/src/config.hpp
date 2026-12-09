@@ -309,6 +309,7 @@ namespace hsvr
         bool pose_shoulder_slot_on_chest = true; // a shield slung on his shoulder slot hangs from his chest (spine_05), not his tracked left upper arm (Matthew 11-24: pavise jitters on his back standing still)
         double pose_hanging_damping_held = 0.05; // a held hanging item's bodies (chain lantern lamp and links; not flail heads: they keep the game's 0.5, see hanging_damping_tick): linear and angular damping while held, B&S-like (Unity drag 0 / angular 0.05); the asset has 1.0 / 5.0 (Matthew 11-24: "zero gravity"); < 0 = leave as is
         bool pose_chain_mass_conditioning = true; // a held item's own joints (flail head/links, lantern chain): Chaos mass conditioning on (bEnableMassConditioning, re-joined); Flail_A's 2.6 kg head on a pole with ~0.08 kg at its tip wound up without it (chain cases round 7)
+        bool pose_chain_free_twist = true; // a held item's own joint with a free swing (Flail_A head: cone 180) and a limited twist: twist made free (Chaos twist is singular at a half-turn swing; chain round 20)
         double pose_stamina_still_m_s = 0.5; // stamina: below this hand speed against his body only the held weight tires him, from 3x it all the hold's force/turn (Matthew 11-24: walking, crouch-walking, stairs drained stamina); 0 = off
         // How near his legs (hip, knee, ankle or toe point) a loose weapon must come to pass through them (cm). It
         // collides with them again once 15 cm farther than this for 0.3 s, or when a hand takes it.

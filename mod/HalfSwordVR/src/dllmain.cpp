@@ -9532,14 +9532,42 @@ namespace
             static std::vector<UObject*> conditioned;
             static bool trc = on_freed([] { conditioned.erase(std::remove_if(conditioned.begin(), conditioned.end(), [](UObject* o) { return gone(o); }), conditioned.end()); });
             (void)trc;
-            if (hsvr::config().pose_chain_mass_conditioning)
+            const hsvr::Config& c0 = hsvr::config();
+            if (c0.pose_chain_mass_conditioning || c0.pose_chain_free_twist)
                 for (int side = 0; side < 2; ++side)
                 {
                     UObject* w = held_weapon_of(side);
                     if (!w || gone(w) || is_fist(w) || std::find(conditioned.begin(), conditioned.end(), w) != conditioned.end()) continue;
                     conditioned.push_back(w);
                     UObject* base = object_property(w, STR("BaseMesh"));
-                    if (base && !hanging_bodies_of(w, base).empty()) chain_profile_set(w, 1, true);
+                    if (!base || hanging_bodies_of(w, base).empty()) continue;
+                    // FREE TWIST UNDER A FREE CONE (pose_chain_free_twist): a joint whose swing is free (Flail_A's Head<->Link 1:
+                    // cone 180) but whose twist is limited (45 deg soft) has its twist made free. Chaos measures twist off a
+                    // swing-twist split that is singular at a half-turn swing, so a head that swings round past ~180 deg makes
+                    // the twist limit snap the wrong way: energy out of nothing (chain cases round 20: with the hand target still,
+                    // the worst one-tick handle kick went from 11-100 m/s to 5-6 m/s with that twist free, spin 2300 -> 330 deg/s).
+                    if (c0.pose_chain_free_twist)
+                    {
+                        std::vector<UObject*> cons;
+                        UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
+                        for (UObject* j : cons)
+                        {
+                            if (!j || j->GetOuterPrivate() != w) continue;
+                            auto cone_v = [&](const TCHAR* f) { return nested_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), f}); };
+                            auto free_axis = [&](const TCHAR* motion, const TCHAR* deg) { return cone_v(motion) == 0.0 || cone_v(deg) >= 179.0; };
+                            if (!free_axis(STR("Swing1Motion"), STR("Swing1LimitDegrees")) || !free_axis(STR("Swing2Motion"), STR("Swing2LimitDegrees"))) continue;
+                            double tm = nested_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("TwistLimit"), STR("TwistMotion")});
+                            double tw = nested_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("TwistLimit"), STR("TwistLimitDegrees")});
+                            if (!(tm == 1.0) || !(tw < 179.0)) continue; // only a limited twist
+                            Call c1(j, STR("SetAngularTwistLimit"));
+                            c1.byte(STR("ConstraintType"), 0);
+                            c1.byte(STR("MotionType"), 0);
+                            c1.number(STR("TwistLimitAngle"), tw);
+                            c1.run();
+                            HSVR_LOG("Chain: %ls joint %ls: swing free, twist limit %.0f deg made free (pose_chain_free_twist)", w->GetName().c_str(), j->GetName().c_str(), tw);
+                        }
+                    }
+                    if (c0.pose_chain_mass_conditioning) chain_profile_set(w, 1, true);
                 }
         }
         struct Saved
