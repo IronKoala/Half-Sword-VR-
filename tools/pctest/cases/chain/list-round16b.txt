@@ -4,3 +4,4 @@ swing_nocut_2|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_f
 swing_fixed_2|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_flat_arm=0
 swing_nomass_2|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_chain_mass_conditioning=0
 swing_h02_2|steps-swing_flail_a_h02.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_flail_b|steps-swing_flail_b.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
