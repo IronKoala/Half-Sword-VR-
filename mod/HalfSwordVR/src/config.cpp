@@ -884,6 +884,8 @@ namespace hsvr
         num("kick_tap_s", c.kick_tap_s);
         num("kick_max_speed_cms", c.kick_max_speed_cms);
         integer("jump_input", c.jump_input);
+        flag("jump_tap_hop", c.jump_tap_hop);
+        num("jump_tap_power", c.jump_tap_power);
         integer("wheel_input", c.wheel_input);
         num("wheel_distance_m", c.wheel_distance_m);
         num("wheel_size_m", c.wheel_size_m);
