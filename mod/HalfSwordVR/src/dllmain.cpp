@@ -14189,6 +14189,116 @@ namespace
         c.run();
     }
 
+    // Test (dev_script "hsvr.weapon_push <me|foe> <side 0|1> <N> <cm from the grip> <seconds>"): a steady push of <N> newtons on
+    // a held weapon, sideways to its holder (his right, square to the blade), at <cm> along it from his hand toward its centre of
+    // mass, every tick for <seconds>. Blade-on-blade research (Matthew 2026-12-09: who wins when two blades meet): the same push on
+    // the VR hold, on flat Half Sword's own hold (input_mode keyboard), and on a foe's (the game's), so how far each gives is
+    // measured, not guessed. The pushed point is a fixed point of the weapon; its travel is taken against the holder's capsule.
+    struct WeaponPushTest
+    {
+        bool on = false, foe = false;
+        int side = 1;
+        double n = 0.0, cm = 0.0, until = 0.0, started = 0.0;
+        UObject* base = nullptr;
+        hsvr::Vec3 local{0, 0, 0}, start{0, 0, 0}, dir{0, 0, 0}, axis0{0, 0, 0}, actor0{0, 0, 0};
+        double peak_cm = 0.0, peak_deg = 0.0, end_sum_cm = 0.0, end_sum_deg = 0.0, grip_peak_cm = 0.0;
+        int end_n = 0;
+        hsvr::Vec3 hand0{0, 0, 0};
+    };
+    WeaponPushTest g_push;
+    std::atomic<double> g_push_peak_cm{-1.0}, g_push_end_cm{-1.0}, g_push_peak_deg{-1.0}, g_push_end_deg{-1.0}, g_push_grip_cm{-1.0};
+    bool g_push_tracked = on_freed([] { if (gone(g_push.base)) g_push.base = nullptr, g_push.on = false; });
+
+    void weapon_push_tick(UObject* pawn)
+    {
+        using namespace hsvr;
+        if (!g_push.on) return;
+        UObject* holder = g_push.foe ? joint_torque_foe(pawn) : pawn;
+        UObject* weapon = holder ? object_property(holder, g_push.side == 0 ? STR("Weapon L") : STR("Weapon R")) : nullptr;
+        UObject* base = weapon ? object_property(weapon, STR("BaseMesh")) : nullptr;
+        UObject* mesh = holder ? object_property(holder, STR("Mesh")) : nullptr;
+        double now = now_seconds();
+        if (!base || !mesh || (g_push.base && base != g_push.base))
+        {
+            HSVR_LOG("Script: hsvr.weapon_push: stopped (%s)", !base ? "no weapon in that hand" : "the weapon changed");
+            g_push.on = false;
+            return;
+        }
+        Vec3 pos = component_location(base);
+        Quat rot = component_rotation(base);
+        Call al(holder, STR("K2_GetActorLocation"));
+        al.run();
+        Vec3 actor = al.vec();
+        Vec3 hand;
+        bone_location(mesh, g_push.side == 0 ? "hand_l" : "hand_r", hand);
+        if (!g_push.base)
+        {
+            // First tick: pick the point, the push's direction, and what "at rest" is.
+            g_push.base = base;
+            Vec3 axis = rot.rotate(Vec3{0, 0, 1});
+            Call cm(base, STR("GetCenterOfMass"));
+            cm.name(STR("BoneName"), FName());
+            cm.run();
+            Vec3 com = cm.vec();
+            if (dot(com - hand, axis) < 0.0) axis = axis * -1.0;
+            Vec3 grip = pos + axis * dot(hand - pos, axis); // the hand's spot on the weapon's line
+            Vec3 at = grip + axis * g_push.cm;
+            g_push.local = rot.inverse().rotate(at - pos);
+            g_push.start = at;
+            Call rv(holder, STR("GetActorRightVector"));
+            rv.run();
+            Vec3 d = rv.vec();
+            d = d - axis * dot(d, axis);
+            if (length(d) < 0.2) d = cross(axis, Vec3{0, 0, 1});
+            g_push.dir = normalized(d);
+            g_push.axis0 = axis;
+            g_push.actor0 = actor;
+            g_push.hand0 = hand;
+            g_push.started = now;
+            HSVR_LOG("Script: hsvr.weapon_push: %ls's %ls (%s hand, %s): %.0f N at %.0f cm from his grip (point (%.1f, %.1f, %.1f) on it), toward (%.2f, %.2f, %.2f), %.1f s; "
+                     "its centre of mass %.1f cm from the grip; his Muscle Rate %.2f, Mass Scale %.3f; L Hand In Offhand Attached %d, two-hand hold (mod) %d",
+                     holder->GetName().c_str(), weapon->GetName().c_str(), g_push.side == 0 ? "left" : "right", g_push.foe ? "foe, the game's hold" : (config().pose_hold_flat_arm ? "player" : "player, B&S hold"),
+                     g_push.n, g_push.cm, g_push.local.x, g_push.local.y, g_push.local.z, g_push.dir.x, g_push.dir.y, g_push.dir.z, g_push.until - now,
+                     dot(com - grip, axis), read_number_variable(holder, STR("Muscle Rate")), read_number_variable(holder, STR("Mass Scale (Set in BP)")),
+                     bool_property(holder, STR("L Hand In Offhand Attached")) ? 1 : 0, (!g_push.foe && g_two.active) ? 1 : 0);
+        }
+        Vec3 at = pos + rot.rotate(g_push.local);
+        Vec3 moved = (at - g_push.start) - (actor - g_push.actor0);
+        double give = dot(moved, g_push.dir);
+        Vec3 axis = rot.rotate(Vec3{0, 0, 1});
+        double ca = std::fabs(dot(normalized(axis), normalized(g_push.axis0)));
+        double deg = std::acos((std::min)(1.0, ca)) * 57.2958;
+        double grip_moved = length((hand - g_push.hand0) - (actor - g_push.actor0));
+        g_push.peak_cm = (std::max)(g_push.peak_cm, give);
+        g_push.peak_deg = (std::max)(g_push.peak_deg, deg);
+        g_push.grip_peak_cm = (std::max)(g_push.grip_peak_cm, grip_moved);
+        if (now >= g_push.until - 0.3 * (g_push.until - g_push.started)) // the last 30%: where it settled
+        {
+            g_push.end_sum_cm += give;
+            g_push.end_sum_deg += deg;
+            ++g_push.end_n;
+        }
+        HSVR_LOG_EVERY(0.05, "Push: t %.2f s: point gave %.1f cm along the push (%.1f cm in all), blade turned %.1f deg, his hand moved %.1f cm", now - g_push.started, give,
+                       length(moved), deg, grip_moved);
+        if (now >= g_push.until)
+        {
+            g_push.on = false;
+            double end_cm = g_push.end_n ? g_push.end_sum_cm / g_push.end_n : give, end_deg = g_push.end_n ? g_push.end_sum_deg / g_push.end_n : deg;
+            g_push_peak_cm = g_push.peak_cm, g_push_end_cm = end_cm, g_push_peak_deg = g_push.peak_deg, g_push_end_deg = end_deg, g_push_grip_cm = g_push.grip_peak_cm;
+            HSVR_LOG("Script: hsvr.weapon_push: RESULT %s %.0f N at %.0f cm: gave %.1f cm at most, %.1f settled; blade turned %.1f deg at most, %.1f settled; his hand moved %.1f cm at most; "
+                     "still held %d",
+                     g_push.foe ? "foe" : "player", g_push.n, g_push.cm, g_push.peak_cm, end_cm, g_push.peak_deg, end_deg, g_push.grip_peak_cm,
+                     object_property(holder, g_push.side == 0 ? STR("Weapon L") : STR("Weapon R")) == weapon ? 1 : 0);
+            return;
+        }
+        Vec3 f = g_push.dir * (g_push.n * 100.0); // N -> kg cm/s^2
+        Call c(base, STR("AddForceAtLocation"));
+        c.three(STR("Force"), f.x, f.y, f.z);
+        c.three(STR("Location"), at.x, at.y, at.z);
+        c.name(STR("BoneName"), FName());
+        c.run();
+    }
+
     void joint_strain_log(UObject* pawn)
     {
         using namespace hsvr;
@@ -32465,14 +32575,19 @@ namespace
         {
             // Mouse and keyboard (the plain game): only the read-only AI log, for flat reference runs.
             // (Posing is off there, so his pawn is looked up once a second; the check order keeps other calls cheap.)
-            if (hsvr::config().dev_ai_threat_log > 0.0 && context && function &&
+            // (hsvr.weapon_push runs here too: flat Half Sword's own hold is the blade-on-blade reference.)
+            if ((hsvr::config().dev_ai_threat_log > 0.0 || g_push.on) && context && function &&
                 (g_receive_tick ? function == g_receive_tick : function->GetName() == STR("ReceiveTick")))
             {
                 static UObject* me = nullptr;
                 static double look_at = 0.0;
                 double t = hsvr::now_seconds();
                 if (t >= look_at) look_at = t + 1.0, me = nullptr, find_pawn_mesh(&me);
-                if (context == me) ai_threat_log(context);
+                if (context == me)
+                {
+                    if (hsvr::config().dev_ai_threat_log > 0.0) ai_threat_log(context);
+                    weapon_push_tick(context);
+                }
             }
             return;
         }
@@ -32502,7 +32617,7 @@ namespace
             // it never grows past one tick's step (<= x1.27).
             if (hsvr::config().pose_no_lawnmower) set_variable(context, STR("Lawnmower Rate"), 0.0, nullptr, nullptr);
             { HSVR_SUB("after:body_grab_after_tick"); body_grab_after_tick(context); }
-            { HSVR_SUB("after:joint_strain_log"); joint_torque_tick(context); joint_break_tick(context); joint_strain_log(context); }
+            { HSVR_SUB("after:joint_strain_log"); joint_torque_tick(context); weapon_push_tick(context); joint_break_tick(context); joint_strain_log(context); }
             { HSVR_SUB("after:body_hit_watch"); body_hit_watch(context); }
             { HSVR_SUB("after:elbow_tick"); elbow_tick(context); }
             { HSVR_SUB("after:stump_blood_tick"); stump_blood_tick(context); }
@@ -37776,6 +37891,11 @@ namespace
         else if (w == "two_jitter") value = g_two_ticks.load() > 0 ? 100.0 * g_two_revs.load() / g_two_ticks.load() : 0.0; // % of two-hand ticks
         else if (w == "two_ticks") value = g_two_ticks.load();
         else if (w == "held_spin_r") value = g_held_spin[1].load(); // deg/s now
+        else if (w == "push_peak_cm") value = g_push_peak_cm.load(); // hsvr.weapon_push: the pushed point's most travel along the push, cm
+        else if (w == "push_end_cm") value = g_push_end_cm.load();   // ... where it settled (mean of the push's last 30%)
+        else if (w == "push_peak_deg") value = g_push_peak_deg.load(); // the blade's most turn off where it was, deg
+        else if (w == "push_end_deg") value = g_push_end_deg.load();
+        else if (w == "push_grip_cm") value = g_push_grip_cm.load(); // how far his hand bone moved, cm
         else if (w == "held_spin_max_r") value = g_held_spin_max[1].load(); // deg/s, worst sustained since hsvr.spin_kick / spin_reset
         else if (w == "two_spin_max") value = g_two_spin_max.load(); // deg/s since hsvr.two_reset
         else if (w == "two_spot_off") value = g_two_spot_now.load(); // cm, now
@@ -38606,6 +38726,26 @@ namespace
             if (entry.command.rfind("hsvr.joint_trace ", 0) == 0)
             {
                 g_joint_trace.store(atoi(entry.command.c_str() + 17) != 0);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.weapon_push ", 0) == 0)
+            {
+                char who[8] = {};
+                int side = 1;
+                double n = 0.0, cm = 0.0, secs = 0.0;
+                if (std::sscanf(entry.command.c_str() + 17, "%7s %d %lf %lf %lf", who, &side, &n, &cm, &secs) == 5)
+                {
+                    g_push = WeaponPushTest{};
+                    g_push.foe = who[0] == 'f';
+                    g_push.side = side == 0 ? 0 : 1;
+                    g_push.n = n;
+                    g_push.cm = cm;
+                    g_push.until = hsvr::now_seconds() + secs;
+                    g_push.on = true;
+                    g_push_peak_cm = -1.0, g_push_end_cm = -1.0, g_push_peak_deg = -1.0, g_push_end_deg = -1.0, g_push_grip_cm = -1.0;
+                }
+                else
+                    HSVR_LOG("Script: hsvr.weapon_push: needs <me|foe> <side> <N> <cm> <seconds>");
                 continue;
             }
             if (entry.command.rfind("hsvr.joint_torque ", 0) == 0)
