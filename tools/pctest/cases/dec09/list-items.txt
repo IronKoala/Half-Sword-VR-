@@ -1,0 +1,8 @@
+# 3bfb767 items before scenery: on (default) and off (the old way: the table wins)
+items_first|steps-items_first.txt
+items_first_off|steps-items_first.txt|pose_grab_items_first=0
+floor_no_grab|../ground-neck/steps-floor_no_grab.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;pose_crouch_max_cm=85
+floor_pickup|../ground-neck/steps-floor_pickup.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;pose_crouch_max_cm=85
+# marker 8 again (the foe must be down this time) and the charged/tap jump
+marker8|steps-crouch_feet_hold.txt
+jump_hands|steps-jump_hands.txt
