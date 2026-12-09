@@ -1960,6 +1960,8 @@ namespace
     };
     FootState g_feet[2];
     double g_kick_fired_at = -100.0; // when right A last fired the game's Kick Event (pose_feet_free_on_kick)
+    double g_own_floor_seen = -100.0; // capsule own height: when the floor under his middle was last found
+    bool g_own_in_air = false;        // capsule own height: in the air (a jump or a fall)
     std::atomic<bool> g_feet_active{false};
     int g_last_foot = -1;
     double g_feet_time = 0.0;
@@ -32334,7 +32336,7 @@ namespace
                 own_pawn = context;
                 own_floor = prev - half;
                 own_have = true;
-                own_air = false;
+                own_air = false; g_own_in_air = own_air;
                 own_fall_v = 0.0;
             }
             const bool forced_miss = t_now < g_floor_miss_until;
@@ -32343,7 +32345,7 @@ namespace
             const double trace_from = (own_air ? (std::max)(own_floor, prev - half) : own_floor) + step + 2.0;
             bool floor = !forced_miss && ground_below(context, keep.x, keep.y, trace_from, floor_z);
             if (floor)
-                own_floor_t = t_now;
+                own_floor_t = t_now, g_own_floor_seen = t_now;
             else if (t_now - own_floor_t < 1.0)
             {
                 // Nothing under him for under a second (a kick lifts his feet; the trace can miss among loose items): the
@@ -32365,7 +32367,7 @@ namespace
             {
                 // The game's jump lifts him; never under the floor.
                 keep.z = floor ? (std::max)(now_at.z, standing) : now_at.z;
-                own_air = true;
+                own_air = true; g_own_in_air = own_air;
                 own_fall_v = 0.0;
             }
             else if (floor && !own_air && floor_z >= own_floor - step)
@@ -32380,13 +32382,13 @@ namespace
             else
             {
                 // Off a ledge, or coming down from a jump: gravity from where he was.
-                own_air = true;
+                own_air = true; g_own_in_air = own_air;
                 own_fall_v = (std::min)(1500.0, own_fall_v + 980.0 * dt);
                 keep.z = prev - own_fall_v * dt;
                 if (floor && keep.z <= standing)
                 {
                     keep.z = standing;
-                    own_air = false;
+                    own_air = false; g_own_in_air = own_air;
                     fell = (std::max)(fell, own_fall_v);
                     own_fall_v = 0.0;
                 }
@@ -41596,6 +41598,9 @@ namespace
             bool mod_feet = false;
             for (int side = 0; side < 2; ++side)
                 if (g_feet[side].have_ground && now - g_feet[side].ground_t <= 0.25) mod_feet = true;
+            // His capsule's own height (pose_capsule_own_height) standing on a floor found within 0.3 s: on the ground too (the
+            // feet traces read 0 standing still through a held wind-up, pctest dec09 batch 3).
+            if (hsvr::config().pose_capsule_own_height && !g_own_in_air && now - g_own_floor_seen <= 0.3) mod_feet = true;
             const bool already = pawn && (bool_property(pawn, STR("Jump Pressed")) || bool_property(pawn, STR("Climbing In Air")));
             const bool can_jump = pawn && (game_feet || mod_feet) && !already;
             if (cfg.jump_tap_hop && can_jump && !game_feet && rate > 0.0)

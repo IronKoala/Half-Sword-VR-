@@ -1,0 +1,9 @@
+# ground_below ActorsToIgnore fix (255dfd4): marker 8 repro + floor-related cases
+marker8|steps-crouch_feet_hold.txt
+capsule_drop_recover|../capsule/steps-capsule_drop_recover.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+kick_loose_items|../capsule/steps-kick_loose_items.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+walk_over_downed|../dec08-contact/steps-walk_over_downed.txt
+crouch_walk|../body/steps-crouch_walk.txt
+walk|../body/steps-walk.txt
+stand|../body/steps-stand.txt
+jump_hands|steps-jump_hands.txt
