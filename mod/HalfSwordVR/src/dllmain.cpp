@@ -1669,6 +1669,13 @@ namespace
         if (!cdo || !pawn) return false;
         const double bottom = from_z - 200.0;
         double start = from_z;
+        // What it looks through goes on the trace's ActorsToIgnore and the same trace runs again from the same start (as
+        // world_sweep): restarting 1 cm under the hit began inside a Willie lying under him, every try hit that body again 1 cm
+        // lower and all 12 ran out ~11 cm into him with the floor 20 cm further down (playtest 2026-12-09 marker 8: crouched
+        // over a downed foe holding his feet, fell 119 cm; pctest dec09 marker8: 97 such searches in 4 s).
+        UObject* ignore[16] = {};
+        int ignored = 0;
+        if (g_ground_ignore) ignore[ignored++] = g_ground_ignore;
         // 12 looks always: a kick over loose crossbow bolts and a choked Willie lying under him used up 5
         // and found no floor (playtest 2026-11-23, 851.6 s).
         for (int attempt = 0; attempt < 12 && start > bottom; ++attempt)
@@ -1679,7 +1686,16 @@ namespace
             trace.three(STR("Start"), x, y, start);
             trace.three(STR("End"), x, y, bottom);
             trace.flag(STR("bIgnoreSelf"), true);
-            if (!trace.run()) return false;
+            struct RawArray { UObject** data; int32_t num, max; };
+            if (FProperty* ip = trace.param(STR("ActorsToIgnore")); ip && ignored > 0)
+            {
+                auto* arr = reinterpret_cast<RawArray*>(trace.buffer.data() + ip->GetOffset_Internal());
+                arr->data = ignore, arr->num = ignored, arr->max = ignored;
+            }
+            const bool ran = trace.run();
+            if (FProperty* ip = trace.param(STR("ActorsToIgnore")))
+                std::memset(trace.buffer.data() + ip->GetOffset_Internal(), 0, ip->GetSize()); // never ours to free
+            if (!ran) return false;
             FProperty* ret = trace.param(STR("ReturnValue"));
             if (!ret || !(*(trace.buffer.data() + ret->GetOffset_Internal()) & 1)) return false;
             FProperty* hit = trace.param(STR("OutHit"));
@@ -1724,7 +1740,10 @@ namespace
                 return true;
             }
             HSVR_LOG_EVERY(2.0, "Feet: ground trace looked through %ls at z %.0f (%.0f cm below the hips)", actor->GetName().c_str(), hit_z, from_z - hit_z);
-            start = hit_z - 1.0;
+            bool listed = false;
+            for (int i = 0; i < ignored; ++i) listed = listed || ignore[i] == actor;
+            if (!listed && ignored < 16) ignore[ignored++] = actor; // the same trace again, through it
+            else start = hit_z - 1.0;                               // (list full, or it came back anyway: step under it)
         }
         return false;
     }

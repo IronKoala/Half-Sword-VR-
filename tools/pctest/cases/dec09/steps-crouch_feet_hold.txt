@@ -27,5 +27,6 @@
 5.0:hsvr.expect grabbed_l >= 0 (record) left hand holds him
 5.0:hsvr.expect actor_z > -1000 (record) capsule height while crouched over him
 9.0:hsvr.expect actor_z > -1000 (record) capsule height after 4 s
+9.05:hsvr.expect actor_z > 70 no drop through the floor (playtest fell 119 cm; old dll 34.6)
 9.1:hsvr.replay_mark
 9.4:quit
