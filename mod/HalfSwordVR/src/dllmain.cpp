@@ -2370,6 +2370,7 @@ namespace
     std::atomic<double> g_fake_stick[2] = {-9.0, 0.0}; // test: hsvr.stick <x> <y> holds the left stick (x -9 = off)
     std::string g_park_socket;                  // test: hsvr.arm_park <socket> (arm mode 13): right hand there
     double g_arm_floor[3] = {45.0, 15.0, 5.0};
+    bool g_arm_item_from_player = false; // set by hsvr.player_to_item: an unnamed arm_to_item keeps its pick
     std::wstring g_arm_item_name; // hsvr.arm_to_item's optional name part: only a weapon whose name has it
     double g_slot_test[5] = {1.0, 4.0, 0.0, 0.0, 0.0}; // test: hsvr.arm_to_slot <hand> <slot 0-4> <along cm> <out cm> [cm/s] (arm mode 22)
     std::atomic<double> g_fake_jitter_cm{0.0};
@@ -39161,6 +39162,8 @@ namespace
                 if (!player || !pm) continue;
                 std::vector<UObject*> ws;
                 UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), ws);
+                std::vector<UObject*> chars;
+                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), chars);
                 const Vec3 ap = actor_location(player);
                 const double feet = ap.z - 90.0 * component_scale_z(pm);
                 UObject* best_w = nullptr;
@@ -39169,10 +39172,14 @@ namespace
                 for (UObject* w : ws)
                 {
                     if (!w || w->GetName().rfind(STR("Default__"), 0) == 0 || bool_property(w, STR("Is Sheathed")) || is_fist(w)) continue;
-                    if (object_property(player, STR("Weapon R")) == w || object_property(player, STR("Weapon L")) == w) continue;
+                    // Not in anyone's hand (run 3: the passive foe by the table held the hoe it picked)
+                    bool held = false;
+                    for (UObject* c : chars)
+                        if (c && (object_property(c, STR("Weapon R")) == w || object_property(c, STR("Weapon L")) == w)) held = true;
+                    if (held) continue;
                     if (!want.empty() && w->GetName().find(want) == std::wstring::npos) continue;
                     UObject* b = object_property(w, STR("BaseMesh"));
-                    if (!b) continue;
+                    if (!b || !is_simulating(b)) continue; // (run 2: a hoe on a rack, not loose, was picked)
                     const Vec3 at = component_location(b);
                     if (at.z < feet + 50.0) continue;
                     const double d = std::hypot(at.x - ap.x, at.y - ap.y);
@@ -39188,6 +39195,7 @@ namespace
                 mv.flag(STR("bTeleport"), true);
                 mv.run();
                 g_wall_ok = actor_location(player), g_wall_ok_have = true; // a test's placement, not a walk
+                g_arm_item_name = best_w->GetName(), g_arm_item_from_player = true; // the following arm_to_item goes for this one
                 HSVR_LOG("Script: hsvr.player_to_item: %ls at (%.0f %.0f %.0f), %.0f cm over his feet: player moved by (%.0f, %.0f)", best_w->GetName().c_str(),
                          best_at.x, best_at.y, best_at.z, best_at.z - feet, delta.x, delta.y);
                 continue;
@@ -40356,7 +40364,7 @@ namespace
                 g_arm_floor[2] = 0.0;
                 std::sscanf(entry.command.c_str() + 17, "%lf %127s", &g_arm_floor[2], nm);
                 std::string n8(nm);
-                g_arm_item_name.assign(n8.begin(), n8.end());
+                if (nm[0] || !g_arm_item_from_player) g_arm_item_name.assign(n8.begin(), n8.end()); // unnamed: keeps player_to_item's pick
                 g_fake_arm_mode.store(15);
                 HSVR_LOG("Script: hsvr.arm_to_item %.0f cm above the nearest loose weapon's grip (right hand)%s%s", g_arm_floor[2], nm[0] ? ", name has " : "", nm);
                 continue;

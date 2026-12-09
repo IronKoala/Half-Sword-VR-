@@ -3,6 +3,8 @@
 # 10 cm touch distance, inside the 18 cm grab radius), then squeezes. With pose_grab_items_first=1 the weapon must win over the table.
 0.5:hsvr.wait room_ready = 1 20 0 room revealed
 0.6:hsvr.player_immortal
+# (runs 1-4: the cellar's own clutter moved: a kettle trap over a door, a hoe in the foe's hand; the test room's own weapons laid on its tables are named ModularWeaponBP_C_)
+# (run 1: the passive foe stood by the table and the squeeze took his hand: he is moved 2.5 m behind)
 0.65:hsvr.fake_head_drop 0
 0.7:hsvr.fake_look 0
 1.0:hsvr.squeeze 0 1
@@ -11,9 +13,10 @@
 1.4:hsvr.squeeze 1 0
 1.9:hsvr.expect held_r = 0 right hand empty
 2.0:hsvr.arm_move 1
-2.5:hsvr.player_to_item
+2.5:hsvr.player_to_item ModularWeaponBP_C_
 3.0:hsvr.arm_to_item 14
-5.5:hsvr.player_to_item
+5.5:hsvr.player_to_item ModularWeaponBP_C_
+6.0:hsvr.foe_front -250
 6.5:hsvr.arm_to_item 14
 8.0:hsvr.squeeze 1 1
 9.0:hsvr.expect scenery_r = 0 the table is not held
