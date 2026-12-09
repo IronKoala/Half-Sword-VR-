@@ -9839,7 +9839,8 @@ namespace
     // Test: hsvr.chain_projection <0|1>: the held item's own joints' projection off / on (UPhysicsConstraintComponent::
     // SetProjectionEnabled), to tell the solver's projection from the hold as what puts energy into Flail_A. -1 = no request.
     std::atomic<int> g_chain_projection{-1};
-    std::atomic<int> g_chain_twist{-1}; // test: hsvr.chain_twist <0 free|1 limited|2 locked>: the item's limited twist limits, once
+    std::atomic<int> g_chain_twist{-1};
+    std::atomic<double> g_hold_damp_scale{1.0}; // test: hsvr.hold_damp_scale <x>: the hand joints' pull and turn dampers x it // test: hsvr.chain_twist <0 free|1 limited|2 locked>: the item's limited twist limits, once
     // Test: hsvr.chain_profile <mass|parent> <0|1>: the held item's own joints' bEnableMassConditioning / bParentDominates
     // (ProfileInstance), pushed to the physics by re-joining each joint to the same two bodies. 0 = no request.
     std::atomic<int> g_chain_profile_which{0}, g_chain_profile_value{0};
@@ -21731,6 +21732,11 @@ namespace
     {
         using namespace hsvr;
         if (!j.con) return;
+        {
+            double ds = g_hold_damp_scale.load(); // test only (1 unless hsvr.hold_damp_scale)
+            pos_c *= ds, rot_c *= ds;
+            if (slide_c >= 0.0) slide_c *= ds;
+        }
         Vec3 r = anchor_l - com_l;
         const TCHAR* drive_names[3] = {STR("XDrive"), STR("YDrive"), STR("ZDrive")};
         Vec3 axes[3] = {joint_in_item.rotate(Vec3{1, 0, 0}), joint_in_item.rotate(Vec3{0, 1, 0}), joint_in_item.rotate(Vec3{0, 0, 1})};
@@ -23332,16 +23338,30 @@ namespace
                 j_str = length((target_pos + target_rot.rotate(jm.made_at)) - (pos + rot.rotate(jm.made_at)));
                 j_off = length(jm.made_at - pivot);
             }
+            // Does the physics know the hand's sphere moves? (a kinematic body moved without teleport gets the move as its speed; if it
+            // reads 0 the joint's damper drags the item against the world, not against the hand)
+            double sph_v = -1.0;
+            if (jm.sphere && jm.weapon == weapon)
+            {
+                Call sv(jm.sphere, STR("GetPhysicsLinearVelocity"));
+                sv.run();
+                sph_v = length(sv.vec());
+            }
+            static Vec3 tgt_prev[2];
+            static double tgt_t[2] = {-1.0, -1.0};
+            double tn = now_seconds();
+            double tgt_v = tgt_t[side] > 0.0 && tn - tgt_t[side] > 1e-4 ? length(target_pivot - tgt_prev[side]) / (tn - tgt_t[side]) : -1.0;
+            tgt_prev[side] = target_pivot, tgt_t[side] = tn;
             static double trail_last[2] = {-1.0, -1.0};
             double tnow = now_seconds();
             if (lag_worst || tnow - trail_last[side] >= 0.5)
             {
                 trail_last[side] = tnow;
                 HSVR_LOG("Hold: %s %ls trails %.1f cm%s: %.1f out from him, %.1f to the side, %.1f up; hand pull %.0f N%s, turn %.1f N m%s; tilted %.0f deg (hand wants %.0f, %.0f apart); "
-                         "joint stretch %.1f cm, its anchor %.1f cm from the point held; hanging: %s",
+                         "joint stretch %.1f cm, its anchor %.1f cm from the point held; hand's sphere moving %.0f cm/s (its target %.0f cm/s); hanging: %s",
                          side == 0 ? "left" : "right", weapon->GetName().c_str(), h.lag, lag_worst ? " (new worst)" : "", dot(lag_v, out_h), dot(lag_v, side_h), lag_v.z,
                          h.force_n, h.force_capped ? " (capped)" : "", h.torque_nm, h.torque_capped ? " (capped)" : "", tilt, tilt_want,
-                         length(scaled_axis((target_rot * rot.inverse()).normalized())) * 57.2958, j_str, j_off, hang.c_str());
+                         length(scaled_axis((target_rot * rot.inverse()).normalized())) * 57.2958, j_str, j_off, sph_v, tgt_v, hang.c_str());
             }
         }
         // Far behind for a while: why it isn't coming (asleep, not simulating, what it does with the
@@ -37108,6 +37128,7 @@ namespace
         g_chain_kick[0] = g_chain_kick[1] = 0.0;
         g_chain_projection = -1;
         g_chain_twist = -1;
+        g_hold_damp_scale = 1.0;
         g_chain_profile_which = 0;
         g_chain_damping = -1.0;
         g_chain_inertia_floor = -1.0;
@@ -40615,6 +40636,11 @@ namespace
                     g_chain_profile_value = v;
                     g_chain_profile_which = std::string(what) == "mass" ? 1 : std::string(what) == "parent" ? 2 : std::string(what) == "free180" ? 3 : 0;
                 }
+                continue;
+            }
+            if (entry.command.rfind("hsvr.hold_damp_scale ", 0) == 0)
+            {
+                g_hold_damp_scale = atof(entry.command.c_str() + 21);
                 continue;
             }
             if (entry.command.rfind("hsvr.chain_twist ", 0) == 0)
