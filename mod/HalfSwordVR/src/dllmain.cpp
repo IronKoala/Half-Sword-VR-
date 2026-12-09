@@ -27039,11 +27039,19 @@ namespace
     // (BaseMesh, its welded and attached parts, its scabbard) get no-collide pairs with his bodies within 40 cm and his capsule
     // (2: and with the other hung items); taken away when the item leaves its slot.
     std::unordered_map<UObject*, std::vector<UObject*>> g_hung_pass;
+    struct HungUndo
+    {
+        UObject* capsule = nullptr;                      // mode 6: his capsule's moves ignore the item
+        int channel = -1;                                // mode 7: his Mesh's object channel
+        std::vector<std::pair<UObject*, int>> responses; // ... and each part's response to it before
+    };
+    std::unordered_map<UObject*, HungUndo> g_hung_undo;
     void hung_pass_tick(UObject* pawn, const hsvr::Config& cfg)
     {
         using namespace hsvr;
         static bool tracked = on_freed([] {
             for (auto it = g_hung_pass.begin(); it != g_hung_pass.end();) it = gone(it->first) ? g_hung_pass.erase(it) : std::next(it);
+            for (auto it = g_hung_undo.begin(); it != g_hung_undo.end();) it = gone(it->first) ? g_hung_undo.erase(it) : std::next(it);
         });
         (void)tracked;
         static double last = -1.0;
@@ -27067,6 +27075,26 @@ namespace
                     d.object(STR("Object"), j);
                     d.run();
                 }
+            if (auto u = g_hung_undo.find(it->first); u != g_hung_undo.end())
+            {
+                const HungUndo& h = u->second;
+                if (h.capsule && !gone(h.capsule) && !gone(it->first) && object_alive(h.capsule))
+                {
+                    Call ig(h.capsule, STR("IgnoreActorWhenMoving"));
+                    ig.object(STR("Actor"), it->first);
+                    ig.flag(STR("bShouldIgnore"), false);
+                    ig.run();
+                }
+                for (auto& [part, was] : h.responses)
+                    if (part && !gone(part) && object_alive(part) && h.channel >= 0 && was >= 0)
+                    {
+                        Call r(part, STR("SetCollisionResponseToChannel"));
+                        r.byte(STR("Channel"), (uint8_t)h.channel);
+                        r.byte(STR("NewResponse"), (uint8_t)was);
+                        r.run();
+                    }
+                g_hung_undo.erase(u);
+            }
             HSVR_LOG("Hung pass: %ls off his slots (or switched off): %zu pairs removed", gone(it->first) ? STR("(gone)") : it->first->GetName().c_str(), it->second.size());
             it = g_hung_pass.erase(it);
         }
@@ -27087,6 +27115,48 @@ namespace
             std::vector<UObject*>& js = g_hung_pass[w];
             const std::vector<UObject*> parts = parts_of(w);
             int bones = 0, own = 0;
+            // Mode 6: his capsule's moves ignore it. The capsule is moved under his headset every tick and its sweeps push what
+            // they hit; those are queries, which no-collide joints (mode 1's capsule pairs) do not reach.
+            if (mode == 6)
+            {
+                if (UObject* cap = object_property(pawn, STR("CapsuleComponent")))
+                {
+                    Call ig(cap, STR("IgnoreActorWhenMoving"));
+                    ig.object(STR("Actor"), w);
+                    ig.flag(STR("bShouldIgnore"), true);
+                    if (ig.run()) g_hung_undo[w].capsule = cap;
+                }
+                HSVR_LOG("Hung pass: %ls hung on him: his capsule's moves ignore it (mode 6)", w->GetName().c_str());
+                continue;
+            }
+            // Mode 7: the back item's parts ignore his Mesh's object channel (every Willie's body: test only).
+            if (mode == 7)
+            {
+                if (w != object_property(pawn, STR("Weapon Slot Back"))) continue;
+                Call mt(mesh, STR("GetCollisionObjectType"));
+                mt.run();
+                HungUndo& h = g_hung_undo[w];
+                h.channel = byte_result(mt);
+                std::wstring was_list;
+                if (h.channel >= 0)
+                    for (UObject* part : parts)
+                    {
+                        Call rd(part, STR("GetCollisionResponseToChannel"));
+                        rd.byte(STR("Channel"), (uint8_t)h.channel);
+                        rd.run();
+                        const int was = byte_result(rd);
+                        h.responses.push_back({part, was});
+                        was_list += std::to_wstring(was);
+                        if (was <= 0) continue;
+                        Call r(part, STR("SetCollisionResponseToChannel"));
+                        r.byte(STR("Channel"), (uint8_t)h.channel);
+                        r.byte(STR("NewResponse"), (uint8_t)0);
+                        r.run();
+                    }
+                HSVR_LOG("Hung pass: %ls on his back: its %zu parts ignore his body's channel %d (were [%ls]) (mode 7)", w->GetName().c_str(), parts.size(), h.channel,
+                         was_list.c_str());
+                continue;
+            }
             // Mode 5: only its simulating bodies against his arms (upper arm, forearm, hand, both sides) and the CM_Arm_L/R proxies:
             // a handful of pairs (mode 4's 544 pairs dropped the game to 45 fps, which changes the physics it was meant to test).
             if (mode == 5)

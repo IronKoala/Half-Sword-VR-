@@ -1343,7 +1343,8 @@ namespace hsvr
         bool dev_pose_fake_tracking = false;
         // Holster jitter experiment (2026-12-08): 1 = every item hung on his belt/back slots gets no-collide pairs with his body's
         // bodies within 40 cm of it and his capsule; 2 = also with the other hung items; 3 = only with his own physics parts that
-        // are not bone bodies (CM_* armour proxies, his worn gear); 4 = 1 and 3 together; 5 = only its simulating bodies vs his arms and CM_Arm proxies. 0 = off (the game's own collision).
+        // are not bone bodies (CM_* armour proxies, his worn gear); 4 = 1 and 3 together; 5 = only its simulating bodies vs his arms and CM_Arm proxies; 6 = his capsule's moves (sweeps) ignore the item (queries, which
+        // no-collide joints do not reach); 7 = the back slot item's parts ignore his Mesh's object channel (every Willie's: test only). 0 = off (the game's own collision).
         double dev_hung_pass_body = 0.0;
         // Holster jitter experiment (2026-12-08): 1 = the back slot's joint gets its position and orientation drives switched off
         // (its limits stay). 0 = the game's joint.
