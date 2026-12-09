@@ -571,6 +571,7 @@ namespace hsvr
         // with the item, and the hand's stamina burn is the game's own formula on that joint's force. 0 = the B&S hold.
         bool pose_hold_flat_arm = true;
         bool pose_hold_chain_fixed = false; // an item with parts hanging on its own joints (flails, chain lantern) is held with the fixed-strength drive, not the flat arm (Flail_A head "floaty", chain cases round 16)
+        int pose_hold_vel_target = 0; // the hand's motion as the hold joint's drive velocity target (1/-1 linear, 2/-2 + angular, sign = frame convention under test; 0 off): the kinematic hand sphere reads as still to the physics, so the dampers braked held items against the world (chain round 26)
         // Tuning on the flat arm's drive (Matthew 2026-11-28 3:32-3:44 PM: max Willie far too weak, "one-handed weapons should move
         // 1-to-1 with his hands" for max height and weight; "maybe instead of completely reconstructing ... just tune the values"):
         // the whole drive (wrist turn, pull, their caps and damping) times this gain, from pose_hold_flat_gain_small for the smallest
