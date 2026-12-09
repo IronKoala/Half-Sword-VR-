@@ -10512,8 +10512,13 @@ namespace
         return closest_on_triangles(c, at, range, out);
     }
 
-    bool grab_object(int side, UObject* pawn, UObject* mesh, const hsvr::Config& cfg, const hsvr::Vec3& at)
+    // item_near: a loose item is within reach of the hand (pose_grab_items_first). Fixed scenery is then not taken:
+    // the call returns false with *scenery_lost set, and the caller takes the item (a weapon on a table, playtest Dec 9:
+    // the table won when the weapon was 10-18 cm from the hand).
+    bool grab_object(int side, UObject* pawn, UObject* mesh, const hsvr::Config& cfg, const hsvr::Vec3& at, bool item_near = false,
+                     bool* scenery_lost = nullptr)
     {
+        if (scenery_lost) *scenery_lost = false;
         using namespace hsvr;
         const char* hand = side == 0 ? "left" : "right";
         static UObject* cdo = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__KismetSystemLibrary"));
@@ -10633,6 +10638,16 @@ namespace
             best = c;
             best_bone = bone;
             best_point = d > 0.0 ? closest.vec(STR("OutPointOnBody")) : at;
+        }
+        if (!best && still && item_near)
+        {
+            Call oc(still, STR("GetOwner"));
+            oc.run();
+            UObject* so = oc.object_result();
+            HSVR_LOG("Grab: %s grip: %ls.%ls (fixed scenery, %.1f cm) loses to a loose item in reach (pose_grab_items_first)", hand, so ? so->GetName().c_str() : STR("?"),
+                     still->GetName().c_str(), still_d);
+            if (scenery_lost) *scenery_lost = true;
+            return false;
         }
         if (!best && still)
         {
@@ -19823,7 +19838,22 @@ namespace
                 }
             }
             if (!best && his_weapon && disarm_start(side, pawn, his_weapon, his_holder, his_side, his_part, his_point)) continue;
-            if (!best && cfg.pose_grab_objects && grab_object(side, pawn, mesh, cfg, at)) continue;
+            // Items before furniture (Matthew 2026-12-09: "Grabbable, interactable objects, such as weapons, drinks, equipment,
+            // food, should take priority over world objects and furniture"): a loose weapon within pose_grab_radius_cm (the
+            // reach scenery gets) beats a table, wall or shelf. A moving object (simulating) within reach still goes first
+            // as before; the weapon is only reached for when scenery would have been taken instead.
+            const bool item_near = !best && cfg.pose_grab_items_first && nearest && nearest_d <= cfg.pose_grab_radius_cm;
+            bool scenery_lost = false;
+            if (!best && cfg.pose_grab_objects && grab_object(side, pawn, mesh, cfg, at, item_near, &scenery_lost)) continue;
+            bool reached = false; // taken from beyond the touch distance because the alternative was scenery
+            if (!best && item_near && scenery_lost)
+            {
+                reached = true;
+                best = nearest;
+                best_d = nearest_d;
+                HSVR_LOG("Grab: %s grip reaches %ls %.1f cm away (beyond the %.0f cm touch): items before scenery", hand, best->GetName().c_str(), best_d,
+                         cfg.pose_grab_touch_cm);
+            }
             if (!best && mount_grip(side, pawn)) continue; // the strap on its own forearm, after everything else
             if (!best)
             {
@@ -19852,6 +19882,8 @@ namespace
             }
             if (cfg.pose_grab_handles)
             {
+                // Reached for past the touch distance (items before scenery): its handle counts within that reach too.
+                const double handle_cm = reached ? (std::max)(cfg.pose_grab_handle_cm, best_d + cfg.pose_grab_handle_cm) : cfg.pose_grab_handle_cm;
                 // B&S: the hand touched it; it lands in the hand on the nearest handle (lined up with
                 // the hand's grip line), or where the hand touched it when no handle is near.
                 UObject* hb = object_property(best, STR("BaseMesh"));
@@ -19867,23 +19899,23 @@ namespace
                     // shields (straps or anywhere on the rim) and bottles still go where the hand touched.
                     bool won = best == g_disarm_won[side];
                     g_disarm_won[side] = nullptr;
-                    if (won && !(hi >= 0 && hd <= cfg.pose_grab_handle_cm))
+                    if (won && !(hi >= 0 && hd <= handle_cm))
                         HSVR_LOG("Grab: %s hand keeps %ls where it holds it, off its handles (nearest %s %.1f cm): the tug for it was won", hand, best->GetName().c_str(),
                                  hi >= 0 ? hs[hi].name.c_str() : "none", hd);
-                    if (!won && cfg.pose_grab_weapon_handles_only && !(hi >= 0 && hd <= cfg.pose_grab_handle_cm) && grab_needs_handle(best))
+                    if (!won && cfg.pose_grab_weapon_handles_only && !(hi >= 0 && hd <= handle_cm) && grab_needs_handle(best))
                     {
                         HSVR_LOG("Grab: %s hand touched %ls off its handles (nearest %s %.1f cm away, needs %.0f): not taken", hand, best->GetName().c_str(),
-                                 hi >= 0 ? hs[hi].name.c_str() : "none", hd, cfg.pose_grab_handle_cm);
+                                 hi >= 0 ? hs[hi].name.c_str() : "none", hd, handle_cm);
                         continue;
                     }
-                    if (!(hi >= 0 && hd <= cfg.pose_grab_handle_cm) && class_name_starts(best, STR("Shield")) && !shield_off_handle_ok(side, best, hb, at, cfg)) continue;
+                    if (!(hi >= 0 && hd <= handle_cm) && class_name_starts(best, STR("Shield")) && !shield_off_handle_ok(side, best, hb, at, cfg)) continue;
                     bool ok = give_hand_weapon(side, pawn, best);
                     UObject* now = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
                     if (ok && now == best && pavise_on_forearm(best, side, cfg))
                         HSVR_LOG("Grab: %s hand took %ls: strapped on the forearm (the game's own strap grip, pose_pavise_forearm)", hand, best->GetName().c_str());
                     else if (ok && now == best)
                     {
-                        if (hi >= 0 && hd <= cfg.pose_grab_handle_cm)
+                        if (hi >= 0 && hd <= handle_cm)
                         {
                             g_pending_free[side] = handle_grip(side, mesh, w0_pos, w0_rot, palm_drawn, hs[hi], t);
                             g_pending_item[side] = best;

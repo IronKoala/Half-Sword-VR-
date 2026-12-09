@@ -847,6 +847,7 @@ namespace hsvr
         flag("pose_grab_objects", c.pose_grab_objects);
         flag("pose_grab_world", c.pose_grab_world);
         flag("pose_grab_world_no_floor", c.pose_grab_world_no_floor);
+        flag("pose_grab_items_first", c.pose_grab_items_first);
         num("pose_grab_world_floor_cm", c.pose_grab_world_floor_cm);
         flag("pose_ghost_hand", c.pose_ghost_hand);
         num("pose_ghost_from_cm", c.pose_ghost_from_cm);
