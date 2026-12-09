@@ -581,6 +581,12 @@ namespace hsvr
         // body (hold size x0.58) to pose_hold_flat_gain_big for the biggest (x1.75), evenly on a log scale between. 1 / 1 = flat's own.
         double pose_hold_flat_gain_small = 3.0;
         double pose_hold_flat_gain_big = 30.0;
+        // Blade on blade (Matthew 2026-12-09, "Flat's spring during contact"): while a held weapon touches another Willie or a weapon
+        // in another Willie's hands, the gain above is off for it (flat Half Sword's own arm spring), so the game's physics decides who
+        // pushes whose blade. Kept off _hold_s after the last touch, then eased back over _ease_s. 0 = the gain always (before).
+        bool pose_contact_flat = true;
+        double pose_contact_hold_s = 0.15;
+        double pose_contact_ease_s = 0.3;
         // A heavy weapon is hard to turn (flat_item_weight): its share of the arm + weapon swing against the arming sword's, w;
         // past _from his turn strength is (w / from) ^ _power, at least _floor. Tuned on his own 12-06 swings: a medium Willie's
         // knight swords (w 0.84-0.98) keep x0.9-1, a 2.8 kg short sword or 100 cm longsword (0.65) x0.35, the 3.75 kg 110 cm
