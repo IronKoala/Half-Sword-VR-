@@ -2230,6 +2230,7 @@ namespace
     std::atomic<bool> g_fake_two_online{false}; // hsvr.arm_move 7 <cm> 1: the left hand onto the held weapon's own line (not the right controller's)
     // hsvr.arm_move 10 <speed cm/s> <pitch deg> <height cm>: the right hand thrusts (stab tests).
     std::atomic<double> g_fake_thrust_pitch{60.0};
+    hsvr::Vec3 g_fake_sheathe_axis{}; // hsvr.arm_move 12: the scabbard line the test hand lines the blade up with
     std::atomic<double> g_fake_thrust_up{-5.0};
     std::atomic<double> g_fake_roll_deg[2]{0.0, 0.0}; // test aid hsvr.hand_roll: the fake hand turned about the forward axis
     std::atomic<double> g_fake_hand_shift[2][3]{}; // test aid hsvr.hand_to_foe_bone: the fake hand moved this far (world cm)
@@ -3411,6 +3412,7 @@ namespace
                     double len = wr ? blade_length(wr) : 80.0;
                     double u = (std::min)(1.0, (now - t0) / 2.5);
                     grip = m - ax * ((len + 3.0) * (1.0 - u) - 8.0 * u);
+                    g_fake_sheathe_axis = ax;
                 }
             }
             if (mode == 11 && side == 1 && g_pose.pawn)
@@ -3481,6 +3483,27 @@ namespace
                     }
                 }
                 grip_rot = (aim * body * rot_to_quat(60.0, 0.0, 0.0)).normalized();
+            }
+            if (mode == 12 && side == 1)
+            {
+                // Sheathe test: the hand turns, a little each tick, until the held blade (its BaseMesh +Z, pommel to tip) lies
+                // along the scabbard's line (+Z, down toward the chape), as a hand lines a blade up with a mouth (round 26: left
+                // as held, the blade came in 27-37 deg off that line and its tip stayed 31-40 cm from the mouth).
+                static Quat aim12{0, 0, 0, 1};
+                static int seen_aim12 = -1;
+                if (seen_aim12 != 12) aim12 = Quat{0, 0, 0, 1};
+                seen_aim12 = mode;
+                UObject* held = g_pose.pawn ? object_property(g_pose.pawn, STR("Weapon R")) : nullptr;
+                UObject* held_mesh = held ? object_property(held, STR("BaseMesh")) : nullptr;
+                if (held_mesh && length(g_fake_sheathe_axis) > 0.5)
+                {
+                    Vec3 have = component_rotation(held_mesh).rotate(Vec3{0, 0, 1});
+                    Vec3 axis = cross(have, g_fake_sheathe_axis);
+                    double sn = length(axis), cs = have.x * g_fake_sheathe_axis.x + have.y * g_fake_sheathe_axis.y + have.z * g_fake_sheathe_axis.z;
+                    if (sn > 1e-6) aim12 = (quat_axis_angle(axis * (1.0 / sn), std::atan2(sn, cs) * 0.15) * aim12).normalized();
+                    HSVR_LOG_EVERY(0.5, "Test sheathe aim: blade %.0f deg off the scabbard's line", std::atan2(sn, cs) * 57.29578);
+                }
+                grip_rot = (aim12 * grip_rot).normalized();
             }
             // Wrist-flick test (weapon_windup): hsvr.arm_move 25 <rad/s>: the right hand still, its wrist bent +-60 deg about
             // the controller's sideways axis, so the blade's tip whips up and down while the hand hardly moves.
