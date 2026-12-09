@@ -9533,7 +9533,7 @@ namespace
             static bool trc = on_freed([] { conditioned.erase(std::remove_if(conditioned.begin(), conditioned.end(), [](UObject* o) { return gone(o); }), conditioned.end()); });
             (void)trc;
             const hsvr::Config& c0 = hsvr::config();
-            if (c0.pose_chain_mass_conditioning || c0.pose_chain_free_twist)
+            if (c0.pose_chain_mass_conditioning || c0.pose_chain_free_ball)
                 for (int side = 0; side < 2; ++side)
                 {
                     UObject* w = held_weapon_of(side);
@@ -9541,30 +9541,40 @@ namespace
                     conditioned.push_back(w);
                     UObject* base = object_property(w, STR("BaseMesh"));
                     if (!base || hanging_bodies_of(w, base).empty()) continue;
-                    // FREE TWIST UNDER A FREE CONE (pose_chain_free_twist): a joint whose swing is free (Flail_A's Head<->Link 1:
-                    // cone 180) but whose twist is limited (45 deg soft) has its twist made free. Chaos measures twist off a
-                    // swing-twist split that is singular at a half-turn swing, so a head that swings round past ~180 deg makes
-                    // the twist limit snap the wrong way: energy out of nothing (chain cases round 20: with the hand target still,
-                    // the worst one-tick handle kick went from 11-100 m/s to 5-6 m/s with that twist free, spin 2300 -> 330 deg/s).
-                    if (c0.pose_chain_free_twist)
+                    // HALF-TURN CONE = BALL JOINT (pose_chain_free_ball): a joint whose cone is a half turn (Flail_A's Head<->Link 1:
+                    // cone limited at 180, twist limited at 45 deg soft) gets its cone AND twist made free. Chaos measures both off a
+                    // swing-twist split that is singular at a half-turn swing, so a head swinging round past ~180 deg made the
+                    // twist limit snap (chain round 20: hand target still, one-tick handle kicks 11-100 m/s; twist freed 5-6 m/s),
+                    // and with only the twist freed the 180 deg cone limit itself made the head chatter at rest on his
+                    // bigger Willie's seat (round 21, copy C: 100-430 J held still). A 180 deg cone limits nothing anyway.
+                    if (c0.pose_chain_free_ball)
                     {
                         std::vector<UObject*> cons;
                         UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
                         for (UObject* j : cons)
                         {
                             if (!j || j->GetOuterPrivate() != w) continue;
-                            auto cone_v = [&](const TCHAR* f) { return nested_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), f}); };
-                            auto free_axis = [&](const TCHAR* motion, const TCHAR* deg) { return cone_v(motion) == 0.0 || cone_v(deg) >= 179.0; };
+                            auto v = [&](const TCHAR* g, const TCHAR* f) { return nested_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), g, f}); };
+                            auto free_axis = [&](const TCHAR* motion, const TCHAR* deg) { return v(STR("ConeLimit"), motion) == 0.0 || v(STR("ConeLimit"), deg) >= 179.0; };
                             if (!free_axis(STR("Swing1Motion"), STR("Swing1LimitDegrees")) || !free_axis(STR("Swing2Motion"), STR("Swing2LimitDegrees"))) continue;
-                            double tm = nested_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("TwistLimit"), STR("TwistMotion")});
-                            double tw = nested_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("TwistLimit"), STR("TwistLimitDegrees")});
-                            if (!(tm == 1.0) || !(tw < 179.0)) continue; // only a limited twist
-                            Call c1(j, STR("SetAngularTwistLimit"));
-                            c1.byte(STR("ConstraintType"), 0);
-                            c1.byte(STR("MotionType"), 0);
-                            c1.number(STR("TwistLimitAngle"), tw);
-                            c1.run();
-                            HSVR_LOG("Chain: %ls joint %ls: swing free, twist limit %.0f deg made free (pose_chain_free_twist)", w->GetName().c_str(), j->GetName().c_str(), tw);
+                            int n = 0;
+                            struct L { const TCHAR* fn; const TCHAR* group; const TCHAR* deg; const TCHAR* motion; const TCHAR* arg; };
+                            for (const L& l : {L{STR("SetAngularSwing1Limit"), STR("ConeLimit"), STR("Swing1LimitDegrees"), STR("Swing1Motion"), STR("Swing1LimitAngle")},
+                                               L{STR("SetAngularSwing2Limit"), STR("ConeLimit"), STR("Swing2LimitDegrees"), STR("Swing2Motion"), STR("Swing2LimitAngle")},
+                                               L{STR("SetAngularTwistLimit"), STR("TwistLimit"), STR("TwistLimitDegrees"), STR("TwistMotion"), STR("TwistLimitAngle")}})
+                            {
+                                if (v(l.group, l.motion) != 1.0) continue; // only a limited one
+                                Call c1(j, l.fn);
+                                c1.byte(STR("MotionType"), 0);
+                                c1.byte(STR("ConstraintType"), 0);
+                                c1.number(l.arg, v(l.group, l.deg));
+                                c1.run();
+                                ++n;
+                            }
+                            HSVR_LOG("Chain: %ls joint %ls: half-turn cone, %d angular limit(s) made free: swing %.0f/%.0f, twist %.0f deg -> motion %.0f/%.0f/%.0f (pose_chain_free_ball)",
+                                     w->GetName().c_str(), j->GetName().c_str(), n, v(STR("ConeLimit"), STR("Swing1LimitDegrees")), v(STR("ConeLimit"), STR("Swing2LimitDegrees")),
+                                     v(STR("TwistLimit"), STR("TwistLimitDegrees")), v(STR("ConeLimit"), STR("Swing1Motion")), v(STR("ConeLimit"), STR("Swing2Motion")),
+                                     v(STR("TwistLimit"), STR("TwistMotion")));
                         }
                     }
                     if (c0.pose_chain_mass_conditioning) chain_profile_set(w, 1, true);
