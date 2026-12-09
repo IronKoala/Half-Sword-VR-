@@ -21356,6 +21356,8 @@ namespace
         hsvr::Quat rel2;
         hsvr::Vec3 off2{0, 0, 0};
         int drives = -1; // which angular drives are on: bit 0 twist, bit 1 swing (-1 = not set yet)
+        int limit = -1;  // its stretch limit as set: -1 not yet, 0 none, 1 all three axes, 2 across only (X sliding)
+        double limit_cm = -1.0;
         hsvr::Quat joint_in_item;  // the joint's frame in the item's (its X along the handle)
         bool has_frame = false;
         int missed = 0;  // ticks in a row the hold skipped it while its weapon stayed in the hand
@@ -21819,6 +21821,28 @@ namespace
             lin.number(STR("InForceLimit"), pos_max * 100.0 * im);
             lin.run();
             HSVR_LOG_EVERY(10.0, "Hold: the joint's per-axis drives could not be written by name: one value for all axes");
+        }
+        // How far the item may be pushed off his hand (pose_hold_stretch_max_cm): flat's item is locked in a hand on an arm whose
+        // joints have limits, so a push only moves it as far as his arm gives (blade-push run 1, flat: 300 N on a small Willie's
+        // sword moved his hand 34-52 cm at most). The joint's drives are springs with no end: past their caps a push won and the
+        // item went metres off a hand that stayed at the controller, still held (runs 1-3: 2-12 m). A sliding hand keeps its X
+        // (along the handle) free.
+        {
+            double lim = hsvr::config().pose_hold_stretch_max_cm;
+            int lw = lim > 0.0 ? (slide_c >= 0.0 ? 2 : 1) : 0;
+            if (lw != j.limit || std::fabs(lim - j.limit_cm) > 0.01)
+            {
+                j.limit = lw, j.limit_cm = lim;
+                const TCHAR* fns[3] = {STR("SetLinearXLimit"), STR("SetLinearYLimit"), STR("SetLinearZLimit")};
+                for (int i = 0; i < 3; ++i)
+                {
+                    Call c1(j.con, fns[i]);
+                    bool limited = lw == 1 || (lw == 2 && i > 0);
+                    c1.byte(STR("ConstraintType"), limited ? 1 : 0); // 1 Limited, 0 Free
+                    c1.number(STR("LimitSize"), limited ? lim : 0.0);
+                    c1.run();
+                }
+            }
         }
         bool turns = rot_max > 0.0 && rot_k > 0.0;
         int want = turns ? 1 : 0;
