@@ -1,0 +1,4 @@
+# Pavise back hang (shoulder slot on the chest anchor; hang measured where his hand has it too)
+hang_back_a|steps-hang_back.txt
+hang_back_b|steps-hang_back.txt
+hang_back_c|steps-hang_back.txt
