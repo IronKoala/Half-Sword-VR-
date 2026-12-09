@@ -306,6 +306,7 @@ namespace hsvr
         // around"; PC run 10 d82b641: a crouch to 85 cm pushed a lantern 50 cm at 2.5 m/s). The game's own kick still hits.
         bool pose_legs_pass_loose = true;
         bool pose_slot_anchor = true; // what hangs on his back slot is held by a kinematic sphere put on his drawn chest/bone every frame, not his kinematic skeletal body (that made it buzz 25-55 rad/s standing still; rounds 19-21 2026-12-09)
+        bool pose_slot_anchor_belt = true; // the same anchors for his belt slots and the scabbard pins on him (they hang on his kinematic pelvis body; round 27 belt seen 9x flat)
         bool pose_shoulder_slot_on_chest = true; // a shield slung on his shoulder slot hangs from his chest (spine_05), not his tracked left upper arm (Matthew 11-24: pavise jitters on his back standing still)
         double pose_hanging_damping_held = 0.05; // a held hanging item's bodies (chain lantern lamp and links; not flail heads: they keep the game's 0.5, see hanging_damping_tick): linear and angular damping while held, B&S-like (Unity drag 0 / angular 0.05); the asset has 1.0 / 5.0 (Matthew 11-24: "zero gravity"); < 0 = leave as is
         bool pose_chain_mass_conditioning = true; // a held item's own joints (flail head/links, lantern chain): Chaos mass conditioning on (bEnableMassConditioning, re-joined); Flail_A's 2.6 kg head on a pole with ~0.08 kg at its tip wound up without it (chain cases round 7)
