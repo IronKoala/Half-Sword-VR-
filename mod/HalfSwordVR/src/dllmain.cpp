@@ -22307,6 +22307,63 @@ namespace
 
     // One tick of the hold for the hand `side` (the main hand when both hold). target_*: where the item would be exactly
     // in that hand; pos/rot/com: where it is now. Second hand: g_two. Returns what the drives do (for the log, stamina).
+    // CHAINED ITEM'S WHOLE LOAD (pose_hold_chain_load): the hold's weight inputs (the heavy-weapon cut's swing share and the
+    // weight it carries about the grip) for an item with parts hanging on its own joints count those parts too. Its physics
+    // body is the handle only (Flail_B: 1.13 kg; its 3.1 kg head and links hang 1 m further out), so the cut and carry saw a
+    // light stick: a 1.13 kg handle got the cut x0.41 on the rest of his turn and 5 N m of weight, 13 N m to swing a 4 kg
+    // pole flail, while a 2.9 kg halberd kept his whole 25 N m (round 23, his gains, his-size Willie: Flail_B trailed 49 cm,
+    // the halberd 11). The drive itself still acts on the handle (its own mass and inertia), as Chaos does.
+    struct ChainLoad
+    {
+        double mass = 0.0;   // kg, handle + hanging parts
+        hsvr::Vec3 com{};    // world, cm
+        double I_c = 0.0;    // kg cm^2 crosswise about com (handle's largest + each part's largest + parallel axis)
+        bool any = false;
+    };
+    ChainLoad chain_load(UObject* weapon, UObject* base, double mass, const hsvr::Vec3& I_handle, const hsvr::Vec3& com_w)
+    {
+        using namespace hsvr;
+        ChainLoad L;
+        L.mass = mass, L.com = com_w, L.I_c = (std::max)(I_handle.x, (std::max)(I_handle.y, I_handle.z));
+        if (!hsvr::config().pose_hold_chain_load || !weapon || !base || is_fist(weapon)) return L;
+        static std::unordered_map<UObject*, std::vector<UObject*>> parts;
+        static bool tracked = on_freed([] {
+            erase_gone_keys(parts);
+            for (auto& kv : parts) kv.second.erase(std::remove_if(kv.second.begin(), kv.second.end(), [](UObject* o) { return gone(o); }), kv.second.end());
+        });
+        (void)tracked;
+        auto f = parts.find(weapon);
+        if (f == parts.end()) f = parts.emplace(weapon, hanging_bodies_of(weapon, base)).first;
+        if (f->second.empty()) return L;
+        struct P { double m; Vec3 p; double I; };
+        std::vector<P> ps;
+        double M = mass;
+        Vec3 ms = com_w * mass;
+        for (UObject* c : f->second)
+        {
+            if (gone(c)) continue;
+            Call gm(c, STR("GetMass"));
+            gm.run();
+            double m = gm.number();
+            if (!(m > 0.0)) continue;
+            Call cc(c, STR("GetCenterOfMass"));
+            cc.run();
+            Call it(c, STR("GetInertiaTensor"));
+            it.run();
+            Vec3 Ib = it.vec();
+            ps.push_back(P{m, cc.vec(), (std::max)(Ib.x, (std::max)(Ib.y, Ib.z))});
+            M += m;
+            ms = ms + cc.vec() * m;
+        }
+        if (ps.empty()) return L;
+        L.any = true;
+        L.mass = M;
+        L.com = ms * (1.0 / M);
+        double Ic = L.I_c + mass * dot(com_w - L.com, com_w - L.com);
+        for (const P& q : ps) Ic += q.I + q.m * dot(q.p - L.com, q.p - L.com);
+        L.I_c = Ic;
+        return L;
+    }
     BsDrive bs_hold_joint(int side, UObject* pawn, UObject* base, UObject* weapon, double mass, const hsvr::Vec3& pivot, const hsvr::Quat& hand_to_item,
                           const hsvr::Vec3& target_pos, const hsvr::Quat& target_rot, const hsvr::Vec3& pos, const hsvr::Quat& rot, const hsvr::Vec3& com,
                           double body, double slide_c, const hsvr::Config& cfg)
@@ -22347,13 +22404,18 @@ namespace
         if (!two && flat)
         {
             FlatArm fa = flat_arm(pawn, side, cfg, !is_fist(weapon), weapon);
-            flat_item_weight(fa, weapon, mass, (std::max)(I.x, (std::max)(I.y, I.z)), length(com_l - pivot), cfg);
+            ChainLoad ld = chain_load(weapon, base, mass, I, com);
+            flat_item_weight(fa, weapon, ld.mass, ld.I_c, length(ld.com - pivot_world), cfg);
             if (cfg.pose_hold_flat_weight_at_grip)
             {
                 // Its weight's turn about his grip (gravity is world -Z): m g x its centre's sideways distance from the grip.
-                Vec3 r = (com - pivot_world) * 0.01;
-                fa.hold_need = mass * 9.81 * std::sqrt(r.x * r.x + r.y * r.y);
+                Vec3 r = (ld.com - pivot_world) * 0.01;
+                fa.hold_need = ld.mass * 9.81 * std::sqrt(r.x * r.x + r.y * r.y);
             }
+            if (ld.any)
+                HSVR_LOG_EVERY(5.0, "Hold: %ls's whole load with its hanging parts (pose_hold_chain_load): %.2f kg (handle %.2f), centre %.1f cm from the grip, "
+                                    "%.0f kg cm^2 crosswise; its weight about the grip %.1f N m",
+                               weapon->GetName().c_str(), ld.mass, mass, length(ld.com - pivot_world), ld.I_c, fa.hold_need);
             FlatDrive fd = flat_drive(fa, mass, item_inertia_about(I, err_l), fa.m_arm, fa.I_hand, fa.I_fore, fa.I_fore_a + fa.I_up_a, rot.rotate(err_l), forearm_axis(side));
             Vec3 pk, pc;
             flat_pull_axes(fa, pivot_world, rot, m.joint_in_item, pk, pc);
@@ -22479,10 +22541,11 @@ namespace
             fa1 = flat_arm(pawn, side, cfg, !is_fist(weapon), weapon);
             fa2 = flat_arm(pawn, s2, cfg, !is_fist(weapon), weapon);
             {
-                double Ic = (std::max)(I.x, (std::max)(I.y, I.z));
+                ChainLoad ld = chain_load(weapon, base, mass, I, com);
+                Vec3 ld_com_l = rot.inverse().rotate(ld.com - pos);
                 bool two_apart = length(g_two.bs_local - pivot) > cfg.pose_hold_flat_weight_two_cm;
-                flat_item_weight(fa1, weapon, mass, Ic, length(com_l - pivot), cfg, two_apart);
-                flat_item_weight(fa2, weapon, mass, Ic, length(com_l - pivot), cfg, two_apart);
+                flat_item_weight(fa1, weapon, ld.mass, ld.I_c, length(ld_com_l - pivot), cfg, two_apart);
+                flat_item_weight(fa2, weapon, ld.mass, ld.I_c, length(ld_com_l - pivot), cfg, two_apart);
                 // A pole arm in both hands, wide apart: both arms' drive x pose_two_hand_far_strength (Matthew 2026-12-07, medium
                 // Willie: "it needs to be about 10% easier to wield pole arms ... the two-handed sword was perfectly fine"). Pull and
                 // turn, spring, damper and their caps alike, as a stronger arm has them; swords (one grip) are left as they are.
