@@ -9614,7 +9614,11 @@ namespace
     std::atomic<int> g_chain_profile_which{0}, g_chain_profile_value{0};
     bool nested_set_number(UObject* owner, std::initializer_list<const TCHAR*> path, double value);
     std::atomic<double> g_chain_bend_max{0.0};
-    std::atomic<double> g_chain_rel_max{0.0}; // reader chain_rel_max: the fastest a hanging body moved against the handle since hsvr.mark, m/s // reader chain_bend_max: the hanging mass's most angle off the handle's axis since hsvr.mark, deg
+    std::atomic<double> g_chain_rel_max{0.0};
+    // reader chain_tip_max: the head's swing at the pole's tip since hsvr.mark, deg: the line from the hanging body nearest the
+    // handle (a link) to the farthest (the head), against the handle's axis (two or more hanging bodies only; else 0).
+    // chain_bend_max can't show it: from the handle's centre a head 10 cm past the tip moves a few deg however it swings.
+    std::atomic<double> g_chain_tip_max{0.0}; // reader chain_rel_max: the fastest a hanging body moved against the handle since hsvr.mark, m/s // reader chain_bend_max: the hanging mass's most angle off the handle's axis since hsvr.mark, deg
     // Test: hsvr.chain_cone <deg> <stiffness> <damping>: the item's own joints' cone limits under 179 deg get this angle
     // (limited) and soft stiffness / damping, pushed to the physics by re-joining. deg < 0 = no request.
     std::atomic<double> g_chain_cone_deg{-1.0}, g_chain_cone_k{0.0}, g_chain_cone_c{0.0};
@@ -9863,6 +9867,8 @@ namespace
             Vec3 wh = hw.vec();
             double ek = 0.0, er = 0.0, ep = 0.0, mass = 0.0, worst = 0.0;
             Vec3 msum{};
+            Vec3 near_p{}, far_p{};
+            double near_d = 1e30, far_d = -1.0;
             for (UObject* c : hang)
             {
                 Call gm(c, STR("GetMass"));
@@ -9887,6 +9893,9 @@ namespace
                 ep += m * 9.81 * (p.z - hcom.z) * 0.01;
                 mass += m;
                 msum = msum + p * m;
+                double dd = length(p - hcom);
+                if (dd < near_d) near_d = dd, near_p = p;
+                if (dd > far_d) far_d = dd, far_p = p;
                 worst = (std::max)(worst, length(vr));
             }
             if (!(mass > 0.0)) continue;
@@ -9904,6 +9913,13 @@ namespace
                 double bend = std::atan2(std::sqrt(c_l.x * c_l.x + c_l.y * c_l.y), c_l.z) * 57.2958;
                 if (g_chain_max_reset.load()) g_chain_bend_max = 0.0, g_chain_rel_max = 0.0;
                 if (worst > g_chain_rel_max.load()) g_chain_rel_max = worst;
+                if (g_chain_max_reset.load()) g_chain_tip_max = 0.0;
+                if (hang.size() >= 2 && length(far_p - near_p) > 0.5)
+                {
+                    Vec3 t_l = component_rotation(base).inverse().rotate(far_p - near_p);
+                    double tip = std::atan2(std::sqrt(t_l.x * t_l.x + t_l.y * t_l.y), t_l.z) * 57.2958;
+                    if (tip > g_chain_tip_max.load()) g_chain_tip_max = tip;
+                }
                 if (bend > g_chain_bend_max.load()) g_chain_bend_max = bend;
             }
             if (g_chain_max_reset.exchange(false)) g_chain_e_max = 0.0;
@@ -36998,6 +37014,7 @@ namespace
         else if (w == "lamp_swing") value = g_lamp_swing_max;    // cm the lamp swung sideways from where it hung at hsvr.mark
         else if (w == "chain_e") value = g_chain_e.load();         // J, the held item's hanging bodies against its handle (hsvr.chain_watch)
         else if (w == "chain_e_max") value = g_chain_e_max.load(); // J, their most since hsvr.mark
+        else if (w == "chain_tip_max") value = g_chain_tip_max.load(); // deg, the head's most swing at the pole's tip since hsvr.mark
         else if (w == "chain_rel_max") value = g_chain_rel_max.load(); // m/s, the fastest a hanging body moved against the handle since hsvr.mark
         else if (w == "chain_bend_max") value = g_chain_bend_max.load(); // deg, the hanging mass's most angle off the handle's axis since hsvr.mark
         else if (w == "chain_decay") value = g_chain_e_ref.load() > 1e-6 ? g_chain_e.load() / g_chain_e_ref.load() : -1.0; // now / at hsvr.chain_ref
