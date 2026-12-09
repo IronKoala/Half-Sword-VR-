@@ -6919,8 +6919,15 @@ namespace
         std::vector<FName> bones;        // his bones the weapon was paired with (its hanging bodies get the same, see arm_hanging_tick)
         std::vector<UObject*> hanging;   // its hanging bodies already paired
         double made_at = -1.0;
+        bool one_hand = true; // made while this hand held it alone (the free arm's rule applies) or with the other hand on it
     };
     ArmIgnore g_arm_ignore[2];
+    // The other hand holds this weapon too (its pairs are live, not a let-go's lingering ones).
+    bool other_hand_on(int side, UObject* weapon)
+    {
+        const ArmIgnore& o = g_arm_ignore[1 - side];
+        return o.weapon == weapon && o.dropped_at < 0.0;
+    }
     UObject* arm_ignore_weapon(int side) { return g_arm_ignore[side].weapon; }
     std::atomic<int> g_grip_ignore_arm{1};
     // hsvr.weapon_channel <channel> <response>: sets the held weapon's response to one collision
@@ -7139,7 +7146,10 @@ namespace
 
     void ignore_arm_collision(UObject* pawn, UObject* mesh, UObject* weapon, UObject* base, int side)
     {
-        if (g_arm_ignore[side].weapon == weapon) return;
+        // Made again when this hand goes from second hand to sole holder or back: a hand-over left the right hand's pairs as a
+        // second hand's (its own arm only) for 70 s of one-handed holding, so the free left arm kept knocking the 2H axe
+        // ("arm ignored 3", playtest 2026-12-09 05:33 marker 1; at the first pickup it was 6).
+        if (g_arm_ignore[side].weapon == weapon && g_arm_ignore[side].dropped_at < 0.0 && g_arm_ignore[side].one_hand == !other_hand_on(side, weapon)) return;
         clear_arm_ignore(side);
         g_arm_ignore[side].weapon = weapon;
         UClass* cls = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, STR("/Script/Engine.PhysicsConstraintComponent"));
@@ -7177,7 +7187,7 @@ namespace
             // A shield or pavise held in one hand also passes through the free arm: strapping it onto that forearm means
             // carrying it into that arm (PC run 2ef27f9: with only the holding arm ignored, the light pavise in the right
             // hand stopped 15-20 cm short of the left forearm, "Hold: right weapon stopped", and never mounted).
-            bool one_hand = g_arm_ignore[1 - side].weapon != weapon;
+            bool one_hand = !other_hand_on(side, weapon);
             bool free_ignored = one_hand && (!ac.pose_hold_free_hand_collides || class_name_starts(weapon, STR("Shield")));
             if (ac.pose_hold_ignore_body && ac.pose_hold_self_collision)
             {
@@ -7228,6 +7238,7 @@ namespace
         if (!hanging.empty()) HSVR_LOG("Grip: %zu hanging bodies of the weapon paired with the same bones", hanging.size());
         g_arm_ignore[side].hanging = hanging;
         g_arm_ignore[side].made_at = hsvr::now_seconds();
+        g_arm_ignore[side].one_hand = !other_hand_on(side, weapon);
         HSVR_LOG("Grip: %s weapon no longer collides with: %ls", side == 0 ? "left" : "right", names.empty() ? STR("(no forearm bodies found)") : names.c_str());
     }
 
