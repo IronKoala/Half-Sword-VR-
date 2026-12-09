@@ -591,6 +591,11 @@ cbuffer Constants : register(b0)
     // A rectangle of the source (xy = top left, zw = bottom right, in source uv) drawn as nothing:
     // the game's weapon wheel, which has a layer of its own. zw <= xy = none.
     float4 cut;
+    // hud2.x: the game's blackout (BLACK alpha, 0..1); hud2.y: the most it darkens (hud_black_max); hud2.z: its clear middle,
+    // in the same units as m below (0 = straight ahead, 1 = the view's edge); hud2.w: the right leg's damage tint.
+    float4 hud2;
+    // limb: the head's, left arm's, right arm's, left leg's damage tints (0..1): blood at that edge of the view.
+    float4 limb;
 };
 Texture2D sourceTexture : register(t0);
 SamplerState linearSampler : register(s0);
@@ -630,7 +635,34 @@ float4 PSMain(VSOut i) : SV_Target
         float2 n = float2(tx / (tx < 0.0 ? -eyeTan.x : eyeTan.y), -ty / (ty > 0.0 ? eyeTan.z : -eyeTan.w));
         float m = max(abs(n.x), abs(n.y));
         float f = smoothstep(hud.y, 1.0, m);
-        if (f <= 0.0) return float4(0.0, 0.0, 0.0, 0.0);
+        // The game's blackout, closing in from the edges as it deepens, never darker than hud2.y and never inside hud2.z.
+        float rr = length(n);
+        float dark = 0.0;
+        if (hud2.x > 0.0)
+        {
+            float b = saturate(hud2.x);
+            float r_in = lerp(1.0, hud2.z, b);
+            dark = min(hud2.y, saturate(b * 1.15) * smoothstep(r_in, r_in + 0.3, rr));
+            if (rr <= hud2.z) dark = 0.0;
+        }
+        // The limb damage splats: blood at the edge of the game's own direction for each part.
+        float4 blood = float4(0.0, 0.0, 0.0, 0.0);
+        if (any(limb > 0.0) || hud2.w > 0.0)
+        {
+            float2 dn = n / max(rr, 1e-4);
+            float e = smoothstep(hud.y, 1.0, m);
+            float t = 0.0;
+            t = max(t, limb.x * pow(saturate(dot(dn, float2(0.0, -1.0))), 2.0));
+            t = max(t, limb.y * pow(saturate(dot(dn, float2(-1.0, 0.0))), 2.0));
+            t = max(t, limb.z * pow(saturate(dot(dn, float2(1.0, 0.0))), 2.0));
+            t = max(t, limb.w * pow(saturate(dot(dn, float2(-0.7071, 0.7071))), 2.0));
+            t = max(t, hud2.w * pow(saturate(dot(dn, float2(0.7071, 0.7071))), 2.0));
+            float ba = saturate(t * e * 0.6);
+            float3 bc = float3(0.30, 0.015, 0.01);
+            if (params.x > 0.5) bc = SrgbToLinear(bc);
+            blood = float4(bc * ba, ba);
+        }
+        if (f <= 0.0) return float4(blood.rgb * (1.0 - dark), dark + blood.a * (1.0 - dark));
         // The flat picture's middle is empty during play; if its coverage alpha says otherwise the
         // alpha is not coverage and only brightness is used.
         float mid = 0.0;
@@ -660,7 +692,10 @@ float4 PSMain(VSOut i) : SV_Target
         sum /= taps;
         float3 vc = sum.rgb;
         if (params.x > 0.5) vc = SrgbToLinear(vc);
-        return float4(vc * f, sum.a * f);
+        float4 edge = float4(vc * f, sum.a * f);
+        // Over the edge picture: the limb blood, then the blackout (all premultiplied).
+        edge = float4(blood.rgb + edge.rgb * (1.0 - blood.a), blood.a + edge.a * (1.0 - blood.a));
+        return float4(edge.rgb * (1.0 - dark), dark + edge.a * (1.0 - dark));
     }
     if (cut.z > cut.x && cut.w > cut.y && all(uv >= cut.xy) && all(uv <= cut.zw)) return float4(0.0, 0.0, 0.0, 0.0);
     float4 texel = sourceTexture.SampleLevel(linearSampler, uv, 0);
@@ -717,6 +752,8 @@ float4 PSMain(VSOut i) : SV_Target
             float cursor2[4]; // see the shader (zero radius = none)
             float hud[4];     // see the shader: x 1 = the flat UI laid over an eye (eye_tan = that eye's tangents)
             float cut[4];     // see the shader: a source rectangle drawn as nothing (zero = none)
+            float hud2[4];    // see the shader: x the game's blackout 0..1, y its most darkness, z its clear middle (view units), w right leg tint
+            float limb[4];    // see the shader: head, left arm, right arm, left leg tints 0..1
         };
 
         DXGI_FORMAT sampling_format(DXGI_FORMAT f, bool& is_float)
@@ -1354,6 +1391,43 @@ float4 PSMain(VSOut i) : SV_Target
         }
 
         // Acquires the next image of an OpenXR swapchain and draws `source` into it.
+        // The game's own HUD values (vr_state hud_black, hud_limb) into an eye's vignette constants (see the shader's hud2/limb).
+        // Logged once a second per eye with the darkness the shader draws at a few distances out (0 = straight ahead, 1 = edge).
+        void hud_game_values(BlitConstants& h, const XrEyeRaw& eye, const Config& cfg, int e)
+        {
+            float black = shared().hud_black.load();
+            double bmax = std::clamp(cfg.hud_black_max, 0.0, 1.0);
+            double half = (std::fabs(std::tan(eye.angle_left)) + std::fabs(std::tan(eye.angle_right)) + std::fabs(std::tan(eye.angle_up)) +
+                           std::fabs(std::tan(eye.angle_down))) / 4.0;
+            double clear = half > 1e-3 ? std::tan(std::clamp(cfg.hud_black_clear_deg, 0.0, 60.0) * 3.14159265358979 / 180.0) / half : 0.0;
+            h.hud2[0] = black > 0.0f ? black : 0.0f;
+            h.hud2[1] = (float)bmax;
+            h.hud2[2] = (float)clear;
+            float lt[5];
+            for (int i = 0; i < 5; ++i) lt[i] = cfg.hud_limb_tints ? std::clamp(shared().hud_limb[i].load(), 0.0f, 1.0f) : 0.0f;
+            h.limb[0] = lt[0], h.limb[1] = lt[1], h.limb[2] = lt[2], h.limb[3] = lt[3];
+            h.hud2[3] = lt[4];
+            static double last[2] = {-10.0, -10.0};
+            double now = now_seconds();
+            if (now - last[e & 1] >= 1.0 && (black > 0.0f || lt[0] + lt[1] + lt[2] + lt[3] + lt[4] > 0.0f))
+            {
+                last[e & 1] = now;
+                // The shader's blackout, by distance out from straight ahead (the same formula).
+                auto dark_at = [&](double rr) {
+                    double b = std::clamp((double)h.hud2[0], 0.0, 1.0);
+                    double r_in = 1.0 + (clear - 1.0) * b;
+                    double x = std::clamp((rr - r_in) / 0.3, 0.0, 1.0);
+                    double ss = x * x * (3.0 - 2.0 * x);
+                    double d = (std::min)(bmax, std::clamp(b * 1.15, 0.0, 1.0) * ss);
+                    return rr <= clear ? 0.0 : d;
+                };
+                HSVR_LOG("Vignette: %s eye: the game's blackout %.2f -> dark %.2f / %.2f / %.2f / %.2f / %.2f at 0 / %.2f (clear %.0f deg) / 0.5 / 0.75 / 1 of the way out "
+                         "(most %.2f); limb tints head %.2f, left arm %.2f, right arm %.2f, left leg %.2f, right leg %.2f",
+                         e == 0 ? "left" : "right", black, dark_at(0.0), dark_at(clear + 1e-3), dark_at(0.5), dark_at(0.75), dark_at(1.0), clear, cfg.hud_black_clear_deg, bmax,
+                         lt[0], lt[1], lt[2], lt[3], lt[4]);
+            }
+        }
+
         bool blit_to_swapchain(XrSwap& swap, D3D12_GPU_DESCRIPTOR_HANDLE source, const BlitConstants& constants)
         {
             uint32_t index = 0;
@@ -2335,6 +2409,7 @@ float4 PSMain(VSOut i) : SV_Target
                             h.eye_tan[3] = std::tan(eye.angle_down);
                             h.hud[0] = 1.0f;
                             memcpy(h.cut, wheel_cut, sizeof(h.cut));
+                            hud_game_values(h, eye, cfg, e);
                             g.cmd->SetPipelineState(g.blend_pipeline.get());
                             g.cmd->SetGraphicsRootDescriptorTable(0, ui_srv);
                             g.cmd->SetGraphicsRoot32BitConstants(1, sizeof(BlitConstants) / 4, &h, 0);
