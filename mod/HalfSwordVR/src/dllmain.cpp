@@ -9655,6 +9655,13 @@ namespace
     // SIMULATED body of that mass and inertia (gravity off, touches nothing), sent to the hand's target each tick by its velocity,
     // instead of the kinematic (infinitely heavy) sphere: as the flat game holds an item locked to a finite-mass hand. 0 = off.
     std::atomic<double> g_hold_sim_kg{0.0}, g_hold_sim_I{0.0};
+    // TEMPORARY TEST (remove before install): hsvr.hold_hand_body <kg> <inertia kg cm^2>: the flat game's arrangement. The item is
+    // LOCKED to a simulated hand body (that mass and inertia, gravity on, touches nothing), and the hold's soft drive pulls that
+    // hand body to the controller instead of the item. 0 = off.
+    std::atomic<double> g_hold_hand_kg{0.0}, g_hold_hand_I{0.0};
+    UObject* g_hand_body[2] = {nullptr, nullptr};
+    UObject* g_hand_lock[2] = {nullptr, nullptr};
+    UObject* g_hand_for[2] = {nullptr, nullptr}; // the weapon it was made for
     // Test: hsvr.chain_profile <mass|parent> <0|1>: the held item's own joints' bEnableMassConditioning / bParentDominates
     // (ProfileInstance), pushed to the physics by re-joining each joint to the same two bodies. 0 = no request.
     std::atomic<int> g_chain_profile_which{0}, g_chain_profile_value{0};
@@ -22221,6 +22228,109 @@ namespace
             m.joint_in_item = quat_from_two(along_l, std::fabs(along_l.x) < 0.9 ? Vec3{1, 0, 0} : Vec3{0, 1, 0});
             m.has_frame = true;
         }
+        // TEMP TEST: the flat game's arrangement (hsvr.hold_hand_body): item locked to a simulated hand body, the drive on the hand.
+        bool hand_mode = false;
+        double hand_kg = g_hold_hand_kg.load(), hand_I = g_hold_hand_I.load();
+        if (hand_kg > 0.0 && !is_fist(weapon) && !(g_two.active && g_two.weapon == weapon))
+        {
+            UObject*& hb = g_hand_body[side];
+            UObject*& hl = g_hand_lock[side];
+            if (gone(hb)) hb = nullptr;
+            if (gone(hl)) hl = nullptr;
+            if (!hb || g_hand_for[side] != weapon)
+            {
+                for (UObject* o : {hl, hb})
+                    if (o && object_alive(o))
+                    {
+                        Call d(o, STR("K2_DestroyComponent"));
+                        d.object(STR("Object"), o);
+                        d.run();
+                    }
+                hb = hl = nullptr;
+                UObject* b = jh_add(pawn, STR("/Script/Engine.SphereComponent"));
+                UObject* c = b ? jh_add(pawn, STR("/Script/Engine.PhysicsConstraintComponent")) : nullptr;
+                if (b && c)
+                {
+                    Call ab(b, STR("SetAbsolute"));
+                    ab.flag(STR("bNewAbsoluteLocation"), true);
+                    ab.flag(STR("bNewAbsoluteRotation"), true);
+                    ab.flag(STR("bNewAbsoluteScale"), true);
+                    ab.run();
+                    Call rr(b, STR("SetSphereRadius"));
+                    rr.number(STR("InSphereRadius"), 1.0);
+                    rr.flag(STR("bUpdateOverlaps"), false);
+                    rr.run();
+                    Call hid(b, STR("SetHiddenInGame"));
+                    hid.first_flag(true);
+                    hid.run();
+                    Call ov(b, STR("SetGenerateOverlapEvents"));
+                    ov.first_flag(false);
+                    ov.run();
+                    Call all(b, STR("SetCollisionResponseToAllChannels"));
+                    all.byte(STR("NewResponse"), 0);
+                    all.run();
+                    set_component_transform(b, pos, rot, true); // the item's own frame: the hand's frame = the item's at the grab
+                    Call ce(b, STR("SetCollisionEnabled"));
+                    ce.byte(STR("NewType"), 2);
+                    ce.run();
+                    Call sim(b, STR("SetSimulatePhysics"));
+                    sim.first_flag(true);
+                    sim.run();
+                    auto scale_to = [&](double sc) {
+                        nested_set_number(b, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("X")}, sc);
+                        nested_set_number(b, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("Y")}, sc);
+                        nested_set_number(b, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("Z")}, sc);
+                        Call mo(b, STR("SetMassOverrideInKg"));
+                        mo.name(STR("BoneName"), FName());
+                        mo.number(STR("MassInKg"), hand_kg);
+                        mo.flag(STR("bOverrideMass"), true);
+                        mo.run();
+                    };
+                    scale_to(1.0);
+                    Call gi0(b, STR("GetInertiaTensor"));
+                    gi0.run();
+                    double I0 = gi0.vec().x;
+                    double sc = I0 > 1e-6 ? std::sqrt((std::max)(0.01, hand_I) / I0) : 1.0;
+                    scale_to(sc);
+                    Call gi1(b, STR("GetInertiaTensor"));
+                    gi1.run();
+                    double I1 = gi1.vec().x;
+                    if (I1 > 1e-6 && std::fabs(I1 / hand_I - 1.0) > 0.05) scale_to(sc * std::sqrt(hand_I / I1));
+                    Call gm(b, STR("GetMass"));
+                    gm.run();
+                    Call gi(b, STR("GetInertiaTensor"));
+                    gi.run();
+                    // The grip: every axis locked, at the point held.
+                    Call cab(c, STR("SetAbsolute"));
+                    cab.flag(STR("bNewAbsoluteLocation"), true);
+                    cab.flag(STR("bNewAbsoluteRotation"), true);
+                    cab.flag(STR("bNewAbsoluteScale"), true);
+                    cab.run();
+                    set_component_transform(c, pivot_world, rot, true);
+                    lock_joint(c);
+                    Call dc(c, STR("SetDisableCollision"));
+                    dc.first_flag(true);
+                    dc.run();
+                    Call join(c, STR("SetConstrainedComponents"));
+                    join.object(STR("Component1"), b);
+                    join.name(STR("BoneName1"), FName());
+                    join.object(STR("Component2"), base);
+                    join.name(STR("BoneName2"), FName());
+                    join.run();
+                    hb = b, hl = c, g_hand_for[side] = weapon;
+                    // The hold's drive now goes on the hand body: remade from the sphere to it, at the same point.
+                    jh_destroy(m);
+                    Vec3 xw = rot.rotate(along_l);
+                    if (!jh_make(m, pawn, hb, weapon, pivot_world, pivot, pos, rot, true, side, FName(), &xw)) return out;
+                    m.joint_in_item = quat_from_two(along_l, std::fabs(along_l.x) < 0.9 ? Vec3{1, 0, 0} : Vec3{0, 1, 0});
+                    m.has_frame = true;
+                    Vec3 gI = gi.vec();
+                    HSVR_LOG("Hold: TEST hand body on %ls: %.2f kg, inertia %.0f/%.0f/%.0f kg cm^2 (asked %.2f, %.0f), item locked to it at its grip; the drive pulls the hand",
+                             weapon->GetName().c_str(), gm.number(), gI.x, gI.y, gI.z, hand_kg, hand_I);
+                }
+            }
+            hand_mode = hb != nullptr;
+        }
         m.touched = true;
         {
             // TEMP TEST: simulated anchor (hsvr.hold_sim_anchor).
@@ -22316,7 +22426,15 @@ namespace
             g_flat_gain[side] = fa.gain;
             g_flat_pull[side] = (std::min)((std::min)(pk.x, pk.y), pk.z);
             g_turn_cap[side] = fd.rot_max, g_turn_full[side] = fd.rot_full, g_turn_need[side] = fa.hold_need;
-            bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, slide_c, err_l, &pk, &pc);
+            if (hand_mode)
+            {
+                // The drive moves the hand body (Chaos scales an accel drive by the bodies it joins): its mass and inertia.
+                double hI = (std::max)(0.01, hand_I);
+                bs_drive_joint(m, hand_kg, Vec3{hI, hI, hI}, m.made_at, m.made_at, m.joint_in_item, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, slide_c, err_l,
+                               &pk, &pc);
+            }
+            else
+                bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, slide_c, err_l, &pk, &pc);
             JointLoad jl = joint_load(m.con, h.dt);
             if (g_hold_trace.load())
             {
@@ -36915,6 +37033,19 @@ namespace
         g_chain_projection = -1;
         g_hold_trace = false;
         g_hold_sim_kg = 0.0;
+        g_hold_hand_kg = 0.0;
+        g_hold_hand_I = 0.0;
+        for (int i = 0; i < 2; ++i)
+        {
+            for (UObject* o : {g_hand_lock[i], g_hand_body[i]})
+                if (o && !gone(o) && object_alive(o))
+                {
+                    Call d(o, STR("K2_DestroyComponent"));
+                    d.object(STR("Object"), o);
+                    d.run();
+                }
+            g_hand_lock[i] = g_hand_body[i] = g_hand_for[i] = nullptr;
+        }
         g_call_watch = nullptr;
         g_call_watch_n.clear();
         g_grip_hold_override = -1;
@@ -40396,6 +40527,14 @@ namespace
             }
             if (entry.command.rfind("hsvr.hold_trace ", 0) == 0) { g_hold_trace = atoi(entry.command.c_str() + 16) != 0; continue; }
             if (entry.command.rfind("hsvr.hold_edge ", 0) == 0) { g_hold_edge = atoi(entry.command.c_str() + 15); continue; }
+            if (entry.command.rfind("hsvr.hold_hand_body ", 0) == 0)
+            {
+                double kg = 0, I = 0;
+                sscanf(entry.command.c_str() + 20, "%lf %lf", &kg, &I);
+                g_hold_hand_kg = kg, g_hold_hand_I = I;
+                HSVR_LOG("Script: hsvr.hold_hand_body %.2f kg, %.0f kg cm^2", kg, I);
+                continue;
+            }
             if (entry.command.rfind("hsvr.hold_sim_anchor ", 0) == 0)
             {
                 double kg = 0, I = 0;
