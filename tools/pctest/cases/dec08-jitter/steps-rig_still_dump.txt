@@ -34,6 +34,10 @@
 26:hsvr.expect chest_w_max >= 0 (record) worst (rad/s)
 26:hsvr.expect back_chest_mean >= 0 (record) the back item turning against his drawn chest, mean (rad/s)
 26:hsvr.expect back_chest_max >= 0 (record) worst (rad/s)
+26:hsvr.expect chest_body_chg_mean >= 0 (record) his chest physics body against its drawn bone, change a frame (cm)
+26:hsvr.expect chest_body_chg_max >= 0 (record) worst (cm)
+26:hsvr.expect pelvis_body_chg_mean >= 0 (record) his pelvis physics body against its drawn bone, change a frame (cm)
+26:hsvr.expect pelvis_body_chg_max >= 0 (record) worst (cm)
 26.1:hsvr.replay_mark
 26.5:hsvr.slot_dump
 32:quit
