@@ -9374,12 +9374,31 @@ namespace
     //   (Matthew 11-24);
     // - flail heads 0.5 / 0.5 (Flail_A/B, tool flail; test 2026-12-08 chain cases): "the part that actually moves around was
     //   very, very floaty, very slow to physically react" (Matthew's marker 2026-12-08 16:46).
-    // Until 2026-12-08 this was done only for items with a hanging part named "Weapon" (the lantern's lamp), so flails kept
-    // the asset's damping. Now every held item's hanging bodies (its simulating parts outside BaseMesh's weld tree and its own
-    // scabbard, hanging_bodies_of), per hand; their own values come back when it leaves the hand.
+    // Only items whose hanging part is the item itself (the lantern: its lamp is the part named "Weapon"), not a flail's
+    // striking head: tried on flails 2026-12-08/09 (4e3c715) and it is what keeps Flail_A's Chaos chain from winding up. Its
+    // 2.6 kg head and link hang off a pole with ~0.08 kg of effective mass at its tip (1052 kg cm^2 handle, 140 cm out); at
+    // 0.05 the swing test spun the handle to 2000-6200 deg/s and tripped the crash guard, held still it burst to 1300 J; at the
+    // game's own 0.5 (with mass conditioning on its joints, chain_mass_conditioning) it swung at most 634 deg/s and settled
+    // (chain cases rounds 5-7, Codex\chain-probe-results). Per hand; their own values come back when it leaves the hand.
     std::vector<UObject*> hanging_bodies_of(UObject* w, UObject* base);
+    void chain_profile_set(UObject* w, int which, bool value);
     void hanging_damping_tick()
     {
+        // A held item's own joints get Chaos mass conditioning (pose_chain_mass_conditioning), once per item, left on.
+        {
+            static std::vector<UObject*> conditioned;
+            static bool trc = on_freed([] { conditioned.erase(std::remove_if(conditioned.begin(), conditioned.end(), [](UObject* o) { return gone(o); }), conditioned.end()); });
+            (void)trc;
+            if (hsvr::config().pose_chain_mass_conditioning)
+                for (int side = 0; side < 2; ++side)
+                {
+                    UObject* w = held_weapon_of(side);
+                    if (!w || gone(w) || is_fist(w) || std::find(conditioned.begin(), conditioned.end(), w) != conditioned.end()) continue;
+                    conditioned.push_back(w);
+                    UObject* base = object_property(w, STR("BaseMesh"));
+                    if (base && !hanging_bodies_of(w, base).empty()) chain_profile_set(w, 1, true);
+                }
+        }
         struct Saved
         {
             UObject* item = nullptr;
@@ -9425,8 +9444,10 @@ namespace
             UObject* base = object_property(w, STR("BaseMesh"));
             if (!base) continue;
             s.item = w;
+            std::vector<UObject*> hang = hanging_bodies_of(w, base);
+            if (std::none_of(hang.begin(), hang.end(), [](UObject* c) { return c->GetName() == STR("Weapon"); })) continue;
             std::wstring names;
-            for (UObject* c : hanging_bodies_of(w, base))
+            for (UObject* c : hang)
             {
                 Call ld(c, STR("GetLinearDamping"));
                 Call ad(c, STR("GetAngularDamping"));
