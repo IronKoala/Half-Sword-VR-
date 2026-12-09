@@ -1271,6 +1271,13 @@ namespace hsvr
         // 2 = left D-pad Down (Steam Frame; left X on other controllers, the old binding; it takes the button from the weapon
         // wheel), 0 = off.
         int jump_input = 1;
+        // A tap of the jump button (let go before the game's Jump Rate reached 0.5): 1 = a small hop through the game's own
+        // jump (Jump Rate raised to 0.5 so its release jumps, then Last Jump Power = jump_tap_power: the game lifts his body
+        // by Last Jump Power x 50 cm x his scale while Jump Pressed, UG @637784), 0 = the game's tap-kick (the old way).
+        // Matthew 2026-12-09: "Tapping jump should do a small hop ... The kick button should be what issues a kick, nothing
+        // else." With 1 a release with no foot near the ground (or already jumping) does nothing, not the game's Kick Event.
+        bool jump_tap_hop = true;
+        double jump_tap_power = 0.3;
         // The weapon wheel (wheel.hpp; Matthew 2026-12-08): wheel_input 1 = a press of left D-pad Down (left X on other
         // controllers) opens it in front of your view, drawn over everything (a full helmet too); each hand points at a slot
         // and its grip puts that slot's item straight into that hand; another press (or taking one) closes it. 0 = off.
