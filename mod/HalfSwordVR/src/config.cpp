@@ -436,6 +436,7 @@ namespace hsvr
         flag("pose_slot_anchor_belt", c.pose_slot_anchor_belt);
         num("pose_hanging_damping_held", c.pose_hanging_damping_held);
         flag("pose_chain_mass_conditioning", c.pose_chain_mass_conditioning);
+        flag("pose_chain_free_ball", c.pose_chain_free_ball);
         num("pose_stamina_still_m_s", c.pose_stamina_still_m_s);
         num("pose_legs_pass_loose_cm", c.pose_legs_pass_loose_cm);
         flag("pose_legs_pass_capsule_channel", c.pose_legs_pass_capsule_channel);
@@ -523,6 +524,7 @@ namespace hsvr
         flag("pose_grab_weapon_handles_only", c.pose_grab_weapon_handles_only);
         flag("pose_body_size_strength", c.pose_body_size_strength);
         flag("pose_hold_flat_arm", c.pose_hold_flat_arm);
+        flag("pose_hold_chain_fixed", c.pose_hold_chain_fixed);
         num("pose_hold_flat_gain_small", c.pose_hold_flat_gain_small);
         num("pose_hold_flat_gain_big", c.pose_hold_flat_gain_big);
         num("pose_hold_flat_weight_max_power", c.pose_hold_flat_weight_max_power);
@@ -975,6 +977,7 @@ namespace hsvr
         text("hide_own_gore_from", c.hide_own_gore_from);
         flag("player_takes_damage", c.player_takes_damage);
         flag("player_body_contact_speed", c.player_body_contact_speed);
+        flag("player_body_contact_arm", c.player_body_contact_arm);
         num("player_body_contact_mass_scale", c.player_body_contact_mass_scale);
         flag("player_body_contact_log", c.player_body_contact_log);
         flag("player_legs_no_body_hits", c.player_legs_no_body_hits);

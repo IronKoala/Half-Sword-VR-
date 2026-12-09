@@ -559,6 +559,7 @@ namespace
     void hanging_damping_tick();
     void lamp_probe_tick(UObject* pawn);
     void chain_watch_tick(UObject* pawn);
+    bool hold_joint_state(int side, UObject* weapon, hsvr::Vec3& sphere_p, hsvr::Quat& sphere_r, hsvr::Vec3& held_l);
     double g_slot_moved = 0.0, g_slot_speed = 0.0; // test: the back-slot item's move (cm) and speed (m/s) against his chest since hsvr.mark
     std::atomic<bool> g_slot_reset{false};
     void chain_calm_tick(UObject* pawn, const hsvr::Config& cfg);
@@ -9645,14 +9646,52 @@ namespace
             static std::vector<UObject*> conditioned;
             static bool trc = on_freed([] { conditioned.erase(std::remove_if(conditioned.begin(), conditioned.end(), [](UObject* o) { return gone(o); }), conditioned.end()); });
             (void)trc;
-            if (hsvr::config().pose_chain_mass_conditioning)
+            const hsvr::Config& c0 = hsvr::config();
+            if (c0.pose_chain_mass_conditioning || c0.pose_chain_free_ball)
                 for (int side = 0; side < 2; ++side)
                 {
                     UObject* w = held_weapon_of(side);
                     if (!w || gone(w) || is_fist(w) || std::find(conditioned.begin(), conditioned.end(), w) != conditioned.end()) continue;
                     conditioned.push_back(w);
                     UObject* base = object_property(w, STR("BaseMesh"));
-                    if (base && !hanging_bodies_of(w, base).empty()) chain_profile_set(w, 1, true);
+                    if (!base || hanging_bodies_of(w, base).empty()) continue;
+                    // HALF-TURN CONE = BALL JOINT (pose_chain_free_ball): a joint whose cone is a half turn (Flail_A's Head<->Link 1:
+                    // cone limited at 180, twist limited at 45 deg soft) gets its cone AND twist made free. Chaos measures both off a
+                    // swing-twist split that is singular at a half-turn swing, so a head swinging round past ~180 deg made the
+                    // twist limit snap (chain round 20: hand target still, one-tick handle kicks 11-100 m/s; twist freed 5-6 m/s),
+                    // and with only the twist freed the 180 deg cone limit itself made the head chatter at rest on his
+                    // bigger Willie's seat (round 21, copy C: 100-430 J held still). A 180 deg cone limits nothing anyway.
+                    if (c0.pose_chain_free_ball)
+                    {
+                        std::vector<UObject*> cons;
+                        UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
+                        for (UObject* j : cons)
+                        {
+                            if (!j || j->GetOuterPrivate() != w) continue;
+                            auto v = [&](const TCHAR* g, const TCHAR* f) { return nested_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), g, f}); };
+                            auto free_axis = [&](const TCHAR* motion, const TCHAR* deg) { return v(STR("ConeLimit"), motion) == 0.0 || v(STR("ConeLimit"), deg) >= 179.0; };
+                            if (!free_axis(STR("Swing1Motion"), STR("Swing1LimitDegrees")) || !free_axis(STR("Swing2Motion"), STR("Swing2LimitDegrees"))) continue;
+                            int n = 0;
+                            struct L { const TCHAR* fn; const TCHAR* group; const TCHAR* deg; const TCHAR* motion; const TCHAR* arg; };
+                            for (const L& l : {L{STR("SetAngularSwing1Limit"), STR("ConeLimit"), STR("Swing1LimitDegrees"), STR("Swing1Motion"), STR("Swing1LimitAngle")},
+                                               L{STR("SetAngularSwing2Limit"), STR("ConeLimit"), STR("Swing2LimitDegrees"), STR("Swing2Motion"), STR("Swing2LimitAngle")},
+                                               L{STR("SetAngularTwistLimit"), STR("TwistLimit"), STR("TwistLimitDegrees"), STR("TwistMotion"), STR("TwistLimitAngle")}})
+                            {
+                                if (v(l.group, l.motion) != 1.0) continue; // only a limited one
+                                Call c1(j, l.fn);
+                                c1.byte(STR("MotionType"), 0);
+                                c1.byte(STR("ConstraintType"), 0);
+                                c1.number(l.arg, v(l.group, l.deg));
+                                c1.run();
+                                ++n;
+                            }
+                            HSVR_LOG("Chain: %ls joint %ls: half-turn cone, %d angular limit(s) made free: swing %.0f/%.0f, twist %.0f deg -> motion %.0f/%.0f/%.0f (pose_chain_free_ball)",
+                                     w->GetName().c_str(), j->GetName().c_str(), n, v(STR("ConeLimit"), STR("Swing1LimitDegrees")), v(STR("ConeLimit"), STR("Swing2LimitDegrees")),
+                                     v(STR("TwistLimit"), STR("TwistLimitDegrees")), v(STR("ConeLimit"), STR("Swing1Motion")), v(STR("ConeLimit"), STR("Swing2Motion")),
+                                     v(STR("TwistLimit"), STR("TwistMotion")));
+                        }
+                    }
+                    if (c0.pose_chain_mass_conditioning) chain_profile_set(w, 1, true);
                 }
         }
         struct Saved
@@ -9800,14 +9839,21 @@ namespace
     // Test: hsvr.chain_projection <0|1>: the held item's own joints' projection off / on (UPhysicsConstraintComponent::
     // SetProjectionEnabled), to tell the solver's projection from the hold as what puts energy into Flail_A. -1 = no request.
     std::atomic<int> g_chain_projection{-1};
+    std::atomic<int> g_chain_twist{-1}; // test: hsvr.chain_twist <0 free|1 limited|2 locked>: the item's limited twist limits, once
     // Test: hsvr.chain_profile <mass|parent> <0|1>: the held item's own joints' bEnableMassConditioning / bParentDominates
     // (ProfileInstance), pushed to the physics by re-joining each joint to the same two bodies. 0 = no request.
     std::atomic<int> g_chain_profile_which{0}, g_chain_profile_value{0};
     bool nested_set_number(UObject* owner, std::initializer_list<const TCHAR*> path, double value);
-    std::atomic<double> g_chain_bend_max{0.0}; // reader chain_bend_max: the hanging mass's most angle off the handle's axis since hsvr.mark, deg
+    std::atomic<double> g_chain_bend_max{0.0};
+    std::atomic<double> g_chain_rel_max{0.0};
+    // reader chain_tip_max: the head's swing at the pole's tip since hsvr.mark, deg: the line from the hanging body nearest the
+    // handle (a link) to the farthest (the head), against the handle's axis (two or more hanging bodies only; else 0).
+    // chain_bend_max can't show it: from the handle's centre a head 10 cm past the tip moves a few deg however it swings.
+    std::atomic<double> g_chain_tip_max{0.0}; // reader chain_rel_max: the fastest a hanging body moved against the handle since hsvr.mark, m/s // reader chain_bend_max: the hanging mass's most angle off the handle's axis since hsvr.mark, deg
     // Test: hsvr.chain_cone <deg> <stiffness> <damping>: the item's own joints' cone limits under 179 deg get this angle
     // (limited) and soft stiffness / damping, pushed to the physics by re-joining. deg < 0 = no request.
     std::atomic<double> g_chain_cone_deg{-1.0}, g_chain_cone_k{0.0}, g_chain_cone_c{0.0};
+    std::atomic<double> g_chain_inertia_floor{-1.0}; // test: hsvr.chain_inertia_floor <kg cm^2>: the held item's hanging bodies' inertia raised to it, once
     std::atomic<double> g_chain_damping{-1.0}; // test: hsvr.chain_damping <v>: the held item's hanging bodies' linear and angular damping, once
     // A joint's angular limit at 180 deg or more is no limit, but Chaos still solves it, at its swing/twist decomposition's
     // singular point (Flail_A: Head<->Link 1 cone 180/180, Link 1<->Grip twist 180, all "limited", soft). Such limits made free.
@@ -9940,6 +9986,65 @@ namespace
                 }
                 HSVR_LOG("Chain: damping %.2f on %zu hanging bodies of %ls (test)", dmp, hb.size(), w->GetName().c_str());
             }
+            double floor_i = g_chain_inertia_floor.exchange(-1.0);
+            if (floor_i >= 0.0)
+            {
+                // Test: each hanging body's principal inertia raised to at least floor_i kg cm^2 (BodyInstance InertiaTensorScale,
+                // pushed by re-setting its own mass, which reruns UpdateMassProperties). Tiny links between a heavy head and the
+                // handle (Flail_A Link 1: 1.1-2.3 kg cm^2 vs the head's 311) are a classic cause of energy out of nothing.
+                std::vector<UObject*> hb = hanging_bodies_of(w, base);
+                for (UObject* c : hb)
+                {
+                    Call gm(c, STR("GetMass"));
+                    gm.run();
+                    double m = gm.number();
+                    Call it0(c, STR("GetInertiaTensor"));
+                    it0.run();
+                    Vec3 I0 = it0.vec();
+                    double sx = nested_number(c, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("X")});
+                    double sy = nested_number(c, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("Y")});
+                    double sz = nested_number(c, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("Z")});
+                    if (!(m > 0.0) || !(sx > 0.0) || !(sy > 0.0) || !(sz > 0.0)) continue;
+                    // GetInertiaTensor already includes the current scale: the unscaled value is I0 / s.
+                    auto want = [&](double i, double s) { double raw = i / s; return raw > 1e-6 ? (std::max)(1.0, floor_i / raw) : 1.0; };
+                    bool ok = nested_set_number(c, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("X")}, want(I0.x, sx));
+                    ok &= nested_set_number(c, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("Y")}, want(I0.y, sy));
+                    ok &= nested_set_number(c, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("Z")}, want(I0.z, sz));
+                    Call mo(c, STR("SetMassOverrideInKg"));
+                    mo.name(STR("BoneName"), FName(STR("None"), FNAME_Add));
+                    mo.number(STR("MassInKg"), m);
+                    mo.flag(STR("bOverrideMass"), true);
+                    mo.run();
+                    Call it1(c, STR("GetInertiaTensor"));
+                    it1.run();
+                    Vec3 I1 = it1.vec();
+                    HSVR_LOG("Chain: inertia floor %.1f kg cm^2 on %ls %ls (%s): mass %.3f kg, inertia %.1f/%.1f/%.1f -> %.1f/%.1f/%.1f kg cm^2 (test)", floor_i,
+                             w->GetName().c_str(), c->GetName().c_str(), ok ? "set" : "NOT SET: no InertiaTensorScale", m, I0.x, I0.y, I0.z, I1.x, I1.y, I1.z);
+                }
+            }
+            int twm = g_chain_twist.exchange(-1);
+            if (twm >= 0)
+            {
+                // Test: the item's limited twist limits (Flail_A Head<->Link 1: 45 deg soft) made free / kept / locked. Chaos reads
+                // twist off a swing-twist split that turns singular at a 180 deg swing, and that joint's cone is free (180).
+                std::vector<UObject*> cons;
+                UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
+                int n = 0;
+                for (UObject* j : cons)
+                {
+                    if (!j || j->GetOuterPrivate() != w) continue;
+                    double tw = nested_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("TwistLimit"), STR("TwistLimitDegrees")});
+                    if (!(tw < 179.0)) continue;
+                    Call c1(j, STR("SetAngularTwistLimit"));
+                    c1.byte(STR("ConstraintType"), (uint8_t)twm);
+                    c1.byte(STR("MotionType"), (uint8_t)twm);
+                    c1.number(STR("TwistLimitAngle"), tw);
+                    c1.run();
+                    ++n;
+                    HSVR_LOG("Chain: twist limit %.0f deg of %ls made %s (test)", tw, j->GetName().c_str(), twm == 0 ? "free" : twm == 1 ? "limited" : "locked");
+                }
+                HSVR_LOG("Chain: %d twist limit(s) of %ls changed (test)", n, w->GetName().c_str());
+            }
             double cone = g_chain_cone_deg.exchange(-1.0);
             if (cone >= 0.0)
             {
@@ -10053,6 +10158,8 @@ namespace
             Vec3 wh = hw.vec();
             double ek = 0.0, er = 0.0, ep = 0.0, mass = 0.0, worst = 0.0;
             Vec3 msum{};
+            Vec3 near_p{}, far_p{};
+            double near_d = 1e30, far_d = -1.0;
             for (UObject* c : hang)
             {
                 Call gm(c, STR("GetMass"));
@@ -10077,9 +10184,73 @@ namespace
                 ep += m * 9.81 * (p.z - hcom.z) * 0.01;
                 mass += m;
                 msum = msum + p * m;
+                double dd = length(p - hcom);
+                if (dd < near_d) near_d = dd, near_p = p;
+                if (dd > far_d) far_d = dd, far_p = p;
                 worst = (std::max)(worst, length(vr));
             }
             if (!(mass > 0.0)) continue;
+            // POP PROBE (2026-12-09): a one-tick jump of the handle's speed or spin. Says whether the hand's target moved that
+            // tick (the sphere jumped / turned) or the solver threw the handle with the target steady, and how far the held
+            // point sat off the sphere (the joint's stretch) before and after.
+            {
+                struct Prev { UObject* w = nullptr; Vec3 vh{}, wh{}, sp{}, grip{}; Quat sr{}; double t = -1.0, e = 0.0, stretch = 0.0; bool ok = false; };
+                static Prev pv[2];
+                Prev& q = pv[side];
+                Vec3 sp{}, held_l{};
+                Quat sr{};
+                bool hj = hold_joint_state(side, w, sp, sr, held_l);
+                Vec3 grip = hj ? component_location(base) + component_rotation(base).rotate(held_l) : Vec3{};
+                double stretch = hj ? length(grip - sp) : 0.0;
+                // Each of the item's own joints' current swing / twist angles, this tick and last (the swing-twist split).
+                static UObject* ang_w[2] = {nullptr, nullptr};
+                static std::vector<UObject*> ang_j[2];
+                static std::vector<Vec3> ang_prev[2];
+                if (ang_w[side] != w)
+                {
+                    ang_w[side] = w;
+                    ang_j[side].clear();
+                    ang_prev[side].clear();
+                    std::vector<UObject*> cons;
+                    UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
+                    for (UObject* j : cons)
+                        if (j && j->GetOuterPrivate() == w) ang_j[side].push_back(j);
+                }
+                std::vector<Vec3> ang_now;
+                for (UObject* j : ang_j[side])
+                {
+                    if (gone(j)) { ang_now.push_back(Vec3{}); continue; }
+                    Call s1(j, STR("GetCurrentSwing1"));
+                    Call s2(j, STR("GetCurrentSwing2"));
+                    Call tq(j, STR("GetCurrentTwist"));
+                    double a1 = s1.run() ? s1.number() : 0.0, a2 = s2.run() ? s2.number() : 0.0, a3 = tq.run() ? tq.number() : 0.0;
+                    ang_now.push_back(Vec3{a1, a2, a3});
+                }
+                double t = now_seconds();
+                double e_now = ek + er;
+                if (q.ok && q.w == w && hj && t - q.t < 0.1)
+                {
+                    double dv = length(vh - q.vh) * 0.01, dw = length(wh - q.wh) * 57.2958;
+                    if (dv > 3.0 || dw > 1500.0)
+                    {
+                        double sphere_jump = length(sp - q.sp);
+                        double qd = sr.w * q.sr.w + sr.x * q.sr.x + sr.y * q.sr.y + sr.z * q.sr.z;
+                        double sphere_turn = 2.0 * std::acos((std::min)(1.0, std::fabs(qd))) * 57.2958;
+                        HSVR_LOG("Chain: POP %s %ls: handle dv %.2f m/s, dw %.0f deg/s in %.1f ms (now %.2f m/s, %.0f deg/s); hand target moved %.1f cm, turned %.1f deg; "
+                                 "held point off the sphere %.1f -> %.1f cm, it moved %.1f cm; hanging E %.2f -> %.2f J, worst %.2f m/s",
+                                 side == 0 ? "left" : "right", w->GetName().c_str(), dv, dw, (t - q.t) * 1000.0, length(vh) * 0.01, length(wh) * 57.2958, sphere_jump,
+                                 sphere_turn, q.stretch, stretch, length(grip - q.grip), q.e, e_now, worst);
+                        for (size_t k = 0; k < ang_j[side].size() && k < ang_now.size(); ++k)
+                        {
+                            Vec3 a0 = k < ang_prev[side].size() ? ang_prev[side][k] : Vec3{};
+                            HSVR_LOG("Chain: POP   joint %ls: swing1 %.0f -> %.0f, swing2 %.0f -> %.0f, twist %.0f -> %.0f deg", ang_j[side][k]->GetName().c_str(), a0.x,
+                                     ang_now[k].x, a0.y, ang_now[k].y, a0.z, ang_now[k].z);
+                        }
+                    }
+                }
+                ang_prev[side] = ang_now;
+                q.w = w, q.vh = vh, q.wh = wh, q.sp = sp, q.sr = sr, q.grip = grip, q.t = t, q.e = e_now, q.stretch = stretch, q.ok = hj;
+            }
             // Potential counted from where the hanging mass would hang straight down at rest: its centre's drop then is its
             // distance from the handle (for a chain hanging under its handle), so E = 0 at rest.
             Vec3 centre = msum * (1.0 / mass);
@@ -10092,7 +10263,15 @@ namespace
             {
                 Vec3 c_l = component_rotation(base).inverse().rotate(msum * (1.0 / mass) - hcom);
                 double bend = std::atan2(std::sqrt(c_l.x * c_l.x + c_l.y * c_l.y), c_l.z) * 57.2958;
-                if (g_chain_max_reset.load()) g_chain_bend_max = 0.0;
+                if (g_chain_max_reset.load()) g_chain_bend_max = 0.0, g_chain_rel_max = 0.0;
+                if (worst > g_chain_rel_max.load()) g_chain_rel_max = worst;
+                if (g_chain_max_reset.load()) g_chain_tip_max = 0.0;
+                if (hang.size() >= 2 && length(far_p - near_p) > 0.5)
+                {
+                    Vec3 t_l = component_rotation(base).inverse().rotate(far_p - near_p);
+                    double tip = std::atan2(std::sqrt(t_l.x * t_l.x + t_l.y * t_l.y), t_l.z) * 57.2958;
+                    if (tip > g_chain_tip_max.load()) g_chain_tip_max = tip;
+                }
                 if (bend > g_chain_bend_max.load()) g_chain_bend_max = bend;
             }
             if (g_chain_max_reset.exchange(false)) g_chain_e_max = 0.0;
@@ -21129,6 +21308,16 @@ namespace
         int missed = 0;  // ticks in a row the hold skipped it while its weapon stayed in the hand
     };
     JointHand g_jh[2][2]; // [side][0 = the hand's own joint, 1 = its joint as the second hand on the other's weapon]
+    // Test (chain pops): where this hand's joint sphere is now and the point of the weapon it holds (weapon frame, cm).
+    bool hold_joint_state(int side, UObject* weapon, hsvr::Vec3& sphere_p, hsvr::Quat& sphere_r, hsvr::Vec3& held_l)
+    {
+        const JointHand& j = g_jh[side][0];
+        if (!j.con || !j.sphere || j.weapon != weapon) return false;
+        sphere_p = component_location(j.sphere);
+        sphere_r = component_rotation(j.sphere);
+        held_l = j.made_at;
+        return true;
+    }
     // A level change (the test room reopened between cases, leaving an arena) frees the held weapon and the
     // joint's parts; jh_sweep's own gone() checks only see a batch while it is being pruned, so without this
     // the next sweep read the old weapon's name (crash 2026-11-22 21:22Z, pctest b-shared-57142d1).
@@ -22206,6 +22395,30 @@ namespace
     }
 
 
+    // Whether the flat arm holds this item (pose_hold_flat_arm), or the fixed-strength drive: an item with parts hanging on its
+    // own joints (flail heads and links, the chain lantern's lamp) gets the fixed drive when pose_hold_chain_fixed is on. The flat
+    // arm sizes its turn and damping from the handle's own inertia (K x hand), but a flail's head pulls on the pole through its
+    // chain: Flail_A (0.76 kg pole, 2.6 kg head and link 140 cm out) trailed 52-78 cm and wound up under the flat arm, 17-52 cm
+    // and calm under the fixed drive, its head swinging as far (chain cases round 16, 2026-12-09; Matthew 12-08: "the part that
+    // actually moves around was very, very floaty. Very, very slow to physically react"; on the Nov 21 hold it "worked").
+    bool flat_hold_for(UObject* weapon, const hsvr::Config& cfg)
+    {
+        if (!cfg.pose_hold_flat_arm) return false;
+        if (!cfg.pose_hold_chain_fixed || !weapon || is_fist(weapon)) return true;
+        static std::unordered_map<UObject*, bool> chained;
+        static bool tracked = on_freed([] { erase_gone_keys(chained); });
+        (void)tracked;
+        auto f = chained.find(weapon);
+        if (f == chained.end())
+        {
+            UObject* base = object_property(weapon, STR("BaseMesh"));
+            bool c = base && !hanging_bodies_of(weapon, base).empty();
+            f = chained.emplace(weapon, c).first;
+            if (c) HSVR_LOG("Hold: %ls has parts hanging on its own joints: held with the fixed-strength drive (pose_hold_chain_fixed)", weapon->GetName().c_str());
+        }
+        return !f->second;
+    }
+
     // One tick of the hold for the hand `side` (the main hand when both hold). target_*: where the item would be exactly
     // in that hand; pos/rot/com: where it is now. Second hand: g_two. Returns what the drives do (for the log, stamina).
     BsDrive bs_hold_joint(int side, UObject* pawn, UObject* base, UObject* weapon, double mass, const hsvr::Vec3& pivot, const hsvr::Quat& hand_to_item,
@@ -22244,7 +22457,7 @@ namespace
         out.two = two;
         Vec3 target_pivot = target_pos + target_rot.rotate(pivot);
         Vec3 stretch = target_pivot - pivot_world;
-        bool flat = cfg.pose_hold_flat_arm;
+        bool flat = flat_hold_for(weapon, cfg);
         if (!two && flat)
         {
             FlatArm fa = flat_arm(pawn, side, cfg, !is_fist(weapon), weapon);
@@ -23018,7 +23231,7 @@ namespace
         h.force_capped = d.force_capped;
         h.torque_nm = d.torque_nm;
         h.torque_capped = d.torque_capped;
-        if (cfg.pose_hold_flat_arm)
+        if (flat_hold_for(weapon, cfg))
         {
             drain_stamina_flat(side, pawn, weapon, cfg);
             if (d.two) drain_stamina_flat(g_two.second, pawn, weapon, cfg);
@@ -24012,6 +24225,32 @@ namespace
         last_hits = hits;
         last_t = now;
     }
+    hsvr::Vec3 stab_ctrl_velocity(int side);
+    std::atomic<int> g_count_arm_contacts{0}; // test: hsvr.expect arm_contacts: your hand/forearm contacts with people since hsvr.mark
+    double g_last_arm_contact_impulse = 0.0;   // the last one's impulse after the cap
+    // Which hand (0 left, 1 right) a contact of your body belongs to when it is that hand or its forearm, else -1. An
+    // armour proxy (a gauntlet, a vambrace) or no bone: the bone of your skeleton nearest the contact.
+    int hand_or_forearm_side(UObject* pawn, UObject* my_comp, FName my_bone, const hsvr::Vec3& point)
+    {
+        UObject* mesh = object_property(pawn, STR("Mesh"));
+        if (!mesh) return -1;
+        if (my_comp != mesh || my_bone == FName() || my_bone.ToString() == STR("None"))
+        {
+            if (!func_chain(mesh, STR("FindClosestBone_K2"))) return -1;
+            Call fb(mesh, STR("FindClosestBone_K2"));
+            fb.three(STR("TestLocation"), point.x, point.y, point.z);
+            fb.flag(STR("bRequirePhysicsAsset"), true);
+            fb.run();
+            FProperty* rp = fb.param(STR("ReturnValue"));
+            if (!rp) return -1;
+            my_bone = *reinterpret_cast<FName*>(fb.buffer.data() + rp->GetOffset_Internal());
+        }
+        const std::wstring b = my_bone.ToString();
+        if (b.rfind(STR("hand_"), 0) != 0 && b.rfind(STR("lowerarm_"), 0) != 0) return -1;
+        // hand_l, lowerarm_l, lowerarm_twist_01_l ...: the side is the last letter.
+        if (b.size() < 2 || b[b.size() - 2] != L'_') return -1;
+        return b.back() == L'l' ? 0 : b.back() == L'r' ? 1 : -1;
+    }
     void body_contact_hook(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
     {
         gc_sync();
@@ -24086,19 +24325,41 @@ namespace
         if (!(m_mine > 0.0)) m_mine = m_his;
         if (!(m_mine > 0.0) || !(m_his > 0.0)) return;
         m_mine *= (std::max)(0.0, cfg.player_body_contact_mass_scale);
+        Vec3 v_mine = hit_body_velocity(my_comp, my_bone, hit.point);
+        // Your hand or forearm (a punch, a slap, a shove): the posed part's own velocity is the pose snapping, not the
+        // blow (Dec 8 01:43 log: 75 hand contacts, the posed hand's closing speed median 70 cm/s while the controller
+        // drove it at punch speed; "impulse 940 -> 14 (closing 21 cm/s, your part 1051 cm/s)"), and a free 0.8 kg hand
+        // is not what a flat Willie's simulated arm brings: it is jointed to his arm and body. So a contact of your hand
+        // or forearm counts at the tracked hand's speed, with the arm's mass behind it at his strength (the same arm the
+        // fist hit assist uses, hit_arm_mass_kg x strength): the game's own limb-hit rule (clamp 1500, gate 100) then
+        // scores it as the flat game scores a punch.
+        const char* arm_note = "";
+        int arm_side = cfg.player_body_contact_arm ? hand_or_forearm_side(pawn, my_comp, my_bone, hit.point) : -1;
+        if (arm_side >= 0 && g_pose.hand_valid[arm_side])
+        {
+            m_mine += cfg.hit_arm_mass_kg * (std::max)(0.05, g_hold[arm_side].body_strength);
+            v_mine = stab_ctrl_velocity(arm_side);
+            arm_note = " [tracked hand + arm]";
+        }
         double mu = m_mine * m_his / (m_mine + m_his);
         Vec3 dir = n * (1.0 / raw);
-        Vec3 v_mine = hit_body_velocity(my_comp, my_bone, hit.point);
         Vec3 v_his = hit_body_velocity(his_comp, his_bone, hit.point);
         double closing = std::fabs(dot(v_mine - v_his, dir)); // cm/s along the contact normal
         double cap = mu * closing;
-        if (cap >= raw) return;
+        if (arm_side >= 0) g_count_arm_contacts.fetch_add(1), g_last_arm_contact_impulse = (std::min)(cap, raw);
+        if (cap >= raw)
+        {
+            if (arm_side >= 0 && cfg.player_body_contact_log && raw >= 100.0)
+                HSVR_LOG_EVERY(0.2, "Body contact: your %ls %s %ls's %ls: impulse %.0f kept (closing %.0f cm/s, cap %.0f)%s", my_bone.ToString().c_str(),
+                               mine_self ? "hit by" : "into", (mine_self ? other : self)->GetName().c_str(), his_bone.ToString().c_str(), raw, closing, cap, arm_note);
+            return;
+        }
         double k = cap / raw;
         write_three(imp_at, cp.impulse_p, ni[0] * k, ni[1] * k, ni[2] * k);
         if (cfg.player_body_contact_log && raw >= 300.0)
-            HSVR_LOG_EVERY(0.2, "Body contact: your %ls (%.1f kg) %s %ls's %ls (%.1f kg): impulse %.0f -> %.0f (closing %.0f cm/s, your part %.0f cm/s, his %.0f cm/s)%s",
+            HSVR_LOG_EVERY(0.2, "Body contact: your %ls (%.1f kg) %s %ls's %ls (%.1f kg): impulse %.0f -> %.0f (closing %.0f cm/s, your part %.0f cm/s, his %.0f cm/s)%s%s",
                            my_bone.ToString().c_str(), m_mine, mine_self ? "hit by" : "into", (mine_self ? other : self)->GetName().c_str(), his_bone.ToString().c_str(),
-                           m_his, raw, cap, closing, length(v_mine), length(v_his), cp.self_comp < 0 ? " [armour proxy]" : "");
+                           m_his, raw, cap, closing, length(v_mine), length(v_his), cp.self_comp < 0 ? " [armour proxy]" : "", arm_note);
     }
 
     // ---- Items pinned against your body (player_item_contact_speed) --------------------------------
@@ -24277,6 +24538,7 @@ namespace
     hsvr::Vec3 g_stab_ctrl_vel[2];
     double g_stab_ctrl_time[2] = {-1.0, -1.0};
     int g_stab_count = 0;
+    hsvr::Vec3 stab_ctrl_velocity(int side) { return g_stab_ctrl_vel[side]; }
 
     double stab_var(UObject* owner, const TCHAR* name)
     {
@@ -24618,14 +24880,14 @@ namespace
             }
             // A fist: the 0.05 kg ball is thrown about by contacts (playtest 2026-11-20 909-910 s: the
             // ball at 2-4 m/s against his blocking arm while the hand moved 0.6-1.2 m/s, every contact
-            // boosted to impulse 900-1500, a hit every 15-30 ms). Only the hand's own speed into him counts.
+            // boosted to impulse 900-1500, a hit every 15-30 ms). Only the hand's own speed into him counts:
+            // the tracked hand's, alone. The ball's own velocity read here is AFTER the contact was solved
+            // (OnComponentHit runs after the physics step): a 0.01-0.05 kg ball stopped by a 4 kg head reads
+            // the head's speed, so min(ball, hand) was near 0 on a landed punch and the assist never fired
+            // (2026-12-09 test run3: 3 landed swings, impulse 28-36, one "hit assist" line in 4 cases).
             bool fist_hit = is_fist(weapon) || strapped;
             double ball_closing = closing;
-            if (fist_hit)
-            {
-                Vec3 cv = g_stab_ctrl_vel[side];
-                closing = (std::min)(closing, std::fabs(dot(cv, n)));
-            }
+            if (fist_hit) closing = std::fabs(dot(g_stab_ctrl_vel[side], n));
             if (closing >= cfg.hit_assist_min_cms)
             {
                 double strength = (std::max)(0.05, strapped ? body_strength(pawn, side, cfg).total : h.body_strength);
@@ -24636,9 +24898,9 @@ namespace
                          side == 0 ? "left" : "right", weapon->GetName().c_str(), victim_comp ? victim_comp->GetName().c_str() : STR("?"), bone_s.c_str(), ni_len, boosted,
                          closing, cfg.hit_arm_mass_kg, strength * 100.0);
             }
-            else if (fist_hit && ball_closing >= cfg.hit_assist_min_cms)
-                HSVR_LOG_EVERY(0.25, "Stab: hit assist: %s fist on %ls %ls: none (the ball closes at %.0f cm/s, your hand at %.0f)", side == 0 ? "left" : "right",
-                               victim_comp ? victim_comp->GetName().c_str() : STR("?"), bone_s.c_str(), ball_closing, closing);
+            else if (fist_hit)
+                HSVR_LOG_EVERY(0.25, "Stab: hit assist: %s fist on %ls %ls: none (your hand closes at %.0f cm/s, under hit_assist_min_cms; the ball after the contact %.0f)",
+                               side == 0 ? "left" : "right", victim_comp ? victim_comp->GetName().c_str() : STR("?"), bone_s.c_str(), closing, ball_closing);
         }
 
         // The strapped shield's hit is not that hand's stab: what the hand holds keeps its own stab watch.
@@ -36805,8 +37067,10 @@ namespace
         g_chain_e_ref = 0.0;
         g_chain_kick[0] = g_chain_kick[1] = 0.0;
         g_chain_projection = -1;
+        g_chain_twist = -1;
         g_chain_profile_which = 0;
         g_chain_damping = -1.0;
+        g_chain_inertia_floor = -1.0;
         g_chain_cone_deg = -1.0;
         g_parry_max = 0.0;
         g_space_max = 0.0;
@@ -36853,7 +37117,7 @@ namespace
         g_count_steps.store(0);
         body_stats_reset();
         g_count_kicks.store(0);
-        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0); g_scab_reach_buzzes = g_scab_take_buzzes = 0;
+        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0); g_count_arm_contacts.store(0); g_scab_reach_buzzes = g_scab_take_buzzes = 0;
         g_count_sheathe_back.store(0);
         g_count_fists_made.store(0);
         g_count_draws_free.store(0);
@@ -37164,6 +37428,8 @@ namespace
         if (w == "foot_hits") { value = g_count_foot_hits.load(); return true; }
         if (w == "gear_hits") { value = g_count_gear_hits.load(); return true; }
         if (w == "gear_foot_hits") { value = g_count_gear_foot_hits.load(); return true; }
+        if (w == "arm_contacts") { value = g_count_arm_contacts.load(); return true; }    // player_body_contact_arm: hand/forearm contacts with people
+        if (w == "arm_contact_imp") { value = g_last_arm_contact_impulse; return true; } // the last one's impulse after the cap
         if (w == "finger_tips_r")
         {
             // The right hand's four fingertips (_03 bones) from its hand bone as drawn, mean cm (open hand ~15.8, fist ~9).
@@ -37492,6 +37758,8 @@ namespace
         else if (w == "lamp_swing") value = g_lamp_swing_max;    // cm the lamp swung sideways from where it hung at hsvr.mark
         else if (w == "chain_e") value = g_chain_e.load();         // J, the held item's hanging bodies against its handle (hsvr.chain_watch)
         else if (w == "chain_e_max") value = g_chain_e_max.load(); // J, their most since hsvr.mark
+        else if (w == "chain_tip_max") value = g_chain_tip_max.load(); // deg, the head's most swing at the pole's tip since hsvr.mark
+        else if (w == "chain_rel_max") value = g_chain_rel_max.load(); // m/s, the fastest a hanging body moved against the handle since hsvr.mark
         else if (w == "chain_bend_max") value = g_chain_bend_max.load(); // deg, the hanging mass's most angle off the handle's axis since hsvr.mark
         else if (w == "chain_decay") value = g_chain_e_ref.load() > 1e-6 ? g_chain_e.load() / g_chain_e_ref.load() : -1.0; // now / at hsvr.chain_ref
         else if (w == "lamp_speed") value = g_lamp_speed_max;    // m/s, the lamp's worst speed against the handle since hsvr.mark
@@ -38073,7 +38341,7 @@ namespace
                 g_count_steps.store(0);
                 body_stats_reset();
                 g_count_kicks.store(0);
-        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0); g_scab_reach_buzzes = g_scab_take_buzzes = 0;
+        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0); g_count_arm_contacts.store(0); g_scab_reach_buzzes = g_scab_take_buzzes = 0;
                 g_count_sheathe_back.store(0);
                 g_count_sheathe_seated.store(0);
                 g_count_fists_made.store(0);
@@ -38861,10 +39129,10 @@ namespace
                 UObject* player = nullptr;
                 find_pawn_mesh(&player);
                 if (!player) continue;
-                Call fw(player, STR("GetActorForwardVector"));
-                fw.run();
-                Vec3 f = fw.vec();
-                f.z = 0.0;
+                // Along the heading the stick walks (the controller's yaw): the actor's own forward can still be
+                // the spawn's facing early in a room (80 cm out at 13 deg while he walked at 95, 2026-12-09 05:28Z).
+                double hy = actor_heading(player) * 3.14159265358979 / 180.0;
+                Vec3 f{std::cos(hy), std::sin(hy), 0.0};
                 double fl = length(f);
                 if (fl < 1e-3) continue;
                 f = f * (1.0 / fl);
@@ -38893,12 +39161,21 @@ namespace
                 for (UObject* foe : foes)
                 {
                     if (!foe || foe == player || foe->GetName().rfind(STR("Default__"), 0) == 0) continue;
+                    UObject* fm = object_property(foe, STR("Mesh"));
+                    // As room_place_foes: his body stops simulating while he is moved and comes back to
+                    // physics at rest (room_settle_foes). Moved while simulating, the pose drives saw the
+                    // jump and threw him 2-7 m along it (punch-feel runs 2026-12-09 02:28-03:49Z).
+                    if (fm)
+                    {
+                        Call sim(fm, STR("SetAllBodiesSimulatePhysics"));
+                        sim.first_flag(false);
+                        sim.run();
+                    }
                     Call mv(foe, STR("K2_SetActorLocationAndRotation"));
                     mv.three(STR("NewLocation"), at.x, at.y, at.z);
                     mv.three(STR("NewRotation"), 0.0, yaw, 0.0);
                     mv.flag(STR("bTeleport"), true);
                     mv.run();
-                    UObject* fm = object_property(foe, STR("Mesh"));
                     Vec3 before, after;
                     if (fm)
                     {
@@ -38907,10 +39184,11 @@ namespace
                         off.three(STR("DeltaLocation"), at.x - before.x, at.y - before.y, 0.0);
                         off.flag(STR("bTeleport"), true);
                         off.run();
-                        Call still(fm, STR("SetAllPhysicsLinearVelocity"));
-                        still.three(STR("NewVel"), 0.0, 0.0, 0.0);
-                        still.run();
                         after = socket_location(fm, pelvis_bone);
+                        if (std::find(g_room.settling.begin(), g_room.settling.end(), fm) == g_room.settling.end())
+                            g_room.settling.push_back(fm);
+                        g_room.settled = false;
+                        g_room.settle_at = hsvr::now_seconds();
                     }
                     ++moved;
                     HSVR_LOG("Script: hsvr.foe_front: %ls put %.0f cm in front of him%s, at (%.0f, %.0f, %.0f), yaw %.0f; his pelvis was (%.0f, %.0f, %.0f), now (%.0f, %.0f, %.0f)%s",
@@ -40278,6 +40556,11 @@ namespace
                 if (sscanf(entry.command.c_str() + 16, "%lf %lf %lf", &d, &k, &c) == 3) g_chain_cone_k = k, g_chain_cone_c = c, g_chain_cone_deg = d;
                 continue;
             }
+            if (entry.command.rfind("hsvr.chain_inertia_floor ", 0) == 0)
+            {
+                g_chain_inertia_floor = atof(entry.command.c_str() + 25);
+                continue;
+            }
             if (entry.command.rfind("hsvr.chain_damping ", 0) == 0)
             {
                 g_chain_damping = atof(entry.command.c_str() + 19);
@@ -40292,6 +40575,11 @@ namespace
                     g_chain_profile_value = v;
                     g_chain_profile_which = std::string(what) == "mass" ? 1 : std::string(what) == "parent" ? 2 : std::string(what) == "free180" ? 3 : 0;
                 }
+                continue;
+            }
+            if (entry.command.rfind("hsvr.chain_twist ", 0) == 0)
+            {
+                g_chain_twist = atoi(entry.command.c_str() + 17);
                 continue;
             }
             if (entry.command.rfind("hsvr.chain_projection ", 0) == 0)
