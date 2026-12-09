@@ -25002,7 +25002,10 @@ namespace
                 same_blow = who && who == assist_comp[side] && since_first <= cfg.pose_fist_new_punch_gap_s;
                 if (who) assist_comp[side] = who, assist_t[side] = now;
             }
-            if (same_blow && closing >= cfg.hit_assist_min_cms)
+            if (is_fist(weapon) && !cfg.hit_assist_fists)
+                HSVR_LOG_EVERY(0.25, "Stab: hit assist: %s fist on %ls %ls: none (hit_assist_fists 0: the game's own fist, as flat)", side == 0 ? "left" : "right",
+                               victim_comp ? victim_comp->GetName().c_str() : STR("?"), bone_s.c_str());
+            else if (same_blow && closing >= cfg.hit_assist_min_cms)
                 HSVR_LOG("Stab: hit assist: %s fist on %ls %ls: none (same punch, %.2f s after its last contact)", side == 0 ? "left" : "right",
                          victim_comp ? victim_comp->GetName().c_str() : STR("?"), bone_s.c_str(), since_first);
             else if (closing >= cfg.hit_assist_min_cms)

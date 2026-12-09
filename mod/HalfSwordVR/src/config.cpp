@@ -642,6 +642,7 @@ namespace hsvr
         flag("hit_assist", c.hit_assist);
         num("hit_arm_mass_kg", c.hit_arm_mass_kg);
         num("hit_assist_min_cms", c.hit_assist_min_cms);
+        flag("hit_assist_fists", c.hit_assist_fists);
         flag("cut_follow_through", c.cut_follow_through);
         num("cut_release_cm", c.cut_release_cm);
         num("cut_release_after_s", c.cut_release_after_s);

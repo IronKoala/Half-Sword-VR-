@@ -464,6 +464,11 @@ namespace hsvr
         bool hit_assist = true;
         double hit_arm_mass_kg = 3.0;
         double hit_assist_min_cms = 150.0;
+        // 0 = fists get no assist: the game's own 0.01 kg fist ball (impulse ~21, under its consciousness gate of 50) as in flat,
+        // knockouts from the arm's body contact (player_body_contact_arm, the game's limb rule, clamp 1500). Matthew 2026-12-09
+        // 13:37Z: "for punching, nerf it and bring it back down to flat screen values" (the assist made 1100-1930 per punch,
+        // 60-70 consciousness, one or two punches to a knockout). 1 = the Dec 9 06:3xZ assist.
+        bool hit_assist_fists = false;
         // A lodged cut (not a thrust) is let go once the hand is cut_release_cm past it.
         bool cut_follow_through = true;
         double cut_release_cm = 10.0;
