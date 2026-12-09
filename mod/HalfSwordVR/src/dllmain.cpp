@@ -22201,26 +22201,33 @@ namespace
             // TEMP TEST: simulated anchor (hsvr.hold_sim_anchor).
             static UObject* sim_sphere[2] = {nullptr, nullptr};
             double skg = g_hold_sim_kg.load();
+            if (skg > 0.0 && is_fist(weapon)) skg = 0.0;
             if (skg > 0.0 && sim_sphere[side] != m.sphere)
             {
                 sim_sphere[side] = m.sphere;
                 double sI = (std::max)(0.01, g_hold_sim_I.load());
-                double r = 1.0, base_I = 0.4 * skg * r * r; // the 1 cm sphere's own inertia, kg cm^2
-                double sc = sI / base_I;
-                nested_set_number(m.sphere, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("X")}, sc);
-                nested_set_number(m.sphere, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("Y")}, sc);
-                nested_set_number(m.sphere, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("Z")}, sc);
+                auto scale_to = [&](double sc) {
+                    nested_set_number(m.sphere, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("X")}, sc);
+                    nested_set_number(m.sphere, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("Y")}, sc);
+                    nested_set_number(m.sphere, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("Z")}, sc);
+                    Call mo(m.sphere, STR("SetMassOverrideInKg")); // re-runs UpdateMassProperties with the scale
+                    mo.name(STR("BoneName"), FName());
+                    mo.number(STR("MassInKg"), skg);
+                    mo.flag(STR("bOverrideMass"), true);
+                    mo.run();
+                };
                 Call g(m.sphere, STR("SetEnableGravity"));
                 g.first_flag(false);
                 g.run();
                 Call sim(m.sphere, STR("SetSimulatePhysics"));
                 sim.first_flag(true);
                 sim.run();
-                Call mo(m.sphere, STR("SetMassOverrideInKg"));
-                mo.name(STR("BoneName"), FName());
-                mo.number(STR("MassInKg"), skg);
-                mo.flag(STR("bOverrideMass"), true);
-                mo.run();
+                scale_to(1.0);
+                Call gi0(m.sphere, STR("GetInertiaTensor"));
+                gi0.run();
+                double I0 = gi0.vec().x;
+                if (I0 > 1e-6) scale_to(sI / I0);
+                HSVR_LOG("Hold: TEST simulated anchor: unscaled inertia %.3f kg cm^2 at %.2f kg -> scale %.1f", I0, skg, I0 > 1e-6 ? sI / I0 : 1.0);
                 Call gm(m.sphere, STR("GetMass"));
                 gm.run();
                 Call gi(m.sphere, STR("GetInertiaTensor"));
@@ -36877,6 +36884,8 @@ namespace
         g_chain_projection = -1;
         g_hold_trace = false;
         g_hold_sim_kg = 0.0;
+        g_grip_hold_override = -1;
+        g_grip_spring_override = -1;
         g_hold_sim_I = 0.0;
         g_break_joint = false;
         g_hold_edge = 1;
