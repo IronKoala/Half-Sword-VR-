@@ -1058,7 +1058,10 @@ namespace hsvr
         // from there. The pull keeps this much slack (cm).
         bool pose_grab_body_in_place = true;
         double pose_grab_body_in_place_slack_cm = 2.0;
-        double pose_grab_body_skin_reach_cm = 12.0; // no_sink: a held Willie up to this far off your palm gets his drawn hand set onto his skin
+        // no_sink: a held Willie up to this far off your palm gets his drawn hand set onto his skin (at least pose_grab_radius_cm).
+        // 40 (was 12): Matthew 2026-12-09 "I want my hands and my fingers to stay connected to their bodies when I grab them";
+        // pulled apart on a head his hands showed 24-32 cm off it.
+        double pose_grab_body_skin_reach_cm = 40.0;
         bool pose_grab_body_no_sink = true; // held in place, his drawn hand stops at the held spot's surface instead of going into him (Matthew 12-07: hand into the middle of the neck)
         bool pose_grab_body_in_place_ride = false; // the drawn hand rides onto the held spot (and the game joint's hand end with it)
         // His drawn hand rides a held body (his framework): it stays with the palm on the held spot, fully
