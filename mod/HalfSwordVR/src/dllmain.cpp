@@ -29527,6 +29527,23 @@ namespace
                     Quat base_rot = component_rotation(base);
                     Vec3 weapon_anchor = log.weapon_at + base_rot.rotate(pos1);
                     Vec3 hand_anchor = log.hand_at + hand_rot.rotate(log.pos2);
+                    // When the mod's own hold joint has the item (sphere on the hand -> BaseMesh), the game's hand joint is
+                    // left free and its anchors go stale: after a slide they stay where he first took it (playtest 2026-12-08
+                    // 4:45 PM, Flail_A slid 100 cm: "stretch 100.2 cm" while the hand sat 0.3 cm from its grip, and the grip
+                    // buzz ran full). The stretch is then the mod joint's: its sphere-side point against its item-side point.
+                    const JointHand& mj = g_jh[side][0];
+                    if (mj.con && mj.sphere && mj.weapon == weapon && !gone(mj.con) && !gone(mj.sphere))
+                    {
+                        auto mn = [&](const TCHAR* vec, const TCHAR* axis) {
+                            double v = nested_number(mj.con, {STR("ConstraintInstance"), vec, axis});
+                            return std::isnan(v) ? 0.0 : v;
+                        };
+                        Vec3 p1{mn(STR("Pos1"), STR("X")), mn(STR("Pos1"), STR("Y")), mn(STR("Pos1"), STR("Z"))};
+                        Vec3 p2{mn(STR("Pos2"), STR("X")), mn(STR("Pos2"), STR("Y")), mn(STR("Pos2"), STR("Z"))};
+                        hand_anchor = component_location(mj.sphere) + component_rotation(mj.sphere).rotate(p1);
+                        weapon_anchor = log.weapon_at + base_rot.rotate(p2);
+                        log.pos2 = p1;
+                    }
                     log.stretch_vec = weapon_anchor - hand_anchor;
                     log.stretch = length(log.stretch_vec);
                     log.stretch_hand = hand_rot.inverse().rotate(log.stretch_vec);
