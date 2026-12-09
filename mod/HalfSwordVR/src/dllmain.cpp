@@ -9643,6 +9643,10 @@ namespace
     std::atomic<int> g_chain_profile_which{0}, g_chain_profile_value{0};
     bool nested_set_number(UObject* owner, std::initializer_list<const TCHAR*> path, double value);
     std::atomic<double> g_chain_bend_max{0.0};
+    // TEMPORARY TEST (remove before install): the chain's fold at its first hanging body: the angle between the pole (handle's
+    // centre -> nearest hanging body) and the chain on from there (nearest -> farthest hanging body). 0 = head straight out past
+    // the tip, 180 = folded back along the pole. readers chain_fold_max (deg) and chain_fold_share (share of ticks folded > 120).
+    std::atomic<double> g_chain_fold_max{0.0}, g_chain_fold_n{0.0}, g_chain_fold_hi{0.0};
     std::atomic<double> g_chain_rel_max{0.0};
     // reader chain_tip_max: the head's swing at the pole's tip since hsvr.mark, deg: the line from the hanging body nearest the
     // handle (a link) to the farthest (the head), against the handle's axis (two or more hanging bodies only; else 0).
@@ -9930,6 +9934,18 @@ namespace
                 worst = (std::max)(worst, length(vr));
             }
             if (!(mass > 0.0)) continue;
+            double fold = -1.0, pole_up = 0.0;
+            if (hang.size() >= 2 && length(far_p - near_p) > 0.5 && length(near_p - hcom) > 0.5)
+            {
+                Vec3 u = normalized(near_p - hcom), v = normalized(far_p - near_p);
+                fold = std::acos((std::max)(-1.0, (std::min)(1.0, dot(u, v)))) * 57.2958;
+                pole_up = std::asin((std::max)(-1.0, (std::min)(1.0, u.z))) * 57.2958;
+                if (g_chain_max_reset.load()) g_chain_fold_max = 0.0, g_chain_fold_n = 0.0, g_chain_fold_hi = 0.0;
+                if (fold > g_chain_fold_max.load()) g_chain_fold_max = fold;
+                g_chain_fold_n = g_chain_fold_n.load() + 1.0;
+                if (fold > 120.0) g_chain_fold_hi = g_chain_fold_hi.load() + 1.0;
+            }
+            static double fold_prev[2] = {-1.0, -1.0};
             // POP PROBE (2026-12-09): a one-tick jump of the handle's speed or spin. Says whether the hand's target moved that
             // tick (the sphere jumped / turned) or the solver threw the handle with the target steady, and how far the held
             // point sat off the sphere (the joint's stretch) before and after.
@@ -9980,6 +9996,8 @@ namespace
                                  "held point off the sphere %.1f -> %.1f cm, it moved %.1f cm; hanging E %.2f -> %.2f J, worst %.2f m/s",
                                  side == 0 ? "left" : "right", w->GetName().c_str(), dv, dw, (t - q.t) * 1000.0, length(vh) * 0.01, length(wh) * 57.2958, sphere_jump,
                                  sphere_turn, q.stretch, stretch, length(grip - q.grip), q.e, e_now, worst);
+                        HSVR_LOG("Chain: POP   fold at the pole's tip %.0f -> %.0f deg (180 = head folded back along the pole), pole %.0f deg above level", fold_prev[side], fold,
+                                 pole_up);
                         for (size_t k = 0; k < ang_j[side].size() && k < ang_now.size(); ++k)
                         {
                             Vec3 a0 = k < ang_prev[side].size() ? ang_prev[side][k] : Vec3{};
@@ -9989,6 +10007,7 @@ namespace
                     }
                 }
                 ang_prev[side] = ang_now;
+                fold_prev[side] = fold;
                 q.w = w, q.vh = vh, q.wh = wh, q.sp = sp, q.sr = sr, q.grip = grip, q.t = t, q.e = e_now, q.stretch = stretch, q.ok = true;
             }
             // Potential counted from where the hanging mass would hang straight down at rest: its centre's drop then is its
@@ -10026,6 +10045,7 @@ namespace
             {
                 last = now;
                 Vec3 off = component_rotation(base).inverse().rotate(centre - hcom);
+                if (fold >= 0.0) HSVR_LOG("Chain: fold %.0f deg, pole %.0f deg above level", fold, pole_up);
                 HSVR_LOG("Chain: %s %ls: E %.3f J (move %.3f, turn %.3f, height %.3f above hanging still), %zu bodies %.2f kg centred (%.1f, %.1f, %.1f) cm in the handle's "
                          "frame (%.1f cm, %.0f deg from straight down), worst %.2f m/s against the handle; handle %.2f m/s, %.0f deg/s; worst E %.3f",
                          side == 0 ? "left" : "right", w->GetName().c_str(), e, ek, er, ep - rest, hang.size(), mass, off.x, off.y, off.z, length(centre - hcom),
@@ -37479,6 +37499,8 @@ namespace
         else if (w == "chain_e_max") value = g_chain_e_max.load(); // J, their most since hsvr.mark
         else if (w == "chain_tip_max") value = g_chain_tip_max.load(); // deg, the head's most swing at the pole's tip since hsvr.mark
         else if (w == "chain_rel_max") value = g_chain_rel_max.load(); // m/s, the fastest a hanging body moved against the handle since hsvr.mark
+        else if (w == "chain_fold_max") value = g_chain_fold_max.load(); // TEMP test: deg
+        else if (w == "chain_fold_share") value = g_chain_fold_n.load() > 0.0 ? g_chain_fold_hi.load() / g_chain_fold_n.load() : 0.0; // TEMP test
         else if (w == "chain_bend_max") value = g_chain_bend_max.load(); // deg, the hanging mass's most angle off the handle's axis since hsvr.mark
         else if (w == "chain_decay") value = g_chain_e_ref.load() > 1e-6 ? g_chain_e.load() / g_chain_e_ref.load() : -1.0; // now / at hsvr.chain_ref
         else if (w == "lamp_speed") value = g_lamp_speed_max;    // m/s, the lamp's worst speed against the handle since hsvr.mark
