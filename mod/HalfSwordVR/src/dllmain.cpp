@@ -9969,6 +9969,8 @@ namespace
         {
             double kick = g_chain_kick[side].exchange(0.0);
             UObject* w = held_weapon_of(side);
+            // The plain flat game (mouse and keyboard, no VR hold): the game's own hand weapon, to compare with flat (2026-12-09).
+            if (!w) w = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
             if (!w || gone(w) || is_fist(w)) continue;
             UObject* base = object_property(w, STR("BaseMesh"));
             if (!base) continue;
@@ -10229,7 +10231,7 @@ namespace
                 }
                 double t = now_seconds();
                 double e_now = ek + er;
-                if (q.ok && q.w == w && hj && t - q.t < 0.1)
+                if (q.ok && q.w == w && t - q.t < 0.1) // also in the plain flat game (no hand joint: the sphere fields read 0)
                 {
                     double dv = length(vh - q.vh) * 0.01, dw = length(wh - q.wh) * 57.2958;
                     if (dv > 3.0 || dw > 1500.0)
@@ -10250,7 +10252,7 @@ namespace
                     }
                 }
                 ang_prev[side] = ang_now;
-                q.w = w, q.vh = vh, q.wh = wh, q.sp = sp, q.sr = sr, q.grip = grip, q.t = t, q.e = e_now, q.stretch = stretch, q.ok = hj;
+                q.w = w, q.vh = vh, q.wh = wh, q.sp = sp, q.sr = sr, q.grip = grip, q.t = t, q.e = e_now, q.stretch = stretch, q.ok = true;
             }
             // Potential counted from where the hanging mass would hang straight down at rest: its centre's drop then is its
             // distance from the handle (for a chain hanging under its handle), so E = 0 at rest.
