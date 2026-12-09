@@ -22,39 +22,39 @@
 6.0:hsvr.expect var:Mass_Scale_(Set_in_BP) > 0 (record) his Mass Scale
 6.0:hsvr.expect held_l >= 0 (record) left hand holds something (flat: the game's two-handed grip)
 6.5:hsvr.weapon_push mec 1 30 10 1.0
-7.6:hsvr.expect contact_r > 0.5 (record) blade contact share during the push
-hsvr.expect push_end_cm > -1000 (record) 30 N at 10 cm: settled give, cm
+7.4:hsvr.expect contact_r > 0.5 blade contact share during the push
+7.6:hsvr.expect push_end_cm > -1000 (record) 30 N at 10 cm: settled give, cm
 7.6:hsvr.expect push_peak_deg > -1000 (record) 30 N at 10 cm: most blade turn, deg
 8.5:hsvr.weapon_push mec 1 100 10 1.0
-9.6:hsvr.expect contact_r > 0.5 (record) blade contact share during the push
-hsvr.expect push_end_cm > -1000 (record) 100 N at 10 cm: settled give, cm
+9.4:hsvr.expect contact_r > 0.5 blade contact share during the push
+9.6:hsvr.expect push_end_cm > -1000 (record) 100 N at 10 cm: settled give, cm
 9.6:hsvr.expect push_peak_deg > -1000 (record) 100 N at 10 cm: most blade turn, deg
 10.5:hsvr.weapon_push mec 1 300 10 1.0
-11.6:hsvr.expect contact_r > 0.5 (record) blade contact share during the push
-hsvr.expect push_end_cm > -1000 (record) 300 N at 10 cm: settled give, cm
+11.4:hsvr.expect contact_r > 0.5 blade contact share during the push
+11.6:hsvr.expect push_end_cm > -1000 (record) 300 N at 10 cm: settled give, cm
 11.6:hsvr.expect push_peak_deg > -1000 (record) 300 N at 10 cm: most blade turn, deg
 12.5:hsvr.weapon_push mec 1 30 60 1.0
-13.6:hsvr.expect contact_r > 0.5 (record) blade contact share during the push
-hsvr.expect push_end_cm > -1000 (record) 30 N at 60 cm: settled give, cm
+13.4:hsvr.expect contact_r > 0.5 blade contact share during the push
+13.6:hsvr.expect push_end_cm > -1000 (record) 30 N at 60 cm: settled give, cm
 13.6:hsvr.expect push_peak_deg > -1000 (record) 30 N at 60 cm: most blade turn, deg
 14.5:hsvr.weapon_push mec 1 100 60 1.0
-15.6:hsvr.expect contact_r > 0.5 (record) blade contact share during the push
-hsvr.expect push_end_cm > -1000 (record) 100 N at 60 cm: settled give, cm
+15.4:hsvr.expect contact_r > 0.5 blade contact share during the push
+15.6:hsvr.expect push_end_cm > -1000 (record) 100 N at 60 cm: settled give, cm
 15.6:hsvr.expect push_peak_deg > -1000 (record) 100 N at 60 cm: most blade turn, deg
 16.5:hsvr.weapon_push mec 1 300 60 1.0
-17.6:hsvr.expect contact_r > 0.5 (record) blade contact share during the push
-hsvr.expect push_end_cm > -1000 (record) 300 N at 60 cm: settled give, cm
+17.4:hsvr.expect contact_r > 0.5 blade contact share during the push
+17.6:hsvr.expect push_end_cm > -1000 (record) 300 N at 60 cm: settled give, cm
 17.6:hsvr.expect push_peak_deg > -1000 (record) 300 N at 60 cm: most blade turn, deg
 18.5:hsvr.weapon_push mec 1 30 120 1.0
-19.6:hsvr.expect contact_r > 0.5 (record) blade contact share during the push
-hsvr.expect push_end_cm > -1000 (record) 30 N at 120 cm: settled give, cm
+19.4:hsvr.expect contact_r > 0.5 blade contact share during the push
+19.6:hsvr.expect push_end_cm > -1000 (record) 30 N at 120 cm: settled give, cm
 19.6:hsvr.expect push_peak_deg > -1000 (record) 30 N at 120 cm: most blade turn, deg
 20.5:hsvr.weapon_push mec 1 100 120 1.0
-21.6:hsvr.expect contact_r > 0.5 (record) blade contact share during the push
-hsvr.expect push_end_cm > -1000 (record) 100 N at 120 cm: settled give, cm
+21.4:hsvr.expect contact_r > 0.5 blade contact share during the push
+21.6:hsvr.expect push_end_cm > -1000 (record) 100 N at 120 cm: settled give, cm
 21.6:hsvr.expect push_peak_deg > -1000 (record) 100 N at 120 cm: most blade turn, deg
 22.5:hsvr.weapon_push mec 1 300 120 1.0
-23.6:hsvr.expect contact_r > 0.5 (record) blade contact share during the push
-hsvr.expect push_end_cm > -1000 (record) 300 N at 120 cm: settled give, cm
+23.4:hsvr.expect contact_r > 0.5 blade contact share during the push
+23.6:hsvr.expect push_end_cm > -1000 (record) 300 N at 120 cm: settled give, cm
 23.6:hsvr.expect push_peak_deg > -1000 (record) 300 N at 120 cm: most blade turn, deg
 24.5:hsvr.expect held_r = 1 still held after the pushes
