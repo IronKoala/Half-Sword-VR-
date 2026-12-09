@@ -1,6 +1,6 @@
 # Matthew 2026-12-08: VR punches feel weak next to flat. Real (physical) right-fist punches through the passive foe's head
 # (hsvr.arm_move 16: rest 25 cm ahead of the shoulder, through his head 10 cm past it in 0.12 s, ~5-8 m/s, every 2.2 s),
-# three of them. The hand's contacts with him (player_body_contact_arm) and what they took from him are recorded.
+# three of them. He is placed 75 cm in front twice (the first placement can shove him off), within reach before the punches start. The hand's contacts with him (player_body_contact_arm) and what they took from him are recorded.
 0.5:hsvr.wait room_ready = 1 6 0 room revealed
 0.6:hsvr.expect room_foes = 1 the one passive foe
 0.8:hsvr.player_immortal
@@ -10,21 +10,24 @@
 1.4:hsvr.squeeze 0 0
 1.4:hsvr.squeeze 1 0
 1.9:hsvr.expect held_r = 0 right hand empty (the test room starts him with a crossbow)
-2.0:hsvr.foe_front 55
+2.0:hsvr.foe_front 75
 2.0:hsvr.arm_move 1
 2.5:hsvr.squeeze 1 1
 2.5:hsvr.trigger 1 1
 3.1:hsvr.expect fist_r = 1 right hand is a fist
 3.2:hsvr.expect foe_cons >= 0 (record) his consciousness before
 3.2:hsvr.expect foe_health >= 0 (record) his health before
-3.3:hsvr.mark
-3.3:hsvr.arm_move 16
-10.0:hsvr.expect punches >= 0 (record) fist blows
-10.0:hsvr.expect punches_counted >= 0 (record) of them, ones that took consciousness or health
-10.0:hsvr.expect arm_contacts >= 0 (record) hand/forearm contacts with him
-10.0:hsvr.expect arm_contact_imp >= 0 (record) the last one's impulse after the cap
-10.0:hsvr.expect foe_cons >= 0 (record) his consciousness after three punches
-10.0:hsvr.expect foe_health >= 0 (record) his health after
-10.0:hsvr.expect stamina >= 0 (record) your stamina after
-10.2:hsvr.arm_move 1
-10.5:quit
+3.25:hsvr.foe_front 75
+3.9:hsvr.expect foe_dist < 95 he stands within reach (actor to actor, cm)
+4.0:hsvr.mark
+4.0:hsvr.arm_move 16
+6.2:hsvr.expect foe_dist >= 0 (record) distance after the first punch
+10.7:hsvr.expect punches >= 0 (record) fist blows
+10.7:hsvr.expect punches_counted >= 0 (record) of them, ones that took consciousness or health
+10.7:hsvr.expect arm_contacts >= 0 (record) hand/forearm contacts with him
+10.7:hsvr.expect arm_contact_imp >= 0 (record) the last one's impulse after the cap
+10.7:hsvr.expect foe_cons >= 0 (record) his consciousness after three punches
+10.7:hsvr.expect foe_health >= 0 (record) his health after
+10.7:hsvr.expect stamina >= 0 (record) your stamina after
+10.9:hsvr.arm_move 1
+11.2:quit
