@@ -7166,6 +7166,7 @@ namespace
         return add.run() ? add.object_result() : nullptr;
     }
 
+    std::atomic<bool> g_hang_pairs{true}; // TEMP test (round 53): hsvr.hang_pairs 0 = a held item's hanging bodies get no no-collide joints with his bones
     void ignore_arm_collision(UObject* pawn, UObject* mesh, UObject* weapon, UObject* base, int side)
     {
         // Made again when this hand goes from second hand to sole holder or back: a hand-over left the right hand's pairs as a
@@ -7189,6 +7190,7 @@ namespace
             for (UObject* c : static_parts_of(weapon))
                 if (std::find(tree.begin(), tree.end(), c) == tree.end() && std::find(scab.begin(), scab.end(), c) == scab.end() && physics_collides(c))
                     hanging.push_back(c);
+            if (!g_hang_pairs.load()) hanging.clear();
         }
         for (FName bone : physics_body_bones(mesh))
         {
@@ -8996,7 +8998,7 @@ namespace
         for (int side = 0; side < 2; ++side)
         {
             ArmIgnore& a = g_arm_ignore[side];
-            if (!a.weapon || gone(a.weapon) || a.bones.empty() || a.dropped_at >= 0.0 || now - a.made_at > 3.0) continue;
+            if (!g_hang_pairs.load() || !a.weapon || gone(a.weapon) || a.bones.empty() || a.dropped_at >= 0.0 || now - a.made_at > 3.0) continue;
             UObject* base = object_property(a.weapon, STR("BaseMesh"));
             if (!base) continue;
             std::vector<UObject*> tree, scab;
@@ -37465,6 +37467,7 @@ namespace
     {
         g_arm_trace_s = 0.0;
         g_chain_watch = false;
+        g_hang_pairs = true;
         g_chain_e_ref = 0.0;
         g_chain_kick[0] = g_chain_kick[1] = 0.0;
         g_chain_projection = -1;
@@ -41035,6 +41038,12 @@ namespace
                              g_ctl_track.rows.back()[0] - g_ctl_track.rows.front()[0], g_ctl_track.blend);
                 else
                     HSVR_LOG("Script: hsvr.ctl_replay: could not read %s", file);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.hang_pairs ", 0) == 0)
+            {
+                g_hang_pairs.store(atoi(entry.command.c_str() + 16) != 0);
+                HSVR_LOG("Script: hanging bodies' no-collide pairs %s (test)", g_hang_pairs.load() ? "on" : "off");
                 continue;
             }
             if (entry.command.rfind("hsvr.chain_watch ", 0) == 0)
