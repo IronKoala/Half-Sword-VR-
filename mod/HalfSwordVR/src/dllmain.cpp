@@ -9547,9 +9547,40 @@ namespace
     // Test: hsvr.chain_profile <mass|parent> <0|1>: the held item's own joints' bEnableMassConditioning / bParentDominates
     // (ProfileInstance), pushed to the physics by re-joining each joint to the same two bodies. 0 = no request.
     std::atomic<int> g_chain_profile_which{0}, g_chain_profile_value{0};
+    // A joint's angular limit at 180 deg or more is no limit, but Chaos still solves it, at its swing/twist decomposition's
+    // singular point (Flail_A: Head<->Link 1 cone 180/180, Link 1<->Grip twist 180, all "limited", soft). Such limits made free.
+    int chain_free_half_turn_limits(UObject* w)
+    {
+        std::vector<UObject*> cons;
+        UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
+        int n = 0;
+        for (UObject* j : cons)
+        {
+            if (!j || j->GetOuterPrivate() != w) continue;
+            struct L { const TCHAR* fn; const TCHAR* group; const TCHAR* deg; const TCHAR* motion; };
+            for (const L& l : {L{STR("SetAngularSwing1Limit"), STR("ConeLimit"), STR("Swing1LimitDegrees"), STR("Swing1Motion")},
+                               L{STR("SetAngularSwing2Limit"), STR("ConeLimit"), STR("Swing2LimitDegrees"), STR("Swing2Motion")},
+                               L{STR("SetAngularTwistLimit"), STR("TwistLimit"), STR("TwistLimitDegrees"), STR("TwistMotion")}})
+            {
+                double deg = nested_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), l.group, l.deg});
+                double mot = nested_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), l.group, l.motion});
+                if (!(deg >= 179.0) || mot != 1.0) continue;
+                Call c(j, l.fn);
+                c.byte(STR("MotionType"), 0); // free
+                if (c.run()) ++n;
+            }
+        }
+        HSVR_LOG("Chain: %d half-turn angular limit(s) of %ls made free", n, w->GetName().c_str());
+        return n;
+    }
     void chain_profile_set(UObject* w, int which, bool value)
     {
         using namespace hsvr;
+        if (which == 3)
+        {
+            if (value) chain_free_half_turn_limits(w);
+            return;
+        }
         const TCHAR* flag = which == 1 ? STR("bEnableMassConditioning") : STR("bParentDominates");
         std::vector<UObject*> cons;
         UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
@@ -39582,7 +39613,7 @@ namespace
                 if (sscanf(entry.command.c_str() + 19, "%31s %d", what, &v) == 2)
                 {
                     g_chain_profile_value = v;
-                    g_chain_profile_which = std::string(what) == "mass" ? 1 : std::string(what) == "parent" ? 2 : 0;
+                    g_chain_profile_which = std::string(what) == "mass" ? 1 : std::string(what) == "parent" ? 2 : std::string(what) == "free180" ? 3 : 0;
                 }
                 continue;
             }
