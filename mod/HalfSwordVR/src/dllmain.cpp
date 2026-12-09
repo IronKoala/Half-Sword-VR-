@@ -9659,6 +9659,7 @@ namespace
     // LOCKED to a simulated hand body (that mass and inertia, gravity on, touches nothing), and the hold's soft drive pulls that
     // hand body to the controller instead of the item. 0 = off.
     std::atomic<double> g_hold_hand_kg{0.0}, g_hold_hand_I{0.0};
+    std::atomic<double> g_hold_hand_ang_damp{0.0}, g_hold_hand_lin_damp{0.0}; // TEMP: hsvr.hold_hand_damp <ang> <lin> (Willie's hand_r: angular 10)
     UObject* g_hand_body[2] = {nullptr, nullptr};
     UObject* g_hand_lock[2] = {nullptr, nullptr};
     UObject* g_hand_for[2] = {nullptr, nullptr}; // the weapon it was made for
@@ -22310,6 +22311,17 @@ namespace
                     gi1.run();
                     double I1 = gi1.vec().x;
                     if (I1 > 1e-6 && std::fabs(I1 / hand_I - 1.0) > 0.05) scale_to(sc * std::sqrt(hand_I / I1));
+                    {
+                        Call ad(b, STR("SetAngularDamping"));
+                        first_number(ad, g_hold_hand_ang_damp.load());
+                        ad.run();
+                        Call ld(b, STR("SetLinearDamping"));
+                        first_number(ld, g_hold_hand_lin_damp.load());
+                        ld.run();
+                        Call gad(b, STR("GetAngularDamping"));
+                        gad.run();
+                        HSVR_LOG("Hold: TEST hand body damping: angular %.2f (asked %.2f), linear %.2f", gad.number(), g_hold_hand_ang_damp.load(), g_hold_hand_lin_damp.load());
+                    }
                     Call gm(b, STR("GetMass"));
                     gm.run();
                     Call gi(b, STR("GetInertiaTensor"));
@@ -37049,6 +37061,8 @@ namespace
         g_hold_sim_kg = 0.0;
         g_hold_hand_kg = 0.0;
         g_hold_hand_I = 0.0;
+        g_hold_hand_ang_damp = 0.0;
+        g_hold_hand_lin_damp = 0.0;
         for (int i = 0; i < 2; ++i)
         {
             for (UObject* o : {g_hand_lock[i], g_hand_body[i]})
@@ -40541,6 +40555,13 @@ namespace
             }
             if (entry.command.rfind("hsvr.hold_trace ", 0) == 0) { g_hold_trace = atoi(entry.command.c_str() + 16) != 0; continue; }
             if (entry.command.rfind("hsvr.hold_edge ", 0) == 0) { g_hold_edge = atoi(entry.command.c_str() + 15); continue; }
+            if (entry.command.rfind("hsvr.hold_hand_damp ", 0) == 0)
+            {
+                double ad = 0, ld = 0;
+                sscanf(entry.command.c_str() + 20, "%lf %lf", &ad, &ld);
+                g_hold_hand_ang_damp = ad, g_hold_hand_lin_damp = ld;
+                continue;
+            }
             if (entry.command.rfind("hsvr.hold_hand_body ", 0) == 0)
             {
                 double kg = 0, I = 0;
