@@ -6248,11 +6248,23 @@ namespace
         Vec3 body = actor_location(pawn);
         if (cfg.pose_swing_from_chest)
             if (UObject* mesh = object_property(pawn, STR("Mesh"))) body = socket_location(mesh, bone_fname("spine_03"));
+        // A tick where his chest jumped (a jump's capsule pop, a climb, a crouch snap) moves every hand against it by that much
+        // at once: not a swing (playtest 2026-12-09 06:07: every jump made slap fists in both hands, 4 in 3 s).
+        static Vec3 last_body;
+        static bool have_body = false;
+        const bool body_jumped = have_body && length(body - last_body) > (std::max)(5.0, cfg.pose_teleport_above_cm * 0.5);
+        last_body = body;
+        have_body = true;
         double fastest = 0.0;
         bool any_holds = false;
         for (int side = 0; side < 2; ++side)
         {
             Vec3 rel = g_pose.target[side] - body;
+            if (body_jumped)
+            {
+                g_swing_rel[side] = rel;
+                continue;
+            }
             if (g_pose.hand_valid[side] && dt > 1e-4 && dt < 0.1)
             {
                 double v = length(rel - g_swing_rel[side]) / dt / 100.0; // m/s
