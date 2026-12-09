@@ -12659,7 +12659,11 @@ namespace
         // The weapon's scabbard is one of its own components too (NODE_AddStaticMeshComponent-N, its
         // "Scabbard"), and stays on the belt after a draw: it is not the weapon (playtest 09:38: the
         // off hand on the belt scabbard took the drawn sword "by its spot" 55-92 cm away from it).
-        UObject* scab = own_scabbard(weapon);
+        // Any Scabbard component, real or a dummy painted Invisible_Mat (Baurnwehr and other knives/tools with no scabbard to
+        // see): the dummy sits on his belt too, so counting it made every let-go of the Baurnwehr read 6 cm from Sheath_Slot_R_1
+        // with the hand 37-84 cm from his hip, and it snapped to the hip (playtest 2026-12-09 06:10-06:11). Compared by pointer
+        // only (the variable can name a destroyed component until garbage collection).
+        UObject* scab = object_property(weapon, STR("Scabbard"));
         auto under_scabbard = [&](UObject* c) {
             if (!scab) return false;
             UObject* p = c;
