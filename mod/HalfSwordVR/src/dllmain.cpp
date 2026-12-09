@@ -26878,6 +26878,10 @@ namespace
         // the back item turning against that chest: a shaking chest pose shakes the back item with it while the belt is quiet.
         double chest_w_max = 0.0, chest_w_sum = 0.0, back_chest_max = 0.0, back_chest_sum = 0.0;
         int chest_n = 0, back_chest_n = 0;
+        // His chest's and pelvis's PHYSICS bodies (what the back and belt joints actually hold on to) against their drawn bones: how
+        // far the centre of mass moves in the bone's frame from one frame to the next (cm). Kinematic in VR, simulated in flat.
+        double body_chg_max[2] = {}, body_chg_sum[2] = {};
+        int body_chg_n[2] = {};
     };
     SlotJitter g_slot_jitter;          // since hsvr.slot_jitter_reset (tests)
     SlotJitter g_slot_jitter_window;   // the log's 5 s window
@@ -26939,6 +26943,31 @@ namespace
             }
             last_chest = rel;
             chest_t = now;
+        }
+        {
+            static Vec3 prev_off[2];
+            static double prev_t[2] = {-1.0, -1.0};
+            static const char* names[2] = {"pelvis", "spine_05"};
+            for (int i = 0; i < 2; ++i)
+            {
+                const FName bn = bone_fname(names[i]);
+                Call cm(mesh, STR("GetCenterOfMass"));
+                cm.name(STR("BoneName"), bn);
+                if (!cm.run()) continue;
+                const Vec3 off = socket_rotation(mesh, bn).inverse().rotate(cm.vec() - socket_location(mesh, bn));
+                if (prev_t[i] > 0.0 && now - prev_t[i] < 0.1)
+                {
+                    const double chg = length(off - prev_off[i]);
+                    for (SlotJitter* j : {&g_slot_jitter, &g_slot_jitter_window})
+                    {
+                        j->body_chg_max[i] = (std::max)(j->body_chg_max[i], chg);
+                        j->body_chg_sum[i] += chg;
+                        ++j->body_chg_n[i];
+                    }
+                }
+                prev_off[i] = off;
+                prev_t[i] = now;
+            }
         }
         if (UObject* bw = object_property(pawn, STR("Weapon Slot Back")))
             if (UObject* bb = object_property(bw, STR("BaseMesh")))
@@ -27071,8 +27100,10 @@ namespace
                                       j.slot_seen_max[i]);
                         per += b;
                     }
-                HSVR_LOG("Holster jitter (5 s) seen per slot (rad/s): %s; his drawn chest (spine_05) against his pelvis mean %.3f worst %.2f; the back item against his chest mean %.3f worst %.2f",
-                         per.c_str(), j.chest_n ? j.chest_w_sum / j.chest_n : 0.0, j.chest_w_max, j.back_chest_n ? j.back_chest_sum / j.back_chest_n : 0.0, j.back_chest_max);
+                HSVR_LOG("Holster jitter (5 s) seen per slot (rad/s): %s; his drawn chest (spine_05) against his pelvis mean %.3f worst %.2f; the back item against his chest mean %.3f worst %.2f; his physics bodies off their drawn bones, change a frame: pelvis mean %.3f worst %.2f cm, spine_05 mean %.3f worst %.2f cm",
+                         per.c_str(), j.chest_n ? j.chest_w_sum / j.chest_n : 0.0, j.chest_w_max, j.back_chest_n ? j.back_chest_sum / j.back_chest_n : 0.0, j.back_chest_max,
+                         j.body_chg_n[0] ? j.body_chg_sum[0] / j.body_chg_n[0] : 0.0, j.body_chg_max[0], j.body_chg_n[1] ? j.body_chg_sum[1] / j.body_chg_n[1] : 0.0,
+                         j.body_chg_max[1]);
             }
             HSVR_LOG("Holster jitter (5 s): drawn pelvis moves worst %.2f m/s mean %.3f, turns worst %.2f rad/s mean %.3f; slotted items seen turning on him worst %.2f rad/s mean %.3f; their physics spin worst %.2f rad/s, mean %.2f; against what they hang from worst %.2f, mean %.2f; worst %.2f m/s off the pelvis as drawn; the pelvis's physics body "
                      "worst %.2f m/s off the drawn pelvis. Now: %ls",
@@ -36371,6 +36402,10 @@ namespace
         else if (w == "slot_seen_max") value = g_slot_jitter.seen_max;
         else if (w == "chest_w_mean") value = g_slot_jitter.chest_n ? g_slot_jitter.chest_w_sum / g_slot_jitter.chest_n : 0.0; // rad/s, drawn spine_05 against drawn pelvis
         else if (w == "chest_w_max") value = g_slot_jitter.chest_w_max;
+        else if (w == "chest_body_chg_mean") value = g_slot_jitter.body_chg_n[1] ? g_slot_jitter.body_chg_sum[1] / g_slot_jitter.body_chg_n[1] : 0.0; // cm a frame, spine_05 body vs its drawn bone
+        else if (w == "chest_body_chg_max") value = g_slot_jitter.body_chg_max[1];
+        else if (w == "pelvis_body_chg_mean") value = g_slot_jitter.body_chg_n[0] ? g_slot_jitter.body_chg_sum[0] / g_slot_jitter.body_chg_n[0] : 0.0;
+        else if (w == "pelvis_body_chg_max") value = g_slot_jitter.body_chg_max[0];
         else if (w == "back_chest_mean") value = g_slot_jitter.back_chest_n ? g_slot_jitter.back_chest_sum / g_slot_jitter.back_chest_n : 0.0; // rad/s, back item against spine_05
         else if (w == "back_chest_max") value = g_slot_jitter.back_chest_max;
         else if (w == "pelvis_drawn_v_mean") value = g_slot_jitter.pel_n ? g_slot_jitter.pel_v_sum / g_slot_jitter.pel_n : 0.0; // m/s, the drawn pelvis frame to frame
