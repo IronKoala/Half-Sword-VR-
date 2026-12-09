@@ -9523,6 +9523,48 @@ namespace
     // Test: hsvr.chain_projection <0|1>: the held item's own joints' projection off / on (UPhysicsConstraintComponent::
     // SetProjectionEnabled), to tell the solver's projection from the hold as what puts energy into Flail_A. -1 = no request.
     std::atomic<int> g_chain_projection{-1};
+    // Test: hsvr.chain_profile <mass|parent> <0|1>: the held item's own joints' bEnableMassConditioning / bParentDominates
+    // (ProfileInstance), pushed to the physics by re-joining each joint to the same two bodies. 0 = no request.
+    std::atomic<int> g_chain_profile_which{0}, g_chain_profile_value{0};
+    void chain_profile_set(UObject* w, int which, bool value)
+    {
+        using namespace hsvr;
+        const TCHAR* flag = which == 1 ? STR("bEnableMassConditioning") : STR("bParentDominates");
+        std::vector<UObject*> cons;
+        UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
+        int n = 0, rejoined = 0;
+        for (UObject* j : cons)
+        {
+            if (!j || j->GetOuterPrivate() != w) continue;
+            FProperty* ci = prop_chain(j, STR("ConstraintInstance"));
+            FProperty* pi = ci ? struct_member(struct_type(ci), STR("ProfileInstance")) : nullptr;
+            FProperty* fp = pi ? struct_member(struct_type(pi), flag) : nullptr;
+            if (!fp || fp->GetClass().GetName() != STR("BoolProperty")) continue;
+            auto* bp = static_cast<FBoolProperty*>(fp);
+            uint8_t* byte = reinterpret_cast<uint8_t*>(j) + ci->GetOffset_Internal() + pi->GetOffset_Internal() + fp->GetOffset_Internal() + bp->GetByteOffset();
+            if (value) *byte |= bp->GetFieldMask();
+            else *byte &= (uint8_t)~bp->GetFieldMask();
+            ++n;
+            Call who(j, STR("GetConstrainedComponents"));
+            if (!who.run()) continue;
+            FProperty* c1p = who.param(STR("OutComponent1"));
+            FProperty* c2p = who.param(STR("OutComponent2"));
+            FProperty* b1p = who.param(STR("OutBoneName1"));
+            FProperty* b2p = who.param(STR("OutBoneName2"));
+            if (!c1p || !c2p || !b1p || !b2p) continue;
+            UObject* c1 = *reinterpret_cast<UObject**>(who.buffer.data() + c1p->GetOffset_Internal());
+            UObject* c2 = *reinterpret_cast<UObject**>(who.buffer.data() + c2p->GetOffset_Internal());
+            FName b1 = *reinterpret_cast<FName*>(who.buffer.data() + b1p->GetOffset_Internal());
+            FName b2 = *reinterpret_cast<FName*>(who.buffer.data() + b2p->GetOffset_Internal());
+            Call rj(j, STR("SetConstrainedComponents"));
+            rj.object(STR("Component1"), c1);
+            rj.name(STR("BoneName1"), b1);
+            rj.object(STR("Component2"), c2);
+            rj.name(STR("BoneName2"), b2);
+            if (rj.run()) ++rejoined;
+        }
+        HSVR_LOG("Chain: %ls = %d on %d joint(s) of %ls, %d re-joined", flag, (int)value, n, w->GetName().c_str(), rejoined);
+    }
     std::vector<UObject*> hanging_bodies_of(UObject* w, UObject* base)
     {
         std::vector<UObject*> tree, scab, out;
@@ -9567,6 +9609,8 @@ namespace
             if (!w || gone(w) || is_fist(w)) continue;
             UObject* base = object_property(w, STR("BaseMesh"));
             if (!base) continue;
+            int pw = g_chain_profile_which.exchange(0);
+            if (pw) chain_profile_set(w, pw, g_chain_profile_value.load() != 0);
             int proj = g_chain_projection.exchange(-1);
             if (proj >= 0)
             {
@@ -36154,6 +36198,7 @@ namespace
         g_chain_e_ref = 0.0;
         g_chain_kick[0] = g_chain_kick[1] = 0.0;
         g_chain_projection = -1;
+        g_chain_profile_which = 0;
         g_parry_max = 0.0;
         g_space_max = 0.0;
         g_defend_ticks = 0.0;
@@ -39600,6 +39645,17 @@ namespace
             if (entry.command.rfind("hsvr.chain_watch ", 0) == 0)
             {
                 g_chain_watch = atoi(entry.command.c_str() + 17) != 0;
+                continue;
+            }
+            if (entry.command.rfind("hsvr.chain_profile ", 0) == 0)
+            {
+                char what[32] = {};
+                int v = 0;
+                if (sscanf(entry.command.c_str() + 19, "%31s %d", what, &v) == 2)
+                {
+                    g_chain_profile_value = v;
+                    g_chain_profile_which = std::string(what) == "mass" ? 1 : std::string(what) == "parent" ? 2 : 0;
+                }
                 continue;
             }
             if (entry.command.rfind("hsvr.chain_projection ", 0) == 0)
