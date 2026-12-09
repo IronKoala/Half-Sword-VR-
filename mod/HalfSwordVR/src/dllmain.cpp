@@ -23246,6 +23246,7 @@ namespace
         h.last_set_v = set_v;
         h.last_set_w = av.vec();
         h.lag = length(to);
+        bool lag_worst = h.lag > g_worst_lag[side].load() + 2.0; // a new worst trail (by 2 cm+): logged at once below, not on the 0.5 s beat
         if (h.lag > g_worst_lag[side].load()) g_worst_lag[side].store(h.lag);
         // Which way it trails, and where its hanging parts are (chain lantern 2026-11-24 9ed2430: 15-19 cm off with its hand
         // bone on the grip, whatever the damping): down, toward his body, or sideways; the hanging parts' centre from the grip
@@ -23259,14 +23260,36 @@ namespace
             Vec3 side_h{-out_h.y, out_h.x, 0.0};
             Vec3 lag_v = pivot_now - target_pivot; // where the grip is, from where the hand wants it
             std::string hang = "none";
-            auto hit = g_hanging_mass.find(weapon);
-            if (hit != g_hanging_mass.end() && hit->second.sum > 0.0)
+            // Its hanging parts and its own joints (hanging_bodies_of: welded parts and parts attached to the handle's tree are
+            // not hanging; the old g_hanging_mass list skipped every attached part, which is all of a flail's, so it read "none").
+            struct TrailParts { std::vector<UObject*> parts, joints; double sum = 0.0; };
+            static std::unordered_map<UObject*, TrailParts> trail_parts;
+            static bool trail_tr = on_freed([] { erase_gone_keys(trail_parts); });
+            (void)trail_tr;
+            auto hit = trail_parts.find(weapon);
+            if (hit == trail_parts.end())
+            {
+                TrailParts tp;
+                tp.parts = hanging_bodies_of(weapon, base);
+                std::vector<UObject*> cons;
+                UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
+                for (UObject* j : cons)
+                    if (j && j->GetOuterPrivate() == weapon) tp.joints.push_back(j);
+                for (UObject* c : tp.parts)
+                {
+                    Call gm(c, STR("GetMass"));
+                    gm.run();
+                    tp.sum += (std::max)(0.0, gm.number());
+                }
+                hit = trail_parts.emplace(weapon, tp).first;
+            }
+            if (hit->second.sum > 0.0)
             {
                 Vec3 c_sum{}, v_sum{};
                 double m_sum = 0.0;
                 for (UObject* c : hit->second.parts)
                 {
-                    if (!c) continue;
+                    if (!c || gone(c)) continue;
                     Call gm(c, STR("GetMass"));
                     gm.run();
                     double m = gm.number();
@@ -23288,7 +23311,7 @@ namespace
                 // Each of its own joints' pull (the chain's links), out / side / up, N.
                 for (UObject* j : hit->second.joints)
                 {
-                    if (!j) continue;
+                    if (!j || gone(j)) continue;
                     Call f(j, STR("GetConstraintForce"));
                     if (!f.run()) continue;
                     Vec3 lf = f.vec(STR("OutLinearForce"));
@@ -23299,10 +23322,27 @@ namespace
             }
             double tilt = std::acos((std::max)(-1.0, (std::min)(1.0, rot.rotate(Vec3{0.0, 0.0, 1.0}).z))) * 57.2958;
             double tilt_want = std::acos((std::max)(-1.0, (std::min)(1.0, target_rot.rotate(Vec3{0.0, 0.0, 1.0}).z))) * 57.2958;
-            HSVR_LOG_EVERY(0.5, "Hold: %s %ls trails %.1f cm: %.1f out from him, %.1f to the side, %.1f up; hand pull %.0f N%s, turn %.1f N m%s; tilted %.0f deg (hand wants %.0f, %.0f apart); hanging: %s",
-                           side == 0 ? "left" : "right", weapon->GetName().c_str(), h.lag, dot(lag_v, out_h), dot(lag_v, side_h), lag_v.z, h.force_n,
-                           h.force_capped ? " (capped)" : "", h.torque_nm, h.torque_capped ? " (capped)" : "", tilt, tilt_want,
-                           length(scaled_axis((target_rot * rot.inverse()).normalized())) * 57.2958, hang.c_str());
+            // The hand's joint itself (made where the item was, at its anchor made_at): its own stretch (the anchor against where the
+            // hand's sphere puts it) and how far that anchor is from the point the hold now calls held (2026-12-09: trails of 8-37 cm
+            // with only 15-160 N carried on a 1700-9000 N/m pull can't both be the joint's stretch).
+            const JointHand& jm = g_jh[side][0];
+            double j_str = -1.0, j_off = -1.0;
+            if (jm.con && jm.weapon == weapon)
+            {
+                j_str = length((target_pos + target_rot.rotate(jm.made_at)) - (pos + rot.rotate(jm.made_at)));
+                j_off = length(jm.made_at - pivot);
+            }
+            static double trail_last[2] = {-1.0, -1.0};
+            double tnow = now_seconds();
+            if (lag_worst || tnow - trail_last[side] >= 0.5)
+            {
+                trail_last[side] = tnow;
+                HSVR_LOG("Hold: %s %ls trails %.1f cm%s: %.1f out from him, %.1f to the side, %.1f up; hand pull %.0f N%s, turn %.1f N m%s; tilted %.0f deg (hand wants %.0f, %.0f apart); "
+                         "joint stretch %.1f cm, its anchor %.1f cm from the point held; hanging: %s",
+                         side == 0 ? "left" : "right", weapon->GetName().c_str(), h.lag, lag_worst ? " (new worst)" : "", dot(lag_v, out_h), dot(lag_v, side_h), lag_v.z,
+                         h.force_n, h.force_capped ? " (capped)" : "", h.torque_nm, h.torque_capped ? " (capped)" : "", tilt, tilt_want,
+                         length(scaled_axis((target_rot * rot.inverse()).normalized())) * 57.2958, j_str, j_off, hang.c_str());
+            }
         }
         // Far behind for a while: why it isn't coming (asleep, not simulating, what it does with the
         // velocity it was given, its damping, and how it answers the world's channels).
