@@ -26874,6 +26874,10 @@ namespace
         // The same per slot (R1, R2, L1, L2, Back): which item it is.
         double slot_seen_max[5] = {}, slot_seen_sum[5] = {};
         int slot_seen_n[5] = {};
+        // His drawn chest (spine_05, the back slot's joint parent since shoulder_slot_tick) turning against his drawn pelvis, and
+        // the back item turning against that chest: a shaking chest pose shakes the back item with it while the belt is quiet.
+        double chest_w_max = 0.0, chest_w_sum = 0.0, back_chest_max = 0.0, back_chest_sum = 0.0;
+        int chest_n = 0, back_chest_n = 0;
     };
     SlotJitter g_slot_jitter;          // since hsvr.slot_jitter_reset (tests)
     SlotJitter g_slot_jitter_window;   // the log's 5 s window
@@ -26916,6 +26920,49 @@ namespace
         }
         last_pelvis = pp;
         last_pelvis_q = pq;
+        const Quat cq = socket_rotation(mesh, bone_fname("spine_05"));
+        {
+            static Quat last_chest{};
+            static double chest_t = -1.0;
+            const Quat rel = (pq.inverse() * cq).normalized();
+            const double cdt = now - chest_t;
+            if (chest_t > 0.0 && cdt > 1e-4 && cdt < 0.1)
+            {
+                Quat dq = (rel * last_chest.inverse()).normalized();
+                const double w = 2.0 * std::acos((std::min)(1.0, std::fabs(dq.w))) / cdt;
+                for (SlotJitter* j : {&g_slot_jitter, &g_slot_jitter_window})
+                {
+                    j->chest_w_max = (std::max)(j->chest_w_max, w);
+                    j->chest_w_sum += w;
+                    ++j->chest_n;
+                }
+            }
+            last_chest = rel;
+            chest_t = now;
+        }
+        if (UObject* bw = object_property(pawn, STR("Weapon Slot Back")))
+            if (UObject* bb = object_property(bw, STR("BaseMesh")))
+            {
+                static Quat last_back{};
+                static UObject* last_back_w = nullptr;
+                static double back_t = -1.0;
+                const Quat rel = (cq.inverse() * component_rotation(bb)).normalized();
+                const double bdt = now - back_t;
+                if (bw == last_back_w && back_t > 0.0 && bdt > 1e-4 && bdt < 0.1)
+                {
+                    Quat dq = (rel * last_back.inverse()).normalized();
+                    const double w = 2.0 * std::acos((std::min)(1.0, std::fabs(dq.w))) / bdt;
+                    for (SlotJitter* j : {&g_slot_jitter, &g_slot_jitter_window})
+                    {
+                        j->back_chest_max = (std::max)(j->back_chest_max, w);
+                        j->back_chest_sum += w;
+                        ++j->back_chest_n;
+                    }
+                }
+                last_back = rel;
+                last_back_w = bw;
+                back_t = now;
+            }
         std::wstring line;
         for (const SlotDef& sd : k_slots)
         {
@@ -27024,7 +27071,8 @@ namespace
                                       j.slot_seen_max[i]);
                         per += b;
                     }
-                HSVR_LOG("Holster jitter (5 s) seen per slot (rad/s): %s", per.c_str());
+                HSVR_LOG("Holster jitter (5 s) seen per slot (rad/s): %s; his drawn chest (spine_05) against his pelvis mean %.3f worst %.2f; the back item against his chest mean %.3f worst %.2f",
+                         per.c_str(), j.chest_n ? j.chest_w_sum / j.chest_n : 0.0, j.chest_w_max, j.back_chest_n ? j.back_chest_sum / j.back_chest_n : 0.0, j.back_chest_max);
             }
             HSVR_LOG("Holster jitter (5 s): drawn pelvis moves worst %.2f m/s mean %.3f, turns worst %.2f rad/s mean %.3f; slotted items seen turning on him worst %.2f rad/s mean %.3f; their physics spin worst %.2f rad/s, mean %.2f; against what they hang from worst %.2f, mean %.2f; worst %.2f m/s off the pelvis as drawn; the pelvis's physics body "
                      "worst %.2f m/s off the drawn pelvis. Now: %ls",
@@ -36250,6 +36298,10 @@ namespace
         else if (w == "slot_turn_mean") value = g_slot_jitter.n ? g_slot_jitter.turn_sum / g_slot_jitter.n : 0.0;
         else if (w == "slot_seen_mean") value = g_slot_jitter.seen_n ? g_slot_jitter.seen_sum / g_slot_jitter.seen_n : 0.0; // rad/s, seen turning against the drawn pelvis
         else if (w == "slot_seen_max") value = g_slot_jitter.seen_max;
+        else if (w == "chest_w_mean") value = g_slot_jitter.chest_n ? g_slot_jitter.chest_w_sum / g_slot_jitter.chest_n : 0.0; // rad/s, drawn spine_05 against drawn pelvis
+        else if (w == "chest_w_max") value = g_slot_jitter.chest_w_max;
+        else if (w == "back_chest_mean") value = g_slot_jitter.back_chest_n ? g_slot_jitter.back_chest_sum / g_slot_jitter.back_chest_n : 0.0; // rad/s, back item against spine_05
+        else if (w == "back_chest_max") value = g_slot_jitter.back_chest_max;
         else if (w == "pelvis_drawn_v_mean") value = g_slot_jitter.pel_n ? g_slot_jitter.pel_v_sum / g_slot_jitter.pel_n : 0.0; // m/s, the drawn pelvis frame to frame
         else if (w == "pelvis_drawn_v_max") value = g_slot_jitter.pel_v_max;
         else if (w == "pelvis_drawn_w_mean") value = g_slot_jitter.pel_n ? g_slot_jitter.pel_w_sum / g_slot_jitter.pel_n : 0.0; // rad/s

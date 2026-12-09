@@ -28,6 +28,10 @@
 26:hsvr.expect pelvis_drawn_w_mean >= 0 (record) its turn, mean (rad/s)
 26:hsvr.expect pelvis_drawn_w_max >= 0 (record) worst turn (rad/s)
 26:hsvr.expect sole_lift_change >= 0 (record) ankle lift change a frame, mean over both feet (cm)
+26:hsvr.expect chest_w_mean >= 0 (record) his drawn chest (spine_05) turning against his drawn pelvis, mean (rad/s)
+26:hsvr.expect chest_w_max >= 0 (record) worst (rad/s)
+26:hsvr.expect back_chest_mean >= 0 (record) the back item turning against his drawn chest, mean (rad/s)
+26:hsvr.expect back_chest_max >= 0 (record) worst (rad/s)
 26.1:hsvr.replay_mark
 26.5:hsvr.slot_dump
 32:quit
