@@ -9690,7 +9690,12 @@ namespace
     // (ProfileInstance), pushed to the physics by re-joining each joint to the same two bodies. 0 = no request.
     std::atomic<int> g_chain_profile_which{0}, g_chain_profile_value{0};
     bool nested_set_number(UObject* owner, std::initializer_list<const TCHAR*> path, double value);
-    std::atomic<double> g_chain_bend_max{0.0}; // reader chain_bend_max: the hanging mass's most angle off the handle's axis since hsvr.mark, deg
+    std::atomic<double> g_chain_bend_max{0.0};
+    std::atomic<double> g_chain_rel_max{0.0};
+    // reader chain_tip_max: the head's swing at the pole's tip since hsvr.mark, deg: the line from the hanging body nearest the
+    // handle (a link) to the farthest (the head), against the handle's axis (two or more hanging bodies only; else 0).
+    // chain_bend_max can't show it: from the handle's centre a head 10 cm past the tip moves a few deg however it swings.
+    std::atomic<double> g_chain_tip_max{0.0}; // reader chain_rel_max: the fastest a hanging body moved against the handle since hsvr.mark, m/s // reader chain_bend_max: the hanging mass's most angle off the handle's axis since hsvr.mark, deg
     // Test: hsvr.chain_cone <deg> <stiffness> <damping>: the item's own joints' cone limits under 179 deg get this angle
     // (limited) and soft stiffness / damping, pushed to the physics by re-joining. deg < 0 = no request.
     std::atomic<double> g_chain_cone_deg{-1.0}, g_chain_cone_k{0.0}, g_chain_cone_c{0.0};
@@ -9939,6 +9944,8 @@ namespace
             Vec3 wh = hw.vec();
             double ek = 0.0, er = 0.0, ep = 0.0, mass = 0.0, worst = 0.0;
             Vec3 msum{};
+            Vec3 near_p{}, far_p{};
+            double near_d = 1e30, far_d = -1.0;
             for (UObject* c : hang)
             {
                 Call gm(c, STR("GetMass"));
@@ -9963,6 +9970,9 @@ namespace
                 ep += m * 9.81 * (p.z - hcom.z) * 0.01;
                 mass += m;
                 msum = msum + p * m;
+                double dd = length(p - hcom);
+                if (dd < near_d) near_d = dd, near_p = p;
+                if (dd > far_d) far_d = dd, far_p = p;
                 worst = (std::max)(worst, length(vr));
             }
             if (!(mass > 0.0)) continue;
@@ -9978,7 +9988,15 @@ namespace
             {
                 Vec3 c_l = component_rotation(base).inverse().rotate(msum * (1.0 / mass) - hcom);
                 double bend = std::atan2(std::sqrt(c_l.x * c_l.x + c_l.y * c_l.y), c_l.z) * 57.2958;
-                if (g_chain_max_reset.load()) g_chain_bend_max = 0.0;
+                if (g_chain_max_reset.load()) g_chain_bend_max = 0.0, g_chain_rel_max = 0.0;
+                if (worst > g_chain_rel_max.load()) g_chain_rel_max = worst;
+                if (g_chain_max_reset.load()) g_chain_tip_max = 0.0;
+                if (hang.size() >= 2 && length(far_p - near_p) > 0.5)
+                {
+                    Vec3 t_l = component_rotation(base).inverse().rotate(far_p - near_p);
+                    double tip = std::atan2(std::sqrt(t_l.x * t_l.x + t_l.y * t_l.y), t_l.z) * 57.2958;
+                    if (tip > g_chain_tip_max.load()) g_chain_tip_max = tip;
+                }
                 if (bend > g_chain_bend_max.load()) g_chain_bend_max = bend;
             }
             if (g_chain_max_reset.exchange(false)) g_chain_e_max = 0.0;
@@ -22092,6 +22110,30 @@ namespace
     }
 
 
+    // Whether the flat arm holds this item (pose_hold_flat_arm), or the fixed-strength drive: an item with parts hanging on its
+    // own joints (flail heads and links, the chain lantern's lamp) gets the fixed drive when pose_hold_chain_fixed is on. The flat
+    // arm sizes its turn and damping from the handle's own inertia (K x hand), but a flail's head pulls on the pole through its
+    // chain: Flail_A (0.76 kg pole, 2.6 kg head and link 140 cm out) trailed 52-78 cm and wound up under the flat arm, 17-52 cm
+    // and calm under the fixed drive, its head swinging as far (chain cases round 16, 2026-12-09; Matthew 12-08: "the part that
+    // actually moves around was very, very floaty. Very, very slow to physically react"; on the Nov 21 hold it "worked").
+    bool flat_hold_for(UObject* weapon, const hsvr::Config& cfg)
+    {
+        if (!cfg.pose_hold_flat_arm) return false;
+        if (!cfg.pose_hold_chain_fixed || !weapon || is_fist(weapon)) return true;
+        static std::unordered_map<UObject*, bool> chained;
+        static bool tracked = on_freed([] { erase_gone_keys(chained); });
+        (void)tracked;
+        auto f = chained.find(weapon);
+        if (f == chained.end())
+        {
+            UObject* base = object_property(weapon, STR("BaseMesh"));
+            bool c = base && !hanging_bodies_of(weapon, base).empty();
+            f = chained.emplace(weapon, c).first;
+            if (c) HSVR_LOG("Hold: %ls has parts hanging on its own joints: held with the fixed-strength drive (pose_hold_chain_fixed)", weapon->GetName().c_str());
+        }
+        return !f->second;
+    }
+
     // One tick of the hold for the hand `side` (the main hand when both hold). target_*: where the item would be exactly
     // in that hand; pos/rot/com: where it is now. Second hand: g_two. Returns what the drives do (for the log, stamina).
     BsDrive bs_hold_joint(int side, UObject* pawn, UObject* base, UObject* weapon, double mass, const hsvr::Vec3& pivot, const hsvr::Quat& hand_to_item,
@@ -22130,7 +22172,7 @@ namespace
         out.two = two;
         Vec3 target_pivot = target_pos + target_rot.rotate(pivot);
         Vec3 stretch = target_pivot - pivot_world;
-        bool flat = cfg.pose_hold_flat_arm;
+        bool flat = flat_hold_for(weapon, cfg);
         if (!two && flat)
         {
             FlatArm fa = flat_arm(pawn, side, cfg, !is_fist(weapon), weapon);
@@ -22904,7 +22946,7 @@ namespace
         h.force_capped = d.force_capped;
         h.torque_nm = d.torque_nm;
         h.torque_capped = d.torque_capped;
-        if (cfg.pose_hold_flat_arm)
+        if (flat_hold_for(weapon, cfg))
         {
             drain_stamina_flat(side, pawn, weapon, cfg);
             if (d.two) drain_stamina_flat(g_two.second, pawn, weapon, cfg);
@@ -37353,6 +37395,8 @@ namespace
         else if (w == "lamp_swing") value = g_lamp_swing_max;    // cm the lamp swung sideways from where it hung at hsvr.mark
         else if (w == "chain_e") value = g_chain_e.load();         // J, the held item's hanging bodies against its handle (hsvr.chain_watch)
         else if (w == "chain_e_max") value = g_chain_e_max.load(); // J, their most since hsvr.mark
+        else if (w == "chain_tip_max") value = g_chain_tip_max.load(); // deg, the head's most swing at the pole's tip since hsvr.mark
+        else if (w == "chain_rel_max") value = g_chain_rel_max.load(); // m/s, the fastest a hanging body moved against the handle since hsvr.mark
         else if (w == "chain_bend_max") value = g_chain_bend_max.load(); // deg, the hanging mass's most angle off the handle's axis since hsvr.mark
         else if (w == "chain_decay") value = g_chain_e_ref.load() > 1e-6 ? g_chain_e.load() / g_chain_e_ref.load() : -1.0; // now / at hsvr.chain_ref
         else if (w == "lamp_speed") value = g_lamp_speed_max;    // m/s, the lamp's worst speed against the handle since hsvr.mark
