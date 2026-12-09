@@ -1935,6 +1935,9 @@ namespace
         double ground_t = -100.0; // when a trace last found the floor under this foot
         int steps = 0;
         bool kicking = false;   // the game's kick has this leg (Kicking L/R): no planting, no flat foot
+        hsvr::Vec3 drawn_v;     // the drawn foot bone's world velocity (cm/s), last tick: what a kick brings (its posed body reads ~0)
+        hsvr::Vec3 drawn_prev;
+        double drawn_t = -1.0;
     };
     FootState g_feet[2];
     double g_kick_fired_at = -100.0; // when right A last fired the game's Kick Event (pose_feet_free_on_kick)
@@ -5005,6 +5008,14 @@ namespace
             if (kicking != g_feet[side].kicking)
                 HSVR_LOG("Kick: %s leg %s", side == 0 ? "left" : "right", kicking ? "left to the game's kick" : "back on the body solver");
             g_feet[side].kicking = kicking;
+            // The drawn foot's speed (the game's kick animation moves it while the leg is released): body contacts of a
+            // kicking leg count at this speed, as a hand's count at the tracked hand's (player_body_contact_speed).
+            const Vec3 fp = socket_location(driver, bone_fname(side == 0 ? "foot_l" : "foot_r"));
+            FootState& F = g_feet[side];
+            if (F.drawn_t > 0.0 && now - F.drawn_t > 1e-4 && now - F.drawn_t < 0.2) F.drawn_v = (fp - F.drawn_prev) * (1.0 / (now - F.drawn_t));
+            else F.drawn_v = Vec3{};
+            F.drawn_prev = fp;
+            F.drawn_t = now;
         }
         body::Output o = B.solver.solve(in);
         if (!o.valid) return false;
@@ -24345,6 +24356,26 @@ namespace
             m_mine += cfg.hit_arm_mass_kg * (std::max)(0.05, g_hold[arm_side].body_strength);
             v_mine = stab_ctrl_velocity(arm_side);
             arm_note = " [tracked hand + arm]";
+        }
+        // Your leg in a kick (the game's kick animation has it): the posed foot's physics body reads 34-338 cm/s while the
+        // drawn foot moves 1500-1800 (playtest 2026-12-09 06:08, 14 kicks cut e.g. 1522 -> 206, no damage). Counted at the
+        // drawn foot's speed with the leg's mass behind it (thigh + calf + foot of his own skeleton), as the flat game's
+        // simulated leg brings it; the game's own limb-hit rule then scores it.
+        if (arm_side < 0 && mine_self && cfg.player_body_contact_kick)
+        {
+            const std::wstring mb = my_bone.ToString();
+            const int leg = is_leg_bone_name(mb) ? (mb.find(STR("_l")) != std::wstring::npos ? 0 : mb.find(STR("_r")) != std::wstring::npos ? 1 : -1) : -1;
+            if (leg >= 0 && g_feet[leg].kicking)
+            {
+                UObject* mm = object_property(pawn, STR("Mesh"));
+                const char* L = leg == 0 ? "_l" : "_r";
+                double legm = 0.0;
+                for (const char* b : {"thigh", "calf", "foot"})
+                    legm += body_part_mass(mm, bone_fname((std::string(b) + L).c_str()));
+                if (legm > m_mine) m_mine = legm * (std::max)(0.0, cfg.player_body_contact_mass_scale);
+                v_mine = g_feet[leg].drawn_v;
+                arm_note = " [kicking leg: drawn foot + leg]";
+            }
         }
         double mu = m_mine * m_his / (m_mine + m_his);
         Vec3 dir = n * (1.0 / raw);

@@ -1503,6 +1503,10 @@ namespace hsvr
         // hand's own velocity is the pose snapping (Dec 8: closing median 70 cm/s while punching, hand hits 840 -> 46,
         // under the game's limb-hit gate of 100). 0 = the bare posed part (Nov 21 to Dec 8 behaviour).
         bool player_body_contact_arm = true;
+        // 1 = in that cap, a contact of your leg while the game's kick has it counts at the drawn foot's speed with your
+        // thigh + calf + foot mass behind it (Dec 9: the posed foot read 34-338 cm/s while kicking at 1500-1800, so kicks
+        // were cut under the game's limb-hit gate). 0 = the bare posed part.
+        bool player_body_contact_kick = true;
         // 1 = your thigh, calf, foot or ball touching another Willie carries no impulse (his hit event and
         // yours) unless a kick is running (yours or his): walking over a downed Willie, or into one, never
         // hurts him; only kicks do (Matthew 2026-12-08).
