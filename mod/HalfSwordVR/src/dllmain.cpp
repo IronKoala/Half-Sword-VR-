@@ -27324,11 +27324,98 @@ namespace
         static UObject* done = nullptr;
         static bool tracked = track_freed(&done);
         (void)tracked;
+        // Mode 5's anchor: a kinematic 1 cm sphere touching nothing, put on his drawn chest (spine_05) every frame, moved not
+        // teleported (as the hand hold's sphere), instead of his chest's own body in his kinematic skeletal mesh.
+        static UObject* anchor = nullptr;
+        static bool tracked_a = track_freed(&anchor);
+        (void)tracked_a;
+        if ((int)cfg.dev_back_joint == 5 && anchor && object_alive(anchor))
+            if (UObject* mesh = object_property(pawn, STR("Mesh")))
+            {
+                FName chest = bone_fname("spine_05");
+                set_component_transform(anchor, socket_location(mesh, chest), socket_rotation(mesh, chest), false);
+            }
         UObject* item = object_property(pawn, STR("Weapon Slot Back"));
         UObject* joint = object_property(pawn, STR("Slot Back Constraint"));
         if (!item || !joint || joint == done) return;
         const int mode = (int)cfg.dev_back_joint;
         done = joint;
+        if (mode == 5)
+        {
+            using namespace hsvr;
+            UObject* mesh = object_property(pawn, STR("Mesh"));
+            Call who(joint, STR("GetConstrainedComponents"));
+            FProperty* c1p = who.param(STR("OutComponent1"));
+            FProperty* c2p = who.param(STR("OutComponent2"));
+            FProperty* b2p = who.param(STR("OutBoneName2"));
+            if (!mesh || !c1p || !c2p || !b2p || !who.run())
+            {
+                done = nullptr;
+                return;
+            }
+            UObject* c1 = *reinterpret_cast<UObject**>(who.buffer.data() + c1p->GetOffset_Internal());
+            UObject* c2 = *reinterpret_cast<UObject**>(who.buffer.data() + c2p->GetOffset_Internal());
+            FName b2 = *reinterpret_cast<FName*>(who.buffer.data() + b2p->GetOffset_Internal());
+            if (!c1 || c2 != mesh || b2.ToString() != STR("spine_05"))
+            {
+                done = nullptr;
+                return;
+            }
+            auto n = [&](const TCHAR* a, const TCHAR* b) { return nested_number(joint, {STR("ConstraintInstance"), a, b}); };
+            const Vec3 pos2{n(STR("Pos2"), STR("X")), n(STR("Pos2"), STR("Y")), n(STR("Pos2"), STR("Z"))};
+            const Vec3 pri2{n(STR("PriAxis2"), STR("X")), n(STR("PriAxis2"), STR("Y")), n(STR("PriAxis2"), STR("Z"))};
+            const Vec3 sec2{n(STR("SecAxis2"), STR("X")), n(STR("SecAxis2"), STR("Y")), n(STR("SecAxis2"), STR("Z"))};
+            if (!anchor || !object_alive(anchor))
+            {
+                anchor = jh_add(pawn, STR("/Script/Engine.SphereComponent"));
+                if (!anchor) return;
+                Call ab(anchor, STR("SetAbsolute"));
+                ab.flag(STR("bNewAbsoluteLocation"), true);
+                ab.flag(STR("bNewAbsoluteRotation"), true);
+                ab.flag(STR("bNewAbsoluteScale"), true);
+                ab.run();
+                Call r(anchor, STR("SetSphereRadius"));
+                r.number(STR("InSphereRadius"), 1.0);
+                r.flag(STR("bUpdateOverlaps"), false);
+                r.run();
+                Call hid(anchor, STR("SetHiddenInGame"));
+                hid.first_flag(true);
+                hid.run();
+                Call ov(anchor, STR("SetGenerateOverlapEvents"));
+                ov.first_flag(false);
+                ov.run();
+                Call all(anchor, STR("SetCollisionResponseToAllChannels"));
+                all.byte(STR("NewResponse"), 0);
+                all.run();
+                Call sim(anchor, STR("SetSimulatePhysics"));
+                sim.first_flag(false);
+                sim.run();
+                if (FProperty* step = prop_chain(anchor, STR("CanCharacterStepUpOn"))) *(reinterpret_cast<uint8_t*>(anchor) + step->GetOffset_Internal()) = 0;
+                FName chest = bone_fname("spine_05");
+                set_component_transform(anchor, socket_location(mesh, chest), socket_rotation(mesh, chest), true);
+                Call ce(anchor, STR("SetCollisionEnabled"));
+                ce.byte(STR("NewType"), 2); // PhysicsOnly: a body exists only with physics collision on
+                ce.run();
+            }
+            Call rj(joint, STR("SetConstrainedComponents"));
+            rj.object(STR("Component1"), c1);
+            rj.name(STR("BoneName1"), FName(STR("None"), FNAME_Add));
+            rj.object(STR("Component2"), anchor);
+            rj.name(STR("BoneName2"), FName(STR("None"), FNAME_Add));
+            const bool ok = rj.run();
+            Call rp(joint, STR("SetConstraintReferencePosition"));
+            rp.byte_any({STR("Frame"), STR("frame")}, 1);
+            rp.three_any({STR("RefPosition"), STR("RefPos")}, pos2.x, pos2.y, pos2.z);
+            const bool ok2 = rp.run();
+            Call ro(joint, STR("SetConstraintReferenceOrientation"));
+            ro.byte_any({STR("Frame"), STR("frame")}, 1);
+            ro.three_any({STR("PriAxis"), STR("PriAxis1")}, pri2.x, pri2.y, pri2.z);
+            ro.three_any({STR("SecAxis"), STR("SecAxis1")}, sec2.x, sec2.y, sec2.z);
+            const bool ok3 = ro.run();
+            HSVR_LOG("Back joint (dev_back_joint 5): %ls on %ls: now held by a kinematic anchor on his drawn chest, not his chest's own body (%d%d%d)",
+                     item->GetName().c_str(), joint->GetName().c_str(), (int)ok, (int)ok2, (int)ok3);
+            return;
+        }
         if (mode == 4)
         {
             // 4: the joint's second body made the world (fixed in space) at where its frame on his chest is now: is it his
