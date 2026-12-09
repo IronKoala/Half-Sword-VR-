@@ -559,6 +559,7 @@ namespace
     void hanging_damping_tick();
     void lamp_probe_tick(UObject* pawn);
     void chain_watch_tick(UObject* pawn);
+    bool hold_joint_state(int side, UObject* weapon, hsvr::Vec3& sphere_p, hsvr::Quat& sphere_r, hsvr::Vec3& held_l);
     double g_slot_moved = 0.0, g_slot_speed = 0.0; // test: the back-slot item's move (cm) and speed (m/s) against his chest since hsvr.mark
     std::atomic<bool> g_slot_reset{false};
     void chain_calm_tick(UObject* pawn, const hsvr::Config& cfg);
@@ -9976,6 +9977,36 @@ namespace
                 worst = (std::max)(worst, length(vr));
             }
             if (!(mass > 0.0)) continue;
+            // POP PROBE (2026-12-09): a one-tick jump of the handle's speed or spin. Says whether the hand's target moved that
+            // tick (the sphere jumped / turned) or the solver threw the handle with the target steady, and how far the held
+            // point sat off the sphere (the joint's stretch) before and after.
+            {
+                struct Prev { UObject* w = nullptr; Vec3 vh{}, wh{}, sp{}, grip{}; Quat sr{}; double t = -1.0, e = 0.0, stretch = 0.0; bool ok = false; };
+                static Prev pv[2];
+                Prev& q = pv[side];
+                Vec3 sp{}, held_l{};
+                Quat sr{};
+                bool hj = hold_joint_state(side, w, sp, sr, held_l);
+                Vec3 grip = hj ? component_location(base) + component_rotation(base).rotate(held_l) : Vec3{};
+                double stretch = hj ? length(grip - sp) : 0.0;
+                double t = now_seconds();
+                double e_now = ek + er;
+                if (q.ok && q.w == w && hj && t - q.t < 0.1)
+                {
+                    double dv = length(vh - q.vh) * 0.01, dw = length(wh - q.wh) * 57.2958;
+                    if (dv > 3.0 || dw > 1500.0)
+                    {
+                        double sphere_jump = length(sp - q.sp);
+                        double qd = sr.w * q.sr.w + sr.x * q.sr.x + sr.y * q.sr.y + sr.z * q.sr.z;
+                        double sphere_turn = 2.0 * std::acos((std::min)(1.0, std::fabs(qd))) * 57.2958;
+                        HSVR_LOG("Chain: POP %s %ls: handle dv %.2f m/s, dw %.0f deg/s in %.1f ms (now %.2f m/s, %.0f deg/s); hand target moved %.1f cm, turned %.1f deg; "
+                                 "held point off the sphere %.1f -> %.1f cm, it moved %.1f cm; hanging E %.2f -> %.2f J, worst %.2f m/s",
+                                 side == 0 ? "left" : "right", w->GetName().c_str(), dv, dw, (t - q.t) * 1000.0, length(vh) * 0.01, length(wh) * 57.2958, sphere_jump,
+                                 sphere_turn, q.stretch, stretch, length(grip - q.grip), q.e, e_now, worst);
+                    }
+                }
+                q.w = w, q.vh = vh, q.wh = wh, q.sp = sp, q.sr = sr, q.grip = grip, q.t = t, q.e = e_now, q.stretch = stretch, q.ok = hj;
+            }
             // Potential counted from where the hanging mass would hang straight down at rest: its centre's drop then is its
             // distance from the handle (for a chain hanging under its handle), so E = 0 at rest.
             Vec3 centre = msum * (1.0 / mass);
@@ -21033,6 +21064,16 @@ namespace
         int missed = 0;  // ticks in a row the hold skipped it while its weapon stayed in the hand
     };
     JointHand g_jh[2][2]; // [side][0 = the hand's own joint, 1 = its joint as the second hand on the other's weapon]
+    // Test (chain pops): where this hand's joint sphere is now and the point of the weapon it holds (weapon frame, cm).
+    bool hold_joint_state(int side, UObject* weapon, hsvr::Vec3& sphere_p, hsvr::Quat& sphere_r, hsvr::Vec3& held_l)
+    {
+        const JointHand& j = g_jh[side][0];
+        if (!j.con || !j.sphere || j.weapon != weapon) return false;
+        sphere_p = component_location(j.sphere);
+        sphere_r = component_rotation(j.sphere);
+        held_l = j.made_at;
+        return true;
+    }
     // A level change (the test room reopened between cases, leaving an arena) frees the held weapon and the
     // joint's parts; jh_sweep's own gone() checks only see a batch while it is being pruned, so without this
     // the next sweep read the old weapon's name (crash 2026-11-22 21:22Z, pctest b-shared-57142d1).
