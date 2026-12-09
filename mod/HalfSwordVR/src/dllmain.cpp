@@ -37347,6 +37347,7 @@ namespace
         }
         else if (w == "fist_r") value = is_fist(object_property(pawn, STR("Weapon R"))) ? 1.0 : 0.0;
         else if (w == "fist_l") value = is_fist(object_property(pawn, STR("Weapon L"))) ? 1.0 : 0.0;
+        else if (w == "scab_held_l" || w == "scab_held_r") value = g_scab[w.back() == 'l' ? 0 : 1].active ? 1.0 : 0.0; // that hand holds a belt scabbard
         else if (w == "scab_pinned_l" || w == "scab_pinned_r")
         {
             // the held weapon's own scabbard is pinned on his belt (1), not (0), or it has none (-1)
