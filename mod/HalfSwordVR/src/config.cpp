@@ -348,6 +348,9 @@ namespace hsvr
         flag("hud_vignette", c.hud_vignette);
         num("hud_vignette_start", c.hud_vignette_start);
         flag("hud_vignette_dark", c.hud_vignette_dark);
+        num("hud_black_max", c.hud_black_max);
+        num("hud_black_clear_deg", c.hud_black_clear_deg);
+        flag("hud_limb_tints", c.hud_limb_tints);
         flag("ui_pointer", c.ui_pointer);
         flag("menu_buttons", c.menu_buttons);
         num("menu_continue_hold_s", c.menu_continue_hold_s);
@@ -816,6 +819,12 @@ namespace hsvr
         num("pose_grab_body_max", c.pose_grab_body_max);
         num("pose_grab_body_cap_per_t", c.pose_grab_body_cap_per_t);
         flag("pose_grab_body_no_slip", c.pose_grab_body_no_slip);
+        flag("pose_grab_load_lag", c.pose_grab_load_lag);
+        num("pose_grab_load_lag_max_cm", c.pose_grab_load_lag_max_cm);
+        flag("pose_grab_load_gain_tuned", c.pose_grab_load_gain_tuned);
+        num("pose_grab_load_damping", c.pose_grab_load_damping);
+        flag("pose_grab_body_flat_slip", c.pose_grab_body_flat_slip);
+        flag("pose_hurt_arm_lag", c.pose_hurt_arm_lag);
         flag("pose_grab_neck_precise", c.pose_grab_neck_precise);
         num("pose_grab_body_slip_below_t", c.pose_grab_body_slip_below_t);
         num("pose_grab_body_let_go_cm", c.pose_grab_body_let_go_cm);

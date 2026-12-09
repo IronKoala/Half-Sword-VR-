@@ -1,0 +1,28 @@
+# B3 (Matthew 2026-12-09): the game's blackout as a capped dark vignette, limb damage as edge tints. Tests run without a headset,
+# so the measures are the same formula on the game thread (Vignette values lines). Consciousness forced 10 / 5 / 0, then
+# (it regenerates within a second, so the checks force the game's own BLACK for consciousness 5 and 0, 0.45 and 0.9;
+# the pawn_set lines show the real values in the Vignette values lines) the blackout forced to 1 (waking up); head and left arm hurt. Straight ahead must stay clear, nowhere darker than 0.85.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.arm_move 1
+2.0:hsvr.pawn_set Consciousness 10
+2.3:hsvr.expect hud_dark_most <= 0.05 consciousness 10: no blackout yet
+3.0:hsvr.pawn_set Consciousness 5
+3.1:hsvr.pawn_set Arm_L Health 50
+3.25:hsvr.hud_force 0.45
+3.3:hsvr.expect hud_dark_center = 0 consciousness 5: straight ahead clear
+3.4:hsvr.expect hud_dark_edge > 0.15 consciousness 5: the edge darkens
+3.5:hsvr.expect hud_dark_most <= 0.85 never darker than hud_black_max
+3.6:hsvr.expect hud_limb_arm_l >= 0.45 left arm at health 50: half its tint
+4.0:hsvr.pawn_set Consciousness 0
+4.25:hsvr.hud_force 0.9
+4.3:hsvr.expect hud_dark_center = 0 consciousness 0: straight ahead still clear
+4.4:hsvr.expect hud_dark_half > 0.2 consciousness 0: halfway out dark
+4.5:hsvr.expect hud_dark_most <= 0.85 never darker than hud_black_max
+5.0:hsvr.hud_force 1 1 -1 -1 -1 -1
+5.3:hsvr.expect hud_dark_center = 0 full blackout (waking up): straight ahead still clear
+5.4:hsvr.expect hud_dark_most <= 0.85 full blackout: capped
+5.5:hsvr.expect hud_limb_head = 1 head at health 0: full tint
+6.0:hsvr.hud_force -1 -1 -1 -1 -1 -1
+6.5:hsvr.pawn_set Consciousness 100
+7.5:quit

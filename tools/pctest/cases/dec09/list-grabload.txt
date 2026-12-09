@@ -1,0 +1,14 @@
+# B1 grabs by weight: load lag on and off
+grabload_limb|steps-grabload_limb.txt|test_room_foes=1
+grabload_limb_off|steps-grabload_limb.txt|test_room_foes=1;pose_grab_load_lag=0
+grabload_head|steps-grabload_head.txt|test_room_foes=1
+grabload_head_off|steps-grabload_head.txt|test_room_foes=1;pose_grab_load_lag=0
+grabload_body|steps-grabload_body.txt|test_room_foes=1
+grabload_body_off|steps-grabload_body.txt|test_room_foes=1;pose_grab_load_lag=0
+grabload_body2|steps-grabload_body2.txt|test_room_foes=1
+grabload_body2_off|steps-grabload_body2.txt|test_room_foes=1;pose_grab_load_lag=0
+grabload_rock|steps-grabload_rock.txt|test_room_foes=1
+grabload_rock_off|steps-grabload_rock.txt|test_room_foes=1;pose_grab_load_lag=0
+# B2 hurt arm lag: hurt on, hurt off, and a fresh arm (no lag expected)
+hurt_arm|steps-hurt_arm.txt|test_room_foes=1
+hurt_arm_off|steps-hurt_arm.txt|test_room_foes=1;pose_hurt_arm_lag=0
