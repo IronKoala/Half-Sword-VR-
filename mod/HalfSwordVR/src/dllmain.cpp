@@ -22226,8 +22226,14 @@ namespace
                 Call gi0(m.sphere, STR("GetInertiaTensor"));
                 gi0.run();
                 double I0 = gi0.vec().x;
-                if (I0 > 1e-6) scale_to(sI / I0);
-                HSVR_LOG("Hold: TEST simulated anchor: unscaled inertia %.3f kg cm^2 at %.2f kg -> scale %.1f", I0, skg, I0 > 1e-6 ? sI / I0 : 1.0);
+                // Round 34: the scale lands squared (0.4 x 750 asked 300, read 225000), so its square root.
+                double sc = I0 > 1e-6 ? std::sqrt(sI / I0) : 1.0;
+                scale_to(sc);
+                Call gi1(m.sphere, STR("GetInertiaTensor"));
+                gi1.run();
+                double I1 = gi1.vec().x;
+                if (I1 > 1e-6 && std::fabs(I1 / sI - 1.0) > 0.05) scale_to(sc * std::sqrt(sI / I1)); // still off: one more step on what it read
+                HSVR_LOG("Hold: TEST simulated anchor: unscaled inertia %.3f kg cm^2 at %.2f kg -> scale %.2f, read %.1f", I0, skg, sc, I1);
                 Call gm(m.sphere, STR("GetMass"));
                 gm.run();
                 Call gi(m.sphere, STR("GetInertiaTensor"));
