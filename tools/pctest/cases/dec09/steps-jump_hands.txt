@@ -26,4 +26,4 @@
 17.7:hsvr.expect held_l = 0 left hand empty
 17.8:hsvr.expect held_r = 0 right hand empty
 17.9:hsvr.replay_mark
-18.2:quit
+23.2:quit
