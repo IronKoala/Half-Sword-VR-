@@ -14012,6 +14012,27 @@ namespace
         c.run();
     }
 
+    // Blade on blade (Matthew 2026-12-09, his pick "Flat's spring during contact"): when a weapon he holds touches another
+    // Willie or a weapon in another Willie's hands, the tuning gain on his arm's spring (pose_hold_flat_gain_*) is taken off for
+    // that weapon: his arm holds it as flat Half Sword's arm does, so who wins is the game's own physics (each arm's strength,
+    // the weapons' weight, where along the blades they meet, their speed). Free swings keep the gain. Measured before (blade-push
+    // run 1): a 100 N push 15 cm out on a medium Willie's knife moved it 17 cm in flat, 0.5 cm in VR (gain x8.5).
+    // When it last touched (weapon -> seconds), written by the weapons' Collision Hit hook.
+    std::unordered_map<UObject*, double> g_foe_contact;
+    bool g_foe_contact_tracked = on_freed([] { erase_gone_keys(g_foe_contact); });
+    // How much of the gain is off for this weapon now: 1 while touching and pose_contact_hold_s after, then back to 0 over
+    // pose_contact_ease_s (no snap when the blades part).
+    double foe_contact_weight(UObject* weapon, const hsvr::Config& cfg)
+    {
+        if (!cfg.pose_contact_flat || !weapon) return 0.0;
+        auto it = g_foe_contact.find(weapon);
+        if (it == g_foe_contact.end()) return 0.0;
+        double since = hsvr::now_seconds() - it->second - (std::max)(0.0, cfg.pose_contact_hold_s);
+        if (since <= 0.0) return 1.0;
+        double ease = (std::max)(1e-3, cfg.pose_contact_ease_s);
+        return since >= ease ? 0.0 : 1.0 - since / ease;
+    }
+
     // Test (dev_script "hsvr.weapon_push <me|foe> <side 0|1> <N> <cm from the grip> <seconds>"): a steady push of <N> newtons on
     // a held weapon, sideways to its holder (his right, square to the blade), at <cm> along it from his hand toward its centre of
     // mass, every tick for <seconds>. Blade-on-blade research (Matthew 2026-12-09: who wins when two blades meet): the same push on
@@ -14019,7 +14040,7 @@ namespace
     // measured, not guessed. The pushed point is a fixed point of the weapon; its travel is taken against the holder's capsule.
     struct WeaponPushTest
     {
-        bool on = false, foe = false;
+        bool on = false, foe = false, contact = false; // contact: "mec" = his weapon also counts as touching a foe (pose_contact_flat)
         int side = 1;
         double n = 0.0, cm = 0.0, until = 0.0, started = 0.0;
         UObject* base = nullptr;
@@ -14114,6 +14135,7 @@ namespace
                      object_property(holder, g_push.side == 0 ? STR("Weapon L") : STR("Weapon R")) == weapon ? 1 : 0);
             return;
         }
+        if (g_push.contact && !g_push.foe) g_foe_contact[weapon] = now;
         Vec3 f = g_push.dir * (g_push.n * 100.0); // N -> kg cm/s^2
         Call c(base, STR("AddForceAtLocation"));
         c.three(STR("Force"), f.x, f.y, f.z);
@@ -22017,6 +22039,7 @@ namespace
         double K = 3000.0, C = 300.0, a_max = 10000.0; // 1/s^2, 1/s, rad/s^2
         double m_arm = 1.9;                            // kg, the arm's mass at the hand (dynamic cap of the pull)
         double gain = 1.0;                             // pose_hold_flat_gain_* for his size (already in K and C)
+        double contact = 0.0;                          // 0..1: how much of that gain is off for blade-on-blade contact (foe_contact_weight)
         double K_cap = 3000.0;                         // K before the gain: the pull's cap is K_cap x m_arm (flat's own)
         double I_hand = 17e-4;                         // kg m^2, the hand about its centre (mean of its principal values)
         double I_up_t = 0.0099, I_up_a = 0.0017;       // upper arm: crosswise, lengthwise (kg m^2)
@@ -22110,6 +22133,9 @@ namespace
             // Not on a fist or the empty hand (PC read of 5:14 PM: an empty hand pushing at 15-22 kN/m shot a loose buckler away; fist
             // wrist x30): there flat's own arm.
             f.gain = tuned ? std::exp(std::log(g0) + (std::log(g1) - std::log(g0)) * t) : 1.0;
+            // Touching a foe or his weapon: flat's own spring (the gain eased off, see g_foe_contact).
+            f.contact = tuned ? foe_contact_weight(weapon, cfg) : 0.0;
+            if (f.contact > 0.0) f.gain = std::exp(std::log(f.gain) * (1.0 - f.contact));
             // Stiffness and damping only: the limits stay flat's own (a_max, and the pull's cap K x arm mass, kept at K_cap), so
             // the gain makes him follow your hand closely without giving his wrist superhuman torque (Matthew 2026-11-28 5:16 PM:
             // "a mere flick of my wrist with the warhammer is enough to take an enemy down"; ff50bbb x29.9 put the turn cap at
@@ -22687,13 +22713,13 @@ namespace
             HSVR_LOG_EVERY(0.5, "Hold: %s %ls (flat arm, one hand on its %s): grip %.1f cm / %.0f deg off (%.0f past the wrist's limit); pull %.0f N/m, %.0f N s/m (cap %.0f N), "
                                 "turn %.1f N m/rad, %.2f N m s/rad (cap %.1f N m: its weight about the grip %.1f of his %.1f, the heavy-weapon cut x%.2f on the rest; %.0f%% into the wrist's edge); carried %.0f N, %.1f N m | pull along the joint's X/Y/Z %.0f/%.0f/%.0f N/m "
                                 "(whole arm from the shoulder%s) | arm: K %.0f, C %.0f (tonus %.2f x upper body %.2f x extra %.2f%s = %.2f; x %.2f "
-                                "from All Body Tonus %.0f, stamina %.0f; x %.2f tuning gain for his size), arm mass at the hand %.2f kg, inertia %s: hand %.1f, forearm %.0f/%.0f, upper arm %.0f/%.0f kg cm^2 "
+                                "from All Body Tonus %.0f, stamina %.0f; x %.2f tuning gain for his size, %.0f%% of it off for blade contact), arm mass at the hand %.2f kg, inertia %s: hand %.1f, forearm %.0f/%.0f, upper arm %.0f/%.0f kg cm^2 "
                                 "(Mass Scale %.3f, scale %.4f); item %.2f kg, %.0f kg cm^2 about this turn",
                            side == 0 ? "left" : "right", weapon->GetName().c_str(), h.free.handle.empty() ? "grip" : h.free.handle.c_str(), length(stretch),
                            length(err_l) * 57.2958, fd.over_deg, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, fd.rot_carry, fd.rot_full, fa.turn_strength,
                            fd.edge * 100.0, jl.force_n, jl.torque_nm,
                            pk.x, pk.y, pk.z, fa.bones ? "" : "; his bones not found: the cap", fa.K, fa.C,
-                           fa.tonus, fa.upper, fa.extra, fa.dislocated ? " x dislocated" : "", fa.k, fa.M, fa.all, fa.stamina, fa.gain, fa.m_arm, "body shapes",
+                           fa.tonus, fa.upper, fa.extra, fa.dislocated ? " x dislocated" : "", fa.k, fa.M, fa.all, fa.stamina, fa.gain, fa.contact * 100.0, fa.m_arm, "body shapes",
                            fa.I_hand * 1e4, fa.I_fore * 1e4, fa.I_fore_a * 1e4, fa.I_up_t * 1e4, fa.I_up_a * 1e4,
                            g_body_dims.mass_scale, g_body_dims.scale, mass, item_inertia_about(I, err_l) * 1e4);
             return out;
@@ -24131,6 +24157,30 @@ namespace
             if (other_actor != pawn)
                 for (int s = 0; s < 2; ++s)
                     if (g_hold[s].weapon == weapon) g_hold[s].last_contact = now_seconds();
+            // Blade on blade: his held weapon against another Willie or a weapon in another Willie's hands (either side of the
+            // hit can be his: this hook runs for his weapon's hits and for any weapon hitting his).
+            if (cfg.pose_contact_flat && other_actor && other_actor != pawn && other_actor != weapon)
+            {
+                auto foeish = [&](UObject* a) {
+                    if (!a || a == pawn) return false;
+                    if (class_name_starts(a, STR("Willie_BP"))) return true;
+                    UObject* lp = object_property(a, STR("Last Parent"));
+                    return lp && lp != pawn && class_name_starts(lp, STR("Willie_BP")) && !bool_property(a, STR("Sheathed"));
+                };
+                UObject* mine = nullptr;
+                if (hit_is_his_item(weapon) && foeish(other_actor)) mine = weapon;
+                else if (hit_is_his_item(other_actor) && foeish(weapon)) mine = other_actor;
+                if (mine)
+                {
+                    double t = now_seconds();
+                    auto it = g_foe_contact.find(mine);
+                    bool fresh = it == g_foe_contact.end() || t - it->second > cfg.pose_contact_hold_s + cfg.pose_contact_ease_s;
+                    g_foe_contact[mine] = t;
+                    if (fresh)
+                        HSVR_LOG("Contact: %ls touches %ls: his hold on it is flat's own spring while they touch (pose_contact_flat)", mine->GetName().c_str(),
+                                 (mine == weapon ? other_actor : weapon)->GetName().c_str());
+                }
+            }
         }
         if (cfg.hit_buzz <= 0.0) return;
         UObject* other = nullptr;
@@ -38102,6 +38152,7 @@ namespace
         else if (w == "push_peak_deg") value = g_push_peak_deg.load(); // the blade's most turn off where it was, deg
         else if (w == "push_end_deg") value = g_push_end_deg.load();
         else if (w == "push_grip_cm") value = g_push_grip_cm.load(); // how far his hand bone moved, cm
+        else if (w == "contact_r" || w == "contact_l") value = foe_contact_weight(object_property(pawn, w.back() == 'l' ? STR("Weapon L") : STR("Weapon R")), hsvr::config()); // 0..1 blade-contact share
         else if (w == "hud_dark_center") value = g_hud_dark[0];
         else if (w == "hud_dark_half") value = g_hud_dark[1];
         else if (w == "hud_dark_edge") value = g_hud_dark[2];
@@ -38953,6 +39004,7 @@ namespace
                 {
                     g_push = WeaponPushTest{};
                     g_push.foe = who[0] == 'f';
+                    g_push.contact = std::string(who) == "mec";
                     g_push.side = side == 0 ? 0 : 1;
                     g_push.n = n;
                     g_push.cm = cm;
