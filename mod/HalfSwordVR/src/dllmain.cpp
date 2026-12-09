@@ -10805,6 +10805,7 @@ namespace
         }
         // On a sliding handle the hand goes beside the first hand, on the side it touched, never inside it
         // (Matthew 2026-11-23: "between the bottom of the main hand and the top of the pommel ... not on the main hand").
+        bool short_handle = false; // the second hand at a short handle's end, nearer the first than a hand's width
         if (on_handle && !hs[hi].fixed && length(hs[hi].b - hs[hi].a) > 1e-3)
         {
             Vec3 ab = hs[hi].b - hs[hi].a;
@@ -10819,9 +10820,16 @@ namespace
                 if (t2 < 0.0 || t2 > 1.0) t2 = tf - side_sign * gap / len; // no room that side: the other side
                 if (t2 < -1e-6 || t2 > 1.0 + 1e-6)
                 {
-                    HSVR_LOG("Two hands: %s grip squeezed on %ls's %s: no room beside the first hand (%.1f cm of %s, a hand needs %.1f)", side == 0 ? "left" : "right",
-                             weapon->GetName().c_str(), hs[hi].name.c_str(), len + gap, hs[hi].name.c_str(), 2.0 * gap);
-                    return false;
+                    // A handle shorter than two hands with the first hand mid-way: the second hand goes to the handle's end on the
+                    // side it touched, as close beside the first as that handle allows (playtest 2026-12-09 evening, giga Willie's
+                    // longsword: 10 cm handle, first hand at its middle, "no room" refused the second hand 6 times until he slid
+                    // the first hand to the pommel). Refusing it there made two-handing depend on where the first hand happened to be.
+                    double t_end = t >= tf ? 1.0 : 0.0;
+                    if (std::fabs(t_end - tf) < 1e-3) t_end = 1.0 - t_end;
+                    HSVR_LOG("Two hands: %s hand on %ls's %s at its end, %.1f cm from the first hand (the %.1f cm handle has no %.1f cm beside it)",
+                             side == 0 ? "left" : "right", weapon->GetName().c_str(), hs[hi].name.c_str(), std::fabs(t_end - tf) * len, len, gap);
+                    t2 = t_end;
+                    short_handle = true;
                 }
                 HSVR_LOG("Two hands: %s hand moved beside the first hand on %ls's %s: %.1f -> %.1f cm along it", side == 0 ? "left" : "right", weapon->GetName().c_str(),
                          hs[hi].name.c_str(), t * len, t2 * len);
@@ -10830,7 +10838,7 @@ namespace
             }
         }
         // Not on the first hand's own spot.
-        if (length(spot - first_spot) < 2.0 * cfg.pose_slide_hand_half_cm - 0.01)
+        if (length(spot - first_spot) < (short_handle ? 2.0 : 2.0 * cfg.pose_slide_hand_half_cm - 0.01))
         {
             HSVR_LOG("Two hands: %s grip squeezed on the first hand's spot of %ls", side == 0 ? "left" : "right", weapon->GetName().c_str());
             return false;
@@ -15433,7 +15441,7 @@ namespace
     }
 
     // pose_grab_neck_precise: while a body grab the mod handed to the game waits for its latch and the
-    // mod's own pick is not the neck or head, "R/L Hand Active" reads 1 for Willie's tick, so his neck
+    // mod's own pick is not the neck, "R/L Hand Active" reads 1 for Willie's tick, so his neck
     // snap (Grab Bone -> neck_02 when the held spot is within 30/20 cm of the throat, 10 with an aimed
     // hand) uses the aimed-hand 10 cm. Put back to what it was right after his tick.
     bool g_neck_aimed[2] = {false, false};
@@ -15442,7 +15450,10 @@ namespace
     {
         std::wstring n = b.ToString();
         for (auto& ch : n) ch = static_cast<wchar_t>(towlower(ch));
-        return n.rfind(STR("neck"), 0) == 0 || n == STR("head");
+        // Only the neck itself: a pick on his HEAD is not handed to the game's 20-30 cm throat remap (playtest 2026-12-09
+        // evening: head grabs latched neck_02 and strangled, "strangle 2.00" at 2550.983 and 1.99 at 3530.169; Matthew "why
+        // do I keep grabbing his throat"). His head stays his head, so the two-hands-on-head neck twist can happen.
+        return n.rfind(STR("neck"), 0) == 0;
     }
     void neck_snap_before_tick(UObject* pawn)
     {
