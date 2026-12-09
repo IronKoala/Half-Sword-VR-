@@ -164,6 +164,10 @@ ROUND4 = [
     ("V2", keys(PICK_S1, pose_hold_flat_gain_small=1.2, pose_hold_flat_weight_one_handers=1, **OVS)),
     ("V3", keys(PICK_S1, pose_hold_flat_gain_small=1.2, pose_hold_flat_weight_one_handers=1, pose_hold_flat_weight_two_cm=25, pose_two_hand_far_strength=0.8, **OVS)),
     ("V4", keys(PICK_S1, pose_hold_flat_gain_small=1.1, pose_hold_flat_gain_big=200, pose_hold_flat_weight_one_handers=1, pose_hold_flat_weight_two_cm=25, pose_two_hand_far_strength=0.8, **OVS)),
+    ("V5", keys(PICK_S1, pose_hold_flat_gain_small=1.2, pose_hold_flat_weight_one_handers=1, pose_hold_flat_weight_two_cm=25, pose_two_hand_far_strength=0.8, pose_hold_flat_weight_max_from=1.0, pose_hold_flat_weight_max_floor=0.1, **OVS)),
+    ("V6", keys(PICK_S1, pose_hold_flat_gain_small=1.05, pose_hold_flat_weight_one_handers=1, pose_hold_flat_weight_two_cm=25, pose_two_hand_far_strength=0.8, pose_hold_flat_weight_max_from=1.0, pose_hold_flat_weight_max_floor=0.1, **OVS)),
+    ("V7", keys(PICK_S1, pose_hold_flat_gain_small=1.05, pose_hold_flat_gain_big=25, pose_hold_flat_weight_one_handers=1, pose_hold_flat_weight_two_cm=25, pose_two_hand_far_strength=0.8, pose_hold_flat_weight_max_from=1.0, pose_hold_flat_weight_max_floor=0.1, **OVS)),
+    ("V8", keys(PICK_S1, pose_hold_flat_gain_small=1.05, pose_hold_flat_gain_big=12, pose_hold_flat_weight_one_handers=1, pose_hold_flat_weight_two_cm=25, pose_two_hand_far_strength=0.8, pose_hold_flat_weight_max_from=1.0, pose_hold_flat_weight_max_floor=0.1, **OVS)),
 ]
 EXTRA_R4 = [l.strip() for l in open(os.path.join(HERE, "r4-extra.txt"))] if os.path.isfile(os.path.join(HERE, "r4-extra.txt")) else []
 
