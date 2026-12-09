@@ -521,6 +521,7 @@ namespace hsvr
         flag("pose_grab_weapon_handles_only", c.pose_grab_weapon_handles_only);
         flag("pose_body_size_strength", c.pose_body_size_strength);
         flag("pose_hold_flat_arm", c.pose_hold_flat_arm);
+        flag("pose_hold_chain_fixed", c.pose_hold_chain_fixed);
         num("pose_hold_flat_gain_small", c.pose_hold_flat_gain_small);
         num("pose_hold_flat_gain_big", c.pose_hold_flat_gain_big);
         num("pose_hold_flat_weight_max_power", c.pose_hold_flat_weight_max_power);

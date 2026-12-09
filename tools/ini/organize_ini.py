@@ -477,6 +477,7 @@ LAYOUT = [
         ('pose_body_strength_min', 'His hold strength never drops below this share.'),
         ('pose_body_size_strength', '1 = bigger Willies hold stronger (arm mass vs a default body).'),
         ('pose_hold_flat_arm', "1 = held items follow your hand the way flat Half Sword's arm moves them (his tonus, stamina and Muscle Rate), and holding tires him by the game's own rule; 0 = the B&S hold."),
+        ('pose_hold_chain_fixed', "1 = items with parts hanging on their own joints (flails, the chain lantern) are held with the fixed-strength drive instead of the flat arm, so the pole whips the head round instead of trailing it; 0 = the flat arm for them too."),
         ('pose_hold_flat_gain_small', 'How much stronger than flat Half Sword the smallest Willie holds his weapons (wrist, pull and their limits together).'),
         ('pose_hold_flat_gain_big', 'The same for the biggest Willie; sizes between are in proportion.'),
         ('pose_hold_flat_weight_max_power', "A heavy weapon is hard to turn: past _max_from, turn strength x (its swing share vs the arming sword's / from) ^ this. 0 = off."),

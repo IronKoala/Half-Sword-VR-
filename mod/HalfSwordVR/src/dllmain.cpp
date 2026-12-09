@@ -22033,6 +22033,30 @@ namespace
     }
 
 
+    // Whether the flat arm holds this item (pose_hold_flat_arm), or the fixed-strength drive: an item with parts hanging on its
+    // own joints (flail heads and links, the chain lantern's lamp) gets the fixed drive when pose_hold_chain_fixed is on. The flat
+    // arm sizes its turn and damping from the handle's own inertia (K x hand), but a flail's head pulls on the pole through its
+    // chain: Flail_A (0.76 kg pole, 2.6 kg head and link 140 cm out) trailed 52-78 cm and wound up under the flat arm, 17-52 cm
+    // and calm under the fixed drive, its head swinging as far (chain cases round 16, 2026-12-09; Matthew 12-08: "the part that
+    // actually moves around was very, very floaty. Very, very slow to physically react"; on the Nov 21 hold it "worked").
+    bool flat_hold_for(UObject* weapon, const hsvr::Config& cfg)
+    {
+        if (!cfg.pose_hold_flat_arm) return false;
+        if (!cfg.pose_hold_chain_fixed || !weapon || is_fist(weapon)) return true;
+        static std::unordered_map<UObject*, bool> chained;
+        static bool tracked = on_freed([] { erase_gone_keys(chained); });
+        (void)tracked;
+        auto f = chained.find(weapon);
+        if (f == chained.end())
+        {
+            UObject* base = object_property(weapon, STR("BaseMesh"));
+            bool c = base && !hanging_bodies_of(weapon, base).empty();
+            f = chained.emplace(weapon, c).first;
+            if (c) HSVR_LOG("Hold: %ls has parts hanging on its own joints: held with the fixed-strength drive (pose_hold_chain_fixed)", weapon->GetName().c_str());
+        }
+        return !f->second;
+    }
+
     // One tick of the hold for the hand `side` (the main hand when both hold). target_*: where the item would be exactly
     // in that hand; pos/rot/com: where it is now. Second hand: g_two. Returns what the drives do (for the log, stamina).
     BsDrive bs_hold_joint(int side, UObject* pawn, UObject* base, UObject* weapon, double mass, const hsvr::Vec3& pivot, const hsvr::Quat& hand_to_item,
@@ -22071,7 +22095,7 @@ namespace
         out.two = two;
         Vec3 target_pivot = target_pos + target_rot.rotate(pivot);
         Vec3 stretch = target_pivot - pivot_world;
-        bool flat = cfg.pose_hold_flat_arm;
+        bool flat = flat_hold_for(weapon, cfg);
         if (!two && flat)
         {
             FlatArm fa = flat_arm(pawn, side, cfg, !is_fist(weapon), weapon);
@@ -22845,7 +22869,7 @@ namespace
         h.force_capped = d.force_capped;
         h.torque_nm = d.torque_nm;
         h.torque_capped = d.torque_capped;
-        if (cfg.pose_hold_flat_arm)
+        if (flat_hold_for(weapon, cfg))
         {
             drain_stamina_flat(side, pawn, weapon, cfg);
             if (d.two) drain_stamina_flat(g_two.second, pawn, weapon, cfg);
