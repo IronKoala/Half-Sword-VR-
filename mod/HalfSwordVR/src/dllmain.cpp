@@ -9917,7 +9917,18 @@ namespace
                              "frame, attached to %ls",
                              w->GetName().c_str(), c->GetName().c_str(), gm.number(), I.x, I.y, I.z, lin, ang, gp ? (int)*(g.buffer.data() + gp->GetOffset_Internal()) : -1, rel.x,
                              rel.y, rel.z, parent ? parent->GetName().c_str() : STR("nothing"));
+                    HSVR_LOG("Chain: %ls part %ls: solver iterations position %.0f, velocity %.0f, projection %.0f (BodyInstance)", w->GetName().c_str(), c->GetName().c_str(),
+                             nested_number(c, {STR("BodyInstance"), STR("PositionSolverIterationCount")}),
+                             nested_number(c, {STR("BodyInstance"), STR("VelocitySolverIterationCount")}),
+                             nested_number(c, {STR("BodyInstance"), STR("ProjectionSolverIterationCount")}));
                 }
+                HSVR_LOG("Chain: %ls handle: solver iterations position %.0f, velocity %.0f, projection %.0f; his Mesh's own %.0f/%.0f/%.0f", w->GetName().c_str(),
+                         nested_number(base, {STR("BodyInstance"), STR("PositionSolverIterationCount")}),
+                         nested_number(base, {STR("BodyInstance"), STR("VelocitySolverIterationCount")}),
+                         nested_number(base, {STR("BodyInstance"), STR("ProjectionSolverIterationCount")}),
+                         nested_number(object_property(pawn, STR("Mesh")), {STR("BodyInstance"), STR("PositionSolverIterationCount")}),
+                         nested_number(object_property(pawn, STR("Mesh")), {STR("BodyInstance"), STR("VelocitySolverIterationCount")}),
+                         nested_number(object_property(pawn, STR("Mesh")), {STR("BodyInstance"), STR("ProjectionSolverIterationCount")}));
                 Call bm(base, STR("GetMass"));
                 bm.run();
                 Call bi(base, STR("GetInertiaTensor"));
