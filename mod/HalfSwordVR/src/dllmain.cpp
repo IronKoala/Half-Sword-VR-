@@ -9612,6 +9612,11 @@ namespace
     // Test: hsvr.chain_profile <mass|parent> <0|1>: the held item's own joints' bEnableMassConditioning / bParentDominates
     // (ProfileInstance), pushed to the physics by re-joining each joint to the same two bodies. 0 = no request.
     std::atomic<int> g_chain_profile_which{0}, g_chain_profile_value{0};
+    bool nested_set_number(UObject* owner, std::initializer_list<const TCHAR*> path, double value);
+    std::atomic<double> g_chain_bend_max{0.0}; // reader chain_bend_max: the hanging mass's most angle off the handle's axis since hsvr.mark, deg
+    // Test: hsvr.chain_cone <deg> <stiffness> <damping>: the item's own joints' cone limits under 179 deg get this angle
+    // (limited) and soft stiffness / damping, pushed to the physics by re-joining. deg < 0 = no request.
+    std::atomic<double> g_chain_cone_deg{-1.0}, g_chain_cone_k{0.0}, g_chain_cone_c{0.0};
     std::atomic<double> g_chain_damping{-1.0}; // test: hsvr.chain_damping <v>: the held item's hanging bodies' linear and angular damping, once
     // A joint's angular limit at 180 deg or more is no limit, but Chaos still solves it, at its swing/twist decomposition's
     // singular point (Flail_A: Head<->Link 1 cone 180/180, Link 1<->Grip twist 180, all "limited", soft). Such limits made free.
@@ -9647,6 +9652,8 @@ namespace
             if (value) chain_free_half_turn_limits(w);
             return;
         }
+        // which 4: re-join only (the profile as it is now), with mass conditioning kept on
+        if (which == 4) which = 1, value = true;
         const TCHAR* flag = which == 1 ? STR("bEnableMassConditioning") : STR("bParentDominates");
         std::vector<UObject*> cons;
         UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
@@ -9741,6 +9748,27 @@ namespace
                     a.run();
                 }
                 HSVR_LOG("Chain: damping %.2f on %zu hanging bodies of %ls (test)", dmp, hb.size(), w->GetName().c_str());
+            }
+            double cone = g_chain_cone_deg.exchange(-1.0);
+            if (cone >= 0.0)
+            {
+                std::vector<UObject*> cons;
+                UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
+                int n = 0;
+                for (UObject* j : cons)
+                {
+                    if (!j || j->GetOuterPrivate() != w) continue;
+                    double s1 = nested_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), STR("Swing1LimitDegrees")});
+                    if (!(s1 < 179.0)) continue;
+                    for (const TCHAR* f : {STR("Swing1LimitDegrees"), STR("Swing2LimitDegrees")})
+                        nested_set_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), f}, cone);
+                    nested_set_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), STR("Stiffness")}, g_chain_cone_k.load());
+                    nested_set_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), STR("Damping")}, g_chain_cone_c.load());
+                    ++n;
+                }
+                HSVR_LOG("Chain: cone %.0f deg, soft stiffness %.1f damping %.2f on %d joint(s) of %ls (test)", cone, g_chain_cone_k.load(), g_chain_cone_c.load(), n,
+                         w->GetName().c_str());
+                if (n) g_chain_profile_which = 4; // re-join below to push the profile
             }
             int pw = g_chain_profile_which.exchange(0);
             if (pw) chain_profile_set(w, pw, g_chain_profile_value.load() != 0);
@@ -9870,6 +9898,12 @@ namespace
             // height term has no rest value to count from (test 2026-12-08: 6 J / 68 J held still, flat for 20 s).
             double e_move = ek + er;
             g_chain_e = e_move;
+            {
+                Vec3 c_l = component_rotation(base).inverse().rotate(msum * (1.0 / mass) - hcom);
+                double bend = std::atan2(std::sqrt(c_l.x * c_l.x + c_l.y * c_l.y), c_l.z) * 57.2958;
+                if (g_chain_max_reset.load()) g_chain_bend_max = 0.0;
+                if (bend > g_chain_bend_max.load()) g_chain_bend_max = bend;
+            }
             if (g_chain_max_reset.exchange(false)) g_chain_e_max = 0.0;
             if (e_move > g_chain_e_max.load()) g_chain_e_max = e_move;
             if (g_chain_ref_req.exchange(false))
@@ -36285,6 +36319,7 @@ namespace
         g_chain_projection = -1;
         g_chain_profile_which = 0;
         g_chain_damping = -1.0;
+        g_chain_cone_deg = -1.0;
         g_parry_max = 0.0;
         g_space_max = 0.0;
         g_defend_ticks = 0.0;
@@ -36961,6 +36996,7 @@ namespace
         else if (w == "lamp_swing") value = g_lamp_swing_max;    // cm the lamp swung sideways from where it hung at hsvr.mark
         else if (w == "chain_e") value = g_chain_e.load();         // J, the held item's hanging bodies against its handle (hsvr.chain_watch)
         else if (w == "chain_e_max") value = g_chain_e_max.load(); // J, their most since hsvr.mark
+        else if (w == "chain_bend_max") value = g_chain_bend_max.load(); // deg, the hanging mass's most angle off the handle's axis since hsvr.mark
         else if (w == "chain_decay") value = g_chain_e_ref.load() > 1e-6 ? g_chain_e.load() / g_chain_e_ref.load() : -1.0; // now / at hsvr.chain_ref
         else if (w == "lamp_speed") value = g_lamp_speed_max;    // m/s, the lamp's worst speed against the handle since hsvr.mark
         else if (w == "slot_back_moved") value = g_slot_moved; // cm the back/shoulder-slot item moved against his chest since hsvr.mark
@@ -39737,6 +39773,12 @@ namespace
             if (entry.command.rfind("hsvr.chain_watch ", 0) == 0)
             {
                 g_chain_watch = atoi(entry.command.c_str() + 17) != 0;
+                continue;
+            }
+            if (entry.command.rfind("hsvr.chain_cone ", 0) == 0)
+            {
+                double d = -1, k = 0, c = 0;
+                if (sscanf(entry.command.c_str() + 16, "%lf %lf %lf", &d, &k, &c) == 3) g_chain_cone_k = k, g_chain_cone_c = c, g_chain_cone_deg = d;
                 continue;
             }
             if (entry.command.rfind("hsvr.chain_damping ", 0) == 0)
