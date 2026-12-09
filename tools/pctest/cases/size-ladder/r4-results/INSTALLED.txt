@@ -1,0 +1,10 @@
+Round 4 pick V7, installed 2026-12-09 05:28Z into his ini (ini only; dll unchanged 2BFF65FE = 0cjbb9 7323324).
+ini 61570A12 -> 4403D03E. Backup: C:\dev\hsvr-wt-r4\install-backup-20261209T052708Z\HalfSwordVR.ini
+pose_hold_flat_gain_small 3 -> 1.05
+pose_hold_flat_gain_big 100 -> 25
+pose_hold_flat_weight_one_handers 0 -> 1
+pose_hold_flat_weight_max_from 0.86 -> 1.0
+pose_hold_flat_weight_max_floor 0.2 -> 0.1
+pose_hold_flat_weight_two_cm 8 -> 25
+pose_two_hand_far_strength 1.1 -> 0.8
+Confirmation run F7 (test dll bf818b70 = 0cjbb9 + dev_overswing): 57 cases pass; greatsword cases hold a fist (rig: start weapon used up; run-suite's "# fresh" marker is parsed but never used).

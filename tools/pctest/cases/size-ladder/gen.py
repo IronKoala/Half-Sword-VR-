@@ -193,6 +193,8 @@ def write_case(size, cls, two, off, track, suffix):
                        empty="" if start else "2.4:hsvr.expect held_r = 0 right hand empty\n",
                        give="" if start else f"3.5:hsvr.give_weapon {WEAPONS[cls]}\n")
     body += (TWO.format(off=off, repo=REPO, track=track) if two else ONE.format(repo=REPO, track=track))
+    if start:  # the test room's start weapon: a shared launch has used it up by then
+        body = "# fresh (uses the test room start weapon)\n" + body
     with open(os.path.join(HERE, f"steps-{name}.txt"), "w", newline="\n") as f:
         f.write(f"# {name}: {size} Willie (MR {mr}, Weight {w}, Height {h}), {cls}, {'two' if two else 'one'} hand(s), track {os.path.basename(track)}\n" + body)
     return name
