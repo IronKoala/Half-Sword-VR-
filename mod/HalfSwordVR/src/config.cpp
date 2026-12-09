@@ -433,7 +433,6 @@ namespace hsvr
         flag("pose_legs_pass_loose", c.pose_legs_pass_loose);
         flag("pose_shoulder_slot_on_chest", c.pose_shoulder_slot_on_chest);
         flag("pose_slot_anchor", c.pose_slot_anchor);
-        flag("pose_slot_anchor_belt", c.pose_slot_anchor_belt);
         num("pose_hanging_damping_held", c.pose_hanging_damping_held);
         flag("pose_chain_mass_conditioning", c.pose_chain_mass_conditioning);
         num("pose_stamina_still_m_s", c.pose_stamina_still_m_s);

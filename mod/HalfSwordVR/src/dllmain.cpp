@@ -25571,87 +25571,6 @@ namespace
                                 {STR("Weapon Slot L 2"), 0, 1, STR("Slot L 2 Constraint"), "Sheath_Slot_L_2"},
                                 {STR("Weapon Slot Back"), 1, 2, STR("Slot Back Constraint"), "Sheath_Slot_Back"}};
 
-    // pose_slot_anchor_belt: the belt slots' joints and the scabbard pins on him, which hang on his kinematic pelvis body the way the
-    // back slot hung on his chest (round 23: belt items still seen 0.14-0.6 rad/s standing, flat 0.03), held by the same kind of
-    // kinematic anchor on that bone instead. The joint keeps its frame: the anchor sits exactly on the bone, so its frame on the
-    // bone is its frame on the anchor.
-    void belt_anchor_tick(UObject* pawn, const hsvr::Config& cfg)
-    {
-        using namespace hsvr;
-        if (!cfg.pose_slot_anchor_belt || !pawn) return;
-        static double last = -1.0;
-        const double now = now_seconds();
-        if (now - last < 0.25) return;
-        last = now;
-        UObject* mesh = object_property(pawn, STR("Mesh"));
-        if (!mesh) return;
-        static std::unordered_set<UObject*> done;
-        static bool tracked = on_freed([] {
-            for (auto it = done.begin(); it != done.end();) it = gone(*it) ? done.erase(it) : std::next(it);
-        });
-        (void)tracked;
-        std::vector<UObject*> joints;
-        for (int i = 0; i < 4; ++i)
-        {
-            if (UObject* j = object_property(pawn, k_slots[i].constraint)) joints.push_back(j);
-            if (UObject* w = object_property(pawn, k_slots[i].var))
-                if (UObject* scab = own_scabbard(w))
-                    if (scabbard_pinned_to(scab) == pawn)
-                        if (UObject* pin = scabbard_pin(scab)) joints.push_back(pin);
-        }
-        for (UObject* joint : joints)
-        {
-            if (done.count(joint)) continue;
-            Call who(joint, STR("GetConstrainedComponents"));
-            FProperty* c1p = who.param(STR("OutComponent1"));
-            FProperty* b1p = who.param(STR("OutBoneName1"));
-            FProperty* c2p = who.param(STR("OutComponent2"));
-            FProperty* b2p = who.param(STR("OutBoneName2"));
-            if (!c1p || !b1p || !c2p || !b2p || !who.run()) continue;
-            UObject* c1 = *reinterpret_cast<UObject**>(who.buffer.data() + c1p->GetOffset_Internal());
-            UObject* c2 = *reinterpret_cast<UObject**>(who.buffer.data() + c2p->GetOffset_Internal());
-            FName b1 = *reinterpret_cast<FName*>(who.buffer.data() + b1p->GetOffset_Internal());
-            FName b2 = *reinterpret_cast<FName*>(who.buffer.data() + b2p->GetOffset_Internal());
-            const int end = c2 == mesh ? 2 : c1 == mesh ? 1 : 0;
-            if (!end || !c1 || !c2)
-            {
-                if (c1 && c2) done.insert(joint); // a joint between two items: nothing of his
-                continue;
-            }
-            const FName bone = end == 2 ? b2 : b1;
-            UObject* holder = slot_anchor(pawn, mesh, bone);
-            if (!holder) continue;
-            const TCHAR* P = end == 2 ? STR("Pos2") : STR("Pos1");
-            const TCHAR* A = end == 2 ? STR("PriAxis2") : STR("PriAxis1");
-            const TCHAR* S = end == 2 ? STR("SecAxis2") : STR("SecAxis1");
-            auto n = [&](const TCHAR* a, const TCHAR* b) { return nested_number(joint, {STR("ConstraintInstance"), a, b}); };
-            const Vec3 pos{n(P, STR("X")), n(P, STR("Y")), n(P, STR("Z"))};
-            const Vec3 pri{n(A, STR("X")), n(A, STR("Y")), n(A, STR("Z"))};
-            const Vec3 sec{n(S, STR("X")), n(S, STR("Y")), n(S, STR("Z"))};
-            const FName none(STR("None"), FNAME_Add);
-            Call rj(joint, STR("SetConstrainedComponents"));
-            rj.object(STR("Component1"), end == 1 ? holder : c1);
-            rj.name(STR("BoneName1"), end == 1 ? none : b1);
-            rj.object(STR("Component2"), end == 2 ? holder : c2);
-            rj.name(STR("BoneName2"), end == 2 ? none : b2);
-            const bool ok = rj.run();
-            Call rp(joint, STR("SetConstraintReferencePosition"));
-            rp.byte_any({STR("Frame"), STR("frame")}, end == 2 ? 1 : 0);
-            rp.three_any({STR("RefPosition"), STR("RefPos")}, pos.x, pos.y, pos.z);
-            const bool ok2 = rp.run();
-            Call ro(joint, STR("SetConstraintReferenceOrientation"));
-            ro.byte_any({STR("Frame"), STR("frame")}, end == 2 ? 1 : 0);
-            ro.three_any({STR("PriAxis"), STR("PriAxis1")}, pri.x, pri.y, pri.z);
-            ro.three_any({STR("SecAxis"), STR("SecAxis1")}, sec.x, sec.y, sec.z);
-            const bool ok3 = ro.run();
-            done.insert(joint);
-            UObject* other = end == 2 ? c1 : c2;
-            UObject* owner = other ? other->GetOuterPrivate() : nullptr;
-            HSVR_LOG("Slot anchor: %ls (%ls%ls) now held by the kinematic anchor on his %ls, not his body (%d%d%d)", joint->GetName().c_str(),
-                     owner ? (owner->GetName() + L".").c_str() : STR(""), other->GetName().c_str(), bone.ToString().c_str(), (int)ok, (int)ok2, (int)ok3);
-        }
-    }
-
     // hsvr.slot_dump (Dec 8 jitter round 5: the back pavise kept turning 1.2-1.7 rad/s against him while his pelvis and chest
     // bodies held dead still): each hung item's slot joint as the engine runs it (limits, softness, damping, projection,
     // collision between the two), and each physics part of the item (simulating, mass, damping, collision) with its nearest gap
@@ -29743,7 +29662,6 @@ namespace
         draw_tick(pawn);
         scabbard_tick(pawn, cfg);
         mount_tick(pawn);
-        belt_anchor_tick(pawn, cfg);
         slot_anchor_tick(cfg);
         holster_jitter_tick(pawn);
         hung_pass_tick(pawn, cfg);
