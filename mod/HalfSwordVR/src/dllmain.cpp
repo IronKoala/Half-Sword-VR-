@@ -19846,19 +19846,22 @@ namespace
             if (!best && his_weapon && disarm_start(side, pawn, his_weapon, his_holder, his_side, his_part, his_point)) continue;
             // Items before furniture (Matthew 2026-12-09: "Grabbable, interactable objects, such as weapons, drinks, equipment,
             // food, should take priority over world objects and furniture"): a loose weapon within pose_grab_radius_cm (the
-            // reach scenery gets) beats a table, wall or shelf. A moving object (simulating) within reach still goes first
-            // as before; the weapon is only reached for when scenery would have been taken instead.
+            // reach scenery gets) beats a table, wall or shelf, and is taken when nothing else is in reach. A moving object
+            // (simulating) within reach still goes first as before.
             const bool item_near = !best && cfg.pose_grab_items_first && nearest && nearest_d <= cfg.pose_grab_radius_cm;
             bool scenery_lost = false;
             if (!best && cfg.pose_grab_objects && grab_object(side, pawn, mesh, cfg, at, item_near, &scenery_lost)) continue;
-            bool reached = false; // taken from beyond the touch distance because the alternative was scenery
-            if (!best && item_near && scenery_lost)
+            bool reached = false; // taken from beyond the touch distance: within pose_grab_radius_cm and nothing else was taken
+            // grab_object took nothing (no body or loose prop in reach, scenery lost or none): the weapon within reach is taken
+            // rather than closing an empty fist (dec09 items_first run: sword 13 cm away, no table in reach, nothing taken;
+            // 65 such near-misses in his Dec 6-9 logs, grab-scenery-evidence.md).
+            if (!best && item_near)
             {
                 reached = true;
                 best = nearest;
                 best_d = nearest_d;
-                HSVR_LOG("Grab: %s grip reaches %ls %.1f cm away (beyond the %.0f cm touch): items before scenery", hand, best->GetName().c_str(), best_d,
-                         cfg.pose_grab_touch_cm);
+                HSVR_LOG("Grab: %s grip reaches %ls %.1f cm away (beyond the %.0f cm touch)%s", hand, best->GetName().c_str(), best_d,
+                         cfg.pose_grab_touch_cm, scenery_lost ? ": items before scenery" : ": nothing else in reach");
             }
             if (!best && mount_grip(side, pawn)) continue; // the strap on its own forearm, after everything else
             if (!best)
