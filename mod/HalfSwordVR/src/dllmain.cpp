@@ -449,17 +449,6 @@ namespace
     struct PoseState;
     UObject* live_posed_pawn();
     void forget_level_objects();
-    double hanging_mass(UObject* weapon, UObject* base);
-    // Mass hanging on a weapon's own joints, per weapon (hanging_mass fills it).
-    struct Hanging
-    {
-        UObject* base = nullptr;
-        double sum = 0.0;
-        std::vector<UObject*> parts;  // the simulating, unwelded parts (alive while their weapon is)
-        std::vector<UObject*> joints; // its own PhysicsConstraintComponents (the chain's links)
-    };
-    std::map<UObject*, Hanging> g_hanging_mass;
-    std::atomic<double> g_hanging_light_kg{0.0}; // test: hsvr.hanging_light <kg> makes each hanging part this light (0 = off)
 
     struct SocketLocationParams
     {
@@ -556,13 +545,11 @@ namespace
     void item_watch_tick(UObject* pawn);
     void leg_guard_tick(UObject* pawn, UObject* mesh, const hsvr::Config& cfg);
     void shoulder_slot_tick(UObject* pawn, UObject* mesh, const hsvr::Config& cfg);
-    void hanging_damping_tick();
     void lamp_probe_tick(UObject* pawn);
     void chain_watch_tick(UObject* pawn);
     bool hold_joint_state(int side, UObject* weapon, hsvr::Vec3& sphere_p, hsvr::Quat& sphere_r, hsvr::Vec3& held_l);
     double g_slot_moved = 0.0, g_slot_speed = 0.0; // test: the back-slot item's move (cm) and speed (m/s) against his chest since hsvr.mark
     std::atomic<bool> g_slot_reset{false};
-    void chain_calm_tick(UObject* pawn, const hsvr::Config& cfg);
     void arm_hanging_tick(UObject* pawn);
     bool provide_anchor(hsvr::PlayerAnchor& out)
     {
@@ -5319,10 +5306,8 @@ namespace
         item_watch_tick(pawn);
         leg_guard_tick(pawn, object_property(pawn, STR("Mesh")), cfg);
         shoulder_slot_tick(pawn, object_property(pawn, STR("Mesh")), cfg);
-        hanging_damping_tick();
         lamp_probe_tick(pawn);
         chain_watch_tick(pawn);
-        chain_calm_tick(pawn, cfg);
         arm_hanging_tick(pawn);
         {
             // pose_capsule_no_push: the engine's character physics interaction off (touch impulses and repulsion on loose
@@ -8959,69 +8944,6 @@ namespace
         }
     }
 
-    // ---- Chain items (pose_chain_no_self_collision, pose_chain_damping) ---------------------------------
-    // A chain lantern's lamp and Link 1-4 hang on PhysicsConstraint1-6, bodies of their own outside BaseMesh's weld tree. Run 26
-    // (2741646): spawned on the floor 45 cm from him, nothing of his touching it in 10 of 12 runs, it rolled 0.5-2.6 m and sped up
-    // to 5.9 m/s, its only contacts the floor and its own lamp, links and holder (impulses 50-317 between its own parts).
-    // Once per item: a no-collide pair between each of its own bodies (per pair, the item's own parts only), and damping on the
-    // hanging ones. Kept for the item's life (the joints are components of the item, destroyed with it).
-    std::unordered_set<UObject*> g_chain_calmed;
-    void chain_calm_tick(UObject* pawn, const hsvr::Config& cfg)
-    {
-        static bool tracked = on_freed([] {
-            for (auto it = g_chain_calmed.begin(); it != g_chain_calmed.end();) it = gone(*it) ? g_chain_calmed.erase(it) : std::next(it);
-        });
-        (void)tracked;
-        if (!cfg.pose_chain_no_self_collision && cfg.pose_chain_damping <= 0.0) return;
-        // The pairs are components of his (as the leg guard's: a free joint owned by the weapon would count as one of its chain
-        // joints, hanging_mass): a new body of his takes them with the old one, so every item is done again.
-        static UObject* calmed_for = nullptr;
-        if (pawn != calmed_for) g_chain_calmed.clear(), calmed_for = pawn;
-        static double listed = -10.0;
-        double now = hsvr::now_seconds();
-        if (now - listed < 1.0 || !pawn) return;
-        listed = now;
-        UClass* cls = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, STR("/Script/Engine.PhysicsConstraintComponent"));
-        if (!cls) return;
-        std::vector<UObject*> weapons;
-        UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), weapons);
-        for (UObject* w : weapons)
-        {
-            if (!w || gone(w) || w->GetName().rfind(STR("Default__"), 0) == 0 || g_chain_calmed.count(w)) continue;
-            UObject* base = object_property(w, STR("BaseMesh"));
-            if (!base) continue;
-            std::vector<UObject*> tree, scab, hanging;
-            attached_meshes(base, nullptr, tree, 0);
-            attached_meshes(own_scabbard(w), nullptr, scab, 0);
-            for (UObject* c : static_parts_of(w))
-                if (std::find(tree.begin(), tree.end(), c) == tree.end() && std::find(scab.begin(), scab.end(), c) == scab.end() && physics_collides(c))
-                    hanging.push_back(c);
-            g_chain_calmed.insert(w);
-            if (hanging.empty()) continue;
-            int pairs = 0;
-            if (cfg.pose_chain_no_self_collision)
-            {
-                // The weld tree is one body (its root): one pair per hanging body with it, and one between each two hanging bodies.
-                std::vector<UObject*> bodies{base};
-                bodies.insert(bodies.end(), hanging.begin(), hanging.end());
-                for (size_t i = 0; i < bodies.size(); ++i)
-                    for (size_t k = i + 1; k < bodies.size(); ++k)
-                        if (no_collision_pair(pawn, cls, bodies[i], bodies[k])) ++pairs;
-            }
-            if (cfg.pose_chain_damping > 0.0)
-                for (UObject* c : hanging)
-                {
-                    Call ld(c, STR("SetLinearDamping"));
-                    first_number(ld, cfg.pose_chain_damping);
-                    ld.run();
-                    Call ad(c, STR("SetAngularDamping"));
-                    first_number(ad, cfg.pose_chain_damping);
-                    ad.run();
-                }
-            HSVR_LOG("Chain: %ls: %zu hanging bodies; %d no-collide pair(s) among its own parts, damping %.2f", w->GetName().c_str(), hanging.size(), pairs,
-                     cfg.pose_chain_damping);
-        }
-    }
 
     void leg_guard_tick(UObject* pawn, UObject* mesh, const hsvr::Config& cfg)
     {
@@ -9624,140 +9546,8 @@ namespace
     // Lamp probe (Matthew 11-24: the held hanging lantern "feels like it's in zero gravity"): what a held item's hanging body
     // does (the chain lantern's lamp, "Weapon", on PhysicsConstraint1-6 below the handle): where it hangs from the handle,
     // its speed, and what the engine has on it (gravity, damping, mass), every 0.2 s while held. Test readers lamp_*.
-    // A held item's hanging bodies swing as hung things do, not in syrup (pose_hanging_damping_held, B&S's Unity rigidbody
-    // defaults: drag 0, angular drag 0.05). The game damps only BaseMesh when picked up (Set Weapon Damping Pick Up: 0.255,
-    // decomp ModularWeaponBP) and never touches a held item's own hanging bodies, so they keep their asset damping:
-    // - chain lantern lamp and links 1.0 / 5.0: after a shake 1.7 -> 0.1 m/s in 0.6 s, "it feels like it's in zero gravity"
-    //   (Matthew 11-24);
-    // - flail heads 0.5 / 0.5 (Flail_A/B, tool flail; test 2026-12-08 chain cases): "the part that actually moves around was
-    //   very, very floaty, very slow to physically react" (Matthew's marker 2026-12-08 16:46).
-    // Only items whose hanging part is the item itself (the lantern: its lamp is the part named "Weapon"), not a flail's
-    // striking head: tried on flails 2026-12-08/09 (4e3c715) and it is what keeps Flail_A's Chaos chain from winding up. Its
-    // 2.6 kg head and link hang off a pole with ~0.08 kg of effective mass at its tip (1052 kg cm^2 handle, 140 cm out); at
-    // 0.05 the swing test spun the handle to 2000-6200 deg/s and tripped the crash guard, held still it burst to 1300 J; at the
-    // game's own 0.5 (with mass conditioning on its joints, chain_mass_conditioning) it swung at most 634 deg/s and settled
-    // (chain cases rounds 5-7, Codex\chain-probe-results). Per hand; their own values come back when it leaves the hand.
     std::vector<UObject*> hanging_bodies_of(UObject* w, UObject* base);
     void chain_profile_set(UObject* w, int which, bool value);
-    void hanging_damping_tick()
-    {
-        // A held item's own joints get Chaos mass conditioning (pose_chain_mass_conditioning), once per item, left on.
-        {
-            static std::vector<UObject*> conditioned;
-            static bool trc = on_freed([] { conditioned.erase(std::remove_if(conditioned.begin(), conditioned.end(), [](UObject* o) { return gone(o); }), conditioned.end()); });
-            (void)trc;
-            const hsvr::Config& c0 = hsvr::config();
-            if (c0.pose_chain_mass_conditioning || c0.pose_chain_free_ball)
-                for (int side = 0; side < 2; ++side)
-                {
-                    UObject* w = held_weapon_of(side);
-                    if (!w || gone(w) || is_fist(w) || std::find(conditioned.begin(), conditioned.end(), w) != conditioned.end()) continue;
-                    conditioned.push_back(w);
-                    UObject* base = object_property(w, STR("BaseMesh"));
-                    if (!base || hanging_bodies_of(w, base).empty()) continue;
-                    // HALF-TURN CONE = BALL JOINT (pose_chain_free_ball): a joint whose cone is a half turn (Flail_A's Head<->Link 1:
-                    // cone limited at 180, twist limited at 45 deg soft) gets its cone AND twist made free. Chaos measures both off a
-                    // swing-twist split that is singular at a half-turn swing, so a head swinging round past ~180 deg made the
-                    // twist limit snap (chain round 20: hand target still, one-tick handle kicks 11-100 m/s; twist freed 5-6 m/s),
-                    // and with only the twist freed the 180 deg cone limit itself made the head chatter at rest on his
-                    // bigger Willie's seat (round 21, copy C: 100-430 J held still). A 180 deg cone limits nothing anyway.
-                    if (c0.pose_chain_free_ball)
-                    {
-                        std::vector<UObject*> cons;
-                        UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
-                        for (UObject* j : cons)
-                        {
-                            if (!j || j->GetOuterPrivate() != w) continue;
-                            auto v = [&](const TCHAR* g, const TCHAR* f) { return nested_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), g, f}); };
-                            auto free_axis = [&](const TCHAR* motion, const TCHAR* deg) { return v(STR("ConeLimit"), motion) == 0.0 || v(STR("ConeLimit"), deg) >= 179.0; };
-                            if (!free_axis(STR("Swing1Motion"), STR("Swing1LimitDegrees")) || !free_axis(STR("Swing2Motion"), STR("Swing2LimitDegrees"))) continue;
-                            int n = 0;
-                            struct L { const TCHAR* fn; const TCHAR* group; const TCHAR* deg; const TCHAR* motion; const TCHAR* arg; };
-                            for (const L& l : {L{STR("SetAngularSwing1Limit"), STR("ConeLimit"), STR("Swing1LimitDegrees"), STR("Swing1Motion"), STR("Swing1LimitAngle")},
-                                               L{STR("SetAngularSwing2Limit"), STR("ConeLimit"), STR("Swing2LimitDegrees"), STR("Swing2Motion"), STR("Swing2LimitAngle")},
-                                               L{STR("SetAngularTwistLimit"), STR("TwistLimit"), STR("TwistLimitDegrees"), STR("TwistMotion"), STR("TwistLimitAngle")}})
-                            {
-                                if (v(l.group, l.motion) != 1.0) continue; // only a limited one
-                                Call c1(j, l.fn);
-                                c1.byte(STR("MotionType"), 0);
-                                c1.byte(STR("ConstraintType"), 0);
-                                c1.number(l.arg, v(l.group, l.deg));
-                                c1.run();
-                                ++n;
-                            }
-                            HSVR_LOG("Chain: %ls joint %ls: half-turn cone, %d angular limit(s) made free: swing %.0f/%.0f, twist %.0f deg -> motion %.0f/%.0f/%.0f (pose_chain_free_ball)",
-                                     w->GetName().c_str(), j->GetName().c_str(), n, v(STR("ConeLimit"), STR("Swing1LimitDegrees")), v(STR("ConeLimit"), STR("Swing2LimitDegrees")),
-                                     v(STR("TwistLimit"), STR("TwistLimitDegrees")), v(STR("ConeLimit"), STR("Swing1Motion")), v(STR("ConeLimit"), STR("Swing2Motion")),
-                                     v(STR("TwistLimit"), STR("TwistMotion")));
-                        }
-                    }
-                    if (c0.pose_chain_mass_conditioning) chain_profile_set(w, 1, true);
-                }
-        }
-        struct Saved
-        {
-            UObject* item = nullptr;
-            std::vector<std::pair<UObject*, std::pair<double, double>>> bodies; // hanging body -> its own (linear, angular) damping
-        };
-        static Saved saved[2];
-        static bool tr = on_freed([] {
-            for (Saved& s : saved)
-            {
-                if (gone(s.item)) s.item = nullptr;
-                s.bodies.erase(std::remove_if(s.bodies.begin(), s.bodies.end(), [](const auto& b) { return gone(b.first); }), s.bodies.end());
-            }
-        });
-        (void)tr;
-        const hsvr::Config& cfg = hsvr::config();
-        auto set_damping = [](UObject* c, double lin, double ang) {
-            Call l(c, STR("SetLinearDamping"));
-            first_number(l, lin);
-            l.run();
-            Call a(c, STR("SetAngularDamping"));
-            first_number(a, ang);
-            a.run();
-        };
-        for (int side = 0; side < 2; ++side)
-        {
-            UObject* w = held_weapon_of(side);
-            if (w && (gone(w) || is_fist(w))) w = nullptr;
-            Saved& s = saved[side];
-            if (s.item && s.item != w)
-            {
-                // Out of this hand. Still in the other hand: that hand's state takes it over, values kept as they were found.
-                Saved& o = saved[1 - side];
-                if (held_weapon_of(1 - side) == s.item && !o.item) o = s;
-                else
-                {
-                    for (auto& [c, d] : s.bodies)
-                        if (!gone(c) && object_alive(c)) set_damping(c, d.first, d.second);
-                    HSVR_LOG("Hanging: %zu hanging bodies of %ls back to their own damping (out of the hand)", s.bodies.size(), s.item->GetName().c_str());
-                }
-                s = Saved{};
-            }
-            if (!w || s.item == w || saved[1 - side].item == w || cfg.pose_hanging_damping_held < 0.0) continue;
-            UObject* base = object_property(w, STR("BaseMesh"));
-            if (!base) continue;
-            s.item = w;
-            std::vector<UObject*> hang = hanging_bodies_of(w, base);
-            if (std::none_of(hang.begin(), hang.end(), [](UObject* c) { return c->GetName() == STR("Weapon"); })) continue;
-            std::wstring names;
-            for (UObject* c : hang)
-            {
-                Call ld(c, STR("GetLinearDamping"));
-                Call ad(c, STR("GetAngularDamping"));
-                double l0 = ld.run() ? ld.number() : 0.0, a0 = ad.run() ? ad.number() : 0.0;
-                s.bodies.push_back({c, {l0, a0}});
-                set_damping(c, cfg.pose_hanging_damping_held, cfg.pose_hanging_damping_held);
-                wchar_t b[160];
-                swprintf(b, 160, L"%ls (%.2f / %.2f) ", c->GetName().c_str(), l0, a0);
-                names += b;
-            }
-            if (!s.bodies.empty())
-                HSVR_LOG("Hanging: %s hand's %ls: %zu hanging bodies' damping %.2f while held (their own: %ls)", side == 0 ? "left" : "right", w->GetName().c_str(), s.bodies.size(),
-                         cfg.pose_hanging_damping_held, names.c_str());
-        }
-    }
 
     double g_lamp_drop = 0.0, g_lamp_speed_max = 0.0, g_lamp_swing_max = 0.0;
     std::atomic<bool> g_lamp_reset{false};
@@ -9839,8 +9629,6 @@ namespace
     // Test: hsvr.chain_projection <0|1>: the held item's own joints' projection off / on (UPhysicsConstraintComponent::
     // SetProjectionEnabled), to tell the solver's projection from the hold as what puts energy into Flail_A. -1 = no request.
     std::atomic<int> g_chain_projection{-1};
-    std::atomic<int> g_chain_twist{-1};
-    std::atomic<double> g_hold_damp_scale{1.0}; // test: hsvr.hold_damp_scale <x>: the hand joints' pull and turn dampers x it // test: hsvr.chain_twist <0 free|1 limited|2 locked>: the item's limited twist limits, once
     // Test: hsvr.chain_profile <mass|parent> <0|1>: the held item's own joints' bEnableMassConditioning / bParentDominates
     // (ProfileInstance), pushed to the physics by re-joining each joint to the same two bodies. 0 = no request.
     std::atomic<int> g_chain_profile_which{0}, g_chain_profile_value{0};
@@ -9854,7 +9642,6 @@ namespace
     // Test: hsvr.chain_cone <deg> <stiffness> <damping>: the item's own joints' cone limits under 179 deg get this angle
     // (limited) and soft stiffness / damping, pushed to the physics by re-joining. deg < 0 = no request.
     std::atomic<double> g_chain_cone_deg{-1.0}, g_chain_cone_k{0.0}, g_chain_cone_c{0.0};
-    std::atomic<double> g_chain_inertia_floor{-1.0}; // test: hsvr.chain_inertia_floor <kg cm^2>: the held item's hanging bodies' inertia raised to it, once
     std::atomic<double> g_chain_damping{-1.0}; // test: hsvr.chain_damping <v>: the held item's hanging bodies' linear and angular damping, once
     // A joint's angular limit at 180 deg or more is no limit, but Chaos still solves it, at its swing/twist decomposition's
     // singular point (Flail_A: Head<->Link 1 cone 180/180, Link 1<->Grip twist 180, all "limited", soft). Such limits made free.
@@ -9988,65 +9775,6 @@ namespace
                     a.run();
                 }
                 HSVR_LOG("Chain: damping %.2f on %zu hanging bodies of %ls (test)", dmp, hb.size(), w->GetName().c_str());
-            }
-            double floor_i = g_chain_inertia_floor.exchange(-1.0);
-            if (floor_i >= 0.0)
-            {
-                // Test: each hanging body's principal inertia raised to at least floor_i kg cm^2 (BodyInstance InertiaTensorScale,
-                // pushed by re-setting its own mass, which reruns UpdateMassProperties). Tiny links between a heavy head and the
-                // handle (Flail_A Link 1: 1.1-2.3 kg cm^2 vs the head's 311) are a classic cause of energy out of nothing.
-                std::vector<UObject*> hb = hanging_bodies_of(w, base);
-                for (UObject* c : hb)
-                {
-                    Call gm(c, STR("GetMass"));
-                    gm.run();
-                    double m = gm.number();
-                    Call it0(c, STR("GetInertiaTensor"));
-                    it0.run();
-                    Vec3 I0 = it0.vec();
-                    double sx = nested_number(c, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("X")});
-                    double sy = nested_number(c, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("Y")});
-                    double sz = nested_number(c, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("Z")});
-                    if (!(m > 0.0) || !(sx > 0.0) || !(sy > 0.0) || !(sz > 0.0)) continue;
-                    // GetInertiaTensor already includes the current scale: the unscaled value is I0 / s.
-                    auto want = [&](double i, double s) { double raw = i / s; return raw > 1e-6 ? (std::max)(1.0, floor_i / raw) : 1.0; };
-                    bool ok = nested_set_number(c, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("X")}, want(I0.x, sx));
-                    ok &= nested_set_number(c, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("Y")}, want(I0.y, sy));
-                    ok &= nested_set_number(c, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("Z")}, want(I0.z, sz));
-                    Call mo(c, STR("SetMassOverrideInKg"));
-                    mo.name(STR("BoneName"), FName(STR("None"), FNAME_Add));
-                    mo.number(STR("MassInKg"), m);
-                    mo.flag(STR("bOverrideMass"), true);
-                    mo.run();
-                    Call it1(c, STR("GetInertiaTensor"));
-                    it1.run();
-                    Vec3 I1 = it1.vec();
-                    HSVR_LOG("Chain: inertia floor %.1f kg cm^2 on %ls %ls (%s): mass %.3f kg, inertia %.1f/%.1f/%.1f -> %.1f/%.1f/%.1f kg cm^2 (test)", floor_i,
-                             w->GetName().c_str(), c->GetName().c_str(), ok ? "set" : "NOT SET: no InertiaTensorScale", m, I0.x, I0.y, I0.z, I1.x, I1.y, I1.z);
-                }
-            }
-            int twm = g_chain_twist.exchange(-1);
-            if (twm >= 0)
-            {
-                // Test: the item's limited twist limits (Flail_A Head<->Link 1: 45 deg soft) made free / kept / locked. Chaos reads
-                // twist off a swing-twist split that turns singular at a 180 deg swing, and that joint's cone is free (180).
-                std::vector<UObject*> cons;
-                UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
-                int n = 0;
-                for (UObject* j : cons)
-                {
-                    if (!j || j->GetOuterPrivate() != w) continue;
-                    double tw = nested_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("TwistLimit"), STR("TwistLimitDegrees")});
-                    if (!(tw < 179.0)) continue;
-                    Call c1(j, STR("SetAngularTwistLimit"));
-                    c1.byte(STR("ConstraintType"), (uint8_t)twm);
-                    c1.byte(STR("MotionType"), (uint8_t)twm);
-                    c1.number(STR("TwistLimitAngle"), tw);
-                    c1.run();
-                    ++n;
-                    HSVR_LOG("Chain: twist limit %.0f deg of %ls made %s (test)", tw, j->GetName().c_str(), twm == 0 ? "free" : twm == 1 ? "limited" : "locked");
-                }
-                HSVR_LOG("Chain: %d twist limit(s) of %ls changed (test)", n, w->GetName().c_str());
             }
             double cone = g_chain_cone_deg.exchange(-1.0);
             if (cone >= 0.0)
@@ -21734,11 +21462,6 @@ namespace
     {
         using namespace hsvr;
         if (!j.con) return;
-        {
-            double ds = g_hold_damp_scale.load(); // test only (1 unless hsvr.hold_damp_scale)
-            pos_c *= ds, rot_c *= ds;
-            if (slide_c >= 0.0) slide_c *= ds;
-        }
         Vec3 r = anchor_l - com_l;
         const TCHAR* drive_names[3] = {STR("XDrive"), STR("YDrive"), STR("ZDrive")};
         Vec3 axes[3] = {joint_in_item.rotate(Vec3{1, 0, 0}), joint_in_item.rotate(Vec3{0, 1, 0}), joint_in_item.rotate(Vec3{0, 0, 1})};
@@ -22403,29 +22126,6 @@ namespace
     }
 
 
-    // Whether the flat arm holds this item (pose_hold_flat_arm), or the fixed-strength drive: an item with parts hanging on its
-    // own joints (flail heads and links, the chain lantern's lamp) gets the fixed drive when pose_hold_chain_fixed is on. The flat
-    // arm sizes its turn and damping from the handle's own inertia (K x hand), but a flail's head pulls on the pole through its
-    // chain: Flail_A (0.76 kg pole, 2.6 kg head and link 140 cm out) trailed 52-78 cm and wound up under the flat arm, 17-52 cm
-    // and calm under the fixed drive, its head swinging as far (chain cases round 16, 2026-12-09; Matthew 12-08: "the part that
-    // actually moves around was very, very floaty. Very, very slow to physically react"; on the Nov 21 hold it "worked").
-    bool flat_hold_for(UObject* weapon, const hsvr::Config& cfg)
-    {
-        if (!cfg.pose_hold_flat_arm) return false;
-        if (!cfg.pose_hold_chain_fixed || !weapon || is_fist(weapon)) return true;
-        static std::unordered_map<UObject*, bool> chained;
-        static bool tracked = on_freed([] { erase_gone_keys(chained); });
-        (void)tracked;
-        auto f = chained.find(weapon);
-        if (f == chained.end())
-        {
-            UObject* base = object_property(weapon, STR("BaseMesh"));
-            bool c = base && !hanging_bodies_of(weapon, base).empty();
-            f = chained.emplace(weapon, c).first;
-            if (c) HSVR_LOG("Hold: %ls has parts hanging on its own joints: held with the fixed-strength drive (pose_hold_chain_fixed)", weapon->GetName().c_str());
-        }
-        return !f->second;
-    }
 
     // One tick of the hold for the hand `side` (the main hand when both hold). target_*: where the item would be exactly
     // in that hand; pos/rot/com: where it is now. Second hand: g_two. Returns what the drives do (for the log, stamina).
@@ -22465,7 +22165,7 @@ namespace
         out.two = two;
         Vec3 target_pivot = target_pos + target_rot.rotate(pivot);
         Vec3 stretch = target_pivot - pivot_world;
-        bool flat = flat_hold_for(weapon, cfg);
+        bool flat = cfg.pose_hold_flat_arm;
         if (!two && flat)
         {
             FlatArm fa = flat_arm(pawn, side, cfg, !is_fist(weapon), weapon);
@@ -23239,7 +22939,7 @@ namespace
         h.force_capped = d.force_capped;
         h.torque_nm = d.torque_nm;
         h.torque_capped = d.torque_capped;
-        if (flat_hold_for(weapon, cfg))
+        if (cfg.pose_hold_flat_arm)
         {
             drain_stamina_flat(side, pawn, weapon, cfg);
             if (d.two) drain_stamina_flat(g_two.second, pawn, weapon, cfg);
@@ -23269,7 +22969,7 @@ namespace
             Vec3 lag_v = pivot_now - target_pivot; // where the grip is, from where the hand wants it
             std::string hang = "none";
             // Its hanging parts and its own joints (hanging_bodies_of: welded parts and parts attached to the handle's tree are
-            // not hanging; the old g_hanging_mass list skipped every attached part, which is all of a flail's, so it read "none").
+            // not hanging).
             struct TrailParts { std::vector<UObject*> parts, joints; double sum = 0.0; };
             static std::unordered_map<UObject*, TrailParts> trail_parts;
             static bool trail_tr = on_freed([] { erase_gone_keys(trail_parts); });
@@ -31497,76 +31197,9 @@ namespace
 
     // Pointers kept to the old pawn's weapons, scabbards and thrown items are dropped when the pawn
     // changes (a map change frees them; the old pawn's holds end with it).
-    // Mass hanging from a weapon on its own joints: its simulating parts that are not welded to anything (a
-    // lantern's chain links and lamp, a flail's links and head). The hand carries their weight through the
-    // handle, though BaseMesh's GetMass is the handle alone (chain lantern 1.36 kg, with 2.95 kg swinging under
-    // it: test 2026-11-24 a462c97, held still it hung 9-20 cm off your controller). Cached per weapon.
-    double hanging_mass(UObject* weapon, UObject* base)
-    {
-        auto it = g_hanging_mass.find(weapon);
-        if (it != g_hanging_mass.end() && it->second.base == base) return it->second.sum;
-        double sum = 0.0;
-        std::wstring parts;
-        std::vector<UObject*> part_list;
-        std::vector<UObject*> comps;
-        UObjectGlobals::FindAllOf(STR("StaticMeshComponent"), comps);
-        static const FName none_b = FName(STR("None"), FNAME_Add);
-        for (UObject* c : comps)
-        {
-            if (!c || c == base || c->GetOuterPrivate() != weapon || object_property(c, STR("AttachParent"))) continue;
-            Call sim(c, STR("IsSimulatingPhysics"));
-            sim.name(STR("BoneName"), none_b);
-            sim.run();
-            FProperty* sp = sim.param(STR("ReturnValue"));
-            if (!(sp && *(sim.buffer.data() + sp->GetOffset_Internal()))) continue;
-            Call gm(c, STR("GetMass"));
-            gm.run();
-            double m = gm.number();
-            if (!(m > 0.0)) continue;
-            sum += m;
-            parts += c->GetName() + STR(" ");
-            part_list.push_back(c);
-        }
-        std::vector<UObject*> joint_list, cons;
-        UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
-        for (UObject* j : cons)
-            if (j && j->GetOuterPrivate() == weapon) joint_list.push_back(j);
-        g_hanging_mass[weapon] = Hanging{base, sum, part_list, joint_list};
-        // Test: hsvr.hanging_light <kg> - each hanging part made that light, to see whether the chain is what holds the
-        // handle off your hand (chain lantern 2026-11-24 c1b013c: 14-18 cm off, toward him, left and down, with or without jitter).
-        if (double kg = g_hanging_light_kg.load(); kg > 0.0 && sum > 0.0)
-        {
-            for (UObject* c : part_list)
-            {
-                Call mo(c, STR("SetMassOverrideInKg"));
-                mo.name(STR("BoneName"), none_b);
-                mo.number(STR("MassInKg"), kg);
-                mo.flag(STR("bOverrideMass"), true);
-                mo.run();
-            }
-            HSVR_LOG("Hold: test: %ls's %d hanging parts made %.2f kg each", weapon->GetName().c_str(), (int)part_list.size(), kg);
-        }
-        if (sum > 0.0) HSVR_LOG("Hold: %ls carries %.2f kg hanging on its own joints (%ls)", weapon->GetName().c_str(), sum, parts.c_str());
-        // Test switch pose_hold_hanging_damping: those parts damped (linear and angular), so a chain held still
-        // settles instead of circling (test 2026-11-24 48510c5: the lantern's handle spun 350-690 deg/s and sat
-        // 14-19 cm off the hand with nothing touching it).
-        if (double dmp = hsvr::config().pose_hold_hanging_damping; dmp > 0.0 && sum > 0.0)
-            for (UObject* c : comps)
-            {
-                if (!c || c == base || c->GetOuterPrivate() != weapon || object_property(c, STR("AttachParent"))) continue;
-                Call ld(c, STR("SetLinearDamping"));
-                first_number(ld, dmp);
-                ld.run();
-                Call ad(c, STR("SetAngularDamping"));
-                first_number(ad, dmp);
-                ad.run();
-            }
-        return sum;
-    }
 
     void forget_level_objects()
     {
-        g_hanging_mass.clear();
         static int times = 0;
         HSVR_LOG("Pose: the player's pawn changed: forgetting the old one's holds, draws, scabbards, stabs and throws (%d)", ++times);
         for (int side = 0; side < 2; ++side)
@@ -37129,11 +36762,8 @@ namespace
         g_chain_e_ref = 0.0;
         g_chain_kick[0] = g_chain_kick[1] = 0.0;
         g_chain_projection = -1;
-        g_chain_twist = -1;
-        g_hold_damp_scale = 1.0;
         g_chain_profile_which = 0;
         g_chain_damping = -1.0;
-        g_chain_inertia_floor = -1.0;
         g_chain_cone_deg = -1.0;
         g_parry_max = 0.0;
         g_space_max = 0.0;
@@ -39268,13 +38898,6 @@ namespace
                 HSVR_LOG("Script: hsvr.watch_item %s", n.c_str());
                 continue;
             }
-            if (entry.command.rfind("hsvr.hanging_light ", 0) == 0)
-            {
-                g_hanging_light_kg.store(atof(entry.command.c_str() + 19));
-                g_hanging_mass.clear(); // looked at again (and made light) at the next hold
-                HSVR_LOG("Script: hsvr.hanging_light %.2f kg", g_hanging_light_kg.load());
-                continue;
-            }
             if (entry.command.rfind("hsvr.force_watch ", 0) == 0)
             {
                 install_force_watch();
@@ -40619,11 +40242,6 @@ namespace
                 if (sscanf(entry.command.c_str() + 16, "%lf %lf %lf", &d, &k, &c) == 3) g_chain_cone_k = k, g_chain_cone_c = c, g_chain_cone_deg = d;
                 continue;
             }
-            if (entry.command.rfind("hsvr.chain_inertia_floor ", 0) == 0)
-            {
-                g_chain_inertia_floor = atof(entry.command.c_str() + 25);
-                continue;
-            }
             if (entry.command.rfind("hsvr.chain_damping ", 0) == 0)
             {
                 g_chain_damping = atof(entry.command.c_str() + 19);
@@ -40638,16 +40256,6 @@ namespace
                     g_chain_profile_value = v;
                     g_chain_profile_which = std::string(what) == "mass" ? 1 : std::string(what) == "parent" ? 2 : std::string(what) == "free180" ? 3 : 0;
                 }
-                continue;
-            }
-            if (entry.command.rfind("hsvr.hold_damp_scale ", 0) == 0)
-            {
-                g_hold_damp_scale = atof(entry.command.c_str() + 21);
-                continue;
-            }
-            if (entry.command.rfind("hsvr.chain_twist ", 0) == 0)
-            {
-                g_chain_twist = atoi(entry.command.c_str() + 17);
                 continue;
             }
             if (entry.command.rfind("hsvr.chain_projection ", 0) == 0)
