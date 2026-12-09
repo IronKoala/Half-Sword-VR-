@@ -38721,10 +38721,10 @@ namespace
                 UObject* player = nullptr;
                 find_pawn_mesh(&player);
                 if (!player) continue;
-                Call fw(player, STR("GetActorForwardVector"));
-                fw.run();
-                Vec3 f = fw.vec();
-                f.z = 0.0;
+                // Along the heading the stick walks (the controller's yaw): the actor's own forward can still be
+                // the spawn's facing early in a room (80 cm out at 13 deg while he walked at 95, 2026-12-09 05:28Z).
+                double hy = actor_heading(player) * 3.14159265358979 / 180.0;
+                Vec3 f{std::cos(hy), std::sin(hy), 0.0};
                 double fl = length(f);
                 if (fl < 1e-3) continue;
                 f = f * (1.0 / fl);
@@ -38753,12 +38753,21 @@ namespace
                 for (UObject* foe : foes)
                 {
                     if (!foe || foe == player || foe->GetName().rfind(STR("Default__"), 0) == 0) continue;
+                    UObject* fm = object_property(foe, STR("Mesh"));
+                    // As room_place_foes: his body stops simulating while he is moved and comes back to
+                    // physics at rest (room_settle_foes). Moved while simulating, the pose drives saw the
+                    // jump and threw him 2-7 m along it (punch-feel runs 2026-12-09 02:28-03:49Z).
+                    if (fm)
+                    {
+                        Call sim(fm, STR("SetAllBodiesSimulatePhysics"));
+                        sim.first_flag(false);
+                        sim.run();
+                    }
                     Call mv(foe, STR("K2_SetActorLocationAndRotation"));
                     mv.three(STR("NewLocation"), at.x, at.y, at.z);
                     mv.three(STR("NewRotation"), 0.0, yaw, 0.0);
                     mv.flag(STR("bTeleport"), true);
                     mv.run();
-                    UObject* fm = object_property(foe, STR("Mesh"));
                     Vec3 before, after;
                     if (fm)
                     {
@@ -38767,10 +38776,11 @@ namespace
                         off.three(STR("DeltaLocation"), at.x - before.x, at.y - before.y, 0.0);
                         off.flag(STR("bTeleport"), true);
                         off.run();
-                        Call still(fm, STR("SetAllPhysicsLinearVelocity"));
-                        still.three(STR("NewVel"), 0.0, 0.0, 0.0);
-                        still.run();
                         after = socket_location(fm, pelvis_bone);
+                        if (std::find(g_room.settling.begin(), g_room.settling.end(), fm) == g_room.settling.end())
+                            g_room.settling.push_back(fm);
+                        g_room.settled = false;
+                        g_room.settle_at = hsvr::now_seconds();
                     }
                     ++moved;
                     HSVR_LOG("Script: hsvr.foe_front: %ls put %.0f cm in front of him%s, at (%.0f, %.0f, %.0f), yaw %.0f; his pelvis was (%.0f, %.0f, %.0f), now (%.0f, %.0f, %.0f)%s",
