@@ -434,14 +434,9 @@ namespace hsvr
         flag("pose_shoulder_slot_on_chest", c.pose_shoulder_slot_on_chest);
         flag("pose_slot_anchor", c.pose_slot_anchor);
         flag("pose_slot_anchor_belt", c.pose_slot_anchor_belt);
-        num("pose_hanging_damping_held", c.pose_hanging_damping_held);
-        flag("pose_chain_mass_conditioning", c.pose_chain_mass_conditioning);
-        flag("pose_chain_free_ball", c.pose_chain_free_ball);
         num("pose_stamina_still_m_s", c.pose_stamina_still_m_s);
         num("pose_legs_pass_loose_cm", c.pose_legs_pass_loose_cm);
         flag("pose_legs_pass_capsule_channel", c.pose_legs_pass_capsule_channel);
-        flag("pose_chain_no_self_collision", c.pose_chain_no_self_collision);
-        num("pose_chain_damping", c.pose_chain_damping);
         flag("pose_body_turn", c.pose_body_turn);
         flag("pose_mouse_off_with_controllers", c.pose_mouse_off_with_controllers);
         text("input_mode", c.input_mode);
@@ -524,7 +519,6 @@ namespace hsvr
         flag("pose_grab_weapon_handles_only", c.pose_grab_weapon_handles_only);
         flag("pose_body_size_strength", c.pose_body_size_strength);
         flag("pose_hold_flat_arm", c.pose_hold_flat_arm);
-        flag("pose_hold_chain_fixed", c.pose_hold_chain_fixed);
         num("pose_hold_flat_gain_small", c.pose_hold_flat_gain_small);
         num("pose_hold_flat_gain_big", c.pose_hold_flat_gain_big);
         num("pose_hold_flat_weight_max_power", c.pose_hold_flat_weight_max_power);
@@ -537,7 +531,6 @@ namespace hsvr
         num("pose_hold_flat_weight_ref_kg", c.pose_hold_flat_weight_ref_kg);
         num("pose_hold_flat_weight_ref_I", c.pose_hold_flat_weight_ref_I);
         num("pose_hold_flat_weight_ref_com", c.pose_hold_flat_weight_ref_com);
-        num("pose_hold_hanging_damping", c.pose_hold_hanging_damping);
         num("pose_slide_ring_max_len_cm", c.pose_slide_ring_max_len_cm);
         num("pose_slide_ring_max_width_cm", c.pose_slide_ring_max_width_cm);
         num("pose_slide_gap_max_cm", c.pose_slide_gap_max_cm);

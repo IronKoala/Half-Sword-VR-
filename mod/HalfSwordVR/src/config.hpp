@@ -308,9 +308,6 @@ namespace hsvr
         bool pose_slot_anchor = true; // what hangs on his back slot is held by a kinematic sphere put on his drawn chest/bone every frame, not his kinematic skeletal body (that made it buzz 25-55 rad/s standing still; rounds 19-21 2026-12-09)
         bool pose_slot_anchor_belt = true; // the same anchors for his belt slots and the scabbard pins on him (they hang on his kinematic pelvis body; round 27 belt seen 9x flat)
         bool pose_shoulder_slot_on_chest = true; // a shield slung on his shoulder slot hangs from his chest (spine_05), not his tracked left upper arm (Matthew 11-24: pavise jitters on his back standing still)
-        double pose_hanging_damping_held = 0.05; // a held hanging item's bodies (chain lantern lamp and links; not flail heads: they keep the game's 0.5, see hanging_damping_tick): linear and angular damping while held, B&S-like (Unity drag 0 / angular 0.05); the asset has 1.0 / 5.0 (Matthew 11-24: "zero gravity"); < 0 = leave as is
-        bool pose_chain_mass_conditioning = true; // a held item's own joints (flail head/links, lantern chain): Chaos mass conditioning on (bEnableMassConditioning, re-joined); Flail_A's 2.6 kg head on a pole with ~0.08 kg at its tip wound up without it (chain cases round 7)
-        bool pose_chain_free_ball = true; // a held item's own joint with a half-turn cone (Flail_A head: cone 180, twist 45): cone and twist made free = ball joint (Chaos swing-twist is singular at a half turn; chain rounds 20-21)
         double pose_stamina_still_m_s = 0.5; // stamina: below this hand speed against his body only the held weight tires him, from 3x it all the hold's force/turn (Matthew 11-24: walking, crouch-walking, stairs drained stamina); 0 = off
         // How near his legs (hip, knee, ankle or toe point) a loose weapon must come to pass through them (cm). It
         // collides with them again once 15 cm farther than this for 0.3 s, or when a hand takes it.
@@ -318,10 +315,6 @@ namespace hsvr
         // Test switch: 1 = while a loose weapon passes through his legs it also ignores his capsule's whole object channel
         // (channel-wide, so off: the project keeps to per-pair ignores; his capsule's moves ignore the item instead).
         bool pose_legs_pass_capsule_channel = false;
-        // A chain item (chain lantern, flail): its own bodies (handle, links, lamp) no longer bump each other, and the
-        // hanging ones get this much linear/angular damping (0 = the game's own). Loose, it rolled 0.5-2.6 m on its own.
-        bool pose_chain_no_self_collision = false;
-        double pose_chain_damping = 0.0;
         // 1 = his body faces where you face: it follows your headset once you look more than
         // pose_turn_dead_zone_deg away, turning at pose_turn_speed_dps. The mouse or stick still
         // turns you as well.
@@ -570,7 +563,6 @@ namespace hsvr
         // StrengthMultiplier per unit of the arm's own mass, from tonus, stamina and Muscle Rate through Mass Scale), shared
         // with the item, and the hand's stamina burn is the game's own formula on that joint's force. 0 = the B&S hold.
         bool pose_hold_flat_arm = true;
-        bool pose_hold_chain_fixed = false; // an item with parts hanging on its own joints (flails, chain lantern) is held with the fixed-strength drive, not the flat arm (Flail_A head "floaty", chain cases round 16)
         // Tuning on the flat arm's drive (Matthew 2026-11-28 3:32-3:44 PM: max Willie far too weak, "one-handed weapons should move
         // 1-to-1 with his hands" for max height and weight; "maybe instead of completely reconstructing ... just tune the values"):
         // the whole drive (wrist turn, pull, their caps and damping) times this gain, from pose_hold_flat_gain_small for the smallest
@@ -595,8 +587,6 @@ namespace hsvr
         double pose_hold_flat_weight_ref_kg = 1.56;  // the arming sword (Blade_F_60): mass,
         double pose_hold_flat_weight_ref_I = 471.0;  // its inertia about its centre (kg cm^2, crosswise),
         double pose_hold_flat_weight_ref_com = 11.4; // its centre of mass from the grip (cm)
-        // Test switch: linear and angular damping set on those hanging parts once held (0 = the game's own).
-        double pose_hold_hanging_damping = 0.0;
         // Thin bits on a haft the hand slides over: a wide stretch no longer than ring_max_len_cm along the
         // haft and reaching no more than ring_max_width_cm from its axis, or a gap between parts no longer
         // than gap_max_cm, with narrow haft past it (ring_max_len_cm 0 = every wide bit stops the hand).
