@@ -39148,6 +39148,50 @@ namespace
                          side, cm, nm, d, on.x, on.y, on.z, hand.x, hand.y, hand.z, delta.x, delta.y);
                 continue;
             }
+            if (entry.command.rfind("hsvr.player_to_item", 0) == 0)
+            {
+                // Items-before-scenery tests: "hsvr.player_to_item [name part]": the player moved (sideways only) so his right
+                // hand's grab point is straight above the nearest loose weapon lying at least 50 cm above his feet (on a table).
+                using hsvr::Vec3;
+                char nm[128] = {0};
+                if (entry.command.size() > 20) std::sscanf(entry.command.c_str() + 20, "%127s", nm);
+                std::wstring want(nm, nm + strlen(nm));
+                UObject* player = nullptr;
+                UObject* pm = find_pawn_mesh(&player);
+                if (!player || !pm) continue;
+                std::vector<UObject*> ws;
+                UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), ws);
+                const Vec3 ap = actor_location(player);
+                const double feet = ap.z - 90.0 * component_scale_z(pm);
+                UObject* best_w = nullptr;
+                Vec3 best_at{};
+                double best = 1e9;
+                for (UObject* w : ws)
+                {
+                    if (!w || w->GetName().rfind(STR("Default__"), 0) == 0 || bool_property(w, STR("Is Sheathed")) || is_fist(w)) continue;
+                    if (object_property(player, STR("Weapon R")) == w || object_property(player, STR("Weapon L")) == w) continue;
+                    if (!want.empty() && w->GetName().find(want) == std::wstring::npos) continue;
+                    UObject* b = object_property(w, STR("BaseMesh"));
+                    if (!b) continue;
+                    const Vec3 at = component_location(b);
+                    if (at.z < feet + 50.0) continue;
+                    const double d = std::hypot(at.x - ap.x, at.y - ap.y);
+                    if (d < best) best = d, best_w = w, best_at = at;
+                }
+                if (!best_w) { HSVR_LOG("Script: hsvr.player_to_item: no loose weapon 50 cm or more above his feet"); continue; }
+                const Vec3 hand = hand_grab_point(pm, 1);
+                Vec3 delta = best_at - hand;
+                delta.z = 0.0;
+                const Vec3 to = ap + delta;
+                Call mv(player, STR("K2_SetActorLocation"));
+                mv.three(STR("NewLocation"), to.x, to.y, to.z);
+                mv.flag(STR("bTeleport"), true);
+                mv.run();
+                g_wall_ok = actor_location(player), g_wall_ok_have = true; // a test's placement, not a walk
+                HSVR_LOG("Script: hsvr.player_to_item: %ls at (%.0f %.0f %.0f), %.0f cm over his feet: player moved by (%.0f, %.0f)", best_w->GetName().c_str(),
+                         best_at.x, best_at.y, best_at.z, best_at.z - feet, delta.x, delta.y);
+                continue;
+            }
             if (entry.command.rfind("hsvr.foe_weapon_at_hand ", 0) == 0)
             {
                 // Disarm tests: "hsvr.foe_weapon_at_hand <side> [<cm>]": the first other Willie with a weapon in
