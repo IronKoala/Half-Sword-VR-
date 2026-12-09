@@ -2231,6 +2231,7 @@ namespace
     std::atomic<bool> g_fake_two_online{false}; // hsvr.arm_move 7 <cm> 1: the left hand onto the held weapon's own line (not the right controller's)
     // hsvr.arm_move 10 <speed cm/s> <pitch deg> <height cm>: the right hand thrusts (stab tests).
     std::atomic<double> g_fake_thrust_pitch{60.0};
+    hsvr::Vec3 g_fake_sheathe_axis{}; // hsvr.arm_move 12: the scabbard line the test hand lines the blade up with
     std::atomic<double> g_fake_thrust_up{-5.0};
     std::atomic<double> g_fake_roll_deg[2]{0.0, 0.0}; // test aid hsvr.hand_roll: the fake hand turned about the forward axis
     std::atomic<double> g_fake_hand_shift[2][3]{}; // test aid hsvr.hand_to_foe_bone: the fake hand moved this far (world cm)
@@ -3412,6 +3413,7 @@ namespace
                     double len = wr ? blade_length(wr) : 80.0;
                     double u = (std::min)(1.0, (now - t0) / 2.5);
                     grip = m - ax * ((len + 3.0) * (1.0 - u) - 8.0 * u);
+                    g_fake_sheathe_axis = ax;
                 }
             }
             if (mode == 11 && side == 1 && g_pose.pawn)
@@ -3482,6 +3484,27 @@ namespace
                     }
                 }
                 grip_rot = (aim * body * rot_to_quat(60.0, 0.0, 0.0)).normalized();
+            }
+            if (mode == 12 && side == 1)
+            {
+                // Sheathe test: the hand turns, a little each tick, until the held blade (its BaseMesh +Z, pommel to tip) lies
+                // along the scabbard's line (+Z, down toward the chape), as a hand lines a blade up with a mouth (round 26: left
+                // as held, the blade came in 27-37 deg off that line and its tip stayed 31-40 cm from the mouth).
+                static Quat aim12{0, 0, 0, 1};
+                static int seen_aim12 = -1;
+                if (seen_aim12 != 12) aim12 = Quat{0, 0, 0, 1};
+                seen_aim12 = mode;
+                UObject* held = g_pose.pawn ? object_property(g_pose.pawn, STR("Weapon R")) : nullptr;
+                UObject* held_mesh = held ? object_property(held, STR("BaseMesh")) : nullptr;
+                if (held_mesh && length(g_fake_sheathe_axis) > 0.5)
+                {
+                    Vec3 have = component_rotation(held_mesh).rotate(Vec3{0, 0, 1});
+                    Vec3 axis = cross(have, g_fake_sheathe_axis);
+                    double sn = length(axis), cs = have.x * g_fake_sheathe_axis.x + have.y * g_fake_sheathe_axis.y + have.z * g_fake_sheathe_axis.z;
+                    if (sn > 1e-6) aim12 = (quat_axis_angle(axis * (1.0 / sn), std::atan2(sn, cs) * 0.15) * aim12).normalized();
+                    HSVR_LOG_EVERY(0.5, "Test sheathe aim: blade %.0f deg off the scabbard's line", std::atan2(sn, cs) * 57.29578);
+                }
+                grip_rot = (aim12 * grip_rot).normalized();
             }
             // Wrist-flick test (weapon_windup): hsvr.arm_move 25 <rad/s>: the right hand still, its wrist bent +-60 deg about
             // the controller's sideways axis, so the blade's tip whips up and down while the hand hardly moves.
@@ -9296,6 +9319,16 @@ namespace
     // bodies simulate, 0.1). Held by the world it was dead still (round 19), and held by a kinematic 1 cm sphere put on his drawn
     // chest every frame, moved not teleported, exactly as still and riding on him (round 21: 0.00 rad/s, against the chest
     // 0.004). So the joint's second body is such a sphere, one per bone of his it stands in for, touching nothing.
+    //
+    // The sphere is not put on the bone itself but where his Mesh component is, carried rigidly by that bone (the bone-to-Mesh
+    // offset taken when the anchor is made), with the Mesh's scale. The game reads a slot joint's second body as his Mesh:
+    // Check Scabbard Unsheath State R/L takes the item's depth as component 1's origin in component 2's COMPONENT space
+    // (InverseTransformLocation(OutComponent2.K2_GetComponentToWorld, ...) @538-@638; decomp read 2026-12-09,
+    // HalfSwordDecomp\private\slot-joint-writers.md), and on a no-scabbard joint that is the hip's height in Mesh space, which
+    // is what makes its draw pop out at once and never seat by depth. A sphere on the bone read about 0 there: round 24's belt
+    // anchor broke draws and wheel takes that way (items left 9-10 m off). Set Scabbard Constraint Free / Return Scabbard
+    // Constraint To Locked act on a scabbard's pin only while its OutBoneName2 is pelvis (@237), so the joint keeps its bone
+    // name on the sphere end (the engine reads a bone only on a skeletal mesh; on the sphere it is a label).
     struct SlotAnchor
     {
         UObject* pawn = nullptr;
@@ -9303,9 +9336,26 @@ namespace
         FName bone;
         UObject* sphere = nullptr;
         hsvr::Vec3 last;
+        hsvr::Vec3 off_p; // the sphere in the bone's frame (his Mesh component's place against that bone when it was made)
+        hsvr::Quat off_q;
     };
     std::vector<SlotAnchor> g_slot_anchors;
     UObject* jh_add(UObject* pawn, const TCHAR* cls);
+
+    // Where an anchor's sphere belongs now: on its bone as drawn, at the bone-to-Mesh offset it was made with.
+    void slot_anchor_pose(const SlotAnchor& a, hsvr::Vec3& p, hsvr::Quat& q)
+    {
+        const hsvr::Vec3 bp = socket_location(a.mesh, a.bone);
+        const hsvr::Quat bq = socket_rotation(a.mesh, a.bone);
+        p = bp + bq.rotate(a.off_p);
+        q = (bq * a.off_q).normalized();
+    }
+    const SlotAnchor* slot_anchor_of(UObject* sphere)
+    {
+        for (const SlotAnchor& a : g_slot_anchors)
+            if (a.sphere == sphere) return &a;
+        return nullptr;
+    }
 
     UObject* slot_anchor(UObject* pawn, UObject* mesh, FName bone)
     {
@@ -9338,13 +9388,27 @@ namespace
         sim.first_flag(false);
         sim.run();
         if (FProperty* step = prop_chain(s, STR("CanCharacterStepUpOn"))) *(reinterpret_cast<uint8_t*>(s) + step->GetOffset_Internal()) = 0;
-        const Vec3 p = socket_location(mesh, bone);
-        set_component_transform(s, p, socket_rotation(mesh, bone), true);
+        // His Mesh component's place and turn against the bone now, and its scale (so a point read in the sphere's component
+        // space reads as it does in his Mesh's).
+        const Vec3 bp = socket_location(mesh, bone), mp = component_location(mesh);
+        const Quat bq = socket_rotation(mesh, bone), mq = component_rotation(mesh);
+        SlotAnchor a{pawn, mesh, bone, s, Vec3{}, bq.inverse().rotate(mp - bp), (bq.inverse() * mq).normalized()};
+        Call gs(mesh, STR("K2_GetComponentScale"));
+        const Vec3 sc = gs.run() ? gs.vec() : Vec3{1, 1, 1};
+        Call ss(s, STR("SetWorldScale3D"));
+        ss.three_any({STR("NewScale")}, sc.x, sc.y, sc.z);
+        ss.run();
+        Vec3 p;
+        Quat q;
+        slot_anchor_pose(a, p, q);
+        set_component_transform(s, p, q, true);
+        a.last = p;
         Call ce(s, STR("SetCollisionEnabled"));
         ce.byte(STR("NewType"), 2); // PhysicsOnly: a body exists only with physics collision on (a kinematic body)
         ce.run();
-        g_slot_anchors.push_back(SlotAnchor{pawn, mesh, bone, s, p});
-        HSVR_LOG("Slot anchor: a kinematic sphere on his %ls to hold what hangs on his back", bone.ToString().c_str());
+        g_slot_anchors.push_back(a);
+        HSVR_LOG("Slot anchor: a kinematic sphere carried by his %ls, at his Mesh's place against it (%.1f, %.1f, %.1f) cm, scale %.3f", bone.ToString().c_str(),
+                 a.off_p.x, a.off_p.y, a.off_p.z, sc.x);
         return s;
     }
 
@@ -9356,10 +9420,54 @@ namespace
         for (SlotAnchor& a : g_slot_anchors)
         {
             if (gone(a.pawn) || gone(a.mesh) || gone(a.sphere) || !object_alive(a.sphere)) continue;
-            const Vec3 p = socket_location(a.mesh, a.bone);
-            set_component_transform(a.sphere, p, socket_rotation(a.mesh, a.bone), length(p - a.last) > cfg.pose_teleport_above_cm);
+            Vec3 p;
+            Quat q;
+            slot_anchor_pose(a, p, q);
+            set_component_transform(a.sphere, p, q, length(p - a.last) > cfg.pose_teleport_above_cm);
             a.last = p;
         }
+    }
+
+    // Re-joins a joint's end on his body (end 1 or 2) to holder (an anchor's sphere), keeping its bone name, with that end's frame
+    // put where world point at / axes pri, sec are, and the other end's frame (the item's) exactly as it was. SetConstrainedComponents
+    // re-takes both frames from where the joint component sits now (UpdateConstraintFrames), so both are written back after it.
+    bool rejoin_on_anchor(UObject* joint, int end, UObject* holder, FName bone, const hsvr::Vec3& at, const hsvr::Vec3& pri, const hsvr::Vec3& sec,
+                          UObject* other, FName other_bone)
+    {
+        using namespace hsvr;
+        const SlotAnchor* a = slot_anchor_of(holder);
+        if (!a) return false;
+        Vec3 hp;
+        Quat hq;
+        slot_anchor_pose(*a, hp, hq);
+        const Vec3 at_l = hq.inverse().rotate(at - hp), pri_l = normalized(hq.inverse().rotate(pri)), sec_l = normalized(hq.inverse().rotate(sec));
+        auto n = [&](const TCHAR* x, const TCHAR* y) { return nested_number(joint, {STR("ConstraintInstance"), x, y}); };
+        const TCHAR* OP = end == 2 ? STR("Pos1") : STR("Pos2");
+        const TCHAR* OA = end == 2 ? STR("PriAxis1") : STR("PriAxis2");
+        const TCHAR* OS = end == 2 ? STR("SecAxis1") : STR("SecAxis2");
+        const Vec3 o_pos{n(OP, STR("X")), n(OP, STR("Y")), n(OP, STR("Z"))};
+        const Vec3 o_pri{n(OA, STR("X")), n(OA, STR("Y")), n(OA, STR("Z"))};
+        const Vec3 o_sec{n(OS, STR("X")), n(OS, STR("Y")), n(OS, STR("Z"))};
+        Call rj(joint, STR("SetConstrainedComponents"));
+        rj.object(STR("Component1"), end == 1 ? holder : other);
+        rj.name(STR("BoneName1"), end == 1 ? bone : other_bone);
+        rj.object(STR("Component2"), end == 2 ? holder : other);
+        rj.name(STR("BoneName2"), end == 2 ? bone : other_bone);
+        bool ok = rj.run();
+        auto put = [&](uint8_t frame, const Vec3& pos, const Vec3& pa, const Vec3& sa) {
+            Call rp(joint, STR("SetConstraintReferencePosition"));
+            rp.byte_any({STR("Frame"), STR("frame")}, frame);
+            rp.three_any({STR("RefPosition"), STR("RefPos")}, pos.x, pos.y, pos.z);
+            bool r1 = rp.run();
+            Call ro(joint, STR("SetConstraintReferenceOrientation"));
+            ro.byte_any({STR("Frame"), STR("frame")}, frame);
+            ro.three_any({STR("PriAxis"), STR("PriAxis1")}, pa.x, pa.y, pa.z);
+            ro.three_any({STR("SecAxis"), STR("SecAxis1")}, sa.x, sa.y, sa.z);
+            return r1 && ro.run();
+        };
+        ok = put(end == 2 ? 1 : 0, at_l, pri_l, sec_l) && ok;
+        ok = put(end == 2 ? 0 : 1, o_pos, o_pri, o_sec) && ok;
+        return ok;
     }
 
     // The game's idle left upper arm against his chest (spine_05), as its idle animation holds it in the flat game (measured
@@ -9486,21 +9594,27 @@ namespace
         Vec3 at_c = cq.inverse().rotate(at_w - cp);
         Vec3 pri_c = normalized(cq.inverse().rotate(pri_w)), sec_c = normalized(cq.inverse().rotate(sec_w));
         UObject* holder = cfg.pose_slot_anchor ? slot_anchor(pawn, mesh, chest) : nullptr;
-        Call rj(joint, STR("SetConstrainedComponents"));
-        rj.object(STR("Component1"), c1);
-        rj.name(STR("BoneName1"), FName(STR("None"), FNAME_Add));
-        rj.object(STR("Component2"), holder ? holder : mesh);
-        rj.name(STR("BoneName2"), holder ? FName(STR("None"), FNAME_Add) : chest);
-        bool ok = rj.run();
-        Call rp(joint, STR("SetConstraintReferencePosition"));
-        rp.byte_any({STR("Frame"), STR("frame")}, 1);
-        rp.three_any({STR("RefPosition"), STR("RefPos")}, at_c.x, at_c.y, at_c.z);
-        bool ok2 = rp.run();
-        Call ro(joint, STR("SetConstraintReferenceOrientation"));
-        ro.byte_any({STR("Frame"), STR("frame")}, 1);
-        ro.three_any({STR("PriAxis"), STR("PriAxis1")}, pri_c.x, pri_c.y, pri_c.z);
-        ro.three_any({STR("SecAxis"), STR("SecAxis1")}, sec_c.x, sec_c.y, sec_c.z);
-        bool ok3 = ro.run();
+        bool ok = false, ok2 = false, ok3 = false;
+        if (holder)
+            ok = ok2 = ok3 = rejoin_on_anchor(joint, 2, holder, chest, at_w, pri_w, sec_w, c1, FName(STR("None"), FNAME_Add));
+        else
+        {
+            Call rj(joint, STR("SetConstrainedComponents"));
+            rj.object(STR("Component1"), c1);
+            rj.name(STR("BoneName1"), FName(STR("None"), FNAME_Add));
+            rj.object(STR("Component2"), mesh);
+            rj.name(STR("BoneName2"), chest);
+            ok = rj.run();
+            Call rp(joint, STR("SetConstraintReferencePosition"));
+            rp.byte_any({STR("Frame"), STR("frame")}, 1);
+            rp.three_any({STR("RefPosition"), STR("RefPos")}, at_c.x, at_c.y, at_c.z);
+            ok2 = rp.run();
+            Call ro(joint, STR("SetConstraintReferenceOrientation"));
+            ro.byte_any({STR("Frame"), STR("frame")}, 1);
+            ro.three_any({STR("PriAxis"), STR("PriAxis1")}, pri_c.x, pri_c.y, pri_c.z);
+            ro.three_any({STR("SecAxis"), STR("SecAxis1")}, sec_c.x, sec_c.y, sec_c.z);
+            ok3 = ro.run();
+        }
         done.insert(joint);
         HSVR_LOG("Slot: %ls on his back slot hung from %ls: now from %ls%ls%s (%d%d%d; pos (%.1f, %.1f, %.1f))", item->GetName().c_str(), bone.c_str(),
                  chest.ToString().c_str(), holder ? STR(" (its kinematic anchor, not his body)") : STR(""),
@@ -29470,6 +29584,81 @@ namespace
         return out;
     }
 
+    // pose_slot_anchor_belt: his belt slots' joints on his body (no-scabbard items: water bottle, lantern, axes) and the scabbard
+    // pins on his pelvis, held by the same kinematic anchors as the back slot (pose_slot_anchor). Round 27 (2026-12-09, belt alone,
+    // 4 runs each): dead-still VR rig seen 0.136 rad/s, spin 1.85; flat game 0.015 / 0.015; the bottle and lantern turned most.
+    // The anchor stands in for his Mesh as the game reads it (slot_anchor) and the joint keeps its bone name, so the game's draw
+    // (Check Scabbard Unsheath State), its scabbard Free/Locked, and the wheel's draw act on it as on his body. A joint the game
+    // makes anew (each sheathe, Assign's new pin, Release Scabbard L Hand's) is re-joined within 0.25 s; joints to his hands (the
+    // game's Grab Scabbard L Hand weld to hand_l) are left alone.
+    void belt_anchor_tick(UObject* pawn, const hsvr::Config& cfg)
+    {
+        using namespace hsvr;
+        if (!cfg.pose_slot_anchor || !cfg.pose_slot_anchor_belt || !pawn) return;
+        static double last = -1.0;
+        const double now = now_seconds();
+        if (now - last < 0.25) return;
+        last = now;
+        UObject* mesh = object_property(pawn, STR("Mesh"));
+        if (!mesh) return;
+        static std::unordered_set<UObject*> done;
+        static bool tracked = on_freed([] {
+            for (auto it = done.begin(); it != done.end();) it = gone(*it) ? done.erase(it) : std::next(it);
+        });
+        (void)tracked;
+        std::vector<UObject*> joints;
+        for (int i = 0; i < 4; ++i)
+            if (UObject* j = object_property(pawn, k_slots[i].constraint)) joints.push_back(j);
+        for (UObject* scab : belt_scabbards(pawn))
+            if (UObject* pin = scabbard_pin(scab)) joints.push_back(pin);
+        for (UObject* joint : joints)
+        {
+            if (done.count(joint) || !object_alive(joint)) continue;
+            Call who(joint, STR("GetConstrainedComponents"));
+            FProperty* c1p = who.param(STR("OutComponent1"));
+            FProperty* b1p = who.param(STR("OutBoneName1"));
+            FProperty* c2p = who.param(STR("OutComponent2"));
+            FProperty* b2p = who.param(STR("OutBoneName2"));
+            if (!c1p || !b1p || !c2p || !b2p || !who.run()) continue;
+            UObject* c1 = *reinterpret_cast<UObject**>(who.buffer.data() + c1p->GetOffset_Internal());
+            UObject* c2 = *reinterpret_cast<UObject**>(who.buffer.data() + c2p->GetOffset_Internal());
+            FName b1 = *reinterpret_cast<FName*>(who.buffer.data() + b1p->GetOffset_Internal());
+            FName b2 = *reinterpret_cast<FName*>(who.buffer.data() + b2p->GetOffset_Internal());
+            const int end = c2 == mesh ? 2 : c1 == mesh ? 1 : 0;
+            if (!c1 || !c2) continue;
+            if (!end)
+            {
+                done.insert(joint); // between two items (a scabbard's slide joint), or already on an anchor
+                continue;
+            }
+            const FName bone = end == 2 ? b2 : b1;
+            const std::wstring bn = bone.ToString();
+            if (bn.find(STR("hand")) != std::wstring::npos || bn.find(STR("arm")) != std::wstring::npos || bn == STR("None"))
+            {
+                done.insert(joint); // held in his hand (the game's scabbard weld), or not on a bone: his own motion, not a hang
+                continue;
+            }
+            // That end's frame in the world, from the bone as the engine took it.
+            const TCHAR* P = end == 2 ? STR("Pos2") : STR("Pos1");
+            const TCHAR* A = end == 2 ? STR("PriAxis2") : STR("PriAxis1");
+            const TCHAR* S = end == 2 ? STR("SecAxis2") : STR("SecAxis1");
+            auto n = [&](const TCHAR* x, const TCHAR* y) { return nested_number(joint, {STR("ConstraintInstance"), x, y}); };
+            const Vec3 bp = socket_location(mesh, bone);
+            const Quat bq = socket_rotation(mesh, bone);
+            const Vec3 at = bp + bq.rotate(Vec3{n(P, STR("X")), n(P, STR("Y")), n(P, STR("Z"))});
+            const Vec3 pri = bq.rotate(Vec3{n(A, STR("X")), n(A, STR("Y")), n(A, STR("Z"))});
+            const Vec3 sec = bq.rotate(Vec3{n(S, STR("X")), n(S, STR("Y")), n(S, STR("Z"))});
+            UObject* holder = slot_anchor(pawn, mesh, bone);
+            if (!holder) continue;
+            UObject* other = end == 2 ? c1 : c2;
+            const bool ok = rejoin_on_anchor(joint, end, holder, bone, at, pri, sec, other, end == 2 ? b1 : b2);
+            done.insert(joint);
+            UObject* owner = other->GetOuterPrivate();
+            HSVR_LOG("Slot anchor: %ls (%ls%ls) now held by the kinematic anchor carried by his %ls, not his body (%d)", joint->GetName().c_str(),
+                     owner ? (owner->GetName() + L".").c_str() : STR(""), other->GetName().c_str(), bn.c_str(), (int)ok);
+        }
+    }
+
     double scabbard_length(UObject* scab)
     {
         Call c(scab, STR("GetOwner"));
@@ -29987,6 +30176,7 @@ namespace
         draw_tick(pawn);
         scabbard_tick(pawn, cfg);
         mount_tick(pawn);
+        belt_anchor_tick(pawn, cfg);
         slot_anchor_tick(cfg);
         holster_jitter_tick(pawn);
         hung_pass_tick(pawn, cfg);
@@ -37678,6 +37868,7 @@ namespace
         }
         else if (w == "fist_r") value = is_fist(object_property(pawn, STR("Weapon R"))) ? 1.0 : 0.0;
         else if (w == "fist_l") value = is_fist(object_property(pawn, STR("Weapon L"))) ? 1.0 : 0.0;
+        else if (w == "scab_held_l" || w == "scab_held_r") value = g_scab[w.back() == 'l' ? 0 : 1].active ? 1.0 : 0.0; // that hand holds a belt scabbard
         else if (w == "scab_pinned_l" || w == "scab_pinned_r")
         {
             // the held weapon's own scabbard is pinned on his belt (1), not (0), or it has none (-1)

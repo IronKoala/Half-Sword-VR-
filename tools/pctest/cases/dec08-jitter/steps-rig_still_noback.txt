@@ -21,6 +21,7 @@
 14.1:hsvr.sole_trace 40
 20:hsvr.slot_dump
 24:hsvr.sole_trace 40
+26:hsvr.expect slot_spin_mean >= 0 (record) hung items' physics spin, mean (rad/s)
 26:hsvr.expect slot_seen_mean >= 0 (record) slotted items SEEN turning on him, mean (rad/s)
 26:hsvr.expect slot_seen_max >= 0 (record) worst seen (rad/s)
 26:hsvr.expect slot_rel_max >= 0 (record) worst speed off the drawn pelvis (m/s)

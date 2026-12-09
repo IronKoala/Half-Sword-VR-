@@ -189,6 +189,7 @@ LAYOUT = [
         ('pose_legs_pass_loose_cm', 'How near his legs a loose weapon must come to pass through them (cm).'),
         ('pose_shoulder_slot_on_chest', '1 = a shield slung on the shoulder slot hangs from his chest (spine_05), not his tracked left upper arm.'),
         ('pose_slot_anchor', '1 = what hangs on his back slot is held by a hidden kinematic anchor on his drawn chest, not his own body (stops the standing-still buzz).'),
+        ('pose_slot_anchor_belt', '1 = the same for his belt slots and the scabbard pins on him (they hung on his own pelvis body).'),
         ('pose_hanging_damping_held', "A held hanging item's parts (chain lantern lamp and links; flail heads keep the game's 0.5): damping while held, B&S-like (asset: lantern 1.0 / 5.0; < 0 = leave as is)."),
         ('pose_chain_mass_conditioning', "A held item's own joints (flail head and links, lantern chain) solve with Chaos mass conditioning (steadier chains of very different weights; 0 = the asset's, off)."),
         ('pose_chain_free_ball', "A held item's own joint whose cone is a half turn (Flail_A's head on its link) becomes a free ball joint: the engine's cone and twist limits snap when the head swings past a half turn (0 = the asset's limits)."),
