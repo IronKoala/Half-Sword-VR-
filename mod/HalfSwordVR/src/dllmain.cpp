@@ -7627,6 +7627,7 @@ namespace
         UObject* weapon = nullptr;
         FreeGrip free;
         bool handle_slide = false;     // sliding along its handle this tick (axial momentum kept)
+        int handle_end = 0;            // the slide stopped at the handle's low (-1) or high (+1) end: held there until the hand is back in by 1.5 cm
         hsvr::Vec3 vel_f, ang_f;       // the hand's velocity and spin at the point held, smoothed
         bool vel_f_set = false;
         hsvr::Vec3 handle_axis;        // that handle's line, world
@@ -23010,6 +23011,7 @@ namespace
                 HSVR_LOG("Slide: %s hand %s on the %s of %ls at %.0f%%", side == 0 ? "left" : "right", on ? "starts sliding" : "holds", h.free.handle.c_str(),
                          weapon->GetName().c_str(), h.free.t * 100.0);
             }
+            if (!on) h.handle_end = 0;
             if (on)
             {
                 Vec3 bp = component_location(base);
@@ -23030,6 +23032,14 @@ namespace
                         u = (std::min)(1.0, (std::max)(0.0, u));
                     }
                 }
+                // At an end the full spring is back and pulls the item a little along the hand, which put the palm back
+                // inside, so the slide came on again the next tick and off the tick after: on/off every 20-40 ms (45 times),
+                // the hand hopping 1-1.5 cm at the end of the greatsword's grip (playtest 2026-12-09 05:52, marker 3). Held at
+                // the end until the palm is back inside it by 1.5 cm.
+                const double len_ab = length(ab), back_in = len_ab > 1e-3 ? 1.5 / len_ab : 0.0;
+                if (h.handle_end < 0 && u < back_in) u = 0.0;
+                else if (h.handle_end > 0 && u > 1.0 - back_in) u = 1.0;
+                h.handle_end = u <= 0.0 ? -1 : u >= 1.0 ? 1 : 0;
                 h.free.t = u;
                 h.free.pivot = h.free.ha + ab * u;
                 bool at_end = u <= 0.0 || u >= 1.0;
