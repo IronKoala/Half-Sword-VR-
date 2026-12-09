@@ -9360,8 +9360,9 @@ namespace
     UObject* slot_anchor(UObject* pawn, UObject* mesh, FName bone)
     {
         using namespace hsvr;
+        // Freed ones are already gone (prune_freed); a body the game destroyed but has not freed yet is dropped here.
         for (auto it = g_slot_anchors.begin(); it != g_slot_anchors.end();)
-            it = (gone(it->pawn) || gone(it->sphere) || !object_alive(it->sphere)) ? g_slot_anchors.erase(it) : std::next(it);
+            it = (!object_alive(it->pawn) || !object_alive(it->mesh) || !object_alive(it->sphere)) ? g_slot_anchors.erase(it) : std::next(it);
         for (const SlotAnchor& a : g_slot_anchors)
             if (a.pawn == pawn && a.mesh == mesh && a.bone == bone) return a.sphere;
         UObject* s = jh_add(pawn, STR("/Script/Engine.SphereComponent"));
@@ -9419,7 +9420,7 @@ namespace
         using namespace hsvr;
         for (SlotAnchor& a : g_slot_anchors)
         {
-            if (gone(a.pawn) || gone(a.mesh) || gone(a.sphere) || !object_alive(a.sphere)) continue;
+            if (!object_alive(a.pawn) || !object_alive(a.mesh) || !object_alive(a.sphere)) continue;
             Vec3 p;
             Quat q;
             slot_anchor_pose(a, p, q);
@@ -41468,6 +41469,18 @@ namespace
             HSVR_LOG("Freed: %s: its object was freed by the game; dropped", what);
         };
         if (gone(g_logged_pawn)) g_logged_pawn = nullptr;
+        // Slot anchors keep his pawn, his Mesh and their sphere: an anchor of a freed body is dropped here, the only time gone()
+        // can tell (crashes 2026-12-09 11:35Z and 12:14Z: a new Willie's first tick read a freed old Mesh's socket).
+        for (auto it = g_slot_anchors.begin(); it != g_slot_anchors.end();)
+        {
+            if (gone(it->pawn) || gone(it->mesh) || gone(it->sphere))
+            {
+                clear("slot anchor");
+                it = g_slot_anchors.erase(it);
+            }
+            else
+                ++it;
+        }
         if (gone(g_pose.pawn) || gone(g_pose.mesh) || gone(g_pose.driver) || gone(g_pose.instance))
         {
             g_pose = PoseState{}; // character gone: nothing to restore
