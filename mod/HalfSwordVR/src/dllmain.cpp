@@ -9638,6 +9638,10 @@ namespace
     std::atomic<bool> g_hold_trace{false};
     std::atomic<int> g_hold_edge{1};
     std::atomic<double> g_hold_cap{1.0};
+    // TEMPORARY TEST (remove before install): hsvr.hold_sim_anchor <kg> <inertia kg cm^2>: the one-hand hold's anchor is a
+    // SIMULATED body of that mass and inertia (gravity off, touches nothing), sent to the hand's target each tick by its velocity,
+    // instead of the kinematic (infinitely heavy) sphere: as the flat game holds an item locked to a finite-mass hand. 0 = off.
+    std::atomic<double> g_hold_sim_kg{0.0}, g_hold_sim_I{0.0};
     // Test: hsvr.chain_profile <mass|parent> <0|1>: the held item's own joints' bEnableMassConditioning / bParentDominates
     // (ProfileInstance), pushed to the physics by re-joining each joint to the same two bodies. 0 = no request.
     std::atomic<int> g_chain_profile_which{0}, g_chain_profile_value{0};
@@ -22193,7 +22197,57 @@ namespace
             m.has_frame = true;
         }
         m.touched = true;
-        set_component_transform(m.sphere, target_pos, target_rot, false);
+        {
+            // TEMP TEST: simulated anchor (hsvr.hold_sim_anchor).
+            static UObject* sim_sphere[2] = {nullptr, nullptr};
+            double skg = g_hold_sim_kg.load();
+            if (skg > 0.0 && sim_sphere[side] != m.sphere)
+            {
+                sim_sphere[side] = m.sphere;
+                double sI = (std::max)(0.01, g_hold_sim_I.load());
+                double r = 1.0, base_I = 0.4 * skg * r * r; // the 1 cm sphere's own inertia, kg cm^2
+                double sc = sI / base_I;
+                nested_set_number(m.sphere, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("X")}, sc);
+                nested_set_number(m.sphere, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("Y")}, sc);
+                nested_set_number(m.sphere, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("Z")}, sc);
+                Call g(m.sphere, STR("SetEnableGravity"));
+                g.first_flag(false);
+                g.run();
+                Call sim(m.sphere, STR("SetSimulatePhysics"));
+                sim.first_flag(true);
+                sim.run();
+                Call mo(m.sphere, STR("SetMassOverrideInKg"));
+                mo.name(STR("BoneName"), FName());
+                mo.number(STR("MassInKg"), skg);
+                mo.flag(STR("bOverrideMass"), true);
+                mo.run();
+                Call gm(m.sphere, STR("GetMass"));
+                gm.run();
+                Call gi(m.sphere, STR("GetInertiaTensor"));
+                gi.run();
+                Vec3 gI = gi.vec();
+                HSVR_LOG("Hold: TEST simulated anchor on %ls: %.2f kg, inertia %.0f/%.0f/%.0f kg cm^2 (asked %.2f kg, %.0f)", weapon->GetName().c_str(), gm.number(), gI.x,
+                         gI.y, gI.z, skg, sI);
+            }
+            if (skg > 0.0 && sim_sphere[side] == m.sphere)
+            {
+                double dt = (std::max)(1e-3, h.dt);
+                Vec3 sp = component_location(m.sphere);
+                Quat sq = component_rotation(m.sphere);
+                Vec3 v = (target_pos - sp) * (1.0 / dt);
+                Vec3 wv = scaled_axis((target_rot * sq.inverse()).normalized()) * (1.0 / dt);
+                Call slv(m.sphere, STR("SetPhysicsLinearVelocity"));
+                slv.three(STR("NewVel"), v.x, v.y, v.z);
+                slv.flag(STR("bAddToCurrent"), false);
+                slv.run();
+                Call sav(m.sphere, STR("SetPhysicsAngularVelocityInRadians"));
+                sav.three(STR("NewAngVel"), wv.x, wv.y, wv.z);
+                sav.flag(STR("bAddToCurrent"), false);
+                sav.run();
+            }
+            else
+                set_component_transform(m.sphere, target_pos, target_rot, false);
+        }
         Vec3 I = bs_joint_inertia(base);
         Vec3 com_l = rot.inverse().rotate(com - pos);
         Vec3 err_l = rot.inverse().rotate(scaled_axis((target_rot * rot.inverse()).normalized()));
@@ -36822,6 +36876,8 @@ namespace
         g_chain_kick[0] = g_chain_kick[1] = 0.0;
         g_chain_projection = -1;
         g_hold_trace = false;
+        g_hold_sim_kg = 0.0;
+        g_hold_sim_I = 0.0;
         g_break_joint = false;
         g_hold_edge = 1;
         g_hold_cap = 1.0;
@@ -40298,6 +40354,14 @@ namespace
             }
             if (entry.command.rfind("hsvr.hold_trace ", 0) == 0) { g_hold_trace = atoi(entry.command.c_str() + 16) != 0; continue; }
             if (entry.command.rfind("hsvr.hold_edge ", 0) == 0) { g_hold_edge = atoi(entry.command.c_str() + 15); continue; }
+            if (entry.command.rfind("hsvr.hold_sim_anchor ", 0) == 0)
+            {
+                double kg = 0, I = 0;
+                sscanf(entry.command.c_str() + 21, "%lf %lf", &kg, &I);
+                g_hold_sim_kg = kg, g_hold_sim_I = I;
+                HSVR_LOG("Script: hsvr.hold_sim_anchor %.2f kg, %.0f kg cm^2 (next hold joint made)", kg, I);
+                continue;
+            }
             if (entry.command.rfind("hsvr.hold_cap ", 0) == 0) { g_hold_cap = atof(entry.command.c_str() + 14); continue; }
             if (entry.command.rfind("hsvr.chain_watch ", 0) == 0)
             {
