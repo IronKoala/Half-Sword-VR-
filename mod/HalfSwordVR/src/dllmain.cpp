@@ -14894,12 +14894,6 @@ namespace
         using namespace hsvr;
         Vec3 v = read_param_vec(locals, vel), ni = read_param_vec(locals, imp);
         double game_ni = length(ni);
-        if (config().pose_fist_full_impulse && hsvr::now_seconds() - g_fist_boost[side].at < 0.05 && length(g_fist_boost[side].impulse) > game_ni)
-        {
-            ni = g_fist_boost[side].impulse;
-            write_three(locals + imp->GetOffset_Internal(), imp, ni.x, ni.y, ni.z);
-            g_fist_boost[side].at = -10.0; // once per contact
-        }
         // A new punch clears the game's "not bigger than the last hit on that bone" checks (fists only).
         static UObject* punch_last_victim[2] = {nullptr, nullptr};
         static double punch_last_t[2] = {-10.0, -10.0};
@@ -14907,6 +14901,18 @@ namespace
         bool new_punch = victim != punch_last_victim[side] || t_hit - punch_last_t[side] > config().pose_fist_new_punch_gap_s;
         punch_last_victim[side] = victim;
         punch_last_t[side] = t_hit;
+        // The hit assist's raised impulse only for a punch's first contact: a second contact of the same punch kept the game's
+        // own (51) raised to 1424, which beat the 1511 -> remembered check and was counted again (playtest 2026-12-09 06:05:2x,
+        // one 12 m/s punch took consciousness 97 -> 53 -> 8.5). The game's own impulse there meets the game's own check.
+        if (config().pose_fist_full_impulse && hsvr::now_seconds() - g_fist_boost[side].at < 0.05)
+        {
+            if (new_punch && length(g_fist_boost[side].impulse) > game_ni)
+            {
+                ni = g_fist_boost[side].impulse;
+                write_three(locals + imp->GetOffset_Internal(), imp, ni.x, ni.y, ni.z);
+            }
+            g_fist_boost[side].at = -10.0; // once per contact
+        }
         double last_cdi = read_number_variable(victim, STR("Last Complex Damage Impulse")), last_taken = read_number_variable(victim, STR("Last Damage Taken"));
         std::string last_cdb = nested_name(victim, {STR("Last Complex Damage Bone")}), last_db = nested_name(victim, {STR("Last Damaged Bone")});
         bool cleared = false;
@@ -24975,7 +24981,31 @@ namespace
             bool fist_hit = is_fist(weapon) || strapped;
             double ball_closing = closing;
             if (fist_hit) closing = std::fabs(dot(g_stab_ctrl_vel[side], n));
-            if (closing >= cfg.hit_assist_min_cms)
+            // One assist per punch: a fist's further contacts on the same body within pose_fist_new_punch_gap_s are the same
+            // blow (the ball bounces on the head), and raising them too had the game count it twice (playtest 2026-12-09
+            // 06:05:2x: 59 -> 1371 then 51 -> 1424, consciousness 97 -> 53 -> 8.5).
+            static UObject* assist_comp[2] = {nullptr, nullptr};
+            static double assist_t[2] = {-10.0, -10.0};
+            static bool assist_tracked = on_freed([] { for (UObject*& o : assist_comp) if (gone(o)) o = nullptr; });
+            (void)assist_tracked;
+            bool same_blow = false;
+            double since_first = 0.0;
+            if (is_fist(weapon))
+            {
+                UObject* who = nullptr;
+                if (victim_comp)
+                {
+                    Call ow(victim_comp, STR("GetOwner"));
+                    if (ow.run()) who = ow.object_result();
+                }
+                since_first = now - assist_t[side];
+                same_blow = who && who == assist_comp[side] && since_first <= cfg.pose_fist_new_punch_gap_s;
+                if (who) assist_comp[side] = who, assist_t[side] = now;
+            }
+            if (same_blow && closing >= cfg.hit_assist_min_cms)
+                HSVR_LOG("Stab: hit assist: %s fist on %ls %ls: none (same punch, %.2f s after its last contact)", side == 0 ? "left" : "right",
+                         victim_comp ? victim_comp->GetName().c_str() : STR("?"), bone_s.c_str(), since_first);
+            else if (closing >= cfg.hit_assist_min_cms)
             {
                 double strength = (std::max)(0.05, strapped ? body_strength(pawn, side, cfg).total : h.body_strength);
                 boosted = ni_len + cfg.hit_arm_mass_kg * strength * closing;
