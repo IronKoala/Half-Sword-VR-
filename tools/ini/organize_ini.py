@@ -479,6 +479,7 @@ LAYOUT = [
         ('pose_contact_flat', "1 = while your weapon touches a foe or his weapon, it is held with flat Half Sword's own arm strength (the gain above off), so blade-on-blade contests follow the game's physics."),
         ('pose_contact_hold_s', 'Seconds the flat strength stays after the last touch.'),
         ('pose_contact_ease_s', 'Seconds to ease back to the tuned strength after that.'),
+        ('pose_contact_gain', "The arm spring's gain while touching (1 = flat Half Sword's own arm)."),
         ('pose_hold_flat_weight_max_power', "A heavy weapon is hard to turn: past _max_from, turn strength x (its swing share vs the arming sword's / from) ^ this. 0 = off."),
         ('pose_hold_flat_weight_max_from', "Swing share (vs the arming sword's, 1 = as light) below which a weapon starts to be hard to turn."),
         ('pose_hold_flat_weight_max_floor', "The least turn strength any weapon leaves him (x of his full)."),
