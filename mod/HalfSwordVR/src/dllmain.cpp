@@ -9285,6 +9285,77 @@ namespace
             it = g_leg_guard.erase(it);
         }
     }
+    // pose_slot_anchor: what an item on his back slot hangs from. In VR his skeletal bodies are kinematic, moved to his pose every
+    // frame; a slot joint on one of them made the pavise buzz at 25-55 rad/s against a chest that never moved (rounds 13-20,
+    // 2026-12-09: not collision of any kind, not the joint's drives or projection, not the chest's pose; flat game, where those
+    // bodies simulate, 0.1). Held by the world it was dead still (round 19), and held by a kinematic 1 cm sphere put on his drawn
+    // chest every frame, moved not teleported, exactly as still and riding on him (round 21: 0.00 rad/s, against the chest
+    // 0.004). So the joint's second body is such a sphere, one per bone of his it stands in for, touching nothing.
+    struct SlotAnchor
+    {
+        UObject* pawn = nullptr;
+        UObject* mesh = nullptr;
+        FName bone;
+        UObject* sphere = nullptr;
+        hsvr::Vec3 last;
+    };
+    std::vector<SlotAnchor> g_slot_anchors;
+
+    UObject* slot_anchor(UObject* pawn, UObject* mesh, FName bone)
+    {
+        using namespace hsvr;
+        for (auto it = g_slot_anchors.begin(); it != g_slot_anchors.end();)
+            it = (gone(it->pawn) || gone(it->sphere) || !object_alive(it->sphere)) ? g_slot_anchors.erase(it) : std::next(it);
+        for (const SlotAnchor& a : g_slot_anchors)
+            if (a.pawn == pawn && a.mesh == mesh && a.bone == bone) return a.sphere;
+        UObject* s = jh_add(pawn, STR("/Script/Engine.SphereComponent"));
+        if (!s) return nullptr;
+        Call ab(s, STR("SetAbsolute"));
+        ab.flag(STR("bNewAbsoluteLocation"), true);
+        ab.flag(STR("bNewAbsoluteRotation"), true);
+        ab.flag(STR("bNewAbsoluteScale"), true);
+        ab.run();
+        Call r(s, STR("SetSphereRadius"));
+        r.number(STR("InSphereRadius"), 1.0);
+        r.flag(STR("bUpdateOverlaps"), false);
+        r.run();
+        Call hid(s, STR("SetHiddenInGame"));
+        hid.first_flag(true);
+        hid.run();
+        Call ov(s, STR("SetGenerateOverlapEvents"));
+        ov.first_flag(false);
+        ov.run();
+        Call all(s, STR("SetCollisionResponseToAllChannels"));
+        all.byte(STR("NewResponse"), 0); // touches nothing: it only holds the joint
+        all.run();
+        Call sim(s, STR("SetSimulatePhysics"));
+        sim.first_flag(false);
+        sim.run();
+        if (FProperty* step = prop_chain(s, STR("CanCharacterStepUpOn"))) *(reinterpret_cast<uint8_t*>(s) + step->GetOffset_Internal()) = 0;
+        const Vec3 p = socket_location(mesh, bone);
+        set_component_transform(s, p, socket_rotation(mesh, bone), true);
+        Call ce(s, STR("SetCollisionEnabled"));
+        ce.byte(STR("NewType"), 2); // PhysicsOnly: a body exists only with physics collision on (a kinematic body)
+        ce.run();
+        g_slot_anchors.push_back(SlotAnchor{pawn, mesh, bone, s, p});
+        HSVR_LOG("Slot anchor: a kinematic sphere on his %ls to hold what hangs on his back", bone.ToString().c_str());
+        return s;
+    }
+
+    // Every frame after his pose: each anchor onto its bone as drawn, moved (the substeps carry the hung item along), teleported
+    // only on a jump (pose_teleport_above_cm, as his own mesh).
+    void slot_anchor_tick(const hsvr::Config& cfg)
+    {
+        using namespace hsvr;
+        for (SlotAnchor& a : g_slot_anchors)
+        {
+            if (gone(a.pawn) || gone(a.mesh) || gone(a.sphere) || !object_alive(a.sphere)) continue;
+            const Vec3 p = socket_location(a.mesh, a.bone);
+            set_component_transform(a.sphere, p, socket_rotation(a.mesh, a.bone), length(p - a.last) > cfg.pose_teleport_above_cm);
+            a.last = p;
+        }
+    }
+
     // The game's idle left upper arm against his chest (spine_05), as its idle animation holds it in the flat game (measured
     // 2026-12-08, case dec08-pavise-anchor/flat_rest: upperarm_l at (17.78, -2.23, 2.13) cm turned (-0.2228, 0.5846, -0.0123,
     // 0.7800), Mesh scale 0.969), scaled to his body now. The shoulder slot (Sheath_Slot_Shoulder_L, a socket on upperarm_l) is
@@ -9362,7 +9433,7 @@ namespace
                 prev_t = tn;
             }
         }
-        if (!cfg.pose_shoulder_slot_on_chest) return;
+        if (!cfg.pose_shoulder_slot_on_chest && !cfg.pose_slot_anchor) return;
         static double last = -1.0;
         double now = now_seconds();
         if (now - last < 0.25) return;
@@ -9381,7 +9452,9 @@ namespace
         FName b2 = *reinterpret_cast<FName*>(who.buffer.data() + b2p->GetOffset_Internal());
         if (!c1 || c2 != mesh) return;
         std::wstring bone = b2.ToString();
-        if (bone != STR("upperarm_l") && bone != STR("upperarm_r") && bone.find(STR("clavicle")) == std::wstring::npos)
+        const bool arm = cfg.pose_shoulder_slot_on_chest &&
+                         (bone == STR("upperarm_l") || bone == STR("upperarm_r") || bone.find(STR("clavicle")) != std::wstring::npos);
+        if (!arm && !cfg.pose_slot_anchor)
         {
             done.insert(joint);
             return;
@@ -9391,7 +9464,8 @@ namespace
         Vec3 pos2{n(STR("Pos2"), STR("X")), n(STR("Pos2"), STR("Y")), n(STR("Pos2"), STR("Z"))};
         Vec3 pri2{n(STR("PriAxis2"), STR("X")), n(STR("PriAxis2"), STR("Y")), n(STR("PriAxis2"), STR("Z"))};
         Vec3 sec2{n(STR("SecAxis2"), STR("X")), n(STR("SecAxis2"), STR("Y")), n(STR("SecAxis2"), STR("Z"))};
-        FName chest = bone_fname("spine_05");
+        // Hung from his arm: from his chest (spine_05) instead; from another bone of his: from that bone (its anchor, below).
+        FName chest = arm ? bone_fname("spine_05") : b2;
         Vec3 bp = socket_location(mesh, b2), cp = socket_location(mesh, chest);
         Quat bq = socket_rotation(mesh, b2), cq = socket_rotation(mesh, chest);
         // Matthew's Dec 8 4:46 PM playtest ("it wasn't sitting on my shoulder like it's supposed to. It was sitting down low by my
@@ -9401,15 +9475,16 @@ namespace
         // the chest. So the upper arm is put where the game's idle animation has it against spine_05 (measured 2026-12-08 in the
         // flat game, case dec08-pavise-anchor/flat_rest: upperarm_l at (17.78, -2.23, 2.13) cm, turned (-0.2228, 0.5846, -0.0123,
         // 0.7800), Mesh scale 0.969; the socket then lands at (24.38, 1.84, -11.30)), scaled to his body now.
-        if (bone == STR("upperarm_l")) idle_upperarm_l(mesh, bp, bq);
+        if (arm && bone == STR("upperarm_l")) idle_upperarm_l(mesh, bp, bq);
         Vec3 at_w = bp + bq.rotate(pos2), pri_w = bq.rotate(pri2), sec_w = bq.rotate(sec2);
         Vec3 at_c = cq.inverse().rotate(at_w - cp);
         Vec3 pri_c = normalized(cq.inverse().rotate(pri_w)), sec_c = normalized(cq.inverse().rotate(sec_w));
+        UObject* holder = cfg.pose_slot_anchor ? slot_anchor(pawn, mesh, chest) : nullptr;
         Call rj(joint, STR("SetConstrainedComponents"));
         rj.object(STR("Component1"), c1);
         rj.name(STR("BoneName1"), FName(STR("None"), FNAME_Add));
-        rj.object(STR("Component2"), mesh);
-        rj.name(STR("BoneName2"), chest);
+        rj.object(STR("Component2"), holder ? holder : mesh);
+        rj.name(STR("BoneName2"), holder ? FName(STR("None"), FNAME_Add) : chest);
         bool ok = rj.run();
         Call rp(joint, STR("SetConstraintReferencePosition"));
         rp.byte_any({STR("Frame"), STR("frame")}, 1);
@@ -9421,8 +9496,9 @@ namespace
         ro.three_any({STR("SecAxis"), STR("SecAxis1")}, sec_c.x, sec_c.y, sec_c.z);
         bool ok3 = ro.run();
         done.insert(joint);
-        HSVR_LOG("Slot: %ls on his shoulder slot hung from %ls: now from spine_05 (his chest), where the game's idle arm hangs it (%d%d%d; pos (%.1f, %.1f, %.1f))",
-                 item->GetName().c_str(), bone.c_str(), (int)ok, (int)ok2, (int)ok3, at_c.x, at_c.y, at_c.z);
+        HSVR_LOG("Slot: %ls on his back slot hung from %ls: now from %ls%ls%s (%d%d%d; pos (%.1f, %.1f, %.1f))", item->GetName().c_str(), bone.c_str(),
+                 chest.ToString().c_str(), holder ? STR(" (its kinematic anchor, not his body)") : STR(""),
+                 arm && bone == STR("upperarm_l") ? ", where the game's idle arm hangs it" : "", (int)ok, (int)ok2, (int)ok3, at_c.x, at_c.y, at_c.z);
     }
 
     // Lamp probe (Matthew 11-24: the held hanging lantern "feels like it's in zero gravity"): what a held item's hanging body
@@ -27324,98 +27400,11 @@ namespace
         static UObject* done = nullptr;
         static bool tracked = track_freed(&done);
         (void)tracked;
-        // Mode 5's anchor: a kinematic 1 cm sphere touching nothing, put on his drawn chest (spine_05) every frame, moved not
-        // teleported (as the hand hold's sphere), instead of his chest's own body in his kinematic skeletal mesh.
-        static UObject* anchor = nullptr;
-        static bool tracked_a = track_freed(&anchor);
-        (void)tracked_a;
-        if ((int)cfg.dev_back_joint == 5 && anchor && object_alive(anchor))
-            if (UObject* mesh = object_property(pawn, STR("Mesh")))
-            {
-                FName chest = bone_fname("spine_05");
-                set_component_transform(anchor, socket_location(mesh, chest), socket_rotation(mesh, chest), false);
-            }
         UObject* item = object_property(pawn, STR("Weapon Slot Back"));
         UObject* joint = object_property(pawn, STR("Slot Back Constraint"));
         if (!item || !joint || joint == done) return;
         const int mode = (int)cfg.dev_back_joint;
         done = joint;
-        if (mode == 5)
-        {
-            using namespace hsvr;
-            UObject* mesh = object_property(pawn, STR("Mesh"));
-            Call who(joint, STR("GetConstrainedComponents"));
-            FProperty* c1p = who.param(STR("OutComponent1"));
-            FProperty* c2p = who.param(STR("OutComponent2"));
-            FProperty* b2p = who.param(STR("OutBoneName2"));
-            if (!mesh || !c1p || !c2p || !b2p || !who.run())
-            {
-                done = nullptr;
-                return;
-            }
-            UObject* c1 = *reinterpret_cast<UObject**>(who.buffer.data() + c1p->GetOffset_Internal());
-            UObject* c2 = *reinterpret_cast<UObject**>(who.buffer.data() + c2p->GetOffset_Internal());
-            FName b2 = *reinterpret_cast<FName*>(who.buffer.data() + b2p->GetOffset_Internal());
-            if (!c1 || c2 != mesh || b2.ToString() != STR("spine_05"))
-            {
-                done = nullptr;
-                return;
-            }
-            auto n = [&](const TCHAR* a, const TCHAR* b) { return nested_number(joint, {STR("ConstraintInstance"), a, b}); };
-            const Vec3 pos2{n(STR("Pos2"), STR("X")), n(STR("Pos2"), STR("Y")), n(STR("Pos2"), STR("Z"))};
-            const Vec3 pri2{n(STR("PriAxis2"), STR("X")), n(STR("PriAxis2"), STR("Y")), n(STR("PriAxis2"), STR("Z"))};
-            const Vec3 sec2{n(STR("SecAxis2"), STR("X")), n(STR("SecAxis2"), STR("Y")), n(STR("SecAxis2"), STR("Z"))};
-            if (!anchor || !object_alive(anchor))
-            {
-                anchor = jh_add(pawn, STR("/Script/Engine.SphereComponent"));
-                if (!anchor) return;
-                Call ab(anchor, STR("SetAbsolute"));
-                ab.flag(STR("bNewAbsoluteLocation"), true);
-                ab.flag(STR("bNewAbsoluteRotation"), true);
-                ab.flag(STR("bNewAbsoluteScale"), true);
-                ab.run();
-                Call r(anchor, STR("SetSphereRadius"));
-                r.number(STR("InSphereRadius"), 1.0);
-                r.flag(STR("bUpdateOverlaps"), false);
-                r.run();
-                Call hid(anchor, STR("SetHiddenInGame"));
-                hid.first_flag(true);
-                hid.run();
-                Call ov(anchor, STR("SetGenerateOverlapEvents"));
-                ov.first_flag(false);
-                ov.run();
-                Call all(anchor, STR("SetCollisionResponseToAllChannels"));
-                all.byte(STR("NewResponse"), 0);
-                all.run();
-                Call sim(anchor, STR("SetSimulatePhysics"));
-                sim.first_flag(false);
-                sim.run();
-                if (FProperty* step = prop_chain(anchor, STR("CanCharacterStepUpOn"))) *(reinterpret_cast<uint8_t*>(anchor) + step->GetOffset_Internal()) = 0;
-                FName chest = bone_fname("spine_05");
-                set_component_transform(anchor, socket_location(mesh, chest), socket_rotation(mesh, chest), true);
-                Call ce(anchor, STR("SetCollisionEnabled"));
-                ce.byte(STR("NewType"), 2); // PhysicsOnly: a body exists only with physics collision on
-                ce.run();
-            }
-            Call rj(joint, STR("SetConstrainedComponents"));
-            rj.object(STR("Component1"), c1);
-            rj.name(STR("BoneName1"), FName(STR("None"), FNAME_Add));
-            rj.object(STR("Component2"), anchor);
-            rj.name(STR("BoneName2"), FName(STR("None"), FNAME_Add));
-            const bool ok = rj.run();
-            Call rp(joint, STR("SetConstraintReferencePosition"));
-            rp.byte_any({STR("Frame"), STR("frame")}, 1);
-            rp.three_any({STR("RefPosition"), STR("RefPos")}, pos2.x, pos2.y, pos2.z);
-            const bool ok2 = rp.run();
-            Call ro(joint, STR("SetConstraintReferenceOrientation"));
-            ro.byte_any({STR("Frame"), STR("frame")}, 1);
-            ro.three_any({STR("PriAxis"), STR("PriAxis1")}, pri2.x, pri2.y, pri2.z);
-            ro.three_any({STR("SecAxis"), STR("SecAxis1")}, sec2.x, sec2.y, sec2.z);
-            const bool ok3 = ro.run();
-            HSVR_LOG("Back joint (dev_back_joint 5): %ls on %ls: now held by a kinematic anchor on his drawn chest, not his chest's own body (%d%d%d)",
-                     item->GetName().c_str(), joint->GetName().c_str(), (int)ok, (int)ok2, (int)ok3);
-            return;
-        }
         if (mode == 4)
         {
             // 4: the joint's second body made the world (fixed in space) at where its frame on his chest is now: is it his
@@ -29301,6 +29290,7 @@ namespace
         draw_tick(pawn);
         scabbard_tick(pawn, cfg);
         mount_tick(pawn);
+        slot_anchor_tick(cfg);
         holster_jitter_tick(pawn);
         hung_pass_tick(pawn, cfg);
         back_joint_dev_tick(pawn, cfg);
