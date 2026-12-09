@@ -9652,6 +9652,7 @@ namespace
     std::atomic<bool> g_hold_trace{false};
     std::atomic<int> g_hold_edge{1};
     std::atomic<double> g_hold_cap{1.0};
+    std::atomic<double> g_hold_damp{1.0}; // TEMP test: hsvr.hold_damp <x> scales the one-hand flat hold's pull and turn dampers (all axes)
     // TEMPORARY TEST (remove before install): hsvr.hold_sim_anchor <kg> <inertia kg cm^2>: the one-hand hold's anchor is a
     // SIMULATED body of that mass and inertia (gravity off, touches nothing), sent to the hand's target each tick by its velocity,
     // instead of the kinematic (infinitely heavy) sphere: as the flat game holds an item locked to a finite-mass hand. 0 = off.
@@ -22464,6 +22465,11 @@ namespace
             FlatDrive fd = flat_drive(fa, mass, item_inertia_about(I, err_l), fa.m_arm, fa.I_hand, fa.I_fore, fa.I_fore_a + fa.I_up_a, rot.rotate(err_l), forearm_axis(side));
             Vec3 pk, pc;
             flat_pull_axes(fa, pivot_world, rot, m.joint_in_item, pk, pc);
+            {
+                double ds = g_hold_damp.load();
+                pc = pc * ds;
+                fd.rot_c *= ds;
+            }
             fd.pos_k = (pk.x + pk.y + pk.z) / 3.0, fd.pos_c = (pc.x + pc.y + pc.z) / 3.0;
             g_flat_k[side] = fa.K;
             g_flat_m[side] = fa.m_arm;
@@ -37101,6 +37107,7 @@ namespace
         g_break_joint = false;
         g_hold_edge = 1;
         g_hold_cap = 1.0;
+        g_hold_damp = 1.0;
         g_chain_profile_which = 0;
         g_chain_damping = -1.0;
         g_chain_cone_deg = -1.0;
@@ -40597,6 +40604,7 @@ namespace
                 HSVR_LOG("Script: hsvr.hold_sim_anchor %.2f kg, %.0f kg cm^2 (next hold joint made)", kg, I);
                 continue;
             }
+            if (entry.command.rfind("hsvr.hold_damp ", 0) == 0) { g_hold_damp = atof(entry.command.c_str() + 15); continue; }
             if (entry.command.rfind("hsvr.hold_cap ", 0) == 0) { g_hold_cap = atof(entry.command.c_str() + 14); continue; }
             if (entry.command.rfind("hsvr.chain_watch ", 0) == 0)
             {
