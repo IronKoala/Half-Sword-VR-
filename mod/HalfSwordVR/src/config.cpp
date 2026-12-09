@@ -975,6 +975,7 @@ namespace hsvr
         text("hide_own_gore_from", c.hide_own_gore_from);
         flag("player_takes_damage", c.player_takes_damage);
         flag("player_body_contact_speed", c.player_body_contact_speed);
+        flag("player_body_contact_arm", c.player_body_contact_arm);
         num("player_body_contact_mass_scale", c.player_body_contact_mass_scale);
         flag("player_body_contact_log", c.player_body_contact_log);
         flag("player_legs_no_body_hits", c.player_legs_no_body_hits);
