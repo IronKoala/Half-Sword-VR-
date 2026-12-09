@@ -22135,7 +22135,8 @@ namespace
             f.gain = tuned ? std::exp(std::log(g0) + (std::log(g1) - std::log(g0)) * t) : 1.0;
             // Touching a foe or his weapon: flat's own spring (the gain eased off, see g_foe_contact).
             f.contact = tuned ? foe_contact_weight(weapon, cfg) : 0.0;
-            if (f.contact > 0.0) f.gain = std::exp(std::log(f.gain) * (1.0 - f.contact));
+            if (f.contact > 0.0)
+                f.gain = std::exp(std::log(f.gain) * (1.0 - f.contact) + std::log((std::max)(0.01, cfg.pose_contact_gain)) * f.contact);
             // Stiffness and damping only: the limits stay flat's own (a_max, and the pull's cap K x arm mass, kept at K_cap), so
             // the gain makes him follow your hand closely without giving his wrist superhuman torque (Matthew 2026-11-28 5:16 PM:
             // "a mere flick of my wrist with the warhammer is enough to take an enemy down"; ff50bbb x29.9 put the turn cap at
@@ -22694,7 +22695,11 @@ namespace
             }
             FlatDrive fd = flat_drive(fa, mass, item_inertia_about(I, err_l), fa.m_arm, fa.I_hand, fa.I_fore, fa.I_fore_a + fa.I_up_a, rot.rotate(err_l), forearm_axis(side));
             Vec3 pk, pc;
-            flat_pull_axes(fa, pivot_world, rot, m.joint_in_item, pk, pc);
+            // The arm's levers run from his shoulder to his HAND (where the controller holds the grip), as flat's arm holds the item
+            // locked in its hand. Measured to the weapon's held point instead, a push that moved it away made the lever longer and the
+            // pull softer the further it went (blade-push run 1, small Willie, 300 N: 387 -> 200 -> 62 -> 4 N/m, the point 6 m away
+            // "still held"): a runaway flat's arm can't have.
+            flat_pull_axes(fa, target_pivot, rot, m.joint_in_item, pk, pc);
             fd.pos_k = (pk.x + pk.y + pk.z) / 3.0, fd.pos_c = (pc.x + pc.y + pc.z) / 3.0;
             g_flat_k[side] = fa.K;
             g_flat_m[side] = fa.m_arm;
@@ -22871,7 +22876,7 @@ namespace
                 fdm.rot_k = fdt.rot_k, fdm.rot_c = fdt.rot_c, fdm.rot_max = fdt.rot_max, fdm.over_deg = fdt.over_deg, fdm.edge = fdt.edge;
                 fdo.rot_k = 0.0, fdo.rot_c = 0.0, fdo.rot_max = 0.0, fdo.over_deg = 0.0, fdo.edge = 0.0;
             }
-            flat_pull_axes(fa1, pivot_world, rot, m.joint_in_item, pk1, pc1);
+            flat_pull_axes(fa1, target_pivot, rot, m.joint_in_item, pk1, pc1); // his hand, not the weapon's point (one hand, above)
             // B&S's two-hand pull on each hand (SetJointToTwoHanded: forceSpringDamper2HNoDomMult {2, 1.5} on both hands' x/y/z
             // drives, and the force cap x its x; Creature_HumanMale.json, Handle.cs 1798-1799 / SetJointConfig 1951-1955). The flat
             // port kept each arm's one-hand pull, so a long item's two grips were held half as hard as B&S holds them while the
@@ -22909,7 +22914,7 @@ namespace
             double slide2 = g_two.sliding && g_two.has_handle ? g_two.slide_c : -1.0;
             if (flat)
             {
-                flat_pull_axes(fa2, at_world, rot, o.joint_in_item, pk2, pc2);
+                flat_pull_axes(fa2, g_two.bs_p2, rot, o.joint_in_item, pk2, pc2); // his second hand, not the weapon's point (one hand, above)
                 pk2 = pk2 * kTwoPullK, pc2 = pc2 * kTwoPullC; // B&S's two-hand pull (above)
                 fd2.pos_max *= kTwoPullK;
                 // Along the shaft B&S pulls the second hand's spot like the rest (its x drive is the same; only a slide frees it). The

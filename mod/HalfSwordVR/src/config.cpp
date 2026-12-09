@@ -527,6 +527,7 @@ namespace hsvr
         flag("pose_contact_flat", c.pose_contact_flat);
         num("pose_contact_hold_s", c.pose_contact_hold_s);
         num("pose_contact_ease_s", c.pose_contact_ease_s);
+        num("pose_contact_gain", c.pose_contact_gain);
         num("pose_hold_flat_weight_max_power", c.pose_hold_flat_weight_max_power);
         num("pose_hold_flat_weight_max_from", c.pose_hold_flat_weight_max_from);
         num("pose_hold_flat_weight_max_floor", c.pose_hold_flat_weight_max_floor);
