@@ -21290,7 +21290,8 @@ namespace
         bool turns = false;
         bool touched = false;
         double made_t = -1.0;            // when it was made
-        hsvr::Vec3 prev_p{0, 0, 0};      // the point held last tick (world), for its speed
+        hsvr::Vec3 prev_p{0, 0, 0};      // the hand sphere's joint anchor last tick (world), for the drive's velocity target
+        hsvr::Quat prev_r;               // the hand sphere's turn last tick
         double prev_t = -1.0;
         hsvr::Vec3 prev_grip{0, 0, 0};   // where the point held actually was last tick (world)
         double fade_until = -1.0;        // the ease to B&S's cap stays allowed until then (it must also brake)
@@ -21732,10 +21733,52 @@ namespace
     {
         using namespace hsvr;
         if (!j.con) return;
+        double ds = g_hold_damp_scale.load(); // test only (1 unless hsvr.hold_damp_scale)
+        rot_c *= ds;
+        if (slide_c >= 0.0) slide_c *= ds;
+        // THE HAND'S MOTION AS THE DRIVES' VELOCITY TARGET (pose_hold_vel_target). The hand's sphere is a kinematic body placed
+        // at the hand each tick; the physics reads it as still (its velocity 0 in every trails line, round 26: target moving
+        // 2-1169 cm/s), so the joint's dampers braked the item against the world, not against the hand: a steady trail of
+        // damper / spring (0.1 s) x hand speed, 35-50 cm in a 4 m/s cut, with the spring and damper cancelling (5-20 N carried
+        // at 46 cm stretched). Chaos's drive damps (target velocity + the bodies' relative velocity) along each axis
+        // (PBDJointCachedSolverGaussSeidel.cpp:1893), so the hand's own velocity goes in as the target.
+        // 1 / -1: linear (sign of the frame convention, test), 2 / -2: linear and angular; 0: none (targets zeroed once).
         {
-            double ds = g_hold_damp_scale.load(); // test only (1 unless hsvr.hold_damp_scale)
-            pos_c *= ds, rot_c *= ds;
-            if (slide_c >= 0.0) slide_c *= ds;
+            int vt = hsvr::config().pose_hold_vel_target;
+            if (vt != 0 && j.sphere)
+            {
+                Vec3 v_l{}, w_l{};
+                Vec3 sp = component_location(j.sphere);
+                Quat sr = component_rotation(j.sphere);
+                Vec3 anchor_w = sp + sr.rotate(anchor_l);
+                double t = now_seconds(), dt = t - j.prev_t;
+                if (j.prev_t > 0.0 && dt > 1e-4 && dt < 0.1 && length(anchor_w - j.prev_p) < 100.0)
+                {
+                    double sg = vt < 0 ? -1.0 : 1.0;
+                    Quat frame = (sr * joint_in_item).normalized();
+                    v_l = frame.inverse().rotate((anchor_w - j.prev_p) * (1.0 / dt)) * sg;
+                    Vec3 w_w = scaled_axis((sr * j.prev_r.inverse()).normalized()) * (1.0 / dt); // rad/s
+                    w_l = frame.inverse().rotate(w_w) * (sg / (2.0 * 3.14159265358979));     // rev/s
+                }
+                j.prev_p = anchor_w, j.prev_r = sr, j.prev_t = t;
+                Call lt(j.con, STR("SetLinearVelocityTarget"));
+                lt.three(STR("InVelTarget"), v_l.x, v_l.y, v_l.z);
+                lt.run();
+                bool ang = vt >= 2 || vt <= -2;
+                Call at(j.con, STR("SetAngularVelocityTarget"));
+                at.three(STR("InVelTarget"), ang ? w_l.x : 0.0, ang ? w_l.y : 0.0, ang ? w_l.z : 0.0);
+                at.run();
+            }
+            else if (vt == 0 && j.prev_t != -2.0)
+            {
+                Call lt(j.con, STR("SetLinearVelocityTarget"));
+                lt.three(STR("InVelTarget"), 0.0, 0.0, 0.0);
+                lt.run();
+                Call at(j.con, STR("SetAngularVelocityTarget"));
+                at.three(STR("InVelTarget"), 0.0, 0.0, 0.0);
+                at.run();
+                j.prev_t = -2.0;
+            }
         }
         Vec3 r = anchor_l - com_l;
         const TCHAR* drive_names[3] = {STR("XDrive"), STR("YDrive"), STR("ZDrive")};
@@ -21746,7 +21789,7 @@ namespace
             double im = bs_point_inv_mass(mass, I, r, axes[i]); // 1/kg: the Chaos drive multiplies by 1/im, so divide by it
             // axis_k / axis_c: this axis's own spring and damper (the whole-arm pull differs along the joint's X, Y, Z)
             double pk = axis_k ? (i == 0 ? axis_k->x : i == 1 ? axis_k->y : axis_k->z) : pos_k;
-            double pc = axis_c ? (i == 0 ? axis_c->x : i == 1 ? axis_c->y : axis_c->z) : pos_c;
+            double pc = (axis_c ? (i == 0 ? axis_c->x : i == 1 ? axis_c->y : axis_c->z) : pos_c) * ds;
             double k = pk * im, c = pc * im, fmax = pos_max * 100.0 * im; // N/m = kg/s^2 (cm-free); N -> kg cm/s^2
             if (i == 0 && slide_c >= 0.0) k = 0.0, c = slide_c * im;
             ok &= nested_set_number(j.con, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearDrive"), drive_names[i], STR("Stiffness")}, k);
@@ -21768,7 +21811,7 @@ namespace
             double im = bs_point_inv_mass(mass, I, r, axes[1]);
             Call lin(j.con, STR("SetLinearDriveParams"));
             lin.number(STR("PositionStrength"), pos_k * im);
-            lin.number(STR("VelocityStrength"), pos_c * im);
+            lin.number(STR("VelocityStrength"), pos_c * ds * im);
             lin.number(STR("InForceLimit"), pos_max * 100.0 * im);
             lin.run();
             HSVR_LOG_EVERY(10.0, "Hold: the joint's per-axis drives could not be written by name: one value for all axes");
