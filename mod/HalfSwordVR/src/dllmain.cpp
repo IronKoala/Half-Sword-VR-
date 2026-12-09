@@ -27298,6 +27298,51 @@ namespace
         if (!item || !joint || joint == done) return;
         const int mode = (int)cfg.dev_back_joint;
         done = joint;
+        if (mode == 4)
+        {
+            // 4: the joint's second body made the world (fixed in space) at where its frame on his chest is now: is it his
+            // kinematic chest body (moved to a target every frame in VR, simulated in the flat game) that drives the buzz?
+            using namespace hsvr;
+            Call who(joint, STR("GetConstrainedComponents"));
+            FProperty* c1p = who.param(STR("OutComponent1"));
+            FProperty* c2p = who.param(STR("OutComponent2"));
+            FProperty* b2p = who.param(STR("OutBoneName2"));
+            if (!c1p || !c2p || !b2p || !who.run()) return;
+            UObject* c1 = *reinterpret_cast<UObject**>(who.buffer.data() + c1p->GetOffset_Internal());
+            UObject* c2 = *reinterpret_cast<UObject**>(who.buffer.data() + c2p->GetOffset_Internal());
+            FName b2 = *reinterpret_cast<FName*>(who.buffer.data() + b2p->GetOffset_Internal());
+            // Only once it hangs from his chest (shoulder_slot_tick moves it there within 0.25 s of the hang): tried again till then.
+            if (!c1 || !c2 || b2.ToString() != STR("spine_05"))
+            {
+                done = nullptr;
+                return;
+            }
+            auto n = [&](const TCHAR* a, const TCHAR* b) { return nested_number(joint, {STR("ConstraintInstance"), a, b}); };
+            const Vec3 pos2{n(STR("Pos2"), STR("X")), n(STR("Pos2"), STR("Y")), n(STR("Pos2"), STR("Z"))};
+            const Vec3 pri2{n(STR("PriAxis2"), STR("X")), n(STR("PriAxis2"), STR("Y")), n(STR("PriAxis2"), STR("Z"))};
+            const Vec3 sec2{n(STR("SecAxis2"), STR("X")), n(STR("SecAxis2"), STR("Y")), n(STR("SecAxis2"), STR("Z"))};
+            const Vec3 bp = socket_location(c2, b2);
+            const Quat bq = socket_rotation(c2, b2);
+            const Vec3 at = bp + bq.rotate(pos2), pri = normalized(bq.rotate(pri2)), sec = normalized(bq.rotate(sec2));
+            Call rj(joint, STR("SetConstrainedComponents"));
+            rj.object(STR("Component1"), c1);
+            rj.name(STR("BoneName1"), FName(STR("None"), FNAME_Add));
+            rj.object(STR("Component2"), nullptr);
+            rj.name(STR("BoneName2"), FName(STR("None"), FNAME_Add));
+            const bool ok = rj.run();
+            Call rp(joint, STR("SetConstraintReferencePosition"));
+            rp.byte_any({STR("Frame"), STR("frame")}, 1);
+            rp.three_any({STR("RefPosition"), STR("RefPos")}, at.x, at.y, at.z);
+            const bool ok2 = rp.run();
+            Call ro(joint, STR("SetConstraintReferenceOrientation"));
+            ro.byte_any({STR("Frame"), STR("frame")}, 1);
+            ro.three_any({STR("PriAxis"), STR("PriAxis1")}, pri.x, pri.y, pri.z);
+            ro.three_any({STR("SecAxis"), STR("SecAxis1")}, sec.x, sec.y, sec.z);
+            const bool ok3 = ro.run();
+            HSVR_LOG("Back joint (dev_back_joint 4): %ls on %ls: now held by the world where it hung from %ls (%d%d%d)", item->GetName().c_str(),
+                     joint->GetName().c_str(), b2.ToString().c_str(), (int)ok, (int)ok2, (int)ok3);
+            return;
+        }
         if (mode == 2 || mode == 3)
         {
             // 2: projection off (the solver's snap back of a joint past its limits, which leaves the velocity it had);
