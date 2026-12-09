@@ -348,6 +348,9 @@ namespace hsvr
         flag("hud_vignette", c.hud_vignette);
         num("hud_vignette_start", c.hud_vignette_start);
         flag("hud_vignette_dark", c.hud_vignette_dark);
+        num("hud_black_max", c.hud_black_max);
+        num("hud_black_clear_deg", c.hud_black_clear_deg);
+        flag("hud_limb_tints", c.hud_limb_tints);
         flag("ui_pointer", c.ui_pointer);
         flag("menu_buttons", c.menu_buttons);
         num("menu_continue_hold_s", c.menu_continue_hold_s);
@@ -434,14 +437,9 @@ namespace hsvr
         flag("pose_shoulder_slot_on_chest", c.pose_shoulder_slot_on_chest);
         flag("pose_slot_anchor", c.pose_slot_anchor);
         flag("pose_slot_anchor_belt", c.pose_slot_anchor_belt);
-        num("pose_hanging_damping_held", c.pose_hanging_damping_held);
-        flag("pose_chain_mass_conditioning", c.pose_chain_mass_conditioning);
-        flag("pose_chain_free_ball", c.pose_chain_free_ball);
         num("pose_stamina_still_m_s", c.pose_stamina_still_m_s);
         num("pose_legs_pass_loose_cm", c.pose_legs_pass_loose_cm);
         flag("pose_legs_pass_capsule_channel", c.pose_legs_pass_capsule_channel);
-        flag("pose_chain_no_self_collision", c.pose_chain_no_self_collision);
-        num("pose_chain_damping", c.pose_chain_damping);
         flag("pose_body_turn", c.pose_body_turn);
         flag("pose_mouse_off_with_controllers", c.pose_mouse_off_with_controllers);
         text("input_mode", c.input_mode);
@@ -524,7 +522,6 @@ namespace hsvr
         flag("pose_grab_weapon_handles_only", c.pose_grab_weapon_handles_only);
         flag("pose_body_size_strength", c.pose_body_size_strength);
         flag("pose_hold_flat_arm", c.pose_hold_flat_arm);
-        flag("pose_hold_chain_fixed", c.pose_hold_chain_fixed);
         num("pose_hold_flat_gain_small", c.pose_hold_flat_gain_small);
         num("pose_hold_flat_gain_big", c.pose_hold_flat_gain_big);
         num("pose_hold_flat_weight_max_power", c.pose_hold_flat_weight_max_power);
@@ -537,7 +534,6 @@ namespace hsvr
         num("pose_hold_flat_weight_ref_kg", c.pose_hold_flat_weight_ref_kg);
         num("pose_hold_flat_weight_ref_I", c.pose_hold_flat_weight_ref_I);
         num("pose_hold_flat_weight_ref_com", c.pose_hold_flat_weight_ref_com);
-        num("pose_hold_hanging_damping", c.pose_hold_hanging_damping);
         num("pose_slide_ring_max_len_cm", c.pose_slide_ring_max_len_cm);
         num("pose_slide_ring_max_width_cm", c.pose_slide_ring_max_width_cm);
         num("pose_slide_gap_max_cm", c.pose_slide_gap_max_cm);
@@ -642,6 +638,7 @@ namespace hsvr
         flag("hit_assist", c.hit_assist);
         num("hit_arm_mass_kg", c.hit_arm_mass_kg);
         num("hit_assist_min_cms", c.hit_assist_min_cms);
+        flag("hit_assist_fists", c.hit_assist_fists);
         flag("cut_follow_through", c.cut_follow_through);
         num("cut_release_cm", c.cut_release_cm);
         num("cut_release_after_s", c.cut_release_after_s);
@@ -765,6 +762,8 @@ namespace hsvr
         num("pose_wrap_halfgauntlet_pad_cm", c.pose_wrap_halfgauntlet_pad_cm);
         flag("pose_wrap_open_base", c.pose_wrap_open_base);
         flag("pose_wrap_fist_blade", c.pose_wrap_fist_blade);
+        flag("pose_wrap_mount_handle", c.pose_wrap_mount_handle);
+        num("pose_wrap_mount_handle_r_cm", c.pose_wrap_mount_handle_r_cm);
         num("pose_wrap_fist_blade_cut_cm", c.pose_wrap_fist_blade_cut_cm);
         flag("pose_grab_seat_palm", c.pose_grab_seat_palm);
         num("pose_grab_palm_cm", c.pose_grab_palm_cm);
@@ -815,6 +814,12 @@ namespace hsvr
         num("pose_grab_body_max", c.pose_grab_body_max);
         num("pose_grab_body_cap_per_t", c.pose_grab_body_cap_per_t);
         flag("pose_grab_body_no_slip", c.pose_grab_body_no_slip);
+        flag("pose_grab_load_lag", c.pose_grab_load_lag);
+        num("pose_grab_load_lag_max_cm", c.pose_grab_load_lag_max_cm);
+        flag("pose_grab_load_gain_tuned", c.pose_grab_load_gain_tuned);
+        num("pose_grab_load_damping", c.pose_grab_load_damping);
+        flag("pose_grab_body_flat_slip", c.pose_grab_body_flat_slip);
+        flag("pose_hurt_arm_lag", c.pose_hurt_arm_lag);
         flag("pose_grab_neck_precise", c.pose_grab_neck_precise);
         num("pose_grab_body_slip_below_t", c.pose_grab_body_slip_below_t);
         num("pose_grab_body_let_go_cm", c.pose_grab_body_let_go_cm);
@@ -846,6 +851,7 @@ namespace hsvr
         flag("pose_grab_objects", c.pose_grab_objects);
         flag("pose_grab_world", c.pose_grab_world);
         flag("pose_grab_world_no_floor", c.pose_grab_world_no_floor);
+        flag("pose_grab_items_first", c.pose_grab_items_first);
         num("pose_grab_world_floor_cm", c.pose_grab_world_floor_cm);
         flag("pose_ghost_hand", c.pose_ghost_hand);
         num("pose_ghost_from_cm", c.pose_ghost_from_cm);
@@ -884,6 +890,8 @@ namespace hsvr
         num("kick_tap_s", c.kick_tap_s);
         num("kick_max_speed_cms", c.kick_max_speed_cms);
         integer("jump_input", c.jump_input);
+        flag("jump_tap_hop", c.jump_tap_hop);
+        num("jump_tap_power", c.jump_tap_power);
         integer("wheel_input", c.wheel_input);
         num("wheel_distance_m", c.wheel_distance_m);
         num("wheel_size_m", c.wheel_size_m);
@@ -978,6 +986,7 @@ namespace hsvr
         flag("player_takes_damage", c.player_takes_damage);
         flag("player_body_contact_speed", c.player_body_contact_speed);
         flag("player_body_contact_arm", c.player_body_contact_arm);
+        flag("player_body_contact_kick", c.player_body_contact_kick);
         num("player_body_contact_mass_scale", c.player_body_contact_mass_scale);
         flag("player_body_contact_log", c.player_body_contact_log);
         flag("player_legs_no_body_hits", c.player_legs_no_body_hits);
