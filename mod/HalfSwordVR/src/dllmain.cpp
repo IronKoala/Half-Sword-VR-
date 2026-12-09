@@ -16716,6 +16716,10 @@ namespace
         // 2026-12-08: curls 0.00-0.10, fingertips 15.7 cm from the hand bone, an open hand's 15.8; a fist 9).
         bool cut = false;
         hsvr::Vec3 cut_o, cut_n;
+        // A bar round a line (pose_wrap_mount_handle): cap_a..cap_b in the component's frame (world cm, unscaled), cap_r round it.
+        bool capsule = false;
+        hsvr::Vec3 cap_a, cap_b;
+        double cap_r = 1.6;
         double cut_cm = 0.0;
         bool seated = false;
         int seat_tries = 0;
@@ -16913,6 +16917,15 @@ namespace
                 if (!ok || d < 0.0) return 1e9;
                 double bp = pad_by_bone ? body_skin_pad(*reinterpret_cast<FName*>(pa->buffer.data() + pa_bone->GetOffset_Internal())) : 0.0;
                 return (std::max)(0.0, d - bp) / cs;
+            }
+            if (g->capsule)
+            {
+                ++queries;
+                hsvr::Vec3 q = oq.inverse().rotate(p - op);
+                hsvr::Vec3 ab = g->cap_b - g->cap_a;
+                double t = hsvr::dot(ab, ab) > 1e-9 ? std::clamp(hsvr::dot(q - g->cap_a, ab) / hsvr::dot(ab, ab), 0.0, 1.0) : 0.0;
+                double d = hsvr::length(q - (g->cap_a + ab * t)) - g->cap_r;
+                return (std::max)(0.0, d - pad) / cs;
             }
             if (g->convex_only && !g->convex.empty())
             {
@@ -17114,7 +17127,7 @@ namespace
                         ws.pad_by_bone = cfg.pose_wrap_body_pad;
                     }
                 }
-                if (!g.convex.empty())
+                if (!g.convex.empty() || g.capsule)
                 {
                     ws.op = component_location(g.comp);
                     ws.oq = component_rotation(g.comp);
@@ -17577,6 +17590,45 @@ namespace
             bool want = cfg.pose_wrap && cfg.pose_wrap_fist_blade && cfg.pose_grip_fist_blade && weapon && !gone(weapon) && !is_fist(weapon) && h.free.set &&
                         !h.free.forearm && !g_wrap[side].on && !(g_two.active && g_two.weapon == weapon) && g_pose.mesh;
             hsvr::Vec3 grip_w, blade_w;
+            // The handle of the shield strapped on this forearm, the hand closed on it (pose_mount_fist_grip): a bar round its line.
+            const Mount& mt = g_mount[side];
+            if (cfg.pose_wrap && cfg.pose_wrap_mount_handle && mt.weapon && mt.gripped && !mt.handle.empty() && !gone(mt.weapon) && !g_wrap[side].on)
+            {
+                UObject* bm = mt.base ? mt.base : object_property(mt.weapon, STR("BaseMesh"));
+                const Handle* hd = nullptr;
+                if (bm)
+                    for (const Handle& x : item_handles(mt.weapon, bm))
+                        if (x.name == mt.handle) { hd = &x; break; }
+                if (hd)
+                {
+                    if (!g.on || g.comp != bm || !g.capsule || hsvr::length(g.cap_a - hd->a) > 0.01)
+                    {
+                        g = WrapGrab{};
+                        g.on = true;
+                        g.comp = bm;
+                        g.bone = FName(STR("None"), FNAME_Add);
+                        g.since = now;
+                        g.ease = (std::max)(0.01, cfg.pose_wrap_ease_s);
+                        if (UObject* pawn = g_pose.pawn) g.rigidity = read_number_variable(pawn, STR("Hands Rigidity (Gauntlets)"));
+                        g.capsule = true;
+                        g.cap_a = hd->a, g.cap_b = hd->b;
+                        g.cap_r = (std::max)(0.3, cfg.pose_wrap_mount_handle_r_cm);
+                        HSVR_LOG("Wrap: %s hand's fingers close on the %s of %ls strapped on that forearm: a bar of %.1f cm round its line (%.1f cm long), measured",
+                                 side == 0 ? "left" : "right", mt.handle.c_str(), mt.weapon->GetName().c_str(), g.cap_r, hsvr::length(hd->b - hd->a));
+                    }
+                    continue;
+                }
+            }
+            if (g.on && g.capsule)
+            {
+                g.w_off = wrap_smooth((now - g.since) / g.ease);
+                g.on = false;
+                g.off_at = now;
+                g.comp = nullptr;
+                g.capsule = false;
+                HSVR_LOG("Wrap: %s hand's fingers let go of the strapped shield's handle (%d solves)", side == 0 ? "left" : "right", g.solves);
+                continue;
+            }
             if (want && !(h.flip_t0 >= 0.0 && h.flip_weapon == weapon && now - h.flip_t0 < h.flip_s))
                 if (UObject* bm = object_property(weapon, STR("BaseMesh")))
                     for (const Handle& hd : item_handles(weapon, bm))
@@ -18282,6 +18334,8 @@ namespace
             // as free (Weapon <S> empty), your real fist's curls (1.0) were drawn through the handle (playtest 2026-12-07: 39
             // grips, "Fingers shown: left curls 0.29/0.67/1.00/1.00/0.78"; Matthew: "the fingers bend unnaturally").
             if (g_mount[side].weapon && g_mount[side].gripped) free = false;
+            // ... unless its handle is wrapped, measured (pose_wrap_mount_handle): then the wrap poses them, as on a grabbed thing.
+            if (g_mount[side].weapon && g_mount[side].gripped && g_wrap_item[side].on && g_wrap_item[side].capsule && g_frig.ok) free = true;
             if (g_kbm.load()) free = false; // mouse and keyboard: the game's own hand
             const hsvr::HandState& h = state.hand[side];
             double target[5];
@@ -37876,20 +37930,21 @@ namespace
         if (w == "gear_foot_hits") { value = g_count_gear_foot_hits.load(); return true; }
         if (w == "arm_contacts") { value = g_count_arm_contacts.load(); return true; }    // player_body_contact_arm: hand/forearm contacts with people
         if (w == "arm_contact_imp") { value = g_last_arm_contact_impulse; return true; } // the last one's impulse after the cap
-        if (w == "finger_tips_r")
+        if (w == "finger_tips_r" || w == "finger_tips_l")
         {
-            // The right hand's four fingertips (_03 bones) from its hand bone as drawn, mean cm (open hand ~15.8, fist ~9).
+            // That hand's four fingertips (_03 bones) from its hand bone as drawn, mean cm (open hand ~15.8, fist ~9).
             if (!g_pose.mesh) return true;
-            hsvr::Vec3 hand = socket_location(g_pose.mesh, bone_fname("hand_r"));
-            for (int f = 1; f < 5; ++f) value += 0.25 * hsvr::length(socket_location(g_pose.mesh, bone_fname(std::string(kFingerNames[f]) + "_03_r")) - hand);
+            std::string sx = w.back() == 'l' ? "_l" : "_r";
+            hsvr::Vec3 hand = socket_location(g_pose.mesh, bone_fname("hand" + sx));
+            for (int f = 1; f < 5; ++f) value += 0.25 * hsvr::length(socket_location(g_pose.mesh, bone_fname(std::string(kFingerNames[f]) + "_03" + sx)) - hand);
             return true;
         }
-        if (w == "item_wrap_r" || w == "item_wrap_touch_r")
+        if (w == "item_wrap_r" || w == "item_wrap_touch_r" || w == "item_wrap_l" || w == "item_wrap_touch_l")
         {
-            // pose_wrap_fist_blade: 1 while the right hand's fingers wrap its push dagger; how many fingers (of 5) have a
-            // segment that touched it in their last solve (unsolved fingers count as not touching).
-            const WrapGrab& g = g_wrap_item[1];
-            if (w == "item_wrap_r") value = g.on ? 1.0 : 0.0;
+            // pose_wrap_fist_blade / pose_wrap_mount_handle: 1 while that hand's fingers wrap its push dagger or its strapped
+            // shield's handle; how many fingers (of 5) have a segment that touched it in their last solve (unsolved: not touching).
+            const WrapGrab& g = g_wrap_item[w.back() == 'l' ? 0 : 1];
+            if (w == "item_wrap_r" || w == "item_wrap_l") value = g.on ? 1.0 : 0.0;
             else
                 for (int f = 0; f < 5; ++f)
                     if (g.on && g.solved[f] && g.curls[f][0] > kNoTouch + 0.5) value += 1.0;

@@ -769,6 +769,8 @@ namespace hsvr
         num("pose_wrap_halfgauntlet_pad_cm", c.pose_wrap_halfgauntlet_pad_cm);
         flag("pose_wrap_open_base", c.pose_wrap_open_base);
         flag("pose_wrap_fist_blade", c.pose_wrap_fist_blade);
+        flag("pose_wrap_mount_handle", c.pose_wrap_mount_handle);
+        num("pose_wrap_mount_handle_r_cm", c.pose_wrap_mount_handle_r_cm);
         num("pose_wrap_fist_blade_cut_cm", c.pose_wrap_fist_blade_cut_cm);
         flag("pose_grab_seat_palm", c.pose_grab_seat_palm);
         num("pose_grab_palm_cm", c.pose_grab_palm_cm);
