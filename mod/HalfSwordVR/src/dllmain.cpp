@@ -9300,6 +9300,7 @@ namespace
         hsvr::Vec3 last;
     };
     std::vector<SlotAnchor> g_slot_anchors;
+    UObject* jh_add(UObject* pawn, const TCHAR* cls);
 
     UObject* slot_anchor(UObject* pawn, UObject* mesh, FName bone)
     {
