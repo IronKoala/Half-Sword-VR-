@@ -5143,6 +5143,9 @@ namespace
                 g_pose_anchor_fixed = false;
                 g_pose_room_moved_local = {};
             }
+            // The chain probe also reads the plain flat game's own hand weapon (vanilla comparison, 2026-12-09); it
+            // only measures (and pushes on hsvr.chain_kick), nothing else of the pose runs here.
+            if (pawn && willie) chain_watch_tick(pawn);
             return;
         }
         if (g_pose.pawn != pawn || g_pose.instance != instance)
