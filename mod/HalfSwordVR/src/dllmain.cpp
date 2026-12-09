@@ -9700,6 +9700,7 @@ namespace
     // Test: hsvr.chain_cone <deg> <stiffness> <damping>: the item's own joints' cone limits under 179 deg get this angle
     // (limited) and soft stiffness / damping, pushed to the physics by re-joining. deg < 0 = no request.
     std::atomic<double> g_chain_cone_deg{-1.0}, g_chain_cone_k{0.0}, g_chain_cone_c{0.0};
+    std::atomic<double> g_chain_inertia_floor{-1.0}; // test: hsvr.chain_inertia_floor <kg cm^2>: the held item's hanging bodies' inertia raised to it, once
     std::atomic<double> g_chain_damping{-1.0}; // test: hsvr.chain_damping <v>: the held item's hanging bodies' linear and angular damping, once
     // A joint's angular limit at 180 deg or more is no limit, but Chaos still solves it, at its swing/twist decomposition's
     // singular point (Flail_A: Head<->Link 1 cone 180/180, Link 1<->Grip twist 180, all "limited", soft). Such limits made free.
@@ -9831,6 +9832,42 @@ namespace
                     a.run();
                 }
                 HSVR_LOG("Chain: damping %.2f on %zu hanging bodies of %ls (test)", dmp, hb.size(), w->GetName().c_str());
+            }
+            double floor_i = g_chain_inertia_floor.exchange(-1.0);
+            if (floor_i >= 0.0)
+            {
+                // Test: each hanging body's principal inertia raised to at least floor_i kg cm^2 (BodyInstance InertiaTensorScale,
+                // pushed by re-setting its own mass, which reruns UpdateMassProperties). Tiny links between a heavy head and the
+                // handle (Flail_A Link 1: 1.1-2.3 kg cm^2 vs the head's 311) are a classic cause of energy out of nothing.
+                std::vector<UObject*> hb = hanging_bodies_of(w, base);
+                for (UObject* c : hb)
+                {
+                    Call gm(c, STR("GetMass"));
+                    gm.run();
+                    double m = gm.number();
+                    Call it0(c, STR("GetInertiaTensor"));
+                    it0.run();
+                    Vec3 I0 = it0.vec();
+                    double sx = nested_number(c, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("X")});
+                    double sy = nested_number(c, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("Y")});
+                    double sz = nested_number(c, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("Z")});
+                    if (!(m > 0.0) || !(sx > 0.0) || !(sy > 0.0) || !(sz > 0.0)) continue;
+                    // GetInertiaTensor already includes the current scale: the unscaled value is I0 / s.
+                    auto want = [&](double i, double s) { double raw = i / s; return raw > 1e-6 ? (std::max)(1.0, floor_i / raw) : 1.0; };
+                    bool ok = nested_set_number(c, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("X")}, want(I0.x, sx));
+                    ok &= nested_set_number(c, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("Y")}, want(I0.y, sy));
+                    ok &= nested_set_number(c, {STR("BodyInstance"), STR("InertiaTensorScale"), STR("Z")}, want(I0.z, sz));
+                    Call mo(c, STR("SetMassOverrideInKg"));
+                    mo.name(STR("BoneName"), FName(STR("None"), FNAME_Add));
+                    mo.number(STR("MassInKg"), m);
+                    mo.flag(STR("bOverrideMass"), true);
+                    mo.run();
+                    Call it1(c, STR("GetInertiaTensor"));
+                    it1.run();
+                    Vec3 I1 = it1.vec();
+                    HSVR_LOG("Chain: inertia floor %.1f kg cm^2 on %ls %ls (%s): mass %.3f kg, inertia %.1f/%.1f/%.1f -> %.1f/%.1f/%.1f kg cm^2 (test)", floor_i,
+                             w->GetName().c_str(), c->GetName().c_str(), ok ? "set" : "NOT SET: no InertiaTensorScale", m, I0.x, I0.y, I0.z, I1.x, I1.y, I1.z);
+                }
             }
             double cone = g_chain_cone_deg.exchange(-1.0);
             if (cone >= 0.0)
@@ -36749,6 +36786,7 @@ namespace
         g_chain_projection = -1;
         g_chain_profile_which = 0;
         g_chain_damping = -1.0;
+        g_chain_inertia_floor = -1.0;
         g_chain_cone_deg = -1.0;
         g_parry_max = 0.0;
         g_space_max = 0.0;
@@ -40231,6 +40269,11 @@ namespace
             {
                 double d = -1, k = 0, c = 0;
                 if (sscanf(entry.command.c_str() + 16, "%lf %lf %lf", &d, &k, &c) == 3) g_chain_cone_k = k, g_chain_cone_c = c, g_chain_cone_deg = d;
+                continue;
+            }
+            if (entry.command.rfind("hsvr.chain_inertia_floor ", 0) == 0)
+            {
+                g_chain_inertia_floor = atof(entry.command.c_str() + 25);
                 continue;
             }
             if (entry.command.rfind("hsvr.chain_damping ", 0) == 0)
