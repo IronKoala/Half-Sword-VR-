@@ -17458,7 +17458,10 @@ namespace
                 // fingers then closed on air): the hand goes onto his skin too, eased in, up to pose_grab_body_skin_reach_cm.
                 if (depth < 0.0)
                 {
-                    if (-depth > cfg.pose_grab_body_skin_reach_cm) return false;
+                    // Never less than the grab's own reach: a grab made 15-17 cm off his foot (radius 18) left the drawn hand on
+                    // the controller with the game's joint holding him, "the invisible hand is grabbing it but mine isn't"
+                    // (playtest 2026-12-09 06:00:27).
+                    if (-depth > (std::max)(cfg.pose_grab_body_skin_reach_cm, cfg.pose_grab_radius_cm)) return false;
                     depth *= wrap_smooth((now_seconds() - g.seated_at) / (std::max)(0.01, cfg.pose_wrap_ease_s));
                 }
                 if (std::fabs(depth) < 0.05) return false;
