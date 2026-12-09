@@ -987,6 +987,18 @@ namespace
         return std::vector<uint8_t>(size + 64, 0);
     }
 
+    // TEMPORARY TEST (remove before install): every UFunction the mod calls on the watched held item (the actor or any of its
+    // components / joints), counted by name; chain_watch_tick logs and clears the counts every second.
+    UObject* g_call_watch = nullptr;
+    std::map<std::wstring, int> g_call_watch_n;
+    inline void call_watch_note(UObject* target, UFunction* fn)
+    {
+        if (!g_call_watch || !target || !fn) return;
+        if (target != g_call_watch && target->GetOuterPrivate() != g_call_watch) return;
+        std::wstring n = fn->GetName();
+        if (n.rfind(STR("Get"), 0) == 0 || n.rfind(STR("Is"), 0) == 0 || n.rfind(STR("K2_Get"), 0) == 0) return;
+        ++g_call_watch_n[target->GetName() + STR(".") + n];
+    }
     struct Call
     {
         UObject* target = nullptr;
@@ -1062,6 +1074,7 @@ namespace
         bool run()
         {
             if (!fn || !target) return false;
+            call_watch_note(target, fn);
             target->ProcessEvent(fn, buffer.data());
             return true;
         }
@@ -10053,6 +10066,18 @@ namespace
                 HSVR_LOG("Chain: reference motion energy %.3f J", e_move);
             }
             double now = now_seconds();
+            {
+                g_call_watch = g_chain_watch.load() ? w : nullptr;
+                static double cw_last = 0.0;
+                if (g_call_watch && now - cw_last >= 1.0)
+                {
+                    cw_last = now;
+                    std::wstring line;
+                    for (auto& kv : g_call_watch_n) line += kv.first + STR(" x") + std::to_wstring(kv.second) + STR("; ");
+                    HSVR_LOG("Chain: mod calls on %ls in the last second: %ls", w->GetName().c_str(), line.empty() ? STR("none") : line.c_str());
+                    g_call_watch_n.clear();
+                }
+            }
             if (now - last >= 0.1)
             {
                 last = now;
@@ -36890,6 +36915,8 @@ namespace
         g_chain_projection = -1;
         g_hold_trace = false;
         g_hold_sim_kg = 0.0;
+        g_call_watch = nullptr;
+        g_call_watch_n.clear();
         g_grip_hold_override = -1;
         g_grip_spring_override = -1;
         g_hold_sim_I = 0.0;
