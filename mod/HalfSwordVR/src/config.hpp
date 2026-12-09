@@ -305,6 +305,7 @@ namespace hsvr
         // his posed legs never kick what lies at his feet (Matthew 2026-11-24: "I dont want willies feet kicking stuff
         // around"; PC run 10 d82b641: a crouch to 85 cm pushed a lantern 50 cm at 2.5 m/s). The game's own kick still hits.
         bool pose_legs_pass_loose = true;
+        bool pose_slot_anchor = true; // what hangs on his back slot is held by a kinematic sphere put on his drawn chest/bone every frame, not his kinematic skeletal body (that made it buzz 25-55 rad/s standing still; rounds 19-21 2026-12-09)
         bool pose_shoulder_slot_on_chest = true; // a shield slung on his shoulder slot hangs from his chest (spine_05), not his tracked left upper arm (Matthew 11-24: pavise jitters on his back standing still)
         double pose_hanging_damping_held = 0.05; // a held hanging item's bodies (chain lantern lamp and links; not flail heads: they keep the game's 0.5, see hanging_damping_tick): linear and angular damping while held, B&S-like (Unity drag 0 / angular 0.05); the asset has 1.0 / 5.0 (Matthew 11-24: "zero gravity"); < 0 = leave as is
         bool pose_chain_mass_conditioning = true; // a held item's own joints (flail head/links, lantern chain): Chaos mass conditioning on (bEnableMassConditioning, re-joined); Flail_A's 2.6 kg head on a pole with ~0.08 kg at its tip wound up without it (chain cases round 7)
@@ -1345,10 +1346,11 @@ namespace hsvr
         bool dev_pose_fake_tracking = false;
         // Holster jitter experiment (2026-12-08): 1 = every item hung on his belt/back slots gets no-collide pairs with his body's
         // bodies within 40 cm of it and his capsule; 2 = also with the other hung items; 3 = only with his own physics parts that
-        // are not bone bodies (CM_* armour proxies, his worn gear); 4 = 1 and 3 together; 5 = only its simulating bodies vs his arms and CM_Arm proxies. 0 = off (the game's own collision).
+        // are not bone bodies (CM_* armour proxies, his worn gear); 4 = 1 and 3 together; 5 = only its simulating bodies vs his arms and CM_Arm proxies; 6 = his capsule's moves (sweeps) ignore the item (queries, which
+        // no-collide joints do not reach); 7 = the back slot item's parts ignore his Mesh's object channel (every Willie's: test only). 8 = the back item ignores every channel. 0 = off (the game's own collision).
         double dev_hung_pass_body = 0.0;
         // Holster jitter experiment (2026-12-08): 1 = the back slot's joint gets its position and orientation drives switched off
-        // (its limits stay). 0 = the game's joint.
+        // (its limits stay). 0 = the game's joint. 2 = projection off; 3 = parent dominates off (no such BP function); 4 = held by the world, not his chest; 5 = held by a kinematic anchor sphere put on his drawn chest each frame.
         double dev_back_joint = 0.0;
         // Log the right-hand grip every tick (hand bone, hand physics body, weapon anchor, wrist target).
         bool dev_grip_trace = false;
