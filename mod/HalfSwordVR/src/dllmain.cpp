@@ -24553,14 +24553,14 @@ namespace
             }
             // A fist: the 0.05 kg ball is thrown about by contacts (playtest 2026-11-20 909-910 s: the
             // ball at 2-4 m/s against his blocking arm while the hand moved 0.6-1.2 m/s, every contact
-            // boosted to impulse 900-1500, a hit every 15-30 ms). Only the hand's own speed into him counts.
+            // boosted to impulse 900-1500, a hit every 15-30 ms). Only the hand's own speed into him counts:
+            // the tracked hand's, alone. The ball's own velocity read here is AFTER the contact was solved
+            // (OnComponentHit runs after the physics step): a 0.01-0.05 kg ball stopped by a 4 kg head reads
+            // the head's speed, so min(ball, hand) was near 0 on a landed punch and the assist never fired
+            // (2026-12-09 test run3: 3 landed swings, impulse 28-36, one "hit assist" line in 4 cases).
             bool fist_hit = is_fist(weapon) || strapped;
             double ball_closing = closing;
-            if (fist_hit)
-            {
-                Vec3 cv = g_stab_ctrl_vel[side];
-                closing = (std::min)(closing, std::fabs(dot(cv, n)));
-            }
+            if (fist_hit) closing = std::fabs(dot(g_stab_ctrl_vel[side], n));
             if (closing >= cfg.hit_assist_min_cms)
             {
                 double strength = (std::max)(0.05, strapped ? body_strength(pawn, side, cfg).total : h.body_strength);
@@ -24571,9 +24571,9 @@ namespace
                          side == 0 ? "left" : "right", weapon->GetName().c_str(), victim_comp ? victim_comp->GetName().c_str() : STR("?"), bone_s.c_str(), ni_len, boosted,
                          closing, cfg.hit_arm_mass_kg, strength * 100.0);
             }
-            else if (fist_hit && ball_closing >= cfg.hit_assist_min_cms)
-                HSVR_LOG_EVERY(0.25, "Stab: hit assist: %s fist on %ls %ls: none (the ball closes at %.0f cm/s, your hand at %.0f)", side == 0 ? "left" : "right",
-                               victim_comp ? victim_comp->GetName().c_str() : STR("?"), bone_s.c_str(), ball_closing, closing);
+            else if (fist_hit)
+                HSVR_LOG_EVERY(0.25, "Stab: hit assist: %s fist on %ls %ls: none (your hand closes at %.0f cm/s, under hit_assist_min_cms; the ball after the contact %.0f)",
+                               side == 0 ? "left" : "right", victim_comp ? victim_comp->GetName().c_str() : STR("?"), bone_s.c_str(), closing, ball_closing);
         }
 
         // The strapped shield's hit is not that hand's stab: what the hand holds keeps its own stab watch.
