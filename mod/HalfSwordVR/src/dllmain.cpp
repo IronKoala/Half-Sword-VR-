@@ -27177,6 +27177,20 @@ namespace
                 HSVR_LOG("Hung pass: %ls hung on him: his capsule's moves ignore it (mode 6)", w->GetName().c_str());
                 continue;
             }
+            // Mode 8: the back item's parts ignore every channel (collide with nothing at all: test only). Not undone.
+            if (mode == 8)
+            {
+                if (w != object_property(pawn, STR("Weapon Slot Back"))) continue;
+                int n_set = 0;
+                for (UObject* part : parts)
+                {
+                    Call r(part, STR("SetCollisionResponseToAllChannels"));
+                    r.byte(STR("NewResponse"), (uint8_t)0);
+                    n_set += r.run() ? 1 : 0;
+                }
+                HSVR_LOG("Hung pass: %ls on his back: %d of its %zu parts ignore every channel (mode 8)", w->GetName().c_str(), n_set, parts.size());
+                continue;
+            }
             // Mode 7: the back item's parts ignore his Mesh's object channel (every Willie's body: test only).
             if (mode == 7)
             {
@@ -27282,12 +27296,24 @@ namespace
         UObject* item = object_property(pawn, STR("Weapon Slot Back"));
         UObject* joint = object_property(pawn, STR("Slot Back Constraint"));
         if (!item || !joint || joint == done) return;
+        const int mode = (int)cfg.dev_back_joint;
+        done = joint;
+        if (mode == 2 || mode == 3)
+        {
+            // 2: projection off (the solver's snap back of a joint past its limits, which leaves the velocity it had);
+            // 3: parent dominates off (his chest's body no longer infinitely heavy to this joint).
+            Call c(joint, mode == 2 ? STR("SetProjectionEnabled") : STR("SetParentDominates"));
+            c.first_flag(false);
+            const bool ran = c.run();
+            HSVR_LOG("Back joint (dev_back_joint %d): %ls on %ls: %s off (%s)", mode, item->GetName().c_str(), joint->GetName().c_str(),
+                     mode == 2 ? "projection" : "parent dominates", ran ? "set" : "NO SUCH FUNCTION");
+            return;
+        }
         Call pos(joint, STR("SetLinearPositionDrive"));
         pos.run(); // all three off
         Call slerp(joint, STR("SetOrientationDriveSLERP"));
         slerp.first_flag(false);
         slerp.run();
-        done = joint;
         HSVR_LOG("Back joint (dev_back_joint %.0f): %ls on %ls: position and orientation drives off", cfg.dev_back_joint, item->GetName().c_str(),
                  joint->GetName().c_str());
     }
