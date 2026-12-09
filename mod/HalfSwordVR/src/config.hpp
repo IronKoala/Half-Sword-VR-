@@ -63,6 +63,13 @@ namespace hsvr
         // 1 = the dark effects (waking up, dark vignette) too, from the flat picture's coverage
         // alpha; skipped by itself when that alpha does not look like coverage.
         bool hud_vignette_dark = true;
+        // The flat game's blackout (BLACK: consciousness 10..0, waking up) as an aggressive dark vignette that never blacks out:
+        // at most hud_black_max dark, and none within hud_black_clear_deg of straight ahead. (Matthew 2026-12-09.)
+        double hud_black_max = 0.85;
+        double hud_black_clear_deg = 12.0;
+        // The flat game's limb damage splats as blood tints at the edges of the view: head top, arms left/right, legs bottom corners,
+        // each 1 - that part's health / 100.
+        bool hud_limb_tints = true;
         double ui_distance_m = 1.1;
         double ui_width_m = 1.25;
         double ui_height_offset_m = -0.05;
@@ -1157,6 +1164,20 @@ namespace hsvr
         // lets go instead when pulled pose_grab_body_let_go_cm off its hold (B&S). His grip strength T
         // still counts: below pose_grab_body_slip_below_t (a broken or numb arm) the game's slip applies.
         bool pose_grab_body_no_slip = true;
+        // Grabs by weight (Matthew 2026-12-09: "if an object is too heavy, then it'll move slower, and the hand will move slower"):
+        // his drawn hand follows your controller through the flat arm's spring with the grabbed mass on it (a body's part and what
+        // hangs off it; the trunk, the whole body), so a heavy load lags the way a heavy weapon does. Only the load's share: an empty
+        // hand or a cup moves as before. Two hands on one thing share it. 0 = the hand on your controller whatever it holds.
+        bool pose_grab_load_lag = true;
+        double pose_grab_load_lag_max_cm = 40.0;
+        bool pose_grab_load_gain_tuned = false; // 1 = the held weapons' size gain (pose_hold_flat_gain_*) on this arm too (stiffer, ~3x less lag)
+        double pose_grab_load_damping = 0.8;    // the lag's damping, at least this share of critical (no ringing under a heavy load) // the lag never puts his hand further than this behind your controller
+        // The flat game's grip slip, on that load: once his grip T (tonus x body tonus x 5 x consciousness x pain x muscle) is under
+        // 500 (hurt, tired), a load needing more force than T slips out in 1 / (10 (1 - T/500)) s. A fresh Willie never slips.
+        bool pose_grab_body_flat_slip = true;
+        // A hurt or tired arm lags your controller (Matthew 2026-12-09: no droop, no stagger, the arm lags): its spring is the flat
+        // game's tonus product (arm, upper body, extra, All Body Tonus, stamina) against a fresh arm's. Not with a weapon in that hand.
+        bool pose_hurt_arm_lag = true;
         // A body grab the mod hands to the game takes his neck only when your hand is at it. The game moves
         // any grab within 30 cm of the throat (20 for other bones) onto neck_02 unless the hand is aimed
         // ("R/L Hand Active", then 10 cm; Willie_BP UG @519295-519931 / @531492-531606), and in VR the hand
