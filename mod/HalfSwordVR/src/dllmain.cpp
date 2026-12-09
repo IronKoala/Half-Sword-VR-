@@ -3038,6 +3038,15 @@ namespace
                 double t = now * w + side * 0.3;
                 local = Vec3{45.0, out * 10.0 + 55.0 * std::sin(t), 5.0 - 30.0 * std::fabs(std::sin(t))};
             }
+            else if (mode == 26)
+            {
+                // Smooth cut, hsvr.arm_move 26 <rad/s>: mode 21's path, but its dip is 30 sin^2 instead of 30 |sin|. Mode 21's
+                // |sin| turns its downward speed straight round at the bottom of each cut (30 cm x w x 2 in one frame: 7.2 m/s at
+                // 12 rad/s), which no real hand (and no flat mouse swing) does; this one has no corner.
+                double w = (std::max)(1.0, g_fake_two_up.load());
+                double t = now * w + side * 0.3, st = std::sin(t);
+                local = Vec3{45.0, out * 10.0 + 55.0 * st, 5.0 - 30.0 * st * st};
+            }
             else if (mode == 22)
             {
                 // Grab-slip test: hsvr.arm_move 22 <up cm> <cm/s>: as mode 1, the right hand rising <up> cm
