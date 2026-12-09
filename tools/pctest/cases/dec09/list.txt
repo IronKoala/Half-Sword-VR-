@@ -1,0 +1,13 @@
+# Dec 9 playtest fixes on claude/project-thread-s00ito (tip 6f9c75a + jump 5b626da), one short case each, copy F.
+scab_far_drop|steps-scab_far_drop.txt|pose_holster_zone_cm=12
+kick_standing|steps-kick_standing.txt
+walk_over_downed|../dec08-contact/steps-walk_over_downed.txt
+kick_downed|../dec08-contact/steps-kick_downed.txt
+slide_end|steps-slide_end.txt
+jump_hands|steps-jump_hands.txt
+foot_grab|steps-foot_grab.txt
+foot_grab_reach12|steps-foot_grab.txt|pose_grab_body_skin_reach_cm=12
+# new round with the left grip closed (a body change: last in its launch)
+respawn_grip|steps-respawn_grip.txt
+# the crash cycle once more on the tip (6 new rounds with a knife on the belt and a pavise on the back)
+crash_round|../slot-anchor-freed/steps-round.txt

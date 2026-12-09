@@ -1,0 +1,17 @@
+# Crash fix s00ito abaa1a5: slot anchors of a freed body dropped in prune_freed. Each case hangs a knife on the belt and a light
+# pavise on the back (both on kinematic slot anchors), then changes his body: new round, hub trip, size change, yard travel, death.
+# 6 + 4 + 6 + 2x3 + 2 = 24 body changes. hub/size/yard/kill travel or die, so each runs in a launch of its own (# fresh); then the dtzv14 round 30 belt/back cases.
+round|steps-round.txt
+belt_1|../dec08-jitter/steps-rig_still_noback.txt
+belt_2|../dec08-jitter/steps-rig_still_noback.txt
+walk_1|../dec08-jitter/steps-walk_still.txt
+reach_take|../dec08-sheath-buzz/steps-reach_take.txt
+sh_two_hand_r|../sheathe/steps-sh_two_hand_r.txt
+knife_draw|../dec07-holster/steps-knife_draw.txt|pose_holster_zone_cm=12
+wheel_take_r|../wheel/steps-wheel_take_r.txt
+wheel_holster_r|../wheel/steps-wheel_holster_r.txt
+hang_back|../dec08-pavise-hang/steps-hang_back.txt
+hub|steps-hub.txt
+size|steps-size.txt
+yard|steps-yard.txt
+kill|steps-kill.txt
