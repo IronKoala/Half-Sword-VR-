@@ -570,8 +570,7 @@ namespace hsvr
         // StrengthMultiplier per unit of the arm's own mass, from tonus, stamina and Muscle Rate through Mass Scale), shared
         // with the item, and the hand's stamina burn is the game's own formula on that joint's force. 0 = the B&S hold.
         bool pose_hold_flat_arm = true;
-        bool pose_hold_chain_fixed = false; // an item with parts hanging on its own joints (flails, chain lantern) is held with the fixed-strength drive, not the flat arm (Flail_A head "floaty", chain cases round 16)
-        bool pose_hold_chain_load = true; // flat arm: an item with hanging parts (flails, chain lantern) counts them in the heavy-weapon cut and the weight carried about the grip (its body is the handle only)
+        bool pose_hold_chain_fixed = true; // an item with parts hanging on its own joints (flails, chain lantern) is held with the fixed-strength drive, not the flat arm (Flail_A head "floaty", chain cases round 16)
         // Tuning on the flat arm's drive (Matthew 2026-11-28 3:32-3:44 PM: max Willie far too weak, "one-handed weapons should move
         // 1-to-1 with his hands" for max height and weight; "maybe instead of completely reconstructing ... just tune the values"):
         // the whole drive (wrist turn, pull, their caps and damping) times this gain, from pose_hold_flat_gain_small for the smallest
