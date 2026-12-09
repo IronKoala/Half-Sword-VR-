@@ -1,0 +1,3 @@
+# Test queue for thread dtzv14 (back pavise jitter). The PC session runs each line once, in order, on copy B:
+# <id>|<list path under tools/pctest/cases>|<what to report>
+r17|dec08-jitter/list-r17.txt|per case: result, fps, slot_seen_mean, chest_w_mean/max, back_chest_mean/max, Back seen last window, Pavise spin + nearest; mean/median of chest_w_mean and back_chest_mean, flat vs vr
