@@ -32298,11 +32298,18 @@ namespace
                 floor = true;
             }
             const double standing = floor_z + half;
+            // The game's climb (Climbing In Air) is not followed: it lifts the capsule over what is in front of him while its
+            // sideways move is put back above (his capsule stays under his headset), so following its height alone held him
+            // in the air, 240 cm up beside a giant foe for ~2 s, then dropped him (playtest 2026-12-09 06:07:30, marker 12).
+            // A climb never got him onto anything that way; his own jump lands him on a box. A jump that turns into a climb
+            // (that one did: charged jump into the foe) stops rising there and comes down as any jump.
             FProperty* climbing_p = prop_chain(context, STR("Climbing In Air"));
-            const bool game_lifts = jumping || (climbing_p && number_property(context, climbing_p) > 0.5);
+            const bool climbing = climbing_p && number_property(context, climbing_p) > 0.5;
+            const bool game_lifts = jumping && !climbing;
+            if (climbing && jumping) HSVR_LOG_EVERY(0.5, "Capsule: the game's climb took over a jump: not followed, he comes down");
             if (game_lifts)
             {
-                // The game's jump (or its climb onto a ledge) lifts him; never under the floor.
+                // The game's jump lifts him; never under the floor.
                 keep.z = floor ? (std::max)(now_at.z, standing) : now_at.z;
                 own_air = true;
                 own_fall_v = 0.0;
