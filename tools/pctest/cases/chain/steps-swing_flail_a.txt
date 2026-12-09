@@ -20,6 +20,7 @@
 11.1:hsvr.expect held_spin_max_r < 1500 no runaway spin of the handle
 11.1:hsvr.expect chain_e_max > 0 (log) the hanging parts' most motion energy during the cuts, J
 11.1:hsvr.expect chain_bend_max > 0 (log) the hanging mass's most angle off the handle's axis during the cuts, deg
+11.1:hsvr.expect chain_rel_max > 0 (log) the fastest the head moved against the handle during the cuts, m/s
 11.2:hsvr.arm_move 1
 11.2:hsvr.chain_ref
 16.2:hsvr.expect chain_decay < 0.5 hand stopped: 5 s later the chain has lost at least half its energy
