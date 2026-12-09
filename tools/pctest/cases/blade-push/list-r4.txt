@@ -1,0 +1,18 @@
+# Round 4: pose_hold_stretch_max_cm 40 (the joint's linear limit: a push moves the item off his hand at most that far) and
+# pose_contact_gain 4 defaults. Free (no contact) and contact pushes; _nolim = limit off, the same push.
+vr_small_sword|steps-vr_small_sword.txt
+vr_small_pollaxe|steps-vr_small_pollaxe.txt
+vr_small_sword_nolim|steps-vr_small_sword.txt|pose_hold_stretch_max_cm=0
+vr_med_sword|steps-vr_med_sword.txt
+vr_big_pollaxe|steps-vr_big_pollaxe.txt
+c_vr_small_knife|steps-c_vr_small_knife.txt
+c_vr_small_sword|steps-c_vr_small_sword.txt
+c_vr_med_knife|steps-c_vr_med_knife.txt
+c_vr_med_sword|steps-c_vr_med_sword.txt
+c_vr_big_sword|steps-c_vr_big_sword.txt
+c_vr_med_pollaxe|steps-c_vr_med_pollaxe.txt
+c_detect|steps-c_detect.txt
+# Regression: hold feel with the limit (should match the installed numbers)
+med_axe|../dec07-feel/steps-med_axe.txt
+med_ls1h|../dec07-feel/steps-med_ls1h.txt
+med_halberd|../dec07-feel/steps-med_halberd.txt
