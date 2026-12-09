@@ -9642,6 +9642,7 @@ namespace
     std::atomic<double> g_chain_e{0.0}, g_chain_e_max{0.0}, g_chain_e_ref{0.0};
     std::atomic<bool> g_chain_watch{false}, g_chain_ref_req{false}, g_chain_max_reset{false};
     std::atomic<double> g_chain_kick[2] = {0.0, 0.0};
+    std::atomic<int> g_chain_still{0}; // TEMP test: hsvr.chain_still: the held item's handle and hanging parts stopped dead once (velocity and spin 0)
     // Test: hsvr.chain_projection <0|1>: the held item's own joints' projection off / on (UPhysicsConstraintComponent::
     // SetProjectionEnabled), to tell the solver's projection from the hold as what puts energy into Flail_A. -1 = no request.
     std::atomic<int> g_chain_projection{-1};
@@ -9858,6 +9859,23 @@ namespace
             if (kick == 0.0 && !g_chain_watch.load()) continue;
             std::vector<UObject*> hang = hanging_bodies_of(w, base);
             if (hang.empty()) continue;
+            if (g_chain_still.exchange(0))
+            {
+                std::vector<UObject*> all = hang;
+                all.push_back(base);
+                for (UObject* c : all)
+                {
+                    Call v(c, STR("SetPhysicsLinearVelocity"));
+                    v.three(STR("NewVel"), 0.0, 0.0, 0.0);
+                    v.flag(STR("bAddToCurrent"), false);
+                    v.run();
+                    Call av(c, STR("SetPhysicsAngularVelocityInRadians"));
+                    av.three(STR("NewAngVel"), 0.0, 0.0, 0.0);
+                    av.flag(STR("bAddToCurrent"), false);
+                    av.run();
+                }
+                HSVR_LOG("Chain: %ls stopped dead (test): handle + %zu hanging parts", w->GetName().c_str(), hang.size());
+            }
             Vec3 hp = component_location(base);
             if (kick != 0.0)
             {
@@ -37058,6 +37076,7 @@ namespace
         g_chain_kick[0] = g_chain_kick[1] = 0.0;
         g_chain_projection = -1;
         g_hold_trace = false;
+        g_chain_still = 0;
         g_hold_sim_kg = 0.0;
         g_hold_hand_kg = 0.0;
         g_hold_hand_I = 0.0;
@@ -40616,6 +40635,7 @@ namespace
                 g_chain_ref_req = true;
                 continue;
             }
+            if (entry.command == "hsvr.chain_still") { g_chain_still = 1; continue; }
             if (entry.command.rfind("hsvr.chain_kick ", 0) == 0)
             {
                 int side = -1;
