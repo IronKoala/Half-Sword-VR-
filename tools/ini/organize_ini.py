@@ -191,6 +191,7 @@ LAYOUT = [
         ('pose_slot_anchor', '1 = what hangs on his back slot is held by a hidden kinematic anchor on his drawn chest, not his own body (stops the standing-still buzz).'),
         ('pose_hanging_damping_held', "A held hanging item's parts (chain lantern lamp and links; flail heads keep the game's 0.5): damping while held, B&S-like (asset: lantern 1.0 / 5.0; < 0 = leave as is)."),
         ('pose_chain_mass_conditioning', "A held item's own joints (flail head and links, lantern chain) solve with Chaos mass conditioning (steadier chains of very different weights; 0 = the asset's, off)."),
+        ('pose_chain_free_twist', "A held item's own joint that swings free but has a limited twist (Flail_A's head on its link) gets its twist made free: the engine's twist limit snaps when the head swings past a half turn (0 = the asset's limit)."),
         ('pose_legs_pass_capsule_channel', "Test switch: 1 = such a weapon also ignores the capsule's whole collision channel (0 = per item only)."),
         ('pose_chain_no_self_collision', "1 = a chain item's own parts (chain lantern, flail: handle, links, lamp) don't bump each other."),
         ('pose_chain_damping', "Damping on a chain item's hanging parts so a loose one settles (0 = the game's own)."),
