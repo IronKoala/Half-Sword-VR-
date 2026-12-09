@@ -1,0 +1,31 @@
+# Marker 8 repro (playtest 2026-12-09 06:01:05-06:01:12): crouched over a dead foe holding his legs he fell 119 cm through the floor;
+# ground_below "looked through" the foe 12 times and found no floor. A downed foe right in front, crouch (right stick down), both
+# hands take his feet, stay 4 s. Read every ground_below try (TEMP log build only).
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.6:hsvr.expect room_foes = 1 one passive foe
+0.7:hsvr.player_immortal
+0.8:hsvr.fake_head_pose 1
+0.9:hsvr.fake_look 0
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+1.5:hsvr.test_room_beat
+1.6:hsvr.wait foe_fallen = 1 8 0.5 he is down
+2.0:hsvr.arm_move 1
+2.2:hsvr.rstick_y -1
+2.4:hsvr.rstick_y 0
+2.5:hsvr.rstick_y -9
+3.5:hsvr.foe_front 25
+4.0:hsvr.foe_bone_at_hand 1 4 foot_l foot_r
+4.05:hsvr.foe_freeze 1
+4.1:hsvr.foe_bone_at_hand 1 4 foot_l foot_r
+4.6:hsvr.foe_freeze 0
+4.6:hsvr.squeeze 1 1
+4.6:hsvr.squeeze 0 1
+5.0:hsvr.expect grabbed_r >= 0 (record) right hand holds him
+5.0:hsvr.expect grabbed_l >= 0 (record) left hand holds him
+5.0:hsvr.expect actor_z > -1000 (record) capsule height while crouched over him
+9.0:hsvr.expect actor_z > -1000 (record) capsule height after 4 s
+9.1:hsvr.replay_mark
+9.4:quit
