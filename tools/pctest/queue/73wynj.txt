@@ -1,0 +1,7 @@
+# Thread 73wynj: ONE combined build of 9 tested fixes, then ONE install. Branch claude/project-thread-73wynj.
+# PC RULES: at most 2 Half Sword test games PC-wide (count first, wait if 2 run); this thread runs ONE game at a time,
+# only on its own copy C:\HSTest\J (make it with new-testcopy.ps1 -Name J if missing). Start no build/test unless C: >= 10 GB free.
+# Never touch his real game while Half Sword (his, not a test copy) is running.
+# Run each NEW line once, in order. Poll this file (git fetch + read the branch tip) every 2 minutes until a "stop" line.
+b1|build|Build the branch tip in its own folder (C:\dev\hsvr-73wynj). Compile errors: paste verbatim, stop this line. Else: built commit + main.dll SHA1 (first 8 hex); copy main.dll to private\main.dll.73wynj-<commit>.
+t1|merge-73wynj/list.txt|Copy J, -NoConfirm off. Per case: result, every expect value, failed expects verbatim, min fps (INVALID if < 20). One line each case. Do NOT install yet.
