@@ -1,0 +1,26 @@
+# Dec 10 5:50 AM playtest (log 2764-2774): the left hand on the heavy pavise's side bar, strapped on the left forearm: fingers
+# "all coming to a single point", thumb "doing its own thing", fingers "change positions". Holds the fist closed 6 s with the
+# arm still, so the per-second "Wrap: left hand on the side bar" lines and every finger's re-solve can be read.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.8:hsvr.player_immortal
+1:hsvr.squeeze 0 1
+1.5:hsvr.squeeze 0 0
+2.5:hsvr.clear_belt
+3:hsvr.give_weapon loadout left /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Heavy.Shield_Pavise_Heavy_C
+3.5:hsvr.arm_move 1
+4.5:hsvr.wait mount_off_l >= 0 2 0 strapped on the left forearm
+5.5:hsvr.expect finger_tips_l >= 0 (record) fingertips from the hand, open, cm
+5.55:hsvr.trigger 0 1
+5.6:hsvr.squeeze 0 1
+6.5:hsvr.expect mount_handle_l = 1 the fist is on a handle of the strapped pavise
+7.5:hsvr.expect item_wrap_l = 1 the fingers wrap the handle (measured)
+7.6:hsvr.expect item_wrap_touch_l >= 0 (record) fingers touching the handle at 2 s
+7.7:hsvr.expect finger_tips_l >= 0 (record) fingertips from the hand at 2 s, cm
+10.5:hsvr.expect item_wrap_touch_l >= 0 (record) fingers touching the handle at 5 s
+10.6:hsvr.expect finger_tips_l >= 0 (record) fingertips from the hand at 5 s, cm
+10.7:hsvr.replay_mark
+11.5:hsvr.squeeze 0 0
+11.5:hsvr.trigger 0 0
+12.5:hsvr.expect item_wrap_l = 0 let go: no wrap
+16:quit
