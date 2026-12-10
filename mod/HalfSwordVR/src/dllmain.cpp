@@ -32561,7 +32561,7 @@ namespace
     // AI, its Past, and his pawn's Aim Vector_0 as the AI writes it @140890) - the swing his attack mode wound up is
     // taken over by the guard, as switching to defend would. It lapses 0.1 s after the blade leaves; his own aim then
     // eases back from the guard (VInterpTo @140629).
-    struct Defend { double gx = 0.0, gy = 0.0, until = 0.0; };
+    struct Defend { double gx = 0.0, gy = 0.0, until = 0.0, aim_t = 0.0; bool parry = false; };
     std::unordered_map<UObject*, Defend> g_defend; // by his AI controller
     double g_defend_ticks = 0.0; // test: his AI ticks whose aim the guard took over (expect foe_defend_ticks)
     void ai_defend_after_tick(Hook::TCallbackIterationData<void>&, UObject* context, UFunction* function, void*)
@@ -32580,8 +32580,27 @@ namespace
         const double gx = it->second.gx, gy = it->second.gy;
         for (const TCHAR* name : {STR("Aim Vector AI"), STR("Aim Vector AI Past")})
             if (FProperty* p = prop_chain(context, name)) write_three(reinterpret_cast<uint8_t*>(context) + p->GetOffset_Internal(), p, gx, gy, 0.0);
-        if (UObject* pawn = object_property(context, STR("My Pawn")))
-            if (FProperty* p = prop_chain(pawn, STR("Aim Vector_0"))) write_three(reinterpret_cast<uint8_t*>(pawn) + p->GetOffset_Internal(), p, gx, gy, 0.0);
+        UObject* my_pawn = object_property(context, STR("My Pawn"));
+        if (my_pawn)
+            if (FProperty* p = prop_chain(my_pawn, STR("Aim Vector_0"))) write_three(reinterpret_cast<uint8_t*>(my_pawn) + p->GetOffset_Internal(), p, gx, gy, 0.0);
+        // A parry (foe_guard_blow): the cue weighs his pawn's Aim Vector, which his Willie eases toward Aim Vector_0 at the
+        // flat aim speed - too slow for a VR blow (Yard 2026-12-10: Parry Rate peak 0.00-0.10 on 12 of 14 parries). It is
+        // moved toward the parry point at pose_vr_parry_aim_rate (aim units a second; 0 = the game's own speed only).
+        double rate = hsvr::config().pose_vr_parry_aim_rate;
+        if (it->second.parry && rate > 0.0 && my_pawn)
+            if (FProperty* p = prop_chain(my_pawn, STR("Aim Vector")))
+            {
+                double dt = it->second.aim_t > 0.0 ? std::clamp(now - it->second.aim_t, 0.0, 0.05) : 1.0 / 60.0;
+                it->second.aim_t = now;
+                uint8_t* at = reinterpret_cast<uint8_t*>(my_pawn) + p->GetOffset_Internal();
+                double v[3] = {0.0, 0.0, 0.0};
+                read_three(at, p, v);
+                {
+                    double dx = gx - v[0], dy = gy - v[1], dz = -v[2], d = std::sqrt(dx * dx + dy * dy + dz * dz), step = rate * dt;
+                    double k = d > step ? step / d : 1.0;
+                    write_three(at, p, v[0] + dx * k, v[1] + dy * k, v[2] + dz * k);
+                }
+            }
         // Defend mode starts no swing (an attack is set up only in attack mode, @52873-57716); one already under way
         // kept running under the guard (run11: Attack Sequence 3 on half the guarded lines, 7 hits taken vs 1). So his
         // attack is put back to its start (Attack Sequence 0, Swing Stage 0) as if he had not committed to it.
@@ -32656,8 +32675,10 @@ namespace
         g.last_blow = now;
         if ((g.act == 1 || g.act == 3) && ai)
         {
+            static bool tracked_df = on_freed([] { erase_gone_keys(g_defend); });
+            (void)tracked_df;
             Defend& df = g_defend[ai];
-            df.gx = gx, df.gy = gy, df.until = now + 0.15;
+            df.gx = gx, df.gy = gy, df.until = now + 0.15, df.parry = true;
         }
     }
 
@@ -32730,7 +32751,7 @@ namespace
             static bool tracked = on_freed([] { erase_gone_keys(g_defend); });
             (void)tracked;
             Defend& df = g_defend[ai];
-            if (!blow_coming || df.until <= 0.0) df.gx = gx, df.gy = gy; // a blow on its way: its parry guard point (set below)
+            if (!blow_coming || df.until <= 0.0) df.gx = gx, df.gy = gy, df.parry = false; // a blow on its way: its parry guard point (set below)
             df.until = hsvr::now_seconds() + 0.1;
         }
         g_space_max = (std::max)(g_space_max, level);

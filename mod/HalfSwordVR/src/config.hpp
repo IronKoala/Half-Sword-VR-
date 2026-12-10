@@ -483,6 +483,8 @@ namespace hsvr
         double pose_vr_lean_parry_chance = 0.0;
         double pose_vr_slip_s = 0.6;
         double pose_vr_parry_chance = 1.0;
+        // How fast a parrying foe's aim moves onto the parry point (aim units a second, his own speed is ~175); 0 = his own.
+        double pose_vr_parry_aim_rate = 600.0;
         double pose_vr_riposte_chance = 1.0;
         double pose_stamina_force_cap_n = 250.0;  // playtest 2026-11-21: clean holds p90 60 N, real swings 36-216 N, snags up to 1019 N
         double pose_stamina_torque_cap_nm = 30.0; // clean holds p90 26.5 N m, swings 8-32, snags up to 290
