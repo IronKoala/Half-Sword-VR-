@@ -31,7 +31,7 @@ for cell in sorted({k[1] for k in R}, key=lambda c: (["min", "med", "giga"].inde
         es = R.get((cfg, cell), [])
         return [med([e.get(k, float("nan")) for e in es]) if k else float("nan") for k in K], es
     b, _ = row("A")
-    for cfg in ("A", "C", "D", "E"):
+    for cfg in os.environ.get("CFGS", "A,C,D,E").split(","):
         x, es = row(cfg)
         if not es:
             continue
