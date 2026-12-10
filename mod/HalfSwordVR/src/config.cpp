@@ -561,12 +561,13 @@ namespace hsvr
         num("pose_hold_flat_weight_ref_I", c.pose_hold_flat_weight_ref_I);
         num("pose_hold_flat_weight_ref_com", c.pose_hold_flat_weight_ref_com);
         flag("pose_kind_tuning", c.pose_kind_tuning);
+        num("pose_kind_med_at", c.pose_kind_med_at);
         {
             static const char* kinds[8] = {"", "sword1h", "sword2h", "mace1h", "mace2h", "axe1h", "axe2h", "polearm"};
-            static const char* vals[10] = {"stiff_small", "stiff_big", "stop_small", "stop_big", "turn_small", "turn_big", "stiff_two_small", "stiff_two_big", "stop_two_small", "stop_two_big"};
-            static std::string names[8][10];
+            static const char* vals[15] = {"stiff_small", "stiff_big", "stop_small", "stop_big", "turn_small", "turn_big", "stiff_two_small", "stiff_two_big", "stop_two_small", "stop_two_big", "stiff_med", "stop_med", "turn_med", "stiff_two_med", "stop_two_med"};
+            static std::string names[8][15];
             for (int k = 1; k < 8; ++k)
-                for (int v = 0; v < 10; ++v)
+                for (int v = 0; v < 15; ++v)
                 {
                     if (names[k][v].empty()) names[k][v] = std::string("pose_kind_") + kinds[k] + "_" + vals[v];
                     num(names[k][v].c_str(), c.pose_kind[k][v]);
