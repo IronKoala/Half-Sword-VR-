@@ -6258,6 +6258,9 @@ namespace
     double g_swing_want = 0.0, g_swing_written = 0.0, g_swing_keep = 0.89, g_swing_last_t = -1.0;
     double g_swing_aim_cap = 875.0; // how far the game's aim moves a second this tick (5 capped steps a frame, units/s)
     int g_swing_player = -1;        // his Willie's "Player" (1/0; -1 = not found)
+    struct SwingAim { double x = 0.0, y = 0.0, proxy = 0.0; bool have = false; }; // each hand's game-style aim (units) and swing proxy
+    SwingAim g_swing_aim[2];
+    bool g_swing_holds[2] = {false, false};
     hsvr::Vec3 g_swing_rel[2];
     double g_swing_v[2] = {0.0, 0.0};
     FProperty* g_swing_proxy = nullptr;
@@ -6329,6 +6332,8 @@ namespace
             if (body_jumped)
             {
                 g_swing_rel[side] = rel;
+                g_swing_holds[side] = false;
+                g_swing_aim[side].have = false; // his chest jumped: the aim starts again where the hand is
                 continue;
             }
             if (g_pose.hand_valid[side] && dt > 1e-4 && dt < 0.1)
@@ -6340,34 +6345,67 @@ namespace
             else g_swing_v[side] = 0.0;
             g_swing_rel[side] = rel;
             bool holds = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R")) != nullptr;
+            g_swing_holds[side] = holds && g_pose.hand_valid[side] && !body_jumped;
             if (holds) fastest = (std::max)(fastest, g_swing_v[side]), any_holds = true;
         }
-        // The game's own build-up, with your hand as the aim: each tick
-        //   proxy = clamp(FInterpTo(proxy + 0.3 x |Aim Velocity| x g, 0, dt, decay), 0, 75), Aim Swing Speed = MRC(proxy, 25..75 -> 0..75)
-        // Aim Velocity is aim units per tick; the aim disc is 90 units across his reach from the centre (~0.7 m), so a hand at
-        // v m/s is v x 90 / 0.7 units/s, at most as far as the game's aim moves in a frame. The aim block (capped
-        // step: MRC(Stamina, 100..0 -> 175..MRC(Exhaustion, 0..1 -> 100..75)) x dt x SelectFloat(1, 4, Player))
-        // runs once from his tick and once more from each of the 4 look/turn axis events (Turn/Look Mouse, Turn/Look Gamepad all
-        // reach Update Aim, whose body is that same block ->), and the engine fires bound axis events
-        // every frame. So the flat aim moves up to 5 capped steps a frame: measured live (flat mouse cuts, 72 fps, copy E,
-        // 2026-12-10) 11.09 units a tick = 798 units/s against one step's 2.43, and the proxy reaches 75 within 0.5 s.
-        // The mod used one step (175/s): Aim Swing Speed topped out at 45, over 35 (where the game's swing charge starts)
-        // for 4 s of 1004 s with a weapon held in the Dec 10 playtest, so every VR swing cost the resting x10.
-        // g = 1.5 (the middle of its 0.1..2 by aim place and direction, which a VR hand doesn't have); decay = 1.4 while a
-        // weapon is held (the game's 1.25..1.5 with the attack button down), else 10.
-        double lo = cfg.pose_swing_speed_lo;
+        // The game's own aim and swing speed (aim, swing), with each
+        // hand that holds something as the mouse. Its aim target: the hand's place across his chest, sideways and up, 90 units
+        // at pose_swing_aim_cm from the centre (a flat side cut runs the aim -90..90). Each tick, as the game does:
+        //   step  = the game's capped aim step MRC(Stamina, 100..0 -> 175..MRC(Exhaustion, 0..1 -> 100..75)) x dt x
+        //           SelectFloat(1, 4, Player), taken up to 5 times a frame: the aim block runs from his tick and again from each
+        //           of the 4 look/turn axis events (Turn/Look Mouse and Gamepad all reach Update Aim = that block, and the
+        //           engine fires bound axis events every frame). Measured live: flat mouse cuts move the aim 11.09 units a tick at
+        //           72 fps (798 units/s) against one step's 2.43.
+        //   Aim Vector += toward the target by at most that, kept inside the 90 disc
+        //   Aim Velocity = this tick's move; dot = its direction against the way back to the centre
+        //   g = MRC(|Aim Vector|, 0..90 -> 2 .. MRC(dot, 0..1 -> 0.1..1.5)), decay = MRC(|Aim Vector|, 0..90 -> 1.25..1.5)
+        //   proxy = clamp(FInterpTo(proxy + 0.3 x |Aim Velocity| x g, 0, dt, decay), 0, 75)
+        // A hand that holds nothing has no attack held: its proxy falls at the game's 10 a second. The larger hand's proxy is his.
+        // (Before, Dec 10: one aim step a frame (175/s), a fixed g and no aim disc: Aim Swing Speed topped out at 45 and was over
+        // 35, where the game's swing charge starts, for 4 s of 1004 s with a weapon held, so every VR swing cost the resting x10.
+        // Speed alone with 5 steps and no disc pinned it at 75 through 20 s of hard cuts, past flat's 60-75.)
         auto mrc = [](double v, double a, double b, double x, double y) { double t = (v - a) / (b - a); t = (std::min)(1.0, (std::max)(0.0, t)); return x + (y - x) * t; };
         const bool has_player = prop_chain(pawn, STR("Player")) != nullptr;
         const bool is_player = has_player && bool_property(pawn, STR("Player"));
-        const double aim_cap = mrc(read_number_variable(pawn, STR("Stamina")), 100.0, 0.0, 175.0,
-                                   mrc(read_number_variable(pawn, STR("Exhaustion")), 0.0, 1.0, 100.0, 75.0)) * (has_player && !is_player ? 4.0 : 1.0) * 5.0;
+        const double one_step = mrc(read_number_variable(pawn, STR("Stamina")), 100.0, 0.0, 175.0,
+                                    mrc(read_number_variable(pawn, STR("Exhaustion")), 0.0, 1.0, 100.0, 75.0)) * (has_player && !is_player ? 4.0 : 1.0);
+        const double aim_cap = one_step * 5.0;
         g_swing_aim_cap = aim_cap, g_swing_player = has_player ? (is_player ? 1 : 0) : -1;
-        double v_aim = fastest <= lo ? 0.0 : (std::min)(aim_cap, fastest * 90.0 / 0.7);
-        if (dt > 0.0 && dt < 0.1)
+        const double yaw = (g_turn_valid ? wrap_deg(g_turn_yaw + g_body_rel) : actor_heading(pawn)) * 3.14159265358979 / 180.0;
+        const Vec3 right{-std::sin(yaw), std::cos(yaw), 0.0};
+        const double per_cm = 90.0 / (std::max)(10.0, cfg.pose_swing_aim_cm);
+        double best = 0.0;
+        for (int side = 0; side < 2; ++side)
         {
-            double decay = any_holds ? 1.4 : 10.0;
-            g_swing_P = (std::min)(75.0, (std::max)(0.0, (g_swing_P + 0.3 * v_aim * dt * 1.5) * (1.0 - (std::min)(1.0, dt * decay))));
+            SwingAim& a = g_swing_aim[side];
+            if (!(dt > 0.0 && dt < 0.1)) { a.have = false; continue; }
+            if (!g_swing_holds[side])
+            {
+                a.have = false;
+                a.proxy = (std::max)(0.0, a.proxy * (1.0 - (std::min)(1.0, dt * 10.0)));
+                best = (std::max)(best, a.proxy);
+                continue;
+            }
+            const Vec3& rel = g_swing_rel[side];
+            double tx = dot(rel, right) * per_cm, ty = rel.z * per_cm;
+            double tn = std::sqrt(tx * tx + ty * ty);
+            if (tn > 90.0) tx *= 90.0 / tn, ty *= 90.0 / tn;
+            if (!a.have) { a.x = tx, a.y = ty, a.have = true; best = (std::max)(best, a.proxy); continue; }
+            double dx = tx - a.x, dy = ty - a.y, dn = std::sqrt(dx * dx + dy * dy), cap = aim_cap * dt;
+            if (dn > cap) dx *= cap / dn, dy *= cap / dn;
+            double px = a.x, py = a.y;
+            a.x += dx, a.y += dy;
+            double an = std::sqrt(a.x * a.x + a.y * a.y);
+            if (an > 90.0) a.x *= 90.0 / an, a.y *= 90.0 / an, an = 90.0;
+            double vx = a.x - px, vy = a.y - py, vn = std::sqrt(vx * vx + vy * vy), pn = std::sqrt(px * px + py * py);
+            double d = (vn > 1e-9 && pn > 1e-9) ? (vx * -px + vy * -py) / (vn * pn) : 0.0;
+            double g = mrc(an, 0.0, 90.0, 2.0, mrc(d, 0.0, 1.0, 0.1, 1.5));
+            double decay = mrc(an, 0.0, 90.0, 1.25, 1.5);
+            a.proxy = (std::min)(75.0, (std::max)(0.0, (a.proxy + 0.3 * vn * g) * (1.0 - (std::min)(1.0, dt * decay))));
+            best = (std::max)(best, a.proxy);
         }
+        g_swing_P = best;
+        (void)fastest;
         g_swing_want = g_swing_P <= 25.0 ? 0.0 : (g_swing_P - 25.0) * 1.5; // the Aim Swing Speed it gives
         if (any_draw())
         {
