@@ -773,6 +773,11 @@ namespace hsvr
         // drawn hand riding a held item sits on it where it is drawn this frame (no guess ahead).
         bool pose_post_physics = true;
         bool pose_hold_target_now = true;
+        // The hold's joint dampers work against his body's own motion, not the world's (marker m20, Dec 10 2026): the joint's
+        // hand end is a kinematic sphere the physics gives no speed, so walking dragged a held item back by damper / spring x
+        // walking speed. 1 = the joint's velocity target is his body's motion at the grip (capsule move + turn), 0 = off,
+        // -1 = the same with the sign flipped (diagnosis only).
+        double pose_hold_body_vel = 1.0;
         // The capsule's height as his body and the view use it, smoothed over this time (s): walking, the
         // game's capsule hops ~2 cm about once a second. 0 = the capsule's own height.
         double pose_actor_z_smooth_s = 0.08;
