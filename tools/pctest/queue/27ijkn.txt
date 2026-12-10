@@ -77,3 +77,5 @@ Same runs as round 5 (cuts r4c set x3, thrusts c20/low20/low35 x2 each). PASS as
 (hand far off, his limb coming along) freed within ~0.35 s by "held off"; cut sticks NOT cut short by "held off" more than
 round 5 (compare durations; a cut freed by "held off" under 0.3 s would be a bug); kind matches the stuck tick's thrust flag.
 Save round-6/results.md with the round 4/5/6 table, commit, push, report one line. Respect the 2-test-game cap.
+
+STOP (27ijkn done; fix handed to the combined install). End polling now.
