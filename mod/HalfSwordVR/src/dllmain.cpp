@@ -17608,6 +17608,27 @@ namespace
                         g.cap_r = (std::max)(0.3, cfg.pose_wrap_mount_handle_r_cm);
                         HSVR_LOG("Wrap: %s hand's fingers close on the %s of %ls strapped on that forearm: a bar of %.1f cm round its line (%.1f cm long), measured",
                                  side == 0 ? "left" : "right", mt.handle.c_str(), mt.weapon->GetName().c_str(), g.cap_r, hsvr::length(hd->b - hd->a));
+                        g.last_drive_log = -10.0;
+                    }
+                    // Where the hand is on that bar, once a second: the bar's line against the hand's grip line (0 = across the
+                    // fingers as a sword grip, 90 = along them), and the grip point's distance from the bar's line.
+                    if (now - g.last_drive_log >= 1.0 && g_pose.mesh)
+                    {
+                        g.last_drive_log = now;
+                        hsvr::Quat bq = component_rotation(bm);
+                        hsvr::Vec3 bp = component_location(bm);
+                        hsvr::Vec3 a = bp + bq.rotate(hd->a), b = bp + bq.rotate(hd->b);
+                        hsvr::Vec3 axis = hsvr::normalized(b - a);
+                        FName hb = bone_fname(side == 0 ? "hand_l" : "hand_r");
+                        hsvr::Vec3 grip = socket_rotation(g_pose.mesh, hb).rotate(hand_grip_axis(side));
+                        double c = std::fabs(hsvr::dot(axis, hsvr::normalized(grip)));
+                        hsvr::Vec3 palm = hand_grab_point(g_pose.mesh, side);
+                        double t = std::clamp(hsvr::dot(palm - a, axis), 0.0, hsvr::length(b - a));
+                        HSVR_LOG("Wrap: %s hand on the %s: bar %.0f deg off the hand's grip line, grip point %.1f cm from the bar's line (%.1f cm along it), "
+                                 "hand bone %.1f cm from it",
+                                 side == 0 ? "left" : "right", mt.handle.c_str(), std::acos((std::min)(1.0, c)) * 57.29578,
+                                 hsvr::length(palm - (a + axis * t)), t,
+                                 hsvr::length(socket_location(g_pose.mesh, hb) - (a + axis * std::clamp(hsvr::dot(socket_location(g_pose.mesh, hb) - a, axis), 0.0, hsvr::length(b - a)))));
                     }
                     continue;
                 }
@@ -42106,6 +42127,46 @@ namespace
         return hash;
     }
 
+    // Is one of the game's full-screen after-fight / death screens (ui_panel_widgets: UI_WIN's win picture, UI_NextFIght's
+    // menu, the defeat screens) on screen? Then the picture side puts the game window on the floating panel, as a menu,
+    // not over the eyes as HUD. Looked for twice a second.
+    void screen_widget_tick(const hsvr::Config& cfg)
+    {
+        static double next_look = 0.0;
+        static bool up = false;
+        static std::string shown;
+        double now = hsvr::now_seconds();
+        if (now < next_look) return;
+        next_look = now + 0.5;
+        std::string found;
+        size_t at = 0;
+        const std::string& list = cfg.ui_panel_widgets;
+        while (at <= list.size() && found.empty())
+        {
+            size_t end = list.find(',', at);
+            if (end == std::string::npos) end = list.size();
+            std::string name = list.substr(at, end - at);
+            at = end + 1;
+            while (!name.empty() && name.front() == ' ') name.erase(name.begin());
+            while (!name.empty() && name.back() == ' ') name.pop_back();
+            if (name.empty()) continue;
+            std::vector<UObject*> all;
+            UObjectGlobals::FindAllOf(std::wstring(name.begin(), name.end()).c_str(), all);
+            for (UObject* w : all)
+                if (w && object_alive(w) && w->GetName().rfind(STR("Default__"), 0) != 0 && widget_bool(w, STR("IsInViewport")))
+                {
+                    found = name;
+                    break;
+                }
+        }
+        bool now_up = !found.empty();
+        if (now_up != up || (now_up && found != shown))
+            HSVR_LOG("Panel: the game's after-fight/death screen %s%s", now_up ? "is up: " : "is gone", now_up ? found.c_str() : "");
+        up = now_up;
+        shown = found;
+        hsvr::shared().screen_widget_up.store(up);
+    }
+
     // Feeds the input record in the log (see input_watch.hpp) and tells the picture side whether
     // a menu is up. Reads only.
     void watch_input()
@@ -43451,6 +43512,7 @@ namespace
         }
 
         { HSVR_SUB("tick:watch_input"); watch_input(); }
+        { HSVR_SUB("tick:screen_widgets"); screen_widget_tick(hsvr::config()); }
 
         hsvr::Config cfg = hsvr::config();
         { HSVR_SUB("tick:log_controllers"); log_controllers(cfg); }

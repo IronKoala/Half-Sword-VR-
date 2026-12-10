@@ -72,6 +72,12 @@ namespace hsvr
         double hud_black_max = 0.85;
         double hud_black_clear_deg = 12.0;
         double hud_black_ramp_deg = 15.0;
+        // 1 = the floating panel comes up where he looks (ui_distance_m out) and stays there until it goes; 0 = at the last
+        // recenter's spot (Home, or the start) every time.
+        bool ui_panel_at_view = true;
+        // The game's full-screen after-fight and death screens (the win picture, the next-fight menu, the defeat screens)
+        // go on the floating panel, not over the eyes with the HUD: comma-separated widget class names.
+        std::string ui_panel_widgets = "UI_WIN_C,UI_NextFIght_C,UI_Lose_C,UI_DeathDoor_C";
         double ui_distance_m = 1.1;
         double ui_width_m = 1.25;
         double ui_height_offset_m = -0.05;
