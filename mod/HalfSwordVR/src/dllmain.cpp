@@ -22322,6 +22322,73 @@ namespace
         double t = game_grip_type(weapon);
         return t >= 0.0 && !(t >= 10.0 && t <= 16.0);
     }
+    // The game's own weapon kind (Enum_WeaponType_Specific: 1 sword 1H, 2 sword 2H, 3 mace 1H, 4 mace 2H, 5 hafted 1H, 6 hafted
+    // 2H, 7 polearm; 0 = none of them: fists, daggers' tools, flails, shields). A made weapon keeps no kind (the generator only
+    // reads it: Str_Passport_Weapon1 has no type member, ModularWeaponBP no type variable), so it is told as the game sorts them:
+    // the family from the head part (or the ready-made class), one- or two-handed from the game's grip type (game_one_handed).
+    int weapon_kind(UObject* weapon)
+    {
+        static std::unordered_map<UObject*, int> kinds;
+        static bool tracked = on_freed([] { erase_gone_keys(kinds); });
+        (void)tracked;
+        if (!weapon) return 0;
+        auto f = kinds.find(weapon);
+        if (f != kinds.end()) return f->second;
+        std::wstring head = class_base_name(object_name_or_empty(weapon, STR("Module Head")));
+        if (!head.empty() && head[0] == L'(') head.clear();
+        std::wstring cls = class_base_name(weapon->GetClassPrivate() ? weapon->GetClassPrivate()->GetName() : std::wstring());
+        auto has = [](const std::wstring& n, const wchar_t* part) { return n.find(part) != std::wstring::npos; };
+        int family = 0; // 1 sword, 2 mace, 3 hafted, 4 polearm
+        if (has(head, L"PA_Head") || has(cls, L"Halberd") || has(cls, L"Spear") || has(cls, L"Staff") || has(cls, L"Polearm")) family = 4;
+        else if (has(head, L"MaceHead") || has(cls, L"Maul") || has(cls, L"Hammer") || has(cls, L"Mace")) family = 2;
+        else if (has(head, L"Hafted") || has(cls, L"Axe")) family = 3;
+        else if (has(head, L"Sword_Blade") || has(head, L"Falchion_Blade") || has(cls, L"Sword")) family = 1;
+        if (has(cls, L"Flail") || has(cls, L"Knife") || has(cls, L"Dagger")) family = 0;
+        double gt = game_grip_type(weapon);
+        bool one = gt < 0.0 ? true : game_one_handed(weapon);
+        int k = family == 4 ? 7 : family == 0 ? 0 : (family - 1) * 2 + (one ? 1 : 2);
+        static const char* names[8] = {"none", "sword 1H", "sword 2H", "mace 1H", "mace 2H", "axe/hammer 1H", "axe/hammer 2H", "polearm"};
+        HSVR_LOG("Kind: %ls (head %ls, grip type %.0f) is %s", weapon->GetName().c_str(), head.empty() ? STR("-") : head.c_str(), gt, names[k]);
+        return kinds[weapon] = k;
+    }
+    // His tuning for that kind (pose_kind_*): stiffness x K, stopping x C, turn strength x (never above 1), after the weight cut.
+    void flat_kind_tuning(FlatArm& f, UObject* pawn, UObject* weapon, const hsvr::Config& cfg, bool two)
+    {
+        if (!cfg.pose_kind_tuning || !weapon || is_fist(weapon)) return; // fists / empty hand: flat's own arm
+        int k = weapon_kind(weapon);
+        if (k <= 0 || k > 7) return;
+        const double* v = cfg.pose_kind[k];
+        double s, d, t = 1.0;
+        if (two) s = v[6], d = v[7];
+        else
+        {
+            double size = body_size_factor(pawn);
+            double a = (std::min)(1.0, (std::max)(0.0, (size - 0.58) / (1.75 - 0.58)));
+            auto lerp = [&](double lo, double hi) {
+                lo = (std::max)(0.01, lo), hi = (std::max)(0.01, hi);
+                return std::exp(std::log(lo) + (std::log(hi) - std::log(lo)) * a);
+            };
+            s = lerp(v[0], v[1]), d = lerp(v[2], v[3]), t = lerp(v[4], v[5]);
+        }
+        s = (std::max)(0.01, s), d = (std::max)(0.01, d);
+        // Touching a foe or his weapon: flat's own spring (f.contact eases the size gain to pose_contact_gain); so does this.
+        double keep = 1.0 - (std::min)(1.0, (std::max)(0.0, f.contact));
+        s = std::exp(std::log(s) * keep), d = std::exp(std::log(d) * keep), t = std::exp(std::log((std::max)(0.01, t)) * keep);
+        if (s == 1.0 && d == 1.0 && t == 1.0) return;
+        f.K *= s; // f.gain / f.damp_gain stay the size's (stamina reads the gain)
+        f.C *= d;
+        f.turn_strength = (std::min)(1.0, f.turn_strength * t);
+        static const void* logged[2] = {nullptr, nullptr};
+        static double logged_v[2] = {0.0, 0.0};
+        int side = f.side;
+        double key = s * 7.0 + d * 3.0 + t;
+        if (side >= 0 && side < 2 && (logged[side] != weapon || std::fabs(logged_v[side] - key) > 0.01))
+        {
+            logged[side] = weapon, logged_v[side] = key;
+            HSVR_LOG("Kind: %s hand, %ls (%s): stiffness x%.2f, stopping x%.2f, turn x%.2f", side == 0 ? "left" : "right", weapon->GetName().c_str(),
+                     two ? "two hands" : "one hand", s, d, t);
+        }
+    }
     void flat_item_weight(FlatArm& f, UObject* weapon, double mass, double I_c, double com_cm, const hsvr::Config& cfg, bool two_far = false)
     {
         double pm = cfg.pose_hold_flat_weight_max_power;
@@ -22906,6 +22973,7 @@ namespace
         {
             FlatArm fa = flat_arm(pawn, side, cfg, !is_fist(weapon), weapon);
             flat_item_weight(fa, weapon, mass, (std::max)(I.x, (std::max)(I.y, I.z)), length(com_l - pivot), cfg);
+            flat_kind_tuning(fa, pawn, weapon, cfg, false);
             if (cfg.pose_hold_flat_weight_at_grip)
             {
                 // Its weight's turn about his grip (gravity is world -Z): m g x its centre's sideways distance from the grip.
@@ -23045,6 +23113,8 @@ namespace
                 bool two_apart = length(g_two.bs_local - pivot) > cfg.pose_hold_flat_weight_two_cm;
                 flat_item_weight(fa1, weapon, mass, Ic, length(com_l - pivot), cfg, two_apart);
                 flat_item_weight(fa2, weapon, mass, Ic, length(com_l - pivot), cfg, two_apart);
+                flat_kind_tuning(fa1, pawn, weapon, cfg, true);
+                flat_kind_tuning(fa2, pawn, weapon, cfg, true);
                 // A pole arm in both hands, wide apart: both arms' drive x pose_two_hand_far_strength (Matthew 2026-12-07, medium
                 // Willie: "it needs to be about 10% easier to wield pole arms ... the two-handed sword was perfectly fine"). Pull and
                 // turn, spring, damper and their caps alike, as a stronger arm has them; swords (one grip) are left as they are.

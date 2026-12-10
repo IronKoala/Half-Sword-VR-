@@ -557,6 +557,18 @@ namespace hsvr
         num("pose_hold_flat_weight_ref_kg", c.pose_hold_flat_weight_ref_kg);
         num("pose_hold_flat_weight_ref_I", c.pose_hold_flat_weight_ref_I);
         num("pose_hold_flat_weight_ref_com", c.pose_hold_flat_weight_ref_com);
+        flag("pose_kind_tuning", c.pose_kind_tuning);
+        {
+            static const char* kinds[8] = {"", "sword1h", "sword2h", "mace1h", "mace2h", "axe1h", "axe2h", "polearm"};
+            static const char* vals[8] = {"stiff_small", "stiff_big", "stop_small", "stop_big", "turn_small", "turn_big", "stiff_two", "stop_two"};
+            static std::string names[8][8];
+            for (int k = 1; k < 8; ++k)
+                for (int v = 0; v < 8; ++v)
+                {
+                    if (names[k][v].empty()) names[k][v] = std::string("pose_kind_") + kinds[k] + "_" + vals[v];
+                    num(names[k][v].c_str(), c.pose_kind[k][v]);
+                }
+        }
         num("pose_slide_ring_max_len_cm", c.pose_slide_ring_max_len_cm);
         num("pose_slide_ring_max_width_cm", c.pose_slide_ring_max_width_cm);
         num("pose_slide_gap_max_cm", c.pose_slide_gap_max_cm);
