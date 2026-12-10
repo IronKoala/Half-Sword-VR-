@@ -38403,6 +38403,22 @@ namespace
         else if (w == "move_weight_kg") value = g_move_weight_kg;
         else if (w == "move_weight_f") value = g_move_weight_f;
         else if (w == "move_dir_f") value = g_move_dir_vr;
+        else if (w == "lose_screen") // the game's lose / next-fight screen up (a test placement it took for a loss)
+        {
+            value = 0.0;
+            for (const TCHAR* cls : {STR("UI_Lose_C"), STR("UI_NextFIght_C")})
+            {
+                std::vector<UObject*> ws;
+                UObjectGlobals::FindAllOf(cls, ws);
+                for (UObject* wd : ws)
+                {
+                    if (!wd || wd->GetName().rfind(STR("Default__"), 0) == 0) continue;
+                    Call in_vp(wd, STR("IsInViewport"));
+                    FProperty* rp = in_vp.param(STR("ReturnValue"));
+                    if (in_vp.run() && rp && (*(in_vp.buffer.data() + rp->GetOffset_Internal()) & 1)) value += 1.0;
+                }
+            }
+        }
         else if (w == "move_ffr_max") value = g_move_ffr_max;           // highest Free Fall Rate since hsvr.mark
         else if (w == "move_foot_float_max") value = g_move_foot_float_max; // a foot's posed floor above the real one since hsvr.mark, cm
         else if (w == "move_ffr") value = pawn ? read_number_variable(pawn, STR("Free Fall Rate")) : -1.0;
@@ -40933,8 +40949,6 @@ namespace
                     hsvr::Quat hr;
                     if (st.head_valid && hsvr::stereo_tracking_to_world(st.head, hw, hr)) yaw = hsvr::quat_yaw_deg(hr);
                 }
-                const double yr = yaw * 0.017453292519943295;
-                const hsvr::Vec3 fwd{std::cos(yr), std::sin(yr), 0.0};
                 // Room for it: the free line through him along that way, 40 cm over the floor (walls, tables); he goes
                 // back to 60 cm off whatever is behind him, and the run-up shrinks to what is left (run 1: a table 3 m ahead).
                 static UObject* ksl = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__KismetSystemLibrary"));
@@ -40955,6 +40969,22 @@ namespace
                     return dist->GetClass().GetName() == STR("DoubleProperty") ? *reinterpret_cast<const double*>(at) : (double)*reinterpret_cast<const float*>(at);
                 };
                 const double need = runup + n * tread + 100.0;
+                // The way with room ahead: his view (and so the stick's forward) turned there, 45 degrees at a time. A flight
+                // built into the Yard's fence (88 cm ahead, him moved back 6.7 m) had the game put up its lose screen 1.3 s
+                // later, which slowed and then paused him on the landing (merge smoke 2026-12-10 15:04Z).
+                auto dir_of = [](double y) { const double r = y * 0.017453292519943295; return hsvr::Vec3{std::cos(r), std::sin(r), 0.0}; };
+                double turned = 0.0, best_ahead = -1.0;
+                for (double off : {0.0, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0, 180.0})
+                {
+                    const double a = free_cm(dir_of(yaw + off), need + 50.0);
+                    if (a > best_ahead) best_ahead = a, turned = off;
+                    if (a >= need + 50.0) break;
+                }
+                if (turned != 0.0 && g_turn_valid) g_turn_yaw = wrap_deg(g_turn_yaw + turned);
+                else turned = 0.0;
+                yaw = wrap_deg(yaw + turned);
+                const double yr = yaw * 0.017453292519943295;
+                const hsvr::Vec3 fwd{std::cos(yr), std::sin(yr), 0.0};
                 const double behind = free_cm(fwd * -1.0, 2000.0), ahead = free_cm(fwd, 2000.0);
                 const double back_by = (std::max)(0.0, behind - 60.0);
                 ap = ap - fwd * (std::min)(back_by, (std::max)(0.0, need - ahead));
@@ -41019,8 +41049,8 @@ namespace
                 g_wall_ok = actor_location(pawn), g_wall_ok_have = true;
                 g_kept_have = false;
                 g_own_height_reset = true;
-                HSVR_LOG("Script: hsvr.stairs: %d of %d boxes, %d stairs of %.1f cm (tread %.0f, %.0f wide, run-up %.0f) down %.0f cm toward yaw %.0f from (%.0f %.0f), floor %.1f; free %.0f behind, %.0f ahead, %.0f needed; he is on the landing at %.1f",
-                         made, n + 1, n, rise, tread, width, runup, H, yaw, ap.x, ap.y, floor0, behind, ahead, need, actor_location(pawn).z);
+                HSVR_LOG("Script: hsvr.stairs: %d of %d boxes, %d stairs of %.1f cm (tread %.0f, %.0f wide, run-up %.0f) down %.0f cm toward yaw %.0f (view turned %.0f) from (%.0f %.0f), floor %.1f; free %.0f behind, %.0f ahead, %.0f needed; he is on the landing at %.1f",
+                         made, n, n, rise, tread, width, runup, H, yaw, turned, ap.x, ap.y, floor0, behind, ahead, need, actor_location(pawn).z);
                 continue;
             }
             if (entry.command.rfind("hsvr.spawn ", 0) == 0)
