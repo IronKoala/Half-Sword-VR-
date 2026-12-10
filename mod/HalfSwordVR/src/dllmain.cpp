@@ -12923,7 +12923,9 @@ namespace
         UObject* mesh = nullptr;
         UObject* pawn = nullptr;
         UObject* anchor = nullptr; // a kinematic sphere of the mod's, moved with the forearm's shield socket
-        UObject* joint = nullptr;  // anchor <-> shield, locked
+        UObject* joint = nullptr;  // anchor <-> shield: free, pulled into place by his arm's drive (mount_drive)
+        hsvr::Vec3 drive_at{0.0, 0.0, 0.0}; // the joint's point on the shield (its frame), where the forearm holds it
+        hsvr::Quat drive_frame;               // the joint's frame in the shield's
         std::vector<UObject*> no_collide; // against his own bodies
         UObject* beside = nullptr;        // what that arm's hand holds, not colliding with it either
         UObject* beside_joint = nullptr;
@@ -13191,6 +13193,7 @@ namespace
 
     // Placed on the forearm (one teleport) and jointed to it: at the mount, and again only when the
     // game's unstick has rebuilt its collision.
+    void mount_drive(int arm, Mount& m);
     bool join_mount(int arm, Mount& m)
     {
         using namespace hsvr;
@@ -13208,11 +13211,35 @@ namespace
         // (120-360 cm/s standing still), and a shield on it hung 2.5-7 cm off (tests 2026-11-22 06:38Z).
         m.anchor = mount_anchor(m.pawn, socket_location(m.mesh, sockets[arm]), socket_rotation(m.mesh, sockets[arm]));
         if (!m.anchor) return false;
-        m.joint = pair_joint(m.pawn, m.base, m.anchor, FName(), 2, m.mesh, &sockets[arm]);
+        // Free, not locked: his arm's drive pulls it into place (mount_drive), as it pulls a shield held in his hand. Flat locks the
+        // shield to his forearm BODY (Set Up Left Hand Weapon @14301: lowerarm_l for grips 6/7), a simulated ~1.2 kg body his arm's
+        // physical animation turns with finite strength, so a bash has his arm behind it and gives way. Locked to the mod's kinematic
+        // anchor it had unlimited mass: it went through a foe's body at the controller's speed whatever stood in the way (playtest
+        // 2026-12-10 5:50 AM m07/m08: contact impulses 48,000-172,000 in 40 ms bursts, foes thrown 7-17 m).
+        m.joint = pair_joint(m.pawn, m.base, m.anchor, FName(), 0, m.mesh, &sockets[arm]);
         if (!m.joint)
         {
             destroy_joint(m.anchor);
             return false;
+        }
+        {
+            // The joint sits on the socket (pair_joint snaps it there); the shield was just placed at p, q.
+            m.drive_at = q.inverse().rotate(socket_location(m.mesh, sockets[arm]) - p);
+            m.drive_frame = (q.inverse() * socket_rotation(m.mesh, sockets[arm])).normalized();
+            Call pos(m.joint, STR("SetLinearPositionDrive"));
+            pos.flag(STR("bEnableDriveX"), true);
+            pos.flag(STR("bEnableDriveY"), true);
+            pos.flag(STR("bEnableDriveZ"), true);
+            pos.run();
+            Call vel(m.joint, STR("SetLinearVelocityDrive"));
+            vel.flag(STR("bEnableDriveX"), true);
+            vel.flag(STR("bEnableDriveY"), true);
+            vel.flag(STR("bEnableDriveZ"), true);
+            vel.run();
+            Call mode(m.joint, STR("SetAngularDriveMode"));
+            mode.byte(STR("DriveMode"), 0); // SLERP, as the hold's joint
+            mode.run();
+            mount_drive(arm, m);
         }
         // As held: it touches none of his own bodies (the game's NewFunction_0 @537, UG @97167). What Set Up
         // <S> Hand Weapon switched off as it was taken (his armour's bodies @16370, his sheathed items
@@ -13694,6 +13721,7 @@ namespace
                 const auto& at = m.spec->at[arm];
                 hsvr::Quat q = (sr * hsvr::rot_to_quat(-at.pitch, -at.yaw, -at.roll)).normalized();
                 if (m.anchor) set_component_transform(m.anchor, socket_location(m.mesh, sockets[arm]) + q.rotate(m.slide), sr, false);
+                mount_drive(arm, m);
                 hsvr::Vec3 pnow;
                 hsvr::Quat qnow;
                 mount_pose(arm, m, pnow, qnow);
@@ -22731,6 +22759,61 @@ namespace
         double r = f.K > 0.0 ? f.C / f.K : 0.1;
         c = k * r;
     }
+    // The pavise strapped on a forearm, held there as flat holds it: locked to his forearm body, which his arm's drive moves with
+    // finite strength (flat: the shield's joint is on lowerarm_l, a simulated body turned by physical animation). Here the joint
+    // to the forearm's anchor is free and this drive pulls it into place: the flat arm's pull (flat_pull_axes, capped at what his
+    // arm can push with its own and the shield's mass, a_max x reach x reduced mass), and his whole forearm's turn (the wrist
+    // plays no part: the strap is on the forearm), with the hold's stretch limit. The same arm model as a shield in his hand.
+    JointHand g_mount_drive[2];
+    void mount_drive(int arm, Mount& m)
+    {
+        using namespace hsvr;
+        if (!m.joint || !m.base || !m.pawn || !m.spec || !object_alive(m.joint)) return;
+        const hsvr::Config cfg = hsvr::config();
+        JointHand& j = g_mount_drive[arm];
+        if (j.con != m.joint)
+        {
+            j = JointHand{};
+            j.con = m.joint, j.weapon = m.weapon, j.turns = true;
+        }
+        Call gm(m.base, STR("GetMass"));
+        double mass = gm.run() ? gm.number() : 1.0;
+        if (!(mass > 0.01)) mass = 1.0;
+        Call gc(m.base, STR("GetCenterOfMass"));
+        gc.run();
+        const Vec3 com = gc.vec();
+        const Vec3 pos = component_location(m.base);
+        const Quat rot = component_rotation(m.base);
+        Vec3 tp;
+        Quat tq;
+        mount_pose(arm, m, tp, tq);
+        const Vec3 err_l = rot.inverse().rotate(scaled_axis((tq * rot.inverse()).normalized()));
+        const Vec3 I = bs_joint_inertia(m.base);
+        const Vec3 com_l = rot.inverse().rotate(com - pos);
+        FlatArm fa = flat_arm(m.pawn, arm, cfg, true, m.weapon);
+        const double mw = mass, Iw = (std::max)(1e-5, item_inertia_about(I, err_l));
+        const double mu_m = fa.m_arm * mw / (fa.m_arm + mw);
+        const double pos_max = fa.a_max * fa.reach_m * mu_m;
+        Vec3 pk, pc;
+        flat_pull_axes(fa, m.anchor ? component_location(m.anchor) : tp + tq.rotate(m.drive_at), rot, m.drive_frame, pk, pc);
+        // The turn: the forearm's crosswise (it swings at the elbow and shoulder) and its lengthwise twist, by how much of the turn
+        // to make is about the forearm's own line; the hand's with it (it rides on the forearm).
+        const double mu_h = fa.I_hand * Iw / (fa.I_hand + Iw);
+        const double mu_f = fa.I_fore * Iw / (fa.I_fore + Iw);
+        const double It = fa.I_fore_a + fa.I_up_a;
+        const double mu_t = It * Iw / (It + Iw);
+        double tw = 0.0;
+        const Vec3 e_w = rot.rotate(err_l), ax = forearm_axis(arm);
+        if (length(e_w) > 1e-4 && length(ax) > 0.5) tw = dot(normalized(e_w), ax), tw *= tw;
+        const double mu = mu_h + mu_f * (1.0 - tw) + mu_t * tw;
+        const double rot_k = fa.K * mu, rot_c = fa.C * mu, rot_max = fa.a_max * mu;
+        bs_drive_joint(j, mass, I, com_l, m.drive_at, m.drive_frame, (pk.x + pk.y + pk.z) / 3.0, (pc.x + pc.y + pc.z) / 3.0, pos_max, rot_k, rot_c, rot_max, -1.0,
+                       err_l, &pk, &pc);
+        HSVR_LOG_EVERY(1.0, "Pavise: %s forearm's %ls on his arm's drive: %.1f cm / %.0f deg off; pull %.0f/%.0f/%.0f N/m (cap %.0f N), turn %.1f N m/rad (cap %.1f N m); "
+                            "arm K %.0f, mass at the hand %.2f kg, reach %.2f m; shield %.2f kg",
+                       arm == 0 ? "left" : "right", m.weapon->GetName().c_str(), length((pos + rot.rotate(m.drive_at)) - (tp + tq.rotate(m.drive_at))),
+                       length(err_l) * 57.2958, pk.x, pk.y, pk.z, pos_max, rot_k, rot_max, fa.K, fa.m_arm, fa.reach_m, mass);
+    }
     bool g_hold_load_two = false; // the hand's load came from a two-hand hold
 
     // The hand's stamina burn with the flat-arm hold: the game's own (R Hand Stamina Burn Rate, UG @441248-442576), read off
@@ -25531,10 +25614,10 @@ namespace
         // joint already presses the weapon on with up to 3000 N; with the arm's 3 kg added on top a sword strike sent a foe 1 m and
         // his buckler across the map, playtest 2026-11-24 7:27-7:28 PM: impulse 1760 -> 4263). Only a fist keeps it: its 0.05 kg
         // ball stands in for B&S's 1 kg physics hand, which carries the punch.
-        // A shield strapped on the forearm is the same: jointed to the drawn forearm, its blow was the 1.4 kg shield's alone, given
-        // way by the joint (playtest 2026-12-07: punches with the strapped pavise did impulse 0-254, health -0.3 on most, "only
-        // pushed him back"). In B&S the forearm it is strapped to carries it, as the physics hand carries a fist.
-        else if (cfg.hit_assist && (is_fist(weapon) && h.weapon == weapon || strapped) && ni_prop && ni_len > 1.0 && !stuck)
+        // A shield strapped on the forearm gets none either: its blow is the shield's own with his arm's drive behind it (mount_drive),
+        // as flat's shield locked to his forearm body. Boosting it every contact on top of the old locked joint's unlimited mass threw
+        // foes 7-17 m (playtest 2026-12-10 5:50 AM m07/m08: 30+ boosts in 40 ms, no one-per-blow limit).
+        else if (cfg.hit_assist && is_fist(weapon) && h.weapon == weapon && ni_prop && ni_len > 1.0 && !stuck)
         {
             // Every other hit on a person (cuts, blunt blows, armour): the game reads the blow from
             // the contact impulse (its hit velocity is the larger of the weapon's speed and that
@@ -25567,7 +25650,7 @@ namespace
             // (OnComponentHit runs after the physics step): a 0.01-0.05 kg ball stopped by a 4 kg head reads
             // the head's speed, so min(ball, hand) was near 0 on a landed punch and the assist never fired
             // (2026-12-09 test run3: 3 landed swings, impulse 28-36, one "hit assist" line in 4 cases).
-            bool fist_hit = is_fist(weapon) || strapped;
+            bool fist_hit = is_fist(weapon);
             double ball_closing = closing;
             if (fist_hit) closing = std::fabs(dot(g_stab_ctrl_vel[side], n));
             // One assist per punch: a fist's further contacts on the same body within pose_fist_new_punch_gap_s are the same
@@ -25599,7 +25682,7 @@ namespace
                          victim_comp ? victim_comp->GetName().c_str() : STR("?"), bone_s.c_str(), since_first);
             else if (closing >= cfg.hit_assist_min_cms)
             {
-                double strength = (std::max)(0.05, strapped ? body_strength(pawn, side, cfg).total : h.body_strength);
+                double strength = (std::max)(0.05, h.body_strength);
                 boosted = ni_len + cfg.hit_arm_mass_kg * strength * closing;
                 write_three(locals + ni_prop->GetOffset_Internal(), ni_prop, n.x * boosted, n.y * boosted, n.z * boosted);
                 if (is_fist(weapon)) g_fist_boost[side] = {now, Vec3{n.x * boosted, n.y * boosted, n.z * boosted}};
