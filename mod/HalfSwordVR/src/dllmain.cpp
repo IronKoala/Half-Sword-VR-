@@ -6367,6 +6367,8 @@ namespace
     std::vector<TestInput> g_test_inputs;
     bool g_input_list_now = false;
     void install_punch_watch();
+    bool call_bool(UObject* o, const TCHAR* fn_name);
+    void install_item_loss_watch();
     void input_before_tick(UObject* pawn)
     {
         if (!pawn) return;
@@ -23667,6 +23669,11 @@ namespace
                          (int)bool_property(pawn, side == 0 ? STR("Weapon L Collisions Disabled Temporarily") : STR("Weapon R Collisions Disabled Temporarily")));
             }
         }
+        if (s.weapon == weapon && s.mass > 0.1 && mass < 0.06)
+            HSVR_LOG("Item loss: %s weapon %ls became a 0.05 kg dummy body: BaseMesh simulating %d, registered %d, being destroyed %d, at z %.0f; %ls",
+                     side == 0 ? "left" : "right", weapon->GetName().c_str(), (int)call_bool(base, STR("IsSimulatingPhysics")),
+                     (int)call_bool(base, STR("IsRegistered")), (int)call_bool(weapon, STR("IsActorBeingDestroyed")), component_location(base).z,
+                     weapon->GetFullName().c_str());
         s.weapon = weapon;
         s.mass = mass;
         s.com_local = com_local;
@@ -26301,6 +26308,101 @@ namespace
                                 {STR("Weapon Slot L 2"), 0, 1, STR("Slot L 2 Constraint"), "Sheath_Slot_L_2"},
                                 {STR("Weapon Slot Back"), 1, 2, STR("Slot Back Constraint"), "Sheath_Slot_Back"}};
 
+    // Item loss (Abyss doors, markers 1 and 3 of 2026-12-09): who destroys an item he holds, wears on a slot or has
+    // strapped to a forearm. Two hooks, both log-only and cheap (they return at once for any other actor):
+    // Actor:K2_DestroyActor (every Blueprint destroy; the caller function and offset name the rule) and the Abyss block's
+    // "Destroy Fallen Actors Collision BOx" overlap (the one Abyss rule that destroys any actor not tagged Ammo/Level,
+    // Block Master). An item freed with neither line went with a level unload or a native destroy.
+    // A no-argument (or BoneName None) bool function's result; false when it can't be called.
+    bool call_bool(UObject* o, const TCHAR* fn_name)
+    {
+        if (!o) return false;
+        Call c(o, fn_name);
+        if (!c.fn) return false;
+        if (c.param(STR("BoneName"))) c.name(STR("BoneName"), FName(STR("None"), FNAME_Add));
+        if (!c.run()) return false;
+        FProperty* r = c.param(STR("ReturnValue"));
+        return r && *(c.buffer.data() + r->GetOffset_Internal()) != 0;
+    }
+
+    const wchar_t* his_item_role(UObject* pawn, UObject* a)
+    {
+        if (!pawn || !a) return nullptr;
+        if (a == g_hold[0].weapon) return L"held in the left hand (mod)";
+        if (a == g_hold[1].weapon) return L"held in the right hand (mod)";
+        if (a == object_property(pawn, STR("Weapon L"))) return L"his Weapon L";
+        if (a == object_property(pawn, STR("Weapon R"))) return L"his Weapon R";
+        for (int i = 0; i < 2; ++i)
+            if (a == g_mount[i].weapon) return i == 0 ? L"strapped to the left forearm" : L"strapped to the right forearm";
+        for (const SlotDef& sd : k_slots)
+            if (a == object_property(pawn, sd.var)) return sd.var;
+        return nullptr;
+    }
+
+    void item_loss_log(const wchar_t* how, UObject* a, UObject* pawn, const wchar_t* role, Unreal::UnrealScriptFunctionCallableContext& context)
+    {
+        UFunction* caller = context.TheStack.Node();
+        UObject* by = context.TheStack.Object();
+        long long off = caller && context.TheStack.Code() ? (long long)(context.TheStack.Code() - caller->GetScript().GetData()) : -1;
+        UObject* base = object_property(a, STR("BaseMesh"));
+        double mass = -1.0;
+        if (base) { Call m(base, STR("GetMass")); if (m.run()) mass = m.number(); }
+        const hsvr::Vec3 at = actor_location(a), me = actor_location(pawn);
+        HSVR_LOG("Item loss: %ls %ls (%ls) by %ls.%ls @%lld; item at (%.0f, %.0f, %.0f), %.0f cm from him (he is at z %.0f), BaseMesh mass %.3f kg, "
+                 "simulating %d, being destroyed %d; %ls",
+                 how, a->GetName().c_str(), role, by ? by->GetName().c_str() : STR("?"), caller ? caller->GetName().c_str() : STR("(native/ProcessEvent)"), off,
+                 at.x, at.y, at.z, hsvr::length(at - me), me.z, mass, base ? (int)call_bool(base, STR("IsSimulatingPhysics")) : -1,
+                 (int)call_bool(a, STR("IsActorBeingDestroyed")), a->GetFullName().c_str());
+    }
+
+    void item_destroy_hook(Unreal::UnrealScriptFunctionCallableContext& context, void*)
+    {
+        UObject* a = context.Context;
+        UObject* pawn = live_posed_pawn();
+        if (!a || !pawn || a == pawn) return;
+        if (const wchar_t* role = his_item_role(pawn, a)) item_loss_log(L"K2_DestroyActor on", a, pawn, role, context);
+    }
+
+    void item_fallen_box_hook(Unreal::UnrealScriptFunctionCallableContext& context, void*)
+    {
+        UObject* pawn = live_posed_pawn();
+        if (!pawn) return;
+        UFunction* fn = context.TheStack.Node();
+        // BeginOverlap(OverlappedComponent, OtherActor, OtherComp, OtherBodyIndex, bFromSweep, SweepResult): OtherActor is the second.
+        UObject* other = nullptr;
+        if (fn)
+            for (FProperty* p : fn->ForEachProperty())
+                if (p->GetName() == STR("OtherActor")) { other = *reinterpret_cast<UObject**>(context.TheStack.Locals() + p->GetOffset_Internal()); break; }
+        if (!other) return;
+        if (const wchar_t* role = his_item_role(pawn, other)) item_loss_log(L"fallen-actors box touched by", other, pawn, role, context);
+    }
+
+    void install_item_loss_watch()
+    {
+        static bool destroy_done = false, box_done = false;
+        static double last_try = -10.0;
+        if (destroy_done && box_done) return;
+        const double now = hsvr::now_seconds();
+        if (now - last_try < 2.0) return;
+        last_try = now;
+        if (!destroy_done)
+            if (UFunction* fn = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, STR("/Script/Engine.Actor:K2_DestroyActor")))
+            {
+                UObjectGlobals::RegisterHook(fn, &item_destroy_hook, [](Unreal::UnrealScriptFunctionCallableContext&, void*) {}, nullptr);
+                destroy_done = true;
+                HSVR_LOG("Item loss: watching K2_DestroyActor for his held, slotted and strapped items");
+            }
+        if (!box_done)
+            if (UFunction* fn = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr,
+                    STR("/Game/Blueprints/Procedural/ProceduralBlocks/BP_Procedural_Block_Master.BP_Procedural_Block_Master_C:")
+                    STR("BndEvt__BP_Procedural_Block_Master_Destroy Fallen Actors Collision BOx_K2Node_ComponentBoundEvent_1_ComponentBeginOverlapSignature__DelegateSignature")))
+            {
+                UObjectGlobals::RegisterHook(fn, &item_fallen_box_hook, [](Unreal::UnrealScriptFunctionCallableContext&, void*) {}, nullptr);
+                box_done = true;
+                HSVR_LOG("Item loss: watching the Abyss blocks' fallen-actors box");
+            }
+    }
+
     // hsvr.slot_dump (Dec 8 jitter round 5: the back pavise kept turning 1.2-1.7 rad/s against him while his pelvis and chest
     // bodies held dead still): each hung item's slot joint as the engine runs it (limits, softness, damping, projection,
     // collision between the two), and each physics part of the item (simulating, mass, damping, collision) with its nearest gap
@@ -28065,6 +28167,7 @@ namespace
     SlotJitter g_slot_jitter_window;   // the log's 5 s window
     void holster_jitter_tick(UObject* pawn)
     {
+        install_item_loss_watch();
         using namespace hsvr;
         UObject* mesh = pawn ? object_property(pawn, STR("Mesh")) : nullptr;
         if (!mesh) return;
@@ -28074,6 +28177,7 @@ namespace
         static std::unordered_map<UObject*, Vec3> last_rel;
         static std::unordered_map<UObject*, Quat> last_relq;
         const double now = now_seconds();
+        const double last_tick_t = last_t; // this tick's predecessor, for the per-item samples below
         const double dt = last_t > 0.0 ? now - last_t : 0.0;
         last_t = now;
         const FName pelvis = bone_fname("pelvis");
@@ -28225,12 +28329,19 @@ namespace
             const double turn = length(wv - pw);
             Vec3 rel = pq.inverse().rotate(component_location(b) - pp);
             double rel_speed = 0.0;
+            // Only against this item's sample from the previous tick: an item hung again after a while kept its old
+            // belt sample, and the first tick back read that stale gap as one huge jump (marker 2 of 2026-12-09:
+            // "worst 60.28" rad/s, "12.53 m/s off the pelvis" for a lantern that was only swinging at 17.7 rad/s).
+            static std::unordered_map<UObject*, double> last_rel_t;
+            const auto itt = last_rel_t.find(w);
+            const bool fresh = itt != last_rel_t.end() && itt->second == last_tick_t;
+            last_rel_t[w] = now;
             auto it = last_rel.find(w);
-            if (it != last_rel.end() && dt > 1e-4 && dt < 0.1) rel_speed = length(rel - it->second) / dt / 100.0;
+            if (fresh && it != last_rel.end() && dt > 1e-4 && dt < 0.1) rel_speed = length(rel - it->second) / dt / 100.0;
             last_rel[w] = rel;
             const Quat relq = (pq.inverse() * component_rotation(b)).normalized();
             auto iq = last_relq.find(w);
-            if (iq != last_relq.end() && dt > 1e-4 && dt < 0.1)
+            if (fresh && iq != last_relq.end() && dt > 1e-4 && dt < 0.1)
             {
                 Quat dq = (relq * iq->second.inverse()).normalized();
                 const double seen = 2.0 * std::acos((std::min)(1.0, std::fabs(dq.w))) / dt;
