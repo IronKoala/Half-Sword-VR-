@@ -32178,6 +32178,9 @@ namespace
                 h.buttons = (uint8_t)((hs.primary ? 1 : 0) | (hs.secondary ? 2 : 0) | (hs.stick_click ? 4 : 0) | (hs.menu ? 8 : 0) | (hs.trigger_touch ? 16 : 0) |
                                       (hs.thumb_touch ? 32 : 0) | (hs.marker ? 64 : 0));
                 if (hs.joints_valid) h.valid |= 8;
+                if (hs.grip_flags & XR_SPACE_LOCATION_POSITION_TRACKED_BIT) h.valid |= 16;    // runtime tracked the position (not inferred)
+                if (hs.grip_flags & XR_SPACE_LOCATION_ORIENTATION_TRACKED_BIT) h.valid |= 32; // runtime tracked the orientation
+                if (hs.jump_held) h.valid |= 64; // the controller pose is held/eased over a tracking jump
                 for (int f = 0; f < 5; ++f) h.curl[f] = hs.curl[f];
                 h.target[0] = (float)g_pose.target[side].x, h.target[1] = (float)g_pose.target[side].y, h.target[2] = (float)g_pose.target[side].z;
                 static FName hand_bone[2] = {bone_fname("hand_l"), bone_fname("hand_r")};
