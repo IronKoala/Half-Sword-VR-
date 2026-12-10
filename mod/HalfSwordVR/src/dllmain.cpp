@@ -5870,7 +5870,10 @@ namespace
     //  - weight: what you carry (held weapons and shields, belt and back slots, a strapped pavise), by the game's own
     //    "Mass Default", against the game's legs-armour strength cap (FClamp(MapRange(Muscle Rate 0..1 -> 20..40), 1))
     //    and its floor for a full load: x MapRange(kg / cap 0..1 -> 1..pose_move_weight_floor) (pose_move_weight).
-    //  - hurt: Health 100..0 -> 1..pose_move_health_min; a bad leg: x injury_one_leg_speed.
+    //  - a bad leg: x injury_one_leg_speed (Matthew 2026-12-07). Hurt legs already slow him by the game's own term,
+    //    MapRange(Leg R Tonus + Leg L Tonus 0..2 -> Crawl Rate + 1..2), leg tonus from leg health (UG @524872 in the
+    //    Dec 10 build), which stays in the game's value above. His overall Health does not slow walking in flat, so the old
+    //    VR-only Health rule (pose_move_health_min) is gone (Matthew 2026-12-10: leg health, not overall).
     double g_move_dir_game = 1.0, g_move_dir_vr = 1.0, g_move_weight_kg = 0.0, g_move_weight_f = 1.0, g_move_hurt_f = 1.0, g_move_speed_cms = 0.0;
 
     void own_gear(UObject* pawn, std::vector<UObject*>& out);
@@ -5949,15 +5952,9 @@ namespace
         }
         else
             g_move_weight_f = 1.0;
-        // Hurt and legs.
+        // A bad leg (the game's own leg-health term is already in its value).
         g_move_hurt_f = 1.0;
         {
-            double health = read_number_variable(pawn, STR("Health"));
-            if (health >= 0.0 && cfg.pose_move_health_min < 1.0)
-            {
-                double lo = (std::clamp)(cfg.pose_move_health_min, 0.0, 1.0);
-                g_move_hurt_f *= lo + (1.0 - lo) * (std::clamp)(health, 0.0, 100.0) / 100.0;
-            }
             if (g_inj.pawn == pawn && g_inj.leg_speed < 1.0) g_move_hurt_f *= (std::max)(0.0, g_inj.leg_speed);
             f *= g_move_hurt_f;
         }
@@ -5966,11 +5963,12 @@ namespace
         set_named_number(movement, STR("MaxWalkSpeedCrouched"), out * 0.5); // the game's own 0.5 (UG @567826)
         g_move_speed_cms = out;
         if (g_stick_scale > 0.0)
-            HSVR_LOG_EVERY(1.0, "Speed: MaxWalkSpeed %.0f cm/s = the game's %.0f x direction %.2f (game's %.2f taken out) x carried %.1f kg %.2f x hurt %.2f; stick %.2f, "
-                                "Walk Speed Rate Run %.2f (run %.2f), Stamina %.0f, Equipment Weight To Strength %.2f, Aim Swing Speed %.0f",
+            HSVR_LOG_EVERY(1.0, "Speed: MaxWalkSpeed %.0f cm/s = the game's %.0f x direction %.2f (game's %.2f taken out) x carried %.1f kg %.2f x bad leg %.2f; stick %.2f, "
+                                "Walk Speed Rate Run %.2f (run %.2f), Stamina %.0f, Equipment Weight To Strength %.2f, Aim Swing Speed %.0f, Leg Tonus R %.2f L %.2f",
                            out, game, g_move_dir_vr, g_move_dir_game, g_move_weight_kg, g_move_weight_f, g_move_hurt_f, g_stick_scale, g_sprint_wsrr, g_sprint_ratio,
                            read_number_variable(pawn, STR("Stamina")), read_number_variable(pawn, STR("Equipment Weight To Strength")),
-                           read_number_variable(pawn, STR("Aim Swing Speed")));
+                           read_number_variable(pawn, STR("Aim Swing Speed")), read_number_variable(pawn, STR("Leg R Tonus")),
+                           read_number_variable(pawn, STR("Leg L Tonus")));
     }
 
     void turn_body_before_tick()
@@ -14495,8 +14493,9 @@ namespace
                         bool yields = willie_yields(w, &why);
                         bool weak = yields || (conscious >= 0.0 && conscious <= cfg.joint_break_neck_quick_consciousness) ||
                                     (health_now >= 0.0 && health_now <= cfg.joint_break_neck_quick_health);
-                        if (weak && turned * ctl_tw > 0.0 && std::fabs(turned) >= cfg.joint_break_neck_quick_deg && his_abs * ctl_tw > 0.0 &&
-                            std::fabs(his_abs) >= cfg.joint_break_neck_quick_his_deg)
+                        // Any start: his neck need not have turned first (Dec 10 5:50 AM playtest m03, his first quick twist on a weak
+                        // foe failed on the old his-neck-20-deg check).
+                        if (weak && turned * ctl_tw > 0.0 && std::fabs(turned) >= cfg.joint_break_neck_quick_deg)
                         {
                             HSVR_LOG("Joints: %ls's neck snaps (quick twist: both wrists %.0f deg in %.2f s, his neck %.0f deg from straight; health %.0f, %s)",
                                      w->GetName().c_str(), turned, now - hist.front().first, his_abs, health_now, why.c_str());
@@ -22832,7 +22831,17 @@ namespace
         Quat dq = (target_rot * s.rot.inverse()).normalized();
         if (dq.w < 0.0) dq = Quat{-dq.x, -dq.y, -dq.z, -dq.w};
         const double ang = 2.0 * std::acos((std::min)(1.0, dq.w));
-        const double strength = (std::max)(0.3, 1.0 + 0.11 * mr) * (std::max)(0.05, cfg.pose_swing_cap_scale);
+        // Stamina (Matthew 2026-12-10 13:34Z): flat's arm aim rate falls with stamina, MRC(Stamina, 100..0 -> 175..MRC(Exhaustion,
+        // 0..1 -> 100..75)) (Willie UG @631516-631589), so the cap tightens by the same ratio: x1 at a full bar, x100/175 = 0.57
+        // at an empty one, x75/175 = 0.43 when also exhausted. The giga Willie stays uncapped (returned above).
+        double stamina_k = 1.0;
+        if (cfg.pose_swing_cap_stamina)
+        {
+            const double ex = (std::clamp)(read_number_variable(pawn, STR("Exhaustion")), 0.0, 1.0);
+            const double low = 100.0 + (75.0 - 100.0) * ex;
+            stamina_k = (low + (175.0 - low) * (st / 100.0)) / 175.0;
+        }
+        const double strength = (std::max)(0.3, 1.0 + 0.11 * mr) * (std::max)(0.05, cfg.pose_swing_cap_scale) * stamina_k;
         const double vcap = 1880.0 * strength / (1.0 + mass / 2.73);   // cm/s
         const double wcap = 28.7 * strength / (1.0 + I_grip / 0.6);    // rad/s
         g_swing_cap_v[side] = vcap, g_swing_cap_w[side] = wcap;
