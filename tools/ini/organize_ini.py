@@ -199,6 +199,7 @@ LAYOUT = [
         ('pose_feet_free_on_kick', "1 = the game's kick moves the leg freely (the body solver lets go of that leg)."),
         ('pose_feet_kick_free_s', 'Feet stay free this long after a kick fires (s).'),
         ('pose_foot_sole_clear_cm', "A planted foot's collision (foot and ball bodies) stays this far over the floor (cm; < 0 = off). Under it the floor hits the foot every few frames and the game plays a footstep for each hit."),
+        ('pose_foot_press_weight', "Planted feet press what physics part they stand on (a trap's pressure plate) with his body weight x this, split over the planted feet; 0 = off."),
         ('pose_no_uro', '1 = his body, head and worn armour animate every frame (no update-rate skipping).'),
         ('pose_helmet_late', "1 = helmet and head moved to this frame's headset pose just before drawing (stops the helmet sliding in front of your eyes)."),
         ('pose_mesh_after_driver', '1 = his visible body always updates after his posed skeleton.'),
