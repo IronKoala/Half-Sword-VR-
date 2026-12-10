@@ -5600,13 +5600,19 @@ namespace
     // Where the stick walks you this tick (world, unit) and how hard (0..1), for the speed terms after his tick.
     hsvr::Vec3 g_stick_dir{0, 0, 0};
     double g_stick_scale = 0.0;
+    // The stick's own way, unit, in the frame it steers by (pose_move_relative): fwd = straight ahead (+1) .. back (-1),
+    // side = right (+1) .. left (-1). The run gate and the backward/sideways slow-down read this: the flat game's
+    // forward is where you look, and B&S's run gate compares with a body that follows its head; ours lags the head by up
+    // to pose_turn_dead_zone_deg, which zeroed the run and slowed the walk while you walked where you looked (Dec 10 m18).
+    double g_stick_fwd = 1.0, g_stick_side = 0.0;
+    double g_stick_still_since = -1.0; // when the stick last went inside its dead zone (-1 = walking)
     // ---- Sprint: swing your arms (B&S) ---------------------------------------------------------------
     // The flat game walks at "Walk Speed Rate Run" 1 or runs at "Running Speed Rate" (2): CapsLock flips it
     // (Willie UG @231649/@231711/@231735), and its MaxWalkSpeed scales with it (UG @563001-567651). VR walks at
     // pose_move_walk_rate (1 = the game's walk) and runs as Blade & Sorcery runs (PlayerControl.UpdateRunning,
     // Locomotion.MoveWeighted): each hand's up-and-down speed in the room, |v.z| over pose_sprint_min..max_ms -> 0..1,
     // averaged and eased (ratio += (target - ratio) * dt * pose_sprint_smoothing), 0 while both hands hold the same
-    // item; the run is added only while you walk within acos(pose_sprint_run_dot) of where your body faces.
+    // item; the run is added only while the stick points within acos(pose_sprint_run_dot) of straight ahead (g_stick_fwd).
     // Then "Walk Speed Rate Run" = walk + (Running Speed Rate - walk) * ratio, so the game's own run maths
     // (its combat-stance cut while running included) does the rest.
     double g_sprint_ratio = 0.0;
@@ -5673,7 +5679,14 @@ namespace
         bool pressed = click && !click_was;
         click_was = click;
         bool sprint_click = cfg.pose_sprint && (cfg.pose_sprint_mode == 2 || cfg.pose_sprint_mode == 3);
-        if (!g_stick_walking || !sprint_click) g_sprint_button_on = false;
+        // The click's sprint ends when the stick has been let go for pose_sprint_release_s, not on the first frame it
+        // crosses centre (Dec 10 m22: l_stick 0,0 for 40 ms while reversing dropped it with no "sprint off").
+        bool let_go = !g_stick_walking && g_stick_still_since >= 0.0 && now_seconds() - g_stick_still_since >= cfg.pose_sprint_release_s;
+        if (!sprint_click || let_go)
+        {
+            if (g_sprint_button_on) HSVR_LOG("Sprint: stick let go %.2f s: sprint off", now_seconds() - g_stick_still_since);
+            g_sprint_button_on = false;
+        }
         if (pressed)
         {
             if (sprint_click && g_stick_walking)
@@ -5723,7 +5736,7 @@ namespace
         g_wsrr_pawn = nullptr, g_wsrr_game = -1.0;
     }
 
-    void sprint_before_tick(UObject* pawn, const hsvr::Config& cfg, const hsvr::ControllerState& state, double body_yaw)
+    void sprint_before_tick(UObject* pawn, const hsvr::Config& cfg, const hsvr::ControllerState& state)
     {
         using namespace hsvr;
         static double last_t = -1.0;
@@ -5759,19 +5772,16 @@ namespace
         double want = 0.0;
         if (cfg.pose_sprint_mode == 1 || cfg.pose_sprint_mode == 3) want = (ratio_of(swing[0]) + ratio_of(swing[1])) * 0.5;
         if ((cfg.pose_sprint_mode == 2 || cfg.pose_sprint_mode == 3) && g_sprint_button_on) want = 1.0;
-        if (!cfg.pose_sprint || same_item || !g_stick_walking)
+        // B&S UpdateRunning eases the ratio whatever the stick does (only a two-handed hold zeroes it), so a stick passing
+        // through centre does not restart the ramp.
+        if (!cfg.pose_sprint || same_item)
             g_sprint_ratio = 0.0;
         else if (dt > 0.0 && dt < 0.2)
             g_sprint_ratio += (want - g_sprint_ratio) * (std::min)(1.0, dt * cfg.pose_sprint_smoothing);
-        // B&S adds the run only while walking forward (Locomotion.MoveWeighted: dot(body forward, move) > runDot).
+        // B&S adds the run only while walking forward (Locomotion.cs:627-636: Clamp01(dot(body forward, move)) > runDot,
+        // move = stick turned by the head; its body follows the head). Here forward = straight ahead on the stick.
         double run = g_sprint_ratio;
-        if (g_stick_walking)
-        {
-            Vec3 fwd = quat_from_yaw_deg(body_yaw).rotate(Vec3{1, 0, 0});
-            if (fwd.x * g_stick_dir.x + fwd.y * g_stick_dir.y <= cfg.pose_sprint_run_dot) run = 0.0;
-        }
-        else
-            run = 0.0;
+        if (!g_stick_walking || g_stick_fwd <= cfg.pose_sprint_run_dot) run = 0.0;
         double walk = cfg.pose_move_walk_rate;
         double rsr = read_number_variable(pawn, STR("Running Speed Rate"));
         if (rsr <= 0.0) rsr = 2.0;
@@ -5808,6 +5818,10 @@ namespace
         double m = std::sqrt(x * x + y * y);
         double dz = cfg.pose_stick_dead_zone;
         g_stick_walking = m > dz;
+        if (g_stick_walking)
+            g_stick_still_since = -1.0;
+        else if (g_stick_still_since < 0.0)
+            g_stick_still_since = now_seconds();
         // Both legs out: no walking at all (one bad leg slows him, after his tick with the other speed terms).
         if (g_stick_walking && g_inj.pawn == pawn && g_inj.leg_speed <= 1e-3)
         {
@@ -5818,7 +5832,7 @@ namespace
         if (!g_stick_walking)
         {
             g_stick_scale = 0.0;
-            sprint_before_tick(pawn, cfg, state, body_yaw);
+            sprint_before_tick(pawn, cfg, state);
             return;
         }
         // The stick's push goes in as the game's own gamepad does (its MaxWalkSpeed reads |Movement Input Vector|,
@@ -5836,7 +5850,8 @@ namespace
         Vec3 dir = quat_from_yaw_deg(yaw).rotate(Vec3{y / m, x / m, 0.0});
         g_stick_dir = dir;
         g_stick_scale = scale;
-        sprint_before_tick(pawn, cfg, state, body_yaw);
+        g_stick_fwd = y / m, g_stick_side = x / m;
+        sprint_before_tick(pawn, cfg, state);
         Call add(pawn, STR("AddMovementInput"));
         add.three(STR("WorldDirection"), dir.x, dir.y, 0.0);
         add.number(STR("ScaleValue"), scale);
@@ -5919,13 +5934,11 @@ namespace
             double len = std::sqrt(md[0] * md[0] + md[1] * md[1] + md[2] * md[2]);
             // Normal(MD, 0.0001): zero below the tolerance.
             g_move_dir_game = len > 1e-2 ? dir_curve(md[0] / len, md[1] / len) : dir_curve(0.0, 0.0);
-            double body_yaw = g_turn_valid ? wrap_deg(g_turn_yaw + g_body_rel) : actor_heading(pawn);
+            // The stick's own way (forward = where it steers from: the head with pose_move_relative=head, as the flat
+            // game's forward is where you look), not the body, which lags the head (Dec 10 m18: direction 0.72 walking
+            // straight where he looked).
             if (g_stick_scale > 0.0)
-            {
-                Quat inv = quat_from_yaw_deg(body_yaw).inverse();
-                Vec3 local = inv.rotate(g_stick_dir);
-                g_move_dir_vr = dir_curve(local.x, local.y);
-            }
+                g_move_dir_vr = dir_curve(g_stick_fwd, g_stick_side);
             else
                 g_move_dir_vr = 1.0;
             if (g_move_dir_game > 1e-3) f *= g_move_dir_vr / g_move_dir_game;
