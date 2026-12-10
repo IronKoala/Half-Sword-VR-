@@ -24226,7 +24226,10 @@ namespace
         static bool tracked = track_freed(&g_hitf.pawn) && track_freed(&g_hitf.weapon[0]) && track_freed(&g_hitf.weapon[1]);
         (void)tracked;
         g_hitf.hit_buzz = hsvr::config().hit_buzz;
-        g_hitf.pawn = live_posed_pawn();
+        // Down (dead, both legs out, knocked out: physics on, not posed) his body is the flat game's: none of the posed-body hit
+        // rules apply. (k4 2026-12-10: the scenery rule cut his knocked-out body's floor impact 762 -> 75, so the game's own
+        // wake-up on a hit, Get Damage with Consciousness Cap > 0, never came and he lay asleep into the lose screen.)
+        g_hitf.pawn = g_inj.down_now ? nullptr : live_posed_pawn();
         g_hitf.weapon[0] = g_hitf.pawn ? object_property(g_hitf.pawn, STR("Weapon L")) : nullptr;
         g_hitf.weapon[1] = g_hitf.pawn ? object_property(g_hitf.pawn, STR("Weapon R")) : nullptr;
     }
