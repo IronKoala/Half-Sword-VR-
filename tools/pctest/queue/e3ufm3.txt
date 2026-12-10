@@ -1,0 +1,3 @@
+# Test queue for thread e3ufm3 (test room layout + water jug). The PC session runs each new line once, in order, on its own test copy:
+# <id>|<list path under tools/pctest/cases or tools/pctest/lists>|<what to report>
+# A line whose list is "INSTALL" means: install the built dll from that id's commit (install rules in the brief).
