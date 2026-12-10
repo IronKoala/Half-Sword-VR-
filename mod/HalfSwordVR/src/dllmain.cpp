@@ -22490,9 +22490,14 @@ namespace
         // The tuning gain makes his arm stronger, not more tired: what the joint carries is read as the flat arm's share of it
         // (PC run 2c3e851: big Willie's axe waggle carried up to 1792 N m with the gain x17.5 and emptied the bar in 10 s, where
         // 867a315 peaked at 284 N m and ended at 54). A fist's punch is not on the hold's drive.
-        double gain = fist ? 1.0 : (std::max)(1.0, g_flat_gain[side]);
+        // pose_stamina_game_rule (Matthew 2026-12-10 chose "Game's rule, keep your x4"): what the joint carries x the game's
+        // own factors only. The size-gain discount and the weapon-tier multiplier made the cost run backwards by size
+        // (playtest 2026-12-09 evening: for the same raw load a min Willie paid 14x a medium and 156x a giga; medium's bar never
+        // fell under 68.6, giga's under 98, min's wrist roll emptied it in a second: "burn 772.25 = joint 11 + 6572 ... x tier").
+        // The game's Muscle Rate rule (strength above) orders sizes the way flat does.
+        double gain = fist || cfg.pose_stamina_game_rule ? 1.0 : (std::max)(1.0, g_flat_gain[side]);
         double game = (l.lin + l.ang) / gain * sel * strength * tw;
-        TierLoad tl = fist ? TierLoad{} : tier_load(pawn, weapon, cfg); // a weapon above his tier tires him faster
+        TierLoad tl = fist || cfg.pose_stamina_game_rule ? TierLoad{} : tier_load(pawn, weapon, cfg); // (old rule: a weapon above his tier tires him faster)
         double burn = game >= cfg.pose_stamina_gate ? game * cfg.pose_stamina_scale * tl.stamina : 0.0;
         const TCHAR* name = side == 0 ? STR("L Hand Stamina Burn Rate") : STR("R Hand Stamina Burn Rate");
         bool ok = set_variable(pawn, name, burn, nullptr, nullptr);
