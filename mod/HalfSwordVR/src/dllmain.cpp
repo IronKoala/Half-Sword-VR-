@@ -5869,7 +5869,10 @@ namespace
     //  - weight: what you carry (held weapons and shields, belt and back slots, a strapped pavise), by the game's own
     //    "Mass Default", against the game's legs-armour strength cap (FClamp(MapRange(Muscle Rate 0..1 -> 20..40), 1))
     //    and its floor for a full load: x MapRange(kg / cap 0..1 -> 1..pose_move_weight_floor) (pose_move_weight).
-    //  - hurt: Health 100..0 -> 1..pose_move_health_min; a bad leg: x injury_one_leg_speed.
+    //  - a bad leg: x injury_one_leg_speed (Matthew 2026-12-07). Hurt legs already slow him by the game's own term,
+    //    MapRange(Leg R Tonus + Leg L Tonus 0..2 -> Crawl Rate + 1..2), leg tonus from leg health (in the
+    //    Dec 10 build), which stays in the game's value above. His overall Health does not slow walking in flat, so the old
+    //    VR-only Health rule (pose_move_health_min) is gone (Matthew 2026-12-10: leg health, not overall).
     double g_move_dir_game = 1.0, g_move_dir_vr = 1.0, g_move_weight_kg = 0.0, g_move_weight_f = 1.0, g_move_hurt_f = 1.0, g_move_speed_cms = 0.0;
 
     void own_gear(UObject* pawn, std::vector<UObject*>& out);
@@ -5948,15 +5951,9 @@ namespace
         }
         else
             g_move_weight_f = 1.0;
-        // Hurt and legs.
+        // A bad leg (the game's own leg-health term is already in its value).
         g_move_hurt_f = 1.0;
         {
-            double health = read_number_variable(pawn, STR("Health"));
-            if (health >= 0.0 && cfg.pose_move_health_min < 1.0)
-            {
-                double lo = (std::clamp)(cfg.pose_move_health_min, 0.0, 1.0);
-                g_move_hurt_f *= lo + (1.0 - lo) * (std::clamp)(health, 0.0, 100.0) / 100.0;
-            }
             if (g_inj.pawn == pawn && g_inj.leg_speed < 1.0) g_move_hurt_f *= (std::max)(0.0, g_inj.leg_speed);
             f *= g_move_hurt_f;
         }
@@ -5965,11 +5962,12 @@ namespace
         set_named_number(movement, STR("MaxWalkSpeedCrouched"), out * 0.5); // the game's own 0.5
         g_move_speed_cms = out;
         if (g_stick_scale > 0.0)
-            HSVR_LOG_EVERY(1.0, "Speed: MaxWalkSpeed %.0f cm/s = the game's %.0f x direction %.2f (game's %.2f taken out) x carried %.1f kg %.2f x hurt %.2f; stick %.2f, "
-                                "Walk Speed Rate Run %.2f (run %.2f), Stamina %.0f, Equipment Weight To Strength %.2f, Aim Swing Speed %.0f",
+            HSVR_LOG_EVERY(1.0, "Speed: MaxWalkSpeed %.0f cm/s = the game's %.0f x direction %.2f (game's %.2f taken out) x carried %.1f kg %.2f x bad leg %.2f; stick %.2f, "
+                                "Walk Speed Rate Run %.2f (run %.2f), Stamina %.0f, Equipment Weight To Strength %.2f, Aim Swing Speed %.0f, Leg Tonus R %.2f L %.2f",
                            out, game, g_move_dir_vr, g_move_dir_game, g_move_weight_kg, g_move_weight_f, g_move_hurt_f, g_stick_scale, g_sprint_wsrr, g_sprint_ratio,
                            read_number_variable(pawn, STR("Stamina")), read_number_variable(pawn, STR("Equipment Weight To Strength")),
-                           read_number_variable(pawn, STR("Aim Swing Speed")));
+                           read_number_variable(pawn, STR("Aim Swing Speed")), read_number_variable(pawn, STR("Leg R Tonus")),
+                           read_number_variable(pawn, STR("Leg L Tonus")));
     }
 
     void turn_body_before_tick()
@@ -35468,6 +35466,7 @@ namespace
 
     // Spawns an actor of a class (loaded if needed) with a transform; `before` runs before its
     // BeginPlay (FinishSpawning), for ExposeOnSpawn variables.
+    template <typename F> UObject* room_spawn_class(UClass* cls, UObject* world_object, const hsvr::Vec3& at, const hsvr::Quat& q, F before, const hsvr::Vec3& scale);
     template <typename F> UObject* room_spawn(const TCHAR* class_path, UObject* world_object, const hsvr::Vec3& at, const hsvr::Quat& q, F before, double scale = 1.0)
     {
         UClass* cls = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, class_path);
@@ -35478,12 +35477,18 @@ namespace
             load_asset_object(asset);
             cls = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, class_path);
         }
-        static UObject* gs = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__GameplayStatics"));
-        if (!cls || !gs)
+        if (!cls)
         {
             HSVR_LOG("TestRoom: class %ls not found", class_path);
             return nullptr;
         }
+        return room_spawn_class(cls, world_object, at, q, before, hsvr::Vec3{scale, scale, scale});
+    }
+    // An actor of a class already loaded (a copy of one the level has: room_wall_candles).
+    template <typename F> UObject* room_spawn_class(UClass* cls, UObject* world_object, const hsvr::Vec3& at, const hsvr::Quat& q, F before, const hsvr::Vec3& scale)
+    {
+        static UObject* gs = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__GameplayStatics"));
+        if (!cls || !gs) return nullptr;
         auto fill = [&](Call& c) {
             FProperty* p = c.param(STR("SpawnTransform"));
             UScriptStruct* type = p ? struct_type(p) : nullptr;
@@ -35502,7 +35507,7 @@ namespace
                     }
             }
             if (FProperty* t = struct_member(type, STR("Translation"))) write_three(tat + t->GetOffset_Internal(), t, at.x, at.y, at.z);
-            if (FProperty* sc = struct_member(type, STR("Scale3D"))) write_three(tat + sc->GetOffset_Internal(), sc, scale, scale, scale);
+            if (FProperty* sc = struct_member(type, STR("Scale3D"))) write_three(tat + sc->GetOffset_Internal(), sc, scale.x, scale.y, scale.z);
         };
         Call begin(gs, STR("BeginDeferredActorSpawnFromClass"));
         begin.object(STR("WorldContextObject"), world_object);
@@ -36600,7 +36605,8 @@ namespace
     // page: weapons on the left, Willies on the right. Point at a line with an empty hand (its aim ray;
     // a dot and a thin beam show where) and pull the trigger. The page is found on the lectern's
     // slanted top by traces (its normal says which way it faces); without one it stands above it.
-    const int kWeaponRows = 2 + 9 + 1;  // title, tier, 9 kinds, clear all items
+    const int kWeaponRows = 2 + 9 + 2;  // title, tier, 9 kinds, water jug, clear all items
+    const int kRoomJugRow = 2 + 9, kRoomClearRow = 2 + 9 + 1;
     const int kWillieRows = 2 + 9 + 2; // title, mode, 9 tiers, random, remove all
 
     std::wstring room_tier_text(int tier) { return tier < 0 ? std::wstring(L"Random") : std::wstring(kRankNames[(std::min)(tier, 8)]); }
@@ -36611,7 +36617,8 @@ namespace
         if (b.kind == 0)
         {
             if (row == 1) return L"<     Tier: " + room_tier_text(b.tier) + L"     >";
-            if (row == 2 + kRoomKindCount) return L"Clear all items";
+            if (row == kRoomJugRow) return L"Water jug";
+            if (row == kRoomClearRow) return L"Clear all items";
             return kRoomKinds[row - 2].name;
         }
         if (row == 1) return std::wstring(L"Mode: ") + (b.fights ? L"Fighting" : L"Passive");
@@ -36817,8 +36824,9 @@ namespace
     // tables go against one wall with the two books beside them. The north wall (y 1500) between x 600
     // and 1500 is the cellar's longest stretch with nothing but loose props on it (map data,
     // ; a wall pillar at x 1100 splits it): from the west,
-    // weapon book (x 680), table (870), pillar, table (1250), Willie book (1420). Its face is found by
-    // traces; the loose props on that strip (a table, stool, hourglass, candle stand, a flail) go.
+    // (2026-12-10, his order) candle stand (745), weapon book (815), table (950), candle stand in front of the
+    // pillar (1100), table (1250), Willie book (1385), candle stand (1455). Its face is found by traces; the loose
+    // props on that strip (a table, stool, hourglass, a flail) go; the candle stand is moved (room_wall_candles).
     bool room_is_cellar()
     {
         return hsvr::config().test_room_map.find("Map_Arena_Cellar") != std::string::npos;
@@ -36840,13 +36848,120 @@ namespace
         return r && (*(s.buffer.data() + r->GetOffset_Internal()) & 1);
     }
 
+    // Copies of the strip's candle stand (Matthew 2026-12-10 marker m02: the left table was put up inside the map's
+    // candle stand at (840, 1451), a Blueprint (BP_Prop_Light_Candle_Stand_001_C with three BP_Candle_C candles
+    // standing on it, separate actors), which the strip clearing (StaticMeshActors only) kept; its loose candles
+    // jittered against the table and threw its weapons off). The map's own stand is moved to `xs[0]` with
+    // everything standing on it (candles, its light-detection sphere, its two spot lights if they can move), and a
+    // copy of it, with copies of its candles (same class, mesh, turn and scale), goes at each other x.
+    void room_wall_candles(UObject* player, const std::vector<hsvr::Vec3>& spots)
+    {
+        using hsvr::Vec3;
+        std::vector<UObject*> stands;
+        UObjectGlobals::FindAllOf(STR("BP_Prop_Light_Candle_Stand_001_C"), stands);
+        UObject* stand = nullptr;
+        for (UObject* a : stands)
+            if (a && object_alive(a) && a->GetName().rfind(STR("Default__"), 0) != 0 &&
+                std::find(g_room.furniture.begin(), g_room.furniture.end(), a) == g_room.furniture.end())
+            {
+                Vec3 p = actor_location(a);
+                if (p.x > 560.0 && p.x < 1520.0 && p.y > g_room.wall_face - 230.0) stand = a;
+            }
+        if (!stand || spots.empty())
+        {
+            HSVR_LOG("TestRoom: wall layout: no candle stand on the strip (%d in the level); none put up", (int)stands.size());
+            return;
+        }
+        const Vec3 s0 = actor_location(stand);
+        // What stands on it: anything within 30 cm of its axis (any height: its lights hang 2-2.5 m over it).
+        struct Part { UObject* a; Vec3 off; };
+        std::vector<Part> parts;
+        for (const TCHAR* cls : {STR("BP_Candle_C"), STR("BP_CandleMoveable_C"), STR("BP_LightDetectionCollider_Sphere_C"), STR("SpotLight"), STR("PointLight")})
+        {
+            std::vector<UObject*> found;
+            UObjectGlobals::FindAllOf(cls, found);
+            for (UObject* a : found)
+            {
+                if (!a || !object_alive(a) || a->GetName().rfind(STR("Default__"), 0) == 0) continue;
+                Vec3 p = actor_location(a);
+                if (std::hypot(p.x - s0.x, p.y - s0.y) < 30.0) parts.push_back(Part{a, p - s0});
+            }
+        }
+        auto place = [](UObject* a, const Vec3& at) {
+            Call mv(a, STR("K2_SetActorLocation"));
+            mv.three(STR("NewLocation"), at.x, at.y, at.z);
+            mv.flag(STR("bSweep"), false);
+            mv.flag(STR("bTeleport"), true);
+            mv.run();
+            return hsvr::length(actor_location(a) - at) < 1.0;
+        };
+        const Vec3 d0{spots[0].x - s0.x, spots[0].y - s0.y, 0.0};
+        place(stand, s0 + d0);
+        int moved = 0;
+        for (const Part& pt : parts)
+        {
+            bool ok = place(pt.a, s0 + d0 + pt.off);
+            moved += ok;
+            HSVR_LOG("TestRoom: wall layout: candle stand part %ls (%ls) %s", pt.a->GetName().c_str(), pt.a->GetClassPrivate()->GetName().c_str(), ok ? "moved with it" : "did NOT move (static)");
+        }
+        HSVR_LOG("TestRoom: wall layout: map's candle stand %ls moved from (%.0f, %.0f) to (%.0f, %.0f); %d of %d parts went with it", stand->GetName().c_str(), s0.x, s0.y,
+                 spots[0].x, spots[0].y, moved, (int)parts.size());
+        // Copies.
+        auto scale_of = [](UObject* a) {
+            Call sc(a, STR("GetActorScale3D"));
+            return sc.run() ? sc.vec() : Vec3{1.0, 1.0, 1.0};
+        };
+        auto rot_of = [](UObject* a) {
+            Call r(a, STR("K2_GetActorRotation"));
+            r.run();
+            return r.rot();
+        };
+        auto mesh_comp = [](UObject* a) -> UObject* {
+            Call root(a, STR("K2_GetRootComponent"));
+            UObject* c = root.run() ? root.object_result() : nullptr;
+            if (c && object_property(c, STR("StaticMesh"))) return c;
+            return object_property(a, STR("StaticMeshComponent"));
+        };
+        for (size_t i = 1; i < spots.size(); ++i)
+        {
+            const Vec3 at{spots[i].x, spots[i].y, s0.z};
+            UObject* copy = room_spawn_class(stand->GetClassPrivate(), player, at, rot_of(stand), [](UObject*) {}, scale_of(stand));
+            if (!copy)
+            {
+                HSVR_LOG("TestRoom: wall layout: candle stand copy at x %.0f NOT spawned", at.x);
+                continue;
+            }
+            g_room.furniture.push_back(copy);
+            int candles = 0;
+            for (const Part& pt : parts)
+            {
+                std::wstring cn = pt.a->GetClassPrivate()->GetName();
+                if (cn != STR("BP_Candle_C") && cn != STR("BP_CandleMoveable_C")) continue; // the lights and the light-detection sphere stay the map's own
+                UObject* c = room_spawn_class(pt.a->GetClassPrivate(), player, at + pt.off, rot_of(pt.a), [](UObject*) {}, scale_of(pt.a));
+                if (!c) continue;
+                g_room.furniture.push_back(c);
+                UObject* from = mesh_comp(pt.a);
+                UObject* to = mesh_comp(c);
+                UObject* mesh = from ? object_property(from, STR("StaticMesh")) : nullptr;
+                if (to && mesh && object_property(to, STR("StaticMesh")) != mesh)
+                {
+                    Call sm(to, STR("SetStaticMesh"));
+                    sm.object(STR("NewMesh"), mesh);
+                    sm.run();
+                }
+                ++candles;
+            }
+            HSVR_LOG("TestRoom: wall layout: candle stand copy %ls at (%.0f, %.0f) with %d candle(s)", copy->GetName().c_str(), at.x, at.y, candles);
+        }
+    }
+
     void room_wall_layout(UObject* player)
     {
         using hsvr::Vec3;
         g_room.wall = false;
         if (!hsvr::config().test_room_wall_layout || !room_is_cellar()) return;
         double floor_z = room_floor_z(player);
-        const double xs[4] = {680.0, 870.0, 1250.0, 1420.0};
+        const double xs[4] = {815.0, 950.0, 1250.0, 1385.0};
         double face = -1e9;
         for (double x : xs)
         {
@@ -36893,13 +37008,31 @@ namespace
             d.run();
             ++removed;
         }
+        // Matthew 2026-12-10 (marker m02), facing the wall, left to right: candle stand, Willie book, table, candle
+        // stand, table, weapon book, candle stand. Facing +y, his right is -x. The middle stand stands in front of
+        // the wall pillar at x 1100, between the tables (1160-1340 and 860-1040).
+        // Each stands 49 cm out from whatever is behind it at its x (the map's stand stood 49 cm off the wall; the
+        // middle one has the pillar behind it).
+        {
+            std::vector<Vec3> spots;
+            for (double x : {1100.0, 1455.0, 745.0})
+            {
+                Vec3 stop;
+                double back = face;
+                if (world_sweep(Vec3{x, 1150.0, floor_z + 100.0}, Vec3{x, 1750.0, floor_z + 100.0}, 5.0, 0.0, false, stop, nullptr, nullptr) == 1 && stop.y + 5.0 > face - 120.0)
+                    back = (std::min)(face, stop.y + 5.0);
+                spots.push_back(Vec3{x, back - 49.0, floor_z});
+                HSVR_LOG("TestRoom: wall layout: candle stand at x %.0f: wall/pillar face y %.0f", x, back);
+            }
+            room_wall_candles(player, spots);
+        }
         g_room.wall = true;
         g_room.forward = Vec3{0.0, 1.0, 0.0}; // facing the wall: the tables' long side runs along it
-        g_room.wall_table[0] = Vec3{870.0, face - 20.0 - 55.0, floor_z};
+        g_room.wall_table[0] = Vec3{950.0, face - 20.0 - 55.0, floor_z};
         g_room.wall_table[1] = Vec3{1250.0, face - 20.0 - 55.0, floor_z};
-        g_room.wall_book[0] = Vec3{680.0, face - 45.0, floor_z};
-        g_room.wall_book[1] = Vec3{1420.0, face - 45.0, floor_z};
-        g_room.floor_centre = Vec3{1060.0, face - 260.0, floor_z};
+        g_room.wall_book[0] = Vec3{815.0, face - 45.0, floor_z};  // weapons: right of the right table
+        g_room.wall_book[1] = Vec3{1385.0, face - 45.0, floor_z}; // Willies: left of the left table
+        g_room.floor_centre = Vec3{1100.0, face - 260.0, floor_z};
         HSVR_LOG("TestRoom: wall layout: north wall face at y %.0f; %d loose thing(s) cleared off the strip", face, removed);
     }
 
@@ -37116,13 +37249,16 @@ namespace
                 HSVR_LOG("TestRoom: book: weapon tier %ls", room_tier_text(b.tier).c_str());
                 return;
             }
-            if (row == 2 + kRoomKindCount)
+            if (row == kRoomClearRow)
             {
                 room_clear_items(player);
                 return;
             }
+            // The water jug (Matthew 2026-12-10 playtest: a spawn button for it, to test drinking): the game's
+            // own BP_Weapon_Consumable_Bottle_Water, full, stood upright on the first free table spot.
+            const bool jug = row == kRoomJugRow;
             int k = row - 2;
-            if (k < 0 || k >= kRoomKindCount) return;
+            if (!jug && (k < 0 || k >= kRoomKindCount)) return;
             // The first free spot on the tables; else on the floor in front of the book.
             std::vector<UObject*> weapons;
             UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), weapons);
@@ -37175,6 +37311,17 @@ namespace
                     spot = &floor_spot;
                     HSVR_LOG("TestRoom: book: no free floor behind the books; in front of the book instead");
                 }
+            }
+            if (jug)
+            {
+                UObject* j = room_spawn(STR("/Game/Assets/Weapons/Blueprints/Built_Weapons/Consumable/BP_Weapon_Consumable_Bottle_Water.BP_Weapon_Consumable_Bottle_Water_C"), player,
+                                        spot->at + hsvr::Vec3{0.0, 0.0, 20.0}, hsvr::Quat{}, [](UObject*) {});
+                bool laid = j && room_lay(j, player);
+                UObject* jb = j ? object_property(j, STR("BaseMesh")) : nullptr;
+                HSVR_LOG("TestRoom: book: water jug -> %ls %s%s; its up axis z %.2f, %.2f full", j ? j->GetName().c_str() : STR("NOT spawned"),
+                         spot == &floor_spot ? "on the floor (the tables are full)" : "on a table", j && !laid ? " (nothing found under it; left where it was made)" : "",
+                         jb ? component_rotation(jb).rotate(hsvr::Vec3{0, 0, 1}).z : -9.0, j ? read_number_variable(j, STR("Liquid Amount In Bottle")) : -1.0);
+                return;
             }
             hsvr::Quat q = spot->q;
             if (kRoomKinds[k].premade == 2) q = hsvr::quat_from_axes(right, hsvr::cross(hsvr::Vec3{0, 0, 1}, right), hsvr::Vec3{0, 0, 1});
@@ -38213,6 +38360,30 @@ namespace
         if (w == "room_books") { value = (double)g_room.books.size(); return true; }
         if (w == "room_wall") { value = g_room.wall ? 1.0 : 0.0; return true; }
         if (w == "room_tables") { value = (double)g_room.tables.size(); return true; }
+        // room_candles: candle stands on the wall strip (wall layout: 3, Matthew 2026-12-10).
+        if (w == "room_candles")
+        {
+            std::vector<UObject*> stands;
+            UObjectGlobals::FindAllOf(STR("BP_Prop_Light_Candle_Stand_001_C"), stands);
+            value = 0.0;
+            for (UObject* a : stands)
+                if (a && object_alive(a) && a->GetName().rfind(STR("Default__"), 0) != 0)
+                {
+                    Vec3 p = actor_location(a);
+                    if (p.x > 560.0 && p.x < 1520.0 && p.y > g_room.wall_face - 230.0) value += 1.0;
+                }
+            return true;
+        }
+        // room_jug_z: how high the newest water jug (weapon book "Water jug") stands above the floor, cm (-1 none).
+        if (w == "room_jug_z")
+        {
+            std::vector<UObject*> jugs;
+            UObjectGlobals::FindAllOf(STR("BP_Weapon_Consumable_Bottle_Water_C"), jugs);
+            value = -1.0;
+            for (UObject* j : jugs)
+                if (j && object_alive(j) && j->GetName().rfind(STR("Default__"), 0) != 0) value = actor_location(j).z - floor_z;
+            return true;
+        }
         if (w == "room_won")
         {
             UObject* gm = room_game_mode();
