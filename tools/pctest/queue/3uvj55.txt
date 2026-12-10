@@ -19,3 +19,7 @@ test games run PC-wide. Report as before (take line with the scabbard words, sca
 fps). Do NOT install.
 COPY NAMED (coordinator 14:22Z, disk now 218 GB free): make your own copy C:\HSTest\H from a clean master (tools\pctest\new-testcopy.ps1)
 and use ONLY H. One game at a time, only while fewer than 2 test games run PC-wide. Go ahead with ROUND 3 runs on H.
+STOP ON E (coordinator 14:40Z): suite-3uvj55-r3-wheel was launched on copy E at 14:39:32Z. If it is still running, stop that test game
+NOW (only that process), and make sure E's dll/ini/save/settings are restored exactly as before. Every run from now on uses
+-Copy C:\HSTest\H, hard-coded; create H first with tools\pctest\new-testcopy.ps1 from a clean master if it does not exist.
+Report "E restored, H in use" with send_message.
