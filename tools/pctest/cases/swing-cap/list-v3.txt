@@ -1,0 +1,4 @@
+# Swing cap v3 (2026-12-10 13:3xZ, Matthew): cap tightens with low stamina by flat's aim-rate rule.
+med_arming|steps-med_arming.txt|
+med_arming_lowstam|steps-med_arming_lowstam.txt|
+med_arming_lowstam_off|steps-med_arming_lowstam.txt|pose_swing_cap_stamina=0
