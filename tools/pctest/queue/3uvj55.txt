@@ -1,0 +1,12 @@
+ROUND 1 (research only, no game run). Report with send_message.
+In HalfSwordDecomp, Willie_BP "Strip Armor From Bone" weapon branch (Weapon Slot L 1 path, @11896-12889, and R 1 @9777, Back @9019):
+1. For EVERY variable read/written in that branch (Slot L 1 Constraint, Weapon Slot L 1, WeaponsinSlots map, Last Sheathed Weapon L,
+   Scabbard_L_1, Current Scabbard L, Aggression), say whether it is read off SELF (the robber) or off the hit/target Willie
+   (the robbed foe). Quote the bytecode lines that show the context object (e.g. EX_Context on a local like "Target Willie" / "Hit Actor" cast).
+2. Scabbard_<S>_<n>.GetChildComponent(0): which constraint is child 0 of a foe's slotted scabbard after Sheathe on Spawn
+   (the -37 pelvis pin vs the -38 blade/slot constraint)? Quote the K2_AttachToComponent calls in Sheathe on Spawn for both
+   (-37 and -38): which parent each is attached to, in what order.
+3. After that branch, does anything reattach/pin the robbed weapon's Scabbard to the robber, or is it left loose?
+   (Set Up Right/Left Hand Weapon with a weapon whose Scabbard is unpinned: any scabbard handling? quote.)
+4. Set Weapon Damping Drop: is it called on the weapon in that branch before the robber's Set Up Hand Weapon? (quote)
+Then keep polling for ROUND 2.
