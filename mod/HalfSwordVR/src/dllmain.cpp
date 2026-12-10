@@ -18324,7 +18324,7 @@ namespace
             {
                 Call m(g.comp, STR("GetBoneMass"));
                 m.name(STR("BoneName"), g.bone);
-                m.flag(STR("bScaleMass"), true);
+                m.flag(STR("bScaleMass"), false); // GetBodyMass already includes MassScale; true would count it twice (MassScale^2)
                 m.run();
                 g.mass = m.number();
             }
@@ -22854,7 +22854,7 @@ namespace
         Call m(comp, STR("GetBoneMass"));
         if (!m.fn) return 0.0;
         m.name(STR("BoneName"), bone_fname(bone));
-        m.flag(STR("bScaleMass"), true);
+        m.flag(STR("bScaleMass"), false); // GetBodyMass already includes MassScale; true would count it twice (MassScale^2)
         m.run();
         double v = m.number();
         return v > 0.0 && v < 500.0 ? v : 0.0;
@@ -25091,7 +25091,7 @@ namespace
         {
             Call m(comp, STR("GetBoneMass"));
             m.name(STR("BoneName"), bone);
-            m.flag(STR("bScaleMass"), true);
+            m.flag(STR("bScaleMass"), false); // GetBodyMass already includes MassScale; true would count it twice (MassScale^2)
             m.run();
             return m.number();
         }
