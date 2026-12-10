@@ -6477,10 +6477,39 @@ namespace
     double g_arm_trace_max[3] = {0, 0, 0}; // worst hand / forearm / upper arm turn off its target since hsvr.arm_trace (deg)
     double g_arm_trace_hand_cm = 0.0;      // worst hand place off its target (cm)
     double g_arm_trace_weapon = 0.0;       // worst weapon turn against the hand bone since its first trace tick (deg)
+    // Top speeds since hsvr.arm_trace, read every tick (round 6, 2026-12-10: the flat game's own swing speed): the right hand
+    // bone's physics speed against his capsule's, and the held weapon's fastest end (its own +-Z at R Weapon Length Default,
+    // the weapon's origin being its grip), world and against his capsule, cm/s.
+    double g_arm_trace_hand_speed = 0.0, g_arm_trace_tip_speed = 0.0, g_arm_trace_tip_world = 0.0;
+    hsvr::Vec3 hit_body_velocity(UObject* comp, FName bone, const hsvr::Vec3& at);
+    void arm_trace_speeds(UObject* pawn)
+    {
+        using namespace hsvr;
+        UObject* mesh = object_property(pawn, STR("Mesh"));
+        if (!mesh) return;
+        Call gv(pawn, STR("GetVelocity"));
+        Vec3 body = gv.run() ? gv.vec() : Vec3{};
+        Call hv(mesh, STR("GetPhysicsLinearVelocity"));
+        hv.name(STR("BoneName"), bone_fname("hand_r"));
+        if (hv.run()) g_arm_trace_hand_speed = (std::max)(g_arm_trace_hand_speed, length(hv.vec() - body));
+        UObject* w = object_property(pawn, STR("Weapon R"));
+        UObject* base = w ? object_property(w, STR("BaseMesh")) : nullptr;
+        if (!base) return;
+        double len = read_number_variable(pawn, STR("R Weapon Length Default"));
+        if (!(len > 5.0 && len < 400.0)) len = 80.0;
+        Vec3 o = component_location(base), z = component_rotation(base).rotate(Vec3{0.0, 0.0, 1.0});
+        for (double sgn : {1.0, -1.0})
+        {
+            Vec3 v = hit_body_velocity(base, FName{}, o + z * (len * sgn));
+            g_arm_trace_tip_world = (std::max)(g_arm_trace_tip_world, length(v));
+            g_arm_trace_tip_speed = (std::max)(g_arm_trace_tip_speed, length(v - body));
+        }
+    }
     void arm_trace(UObject* pawn)
     {
         using namespace hsvr;
         if (g_arm_trace_s <= 0.0 || !pawn) return;
+        arm_trace_speeds(pawn);
         double now = now_seconds();
         if (now - g_arm_trace_last < g_arm_trace_s) return;
         g_arm_trace_last = now;
@@ -38179,6 +38208,9 @@ namespace
         else if (w == "arm_trace_fore_deg") value = g_arm_trace_max[1];
         else if (w == "arm_trace_upper_deg") value = g_arm_trace_max[2];
         else if (w == "arm_trace_hand_cm") value = g_arm_trace_hand_cm;
+        else if (w == "arm_trace_hand_speed") value = g_arm_trace_hand_speed; // cm/s, right hand bone against his capsule
+        else if (w == "arm_trace_tip_speed") value = g_arm_trace_tip_speed;   // cm/s, the weapon's fastest end against his capsule
+        else if (w == "arm_trace_tip_world") value = g_arm_trace_tip_world;   // cm/s, the same in the world
         else if (w == "arm_trace_weapon_deg") value = g_arm_trace_weapon;
         else if (w == "flat_k_l" || w == "flat_k_r") value = g_flat_k[w.back() == 'l' ? 0 : 1];       // flat-arm hold: K (1/s^2), -1 = not run
         else if (w == "flat_arm_kg_l" || w == "flat_arm_kg_r") value = g_flat_m[w.back() == 'l' ? 0 : 1]; // its arm mass at the hand (kg)
@@ -38934,6 +38966,7 @@ namespace
             {
                 g_arm_trace_s = entry.command.size() > 15 ? atof(entry.command.c_str() + 15) : 0.0;
                 g_arm_trace_max[0] = g_arm_trace_max[1] = g_arm_trace_max[2] = g_arm_trace_hand_cm = g_arm_trace_weapon = 0.0;
+                g_arm_trace_hand_speed = g_arm_trace_tip_speed = g_arm_trace_tip_world = 0.0;
                 HSVR_LOG("Script: hsvr.arm_trace every %.3f s", g_arm_trace_s);
                 continue;
             }
