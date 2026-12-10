@@ -41,3 +41,18 @@ B. VR rig, same build (plain + the test log), test copy E, foe tier 0 not woken,
    while stuck (drag?). Run each case set twice: once as is, once with extra ini cut_follow_through=0.
    Save round-3/vr-sticks.md with a table next to the flat numbers from round 2 (flat cuts 0.05-0.25 s, flat thrusts ~0.5 s).
 C. Respect the 2-test-game cap. Commit + push round-3/ and the case files; report one line.
+
+ROUND 4: TEST THE FIX (commit f1153ba on the branch tip; no install yet)
+Change: cut_follow_through removed; stab yank (stab_yank_cm) now acts only on THRUST sticks (stuck joint Thrust? = 1). Lodged cuts are
+freed only by the game's own keep test (trace), as in flat.
+1. Build the test-log dll (as round 3) from the tip. Copy E, his installed ini values for stab_* (stab_yank_cm 10, any way 1, s 0);
+   delete the 3 cut_* lines from the copy's ini if present (they are gone from the code; check the log says nothing odd about them).
+2. Cuts: steps-vr_cut.txt, 2 launches, ONE foe in the room (test_room_foes=1; check only one foe moved; if foe_front moves two, fix it).
+   Per cut stick: bone, duration, what freed it, foe pelvis move while stuck. PASS = no "cut goes through" line, every cut stick freed
+   by the joint keep test or dismember, no stick longer than 0.6 s, pelvis move while stuck < 20 cm (say how much is the hit itself).
+3. Thrusts: fix the rig aim first (the thrust line ran 15-20 cm left of the foe): put the hand on his centre line (arm_move lateral
+   offset, or foe_front with a sideways offset if supported; add it to the mod's test command if needed, test-only). Then run
+   stuck_pull + stuck_pull_fast (+ your vr_thrust) until at least 5 thrust sticks happen. Per stick: Thrust? value, duration, what freed it
+   ("Hold: ... pulls ... out of the wound" expected), pelvis move. PASS = yank still frees thrust sticks, no drag (> 20 cm) toward him.
+   ALSO list any stick made by a thrusting motion that the game marked Thrust? = 0 (those are now left to the keep test): count, duration, drag.
+4. Save round-4/results.md (+ tables), commit, push, report one line. Respect the 2-test-game cap.
