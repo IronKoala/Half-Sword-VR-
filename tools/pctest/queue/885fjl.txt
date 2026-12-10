@@ -5,3 +5,9 @@ Copy HalfSwordDecomp\private\penalties-885fjl\report.md into the repo clone as d
 and Arm Extra Tonus formulas if not already in it), commit on branch claude/project-thread-885fjl
 ("research: flat penalties decompile report") and push to origin claude/project-thread-885fjl (fetch+merge first if rejected).
 Then keep polling.
+
+ROUND 2: LOG EXTRACT (no game, no build). From Matthew's Dec 10 5:51 session HalfSwordVR.log (the one you read in Part 1), write
+docs/research/penalties-885fjl-log.txt with: every line starting with "Hold:", "Stamina:", "Strength:", "Tier:", "Swing cap"/"Swing:" (any line
+containing "cap"), "Two hands" between log t 1250 s and 1450 s, and the same kinds of lines for one 60 s stretch where his stamina was
+above 90 with the same Willie (say which). Keep at most 1500 lines (thin evenly if needed). Also add a header saying which Willie size /
+Muscle Rate and which weapon he held at those times. Commit + push like round 1. Then keep polling.
