@@ -1,0 +1,25 @@
+# Dec 10 (Matthew graded the vignettes F): the headset now lays the game's own HUD picture over the eyes and draws only the
+# game's BLACK layer itself, as a capped vignette. Tests run without a headset, so this checks the game side: BLACK hidden in the
+# game window, its alpha read from the widget, and that UI_HUD draws its layers for the VR player (limb splat, cold, dark vignette).
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.arm_move 1
+1.5:hsvr.expect hud_black_layer = 0 BLACK hidden from the game window while the headset shows the HUD
+2.0:hsvr.pawn_set Consciousness 5
+2.2:hsvr.expect hud_black >= 0.3 consciousness 5: the game's BLACK alpha read from the widget (flat 0.45)
+2.3:hsvr.expect hud_dark_center = 0 straight ahead clear
+2.4:hsvr.expect hud_dark_half >= 0.3 30 deg out as dark as the game's blackout
+2.5:hsvr.expect hud_dark_most <= 0.85 never darker than hud_black_max
+3.0:hsvr.pawn_set Consciousness 40
+3.2:hsvr.expect hud_w_Vignette >= 0.25 consciousness 40: the game's dark vignette layer (flat 0.6 x HUD Opacity)
+4.0:hsvr.pawn_set Leg_L Health 0
+4.2:hsvr.expect hud_w_LegLDmg >= 0.3 left leg at 0: the game's bottom-left blood splat (flat 1 x HUD Opacity)
+5.0:hsvr.pawn_set Temperature -2
+5.2:hsvr.expect hud_w_Vignette_Cold >= 0.3 temperature -2: the game's cold layer (flat 1 x HUD Opacity)
+6.0:hsvr.hud_force 1
+6.3:hsvr.expect hud_dark_center = 0 full blackout (waking up): straight ahead still clear
+6.4:hsvr.expect hud_dark_most <= 0.85 full blackout: capped
+7.0:hsvr.hud_force -1
+7.2:hsvr.pawn_set Consciousness 100
+7.4:hsvr.pawn_set Temperature 2
+8.0:quit
