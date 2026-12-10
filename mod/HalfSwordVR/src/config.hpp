@@ -795,6 +795,10 @@ namespace hsvr
         // drawn hand riding a held item sits on it where it is drawn this frame (no guess ahead).
         bool pose_post_physics = true;
         bool pose_hold_target_now = true;
+        // How the hold's hand sphere tells the physics its speed (jh_place, dllmain.cpp): 0 = not at all (the joint's
+        // damper then pulls the held item toward standing still in the world: it trailed C/K x walking speed);
+        // 1 = the sphere's physics velocity; 2 / 3 = the drive's velocity target (+ / - sign). Test knob.
+        int pose_hold_sphere_moves = 0;
         // The capsule's height as his body and the view use it, smoothed over this time (s): walking, the
         // game's capsule hops ~2 cm about once a second. 0 = the capsule's own height.
         double pose_actor_z_smooth_s = 0.08;

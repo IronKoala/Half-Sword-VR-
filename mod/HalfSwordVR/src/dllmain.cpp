@@ -21783,6 +21783,13 @@ namespace
         hsvr::Quat joint_in_item;  // the joint's frame in the item's (its X along the handle)
         bool has_frame = false;
         int missed = 0;  // ticks in a row the hold skipped it while its weapon stayed in the hand
+        hsvr::Vec3 mv_p{0, 0, 0}; // where jh_place put the sphere last (world), for the sphere's own speed
+        hsvr::Quat mv_q;
+        double mv_t = -1.0;
+        hsvr::Vec3 mv_p0{0, 0, 0}; // the tick before's (a second move in the same tick measures from it)
+        hsvr::Quat mv_q0;
+        double mv_t0 = -1.0;
+        hsvr::Vec3 mv_v{0, 0, 0}, mv_w{0, 0, 0}; // the sphere's speed this tick (cm/s, rad/s, world), as told to the physics
     };
     JointHand g_jh[2][2]; // [side][0 = the hand's own joint, 1 = its joint as the second hand on the other's weapon]
     // Test (chain pops): where this hand's joint sphere is now and the point of the weapon it holds (weapon frame, cm).
@@ -21952,6 +21959,12 @@ namespace
         j.con = c;
         j.weapon = weapon;
         j.made_at = at_local;
+        {
+            hsvr::Vec3 xa = x_axis_world ? *x_axis_world : sphere_rot.rotate(hsvr::Vec3{0, 0, 1});
+            hsvr::Vec3 xl = sphere_rot.inverse().rotate(xa);
+            j.joint_in_item = hsvr::quat_from_two(xl, std::fabs(xl.x) < 0.9 ? hsvr::Vec3{1, 0, 0} : hsvr::Vec3{0, 1, 0});
+        }
+        j.mv_t = -1.0;
         j.turns = turns;
         j.made_t = hsvr::now_seconds();
         j.fresh = true;
@@ -21997,6 +22010,60 @@ namespace
         ang.number(STR("VelocityStrength"), ca);
         ang.number(STR("InForceLimit"), tmax);
         ang.run();
+    }
+
+    // Moves a joint's hand sphere and tells the physics how fast it moves (pose_hold_sphere_moves).
+    // Playtest 2026-12-10 07:09 (m20, "my hand ... getting caught on something"): walking with a sword held still in
+    // front, it trailed 23-33 cm behind the controller and came back to 1.5 cm each time he stopped; the hold's pull was
+    // 1598 N/m and 160 N s/m, and 33 cm x 1598 = 160 x 3.3 m/s, his walking speed: the drive's damper pulled the sword
+    // toward standing still in the WORLD, not toward the hand. The sphere was moved without its speed reaching the
+    // joint ("hand's sphere moving 0 cm/s (its target 201 cm/s)"). The flat game's hand body and B&S's hand rigidbody
+    // carry their speed, so their joints damp only the item's speed against the hand.
+    void jh_place(JointHand& j, const hsvr::Vec3& p, const hsvr::Quat& q, const hsvr::Config& cfg)
+    {
+        using namespace hsvr;
+        if (!j.sphere) return;
+        double now = now_seconds();
+        Vec3 v{0, 0, 0}, w{0, 0, 0};
+        if (j.mv_t > 0.0 && now - j.mv_t >= 1e-3) j.mv_p0 = j.mv_p, j.mv_q0 = j.mv_q, j.mv_t0 = j.mv_t; // a new tick
+        if (j.mv_t0 > 0.0)
+        {
+            double dt = now - j.mv_t0;
+            if (dt > 1e-3 && dt < 0.1 && length(p - j.mv_p0) <= cfg.pose_teleport_above_cm)
+            {
+                v = (p - j.mv_p0) * (1.0 / dt);
+                w = scaled_axis((q * j.mv_q0.inverse()).normalized()) * (1.0 / dt);
+            }
+        }
+        j.mv_p = p, j.mv_q = q, j.mv_t = now;
+        j.mv_v = v, j.mv_w = w;
+        set_component_transform(j.sphere, p, q, false);
+        int mode = cfg.pose_hold_sphere_moves;
+        if (mode == 1)
+        {
+            Call lv(j.sphere, STR("SetPhysicsLinearVelocity"));
+            lv.three(STR("NewVel"), v.x, v.y, v.z);
+            lv.flag(STR("bAddToCurrent"), false);
+            lv.run();
+            Call av(j.sphere, STR("SetPhysicsAngularVelocityInRadians"));
+            av.three(STR("NewAngVel"), w.x, w.y, w.z);
+            av.flag(STR("bAddToCurrent"), false);
+            av.run();
+        }
+        else if ((mode == 2 || mode == 3) && j.con)
+        {
+            // The drive's own target speed, in the joint's frame: the held point's speed (sphere + its turn about it).
+            double sg = mode == 2 ? 1.0 : -1.0;
+            Vec3 vc = v + cross(w, q.rotate(j.made_at));
+            Quat fr = (q * j.joint_in_item).normalized();
+            Vec3 vl = fr.inverse().rotate(vc) * sg, wl = fr.inverse().rotate(w) * (sg / 6.28318530718);
+            Call lt(j.con, STR("SetLinearVelocityTarget"));
+            lt.three(STR("InVelTarget"), vl.x, vl.y, vl.z);
+            lt.run();
+            Call at(j.con, STR("SetAngularVelocityTarget"));
+            at.three(STR("InVelTarget"), wl.x, wl.y, wl.z);
+            at.run();
+        }
     }
 
     // Once per tick, after the holds: a joint no hold touched this tick goes (let go, dropped, swapped).
@@ -22045,7 +22112,7 @@ namespace
             if (!jh_make(j, pawn, comp, comp, spot, spot_local, p, q, true, side, bone)) return false;
         j.touched = true;
         Vec3 t_pos = palm - tq.rotate(spot_local);
-        set_component_transform(j.sphere, t_pos, tq, false);
+        jh_place(j, t_pos, tq, cfg);
         double w = 2.0 * 3.14159265 * (std::max)(1.0, cfg.pose_grab_joint_hz);
         double ang_scale = 1.5; // the CVar scale on angular drives (as joint_hold)
         jh_drive(j, w * w, 2.0 * w, amax, w * w / ang_scale, 2.0 * w / ang_scale, aamax, true);
@@ -23274,7 +23341,7 @@ namespace
             m.has_frame = true;
         }
         m.touched = true;
-        set_component_transform(m.sphere, target_pos, target_rot, false);
+        jh_place(m, target_pos, target_rot, cfg);
         Vec3 I = bs_joint_inertia(base);
         Vec3 com_l = rot.inverse().rotate(com - pos);
         Vec3 err_l = rot.inverse().rotate(scaled_axis((target_rot * rot.inverse()).normalized()));
@@ -23459,7 +23526,7 @@ namespace
                 Vec3 ax_w = normalized(rot.rotate(g_two.bs_local - pivot));
                 Quat r1 = twist_about((target_rot * rot.inverse()).normalized(), ax_w) * rot;
                 target_rot_eff = r1.normalized();
-                set_component_transform(m.sphere, target_pivot - target_rot_eff.rotate(pivot), target_rot_eff, false);
+                jh_place(m, target_pivot - target_rot_eff.rotate(pivot), target_rot_eff, cfg);
                 err_l = rot.inverse().rotate(scaled_axis((target_rot_eff * rot.inverse()).normalized()));
                 rot2_eff = rot;
                 err2_l = Vec3{0, 0, 0};
@@ -23511,9 +23578,9 @@ namespace
         {
             o.touched = true;
             if (shaft_roll)
-                set_component_transform(o.sphere, g_two.bs_p2 - rot2_eff.rotate(g_two.bs_local), rot2_eff, false);
+                jh_place(o, g_two.bs_p2 - rot2_eff.rotate(g_two.bs_local), rot2_eff, cfg);
             else
-                set_component_transform(o.sphere, pos2, rot2, false);
+                jh_place(o, pos2, rot2, cfg);
             double slide2 = g_two.sliding && g_two.has_handle ? g_two.slide_c : -1.0;
             if (flat)
             {
