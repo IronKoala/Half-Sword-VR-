@@ -297,6 +297,7 @@ namespace hsvr
         // 1 = his visible body updates after his posed skeleton every frame (it copies its pose), never before.
         bool pose_mesh_after_driver = true;
         bool pose_arms = true;
+        bool pose_arm_chest_frame = true; // the elbow solver's forward/outward from his drawn chest, not the capsule heading
         bool pose_follow_room = true;
         // 1 = while posed, your character's capsule only moves when you walk: the game's own pull
         // toward the body (and hit stumbles, dodges and leans) is undone after each of his ticks.
@@ -480,6 +481,7 @@ namespace hsvr
         // A blade stuck in someone is torn out when your hand is more than stab_yank_cm from its grip
         // for stab_yank_s (0 = never).
         double stab_yank_cm = 35.0;
+        bool stab_yank_any_way = true; // the pull counts in any direction but deeper (0 = only straight back out along the wound)
         double stab_yank_s = 0.25;
         double grip_flip_open_hand = 1.0; // Matthew 2026-12-07: the hand opens as the flip starts, closed by its end (0 = off, 1 = fully open mid-turn)
         double grip_flip_s = 0.4; // Matthew 2026-11-21: 0.3 flipped too fast, 25% slower
@@ -1547,6 +1549,7 @@ namespace hsvr
         // hand's own velocity is the pose snapping (Dec 8: closing median 70 cm/s while punching, hand hits 840 -> 46,
         // under the game's limb-hit gate of 100). 0 = the bare posed part (Nov 21 to Dec 8 behaviour).
         bool player_body_contact_arm = true;
+        bool player_body_contact_held_free = true; // his body pressing into the Willie he holds does him no damage
         // 1 = in that cap, a contact of your leg while the game's kick has it counts at the drawn foot's speed with your
         // thigh + calf + foot mass behind it (Dec 9: the posed foot read 34-338 cm/s while kicking at 1500-1800, so kicks
         // were cut under the game's limb-hit gate). 0 = the bare posed part.

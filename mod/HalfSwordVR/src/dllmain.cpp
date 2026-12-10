@@ -3004,7 +3004,8 @@ namespace
     WristLock g_wrist_lock[2];
 
     hsvr::Vec3 grab_load_lag(int side, const hsvr::Vec3& target, const hsvr::Config& cfg);
-    void pose_arm(int side, const hsvr::Config& cfg, const hsvr::ControllerState& state, const hsvr::Quat& body, const hsvr::Quat& component_inv)
+    void pose_arm(int side, const hsvr::Config& cfg, const hsvr::ControllerState& state, const hsvr::Quat& body, const hsvr::Quat& component_inv,
+                  const hsvr::Quat& arm_frame)
     {
         using namespace hsvr;
         ArmCalibration& a = g_pose.arm[side];
@@ -3785,7 +3786,7 @@ namespace
         // search that keeps the wrist and forearm twist in comfortable ranges, the elbow out of the
         // ribcage and close to last frame. The hand itself is never moved.
         const double PI = 3.14159265358979323846, RAD = PI / 180.0;
-        Vec3 up{0, 0, 1}, forward = body.rotate({1, 0, 0}), outward = body.rotate({0, out, 0});
+        Vec3 up{0, 0, 1}, forward = arm_frame.rotate({1, 0, 0}), outward = arm_frame.rotate({0, out, 0});
         auto reject = [](const Vec3& v, const Vec3& from) { return v - from * dot(v, from); };
         auto smoothstep = [](double e0, double e1, double x) {
             double t = (std::min)(1.0, (std::max)(0.0, (x - e0) / (e1 - e0)));
@@ -3812,7 +3813,7 @@ namespace
         };
         // Body frame in the framework's chest space: x right, y up, z forward.
         Vec3 chest = socket_location(g_pose.driver, bone_fname("spine_05"));
-        auto local = [&](const Vec3& v) { Vec3 l = body.inverse().rotate(v - chest); return Vec3{l.y, l.z, l.x}; };
+        auto local = [&](const Vec3& v) { Vec3 l = arm_frame.inverse().rotate(v - chest); return Vec3{l.y, l.z, l.x}; };
 
         Vec3 axis_sw = dir;
         double lean = -dot(axis_sw, up) * 0.2;
@@ -3855,7 +3856,7 @@ namespace
         if (blend > 0.0)
         {
             Vec3 fixed_local{0.133 * out, -0.443, -0.886}; // x right, y up, z forward
-            Vec3 fixed = body.rotate(Vec3{fixed_local.z, fixed_local.x, fixed_local.y});
+            Vec3 fixed = arm_frame.rotate(Vec3{fixed_local.z, fixed_local.x, fixed_local.y});
             fixed = reject(fixed, swivel_axis);
             if (length(fixed) > 1e-6)
             {
@@ -3893,7 +3894,7 @@ namespace
         Vec3 shoulder_l = local(S);
         auto excess = [RAD](double angle, double limit_deg) { return (std::max)(0.0, angle - limit_deg * RAD); };
         bool have_prev = g_pose.swivel_valid[side];
-        double prev = have_prev ? swivel_angle(body.rotate(g_pose.swivel_local[side])) : 0.0;
+        double prev = have_prev ? swivel_angle(arm_frame.rotate(g_pose.swivel_local[side])) : 0.0;
         auto cost = [&](double al) {
             Vec3 e = swivel_dir(al);
             Vec3 Ee = elbow_for(e);
@@ -3928,7 +3929,7 @@ namespace
             }
         }
         // Smooth the swivel (never the hand), in the body's frame.
-        Vec3 want_local = body.inverse().rotate(swivel_dir(best));
+        Vec3 want_local = arm_frame.inverse().rotate(swivel_dir(best));
         double dt = now_seconds() - g_pose.swivel_time[side];
         g_pose.swivel_time[side] = now_seconds();
         if (have_prev && dt > 0.0 && dt < 0.5)
@@ -3939,7 +3940,7 @@ namespace
         }
         g_pose.swivel_local[side] = want_local;
         g_pose.swivel_valid[side] = true;
-        Vec3 pole = body.rotate(want_local);
+        Vec3 pole = arm_frame.rotate(want_local);
         if (length(reject(pole, dir)) < 1e-3) pole = swivel_dir(best);
         Vec3 E = elbow_for(pole);
         // The arm's roll is set from Willie's reference pose (T-pose, palms down, thumbs forward),
@@ -5460,11 +5461,17 @@ namespace
         armour_scan(cfg, pawn, mesh);
         // His hips, spine, neck, head and legs (the body solver); the arms after, from the chest it put.
         if (!cfg.body_solver || !body_tick(cfg, pawn, driver, state, heading, actor)) body_release();
+        // The elbow solver's frame: where the chest the body solver just put faces. The capsule heading can be 50-90 deg off
+        // it (playtest 2026-12-09 evening markers 03/05/14: chest turned 90/75/50 deg from the heading; the hand then read as
+        // 29 cm across the body, so "down and out" put the elbow 19.7 cm into his chest or up by his face). Re-run offline on
+        // those frames with the chest's yaw: elbow out 15 / down 9.5 cm (m03), down 13.6 (m05), down 7.8 forward 7 (m14).
+        Quat arm_frame = body;
+        if (cfg.pose_arm_chest_frame && g_body_active.load() && g_body.last.valid) arm_frame = quat_from_yaw_deg(g_body.last.torso_yaw_deg);
         for (int side = 0; side < 2; ++side)
         {
             if (cfg.pose_arms)
             {
-                pose_arm(side, cfg, state, body, component_inv);
+                pose_arm(side, cfg, state, body, component_inv, arm_frame);
                 if (side == 1) measure_arms(state);
             }
             else
@@ -13092,6 +13099,7 @@ namespace
         Mount m = g_mount[arm];
         g_mount[arm] = Mount{};
         unjoin_mount(m);
+        if (object_alive(m.weapon)) set_bool_property(m.weapon, STR("Is Held"), false); // loose again: anyone may take it
         own_ignore(m.pawn, m.weapon, false); // loose: his pickups find it again
         Call(m.weapon, STR("Set Weapon Damping Drop")).run();
         HSVR_LOG("Pavise: %ls comes off the %s forearm (%s)", m.weapon->GetName().c_str(), arm == 0 ? "left" : "right", why);
@@ -13517,6 +13525,15 @@ namespace
             {
                 unmount_loose(arm, "the arm was cut off");
                 continue;
+            }
+            // A strapped shield is held, as a shield in his hand is: the game's own guard against others taking a held item
+            // is its "Is Held" (a Willie's grab search UG @217087/@224880, the AI's Scan For Loot needs NOR(Is Held, Sheathed)
+            // @5144). The strap keeps it out of Weapon L/R, so the game never set it, and foes took the pavise off his
+            // forearm twice (playtest 2026-12-09 evening t 2231.3, 2402.0; Matthew: "they should never fall off").
+            if (!bool_property(m.weapon, STR("Is Held")))
+            {
+                set_bool_property(m.weapon, STR("Is Held"), true);
+                HSVR_LOG_EVERY(5.0, "Pavise: %ls on the %s forearm marked Is Held (no one else takes it)", m.weapon->GetName().c_str(), arm == 0 ? "left" : "right");
             }
             // The game's unstick (ModularWeaponBP @77374-79251) switches its parts' collision off and on,
             // which makes their shapes again: the joints and the no-collide pairs are made again after it.
@@ -19824,8 +19841,12 @@ namespace
             // Pulled hard out of a wound: your hand more than stab_yank_cm from the grip for
             // stab_yank_s tears the blade out (the game's own Release All Jammed Bones) and the hand
             // keeps it (flip-test1: the hand was 74 cm away while the blade stayed in him).
+            // Any hard pull that is not a push deeper counts, not only one straight back along the wound: his pulls to free a
+            // sword went sideways and up (playtest 2026-12-09 evening t 3227.0: hand 47 cm off the grip, 15.5 out along the wound,
+            // 32 to the side, 31 up; the 19 kg body came along instead; Matthew: "my sword should not be getting that stuck").
+            // The release is still the game's own Release All Jammed Bones, what a flat player's thrust press calls.
             static double yank_since[2] = {-1.0, -1.0};
-            if (cfg.stab_yank_cm > 0.0 && out_along > cfg.stab_yank_cm)
+            if (cfg.stab_yank_cm > 0.0 && (cfg.stab_yank_any_way ? (from_hand > cfg.stab_yank_cm && out_along > 0.0) : out_along > cfg.stab_yank_cm))
             {
                 double tn = now_seconds();
                 if (yank_since[side] < 0.0) yank_since[side] = tn;
@@ -24476,6 +24497,32 @@ namespace
                 HSVR_LOG_EVERY(0.5, "Body contact: your %ls %s %ls's %ls: impulse %.0f -> 0 (your legs on a person hurt only in a kick, player_legs_no_body_hits)",
                                g_leg_bump_bone.c_str(), mine_self ? "hit by" : "into", (mine_self ? other : self)->GetName().c_str(), his_bone.ToString().c_str(), raw);
             return;
+        }
+        // The Willie he is holding (a body grab in either hand): his body pressing into the man he holds is the hold, not a
+        // blow (playtest 2026-12-09 evening t 2632.06-.08: a KO'd foe held by the chest lost health 100 -> 75.7 -> 50.1 "by
+        // CharacterMesh0 (you)"). Only the hand that does not hold him still hits him (a punch while holding).
+        if (cfg.player_body_contact_held_free)
+        {
+            UObject* him = mine_self ? other : self;
+            int holding = -1;
+            for (int s2 = 0; s2 < 2; ++s2)
+                if (g_object_grab[s2].character && g_object_grab[s2].component)
+                {
+                    Call ow(g_object_grab[s2].component, STR("GetOwner"));
+                    if (ow.run() && ow.object_result() == him) holding = holding < 0 ? s2 : 2;
+                }
+            if (holding >= 0)
+            {
+                int as = hand_or_forearm_side(pawn, my_comp, my_bone, hit.point);
+                if (as < 0 || holding == 2 || as == holding)
+                {
+                    write_three(imp_at, cp.impulse_p, 0.0, 0.0, 0.0);
+                    if (cfg.player_body_contact_log && raw >= 100.0)
+                        HSVR_LOG_EVERY(0.5, "Body contact: your %ls %s %ls's %ls: impulse %.0f -> 0 (you are holding him)", my_bone.ToString().c_str(),
+                                       mine_self ? "hit by" : "into", him->GetName().c_str(), his_bone.ToString().c_str(), raw);
+                    return;
+                }
+            }
         }
         if (!cfg.player_body_contact_speed) return;
         double m_mine = body_part_mass(my_comp, my_bone);
