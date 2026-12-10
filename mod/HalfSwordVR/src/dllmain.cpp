@@ -2999,6 +2999,8 @@ namespace
         grip_rot = q;
     }
     bool mount_on_handle(int side);
+    bool mount_handle_line(int side, hsvr::Vec3& a, hsvr::Vec3& b); // that handle's line, world cm
+    hsvr::Vec3 hand_grip_axis(int side);
     hsvr::Quat slerp_q(const hsvr::Quat& a, const hsvr::Quat& b, double u);
     hsvr::Vec3 scaled_axis(hsvr::Quat q);
     // The mounted arm's wrist locked while its hand holds a handle of the strapped shield (pose_mount_wrist_lock).
@@ -3995,7 +3997,27 @@ namespace
             {
                 wlk.twist0 = twist;
                 const Quat Wl_at = (Wl * quat_axis_angle(axis_local, twist * share0)).normalized();
-                wlk.rel = (Wl_at.inverse() * Wh).normalized();
+                // The fist goes onto the handle along its line, as the flat game's grip pose puts it (and B&S puts a hand on
+                // any handle): the hand turned the least that lays its grip line along the handle's, then locked there. Locked
+                // as it was, the bar crossed the fist 62-65 deg off its grip line (test 2026-12-10, heavy pavise side bar,
+                // light pavise top handle): fingers can't wrap a bar that runs along them, so some lay on it and the rest
+                // closed on air into one point, the thumb bent back, and each re-solve changed them (Matthew, Dec 10 5:50 AM
+                // playtest: "the fingers are ... all coming to a single point ... thumb is off doing its own thing ... the
+                // fingers move around"). The shield slides along to keep the handle in the palm (mount tick).
+                Quat Wh_lock = Wh;
+                Vec3 ha, hb2;
+                if (cfg.pose_mount_hand_on_handle && mount_handle_line(side, ha, hb2) && length(hb2 - ha) > 0.5)
+                {
+                    Vec3 bar = normalized(hb2 - ha);
+                    Vec3 grip = normalized(Wh.rotate(hand_grip_axis(side)));
+                    if (dot(grip, bar) < 0.0) bar = bar * -1.0;
+                    const double off = std::acos((std::max)(-1.0, (std::min)(1.0, dot(grip, bar)))) * 57.2958;
+                    Vec3 n = cross(grip, bar);
+                    const double sn = length(n);
+                    if (sn > 1e-6) Wh_lock = (quat_axis_angle(n * (1.0 / sn), std::atan2(sn, dot(grip, bar))) * Wh).normalized();
+                    HSVR_LOG("Wrist: %s fist turned %.0f deg onto the line of the handle it closed on", side == 0 ? "left" : "right", off);
+                }
+                wlk.rel = (Wl_at.inverse() * Wh_lock).normalized();
                 wlk.on = true;
                 wlk.worst_deg = 0.0;
                 wlk.lock_t0 = tnow;
@@ -12950,6 +12972,22 @@ namespace
     double g_mount_step[2] = {0.0, 0.0};
     hsvr::Vec3 g_mount_prev_place[2], g_mount_prev_socket[2];
     bool mount_on_handle(int side) { return g_mount[side].weapon && g_mount[side].gripped && !g_mount[side].handle.empty(); }
+    bool mount_handle_line(int side, hsvr::Vec3& a, hsvr::Vec3& b)
+    {
+        const Mount& m = g_mount[side];
+        if (!mount_on_handle(side) || !object_alive(m.weapon)) return false;
+        UObject* bm = m.base ? m.base : object_property(m.weapon, STR("BaseMesh"));
+        if (!bm) return false;
+        for (const Handle& h : item_handles(m.weapon, bm))
+            if (h.name == m.handle)
+            {
+                hsvr::Vec3 bp = component_location(bm);
+                hsvr::Quat bq = component_rotation(bm);
+                a = bp + bq.rotate(h.a), b = bp + bq.rotate(h.b);
+                return true;
+            }
+        return false;
+    }
     void mount_pose(int arm, const Mount& m, hsvr::Vec3& p, hsvr::Quat& q);
     double mount_off_cm(int side)
     {
@@ -13675,6 +13713,22 @@ namespace
                 m.slide_last = tnow;
                 const double tau = hsvr::config().pose_mount_slide_s;
                 const double ks = tau > 0.0 ? 1.0 - std::exp(-dts / tau) : 1.0;
+                // The hand on a handle (its fist turned onto the handle's line and locked to the forearm): the handle kept in
+                // the palm. Set once at the grip, the palm moved off it as the fist turned onto the line.
+                if (hsvr::config().pose_mount_hand_on_handle && mount_on_handle(arm))
+                {
+                    hsvr::Vec3 ha, hb;
+                    if (mount_handle_line(arm, ha, hb))
+                    {
+                        hsvr::Vec3 palm = hand_grab_point(m.mesh, arm);
+                        hsvr::Vec3 ab = hb - ha;
+                        double tt = hsvr::dot(ab, ab) > 1e-6 ? std::clamp(hsvr::dot(palm - ha, ab) / hsvr::dot(ab, ab), 0.0, 1.0) : 0.0;
+                        hsvr::Vec3 off = palm - (ha + ab * tt);
+                        UObject* bm = m.base;
+                        if (bm && hsvr::length(off) > 0.3 && hsvr::length(off) < hsvr::config().pose_mount_forward_cm)
+                            m.slide_goal = m.slide + component_rotation(bm).inverse().rotate(off);
+                    }
+                }
                 m.slide = m.slide + (m.slide_goal - m.slide) * ks;
                 if (hsvr::length(m.slide_goal - m.slide) < 0.02) m.slide = m.slide_goal;
                 // Moving the anchor carries the locked joint, and the shield with it, along the forearm (the slide).
