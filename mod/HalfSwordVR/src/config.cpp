@@ -469,7 +469,6 @@ namespace hsvr
         num("pose_stick_turn_dps", c.pose_stick_turn_dps);
         num("pose_snap_turn_deg", c.pose_snap_turn_deg);
         num("pose_stick_dead_zone", c.pose_stick_dead_zone);
-        num("pose_move_health_min", c.pose_move_health_min);
         num("pose_move_walk_rate", c.pose_move_walk_rate);
         flag("pose_sprint", c.pose_sprint);
         num("pose_sprint_min_ms", c.pose_sprint_min_ms);
@@ -697,6 +696,7 @@ namespace hsvr
         flag("pose_swing_cap", c.pose_swing_cap);
         num("pose_swing_cap_scale", c.pose_swing_cap_scale);
         num("pose_swing_cap_free_from_mr", c.pose_swing_cap_free_from_mr);
+        flag("pose_swing_cap_stamina", c.pose_swing_cap_stamina);
         flag("pose_swing_from_chest", c.pose_swing_from_chest);
         num("pose_swing_speed_fall_s", c.pose_swing_speed_fall_s);
         flag("pose_two_hand_lock_rotation", c.pose_two_hand_lock_rotation);
@@ -835,7 +835,6 @@ namespace hsvr
         flag("joint_break_neck_quick", c.joint_break_neck_quick);
         num("joint_break_neck_quick_deg", c.joint_break_neck_quick_deg);
         num("joint_break_neck_quick_s", c.joint_break_neck_quick_s);
-        num("joint_break_neck_quick_his_deg", c.joint_break_neck_quick_his_deg);
         num("joint_break_neck_quick_consciousness", c.joint_break_neck_quick_consciousness);
         num("joint_break_neck_quick_health", c.joint_break_neck_quick_health);
         num("joint_break_min_s", c.joint_break_min_s);
