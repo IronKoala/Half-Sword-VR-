@@ -2376,6 +2376,7 @@ namespace
     bool g_wrap_on_side(int side);
     bool hand_world_sweep(const hsvr::Vec3& from, const hsvr::Vec3& to, double radius, hsvr::Vec3& stop);
     bool stuck_is_thrust(UObject* weapon);
+    bool release_jammed(UObject* weapon);
     bool two_hand_pose(int side, hsvr::Vec3& target, hsvr::Quat& hand_rot);
     bool hand_on_scabbard(int side, hsvr::Vec3& target, hsvr::Quat& hand_rot);
     std::atomic<bool> g_hold_reach_clamp{true};
@@ -20326,11 +20327,9 @@ namespace
             {
                 double tn = now_seconds();
                 if (yank_since[side] < 0.0) yank_since[side] = tn;
-                if (tn - yank_since[side] >= cfg.stab_yank_s)
+                if (tn - yank_since[side] >= cfg.stab_yank_s && release_jammed(h.weapon)) // a frame-young stick: next tick
                 {
                     yank_since[side] = -1.0;
-                    Call r(h.weapon, STR("Release All Jammed Bones"));
-                    r.run();
                     HSVR_LOG("Hold: %s hand pulls %ls out of the wound (hand %.0f cm from the grip, %.0f out along it)", side == 0 ? "left" : "right",
                              h.weapon->GetName().c_str(), from_hand, out_along);
                 }
@@ -21633,6 +21632,111 @@ namespace
         RawArray* joints = value_ptr<RawArray>(weapon, STR("Stuck Constraints Array"));
         UObject* cs = joints && joints->Data && joints->Num > 0 ? static_cast<UObject*>(joints->Data[joints->Num - 1]) : nullptr;
         return cs && bool_property(cs, STR("Thrust?"));
+    }
+
+    // Has every stuck joint on the weapon run its setup? Constraint_Weapon_Stuck_BP's BeginPlay waits one frame
+    // (Delay 0, resumes) and only then makes its PhysicsConstraintComponent "Constraint" (the
+    // one write, for every target) and, on a meat bone, spawns the looping Meat_Cue on his body as "Meat Sound_0"
+    // . Its Release Constraint runs once (a DoOnce) and destroys Meat Sound_0 only if it already
+    // exists. So a joint released before its setup has used up its one release with nothing to stop,
+    // and a frame later its meat loop starts and plays until that body is gone: the endless flesh sound of Matthew's
+    // Dec 10 5:50 AM playtest (m17 4350.58, m19 4552.49: the no-stick build let thrusts out the frame they stuck; the
+    // joint logged "activate 0 ... is meat 0"). A flat player can't do that: his only release is his next thrust press.
+    bool stuck_joints_ready(UObject* weapon)
+    {
+        RawArray* joints = weapon ? value_ptr<RawArray>(weapon, STR("Stuck Constraints Array")) : nullptr;
+        if (!joints || !joints->Data) return true;
+        for (int32_t i = 0; i < joints->Num; ++i)
+        {
+            UObject* cs = static_cast<UObject*>(joints->Data[i]);
+            if (!cs || !object_alive(cs)) continue;
+            if (!prop_chain(cs, STR("Constraint")))
+            {
+                // Not the joint the game's logic shows (a game update?): never hold a blade in him for it.
+                static bool told = false;
+                if (!told) HSVR_LOG("Stab: %ls has no \"Constraint\" variable: stuck joints are not waited for", cs->GetName().c_str());
+                told = true;
+                continue;
+            }
+            if (!object_property(cs, STR("Constraint"))) return false;
+        }
+        return true;
+    }
+
+    // Joints the mod let out, watched for 1 s: a meat loop still playing on one of them is logged (it should never be).
+    struct MeatWatch
+    {
+        UObject* joint = nullptr;
+        double until = 0.0;
+        bool told = false;
+    };
+    std::vector<MeatWatch> g_meat_watch;
+    int g_mod_releases = 0, g_mod_release_waits = 0, g_meat_left = 0;
+
+    // The mod's only way to free a stuck blade: the game's own Release All Jammed Bones (what a flat player's next
+    // thrust press calls), and only once every stuck joint has set itself up (stuck_joints_ready). Returns false
+    // (nothing done) while one is still a frame young; the caller tries again next tick.
+    bool release_jammed(UObject* weapon)
+    {
+        if (!weapon) return false;
+        double now = hsvr::now_seconds();
+        // The setup is one frame late (Delay 0), so a wait is a tick or two. If a joint is still not set up after
+        // 0.25 s its setup is not coming, and with it no meat loop: let the blade out rather than drag him.
+        static UObject* waiting_for = nullptr;
+        static double wait_since = -1.0;
+        if (!stuck_joints_ready(weapon))
+        {
+            ++g_mod_release_waits;
+            if (waiting_for != weapon) waiting_for = weapon, wait_since = now;
+            if (now - wait_since < 0.25)
+            {
+                static double last_told = -10.0;
+                if (now - last_told > 0.25)
+                {
+                    HSVR_LOG("Stab: %ls waits to be let out: its stuck joint is not set up yet", weapon->GetName().c_str());
+                    last_told = now;
+                }
+                return false;
+            }
+            HSVR_LOG("Stab: %ls let out after waiting %.2f s: its stuck joint never set up", weapon->GetName().c_str(), now - wait_since);
+        }
+        else if (waiting_for == weapon)
+            HSVR_LOG("Stab: %ls let out once its stuck joint set up (%.3f s)", weapon->GetName().c_str(), now - wait_since);
+        waiting_for = nullptr;
+        if (RawArray* joints = value_ptr<RawArray>(weapon, STR("Stuck Constraints Array")); joints && joints->Data)
+            for (int32_t i = 0; i < joints->Num; ++i)
+                if (UObject* cs = static_cast<UObject*>(joints->Data[i])) g_meat_watch.push_back({cs, now + 1.0, false});
+        Call r(weapon, STR("Release All Jammed Bones"));
+        bool ok = r.run();
+        if (ok) ++g_mod_releases;
+        return ok;
+    }
+
+    void meat_watch_tick()
+    {
+        if (g_meat_watch.empty()) return;
+        double now = hsvr::now_seconds();
+        for (auto it = g_meat_watch.begin(); it != g_meat_watch.end();)
+        {
+            if (now > it->until || !object_alive(it->joint))
+            {
+                it = g_meat_watch.erase(it);
+                continue;
+            }
+            UObject* snd = object_property(it->joint, STR("Meat Sound_0"));
+            if (!it->told && snd && object_alive(snd))
+            {
+                Call ip(snd, STR("IsPlaying"));
+                FProperty* rp = ip.run() ? ip.param(STR("ReturnValue")) : nullptr;
+                if (rp && *(ip.buffer.data() + rp->GetOffset_Internal()) != 0)
+                {
+                    HSVR_LOG("Stab: meat loop still playing on %ls after the mod let it out", it->joint->GetName().c_str());
+                    it->told = true;
+                    ++g_meat_left;
+                }
+            }
+            ++it;
+        }
     }
     UObject* g_young_joint[2] = {nullptr, nullptr}; // a stick still held open (stab_hold_keep)
     double g_young_since[2] = {-1.0, -1.0};
@@ -26588,10 +26692,8 @@ namespace
             double now = hsvr::now_seconds();
             if (since[side] < 0.0) since[side] = now;
             double lag = g_hold[side].lag;
-            if (lag >= cfg.cut_release_cm && now - since[side] >= cfg.cut_release_after_s)
+            if (lag >= cfg.cut_release_cm && now - since[side] >= cfg.cut_release_after_s && release_jammed(weapon)) // a frame-young stick: next tick
             {
-                Call r(weapon, STR("Release All Jammed Bones"));
-                r.run();
                 HSVR_LOG("Stab: %s cut goes through: %ls let out of %ls after %.2f s, hand %.0f cm past it", side == 0 ? "left" : "right", weapon->GetName().c_str(),
                          stab_name_var(weapon, STR("Hit Bone Name")).c_str(), now - since[side], lag);
                 since[side] = -1.0;
@@ -33643,6 +33745,7 @@ namespace
         { HSVR_SUB("after:install_muscle_hooks"); install_muscle_hooks(); }
         { HSVR_SUB("after:stab_no_rubber_band"); stab_no_rubber_band(context); }
         { HSVR_SUB("after:cut_through_tick"); cut_through_tick(context); }
+        { HSVR_SUB("after:meat_watch_tick"); meat_watch_tick(); }
         { HSVR_SUB("after:stab_log_tick"); stab_log_tick(context); }
         { HSVR_SUB("after:install_hit_haptics"); install_hit_haptics(); }
         { HSVR_SUB("after:install_body_contact"); install_body_contact(); }
@@ -38539,6 +38642,7 @@ namespace
     // ("# fresh" in its steps file) or add it here.
     void case_reset_inputs()
     {
+        g_mod_releases = g_mod_release_waits = g_meat_left = 0;
         g_arm_trace_s = 0.0;
         g_chain_watch = false;
         g_chain_e_ref = 0.0;
@@ -38972,6 +39076,10 @@ namespace
             return known;
         }
         if (w == "held_r") value = object_property(pawn, STR("Weapon R")) ? 1.0 : 0.0;
+        else if (w == "stuck_r") value = bool_property(object_property(pawn, STR("Weapon R")), STR("Stuck In Body")) ? 1.0 : 0.0;
+        else if (w == "mod_releases") value = g_mod_releases;     // stuck blades the mod let out (release_jammed)
+        else if (w == "mod_release_waits") value = g_mod_release_waits; // ticks a release waited for a young stuck joint
+        else if (w == "meat_left") value = g_meat_left;           // meat loops still playing after a mod release (must be 0)
         else if (w == "fist_blade_r" || w == "fist_blade_knuckles_r" || w == "fist_blade_forearm_r" || w == "fist_blade_bar_r")
         {
             // The right hand's weapon, if its blade comes out of the fist: 1 (fist_blade_r); the angle (deg) of the blade
@@ -40376,9 +40484,8 @@ namespace
                 UObject* wr = player ? object_property(player, STR("Weapon R")) : nullptr;
                 if (wr)
                 {
-                    Call r(wr, STR("Release All Jammed Bones"));
-                    bool ok = r.run();
-                    HSVR_LOG("Script: hsvr.unstick: %s; stuck in body now %d", ok ? "released" : "function not found", (int)bool_property(wr, STR("Stuck In Body")));
+                    bool ok = release_jammed(wr);
+                    HSVR_LOG("Script: hsvr.unstick: %s; stuck in body now %d", ok ? "released" : "NOT released (a stuck joint not set up yet, or no function)", (int)bool_property(wr, STR("Stuck In Body")));
                 }
                 continue;
             }
