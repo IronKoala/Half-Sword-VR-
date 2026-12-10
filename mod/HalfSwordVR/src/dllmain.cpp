@@ -13955,6 +13955,20 @@ namespace
     std::atomic<double> g_push_peak_cm{-1.0}, g_push_end_cm{-1.0}, g_push_peak_deg{-1.0}, g_push_end_deg{-1.0}, g_push_grip_cm{-1.0};
     bool g_push_tracked = on_freed([] { if (gone(g_push.base)) g_push.base = nullptr, g_push.on = false; });
 
+    // Test aid hsvr.grab_shove: a held loose thing kept at one spot out of his hand (snagged) until a time.
+    struct GrabShove { UObject* comp = nullptr; hsvr::Vec3 at{}; hsvr::Quat rot{}; double until = 0.0; };
+    GrabShove g_shove;
+    bool g_shove_tracked = on_freed([] { if (gone(g_shove.comp)) g_shove.comp = nullptr; });
+    void grab_shove_tick()
+    {
+        if (!g_shove.comp) return;
+        if (hsvr::now_seconds() > g_shove.until || !object_alive(g_shove.comp)) { g_shove.comp = nullptr; return; }
+        set_component_transform(g_shove.comp, g_shove.at, g_shove.rot);
+        Call v(g_shove.comp, STR("SetPhysicsLinearVelocity"));
+        v.three(STR("NewVel"), 0.0, 0.0, 0.0);
+        v.flag(STR("bAddToCurrent"), false);
+        v.run();
+    }
     void weapon_push_tick(UObject* pawn)
     {
         using namespace hsvr;
@@ -33177,7 +33191,7 @@ namespace
             // it never grows past one tick's step (<= x1.27).
             if (hsvr::config().pose_no_lawnmower) set_variable(context, STR("Lawnmower Rate"), 0.0, nullptr, nullptr);
             { HSVR_SUB("after:body_grab_after_tick"); body_grab_after_tick(context); }
-            { HSVR_SUB("after:joint_strain_log"); joint_torque_tick(context); weapon_push_tick(context); joint_break_tick(context); joint_strain_log(context); }
+            { HSVR_SUB("after:joint_strain_log"); joint_torque_tick(context); weapon_push_tick(context); grab_shove_tick(); joint_break_tick(context); joint_strain_log(context); }
             { HSVR_SUB("after:body_hit_watch"); body_hit_watch(context); }
             { HSVR_SUB("after:elbow_tick"); elbow_tick(context); }
             { HSVR_SUB("after:stump_blood_tick"); stump_blood_tick(context); }
@@ -40254,21 +40268,24 @@ namespace
             }
             if (entry.command.rfind("hsvr.grab_shove ", 0) == 0)
             {
-                // Test (dev_script "hsvr.grab_shove <side 0|1> <cm>"): the loose thing that hand holds (the mod's own carry,
-                // grab_drive) is moved <cm> straight up at once, as if it had come out of his hand (playtest 2026-12-10 04:05:31:
-                // a 22 kg rock 61 cm off his hand was pulled back from up to 11 m). The grip must slip, not reel it back.
+                // Test (dev_script "hsvr.grab_shove <side 0|1> <cm> <seconds>"): the loose thing that hand holds (the mod's own carry,
+                // grab_drive) is held <cm> above where it is for <seconds>, as if snagged out of his hand (playtest 2026-12-10 04:05:31:
+                // a 22 kg rock that fell 61 cm behind his hand was reeled back from up to 11 m). The grip must slip, not reel it back.
                 int sd = -1;
-                double cm = 0.0;
-                sscanf(entry.command.c_str() + 16, "%d %lf", &sd, &cm);
+                double cm = 0.0, secs = 1.0;
+                sscanf(entry.command.c_str() + 16, "%d %lf %lf", &sd, &cm, &secs);
                 const WrapGrab* g = sd == 0 || sd == 1 ? &g_wrap[sd] : nullptr;
                 if (!g || !g->on || !g->comp || g->body || g->world || !object_alive(g->comp))
                 {
                     HSVR_LOG("Script: hsvr.grab_shove %d: that hand carries no loose thing", sd);
                     continue;
                 }
-                hsvr::Vec3 p = component_location(g->comp);
-                set_component_transform(g->comp, p + hsvr::Vec3{0, 0, cm}, component_rotation(g->comp));
-                HSVR_LOG("Script: hsvr.grab_shove: %ls moved %.0f cm up, from (%.0f %.0f %.0f)", g->comp->GetName().c_str(), cm, p.x, p.y, p.z);
+                g_shove.comp = g->comp;
+                g_shove.at = component_location(g->comp) + hsvr::Vec3{0, 0, cm};
+                g_shove.rot = component_rotation(g->comp);
+                g_shove.until = hsvr::now_seconds() + secs;
+                grab_shove_tick();
+                HSVR_LOG("Script: hsvr.grab_shove: %ls held %.0f cm up for %.1f s", g->comp->GetName().c_str(), cm, secs);
                 continue;
             }
             if (entry.command.rfind("hsvr.carry_log ", 0) == 0)
