@@ -12,15 +12,17 @@
 1.8:hsvr.expect hud_w_Vignette_Cold <= 0.05 temperature 1: no cold layer (its colour is bound to a UI_HUD function)
 1.9:hsvr.expect hud_w_Vignette_Hot <= 0.05 temperature 1: no heat layer
 2.0:hsvr.pawn_set Consciousness 5
-2.05:hsvr.pawn_set Consciousness 5
 2.1:hsvr.pawn_set Consciousness 5
-2.15:hsvr.pawn_set Consciousness 5
 2.2:hsvr.pawn_set Consciousness 5
-2.3:hsvr.expect hud_black_peak >= 0.3 consciousness 5 (it climbs back fast): the game's BLACK alpha read from the widget (flat 0.45)
-2.4:hsvr.hud_force 0.5
-2.6:hsvr.expect hud_dark_center = 0 blackout 0.5: straight ahead clear
-2.7:hsvr.expect hud_dark_half >= 0.45 blackout 0.5: 30 deg out as dark as the game's blackout
-2.8:hsvr.hud_force -1
+2.3:hsvr.pawn_set Consciousness 5
+2.4:hsvr.pawn_set Consciousness 5
+2.5:hsvr.pawn_set Consciousness 5
+2.55:hsvr.wait hud_black_peak >= 0.3 1 0 the game's BLACK seen (re-set over 0.5 s: at low test fps it climbs back within a few frames)
+2.6:hsvr.expect hud_black_peak >= 0.3 consciousness 5: the game's BLACK alpha read from the widget (flat 0.45)
+2.7:hsvr.hud_force 0.5
+2.9:hsvr.expect hud_dark_center = 0 blackout 0.5: straight ahead clear
+2.92:hsvr.expect hud_dark_half >= 0.45 blackout 0.5: 30 deg out as dark as the game's blackout
+2.95:hsvr.hud_force -1
 3.0:hsvr.pawn_set Consciousness 40
 3.2:hsvr.expect hud_w_Vignette >= 0.25 consciousness 40: the game's dark vignette layer (flat 0.6 x HUD Opacity)
 4.0:hsvr.pawn_set Leg_L Health 0
