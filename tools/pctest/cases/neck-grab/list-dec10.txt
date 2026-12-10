@@ -1,0 +1,4 @@
+# Dec 10 2026 (thread "Find why neck snaps are so hard"): neck twist counted from straight ahead. Run on the new dll and the installed one.
+two_hand_head_70|steps-two_hand_head_70.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+two_hand_head|steps-two_hand_head_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+one_hand_wrench|steps-one_hand_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar

@@ -14378,7 +14378,14 @@ namespace
                                    ? std::copysign((std::min)(std::fabs(hand_tw[0]), std::fabs(hand_tw[1])), hand_tw[0])
                                    : 0.0;
                     ctl_tw = best;
-                    counted = mine_tw * ctl_tw > 0.0 ? std::copysign((std::min)(std::fabs(mine_tw), std::fabs(ctl_tw)), mine_tw) : 0.0;
+                    // The two-hands-on-head neck twist counts his neck from straight ahead (his neck chain's own twist, 0 =
+                    // facing over his chest), not from where it sat when you took hold. Dec 10 3:39 AM playtest ("why is neck
+                    // snapping so difficult"): each neck joint stops at about 25-28 deg (~75-80 for the chain), and an awake
+                    // Willie needed 71 deg more than at the grab, so a head already turned had nothing left to give; the one
+                    // knocked-out try reached strain 0.44 and let go. Both wrists must still turn the same way, and only as far as
+                    // the lesser of them counts.
+                    double his_tw = (p.kind == 0 && neck_needs_head) ? normalize_axis(twist) : mine_tw;
+                    counted = his_tw * ctl_tw > 0.0 ? std::copysign((std::min)(std::fabs(his_tw), std::fabs(ctl_tw)), his_tw) : 0.0;
                     const char* drive_bone = p.kind == 0 ? "head" : p.kind == 1 ? p.bone : nullptr;
                     if (drive_bone && cfg.joint_break_wrench_nm_per_deg > 0.0 && std::fabs(ctl_tw) >= cfg.joint_break_wrench_from_deg)
                     {
