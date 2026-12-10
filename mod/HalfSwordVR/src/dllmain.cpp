@@ -34456,7 +34456,7 @@ namespace
             if (!base || !pommel || !tip) continue;
             last = now;
             std::vector<UObject*> parts, found_all;
-            std::vector<hsvr::Vec3> found_at; // the first sample point along the weapon where each was found
+            std::vector<std::vector<hsvr::Vec3>> found_at; // the sample points along the weapon where each was found
             attached_meshes(base, own_scabbard(weapon), parts);
             std::vector<int> channels;
             for (UObject* p : parts)
@@ -34487,8 +34487,12 @@ namespace
                 for (int32_t k = 0; found->Data && k < found->Num; ++k)
                 {
                     UObject* o = reinterpret_cast<UObject*>(found->Data[k]);
-                    if (o && o->GetOuterPrivate() != weapon && std::find(found_all.begin(), found_all.end(), o) == found_all.end())
-                        found_all.push_back(o), found_at.push_back(at);
+                    if (!o || o->GetOuterPrivate() == weapon) continue;
+                    auto it = std::find(found_all.begin(), found_all.end(), o);
+                    if (it == found_all.end())
+                        found_all.push_back(o), found_at.push_back({at});
+                    else
+                        found_at[it - found_all.begin()].push_back(at);
                 }
                 found->Data = nullptr; // test only: the engine's small list is left
                 found->Num = found->Max = 0;
@@ -34505,10 +34509,11 @@ namespace
                 text += o->GetOuterPrivate() == pawn ? std::wstring(STR("OWN")) : o->GetOuterPrivate() ? o->GetOuterPrivate()->GetName() : std::wstring(STR("?"));
                 text += STR(".") + o->GetName() + STR(" c") + std::to_wstring(byte_result(e));
                 {
-                    // where along the weapon (cm from the pommel), and for a body with bones the bone body nearest that spot
-                    hsvr::Vec3 at = found_at[fi];
-                    wchar_t w[48];
-                    std::swprintf(w, 48, L" @%.0f cm", hsvr::length(at - a));
+                    // where along the weapon it was found (cm from the pommel, first..last sample), and for a body with bones the bone
+                    // body nearest any of those spots
+                    const std::vector<hsvr::Vec3>& ats = found_at[fi];
+                    wchar_t w[64];
+                    std::swprintf(w, 64, L" @%.0f-%.0f cm", hsvr::length(ats.front() - a), hsvr::length(ats.back() - a));
                     text += w;
                     if (class_name_starts(o, STR("SkeletalMeshComponent")) || class_name_starts(o, STR("PoseableMeshComponent")))
                     {
@@ -34516,12 +34521,16 @@ namespace
                         std::wstring bn;
                         for (FName bone : physics_body_bones(o))
                         {
-                            double d = hsvr::length(socket_location(o, bone) - at);
-                            if (d < best) best = d, bn = bone.ToString();
+                            hsvr::Vec3 bp = socket_location(o, bone);
+                            for (const hsvr::Vec3& at : ats)
+                            {
+                                double d = hsvr::length(bp - at);
+                                if (d < best) best = d, bn = bone.ToString();
+                            }
                         }
                         if (!bn.empty())
                         {
-                            std::swprintf(w, 48, L" near %ls %.0f cm", bn.c_str(), best);
+                            std::swprintf(w, 64, L" near %ls %.0f cm", bn.c_str(), best);
                             text += w;
                         }
                     }
