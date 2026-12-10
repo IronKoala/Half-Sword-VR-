@@ -1,0 +1,17 @@
+# Running down a flight of stairs (Matthew's Dec 10 Abyss playtest: Willie screamed running down 16.9 cm stairs, Free Fall
+# Rate 0.48-0.75). 16 stairs of 16.9 cm (270 cm down), 26 cm treads, after a 250 cm run-up on the landing.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+1.5:hsvr.stairs 16 16.9 26 200 250
+2.5:hsvr.expect actor_z >= 0 (record) capsule z on the landing
+2.6:hsvr.mark
+2.6:hsvr.fake_swing 2.5
+2.6:hsvr.stick 0 1
+4.6:hsvr.stick 0 0
+4.6:hsvr.fake_swing 0
+4.6:hsvr.expect walk_speed >= 0 (record) speed at the end, cm/s
+4.6:hsvr.expect move_speed_max >= 300 ran
+4.7:hsvr.expect actor_z >= 0 (record) capsule z after (about 87 = reached the bottom)
+4.7:hsvr.expect move_foot_float_max < 12 feet posed on the stairs that are there, cm
+4.7:hsvr.expect move_ffr_max < 0.25 no fall scream (the game screams at Free Fall Rate 0.25)

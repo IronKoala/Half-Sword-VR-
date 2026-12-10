@@ -1,0 +1,3 @@
+# Stairs scream (Matthew 2026-12-10 5:50 AM playtest). The fix, then the old feet (every foot's floor held to 200 cm/s).
+stairs_run_down|steps-stairs_run_down.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+stairs_run_down_old|steps-stairs_run_down.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;body_floor_swing_at_once=0
