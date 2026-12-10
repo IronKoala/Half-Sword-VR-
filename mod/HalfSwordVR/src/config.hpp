@@ -478,6 +478,9 @@ namespace hsvr
         // pose_vr_riposte_chance -> his attack countdown is filled (Change Attack Rate 1), so the game starts his
         // swing at once. 0 = off for each chance.
         double pose_vr_slip_chance = 0.6;
+        // A high blow can instead be leaned from AND parried (Matthew 2026-12-10 13:52Z): only his pawn's BobnWeave (the
+        // body lean) is set, not the AI's Dodge Bob (which drops his hands), with the parry aim as above. Rolled first.
+        double pose_vr_lean_parry_chance = 0.0;
         double pose_vr_slip_s = 0.6;
         double pose_vr_parry_chance = 1.0;
         double pose_vr_riposte_chance = 1.0;
