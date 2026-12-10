@@ -1,0 +1,2 @@
+# Test queue for thread 0ploo4 (endless flesh sound). The PC session runs each NEW line once, in order, on copy E:
+# <id>|<list path under tools/pctest/cases, or "build" / "install">|<what to report>
