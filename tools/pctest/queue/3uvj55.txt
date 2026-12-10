@@ -1,12 +1,14 @@
-ROUND 1 (research only, no game run). Report with send_message.
-In HalfSwordDecomp, Willie_BP "Strip Armor From Bone" weapon branch (Weapon Slot L 1 path, @11896-12889, and R 1 @9777, Back @9019):
-1. For EVERY variable read/written in that branch (Slot L 1 Constraint, Weapon Slot L 1, WeaponsinSlots map, Last Sheathed Weapon L,
-   Scabbard_L_1, Current Scabbard L, Aggression), say whether it is read off SELF (the robber) or off the hit/target Willie
-   (the robbed foe). Quote the bytecode lines that show the context object (e.g. EX_Context on a local like "Target Willie" / "Hit Actor" cast).
-2. Scabbard_<S>_<n>.GetChildComponent(0): which constraint is child 0 of a foe's slotted scabbard after Sheathe on Spawn
-   (the -37 pelvis pin vs the -38 blade/slot constraint)? Quote the K2_AttachToComponent calls in Sheathe on Spawn for both
-   (-37 and -38): which parent each is attached to, in what order.
-3. After that branch, does anything reattach/pin the robbed weapon's Scabbard to the robber, or is it left loose?
-   (Set Up Right/Left Hand Weapon with a weapon whose Scabbard is unpinned: any scabbard handling? quote.)
-4. Set Weapon Damping Drop: is it called on the weapon in that branch before the robber's Set Up Hand Weapon? (quote)
-Then keep polling for ROUND 2.
+ROUND 2 (build + test; then report with send_message).
+1. Build branch claude/project-thread-3uvj55 at its tip (42eed35 or newer) in its own worktree (e.g. C:\dev\hsvr-3uvj55), Release.
+2. The dec07-foe cases need the Dec 7 test-hook patch (hsvr.foe_sheathe_held, hsvr.foe_slot_at_hand, value foe_slot_r1); it is not in the repo.
+   Find it (grep C:\dev\*\mod\HalfSwordVR\src\dllmain.cpp and any *.patch under C:\dev or Codex for "foe_slot_at_hand"; the Dec 7 thread was
+   claude/project-thread-7uglxz / arknpx) and apply it to a TEST-ONLY build (never install that one). If you cannot find it, write the three
+   hooks yourself in the test build (foe_sheathe_held = the room foe's Create Sheath Constraint R on his right-hand weapon, as his AI does;
+   foe_slot_at_hand <side> <slot var> = like foe_bone_at_hand but onto the grip of the foe's slot item; foe_slot_r1 = 1 while the foe's
+   "Weapon Slot R 1" names an item).
+3. Run tools\pctest\cases\dec07-foe\list.txt (both cases: foe_sword_standing, foe_sword_down) on test copy C:\HSTest\C with run-suite.ps1
+   (-Window offscreen). Back up/restore the save per the rules.
+4. Report: pass/fail per expect, and VERBATIM every log line with "Grab:", "Draw: the mod freed", "Holster:", "Sheathe:", "Scabbard" for the
+   taken sword, plus slot_state output. Especially the "taken out of ...; <scabbard words>" line and whether the scabbard went onto the
+   player's belt with the sword (first sheathe seated) or dropped.
+5. Do NOT install. Keep polling for ROUND 3.
