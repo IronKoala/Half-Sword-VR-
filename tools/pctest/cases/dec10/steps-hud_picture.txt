@@ -5,6 +5,9 @@
 0.8:hsvr.player_immortal
 1.0:hsvr.arm_move 1
 1.5:hsvr.expect hud_black_layer = 0 BLACK hidden from the game window while the headset shows the HUD
+1.52:hsvr.expect hud_r_ArmLSta = 0 left arm effort shading hidden in VR (Matthew 12-10 13:46Z)
+1.54:hsvr.expect hud_r_ArmRSta = 0 right arm effort shading hidden in VR
+1.56:hsvr.expect hud_r_LowerBodySta = 0 lower body effort shading hidden in VR
 1.6:hsvr.pawn_set Temperature 1
 1.8:hsvr.expect hud_w_Vignette_Cold <= 0.05 temperature 1: no cold layer (its colour is bound to a UI_HUD function)
 1.9:hsvr.expect hud_w_Vignette_Hot <= 0.05 temperature 1: no heat layer

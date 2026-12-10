@@ -37307,13 +37307,15 @@ namespace
     double g_hud_dark[4] = {0, 0, 0, 0}; // test measures: the blackout's darkness straight ahead, 30 deg out, 50 deg out, most anywhere
     UObject* g_hud_widget = nullptr;      // the player's UI_HUD_C
     bool g_hud_black_hidden = false;      // BLACK's render opacity was set to 0 by us
+    bool g_hud_effort_hidden = false;     // ArmLSta/ArmRSta/LowerBodySta render opacity set to 0 by us (VR)
     double g_hud_widget_look = -10.0;
     // UI_HUD's image widgets (its variables), as the game names them; see decomp-slip-tonus-hud.md section 3.
     const TCHAR* const kHudImages[] = {STR("BLACK"),   STR("Vignette_WakeUp"), STR("Vignette"), STR("Vignette_Pain"), STR("HPDmg1"),
                                        STR("HPDmg2"),  STR("HPDmg3"),          STR("HeadDmg"),  STR("ArmLDmg"),       STR("ArmRDmg"),
                                        STR("LegLDmg"), STR("LegRDmg"),         STR("ArmLSta"),  STR("ArmRSta"),       STR("LowerBodySta"),
                                        STR("Vignette_Cold"), STR("Vignette_Hot")};
-    // How strongly UI_HUD draws one of its images now: its colour's alpha x its render opacity (-1 = no such widget). Some
+    // How strongly the game asks UI_HUD to draw one of its images now: its colour's alpha (-1 = no such widget; the render
+    // opacity is left out, it is the mod's: BLACK and the limb effort shading are hidden in the game window in VR). Some
     // images have their colour BOUND to a UI_HUD function (Get_<image>_ColorAndOpacity: the stamina shading, Cold, Hot, DeathPic),
     // which Slate calls when it paints, leaving the image's own ColorAndOpacity at its designer value; for those the function
     // is called here, as the paint does.
@@ -37324,7 +37326,6 @@ namespace
         UObject* image = object_property(g_hud_widget, name);
         if (!image || !object_alive(image)) return -1.0;
         float* colour = value_ptr<float>(image, STR("ColorAndOpacity"));
-        float* render = value_ptr<float>(image, STR("RenderOpacity"));
         if (!colour) return -1.0;
         double a = colour[3];
         std::wstring bound = std::wstring(STR("Get_")) + name + STR("_ColorAndOpacity");
@@ -37332,7 +37333,7 @@ namespace
         if (get.fn && get.run())
             if (FProperty* r = get.param(STR("ReturnValue"))) a = reinterpret_cast<const float*>(get.buffer.data() + r->GetOffset_Internal())[3];
         if (colour_alpha) *colour_alpha = a;
-        return a * (render ? (double)*render : 1.0);
+        return a;
     }
     // The game's own blackout over the last second, at its darkest (BLACK's alpha; test measure hud_black_peak): consciousness
     // set by a test climbs back within a fraction of a second, so a single read can miss it.
@@ -37395,6 +37396,23 @@ namespace
             if (hide && render && *render != 0.0f) hud_black_layer_shown(black, false);
             else if (!hide && g_hud_black_hidden) hud_black_layer_shown(black, true);
         }
+        // The limb effort shading (ArmLSta, ArmRSta, LowerBodySta: black at that side, alpha = that limb's stamina burn rate):
+        // Matthew 2026-12-10 13:46Z "Get rid of the limb effort shading entirely in VR." Kept at render opacity 0 while the
+        // headset shows the HUD, back to 1 (only if the mod hid it) otherwise; the game's own value stays readable (hud_w_*).
+        static const TCHAR* const kEffort[] = {STR("ArmLSta"), STR("ArmRSta"), STR("LowerBodySta")};
+        if (g_hud_widget && object_alive(g_hud_widget))
+            for (const TCHAR* name : kEffort)
+            {
+                UObject* img = object_property(g_hud_widget, name);
+                float* render = img && object_alive(img) ? value_ptr<float>(img, STR("RenderOpacity")) : nullptr;
+                if (!render || (hide ? *render == 0.0f : (!g_hud_effort_hidden || *render != 0.0f))) continue;
+                float want = hide ? 0.0f : 1.0f;
+                Call c(img, STR("SetRenderOpacity"));
+                c.number(STR("InOpacity"), want);
+                c.run();
+                HSVR_LOG("Vignette: the game's %ls effort shading %s", name, hide ? "hidden in the headset" : "shown again");
+            }
+        if (g_hud_widget) g_hud_effort_hidden = hide;
         double colour_alpha = -1.0;
         double black_alpha = -1.0;
         if (black) hud_image_alpha(STR("BLACK"), &colour_alpha), black_alpha = colour_alpha;
@@ -38794,13 +38812,14 @@ namespace
         else if (w == "hud_dark_most") value = g_hud_dark[3];
         else if (w == "hud_black") value = hsvr::shared().hud_black.load(); // the blackout the headset draws (the game's BLACK alpha, or forced)
         else if (w == "hud_black_peak") value = g_hud_black_peak; // the game's BLACK alpha at its highest over the last second
-        else if (w == "hud_black_layer") // BLACK's render opacity in the game window (0 = hidden while the headset shows the HUD)
+        else if (w == "hud_black_layer" || w.rfind("hud_r_", 0) == 0) // an image's render opacity in the game window (BLACK, hud_r_<image>; 0 = hidden by the mod in VR)
         {
-            UObject* black = g_hud_widget && object_alive(g_hud_widget) ? object_property(g_hud_widget, STR("BLACK")) : nullptr;
-            float* r = black ? value_ptr<float>(black, STR("RenderOpacity")) : nullptr;
+            std::wstring name = w == "hud_black_layer" ? std::wstring(STR("BLACK")) : std::wstring(w.begin() + 6, w.end());
+            UObject* img = g_hud_widget && object_alive(g_hud_widget) ? object_property(g_hud_widget, name.c_str()) : nullptr;
+            float* r = img && object_alive(img) ? value_ptr<float>(img, STR("RenderOpacity")) : nullptr;
             value = r ? *r : -1.0;
         }
-        else if (w.rfind("hud_w_", 0) == 0) // one of UI_HUD's images: how strongly the game draws it (colour alpha x render opacity)
+        else if (w.rfind("hud_w_", 0) == 0) // one of UI_HUD's images: how strongly the game asks to draw it (colour alpha)
         {
             std::wstring name(w.begin() + 6, w.end());
             value = hud_image_alpha(name.c_str());
