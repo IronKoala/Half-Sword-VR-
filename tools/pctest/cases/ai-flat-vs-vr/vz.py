@@ -1,5 +1,5 @@
 import re,glob,os,sys,statistics as st
-P="/mnt/user-data/uploads/Codex/HalfSwordDecomp/private"
+P=sys.argv.pop(1)  # folder holding the suite folders (HalfSwordDecomp\private)
 for pat in sys.argv[1:]:
   for log in sorted(glob.glob(P+"/"+pat+"/HalfSwordVR.log")):
     t0=None;tz=None;V=[];bob=[];F=[]

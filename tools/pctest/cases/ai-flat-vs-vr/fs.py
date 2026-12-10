@@ -1,5 +1,5 @@
 import re,glob,os,sys,statistics as st
-P="/mnt/user-data/uploads/Codex/HalfSwordDecomp/private"
+P=sys.argv.pop(1)  # folder holding the suite folders (HalfSwordDecomp\private)
 def num(ai,k):
     mm=re.search(r"\b%s (-?[\d.]+(?:e[+-]?\d+)?)"%k,ai); return float(mm.group(1)) if mm else None
 for pat in sys.argv[1:]:
