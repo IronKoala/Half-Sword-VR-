@@ -31,6 +31,8 @@
 5.6:hsvr.arm_move 16 
 6.0:hsvr.expect foe_dist >= 0 (record) distance 0.4 s into the first punch
 6.5:hsvr.expect foe_dist >= 0 (record) distance 0.9 s after
+7.05:hsvr.expect hand_speed_r >= 0 (record) hand speed early in the first punch (cm/s)
+7.1:hsvr.expect hand_speed_r >= 0 (record) hand speed mid punch
 7.8:hsvr.expect foe_dist < 250 (record) distance after the first punch: not thrown across the room
 12.3:hsvr.expect foe_cons >= 0 (record) his consciousness after three punches
 12.3:hsvr.expect foe_health >= 0 (record) his health after
