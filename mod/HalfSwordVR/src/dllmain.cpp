@@ -32895,7 +32895,7 @@ namespace
                         write_three(reinterpret_cast<uint8_t*>(ai) + dp->GetOffset_Internal(), dp, gx, gy, 0.0);
                 }
             g_parry_max = (std::max)({g_parry_max, read_number_variable(foe, STR("R Parry Rate")), read_number_variable(foe, STR("L Parry Rate"))});
-            if (now >= log_at)
+            if (now >= log_at || immediate)
             {
                 log_at = now + 0.25;
                 double av[3] = {0.0, 0.0, 0.0}, tl[3] = {0.0, 0.0, 0.0};
