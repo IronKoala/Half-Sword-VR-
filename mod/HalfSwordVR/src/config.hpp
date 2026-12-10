@@ -880,10 +880,6 @@ namespace hsvr
         double pose_grab_seat_reverse_bias_deg = 0.0; // a reversed seat must be this much nearer to win (Matthew 2026-11-25: 0, B&S nearest pose; was 45)
         double pose_swing_speed_lo = 1.5;
         double pose_swing_speed_hi = 7.0;
-        bool pose_swing_cap = true;          // the held item can't move faster than the flat game's own arm (round 6, 2026-12-10)
-        double pose_swing_cap_scale = 1.0;   // x the flat game's top speeds
-        bool pose_swing_cap_free_at_big = true; // full cap on the smallest Willie, loosening (log scale) to none on the biggest
-        bool pose_swing_cap_tires = true; // while the cap holds your hand back his stamina reads the arm at its limit (flat's joint is, there)
         // Test switch: 1 = hand swing speed (slaps, the game's swing feed) is measured against his posed chest; 0 = against his
         // capsule. Off: run 16 34f9db2 showed the run-14 slaps came from the test rig's hand jump, not the capsule, and against
         // the chest his bend and twist alone made the still left hand slap (swing speed 33-67).
