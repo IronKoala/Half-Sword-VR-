@@ -510,6 +510,7 @@ namespace hsvr
         num("pose_vr_lean_parry_chance", c.pose_vr_lean_parry_chance);
         num("pose_vr_slip_s", c.pose_vr_slip_s);
         num("pose_vr_parry_chance", c.pose_vr_parry_chance);
+        num("pose_vr_parry_aim_rate", c.pose_vr_parry_aim_rate);
         num("pose_vr_riposte_chance", c.pose_vr_riposte_chance);
         num("pose_stamina_force_cap_n", c.pose_stamina_force_cap_n);
         num("pose_stamina_torque_cap_nm", c.pose_stamina_torque_cap_nm);
