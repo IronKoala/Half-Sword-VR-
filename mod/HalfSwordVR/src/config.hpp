@@ -734,6 +734,10 @@ namespace hsvr
         // was at the grip, its twist goes into the forearm; eased in and out over pose_mount_wrist_lock_s. 0 = wrist free.
         bool pose_mount_wrist_lock = true;
         double pose_mount_wrist_lock_s = 0.15;
+        // ...and its fist turned onto the handle's line (the least turn) as the wrist locks, the shield sliding to keep the
+        // handle in the palm: a fist on a handle as the flat game's grip pose and B&S put it (Dec 10 playtest: locked as it
+        // was, the bar crossed the fist 62-65 deg off its grip line and the fingers bunched on air). 0 = locked as it was.
+        bool pose_mount_hand_on_handle = true;
         // The shield slides along the forearm to put the handle in the palm over about this long (time constant), never
         // in one jump (Matthew 2026-12-07: "it snaps into place. I don't like that"). 0 = in one step.
         double pose_mount_slide_s = 0.08;
