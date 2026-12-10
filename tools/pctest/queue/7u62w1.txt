@@ -1,0 +1,19 @@
+# Thread 7u62w1 (traps rarely fire, marker m15). Round 1: test only, NO install yet.
+# PC RULE NOW (PC was at 100% CPU, 0.7 fps): at most 2 Half Sword test games on the PC at once. Before starting one,
+# count running HalfSword test processes; if 2 run, wait and retry. ONE test game at a time for this thread.
+# Run ONLY cases 1 and 2 below (they answer the question). Skip 3 and 4 unless 1 fails. Check fps in the log;
+# if under ~30 fps the physics result doesn't count: wait for load to drop and rerun.
+# Fix: planted VR feet press the physics part they stand on with his weight (feet_press_floor, pose_foot_press_weight=1).
+# New: hsvr.spawn <class path> under  = spawn that actor on the floor right under him.
+#
+# Please author the cases yourself in tools\pctest\cases\traps\ (you know the plate's class path and its fired state
+# from the decompile) and run them on copy D, small:
+#  1. plate_vr: fake headset, standing still: hsvr.spawn <BP_Trap_Trigger_PressurePanel class> under, wait 3 s (arm time 2 s).
+#     Expect: the log line "Feet: <side> foot stands on <Panel> ... presses it with N N" and the plate fires
+#     (its fired/locked state, or the panel's z drop > 2.2 cm) within ~1 s of arming.
+#  2. plate_vr_off: same with hsvr.set pose_foot_press_weight 0: expect it NOT to fire (proves the cause).
+#  3. plate_flat: flat (no headset / input_mode flat), same spawn under him: expect it fires (the vanilla reference).
+#  4. plate_foe: a foe standing on a plate spawned under him (vanilla body): fires.
+# Also check nothing else under his feet gets pushed in a plain room stand (grep "Feet: .* foot stands on" in the log;
+# list every part it pressed).
+# Report results with log excerpts. If a cmd syntax above is wrong for the runner, fix the case, not the mod.
