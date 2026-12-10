@@ -1,0 +1,5 @@
+# no-stick round 1 (thread yj6swx): thrusts are let out at once; the ice-pick flip still works
+stab_thrusts_1|steps-stab_thrusts.txt|test_room_foes=1
+stab_thrusts_2|steps-stab_thrusts.txt|test_room_foes=1
+stab_thrusts_3|steps-stab_thrusts.txt|test_room_foes=1
+flip_sword|../grab-flip/steps-flip_sword.txt
