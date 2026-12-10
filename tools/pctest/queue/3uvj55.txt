@@ -6,9 +6,10 @@ ROUND 2 (build + test; then report with send_message).
    hooks yourself in the test build (foe_sheathe_held = the room foe's Create Sheath Constraint R on his right-hand weapon, as his AI does;
    foe_slot_at_hand <side> <slot var> = like foe_bone_at_hand but onto the grip of the foe's slot item; foe_slot_r1 = 1 while the foe's
    "Weapon Slot R 1" names an item).
-3. Run tools\pctest\cases\dec07-foe\list.txt (both cases: foe_sword_standing, foe_sword_down) on test copy C:\HSTest\C with run-suite.ps1
+3. Run tools\pctest\cases\dec07-foe\list.txt (three cases: foe_sword_standing, foe_sword_down, foe_sword_wheel) on test copy C:\HSTest\C with run-suite.ps1
    (-Window offscreen). Back up/restore the save per the rules.
 4. Report: pass/fail per expect, and VERBATIM every log line with "Grab:", "Draw: the mod freed", "Holster:", "Sheathe:", "Scabbard" for the
    taken sword, plus slot_state output. Especially the "taken out of ...; <scabbard words>" line and whether the scabbard went onto the
    player's belt with the sword (first sheathe seated) or dropped.
 5. Do NOT install. Keep polling for ROUND 3.
+Also report: where the taken sword's scabbard is 1 s after the take (attached/pinned to whom, distance from the blade), and wheel log lines ("Wheel:") for foe_sword_wheel.
