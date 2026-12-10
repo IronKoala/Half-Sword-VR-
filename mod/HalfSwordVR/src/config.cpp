@@ -469,7 +469,6 @@ namespace hsvr
         num("pose_stick_turn_dps", c.pose_stick_turn_dps);
         num("pose_snap_turn_deg", c.pose_snap_turn_deg);
         num("pose_stick_dead_zone", c.pose_stick_dead_zone);
-        num("pose_move_health_min", c.pose_move_health_min);
         num("pose_move_walk_rate", c.pose_move_walk_rate);
         flag("pose_sprint", c.pose_sprint);
         num("pose_sprint_min_ms", c.pose_sprint_min_ms);
@@ -652,6 +651,7 @@ namespace hsvr
         num("pose_draw_step_cm", c.pose_draw_step_cm);
         flag("pose_draw_swivel", c.pose_draw_swivel);
         flag("pose_draw_scabbard_free", c.pose_draw_scabbard_free);
+        flag("stab_wound_hold", c.stab_wound_hold);
         flag("stab_no_rubber_band", c.stab_no_rubber_band);
         num("stab_pickup_grace_s", c.stab_pickup_grace_s);
         flag("hit_assist", c.hit_assist);
@@ -663,9 +663,17 @@ namespace hsvr
         num("cut_release_after_s", c.cut_release_after_s);
         flag("grip_flip", c.grip_flip);
         flag("grip_flip_short_only", c.grip_flip_short_only);
+        num("stab_yank_cm", c.stab_yank_cm);
+        flag("stab_yank_any_way", c.stab_yank_any_way);
+        num("stab_yank_s", c.stab_yank_s);
         num("grip_flip_s", c.grip_flip_s);
         num("grip_flip_open_hand", c.grip_flip_open_hand);
         num("grip_flip_tap_s", c.grip_flip_tap_s);
+        num("stab_wound_settle_s", c.stab_wound_settle_s);
+        num("stab_wound_settle_max_s", c.stab_wound_settle_max_s);
+        num("stab_start_depth_cm", c.stab_start_depth_cm);
+        num("stab_start_depth_per_ms", c.stab_start_depth_per_ms);
+        num("stab_start_depth_max_cm", c.stab_start_depth_max_cm);
         flag("pose_sheathe", c.pose_sheathe);
         num("pose_sheathe_mouth_cm", c.pose_sheathe_mouth_cm);
         num("pose_sheathe_angle_deg", c.pose_sheathe_angle_deg);
@@ -687,6 +695,7 @@ namespace hsvr
         flag("pose_swing_cap", c.pose_swing_cap);
         num("pose_swing_cap_scale", c.pose_swing_cap_scale);
         num("pose_swing_cap_free_from_mr", c.pose_swing_cap_free_from_mr);
+        flag("pose_swing_cap_stamina", c.pose_swing_cap_stamina);
         flag("pose_swing_from_chest", c.pose_swing_from_chest);
         num("pose_swing_speed_fall_s", c.pose_swing_speed_fall_s);
         flag("pose_two_hand_lock_rotation", c.pose_two_hand_lock_rotation);
@@ -825,7 +834,6 @@ namespace hsvr
         flag("joint_break_neck_quick", c.joint_break_neck_quick);
         num("joint_break_neck_quick_deg", c.joint_break_neck_quick_deg);
         num("joint_break_neck_quick_s", c.joint_break_neck_quick_s);
-        num("joint_break_neck_quick_his_deg", c.joint_break_neck_quick_his_deg);
         num("joint_break_neck_quick_consciousness", c.joint_break_neck_quick_consciousness);
         num("joint_break_neck_quick_health", c.joint_break_neck_quick_health);
         num("joint_break_min_s", c.joint_break_min_s);
