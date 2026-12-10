@@ -22590,6 +22590,7 @@ namespace
         TierLoad tier; // the held weapon's tier against his strength
         int side = -1;
         double turn_strength = 1.0; // x the most turn the arm puts into its weapon (flat_item_weight)
+        double turn_damp = 1.0;     // x the turn's damping alone (pose_kind_*_stop_*)
         // N m: the turn its weight needs about this hand's grip right now, |(centre - grip) x m g| (one hand only; 0 = none).
         // The heavy-weapon cut (turn_strength) is not taken off this part: see flat_drive (pose_hold_flat_weight_at_grip).
         double hold_need = 0.0;
@@ -22778,20 +22779,27 @@ namespace
         const double* v = cfg.pose_kind[k];
         double size = body_size_factor(pawn);
         double a = (std::min)(1.0, (std::max)(0.0, (size - 0.58) / (1.75 - 0.58)));
-        auto lerp = [&](double lo, double hi) {
+        // In log space from small (a 0) to big (a 1), through the _med value at pose_kind_med_at when that is set.
+        double am = (std::min)(0.95, (std::max)(0.05, cfg.pose_kind_med_at));
+        auto lerp = [&](double lo, double hi, double mid) {
             lo = (std::max)(0.01, lo), hi = (std::max)(0.01, hi);
-            return std::exp(std::log(lo) + (std::log(hi) - std::log(lo)) * a);
+            if (mid <= 0.0) return std::exp(std::log(lo) + (std::log(hi) - std::log(lo)) * a);
+            mid = (std::max)(0.01, mid);
+            return a <= am ? std::exp(std::log(lo) + (std::log(mid) - std::log(lo)) * (a / am))
+                           : std::exp(std::log(mid) + (std::log(hi) - std::log(mid)) * ((a - am) / (1.0 - am)));
         };
         double s, d, t = 1.0;
-        if (two) s = lerp(v[6], v[7]), d = lerp(v[8], v[9]);
-        else s = lerp(v[0], v[1]), d = lerp(v[2], v[3]), t = lerp(v[4], v[5]);
+        if (two) s = lerp(v[6], v[7], v[13]), d = lerp(v[8], v[9], v[14]);
+        else s = lerp(v[0], v[1], v[10]), d = lerp(v[2], v[3], v[11]), t = lerp(v[4], v[5], v[12]);
         s = (std::max)(0.01, s), d = (std::max)(0.01, d);
         // Touching a foe or his weapon: flat's own spring (f.contact eases the size gain to pose_contact_gain); so does this.
         double keep = 1.0 - (std::min)(1.0, (std::max)(0.0, f.contact));
         s = std::exp(std::log(s) * keep), d = std::exp(std::log(d) * keep), t = std::exp(std::log((std::max)(0.01, t)) * keep);
         if (s == 1.0 && d == 1.0 && t == 1.0) return;
         f.K *= s; // f.gain / f.damp_gain stay the size's (stamina reads the gain)
-        f.C *= d;
+        // Stopping on the turn only (rot_c in flat_drive): overshoot past a sudden stop is the turn's; the pull's damping keeps how
+        // closely the grip follows his hand (the Dec 10 test: x0.6 on both put a min Willie's mace 66% further behind his hand).
+        f.turn_damp = d;
         f.turn_strength = (std::min)(1.0, f.turn_strength * t);
         static const void* logged[2] = {nullptr, nullptr};
         static double logged_v[2] = {0.0, 0.0};
@@ -22920,7 +22928,7 @@ namespace
         }
         d.over_deg = over * 57.2958;
         d.rot_k = ang > 1e-4 ? (std::max)(f.K * d.mu_h, dot(torque, e_w) / (ang * ang)) : f.K * d.mu_h;
-        d.rot_c = f.C * damp;
+        d.rot_c = f.C * damp * f.turn_damp;
         // Where his hand is on it (Matthew 2026-12-07: "if I hold a weapon at its balance point, it's going to be a lot easier to
         // wield than if I held it far away from the balance point"). His arm's whole turn, full, first carries the weapon's
         // weight about his grip (hold_need: none at the balance point, m g d with its centre d out to the side); the heavy-weapon
