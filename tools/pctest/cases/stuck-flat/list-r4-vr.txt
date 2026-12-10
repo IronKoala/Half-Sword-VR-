@@ -1,0 +1,7 @@
+# 27ijkn round 4: the fix f1153ba (lodged cuts left to the game's keep test; yank on thrust sticks only). His installed stab_* values, no cut_* lines.
+vr_cut_1|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_cut_2|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_thrust_c20|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-vr_thrust_c20.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_thrust_c30|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-vr_thrust_c30.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+stuck_pull_c20|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-stuck_pull_c20.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+stuck_pull_fast_c20|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-stuck_pull_fast_c20.txt|stab_log=1;test_room_foes=1;test_room_tier=0

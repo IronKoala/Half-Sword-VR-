@@ -2332,6 +2332,7 @@ namespace
     std::atomic<double> g_fake_thrust_pitch{60.0};
     hsvr::Vec3 g_fake_sheathe_axis{}; // hsvr.arm_move 12: the scabbard line the test hand lines the blade up with
     std::atomic<double> g_fake_thrust_up{-5.0};
+    std::atomic<double> g_fake_thrust_side{0.0}; // hsvr.arm_move 10/22 5th number: the right hand this far to his right (- = left, cm; 27ijkn aim)
     std::atomic<double> g_fake_roll_deg[2]{0.0, 0.0}; // test aid hsvr.hand_roll: the fake hand turned about the forward axis
     std::atomic<double> g_fake_hand_shift[2][3]{}; // test aid hsvr.hand_to_foe_bone: the fake hand moved this far (world cm)
     std::atomic<double> g_fake_yaw_deg[2]{0.0, 0.0}; // test aid hsvr.hand_yaw: the fake hand turned about the vertical (a neck wrench)
@@ -3170,7 +3171,7 @@ namespace
                 double from = g_fake_thrust_up.load(), to = g_fake_two_up.load();
                 double moved = speed * (now - since);
                 double up = side == 1 ? (to >= from ? (std::min)(to, from + moved) : (std::max)(to, from - moved)) : 0.0;
-                local = Vec3{40.0, out * 15.0, -10.0 + up};
+                local = Vec3{40.0, out * 15.0 + (side == 1 ? g_fake_thrust_side.load() : 0.0), -10.0 + up};
             }
             else if (mode == 4) local = Vec3{15.0, out * 15.0, 45.0};
             else if (mode == 5) local = Vec3{45.0, out * 15.0, -175.0}; // under the floor: the weapon is stopped by the ground
@@ -3190,7 +3191,7 @@ namespace
                     if (t < t_in) x = 20.0 + v * t;
                     else if (t < t_in + 0.4) x = 62.0;
                     else if (t < t_in + 1.2) x = 62.0 - 42.0 * (t - t_in - 0.4) / 0.8;
-                    local = Vec3{x, out * 5.0, g_fake_thrust_up.load()};
+                    local = Vec3{x, out * 5.0 + g_fake_thrust_side.load(), g_fake_thrust_up.load()};
                 }
             }
             else if ((mode == 8 || mode == 9) && g_pose.pawn && mouth_point(g_pose.pawn, grip))
@@ -26579,7 +26580,7 @@ namespace
         bool is_joint = self->GetName().find(STR("Constraint_Weapon_Stuck_BP")) != std::wstring::npos;
         UObject* weapon = is_joint ? object_property(self, STR("My Weapon")) : self;
         if (!weapon || (weapon != wr && weapon != wl)) return;
-        if (!live_posed_pawn() && (hooked->GetName() == STR("Release All Jammed Bones") || hooked->GetName() == STR("GGAGA") || (is_joint && hooked->GetName() == STR("Release Constraint"))))
+        if (hooked->GetName() == STR("Release All Jammed Bones") || (!live_posed_pawn() && (hooked->GetName() == STR("GGAGA") || (is_joint && hooked->GetName() == STR("Release Constraint")))))
         {
             std::wstring hn = hooked->GetName();
             std::string why(hn.begin(), hn.end());
@@ -26870,6 +26871,9 @@ namespace
         if (!config().stab_log || !pawn) return;
         install_stab_log();
         install_stab_release_watch();
+        ug_install(); // 27ijkn round 4: what ran before a Release All Jammed Bones in VR too
+        g_ug_pawn = pawn;
+        ug_sample(pawn);
         double now = now_seconds();
         {
             // 27ijkn round 3: the foe's pelvis every 0.05 s while a held blade is stuck in him and 0.3 s after (drag).
@@ -26958,9 +26962,9 @@ namespace
                     }
                     const HoldState& h = g_hold[side];
                     HSVR_LOG("Stab: stuck tick: joint %ls hitting body %.0f, activate %.0f, distance %.1f, force lin %.0f + ang %.0f vs keep limit %.0f "
-                             "(bone mass %.2f); hold lag %.1f cm, force %.0f N, torque %.1f N m",
+                             "(bone mass %.2f); hold lag %.1f cm, force %.0f N, torque %.1f N m; thrust %d",
                              cs->GetName().c_str(), stab_var(cs, STR("Hitting Body")), stab_var(cs, STR("Activate Constraint")), stab_var(cs, STR("Distance")), lin,
-                             ang, 100000.0 * bm, bm, h.lag, h.force_n, h.torque_nm);
+                             ang, 100000.0 * bm, bm, h.lag, h.force_n, h.torque_nm, bool_property(cs, STR("Thrust?")) ? 1 : 0);
                 }
             }
             StabWatch& w = g_stab_watch[side];
@@ -38910,6 +38914,7 @@ namespace
         g_fake_two_up.store(20.0);
         g_fake_thrust_pitch.store(60.0);
         g_fake_thrust_up.store(-5.0);
+        g_fake_thrust_side.store(0.0);
         g_ctl_track.on = false;
         g_hold_rebase_for[0] = g_hold_rebase_for[1] = nullptr;
         g_hold_rebase_req[0] = g_hold_rebase_req[1] = false;
@@ -41166,9 +41171,32 @@ namespace
                 UObjectGlobals::FindAllOf(STR("Willie_BP_C"), foes);
                 int moved = 0;
                 static const FName pelvis_bone(STR("pelvis"), FNAME_Add);
+                // A foe out of the fight (a body waiting to be removed) stays where it lies when a live one is
+                // there to move: two bodies put on one spot threw each other (27ijkn round 3, after a respawn).
+                // Only one foe goes to the spot: the nearest live one (two put on one spot threw each other; 27ijkn
+                // round 4, a second live foe in the room after a case change).
+                UObject* chosen = nullptr;
+                double best_d = 1e30;
+                {
+                    UObject* pmesh = object_property(player, STR("Mesh"));
+                    Vec3 pp = pmesh ? socket_location(pmesh, pelvis_bone) : Vec3{};
+                    for (UObject* foe : foes)
+                    {
+                        if (!foe || foe == player || foe->GetName().rfind(STR("Default__"), 0) == 0) continue;
+                        UObject* fm = object_property(foe, STR("Mesh"));
+                        double d = fm ? length(socket_location(fm, pelvis_bone) - pp) : 1e29;
+                        if (!room_alive(foe, foes)) d += 1e20; // out of the fight: only when no live one is there
+                        if (d < best_d) best_d = d, chosen = foe;
+                    }
+                }
                 for (UObject* foe : foes)
                 {
                     if (!foe || foe == player || foe->GetName().rfind(STR("Default__"), 0) == 0) continue;
+                    if (foe != chosen)
+                    {
+                        HSVR_LOG("Script: hsvr.foe_front: %ls left where it is (%s)", foe->GetName().c_str(), room_alive(foe, foes) ? "not the nearest live foe" : "out of the fight");
+                        continue;
+                    }
                     UObject* fm = object_property(foe, STR("Mesh"));
                     // As room_place_foes: his body stops simulating while he is moved and comes back to
                     // physics at rest (room_settle_foes). Moved while simulating, the pose drives saw the
@@ -42614,8 +42642,10 @@ namespace
                 g_fake_arm_mode.store(atoi(entry.command.c_str() + 14));
                 g_fake_arm_epoch.fetch_add(1);
                 int mode_arg = 0;
-                double a1 = 0, a2 = 0, a3 = 0;
-                int got = sscanf(entry.command.c_str() + 14, "%d %lf %lf %lf", &mode_arg, &a1, &a2, &a3);
+                double a1 = 0, a2 = 0, a3 = 0, a4 = 0;
+                int got = sscanf(entry.command.c_str() + 14, "%d %lf %lf %lf %lf", &mode_arg, &a1, &a2, &a3, &a4);
+                if ((mode_arg == 10 || mode_arg == 22) && got >= 5) g_fake_thrust_side.store(a4);
+                else if (mode_arg != 22) g_fake_thrust_side.store(0.0);
                 if (got >= 2) g_fake_two_up.store(a1);
                 g_fake_draw_cm.store(mode_arg == 11 && got >= 2 ? a1 : 0.0);
                 g_fake_two_online.store(mode_arg == 7 && got >= 3 && a2 != 0.0);
