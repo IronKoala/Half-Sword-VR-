@@ -783,6 +783,10 @@ namespace hsvr
         double pose_two_hand_strength = 2.0;
         double pose_two_hand_blade_gap_cm = 3.0;
         double pose_two_hand_reach_cm = 6.0; // how far from the zones a squeeze still lands on them
+        // Flat's off-hand rules (Willie's event graph) on the second hand: it comes off the weapon at
+        // Health <= 5, Consciousness <= 10, or its arm's health < 10 with tonus < 0.25, and can't take it again while any of
+        // those hold or Pain >= 7.5 (Pain Shock); a release in Pain Shock also blocks it for MRC(Pain, 0..10 -> 0.5..2) s.
+        bool pose_two_hand_flat_rules = true;
         // The second hand's fingers close (its grip type set to the sword grip while it holds). Off:
         // the game then drops the first hand's two-handed grip type (11 -> 2) and with it its two-handed
         // rules (Master Stroke, the two-hand stamina factor, ...; fists_eating.md).
