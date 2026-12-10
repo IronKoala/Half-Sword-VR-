@@ -1,1 +1,7 @@
-# Queue for thread 885fjl (flat low-stamina / condition penalties). Empty = nothing to run yet; keep polling.
+# Queue for thread 885fjl (flat low-stamina / condition penalties).
+ROUND 1: SHARE THE REPORT (no game, no build).
+Copy HalfSwordDecomp\private\penalties-885fjl\report.md into the repo clone as docs/research/penalties-885fjl-report.md
+(add, verbatim, also the exact CPA bytecode lines for the whole-body multiplier and the per-bone arm strength, and the Upper Body Tonus
+and Arm Extra Tonus formulas if not already in it), commit on branch claude/project-thread-885fjl
+("research: flat penalties decompile report") and push to origin claude/project-thread-885fjl (fetch+merge first if rejected).
+Then keep polling.
