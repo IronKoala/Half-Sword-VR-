@@ -833,7 +833,6 @@ namespace hsvr
         flag("joint_break_neck_quick", c.joint_break_neck_quick);
         num("joint_break_neck_quick_deg", c.joint_break_neck_quick_deg);
         num("joint_break_neck_quick_s", c.joint_break_neck_quick_s);
-        num("joint_break_neck_quick_his_deg", c.joint_break_neck_quick_his_deg);
         num("joint_break_neck_quick_consciousness", c.joint_break_neck_quick_consciousness);
         num("joint_break_neck_quick_health", c.joint_break_neck_quick_health);
         num("joint_break_min_s", c.joint_break_min_s);
