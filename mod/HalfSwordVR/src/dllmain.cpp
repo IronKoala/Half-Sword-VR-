@@ -2,6 +2,7 @@
 // This file is the glue to the game: it starts the headset link, installs our stereo device in
 // the running engine, and tells it where the player's head is each frame.
 
+#include <deque>
 #include <algorithm>
 #include <array>
 #include <cstdlib>
