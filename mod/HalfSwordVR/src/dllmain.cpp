@@ -40899,6 +40899,93 @@ namespace
                 }
                 continue;
             }
+            if (entry.command.rfind("hsvr.stairs ", 0) == 0)
+            {
+                // Stairs tests (the test maps have none; the Abyss's blocks are random each run): "hsvr.stairs <steps> <rise cm>
+                // <tread cm> [<width cm> [<runup cm>]]": a flight of stairs built from the engine's cube (blocks everything like
+                // the level's own), going down ahead of where his body faces from a landing (runup cm ahead of him, 50 behind) to
+                // the floor, and him put on the landing. Matthew's Dec 10 Abyss stairs: 16.9 cm a stair, ~300 cm a flight.
+                int n = 0;
+                double rise = 0, tread = 0, width = 200, runup = 250;
+                if (std::sscanf(entry.command.c_str() + 12, "%d %lf %lf %lf %lf", &n, &rise, &tread, &width, &runup) < 3 || n <= 0 || n > 60) continue;
+                UObject* pawn = nullptr;
+                UObject* mesh = find_pawn_mesh(&pawn);
+                static UObject* gs = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__GameplayStatics"));
+                UClass* cls = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, STR("/Script/Engine.StaticMeshActor"));
+                UObject* cube = load_asset_object(STR("/Engine/BasicShapes/Cube.Cube"));
+                if (!pawn || !mesh || !gs || !cls || !cube)
+                {
+                    HSVR_LOG("Script: hsvr.stairs: missing (character %d, statics %d, class %d, cube %d)", pawn ? 1 : 0, gs ? 1 : 0, cls ? 1 : 0, cube ? 1 : 0);
+                    continue;
+                }
+                const hsvr::Vec3 ap = actor_location(pawn);
+                const double half = 90.0 * component_scale_z(mesh);
+                const double floor0 = ap.z - half; // the floor he stands on
+                const double yaw = g_turn_valid ? g_turn_yaw : 0.0;
+                const double yr = yaw * 0.017453292519943295;
+                const hsvr::Vec3 fwd{std::cos(yr), std::sin(yr), 0.0};
+                const double H = n * rise;
+                int made = 0;
+                // A box: from <from> to <to> cm along his facing (from his spot), <top> its top over floor0, down to floor0.
+                auto box = [&](double from, double to, double top) {
+                    const double len = to - from;
+                    const hsvr::Vec3 c = ap + fwd * (0.5 * (from + to));
+                    const double cz = floor0 + 0.5 * top;
+                    auto fill = [&](Call& call) {
+                        FProperty* p = call.param(STR("SpawnTransform"));
+                        UScriptStruct* type = p ? struct_type(p) : nullptr;
+                        if (!type) return;
+                        uint8_t* tat = call.buffer.data() + p->GetOffset_Internal();
+                        if (FProperty* r = struct_member(type, STR("Rotation")))
+                        {
+                            const double q[4] = {0.0, 0.0, std::sin(0.5 * yr), std::cos(0.5 * yr)};
+                            const TCHAR* names[4] = {STR("X"), STR("Y"), STR("Z"), STR("W")};
+                            for (int k = 0; k < 4; ++k)
+                                if (FProperty* m = struct_member(struct_type(r), names[k]))
+                                {
+                                    uint8_t* at = tat + r->GetOffset_Internal() + m->GetOffset_Internal();
+                                    if (m->GetClass().GetName() == STR("DoubleProperty")) *reinterpret_cast<double*>(at) = q[k];
+                                    else *reinterpret_cast<float*>(at) = (float)q[k];
+                                }
+                        }
+                        if (FProperty* t = struct_member(type, STR("Translation"))) write_three(tat + t->GetOffset_Internal(), t, c.x, c.y, cz);
+                        if (FProperty* sc = struct_member(type, STR("Scale3D"))) write_three(tat + sc->GetOffset_Internal(), sc, len / 100.0, width / 100.0, top / 100.0);
+                    };
+                    Call begin(gs, STR("BeginDeferredActorSpawnFromClass"));
+                    begin.object(STR("WorldContextObject"), pawn);
+                    begin.object(STR("ActorClass"), cls);
+                    fill(begin);
+                    begin.byte(STR("CollisionHandlingOverride"), 1);
+                    begin.run();
+                    UObject* a = begin.object_result();
+                    if (!a) return;
+                    Call finish(gs, STR("FinishSpawningActor"));
+                    finish.object(STR("Actor"), a);
+                    fill(finish);
+                    finish.run();
+                    if (UObject* comp = object_property(a, STR("StaticMeshComponent")))
+                    {
+                        Call mob(comp, STR("SetMobility"));
+                        mob.byte(STR("NewMobility"), 2); // Movable: a Static component takes no mesh at run time
+                        mob.run();
+                        Call sm(comp, STR("SetStaticMesh"));
+                        sm.object(STR("NewMesh"), cube);
+                        sm.run();
+                        ++made;
+                    }
+                };
+                box(-50.0, runup, H); // the landing under him
+                for (int i = 0; i < n - 1; ++i) box(runup + i * tread, runup + (i + 1) * tread, H - (i + 1) * rise);
+                Call mv(pawn, STR("K2_SetActorLocation"));
+                mv.three(STR("NewLocation"), ap.x, ap.y, floor0 + H + half + 2.0);
+                mv.flag(STR("bTeleport"), true);
+                mv.run();
+                g_wall_ok = actor_location(pawn), g_wall_ok_have = true;
+                g_kept_have = false;
+                HSVR_LOG("Script: hsvr.stairs: %d of %d boxes, %d stairs of %.1f cm (tread %.0f, %.0f wide) down %.0f cm toward yaw %.0f from (%.0f %.0f), floor %.1f; he is on the landing",
+                         made, n, n, rise, tread, width, H, yaw, ap.x, ap.y, floor0);
+                continue;
+            }
             if (entry.command.rfind("hsvr.spawn ", 0) == 0)
             {
                 // hsvr.spawn <class path> [left]: an actor of that class at the hand (right, or left).
