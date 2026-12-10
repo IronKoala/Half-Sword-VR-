@@ -1,0 +1,4 @@
+# Queue for thread t2n56n (hand teleport at recording 60:52, Dec 10 05:50 playtest). Format: <id>|<what to do>
+# RULE: at most 2 Half Sword test games at once on the PC (count running HalfSword test processes first). Never touch the live game while Matthew plays.
+# Empty after r1 = nothing more queued; keep polling this file on the branch every 2 min for 45 min, then end.
+r1|READ-ONLY, change nothing. See the RC brief for the exact list (transcript lines 59:30-62:30 verbatim, markers.md/findings.md m13 entries, log lines t 3630-3640, replay.py on replay-2026-12-10_06-51-36.csv, any later "tracking jumped" lines in logs since 15:11Z).
