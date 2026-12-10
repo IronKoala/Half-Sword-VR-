@@ -14647,8 +14647,46 @@ namespace
         gc_sync();
         HSVR_PROF(PerfPunchPre);
         if (g_elbow_calling.load()) return;
-        if (g_kbm.load()) return; // mouse and keyboard: the game's own punches
         UFunction* fn = static_cast<UFunction*>(custom_data);
+        if (g_kbm.load())
+        {
+            // Mouse and keyboard: the game's own punches, left alone. Only counted (tests, round 8: flat blows that landed,
+            // a fist contact at >= 200 cm/s that starts a new punch), the "punches" counter and a "FlatPunch:" line.
+            uint8_t* fl = context.TheStack.Locals();
+            UObject* fvictim = context.Context;
+            UObject* fpawn = nullptr;
+            find_pawn_mesh(&fpawn);
+            if (!fn || !fl || !fvictim || !fpawn || fvictim == fpawn) return;
+            FProperty *fcol = nullptr, *fvel = nullptr;
+            for (FProperty* p : fn->ForEachProperty())
+            {
+                std::wstring n = p->GetName();
+                if (n == STR("Collided Component")) fcol = p;
+                else if (n == STR("Hit Velocity")) fvel = p;
+            }
+            if (!fcol || !fvel) return;
+            UObject* fcomp = *reinterpret_cast<UObject**>(fl + fcol->GetOffset_Internal());
+            if (!fcomp) return;
+            Call foc(fcomp, STR("GetOwner"));
+            foc.run();
+            UObject* fowner = foc.object_result();
+            int fside = fowner && fowner == object_property(fpawn, STR("Weapon R")) ? 1 : fowner && fowner == object_property(fpawn, STR("Weapon L")) ? 0 : -1;
+            if (fside < 0 || !is_fist(fowner)) return;
+            double fspeed = hsvr::length(read_param_vec(fl, fvel));
+            static UObject* flast_v[2] = {nullptr, nullptr};
+            static double flast_t[2] = {-10.0, -10.0};
+            double ft = hsvr::now_seconds();
+            bool fnew = fvictim != flast_v[fside] || ft - flast_t[fside] > hsvr::config().pose_fist_new_punch_gap_s;
+            flast_v[fside] = fvictim;
+            flast_t[fside] = ft;
+            if (fnew && fspeed >= 200.0)
+            {
+                g_count_punches.fetch_add(1);
+                HSVR_LOG("FlatPunch: %s fist hit %ls at %.0f cm/s; his consciousness %.1f, health %.1f before it", fside == 0 ? "left" : "right",
+                         fvictim->GetName().c_str(), fspeed, read_number_variable(fvictim, STR("Consciousness")), read_number_variable(fvictim, STR("Health")));
+            }
+            return;
+        }
         uint8_t* locals = context.TheStack.Locals();
         UObject* victim = context.Context;
         UObject* pawn = live_posed_pawn();
