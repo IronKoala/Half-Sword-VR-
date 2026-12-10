@@ -16,3 +16,6 @@ Also report: where the taken sword's scabbard is 1 s after the take (attached/pi
 LOAD RULE (coordinator 14:11Z, PC at 100% CPU): at most 2 Half Sword test games on the PC at once. Before starting a test game count
 running HalfSword test processes; if 2 are running, wait and retry. Run the three cases ONE AT A TIME (single slot), order:
 foe_sword_standing, foe_sword_wheel, foe_sword_down. Note the fps of each run in the report; if under ~20 fps, say so (physics then not trustworthy).
+DISK (coordinator 14:17Z, C: at 1.3 GB free): if you made C:\dev\hsvr-3uvj55 (or any worktree for this thread), delete its rebuildable
+build/intermediate folders NOW (keep source, results, backups). Start no new build or test game until C: has >= 10 GB free; check every
+2 minutes and go on when it does. Report GB freed right away with send_message.
