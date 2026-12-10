@@ -32598,17 +32598,18 @@ namespace
     struct FoeGuard
     {
         double last_blow = 0.0, slip_until = 0.0, rate_peak = 0.0;
-        int act = 0; // 0 nothing, 1 parry, 2 slip
+        int act = 0; // 0 nothing, 1 parry, 2 slip, 3 lean + parry
+        bool lean_only = false; // the slip on now is the body lean alone (act 3)
         bool slipping = false;
     };
     std::unordered_map<UObject*, FoeGuard> g_guard; // by foe pawn
     double g_slips = 0.0, g_parries = 0.0, g_parried = 0.0, g_ripostes = 0.0; // tests: foe_slips, foe_parries, foe_parried, foe_ripostes
     double roll01() { return (std::rand() + 0.5) / (RAND_MAX + 1.0); }
 
-    void set_slip(UObject* foe, bool on)
+    void set_slip(UObject* foe, bool on, bool lean_only = false)
     {
         UObject* ai = object_property(foe, STR("Controller"));
-        if (ai) set_bool_property(ai, STR("Dodge Bob"), on);
+        if (ai && !lean_only) set_bool_property(ai, STR("Dodge Bob"), on);
         set_bool_property(foe, STR("BobnWeave"), on);
     }
 
@@ -32627,19 +32628,23 @@ namespace
             double seq = ai ? read_number_variable(ai, STR("Attack Sequence")) : 0.0;
             double r = roll01();
             g.act = 0, g.rate_peak = 0.0;
-            if (!fallen && high && seq != 3.0 && r < skill * cfg.pose_vr_slip_chance) g.act = 2; // not mid-strike (the game's own rule for bobbing while attacking, @118490)
+            bool can_lean = !fallen && high && seq != 3.0;
+            if (can_lean && roll01() < skill * cfg.pose_vr_lean_parry_chance) g.act = 3;
+            else if (can_lean && r < skill * cfg.pose_vr_slip_chance) g.act = 2; // not mid-strike (the game's own rule for bobbing while attacking, @118490)
             else if (!fallen && roll01() < skill * cfg.pose_vr_parry_chance) g.act = 1;
-            if (g.act == 2)
+            if (g.act == 2 || g.act == 3)
             {
+                if (g.slipping && g.lean_only != (g.act == 3)) set_slip(foe, false, g.lean_only);
                 g.slip_until = now + cfg.pose_vr_slip_s;
+                g.lean_only = g.act == 3;
                 g_slips += 1.0;
             }
-            if (g.act == 1) g_parries += 1.0;
+            if (g.act == 1 || g.act == 3) g_parries += 1.0;
             HSVR_LOG("Guard: blow at %ls (%s, skill %.2f, his attack step %.0f): %s", foe->GetName().c_str(), high ? "high" : "low", skill, seq,
-                     g.act == 2 ? "he slips it (bob and weave)" : g.act == 1 ? "he parries it" : "no answer this time");
+                     g.act == 3 ? "he leans and parries it" : g.act == 2 ? "he slips it (bob and weave)" : g.act == 1 ? "he parries it" : "no answer this time");
         }
         g.last_blow = now;
-        if (g.act == 1 && ai)
+        if ((g.act == 1 || g.act == 3) && ai)
         {
             Defend& df = g_defend[ai];
             df.gx = gx, df.gy = gy, df.until = now + 0.15;
@@ -32662,14 +32667,14 @@ namespace
                 continue;
             }
             bool slip = now < g.slip_until;
-            if (slip) set_slip(foe, true); // his AI's latch would only write it again on a change of its own gate
-            else if (g.slipping) set_slip(foe, false);
+            if (slip) set_slip(foe, true, g.lean_only); // his AI's latch would only write it again on a change of its own gate
+            else if (g.slipping) set_slip(foe, false, g.lean_only);
             g.slipping = slip;
-            if (g.act == 1)
+            if (g.act == 1 || g.act == 3)
                 g.rate_peak = (std::max)({g.rate_peak, read_number_variable(foe, STR("R Parry Rate")), read_number_variable(foe, STR("L Parry Rate"))});
             if (g.act != 0 && now - g.last_blow > 0.4) // the blow has passed
             {
-                if (g.act == 1)
+                if (g.act == 1 || g.act == 3)
                 {
                     bool parried = g.rate_peak >= 0.25;
                     if (parried) g_parried += 1.0;
