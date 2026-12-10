@@ -512,6 +512,8 @@ namespace hsvr
         double stab_yank_cm = 10.0;
         bool stab_yank_any_way = true; // the pull counts in any direction but deeper (0 = only straight back out along the wound)
         double stab_yank_s = 0.0;
+        // ...or when the hand stays more than stab_yank_cm off the stuck blade's grip (not deeper) this long (s; 0 = off).
+        double stab_drag_free_s = 0.3;
         double grip_flip_open_hand = 1.0; // Matthew 2026-12-07: the hand opens as the flip starts, closed by its end (0 = off, 1 = fully open mid-turn)
         double grip_flip_s = 0.4; // Matthew 2026-11-21: 0.3 flipped too fast, 25% slower
         double grip_flip_tap_s = 0.4;
