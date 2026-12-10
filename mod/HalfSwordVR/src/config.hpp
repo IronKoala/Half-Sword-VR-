@@ -297,6 +297,10 @@ namespace hsvr
         // 1 = his visible body updates after his posed skeleton every frame (it copies its pose), never before.
         bool pose_mesh_after_driver = true;
         bool pose_arms = true;
+        // The elbow solver's costs (the framework's values): wrist bend past flex_deg / sideways past dev_a (thumb way) or dev_b,
+        // x wrist_weight; forearm twist past twist_deg x twist_weight; ribcage half-width (cm); elbow tucked across the body x tuck_weight.
+        double pose_elbow_wrist_weight = 8.0, pose_elbow_wrist_flex_deg = 50.0, pose_elbow_wrist_dev_a_deg = 30.0, pose_elbow_wrist_dev_b_deg = 15.0;
+        double pose_elbow_twist_weight = 4.0, pose_elbow_twist_deg = 70.0, pose_elbow_ribs_half_cm = 14.0, pose_elbow_tuck_weight = 2.0;
         bool pose_arm_chest_frame = true; // the elbow solver's forward/outward from his drawn chest, not the capsule heading
         bool pose_follow_room = true;
         // 1 = while posed, your character's capsule only moves when you walk: the game's own pull

@@ -3902,15 +3902,18 @@ namespace
             double alg = dot(f, hand_y);
             double flex = std::fabs(std::atan2(dot(f, hand_x), alg));
             double dev = std::atan2(dot(f, hand_z), alg);
-            dev = dev > 0.0 ? excess(dev, 30.0) : excess(-dev, 15.0);
+            dev = dev > 0.0 ? excess(dev, cfg.pose_elbow_wrist_dev_a_deg) : excess(-dev, cfg.pose_elbow_wrist_dev_b_deg);
             Vec3 thumb = arc(hand_y, f, hand_z);
             double tw = std::fabs(signed_angle(e * -1.0, thumb, f));
-            double c = 1.0 - std::cos(al - prior) + 8.0 * (std::pow(excess(flex, 50.0), 2) + dev * dev) + 4.0 * std::pow(excess(tw, 70.0), 2);
+            // Wrist comfort (the framework's 8 / 4 and 50 / 30 / 15 / 70 deg, now ini values: playtest 2026-12-09 evening, with the
+            // chest frame fixed they still lifted his elbow 6-8 cm in markers 05 and 14).
+            double c = 1.0 - std::cos(al - prior) + cfg.pose_elbow_wrist_weight * (std::pow(excess(flex, cfg.pose_elbow_wrist_flex_deg), 2) + dev * dev) +
+                       cfg.pose_elbow_twist_weight * std::pow(excess(tw, cfg.pose_elbow_twist_deg), 2);
             if (have_prev) c += 0.3 * (1.0 - std::cos(al - prev));
             Vec3 el = local(Ee);
-            if (std::fabs(el.x) < 14.0 * scale && el.z > -12.0 * scale && el.z < 11.0 * scale && el.y > -55.0 * scale && el.y < shoulder_l.y) c += 20.0;
+            if (std::fabs(el.x) < cfg.pose_elbow_ribs_half_cm * scale && el.z > -12.0 * scale && el.z < 11.0 * scale && el.y > -55.0 * scale && el.y < shoulder_l.y) c += 20.0;
             double tucked = (std::min)(shoulder_l.x * out, local(H).x * out) - el.x * out;
-            c += 2.0 * std::pow((std::max)(0.0, tucked) / (10.0 * scale), 2);
+            c += cfg.pose_elbow_tuck_weight * std::pow((std::max)(0.0, tucked) / (10.0 * scale), 2);
             return c;
         };
         double lo_a = 30.0 * RAD, hi_a = 215.0 * RAD, step = 10.0 * RAD;
