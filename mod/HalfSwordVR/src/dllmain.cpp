@@ -6256,7 +6256,7 @@ namespace
     void scabbard_tick(UObject* pawn, const hsvr::Config& cfg);
     double g_swing_P = 0.0; // the swing speed proxy the hands built up (the game's own integrator)
     double g_swing_want = 0.0, g_swing_written = 0.0, g_swing_keep = 0.89, g_swing_last_t = -1.0;
-    double g_swing_aim_cap = 175.0; // the game's aim step this tick (units/s), as Update Aim computes it
+    double g_swing_aim_cap = 875.0; // how far the game's aim moves a second this tick (5 capped steps a frame, units/s)
     int g_swing_player = -1;        // his Willie's "Player" (1/0; -1 = not found)
     hsvr::Vec3 g_swing_rel[2];
     double g_swing_v[2] = {0.0, 0.0};
@@ -6345,20 +6345,22 @@ namespace
         // The game's own build-up, with your hand as the aim: each tick
         //   proxy = clamp(FInterpTo(proxy + 0.3 x |Aim Velocity| x g, 0, dt, decay), 0, 75), Aim Swing Speed = MRC(proxy, 25..75 -> 0..75)
         // Aim Velocity is aim units per tick; the aim disc is 90 units across his reach from the centre (~0.7 m), so a hand at
-        // v m/s is v x 90 / 0.7 units/s, at most the game's own aim step (Update Aim):
-        //   MRC(Stamina, 100..0 -> 175..MRC(Exhaustion, 0..1 -> 100..75)) x SelectFloat(1, 4, Player) units/s.
-        // The x4 is the game's own: his Willie's "Player" is false, and the flat game's swing speed shows it (round 6, flat mouse
-        // cuts: Aim Swing Speed 53 within 0.35 s of the first cut, 75 by 0.6 s, the bar 100 -> 0 in about 6 s). The mod used
-        // 175 alone (Dec 10 playtest: over 35, where the game's swing charge starts, for 4 s of 1004 s with a weapon in hand,
-        // so every VR swing cost the resting x10 and the bar sat at 100). g = 1.5 (the middle of its 0.1..2 by aim place and
-        // direction, which a VR hand doesn't have); decay = 1.4 while a weapon is held (the game's 1.25..1.5 with the attack
-        // button down), else 10.
+        // v m/s is v x 90 / 0.7 units/s, at most as far as the game's aim moves in a frame. The aim block (capped
+        // step: MRC(Stamina, 100..0 -> 175..MRC(Exhaustion, 0..1 -> 100..75)) x dt x SelectFloat(1, 4, Player))
+        // runs once from his tick and once more from each of the 4 look/turn axis events (Turn/Look Mouse, Turn/Look Gamepad all
+        // reach Update Aim, whose body is that same block ->), and the engine fires bound axis events
+        // every frame. So the flat aim moves up to 5 capped steps a frame: measured live (flat mouse cuts, 72 fps, copy E,
+        // 2026-12-10) 11.09 units a tick = 798 units/s against one step's 2.43, and the proxy reaches 75 within 0.5 s.
+        // The mod used one step (175/s): Aim Swing Speed topped out at 45, over 35 (where the game's swing charge starts)
+        // for 4 s of 1004 s with a weapon held in the Dec 10 playtest, so every VR swing cost the resting x10.
+        // g = 1.5 (the middle of its 0.1..2 by aim place and direction, which a VR hand doesn't have); decay = 1.4 while a
+        // weapon is held (the game's 1.25..1.5 with the attack button down), else 10.
         double lo = cfg.pose_swing_speed_lo;
         auto mrc = [](double v, double a, double b, double x, double y) { double t = (v - a) / (b - a); t = (std::min)(1.0, (std::max)(0.0, t)); return x + (y - x) * t; };
         const bool has_player = prop_chain(pawn, STR("Player")) != nullptr;
         const bool is_player = has_player && bool_property(pawn, STR("Player"));
         const double aim_cap = mrc(read_number_variable(pawn, STR("Stamina")), 100.0, 0.0, 175.0,
-                                   mrc(read_number_variable(pawn, STR("Exhaustion")), 0.0, 1.0, 100.0, 75.0)) * (has_player && !is_player ? 4.0 : 1.0);
+                                   mrc(read_number_variable(pawn, STR("Exhaustion")), 0.0, 1.0, 100.0, 75.0)) * (has_player && !is_player ? 4.0 : 1.0) * 5.0;
         g_swing_aim_cap = aim_cap, g_swing_player = has_player ? (is_player ? 1 : 0) : -1;
         double v_aim = fastest <= lo ? 0.0 : (std::min)(aim_cap, fastest * 90.0 / 0.7);
         if (dt > 0.0 && dt < 0.1)
