@@ -32898,9 +32898,14 @@ namespace
             if (now >= log_at)
             {
                 log_at = now + 0.25;
-                HSVR_LOG("Parry: cue to %ls: blade %.0f cm from his chest, coming at %.0f cm/s (%.2f s)%s; his parry rate R %.2f L %.2f, skill %.2f",
+                double av[3] = {0.0, 0.0, 0.0}, tl[3] = {0.0, 0.0, 0.0};
+                if (FProperty* ap = prop_chain(foe, STR("Aim Vector"))) read_three(reinterpret_cast<uint8_t*>(foe) + ap->GetOffset_Internal(), ap, av);
+                if (FProperty* tp = prop_chain(foe, STR("Threat Location R"))) read_three(reinterpret_cast<uint8_t*>(foe) + tp->GetOffset_Internal(), tp, tl);
+                HSVR_LOG("Parry: cue to %ls: blade %.0f cm from his chest, coming at %.0f cm/s (%.2f s)%s; his parry rate R %.2f L %.2f, skill %.2f; "
+                         "his aim (%.0f, %.0f) vs parry point (%.0f, %.0f) [blade local y %.0f z %.0f, his Threat Location R (%.0f, %.0f, %.0f)]",
                          foe->GetName().c_str(), best_d, best_c, best_t, immediate ? ", immediate" : "", read_number_variable(foe, STR("R Parry Rate")),
-                         read_number_variable(foe, STR("L Parry Rate")), read_number_variable(foe, STR("Weapon Skill (Temp)")));
+                         read_number_variable(foe, STR("L Parry Rate")), read_number_variable(foe, STR("Weapon Skill (Temp)")), av[0], av[1], gx, gy, ly, lz,
+                         tl[0], tl[1], tl[2]);
             }
         }
     }
