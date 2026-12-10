@@ -38,6 +38,7 @@
 12.3:hsvr.expect stamina >= 0 (record) your stamina after
 12.4:hsvr.expect foe_dist < 300 (record) distance after three punches
 12.4:hsvr.expect mount_off_r < 8 the pavise still in its place on the forearm
-12.4:hsvr.expect held_r = 0 the right hand stays free (strapped on)
 12.5:hsvr.arm_move 1
-12.8:quit
+# Arm still first: during the punches the open hand slap-fists and the game puts Weapon_Fists in Weapon R for ~0.4 s.
+13.2:hsvr.expect held_r = 0 the right hand stays free (strapped on)
+13.5:quit
