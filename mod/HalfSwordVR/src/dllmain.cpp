@@ -14158,6 +14158,8 @@ namespace
         // His twist (from rest) when a hand took hold of that part: only what changes after it is yours.
         double grab_twist[k_joint_part_count] = {};
         bool held[k_joint_part_count] = {};
+        // Two-hands-on-head neck wrench: (time, lesser wrist turn) over the last joint_break_neck_quick_s, for the quick snap.
+        std::deque<std::pair<double, double>> neck_wrist;
     };
     std::vector<JointVictim> g_joint_victims;
     constexpr double joint_state_decay = 0.05;
@@ -14410,6 +14412,39 @@ namespace
                 // Your wrist must also have turned past joint_break_wrist_free_deg (not shrunk by his weakness):
                 // an out-cold man's free range is only 16 deg, and a hand turns that much by itself.
                 if (gated) excess = (std::min)(excess, (std::max)(0.0, std::fabs(ctl_tw) - cfg.joint_break_wrist_free_deg));
+                // Quick snap (joint_break_neck_quick, Matthew 2026-12-10): a Willie who is down, yielding, out cold or badly hurt,
+                // both your hands on his head, a quick twist of both wrists the same way snaps his neck at once.
+                if (p.kind == 0)
+                {
+                    std::deque<std::pair<double, double>>& hist = rest.neck_wrist;
+                    if (!(cfg.joint_break_neck_quick && neck_needs_head && both_on_head && gated)) hist.clear();
+                    else
+                    {
+                        hist.push_back({now, ctl_tw});
+                        while (!hist.empty() && now - hist.front().first > cfg.joint_break_neck_quick_s) hist.pop_front();
+                        double turned = 0.0;
+                        for (const auto& smp : hist)
+                            if (std::fabs(ctl_tw - smp.second) > std::fabs(turned)) turned = ctl_tw - smp.second;
+                        double his_abs = normalize_axis(twist);
+                        double health_now = read_number_variable(w, STR("Health"));
+                        std::string why;
+                        bool yields = willie_yields(w, &why);
+                        bool weak = yields || (conscious >= 0.0 && conscious <= cfg.joint_break_neck_quick_consciousness) ||
+                                    (health_now >= 0.0 && health_now <= cfg.joint_break_neck_quick_health);
+                        if (weak && turned * ctl_tw > 0.0 && std::fabs(turned) >= cfg.joint_break_neck_quick_deg && his_abs * ctl_tw > 0.0 &&
+                            std::fabs(his_abs) >= cfg.joint_break_neck_quick_his_deg)
+                        {
+                            HSVR_LOG("Joints: %ls's neck snaps (quick twist: both wrists %.0f deg in %.2f s, his neck %.0f deg from straight; health %.0f, %s)",
+                                     w->GetName().c_str(), turned, now - hist.front().first, his_abs, health_now, why.c_str());
+                            hist.clear();
+                            g_count_joint_breaks.fetch_add(1);
+                            g_count_neck_snaps.fetch_add(1);
+                            Call c(w, STR("Snap Neck"));
+                            c.run();
+                            continue;
+                        }
+                    }
+                }
                 double twist_dot = std::cos((std::min)(180.0, excess * cfg.joint_break_twist_gain) * kDegToRad);
                 double d = (std::min)(dot, twist_dot);
                 if (p.kind == 0 && neck_needs_head) d = twist_dot; // bending his neck (a choke, a shove) never snaps it
