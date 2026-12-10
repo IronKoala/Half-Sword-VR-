@@ -1411,6 +1411,9 @@ namespace hsvr
         // 1 = while the game's kick has a leg (Kicking L/R), the body solver leaves that leg to the game's
         // kick (playtest 2026-11-21: a planted foot turned backwards mid-kick).
         bool pose_feet_free_on_kick = true;
+        // Each planted foot presses whatever physics part it stands on (a trap's pressure plate) with its share of his
+        // weight: his body mass x this, split over the planted feet (flat: his simulated legs stand on it). 0 = off.
+        double pose_foot_press_weight = 1.0;
         double pose_foot_sole_clear_cm = 1.0; // a planted foot's collision (foot + ball bodies) stays this far over the floor; < 0 = off (the reference pose's ankle height only)
         double pose_feet_kick_free_s = 1.0; // and this long after right A / the left-X tap fires a kick (kicks rise 0.2-0.3 s after the press and last ~0.5 s)
         // The body solver (body_solver.cpp; Matthew 2026-11-24, design "VR body rebuild: our own body
