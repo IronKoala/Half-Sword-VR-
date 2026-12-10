@@ -64,6 +64,8 @@ namespace hsvr
         std::atomic<bool> menu_up{true};
         // The game has asked for a mouse pointer (it does in menus, not in a fight).
         std::atomic<bool> game_wants_pointer{false};
+        // One of the game's full-screen after-fight / death screens (ui_panel_widgets) is on screen: it goes on the panel.
+        std::atomic<bool> screen_widget_up{false};
         // View from the game's own (third-person) camera instead of the character's head.
         std::atomic<bool> third_person{false};
         // Test pictures (hsvr.photo_cam): both eyes put at this world point looking at this yaw/pitch.
