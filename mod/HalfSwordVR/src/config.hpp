@@ -364,9 +364,6 @@ namespace hsvr
         double pose_stick_turn_dps = 150.0;
         double pose_snap_turn_deg = 30.0;
         double pose_stick_dead_zone = 0.15;
-        // Walking speed at Health 0 (x of a whole body's); between it scales with his Health, as the game's own walk speed does with
-        // stamina. 1 = health doesn't slow him.
-        double pose_move_health_min = 0.5;
         // Walk and run (see sprint_before_tick, move_speed_after_tick in dllmain.cpp). The stick walks at the game's
         // "Walk Speed Rate Run" = pose_move_walk_rate (1 = the flat game's walk, its CapsLock state; 2 = its default run;
         // 0 = leave the game's own value). Swinging your arms (Blade & Sorcery's run) blends up to the game's

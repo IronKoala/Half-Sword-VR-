@@ -5869,7 +5869,10 @@ namespace
     //  - weight: what you carry (held weapons and shields, belt and back slots, a strapped pavise), by the game's own
     //    "Mass Default", against the game's legs-armour strength cap (FClamp(MapRange(Muscle Rate 0..1 -> 20..40), 1))
     //    and its floor for a full load: x MapRange(kg / cap 0..1 -> 1..pose_move_weight_floor) (pose_move_weight).
-    //  - hurt: Health 100..0 -> 1..pose_move_health_min; a bad leg: x injury_one_leg_speed.
+    //  - a bad leg: x injury_one_leg_speed (Matthew 2026-12-07). Hurt legs already slow him by the game's own term,
+    //    MapRange(Leg R Tonus + Leg L Tonus 0..2 -> Crawl Rate + 1..2), leg tonus from leg health (in the
+    //    Dec 10 build), which stays in the game's value above. His overall Health does not slow walking in flat, so the old
+    //    VR-only Health rule (pose_move_health_min) is gone (Matthew 2026-12-10: leg health, not overall).
     double g_move_dir_game = 1.0, g_move_dir_vr = 1.0, g_move_weight_kg = 0.0, g_move_weight_f = 1.0, g_move_hurt_f = 1.0, g_move_speed_cms = 0.0;
 
     void own_gear(UObject* pawn, std::vector<UObject*>& out);
@@ -5948,15 +5951,9 @@ namespace
         }
         else
             g_move_weight_f = 1.0;
-        // Hurt and legs.
+        // A bad leg (the game's own leg-health term is already in its value).
         g_move_hurt_f = 1.0;
         {
-            double health = read_number_variable(pawn, STR("Health"));
-            if (health >= 0.0 && cfg.pose_move_health_min < 1.0)
-            {
-                double lo = (std::clamp)(cfg.pose_move_health_min, 0.0, 1.0);
-                g_move_hurt_f *= lo + (1.0 - lo) * (std::clamp)(health, 0.0, 100.0) / 100.0;
-            }
             if (g_inj.pawn == pawn && g_inj.leg_speed < 1.0) g_move_hurt_f *= (std::max)(0.0, g_inj.leg_speed);
             f *= g_move_hurt_f;
         }
@@ -5965,11 +5962,12 @@ namespace
         set_named_number(movement, STR("MaxWalkSpeedCrouched"), out * 0.5); // the game's own 0.5
         g_move_speed_cms = out;
         if (g_stick_scale > 0.0)
-            HSVR_LOG_EVERY(1.0, "Speed: MaxWalkSpeed %.0f cm/s = the game's %.0f x direction %.2f (game's %.2f taken out) x carried %.1f kg %.2f x hurt %.2f; stick %.2f, "
-                                "Walk Speed Rate Run %.2f (run %.2f), Stamina %.0f, Equipment Weight To Strength %.2f, Aim Swing Speed %.0f",
+            HSVR_LOG_EVERY(1.0, "Speed: MaxWalkSpeed %.0f cm/s = the game's %.0f x direction %.2f (game's %.2f taken out) x carried %.1f kg %.2f x bad leg %.2f; stick %.2f, "
+                                "Walk Speed Rate Run %.2f (run %.2f), Stamina %.0f, Equipment Weight To Strength %.2f, Aim Swing Speed %.0f, Leg Tonus R %.2f L %.2f",
                            out, game, g_move_dir_vr, g_move_dir_game, g_move_weight_kg, g_move_weight_f, g_move_hurt_f, g_stick_scale, g_sprint_wsrr, g_sprint_ratio,
                            read_number_variable(pawn, STR("Stamina")), read_number_variable(pawn, STR("Equipment Weight To Strength")),
-                           read_number_variable(pawn, STR("Aim Swing Speed")));
+                           read_number_variable(pawn, STR("Aim Swing Speed")), read_number_variable(pawn, STR("Leg R Tonus")),
+                           read_number_variable(pawn, STR("Leg L Tonus")));
     }
 
     void turn_body_before_tick()
