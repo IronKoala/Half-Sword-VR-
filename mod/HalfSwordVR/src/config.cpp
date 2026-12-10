@@ -494,6 +494,8 @@ namespace hsvr
         flag("pose_no_lawnmower", c.pose_no_lawnmower);
         flag("pose_vr_stance", c.pose_vr_stance);
         num("pose_vr_stance_deg", c.pose_vr_stance_deg);
+        num("pose_vr_stance_still_cms", c.pose_vr_stance_still_cms);
+        flag("pose_vr_look_dot", c.pose_vr_look_dot);
         flag("pose_vr_parry", c.pose_vr_parry);
         num("pose_vr_parry_cm", c.pose_vr_parry_cm);
         num("pose_vr_parry_cms", c.pose_vr_parry_cms);

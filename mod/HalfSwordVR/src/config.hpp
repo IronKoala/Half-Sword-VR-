@@ -435,6 +435,17 @@ namespace hsvr
         // in reach then stops committing to an attack regardless (AI_BP Being Threatened -> Attack Anyway off).
         bool pose_vr_stance = true;
         double pose_vr_stance_deg = 30.0;
+        // Round 7 (2026-12-10): flat's stance is the attack button held with the aim centred, i.e. the weapon held still
+        // out in front, wherever its point is; the blade-at-his-chest rule above gave 4% of a VR guard vs flat's 100%.
+        // So the stance is also on while a held weapon is up in a guard: hand in front of you and above your hips, the
+        // blade not hanging down, the hand (relative to you) slower than pose_vr_stance_still_cms (flat: a swing moves
+        // the aim off centre and drops it). Part of pose_vr_stance.
+        double pose_vr_stance_still_cms = 150.0;
+        // The foe's AI reads where you look from your control rotation (AI's event graph Target Look Dot): in flat that is
+        // your view; in VR it is your body, which trails your head by up to pose_turn_dead_zone_deg (60), so a foe you
+        // look at read you as looking away (|dot| < 0.9: never Threatened; < 0.5: he attacks your flank).
+        // 1 = each foe's Target Look Dot is worked out from your head's facing instead, as flat's from its view.
+        bool pose_vr_look_dot = true;
         // Foes parry your real blade (Matthew 2026-12-07 23:17Z): the game's own parry cue (Send Threat Location R,
         // switched off in the shipped game) sent to a foe when a held blade within pose_vr_parry_cm of his chest moves
         // at him at >= pose_vr_parry_cms, at where the blade is heading.
