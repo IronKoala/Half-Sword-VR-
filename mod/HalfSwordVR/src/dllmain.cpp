@@ -33281,6 +33281,12 @@ namespace
         {
             if (!foe || foe == pawn || !object_alive(foe) || foe->GetName().rfind(STR("Default__"), 0) == 0) continue;
             if (hsvr::length(actor_location(foe) - me) > 300.0) continue;
+            // No AI, no answer: a foe whose AI is stopped (a test-room dummy, make_foe_passive: DED set) or gone is a
+            // training dummy that never blocks; the cue alone made dummies parry (Yard 2026-12-10 round 4, 5 parries).
+            {
+                UObject* foe_ai = object_property(foe, STR("Controller"));
+                if (!foe_ai || read_number_variable(foe_ai, STR("DED")) >= 0.5) continue;
+            }
             UObject* fm = object_property(foe, STR("Mesh"));
             if (!fm) continue;
             Vec3 chest = socket_location(fm, chest_bone);
