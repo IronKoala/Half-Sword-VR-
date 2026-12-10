@@ -1,0 +1,77 @@
+# 27ijkn round 2, flat reference for stuck blades - the plain game on mouse and keyboard (input_mode keyboard), Knight-tier sword,
+# the foe held 70 cm in front (close enough that blades land and lodge). From ai-see-blade/steps-flat_ref.txt.
+# 1) attack held (Right_Guard_Axis) with mouse cuts side to side (Left_Mouse +-8), foe_front 70 each second.
+# 2) attack held, 6 flat THRUSTS, each = the game's Thrust action pressed then released 0.4 s later, then 1.5 s still.
+#    The Thrust key is the input ACTION InpActEvt_Thrust_K2Node_InputActionEvent_0 (pressed, Willie_BP UG @240615 - BobnWeave,
+#    and with L/R Down - Alt Thrusting + Just Thrusted) / _1 (released, @240223). hsvr.input can't address it - it turns every
+#    "_" into a space and calls every matching function each tick, so "Thrust" would fire pressed+released+the gamepad pair
+#    together. hsvr.pawn_call calls one function by its exact name, once. Thrusts 1-3 = the key alone, 4-6 = the key plus a mouse push
+#    (Down_Mouse -8 0.3) while it is down, in case the flat thrust needs mouse travel. foe_front 70 only before thrusts 1 and 4
+#    (a teleport would end a stick early).
+# 3) 3 s of Move_Forward -1 (walk backward) with the attack still held and the blade possibly stuck; no foe_front.
+# fresh
+# no foe_wake - run 1 woke him and his pavise bash knocked the sword out of the hand at once
+# foe kept alive - Health/Consciousness 100 between thrusts (in run 1 he went down and the next-fight menu paused the game)
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.input_mode keyboard
+2.0:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 2
+3.0:hsvr.wait held_r = 1 3 0 the sword is in the right hand
+5:hsvr.foe_front 70
+5.3:hsvr.mark
+6.05:hsvr.foe_front 70
+7.0:hsvr.expect input_kbm = 1 on mouse and keyboard
+7.05:hsvr.foe_front 70
+8:hsvr.input Right_Guard_Axis 1 6
+8.05:hsvr.foe_front 70
+8.3:hsvr.input Left_Mouse 8 0.3
+8.6:hsvr.input Left_Mouse -8 0.3
+8.9:hsvr.input Left_Mouse 8 0.3
+9.05:hsvr.foe_front 70
+9.2:hsvr.input Left_Mouse -8 0.3
+9.5:hsvr.input Left_Mouse 8 0.3
+9.8:hsvr.input Left_Mouse -8 0.3
+10.05:hsvr.foe_front 70
+10.1:hsvr.input Left_Mouse 8 0.3
+10.4:hsvr.input Left_Mouse -8 0.3
+10.7:hsvr.input Left_Mouse 8 0.3
+11:hsvr.input Left_Mouse -8 0.3
+11.05:hsvr.foe_front 70
+11.3:hsvr.input Left_Mouse 8 0.3
+11.6:hsvr.input Left_Mouse -8 0.3
+11.9:hsvr.input Left_Mouse 8 0.3
+12.05:hsvr.foe_front 70
+12.2:hsvr.input Left_Mouse -8 0.3
+12.5:hsvr.input Left_Mouse 8 0.3
+12.8:hsvr.input Left_Mouse -8 0.3
+13.05:hsvr.foe_front 70
+13.1:hsvr.input Left_Mouse 8 0.3
+13.4:hsvr.input Left_Mouse -8 0.3
+14.5:hsvr.input Right_Guard_Axis 1 17
+14.8:hsvr.foe_set Health 100
+14.85:hsvr.foe_set Consciousness 100
+15.0:hsvr.foe_front 70
+15.5:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
+15.9:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
+17.4:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
+17.8:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
+18.9:hsvr.foe_set Health 100
+18.95:hsvr.foe_set Consciousness 100
+19.3:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
+19.7:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
+21.3:hsvr.foe_front 70
+21.8:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
+21.82:hsvr.input Down_Mouse -8 0.3
+22.2:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
+23.2:hsvr.foe_set Health 100
+23.25:hsvr.foe_set Consciousness 100
+23.7:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
+23.72:hsvr.input Down_Mouse -8 0.3
+24.1:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
+25.6:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
+25.62:hsvr.input Down_Mouse -8 0.3
+26:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
+27.3:hsvr.foe_set Health 100
+27.35:hsvr.foe_set Consciousness 100
+27.6:hsvr.input Move_Forward -1 3
+31.5:hsvr.expect held_r >= 0 record: still holding

@@ -1,0 +1,79 @@
+# Queue for thread 27ijkn (Stop blades passing through foes). Rounds are added below by the cloud thread.
+# The PC session polls this file on branch claude/project-thread-27ijkn every ~3 min and runs the newest round not yet done.
+ROUND 1: EVIDENCE (see the session brief). Done when tools/pctest/evidence/27ijkn/ is pushed.
+
+ROUND 2: FLAT REFERENCE FOR STUCK BLADES (read-only decompile + one flat test run; no install)
+Why: in his playtest the mod itself let lodged blades go (cut_follow_through "cut goes through", no-stick "let out at once"; installed
+build now has stab_yank_cm 10 any way). The mod's reason (dllmain.cpp cut_through_tick comment) is that under the VR hold the game's
+stuck joint "never feels the pull": every "Stab: stuck tick" line reads "force lin 0 + ang 0". We need to know what FLAT does.
+A. Decompile (HalfSwordDecomp): Constraint_Weapon_Stuck_BP keep/release rule (mod comments cite @25565-@26093 and @35540-@37600).
+   Quote the exact bytecode/pseudocode: what force it reads (GetConstraintForce on which component?), the limit, the overlap/trace test,
+   and every caller of Release Constraint / Release All Jammed Bones / GGAGA in Willie_BP and ModularWeaponBP with offsets
+   (which input or event frees a stuck blade in flat). Also: while stuck and right after release, does the game change the weapon's
+   collision with the victim (IgnoreComponentWhenMoving, SetCollisionResponseToChannel, no-collide, "Temporary Disable Damage" duration)?
+   Save as round-2/decompile.md.
+B. Whole Dec 10 05:50 log: count "Stab: stuck tick" lines and how many have force lin > 0 or ang > 0 (print the max). Save round-2/force-count.txt.
+C. Flat test on test copy E (or F if E busy), plain dll built from branch tip, one launch: copy tools/pctest/cases/ai-see-blade/steps-flat_ref.txt
+   to tools/pctest/cases/stuck-flat/steps-flat_stuck.txt and change it so: input_mode keyboard, Knight sword (tier passport as there),
+   foe_front 70 (close enough that blades land and lodge), attack held with the mouse cuts as in flat_ref, then 6 flat THRUSTS (find the
+   game's thrust input name from Willie_BP input events / the mod's input names; use hsvr.input with it) each followed by 1.5 s still,
+   then 3 s of Move_Backward (or Move_Forward -1) with the blade possibly stuck. Extra ini: stab_log=1;test_room_foes=1;test_room_tier=3.
+   Run with run-suite.ps1 -Copy C:\HSTest\E -Window offscreen. From its log save round-2/flat-stuck.txt = every "Stab:" and "Body hit"
+   line plus foe distance lines, and summarise in round-2/summary.md: how many sticks, how long each lasted, force lin/ang values while
+   stuck, what released each (caller of Release Constraint), and whether the foe was dragged during Move_Backward.
+D. Commit + push round-2/ and the new case files. Report in one line via your normal channel.
+NOTE for every round with a test launch (coordinator 16:17Z): the PC is over the 2-test-game cap. Before EACH launch count running
+HalfswordUE5 processes; launch only when fewer than 2 test games run, otherwise wait and re-check every 2 min. Do parts A and B meanwhile.
+
+ROUND 3: WHAT FREES A FLAT CUT + VR STICK TIMES ON THE INSTALLED BUILD (no install)
+Branch tip now merges the latest installed branch claude/project-thread-l2n5iz 92c192b (dll installed = that). Rebuild from the tip.
+A. Flat run 3 showed Release All Jammed Bones on plain mouse cuts (43.298 Head 0.09 s, 45.006 clavicle_r 0.25 s) with NO Thrust key.
+   Find what calls it. Decompile: list every block that reaches WB @131812 / @129948 (and any other RAJB / GGAGA call in WB, MW, CWS)
+   and what event/input/latent delay starts each. Then prove it with a test-only hook in the flat log: log every Willie event in the
+   set {Thrust R, Thrust L, InpActEvt_Thrust*, any function you found} with time, so a rerun of flat_stuck (tier 0, not woken) shows
+   which one precedes each RAJB. Save round-3/flat-cut-release.md.
+B. VR rig, same build (plain + the test log), test copy E, foe tier 0 not woken, Knight sword, stab_log=1:
+   - thrusts: existing tools/pctest/cases/xy9eao/steps-stuck_pull.txt and steps-stuck_pull_fast.txt (installed yank: stab_yank_cm 10, any way, 0 s);
+   - cuts: write tools/pctest/cases/stuck-flat/steps-vr_cut.txt: the same set-up, foe_front 70, then 8 side cuts through his chest/neck
+     with hsvr.arm_move (copy the swing steps of an existing swing-cap or whoosh case that hits a foe) at about 300-600 cm/s at the hand.
+   For each stick (thrust or cut) list: bone, how long it lasted, what freed it ("Hold: ... pulls ... out of the wound" = yank,
+   "cut goes through" = cut_follow_through, the joint's own trace, RAJB), hold lag at stick and at release, and the foe's pelvis move
+   while stuck (drag?). Run each case set twice: once as is, once with extra ini cut_follow_through=0.
+   Save round-3/vr-sticks.md with a table next to the flat numbers from round 2 (flat cuts 0.05-0.25 s, flat thrusts ~0.5 s).
+C. Respect the 2-test-game cap. Commit + push round-3/ and the case files; report one line.
+
+ROUND 4: TEST THE FIX (commit f1153ba on the branch tip; no install yet)
+Change: cut_follow_through removed; stab yank (stab_yank_cm) now acts only on THRUST sticks (stuck joint Thrust? = 1). Lodged cuts are
+freed only by the game's own keep test (trace), as in flat.
+1. Build the test-log dll (as round 3) from the tip. Copy E, his installed ini values for stab_* (stab_yank_cm 10, any way 1, s 0);
+   delete the 3 cut_* lines from the copy's ini if present (they are gone from the code; check the log says nothing odd about them).
+2. Cuts: steps-vr_cut.txt, 2 launches, ONE foe in the room (test_room_foes=1; check only one foe moved; if foe_front moves two, fix it).
+   Per cut stick: bone, duration, what freed it, foe pelvis move while stuck. PASS = no "cut goes through" line, every cut stick freed
+   by the joint keep test or dismember, no stick longer than 0.6 s, pelvis move while stuck < 20 cm (say how much is the hit itself).
+3. Thrusts: fix the rig aim first (the thrust line ran 15-20 cm left of the foe): put the hand on his centre line (arm_move lateral
+   offset, or foe_front with a sideways offset if supported; add it to the mod's test command if needed, test-only). Then run
+   stuck_pull + stuck_pull_fast (+ your vr_thrust) until at least 5 thrust sticks happen. Per stick: Thrust? value, duration, what freed it
+   ("Hold: ... pulls ... out of the wound" expected), pelvis move. PASS = yank still frees thrust sticks, no drag (> 20 cm) toward him.
+   ALSO list any stick made by a thrusting motion that the game marked Thrust? = 0 (those are now left to the keep test): count, duration, drag.
+4. Save round-4/results.md (+ tables), commit, push, report one line. Respect the 2-test-game cap.
+
+ROUND 5: TEST 08a42e0 (no install; the coordinator folds it into a combined install)
+Change since f1153ba: the stab yank acts on EVERY stick again (thrust or cut), but measures the hand's move against the blade SINCE
+IT STUCK (offset at stick kept in the blade's frame), not the absolute hold lag. Release when pulled > stab_yank_cm and the pull is not
+mostly deeper (out_along > -0.5 x pulled). Log line: "Hold: ... pulls ... out of the wound (thrust|cut; pulled N cm since it stuck ...)".
+Build the test-log dll from the tip (keep your r4c test-only changes: arm_move sideways offset, foe_front nearest live foe, thrust flag in
+the stuck tick line). Copy E, his installed stab_* values, cut_* lines removed, one live foe.
+1. Cuts: r4c vr_cut set (3 launches). Per stick: duration, freed by (keep test / yank / dismember), pulled cm at release, pelvis move.
+2. Thrusts: the r4b c20 / low20 / low35 sets (2 launches each) until >= 10 sticks. Same columns + Thrust? flag.
+PASS: no stick held > 0.8 s while the hand is pulling (a collapsing foe is OK, say so); foe pelvis toward you while stuck < 20 cm on every
+stick; no yank on a stick's first tick; Thrust?=0 sticks from thrusts freed like Thrust?=1 ones. Compare with round 4 in one table.
+Save round-5/results.md, commit, push, report one line. Respect the 2-test-game cap.
+
+ROUND 6: TEST 02d632c (no install)
+Change since 08a42e0: a stuck blade is also freed when the hand stays more than stab_yank_cm off its grip (not deeper) for
+stab_drag_free_s = 0.3 s (new ini key, default in code; DON'T add it to copy E's ini, the default applies). Yank line now
+"(thrust|cut, pulled|held off; ...)" with the kind read before the release.
+Same runs as round 5 (cuts r4c set x3, thrusts c20/low20/low35 x2 each). PASS as round 5, plus: the round-5 upper-arm case type
+(hand far off, his limb coming along) freed within ~0.35 s by "held off"; cut sticks NOT cut short by "held off" more than
+round 5 (compare durations; a cut freed by "held off" under 0.3 s would be a bug); kind matches the stuck tick's thrust flag.
+Save round-6/results.md with the round 4/5/6 table, commit, push, report one line. Respect the 2-test-game cap.

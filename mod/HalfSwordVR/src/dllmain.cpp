@@ -2332,6 +2332,7 @@ namespace
     std::atomic<double> g_fake_thrust_pitch{60.0};
     hsvr::Vec3 g_fake_sheathe_axis{}; // hsvr.arm_move 12: the scabbard line the test hand lines the blade up with
     std::atomic<double> g_fake_thrust_up{-5.0};
+    std::atomic<double> g_fake_thrust_side{0.0}; // hsvr.arm_move 10/22 5th number: the right hand this far to his right (- = left, cm; 27ijkn aim)
     std::atomic<double> g_fake_roll_deg[2]{0.0, 0.0}; // test aid hsvr.hand_roll: the fake hand turned about the forward axis
     std::atomic<double> g_fake_hand_shift[2][3]{}; // test aid hsvr.hand_to_foe_bone: the fake hand moved this far (world cm)
     std::atomic<double> g_fake_yaw_deg[2]{0.0, 0.0}; // test aid hsvr.hand_yaw: the fake hand turned about the vertical (a neck wrench)
@@ -3211,7 +3212,7 @@ namespace
                 double from = g_fake_thrust_up.load(), to = g_fake_two_up.load();
                 double moved = speed * (now - since);
                 double up = side == 1 ? (to >= from ? (std::min)(to, from + moved) : (std::max)(to, from - moved)) : 0.0;
-                local = Vec3{40.0, out * 15.0, -10.0 + up};
+                local = Vec3{40.0, out * 15.0 + (side == 1 ? g_fake_thrust_side.load() : 0.0), -10.0 + up};
             }
             else if (mode == 4) local = Vec3{15.0, out * 15.0, 45.0};
             else if (mode == 5) local = Vec3{45.0, out * 15.0, -175.0}; // under the floor: the weapon is stopped by the ground
@@ -3231,7 +3232,7 @@ namespace
                     if (t < t_in) x = 20.0 + v * t;
                     else if (t < t_in + 0.4) x = 62.0;
                     else if (t < t_in + 1.2) x = 62.0 - 42.0 * (t - t_in - 0.4) / 0.8;
-                    local = Vec3{x, out * 5.0, g_fake_thrust_up.load()};
+                    local = Vec3{x, out * 5.0 + g_fake_thrust_side.load(), g_fake_thrust_up.load()};
                 }
             }
             else if ((mode == 8 || mode == 9) && g_pose.pawn && mouth_point(g_pose.pawn, grip))
@@ -6631,9 +6632,11 @@ namespace
     void install_punch_watch();
     bool call_bool(UObject* o, const TCHAR* fn_name);
     void install_item_loss_watch();
+    void flat_stuck_log(UObject* pawn);
     void input_before_tick(UObject* pawn)
     {
         if (!pawn) return;
+        flat_stuck_log(pawn); // stab_log on the plain flat game (27ijkn round 2)
         install_punch_watch(); // flat mode has no posed tick to install it
         if (g_input_list_now)
         {
@@ -20391,41 +20394,80 @@ namespace
         // ... Willie will let go based off of his grip strength". A blade stuck in someone comes out when the hand pulls it
         // (below); it never drags him.
         bool in_body = bool_property(h.weapon, STR("Stuck In Body"));
+        // The hand's place against the stuck blade when it stuck (in the blade's own frame), per side and stuck joint.
+        static Vec3 stick_off[2];
+        static UObject* stick_joint[2] = {nullptr, nullptr};
+        static double yank_since[2] = {-1.0, -1.0};
+        static double drag_since[2] = {-1.0, -1.0};
+        if (!in_body)
+        {
+            stick_joint[side] = nullptr;
+            yank_since[side] = -1.0;
+            drag_since[side] = -1.0;
+        }
         if (in_body && t >= 0.99 && g_pose.driver && !g_draw[side].active)
         {
             Vec3 grip_at = pos + rot.rotate(h.pivot);
             Vec3 hand_point = target + hand_rot.rotate(h.in_hand);
-            double from_hand = length(grip_at - hand_point);
-            // How far the hand is out along the wound (pommel side): negative = pushing it deeper.
-            double out_along = from_hand;
+            Vec3 off_now = hand_point - grip_at;
+            RawArray* joints = value_ptr<RawArray>(h.weapon, STR("Stuck Constraints Array"));
+            UObject* joint = joints && joints->Data && joints->Num > 0 ? static_cast<UObject*>(joints->Data[joints->Num - 1]) : nullptr;
+            if (joint != stick_joint[side])
+            {
+                stick_joint[side] = joint;
+                stick_off[side] = rot.inverse().rotate(off_now);
+                yank_since[side] = -1.0;
+                drag_since[side] = -1.0;
+            }
+            // Pulling out never drags him (Matthew 2026-12-10 05:50 playtest: "bring the stabbing back ... but just get rid of
+            // the blade dragging the body when you go to pull it out"): a pull past stab_yank_cm, any way but deeper, frees the
+            // blade at once with the game's own Release All Jammed Bones (what a flat player's next thrust press calls), and
+            // the hand keeps it. A body that falls or walks off the blade frees it the same way.
+            // The pull is how far the hand has moved against the blade SINCE IT STUCK, not the hold's lag: the hold trails the
+            // controller in every fast blow, so at the moment a blade sticks the hand is already 6-42 cm ahead of the grip
+            // (27ijkn round 3). Counting that lag as a pull let a lodged cut go on its first tick, with the edge still deep in
+            // him, and the blade carried on through his body (Dec 10 5:50 AM playtest m06: "Why is my sword just going through
+            // him?"). Thrust and cut alike (the game's Thrust? flag misses angled thrusts: 12 of 18 in round 4). Meanwhile the
+            // game's own keep test still lets a cut go once the edge is out of him, as in flat (0.01-0.42 s, median 0.03).
+            Vec3 pull = off_now - rot.rotate(stick_off[side]);
+            double pulled = length(pull);
+            // Into the wound (the jammed tip's forward); unknown = none, so every move counts as out.
+            Vec3 into{};
             if (UObject* jt = object_property(h.weapon, STR("Jammed Tip")))
             {
                 Call f(jt, STR("GetForwardVector"));
                 f.run();
                 Vec3 fw = f.vec();
-                if (length(fw) > 0.5) out_along = -dot(hand_point - grip_at, fw * (1.0 / length(fw)));
+                if (length(fw) > 0.5) into = fw * (1.0 / length(fw));
             }
-            // Pulling out never drags him (Matthew 2026-12-10 05:50 playtest: "bring the stabbing back ... but just get rid of
-            // the blade dragging the body when you go to pull it out"). The hold pulls the stuck blade toward your hand with its
-            // whole strength and the game's stuck joint passes that pull on to his bone, so while the release waited for a 35 cm
-            // pull held 0.25 s (and, before that, the arm's-length drag rule) the body came along. Now any pull out of the wound
-            // (any way but deeper) past stab_yank_cm, the hold's own play, frees the blade at once with the game's own Release
-            // All Jammed Bones (what a flat player's next thrust press calls), and the hand keeps it. A body that falls or walks
-            // off the blade frees it the same way.
-            static double yank_since[2] = {-1.0, -1.0};
-            if (cfg.stab_yank_cm > 0.0 && (cfg.stab_yank_any_way ? (from_hand > cfg.stab_yank_cm && out_along > 0.0) : out_along > cfg.stab_yank_cm))
+            bool has_into = length(into) > 0.5;
+            double out_along = has_into ? -dot(pull, into) : pulled; // the pull out along the wound (pommel side); negative = deeper
+            // A blade that can't follow the hand drags what it is stuck in: in a free blow the hold's lag closes within a few
+            // ticks, so a lag (any way but deeper) that stays past stab_yank_cm for stab_drag_free_s means the hold is pulling
+            // him along through the blade (27ijkn round 5: a blade in his upper arm held 0.9 s with the hand 40 cm off, his arm
+            // coming along, while the pull since the stick stayed under 10 cm because the hand was already ahead when it stuck).
+            double lag_out = has_into ? -dot(off_now, into) : length(off_now);
+            double tn = now_seconds();
+            bool lagging = cfg.stab_drag_free_s > 0.0 && length(off_now) > cfg.stab_yank_cm && lag_out > -0.5 * length(off_now);
+            if (!lagging) drag_since[side] = -1.0;
+            else if (drag_since[side] < 0.0) drag_since[side] = tn;
+            bool dragging = lagging && tn - drag_since[side] >= cfg.stab_drag_free_s;
+            bool pulling = cfg.stab_yank_cm > 0.0 && (cfg.stab_yank_any_way ? (pulled > cfg.stab_yank_cm && out_along > -0.5 * pulled) : out_along > cfg.stab_yank_cm);
+            if (pulling && yank_since[side] < 0.0) yank_since[side] = tn;
+            if (!pulling) yank_since[side] = -1.0;
+            if ((pulling && tn - yank_since[side] >= cfg.stab_yank_s) || dragging)
             {
-                double tn = now_seconds();
-                if (yank_since[side] < 0.0) yank_since[side] = tn;
-                if (tn - yank_since[side] >= cfg.stab_yank_s && release_jammed(h.weapon)) // a frame-young stick: next tick
+                const char* kind = stuck_is_thrust(h.weapon) ? "thrust" : "cut"; // before the release clears the joint
+                if (release_jammed(h.weapon)) // a frame-young stick: next tick
                 {
+                    HSVR_LOG("Hold: %s hand pulls %ls out of the wound (%s, %s; pulled %.0f cm since it stuck, %.0f out along it; hand %.0f cm from the grip "
+                             "for %.2f s)",
+                             side == 0 ? "left" : "right", h.weapon->GetName().c_str(), kind, dragging && !pulling ? "held off" : "pulled", pulled, out_along,
+                             length(off_now), drag_since[side] >= 0.0 ? tn - drag_since[side] : 0.0);
                     yank_since[side] = -1.0;
-                    HSVR_LOG("Hold: %s hand pulls %ls out of the wound (hand %.0f cm from the grip, %.0f out along it)", side == 0 ? "left" : "right",
-                             h.weapon->GetName().c_str(), from_hand, out_along);
+                    drag_since[side] = -1.0;
                 }
             }
-            else
-                yank_since[side] = -1.0;
         }
         if (follows)
         {
@@ -26226,7 +26268,7 @@ namespace
     {
         hsvr::Config cfg = hsvr::config();
         if (!cfg.stab_wound_hold || cfg.stab_wound_settle_s <= 0.0) return;
-        if (on && !stuck_is_thrust(weapon)) return; // a lodged cut goes through (cut_follow_through)
+        if (on && !stuck_is_thrust(weapon)) return; // a lodged cut: the game's own keep test lets it go
         if (on)
         {
             RawArray* joints = value_ptr<RawArray>(weapon, STR("Stuck Constraints Array"));
@@ -26773,12 +26815,14 @@ namespace
     // Logs every call of the stuck joint's Release Constraint and the weapon's release functions for
     // a weapon in his hands, with the calling Blueprint function and bytecode offset (the "@" of the
     // decompile), the stuck joint's own state and the hold's.
+    void ug_dump(const char* why);
     void stab_release_hook(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
     {
         gc_sync();
         HSVR_PROF(PerfStabRelease);
         UObject* self = context.Context;
         UObject* pawn = live_posed_pawn();
+        if (!pawn && hsvr::config().stab_log) find_pawn_mesh(&pawn); // the plain flat game (input_mode keyboard)
         if (!self || !pawn) return;
         UFunction* hooked = static_cast<UFunction*>(custom_data);
         UObject* wr = object_property(pawn, STR("Weapon R"));
@@ -26786,6 +26830,12 @@ namespace
         bool is_joint = self->GetName().find(STR("Constraint_Weapon_Stuck_BP")) != std::wstring::npos;
         UObject* weapon = is_joint ? object_property(self, STR("My Weapon")) : self;
         if (!weapon || (weapon != wr && weapon != wl)) return;
+        if (hooked->GetName() == STR("Release All Jammed Bones") || (!live_posed_pawn() && (hooked->GetName() == STR("GGAGA") || (is_joint && hooked->GetName() == STR("Release Constraint")))))
+        {
+            std::wstring hn = hooked->GetName();
+            std::string why(hn.begin(), hn.end());
+            ug_dump(why.c_str());
+        }
         int side = weapon == wr ? 1 : 0;
         // The game calls Temporary Disable Damage right after it sticks a blade (@47985), before the
         // new stuck joint's first tick: the moment to hold a young stick open.
@@ -26888,44 +26938,206 @@ namespace
         }
     }
 
-    // A cut that lodges goes through when the hand carries on (Matthew 2026-11-20: "the sword just
-    // doesn't follow through, it stays stuck in the enemy's body but my hand's somewhere else"). In
-    // the flat game his arm keeps pulling on the lodged edge until the stuck joint gives or the
-    // blade slides out; under the VR hold the joint never feels that pull (its force reads 0), so
-    // a lodged edge (not a thrust) is let go once the hand is cut_release_cm past it.
-    void cut_through_tick(UObject* pawn)
+    // Every tick after his: the controllers' velocity, and the deferred lines after a hit.
+    // ---- 27ijkn round 3: what runs before a Release All Jammed Bones (flat, stab_log) ----------------------
+    // Each caller of Release All Jammed Bones the decompile found (Thrust R/L, Event Reverse Grip, AI Unstuck,
+    // Sheath Start, Assign Weapon Slot, the stuck joint's Call Dismember chain, the Thrust key) is hooked by name
+    // and goes into a ring with the time, as do the changes of his Times Pressed R/L (the double-tap counter).
+    // When Release All Jammed Bones (or GGAGA / Release Constraint) runs, the ring's last 0.6 s is logged.
+    // (A first try read ExecuteUbergraph's EntryPoint from the hook's frame: the values matched no event entry.)
+    struct UgEntry { double t; int idx; int val; };
+    UgEntry g_ug_ring[512];
+    uint64_t g_ug_n = 0;
+    UObject* g_ug_pawn = nullptr;
+    const wchar_t* const g_ug_names[] = {
+        L"Thrust R", L"Thrust L", L"Event Reverse Grip", L"AI  Unstuck Jammed Weapons", L"R Hand Sheath Start", L"L Hand Sheath Start",
+        L"Assign R Weapon Slot", L"Assign L Weapon Slot", L"InpActEvt_Thrust_K2Node_InputActionEvent_0", L"InpActEvt_Thrust_K2Node_InputActionEvent_1",
+        L"Call Dismember", L"Dismember Function Initiate", L"Dismemberment Check", L"Event Destroy Self", L"Times Pressed R", L"Times Pressed L"};
+    constexpr int kUgFirstCws = 10, kUgTprR = 14, kUgTprL = 15;
+    void ug_push(int idx, int val)
     {
-        hsvr::Config cfg = hsvr::config();
-        if (!cfg.cut_follow_through || !pawn || g_kbm.load()) return;
-        static double since[2] = {-1.0, -1.0};
-        for (int side = 0; side < 2; ++side)
+        g_ug_ring[g_ug_n % 512] = {hsvr::now_seconds(), idx, val};
+        ++g_ug_n;
+    }
+    void ug_named_hook(Unreal::UnrealScriptFunctionCallableContext& context, void* custom)
+    {
+        int idx = (int)(intptr_t)custom;
+        UObject* self = context.Context;
+        if (!g_ug_pawn || !self) return;
+        if (idx < kUgFirstCws)
         {
-            UObject* weapon = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
-            if (!weapon || g_hold[side].weapon != weapon || !bool_property(weapon, STR("Stuck In Body")) || stuck_is_thrust(weapon))
+            if (self != g_ug_pawn) return;
+        }
+        else
+        {
+            UObject* w = object_property(self, STR("My Weapon"));
+            if (!w || (w != object_property(g_ug_pawn, STR("Weapon R")) && w != object_property(g_ug_pawn, STR("Weapon L")))) return;
+        }
+        int32_t* tp = value_ptr<int32_t>(g_ug_pawn, STR("Times Pressed R"));
+        ug_push(idx, tp ? *tp : -1);
+    }
+    void ug_install()
+    {
+        static bool installed = false;
+        if (installed) return;
+        installed = true;
+        int n = 0;
+        std::string missing;
+        for (int i = 0; i < kUgTprR; ++i)
+        {
+            std::wstring path = std::wstring(i < kUgFirstCws ? STR("/Game/Character/Blueprints/Willie_BP.Willie_BP_C:") : STR("/Game/Blueprints/Utility/Constraint_Weapon_Stuck_BP.Constraint_Weapon_Stuck_BP_C:")) + g_ug_names[i];
+            UFunction* fn = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, path.c_str());
+            if (!fn)
             {
-                since[side] = -1.0;
+                std::wstring w(g_ug_names[i]);
+                missing += std::string(w.begin(), w.end()) + "; ";
                 continue;
             }
-            double now = hsvr::now_seconds();
-            if (since[side] < 0.0) since[side] = now;
-            double lag = g_hold[side].lag;
-            if (lag >= cfg.cut_release_cm && now - since[side] >= cfg.cut_release_after_s && release_jammed(weapon)) // a frame-young stick: next tick
+            UObjectGlobals::RegisterHook(fn, &ug_named_hook, [](Unreal::UnrealScriptFunctionCallableContext&, void*) {}, (void*)(intptr_t)i);
+            ++n;
+        }
+        HSVR_LOG("Stab: flat event log: %d of %d release callers hooked; not found: %s", n, kUgTprR, missing.c_str());
+    }
+    // Every tick (flat_stuck_log): a change of his double-tap counters.
+    void ug_sample(UObject* pawn)
+    {
+        static int last[2] = {-99, -99};
+        for (int s = 0; s < 2; ++s)
+        {
+            int32_t* tp = value_ptr<int32_t>(pawn, s ? STR("Times Pressed L") : STR("Times Pressed R"));
+            int v = tp ? *tp : -1;
+            if (v != last[s]) ug_push(s ? kUgTprL : kUgTprR, v), last[s] = v;
+        }
+    }
+    void ug_dump(const char* why)
+    {
+        if (!g_ug_n) return;
+        double now = hsvr::now_seconds();
+        uint64_t first = g_ug_n > 512 ? g_ug_n - 512 : 0;
+        std::string out;
+        char buf[160];
+        for (uint64_t i = first; i < g_ug_n; ++i)
+        {
+            const UgEntry& e = g_ug_ring[i % 512];
+            if (now - e.t > 0.6) continue;
+            std::wstring w(g_ug_names[e.idx]);
+            snprintf(buf, sizeof(buf), "%.3f %s%s%d; ", e.t - now, std::string(w.begin(), w.end()).c_str(), e.idx >= kUgTprR ? "=" : " (TPR ", e.val);
+            out += buf;
+            if (e.idx < kUgTprR) out.insert(out.size() - 2, ")");
+        }
+        HSVR_LOG("Stab: flat events before %s (0.6 s): %s", why, out.empty() ? "none" : out.c_str());
+    }
+
+    // The first foe's pelvis and its distance from yours (a drag shows as the foe following the blade).
+    void foe_pelvis_log(UObject* pawn, const char* tag)
+    {
+        using namespace hsvr;
+        std::vector<UObject*> all;
+        UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
+        UObject* foe = nullptr;
+        for (UObject* o : all)
+            if (o && o != pawn && object_alive(o) && o->GetName().rfind(STR("Default__"), 0) != 0) { foe = o; break; }
+        UObject* fm = foe ? object_property(foe, STR("Mesh")) : nullptr;
+        UObject* pm = object_property(pawn, STR("Mesh"));
+        if (!fm || !pm) return;
+        FName pelvis(STR("pelvis"), FNAME_Add);
+        Vec3 fp = socket_location(fm, pelvis), pp = socket_location(pm, pelvis);
+        Vec3 d = fp - pp;
+        HSVR_LOG("Stab: %s foe %ls pelvis (%.0f, %.0f, %.0f), %.1f cm from your pelvis (%.0f, %.0f, %.0f) flat %.1f cm", tag,
+                 foe->GetName().c_str(), fp.x, fp.y, fp.z, length(d), pp.x, pp.y, pp.z, std::sqrt(d.x * d.x + d.y * d.y));
+    }
+
+    // ---- stab_log on the plain flat game (27ijkn round 2: what flat does with a stuck blade) -------
+    // The VR stab log needs the posed pawn. On mouse and keyboard this logs, every tick a held weapon has a
+    // stuck joint: the joint, its age, the game's keep inputs (Hitting Body, Activate Constraint, Distance,
+    // the PhysicsConstraint's GetConstraintForce lin/ang against 100000 x Bone Mass) and the stuck bone;
+    // a line when the joint goes (how long it held); and every 0.1 s the first foe's pelvis and its
+    // distance from yours (a drag shows as the foe following you when you walk back).
+    void flat_stuck_log(UObject* pawn)
+    {
+        using namespace hsvr;
+        if (!pawn || !config().stab_log || live_posed_pawn()) return;
+        install_stab_log();
+        install_stab_release_watch();
+        ug_install();
+        g_ug_pawn = pawn;
+        ug_sample(pawn);
+        static UObject* last_joint[2] = {nullptr, nullptr};
+        static double joint_since[2] = {0.0, 0.0};
+        static std::wstring last_name[2];
+        static double last_foe_log = -1.0;
+        double now = now_seconds();
+        static UObject* pcc = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.PhysicsConstraintComponent"));
+        for (int side = 0; side < 2; ++side)
+        {
+            UObject* held = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
+            RawArray* joints = held ? value_ptr<RawArray>(held, STR("Stuck Constraints Array")) : nullptr;
+            int num = joints && joints->Data ? joints->Num : 0;
+            UObject* cs = num > 0 ? static_cast<UObject*>(joints->Data[0]) : nullptr;
+            if (cs != last_joint[side])
             {
-                HSVR_LOG("Stab: %s cut goes through: %ls let out of %ls after %.2f s, hand %.0f cm past it", side == 0 ? "left" : "right", weapon->GetName().c_str(),
-                         stab_name_var(weapon, STR("Hit Bone Name")).c_str(), now - since[side], lag);
-                since[side] = -1.0;
+                if (last_joint[side])
+                    HSVR_LOG("Stab: flat stuck joint %ls (%s hand) gone after %.2f s; now stuck in body %.0f, joints %d", last_name[side].c_str(),
+                             side ? "right" : "left", now - joint_since[side], held ? stab_var(held, STR("Stuck In Body")) : -1.0, num);
+                last_joint[side] = cs;
+                joint_since[side] = now;
+                last_name[side] = cs ? cs->GetName() : STR("");
+                if (cs)
+                    HSVR_LOG("Stab: flat stuck joint %ls (%s hand, %ls) made: bone %ls, thrust %d, bone mass %.2f, joints %d", cs->GetName().c_str(),
+                             side ? "right" : "left", held->GetName().c_str(), stab_name_var(cs, STR("Dismember Bone Name")).c_str(),
+                             bool_property(cs, STR("Thrust?")) ? 1 : 0, stab_var(cs, STR("Bone Mass")), num);
             }
+            if (!cs) continue;
+            double lin = -1.0, ang = -1.0;
+            Call gc(cs, STR("GetComponentByClass"));
+            if (FProperty* p = gc.param(STR("ComponentClass")); p && pcc)
+            {
+                *reinterpret_cast<UObject**>(gc.buffer.data() + p->GetOffset_Internal()) = pcc;
+                gc.run();
+                if (UObject* joint = gc.object_result())
+                {
+                    Call f(joint, STR("GetConstraintForce"));
+                    f.run();
+                    lin = length(f.vec(STR("OutLinearForce")));
+                    ang = length(f.vec(STR("OutAngularForce")));
+                }
+            }
+            double bm = stab_var(cs, STR("Bone Mass"));
+            HSVR_LOG("Stab: flat stuck tick: %s joint %ls age %.2f s: hitting body %.0f, activate %.0f, distance %.1f, force lin %.0f + ang %.0f vs keep limit %.0f "
+                     "(bone mass %.2f), stuck in body %.0f, joints %d",
+                     side ? "right" : "left", cs->GetName().c_str(), now - joint_since[side], stab_var(cs, STR("Hitting Body")), stab_var(cs, STR("Activate Constraint")),
+                     stab_var(cs, STR("Distance")), lin, ang, 100000.0 * bm, bm, stab_var(held, STR("Stuck In Body")), num);
+        }
+        if (now - last_foe_log >= 0.1)
+        {
+            last_foe_log = now;
+            foe_pelvis_log(pawn, "flat");
         }
     }
 
-    // Every tick after his: the controllers' velocity, and the deferred lines after a hit.
     void stab_log_tick(UObject* pawn)
     {
         using namespace hsvr;
         if (!config().stab_log || !pawn) return;
         install_stab_log();
         install_stab_release_watch();
+        ug_install(); // 27ijkn round 4: what ran before a Release All Jammed Bones in VR too
+        g_ug_pawn = pawn;
+        ug_sample(pawn);
         double now = now_seconds();
+        {
+            // 27ijkn round 3: the foe's pelvis every 0.05 s while a held blade is stuck in him and 0.3 s after (drag).
+            static double stuck_until = -1.0, last_log = -1.0;
+            bool stuck = false;
+            for (const TCHAR* n : {STR("Weapon L"), STR("Weapon R")})
+                if (UObject* w = object_property(pawn, n); w && bool_property(w, STR("Stuck In Body"))) stuck = true;
+            if (stuck) stuck_until = now + 0.3;
+            if (now <= stuck_until && now - last_log >= 0.05)
+            {
+                last_log = now;
+                foe_pelvis_log(pawn, stuck ? "VR stuck" : "VR after");
+            }
+        }
         for (int side = 0; side < 2; ++side)
         {
             if (g_pose.hand_valid[side])
@@ -27000,9 +27212,9 @@ namespace
                     }
                     const HoldState& h = g_hold[side];
                     HSVR_LOG("Stab: stuck tick: joint %ls hitting body %.0f, activate %.0f, distance %.1f, force lin %.0f + ang %.0f vs keep limit %.0f "
-                             "(bone mass %.2f); hold lag %.1f cm, force %.0f N, torque %.1f N m",
+                             "(bone mass %.2f); hold lag %.1f cm, force %.0f N, torque %.1f N m; thrust %d",
                              cs->GetName().c_str(), stab_var(cs, STR("Hitting Body")), stab_var(cs, STR("Activate Constraint")), stab_var(cs, STR("Distance")), lin,
-                             ang, 100000.0 * bm, bm, h.lag, h.force_n, h.torque_nm);
+                             ang, 100000.0 * bm, bm, h.lag, h.force_n, h.torque_nm, bool_property(cs, STR("Thrust?")) ? 1 : 0);
                 }
             }
             StabWatch& w = g_stab_watch[side];
@@ -34030,7 +34242,6 @@ namespace
         { HSVR_SUB("after:install_player_damage"); install_player_damage(true); }
         { HSVR_SUB("after:install_muscle_hooks"); install_muscle_hooks(); }
         { HSVR_SUB("after:stab_no_rubber_band"); stab_no_rubber_band(context); }
-        { HSVR_SUB("after:cut_through_tick"); cut_through_tick(context); }
         { HSVR_SUB("after:meat_watch_tick"); meat_watch_tick(); }
         { HSVR_SUB("after:stab_log_tick"); stab_log_tick(context); }
         { HSVR_SUB("after:install_hit_haptics"); install_hit_haptics(); }
@@ -39031,6 +39242,7 @@ namespace
         g_fake_two_up.store(20.0);
         g_fake_thrust_pitch.store(60.0);
         g_fake_thrust_up.store(-5.0);
+        g_fake_thrust_side.store(0.0);
         g_ctl_track.on = false;
         g_hold_rebase_for[0] = g_hold_rebase_for[1] = nullptr;
         g_hold_rebase_req[0] = g_hold_rebase_req[1] = false;
@@ -41316,9 +41528,32 @@ namespace
                 UObjectGlobals::FindAllOf(STR("Willie_BP_C"), foes);
                 int moved = 0;
                 static const FName pelvis_bone(STR("pelvis"), FNAME_Add);
+                // A foe out of the fight (a body waiting to be removed) stays where it lies when a live one is
+                // there to move: two bodies put on one spot threw each other (27ijkn round 3, after a respawn).
+                // Only one foe goes to the spot: the nearest live one (two put on one spot threw each other; 27ijkn
+                // round 4, a second live foe in the room after a case change).
+                UObject* chosen = nullptr;
+                double best_d = 1e30;
+                {
+                    UObject* pmesh = object_property(player, STR("Mesh"));
+                    Vec3 pp = pmesh ? socket_location(pmesh, pelvis_bone) : Vec3{};
+                    for (UObject* foe : foes)
+                    {
+                        if (!foe || foe == player || foe->GetName().rfind(STR("Default__"), 0) == 0) continue;
+                        UObject* fm = object_property(foe, STR("Mesh"));
+                        double d = fm ? length(socket_location(fm, pelvis_bone) - pp) : 1e29;
+                        if (!room_alive(foe, foes)) d += 1e20; // out of the fight: only when no live one is there
+                        if (d < best_d) best_d = d, chosen = foe;
+                    }
+                }
                 for (UObject* foe : foes)
                 {
                     if (!foe || foe == player || foe->GetName().rfind(STR("Default__"), 0) == 0) continue;
+                    if (foe != chosen)
+                    {
+                        HSVR_LOG("Script: hsvr.foe_front: %ls left where it is (%s)", foe->GetName().c_str(), room_alive(foe, foes) ? "not the nearest live foe" : "out of the fight");
+                        continue;
+                    }
                     UObject* fm = object_property(foe, STR("Mesh"));
                     // As room_place_foes: his body stops simulating while he is moved and comes back to
                     // physics at rest (room_settle_foes). Moved while simulating, the pose drives saw the
@@ -42764,8 +42999,10 @@ namespace
                 g_fake_arm_mode.store(atoi(entry.command.c_str() + 14));
                 g_fake_arm_epoch.fetch_add(1);
                 int mode_arg = 0;
-                double a1 = 0, a2 = 0, a3 = 0;
-                int got = sscanf(entry.command.c_str() + 14, "%d %lf %lf %lf", &mode_arg, &a1, &a2, &a3);
+                double a1 = 0, a2 = 0, a3 = 0, a4 = 0;
+                int got = sscanf(entry.command.c_str() + 14, "%d %lf %lf %lf %lf", &mode_arg, &a1, &a2, &a3, &a4);
+                if ((mode_arg == 10 || mode_arg == 22) && got >= 5) g_fake_thrust_side.store(a4);
+                else if (mode_arg != 22) g_fake_thrust_side.store(0.0);
                 if (got >= 2) g_fake_two_up.store(a1);
                 g_fake_draw_cm.store(mode_arg == 11 && got >= 2 ? a1 : 0.0);
                 g_fake_two_online.store(mode_arg == 7 && got >= 3 && a2 != 0.0);
