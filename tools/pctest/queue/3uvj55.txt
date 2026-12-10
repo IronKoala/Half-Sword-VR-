@@ -17,3 +17,5 @@ Rig fixes in the TEST-ONLY hook build (keep private\hook-3uvj55-*.patch updated;
 Then, when a copy is named: run foe_sword_standing, foe_sword_wheel, foe_sword_down ONE AT A TIME, only while fewer than 2 Half Sword
 test games run PC-wide. Report as before (take line with the scabbard words, scabbard_where 1 s after, holster/sheathe/wheel lines,
 fps). Do NOT install.
+COPY NAMED (coordinator 14:22Z, disk now 218 GB free): make your own copy C:\HSTest\H from a clean master (tools\pctest\new-testcopy.ps1)
+and use ONLY H. One game at a time, only while fewer than 2 test games run PC-wide. Go ahead with ROUND 3 runs on H.
