@@ -1,8 +1,11 @@
 # Knocked out through the game's own Consciousness Cap (-50 -> Fall Asleep; 0 is raised by the tick before its check), then awake again (cap 100 -> Wake Up Event).
+# Player Match End 1 (test aid): the game makes UI_Lose (pause) only if it is 0, 4 s after a knockout he has not woken from; flat does the same.
 0.5:hsvr.wait room_ready = 1 20 0 room revealed
 0.6:hsvr.fake_head_drop 0
 0.7:hsvr.fake_look 0
 0.8:hsvr.player_immortal
+0.85:hsvr.pawn_set Player Match End 1
+0.86:hsvr.expect var:Player_Match_End = 1 test aid: the lose screen (UI_Lose after a knockout longer than ~4 s, as flat) is skipped so the get-up can be seen
 1.0:hsvr.arm_move 1
 2.0:hsvr.expect posed = 1 posed from the headset before
 2.1:hsvr.expect var:Asleep = 0 awake before

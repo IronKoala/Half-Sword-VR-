@@ -1,7 +1,10 @@
 # VR: knocked out with cap -50, then the game's own recovery wakes him (no cap set). Samples every 2 s: how Wake Up Rate,
+# Player Match End 1 (test aid): the game makes UI_Lose (pause) only if it is 0, 4 s after a knockout he has not woken from; flat does the same.
 # consciousness, All Body Tonus and Fallen move after waking, and whether/when he gets up.
 0.5:hsvr.wait room_ready = 1 20 0 room revealed
 0.8:hsvr.player_immortal
+0.85:hsvr.pawn_set Player Match End 1
+0.86:hsvr.expect var:Player_Match_End = 1 test aid: the lose screen (UI_Lose after a knockout longer than ~4 s, as flat) is skipped so the get-up can be seen
 0.6:hsvr.fake_head_drop 0
 0.7:hsvr.fake_look 0
 1.0:hsvr.arm_move 1
