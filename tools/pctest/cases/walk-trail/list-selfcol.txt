@@ -1,0 +1,5 @@
+# m20 retry: seamless 9 s track, no armour. No passport has his exact sword (Commoner Blade_G_70/Guard_JC/Grip_15_T2/Pommel_P, 2.07 kg, centre 13.3 cm);
+# Knight passport 2 (Blade_A_85, 1.87 kg, centre 17.2, same hand-and-a-half grip type 11) is the nearest by mass, inertia and grip; passport 3 (Blade_G_60, 1.56 kg, one-hand) is the nearest blade family/length.
+sc_a_base|steps-walk_long_bare.txt|hold_blocker_log=1
+sc_b_noself|steps-walk_long_bare.txt|hold_blocker_log=1;pose_hold_self_collision=0
+sc_c_g60_base|steps-walk_long_bare_g60.txt|hold_blocker_log=1
