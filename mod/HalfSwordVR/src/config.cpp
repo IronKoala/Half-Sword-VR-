@@ -695,6 +695,7 @@ namespace hsvr
         num("pose_grab_seat_reverse_bias_deg", c.pose_grab_seat_reverse_bias_deg);
         flag("pose_lantern_game_seat", c.pose_lantern_game_seat);
         num("pose_swing_speed_lo", c.pose_swing_speed_lo);
+        num("pose_swing_aim_cm", c.pose_swing_aim_cm);
         num("pose_swing_speed_hi", c.pose_swing_speed_hi);
         flag("pose_swing_from_chest", c.pose_swing_from_chest);
         num("pose_swing_speed_fall_s", c.pose_swing_speed_fall_s);
