@@ -23544,7 +23544,18 @@ namespace
         double mk2 = (std::max)(0.0, body2), mc2 = (std::max)(1.0, mk2 * 0.5);
         // The second hand's rest pose: the item exactly in that hand, as it took it (its own turn, its own spot).
         Quat rot2 = (g_pose.hand_rot[s2] * g_two.rel).normalized();
-        Vec3 pos2 = g_two.bs_p2 - rot2.rotate(g_two.bs_local);
+        // The swing cap holds the whole item back, not only the main hand's grip (2026-12-10): the main target was capped
+        // above (swing_cap), so the second hand's target moves with it by the same rigid correction. Before, the second hand
+        // pulled the item to the live controller, so two-handed cuts got past the cap (Dec 10 5:50 AM playtest: min longsword
+        // two-handed "it just needs a lower speed cap"; earlier "it overswings a lot more" when two-handed).
+        Vec3 p2 = g_two.bs_p2;
+        {
+            const Quat qc = (target_rot * target_rot_in.inverse()).normalized();
+            const Vec3 P_in = target_pos_in + target_rot_in.rotate(pivot), P = target_pos + target_rot.rotate(pivot);
+            rot2 = (qc * rot2).normalized();
+            p2 = P + qc.rotate(g_two.bs_p2 - P_in);
+        }
+        Vec3 pos2 = p2 - rot2.rotate(g_two.bs_local);
         bool same = h.free.set && h.free.has_handle && g_two.has_handle && length(h.free.ha - g_two.ha) < 0.5 && length(h.free.hb - g_two.hb) < 0.5;
         // Which hand turns it, and how much. B&S decides this in Handle.RefreshJointDrive, which only OnGrab, OnUnGrab and
         // SetSliding call (Handle.cs 1469, 1625, 968/980), from the two grips as they took hold (gripInfo, fixed on the handle);
@@ -23705,7 +23716,7 @@ namespace
         {
             o.touched = true;
             if (shaft_roll)
-                set_component_transform(o.sphere, g_two.bs_p2 - rot2_eff.rotate(g_two.bs_local), rot2_eff, false);
+                set_component_transform(o.sphere, p2 - rot2_eff.rotate(g_two.bs_local), rot2_eff, false);
             else
                 set_component_transform(o.sphere, pos2, rot2, false);
             double slide2 = g_two.sliding && g_two.has_handle ? g_two.slide_c : -1.0;
@@ -23726,11 +23737,11 @@ namespace
                 bs_drive_joint(o, mass, I, com_l, o.made_at, o.joint_in_item, 10000.0 * mk2, pc * mc2, 6000.0 * mk2, !main_turns ? 2200.0 * rot_scale * mk2 : 0.0,
                                !main_turns ? 90.0 * rot_scale * mc2 : 0.0, !main_turns ? 500.0 * rot_scale * mk2 : 0.0, slide2, err2_l);
         }
-        Vec3 stretch2 = g_two.bs_p2 - at_world;
+        Vec3 stretch2 = p2 - at_world;
         {
             // Test measures (hsvr.expect two_*), as before the port: the weapon's grip-to-grip line against the line between where
             // the hands want those grips, either hand's point off the weapon's line, its sustained spin, and spin reversals (jitter).
-            Vec3 g1 = pivot_world, g2 = at_world, h1 = target_pivot, h2 = g_two.bs_p2;
+            Vec3 g1 = pivot_world, g2 = at_world, h1 = target_pivot, h2 = p2;
             Vec3 wl = g2 - g1, hl = h2 - h1;
             g_two_spot_now.store(length(stretch2));
             if (length(wl) > 5.0 && length(hl) > 5.0)
