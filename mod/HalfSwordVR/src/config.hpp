@@ -371,8 +371,9 @@ namespace hsvr
         // "Walk Speed Rate Run" = pose_move_walk_rate (1 = the flat game's walk, its CapsLock state; 2 = its default run;
         // 0 = leave the game's own value). Swinging your arms (Blade & Sorcery's run) blends up to the game's
         // "Running Speed Rate": each hand's up-and-down speed pose_sprint_min_ms..max_ms (m/s) -> 0..1, averaged,
-        // eased at pose_sprint_smoothing per second, only while walking within acos(pose_sprint_run_dot) of your body's
-        // facing, never with both hands on one item.
+        // eased at pose_sprint_smoothing per second, only while the stick points within acos(pose_sprint_run_dot) of
+        // straight ahead in the frame it steers by (pose_move_relative: the head, as B&S's body follows its head), never
+        // with both hands on one item.
         double pose_move_walk_rate = 1.0;
         bool pose_sprint = true;
         double pose_sprint_min_ms = 0.5;
@@ -385,8 +386,12 @@ namespace hsvr
         // 3 = both (default: Matthew 2026-12-07 23:57Z moved the kick to the right stick so the left click is the sprint).
         // pose_sprint 0 turns all of it off.
         int pose_sprint_mode = 3;
-        // The game's backward/sideways slow-down (x0.75) read from the stick against your body's facing instead of from
-        // where his ragdoll hips sit under the capsule.
+        // The left stick click's sprint survives the stick passing through centre for this long (s): reversing or a
+        // loose thumb crosses centre for ~40 ms (Dec 10 m22). Let go longer than this and the sprint ends.
+        double pose_sprint_release_s = 0.25;
+        // The game's backward/sideways slow-down (x0.75) read from the stick's own way (forward = where the stick steers
+        // from, pose_move_relative; the flat game's forward is where you look) instead of from where his ragdoll hips
+        // sit under the capsule.
         bool pose_move_dir = true;
         // What you carry (held, belted, on the back, strapped pavise; the game's "Mass Default") slows the walk:
         // x MapRange(kg / FClamp(MapRange(Muscle Rate 0..1 -> 20..40), 1) 0..1 -> 1..pose_move_weight_floor), the game's

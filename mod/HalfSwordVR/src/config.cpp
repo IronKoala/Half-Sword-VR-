@@ -477,6 +477,7 @@ namespace hsvr
         num("pose_sprint_smoothing", c.pose_sprint_smoothing);
         num("pose_sprint_run_dot", c.pose_sprint_run_dot);
         integer("pose_sprint_mode", c.pose_sprint_mode);
+        num("pose_sprint_release_s", c.pose_sprint_release_s);
         flag("pose_move_dir", c.pose_move_dir);
         flag("pose_move_weight", c.pose_move_weight);
         num("pose_move_weight_floor", c.pose_move_weight_floor);
