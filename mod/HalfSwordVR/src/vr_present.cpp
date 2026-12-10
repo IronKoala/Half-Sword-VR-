@@ -1598,11 +1598,12 @@ float4 PSMain(VSOut i) : SV_Target
             h.hud[1] = (float)std::tan(std::clamp(cfg.hud_picture_deg, 5.0, 85.0) * k);
             h.hud[2] = alpha_is_coverage ? 1.0f : 0.0f;
             h.hud[3] = (float)std::tan(std::clamp(cfg.hud_picture_deg_v, 5.0, 85.0) * k);
-            float black = shared().hud_black.load();
-            double clear = std::clamp(cfg.hud_black_clear_deg, 0.0, 80.0);
-            double full = std::clamp(clear + (std::max)(cfg.hud_black_ramp_deg, 0.5), 0.0, 85.0);
-            h.hud2[0] = black > 0.0f ? black : 0.0f;
-            h.hud2[1] = (float)std::clamp(cfg.hud_black_max, 0.0, 1.0);
+            float ko = shared().knockout.load();
+            BlackoutShape shape = blackout_shape(cfg, shared().hud_black.load(), ko);
+            float black = (float)shape.black;
+            double clear = shape.clear_deg, full = shape.full_deg;
+            h.hud2[0] = black;
+            h.hud2[1] = (float)shape.max;
             h.hud2[2] = (float)std::tan(clear * k);
             h.hud2[3] = (float)std::tan(full * k);
             static double last[2] = {-10.0, -10.0};
@@ -1612,9 +1613,9 @@ float4 PSMain(VSOut i) : SV_Target
                 last[e & 1] = now;
                 double yaw = std::atan2(-(double)h.view[0][2], (double)h.view[2][2]) / k;
                 HSVR_LOG("Vignette: %s eye: the game's HUD picture over the view out to %.0f / %.0f deg (alpha %s), eye turned %.1f deg from the head; "
-                         "blackout %.2f, at most %.2f, from %.0f deg, full at %.0f deg",
+                         "blackout %.2f, at most %.2f, from %.0f deg, full at %.0f deg%s",
                          e == 0 ? "left" : "right", cfg.hud_picture_deg, cfg.hud_picture_deg_v, alpha_is_coverage ? "= its coverage" : "= its brightness (2-bit window alpha)",
-                         yaw, black, h.hud2[1], clear, full);
+                         yaw, black, h.hud2[1], clear, full, ko > 0.0f ? " (knocked out)" : "");
             }
         }
 
