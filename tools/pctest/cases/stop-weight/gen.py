@@ -6,7 +6,7 @@ import os
 here = os.path.dirname(os.path.abspath(__file__))
 tmpl = open(os.path.join(here, "..", "damp-sweep", "steps-med_arming_1h.txt"), encoding="utf-8").read().splitlines()
 KN = "passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight "
-MACE2H = os.environ.get("MACE2H", "")
+MACE2H = os.environ.get("MACE2H", "/Game/Assets/Weapons/Blueprints/Built_Weapons/Tools/BP_Weapon_Tool_Maul.BP_Weapon_Tool_Maul_C")  # 2H maul (2.26 kg); from Git Bash set MSYS_NO_PATHCONV=1 or the path gets mangled
 weapons = {"arming": KN + "3", "bastard": KN + "2", "mace1h": KN + "4", "axe2h": KN + "5",
            "axe1h": "/Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/ModularWeaponBP_Axe.ModularWeaponBP_Axe_C"}
 if MACE2H:
