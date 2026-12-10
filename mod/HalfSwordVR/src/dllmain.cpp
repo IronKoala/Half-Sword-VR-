@@ -33385,6 +33385,16 @@ namespace
             diag_add(f, "actL", diag_value(foe, STR("L Hand Active")));
             diag_add(f, "gripL", diag_value(foe, STR("L_GripType_Current")));
             diag_add(f, "stanceF", diag_value(foe, STR("Combat Stance")));
+            // His body lean (bob and weave): BobnWeave and how far his head is off his pelvis sideways/back.
+            diag_add(f, "bobW", diag_value(foe, STR("BobnWeave")));
+            if (fm)
+            {
+                static const FName head_b(STR("head"), FNAME_Add), pelvis_b(STR("pelvis"), FNAME_Add);
+                Vec3 hd = socket_location(fm, head_b) - socket_location(fm, pelvis_b);
+                char lb[48];
+                snprintf(lb, sizeof lb, " lean %.0f", std::hypot(hd.x, hd.y));
+                f += lb;
+            }
             UObject* ai = object_property(foe, STR("Controller"));
             std::string a;
             if (ai)
@@ -33516,7 +33526,7 @@ namespace
     // AI, its Past, and his pawn's Aim Vector_0 as the AI writes it @140890) - the swing his attack mode wound up is
     // taken over by the guard, as switching to defend would. It lapses 0.1 s after the blade leaves; his own aim then
     // eases back from the guard (VInterpTo @140629).
-    struct Defend { double gx = 0.0, gy = 0.0, until = 0.0; };
+    struct Defend { double gx = 0.0, gy = 0.0, until = 0.0, aim_t = 0.0; bool parry = false; };
     std::unordered_map<UObject*, Defend> g_defend; // by his AI controller
     double g_defend_ticks = 0.0; // test: his AI ticks whose aim the guard took over (expect foe_defend_ticks)
     void ai_defend_after_tick(Hook::TCallbackIterationData<void>&, UObject* context, UFunction* function, void*)
@@ -33535,8 +33545,27 @@ namespace
         const double gx = it->second.gx, gy = it->second.gy;
         for (const TCHAR* name : {STR("Aim Vector AI"), STR("Aim Vector AI Past")})
             if (FProperty* p = prop_chain(context, name)) write_three(reinterpret_cast<uint8_t*>(context) + p->GetOffset_Internal(), p, gx, gy, 0.0);
-        if (UObject* pawn = object_property(context, STR("My Pawn")))
-            if (FProperty* p = prop_chain(pawn, STR("Aim Vector_0"))) write_three(reinterpret_cast<uint8_t*>(pawn) + p->GetOffset_Internal(), p, gx, gy, 0.0);
+        UObject* my_pawn = object_property(context, STR("My Pawn"));
+        if (my_pawn)
+            if (FProperty* p = prop_chain(my_pawn, STR("Aim Vector_0"))) write_three(reinterpret_cast<uint8_t*>(my_pawn) + p->GetOffset_Internal(), p, gx, gy, 0.0);
+        // A parry (foe_guard_blow): the cue weighs his pawn's Aim Vector, which his Willie eases toward Aim Vector_0 at the
+        // flat aim speed - too slow for a VR blow (Yard 2026-12-10: Parry Rate peak 0.00-0.10 on 12 of 14 parries). It is
+        // moved toward the parry point at pose_vr_parry_aim_rate (aim units a second; 0 = the game's own speed only).
+        double rate = hsvr::config().pose_vr_parry_aim_rate;
+        if (it->second.parry && rate > 0.0 && my_pawn)
+            if (FProperty* p = prop_chain(my_pawn, STR("Aim Vector")))
+            {
+                double dt = it->second.aim_t > 0.0 ? std::clamp(now - it->second.aim_t, 0.0, 0.05) : 1.0 / 60.0;
+                it->second.aim_t = now;
+                uint8_t* at = reinterpret_cast<uint8_t*>(my_pawn) + p->GetOffset_Internal();
+                double v[3] = {0.0, 0.0, 0.0};
+                read_three(at, p, v);
+                {
+                    double dx = gx - v[0], dy = gy - v[1], dz = -v[2], d = std::sqrt(dx * dx + dy * dy + dz * dz), step = rate * dt;
+                    double k = d > step ? step / d : 1.0;
+                    write_three(at, p, v[0] + dx * k, v[1] + dy * k, v[2] + dz * k);
+                }
+            }
         // Defend mode starts no swing (an attack is set up only in attack mode, @52873-57716); one already under way
         // kept running under the guard (run11: Attack Sequence 3 on half the guarded lines, 7 hits taken vs 1). So his
         // attack is put back to its start (Attack Sequence 0, Swing Stage 0) as if he had not committed to it.
@@ -33544,6 +33573,145 @@ namespace
         set_variable(context, STR("Attack Swing Stage"), 0.0, nullptr, nullptr);
         g_defend_ticks += 1.0;
         HSVR_LOG_EVERY(0.5, "Threat: %ls defends: aim to the guard (%.0f, %.0f) after his AI tick", context->GetName().c_str(), gx, gy);
+    }
+
+    // ---- Foes slip, parry and riposte your blows (pose_vr_slip_chance, pose_vr_parry_chance, pose_vr_riposte_chance) ----
+    // Beyond flat (Matthew 2026-12-10 13:48Z chose "Both"): in the shipped game a foe never parries you (the cue is
+    // switched off), has no riposte, and bobs and weaves only when Distance x skill > your longest weapon + 50 x (Target
+    // Look Dot + 1) and he is not attacking (AI UG @118092-119270), so never within your reach. Each blow coming at him
+    // (an immediate parry cue after >= 0.4 s without one) is decided once, by his weapon skill:
+    //  - slip (a blow above his chest only): the game's own bob and weave is switched on for pose_vr_slip_s. Its latch
+    //    (@41297 / @41434) writes AI Dodge Bob and his pawn's BobnWeave only when its gate changes, so set from here they
+    //    stay; his AI then does what it does when bobbing: hands down (@135223, @135814), aim away from the threat
+    //    (@138293, @140416), strafe (@110889), sprint + Dodging (@122675), and his body leans (Willie BobnWeave).
+    //  - parry: after his AI tick his aim is put on the parry point (the guard point the cue's Offset aims at) until
+    //    the blow passes, and his half-built swing is dropped (ai_defend_after_tick); the cue then grows his Parry Rate
+    //    by the game's own rule (x his skill, Send Threat Location R).
+    //  - riposte: a parry whose Parry Rate reached 0.25 fills his attack countdown (Change Attack Rate 1, @57641-57716),
+    //    so the game starts his next swing at once.
+    struct FoeGuard
+    {
+        double last_blow = 0.0, slip_until = 0.0, rate_peak = 0.0, gx = 0.0, gy = 0.0, acc = 0.0, acc_t = 0.0;
+        int act = 0; // 0 nothing, 1 parry, 2 slip, 3 lean + parry
+        bool lean_only = false; // the slip on now is the body lean alone (act 3)
+        bool slipping = false;
+    };
+    std::unordered_map<UObject*, FoeGuard> g_guard; // by foe pawn
+    double g_slips = 0.0, g_parries = 0.0, g_parried = 0.0, g_ripostes = 0.0; // tests: foe_slips, foe_parries, foe_parried, foe_ripostes
+    double roll01() { return (std::rand() + 0.5) / (RAND_MAX + 1.0); }
+
+    void set_slip(UObject* foe, bool on, bool lean_only = false)
+    {
+        UObject* ai = object_property(foe, STR("Controller"));
+        if (ai && !lean_only) set_bool_property(ai, STR("Dodge Bob"), on);
+        set_bool_property(foe, STR("BobnWeave"), on);
+    }
+
+    // A blow coming at him (immediate cue) with its parry guard point (gx, gy).
+    void foe_guard_blow(UObject* foe, UObject* ai, bool high, double gx, double gy)
+    {
+        const hsvr::Config& cfg = hsvr::config();
+        static bool tracked = on_freed([] { erase_gone_keys(g_guard); });
+        (void)tracked;
+        double now = hsvr::now_seconds();
+        FoeGuard& g = g_guard[foe];
+        if (now - g.last_blow > 0.4)
+        {
+            double skill = std::clamp(read_number_variable(foe, STR("Weapon Skill (Temp)")), 0.0, 1.0);
+            bool fallen = bool_property(foe, STR("Fallen")) || bool_property(foe, STR("Downed"));
+            double seq = ai ? read_number_variable(ai, STR("Attack Sequence")) : 0.0;
+            double r = roll01();
+            g.act = 0, g.rate_peak = 0.0, g.acc = 0.0, g.acc_t = 0.0;
+            bool can_lean = !fallen && high && seq != 3.0;
+            if (can_lean && roll01() < skill * cfg.pose_vr_lean_parry_chance) g.act = 3;
+            else if (can_lean && r < skill * cfg.pose_vr_slip_chance) g.act = 2; // not mid-strike (the game's own rule for bobbing while attacking, @118490)
+            else if (!fallen && roll01() < skill * cfg.pose_vr_parry_chance) g.act = 1;
+            if (g.act == 2 || g.act == 3)
+            {
+                if (g.slipping && g.lean_only != (g.act == 3)) set_slip(foe, false, g.lean_only);
+                g.slip_until = now + cfg.pose_vr_slip_s;
+                g.lean_only = g.act == 3;
+                g_slips += 1.0;
+            }
+            if (g.act == 1 || g.act == 3) g_parries += 1.0;
+            HSVR_LOG("Guard: blow at %ls (%s, skill %.2f, his attack step %.0f): %s", foe->GetName().c_str(), high ? "high" : "low", skill, seq,
+                     g.act == 3 ? "he leans and parries it" : g.act == 2 ? "he slips it (bob and weave)" : g.act == 1 ? "he parries it" : "no answer this time");
+        }
+        g.last_blow = now;
+        g.gx = gx, g.gy = gy;
+        if ((g.act == 1 || g.act == 3) && ai)
+        {
+            static bool tracked_df = on_freed([] { erase_gone_keys(g_defend); });
+            (void)tracked_df;
+            Defend& df = g_defend[ai];
+            df.gx = gx, df.gy = gy, df.until = now + 0.15, df.parry = true;
+        }
+    }
+
+    // Every tick: slips on/off, parry peaks, ripostes once a parried blow has passed.
+    void foe_guard_tick()
+    {
+        if (g_guard.empty()) return;
+        const hsvr::Config& cfg = hsvr::config();
+        double now = hsvr::now_seconds();
+        for (auto it = g_guard.begin(); it != g_guard.end();)
+        {
+            UObject* foe = it->first;
+            FoeGuard& g = it->second;
+            if (!object_alive(foe))
+            {
+                it = g_guard.erase(it);
+                continue;
+            }
+            bool slip = now < g.slip_until;
+            if (slip) set_slip(foe, true, g.lean_only); // his AI's latch would only write it again on a change of its own gate
+            else if (g.slipping) set_slip(foe, false, g.lean_only);
+            g.slipping = slip;
+            // His Parry Rate, by the cue's own growth (Send Threat Location R: + MRC(aim to point, (45 x skill)..0 -> 0..dt x 10)
+            // x skill) but without the fast decay (Willie UG @486832: FInterpTo 0 at 25 a second once his Aim Swing Speed is up)
+            // that his own aim racing onto the point (above) set off: Yard 2026-12-10 round 3, aim on the point within
+            // 0.01-0.13 s yet Parry Rate held at 0.10-0.17, the balance of that growth and that decay.
+            if ((g.act == 1 || g.act == 3) && now - g.last_blow < 0.2)
+            {
+                double dt = g.acc_t > 0.0 ? std::clamp(now - g.acc_t, 0.0, 0.05) : 0.0;
+                g.acc_t = now;
+                double av[3] = {0.0, 0.0, 0.0};
+                if (FProperty* ap = prop_chain(foe, STR("Aim Vector"))) read_three(reinterpret_cast<uint8_t*>(foe) + ap->GetOffset_Internal(), ap, av);
+                double skill = std::clamp(read_number_variable(foe, STR("Weapon Skill (Temp)")), 0.0, 1.0);
+                double window = 45.0 * skill, d = std::hypot(av[0] - g.gx, av[1] - g.gy);
+                if (window > 0.0) g.acc = (std::min)(1.0, g.acc + std::clamp(1.0 - d / window, 0.0, 1.0) * dt * 10.0 * skill);
+                for (const TCHAR* side : {STR("R Parry Rate"), STR("L Parry Rate")})
+                {
+                    double r = read_number_variable(foe, side);
+                    if (r >= 0.0 && r < g.acc && (side[0] == 'R' || r > 0.01)) set_variable(foe, side, g.acc);
+                }
+            }
+            if (g.act == 1 || g.act == 3)
+                g.rate_peak = (std::max)({g.rate_peak, read_number_variable(foe, STR("R Parry Rate")), read_number_variable(foe, STR("L Parry Rate"))});
+            if (g.act != 0 && now - g.last_blow > 0.4) // the blow has passed
+            {
+                if (g.act == 1 || g.act == 3)
+                {
+                    bool parried = g.rate_peak >= 0.25;
+                    if (parried) g_parried += 1.0;
+                    double skill = std::clamp(read_number_variable(foe, STR("Weapon Skill (Temp)")), 0.0, 1.0);
+                    UObject* ai = object_property(foe, STR("Controller"));
+                    bool rolled = parried && ai && roll01() < skill * cfg.pose_vr_riposte_chance && !bool_property(foe, STR("Fallen"));
+                    double seq = ai ? read_number_variable(ai, STR("Attack Sequence")) : -1.0;
+                    bool riposte = rolled && seq == 0.0;
+                    if (riposte)
+                    {
+                        set_variable(ai, STR("Change Attack Rate"), 1.0);
+                        g_ripostes += 1.0;
+                    }
+                    HSVR_LOG("Guard: %ls's parry: Parry Rate peak %.2f (%s)%s", foe->GetName().c_str(), g.rate_peak, parried ? "parried" : "too late",
+                             riposte ? ", ripostes: his swing starts now" : !parried ? "" : rolled ? ", no riposte: his attack already under way" : ", no riposte (roll)");
+                }
+                g.act = 0;
+            }
+            if (!g.slipping && g.act == 0 && now - g.last_blow > 5.0) it = g_guard.erase(it);
+            else ++it;
+        }
     }
 
     void blade_in_space(UObject* foe, const hsvr::Vec3& chest, const hsvr::Vec3& at, double d, bool blow_coming)
@@ -33569,7 +33737,7 @@ namespace
             static bool tracked = on_freed([] { erase_gone_keys(g_defend); });
             (void)tracked;
             Defend& df = g_defend[ai];
-            if (!blow_coming || df.until <= 0.0) df.gx = gx, df.gy = gy; // a blow on its way: its parry guard point (set below)
+            if (!blow_coming || df.until <= 0.0) df.gx = gx, df.gy = gy, df.parry = false; // a blow on its way: its parry guard point (set below)
             df.until = hsvr::now_seconds() + 0.1;
         }
         g_space_max = (std::max)(g_space_max, level);
@@ -33581,6 +33749,7 @@ namespace
         using hsvr::Vec3;
         const hsvr::Config& cfg = hsvr::config();
         if (!cfg.pose_vr_parry || !pawn) return;
+        foe_guard_tick();
         double now = hsvr::now_seconds();
         // Each held blade's grip and tip now and their speeds (from the last tick).
         struct Blade { Vec3 grip, tip, v_grip, v_tip; double t = 0.0; bool moving = false; };
@@ -33700,6 +33869,7 @@ namespace
             if (immediate && cfg.pose_vr_blade_defend)
                 if (UObject* ai = object_property(foe, STR("Controller")))
                     if (auto df = g_defend.find(ai); df != g_defend.end()) df->second.gx = gx, df->second.gy = gy;
+            if (immediate) foe_guard_blow(foe, object_property(foe, STR("Controller")), best_at.z > chest.z, gx, gy);
             if (immediate)
                 if (UObject* ai = object_property(foe, STR("Controller")))
                 {
@@ -33711,12 +33881,17 @@ namespace
                         write_three(reinterpret_cast<uint8_t*>(ai) + dp->GetOffset_Internal(), dp, gx, gy, 0.0);
                 }
             g_parry_max = (std::max)({g_parry_max, read_number_variable(foe, STR("R Parry Rate")), read_number_variable(foe, STR("L Parry Rate"))});
-            if (now >= log_at)
+            if (now >= log_at || immediate)
             {
                 log_at = now + 0.25;
-                HSVR_LOG("Parry: cue to %ls: blade %.0f cm from his chest, coming at %.0f cm/s (%.2f s)%s; his parry rate R %.2f L %.2f, skill %.2f",
+                double av[3] = {0.0, 0.0, 0.0}, tl[3] = {0.0, 0.0, 0.0};
+                if (FProperty* ap = prop_chain(foe, STR("Aim Vector"))) read_three(reinterpret_cast<uint8_t*>(foe) + ap->GetOffset_Internal(), ap, av);
+                if (FProperty* tp = prop_chain(foe, STR("Threat Location R"))) read_three(reinterpret_cast<uint8_t*>(foe) + tp->GetOffset_Internal(), tp, tl);
+                HSVR_LOG("Parry: cue to %ls: blade %.0f cm from his chest, coming at %.0f cm/s (%.2f s)%s; his parry rate R %.2f L %.2f, skill %.2f; "
+                         "his aim (%.0f, %.0f) vs parry point (%.0f, %.0f) [blade local y %.0f z %.0f, his Threat Location R (%.0f, %.0f, %.0f)]",
                          foe->GetName().c_str(), best_d, best_c, best_t, immediate ? ", immediate" : "", read_number_variable(foe, STR("R Parry Rate")),
-                         read_number_variable(foe, STR("L Parry Rate")), read_number_variable(foe, STR("Weapon Skill (Temp)")));
+                         read_number_variable(foe, STR("L Parry Rate")), read_number_variable(foe, STR("Weapon Skill (Temp)")), av[0], av[1], gx, gy, ly, lz,
+                         tl[0], tl[1], tl[2]);
             }
         }
     }
@@ -39722,6 +39897,10 @@ namespace
         }
         bool known = true, matched = true;
         // pose_vr_stance keys: kept out of the long else-if chain below (MSVC C1061: blocks nested too deeply)
+        if (w == "foe_slips") { value = g_slips; return true; }
+        if (w == "foe_parries") { value = g_parries; return true; }
+        if (w == "foe_parried") { value = g_parried; return true; }
+        if (w == "foe_ripostes") { value = g_ripostes; return true; }
         if (w == "foe_parry_max") { value = g_parry_max; return true; } // pose_vr_parry: highest foe Parry Rate since the case began
         if (w == "foe_defend_ticks") { value = g_defend_ticks; return true; } // pose_vr_blade_defend: AI ticks guarded
         if (w == "foe_space_level") { value = g_space_max; return true; } // pose_vr_blade_space_cm: highest Threat Level a held blade gave

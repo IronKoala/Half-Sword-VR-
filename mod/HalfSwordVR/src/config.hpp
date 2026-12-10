@@ -488,6 +488,24 @@ namespace hsvr
         // A tip pointed at a foe (within pose_vr_stance_deg) within this of his body line counts as a blade in his space
         // (a thrust ready to go); 0 = off.
         double pose_vr_thrust_space_cm = 100.0;
+        // Foe defence beyond flat (Matthew 2026-12-10 13:48Z chose "Both": parry + riposte, and slip up close).
+        // Each blow (an immediate parry cue after >= 0.4 s without one) gets one roll per foe. A high blow (above his
+        // chest) first rolls a slip: his weapon skill x pose_vr_slip_chance -> the game's own bob and weave (AI Dodge
+        // Bob + pawn BobnWeave) for pose_vr_slip_s, which the game only allows beyond your weapon's reach and never
+        // while he attacks. Otherwise it rolls a parry: skill x pose_vr_parry_chance -> his aim is put on the parry
+        // point after his AI tick until the blow passes (the game's Parry Rate then grows by its own rule), his
+        // half-built swing is dropped. A parry that reached Parry Rate >= 0.25 rolls a riposte: skill x
+        // pose_vr_riposte_chance -> his attack countdown is filled (Change Attack Rate 1), so the game starts his
+        // swing at once. 0 = off for each chance.
+        double pose_vr_slip_chance = 0.6;
+        // A high blow can instead be leaned from AND parried (Matthew 2026-12-10 13:52Z): only his pawn's BobnWeave (the
+        // body lean) is set, not the AI's Dodge Bob (which drops his hands), with the parry aim as above. Rolled first.
+        double pose_vr_lean_parry_chance = 0.6; // Yard round 3 at full fps: lean median 18 cm vs 7 without (head over pelvis)
+        double pose_vr_slip_s = 0.6;
+        double pose_vr_parry_chance = 1.0;
+        // How fast a parrying foe's aim moves onto the parry point (aim units a second; flat caps the player aim at 175/s, his own rate not measured); 0 = his own.
+        double pose_vr_parry_aim_rate = 600.0;
+        double pose_vr_riposte_chance = 1.0;
         double pose_stamina_force_cap_n = 250.0;  // playtest 2026-11-21: clean holds p90 60 N, real swings 36-216 N, snags up to 1019 N
         double pose_stamina_torque_cap_nm = 30.0; // clean holds p90 26.5 N m, swings 8-32, snags up to 290
         // (A blade in a wound is held by the same joint as ever, B&S. This switch only keeps the wound bookkeeping.)
