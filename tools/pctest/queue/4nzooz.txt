@@ -14,3 +14,15 @@ Folder: HalfSwordDecomp\private\playtest-2026-12-10-0550 (recording t = log t + 
    and report the output. Also say which hand was near the head and what (if anything) it held.
 4. Do steps 1-3 TWICE (second pass reading the files again from the start) and say whether anything new turned up.
 Report everything raw; do not conclude causes.
+
+PC RULES for rounds 2+: at most 2 Half Sword test games PC-wide (count first, wait if 2 run); this thread runs ONE game at a time,
+only on its own copy C:\HSTest\K (make it with tools\pctest\new-testcopy.ps1 -Name K if missing). Start no build/test unless C: >= 10 GB free.
+Never touch his real game while his own Half Sword is running. Any rebuild uses /m:4 or fewer (cmake --build ... -- /m:4).
+
+ROUND 2: BUILD + TEST (no install).
+b2: Build the branch tip in C:\dev\hsvr-4nzooz (same way the other threads build the mod). Compile errors: paste verbatim and stop this round.
+    Else report built commit + main.dll SHA1 (first 8); copy main.dll to HalfSwordDecomp\private\main.dll.4nzooz-<commit>.
+t2: run-suite.ps1 -Copy C:\HSTest\K -List tools\pctest\cases\face-catch\list-r2.txt -Dll <that main.dll> -NoConfirm.
+    Per case: result, EVERY expect value (incl. report/record ones) verbatim, min fps. Also from walk_lag_m0 and walk_lag_m1 case logs:
+    every "Hold: right ... trails" line verbatim (they include "hand's sphere moving X cm/s (its target Y cm/s)"), and any
+    error/warning lines mentioning SetPhysicsLinearVelocity, SetLinearVelocityTarget or SetAngularVelocityTarget.

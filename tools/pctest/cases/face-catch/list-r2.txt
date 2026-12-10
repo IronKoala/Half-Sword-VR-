@@ -1,0 +1,10 @@
+# Round 2: which way of telling the physics the hand sphere's speed takes the walking trail away (0 = as installed).
+walk_lag_m0|steps-walk_sword_lag.txt|pose_hold_sphere_moves=0
+walk_lag_m1|steps-walk_sword_lag.txt|pose_hold_sphere_moves=1
+walk_lag_m2|steps-walk_sword_lag.txt|pose_hold_sphere_moves=2
+walk_lag_m3|steps-walk_sword_lag.txt|pose_hold_sphere_moves=3
+# His own one-handed longsword swings (Dec 7 recording): the swing gap with and without (the feel change).
+swing_m0|steps-swing_ls1h.txt|pose_hold_sphere_moves=0
+swing_m1|steps-swing_ls1h.txt|pose_hold_sphere_moves=1
+swing_m2|steps-swing_ls1h.txt|pose_hold_sphere_moves=2
+swing_m3|steps-swing_ls1h.txt|pose_hold_sphere_moves=3
