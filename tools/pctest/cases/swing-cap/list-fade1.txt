@@ -1,0 +1,5 @@
+# swing cap with size fade (pose_swing_cap_free_at_big): giga never capped, medium looser
+max_arming|steps-max_arming.txt|
+max_axe2h|steps-max_axe2h.txt|
+med_arming|steps-med_arming.txt|
+min_arming|steps-min_arming.txt|

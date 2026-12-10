@@ -22616,7 +22616,7 @@ namespace
     // V / (1 + m / M) and turns it at most W / (1 + I / I0), with m the weapon's mass, I its inertia about the grip, M = 2.73 kg (his
     // arm's mass at the hand: upper arm 1.39 + forearm 1.22 kg, fitted) and I0 = 0.6 kg m^2. Fitted on the medium Willie's mouse swings:
     // V 18.8 m/s and W 28.7 rad/s; the hand-speed fit is within 5% for knife, arming sword, mace, axe, 2H axe and pollaxe.
-    // V scales with his Muscle Rate as measured (min -1: 16.7, giga 2: 21 m/s), and a tired arm loses up to 10%. The held item's
+    // V scales with his Muscle Rate as measured (min -1: 16.7, giga 2: 23 m/s: 1 + 0.11 x Muscle Rate); stamina made no difference. The held item's
     // target (where the hold pulls it) may not run ahead of that; a faster controller leaves it behind for a moment.
     struct SwingCapState { UObject* weapon = nullptr; double t = -1.0; hsvr::Vec3 grip{}; hsvr::Quat rot{}; hsvr::Vec3 body{}; double last_log = -1e9; int bites = 0; double worst = 0.0; };
     SwingCapState g_swing_cap[2];
@@ -22640,7 +22640,18 @@ namespace
         }
         const double mr = read_number_variable(pawn, STR("Muscle Rate"));
         const double st = (std::clamp)(read_number_variable(pawn, STR("Stamina")), 0.0, 100.0);
-        const double strength = (mr < 0.0 ? 1.0 + 0.11 * mr : 1.0 + 0.055 * mr) * (0.9 + 0.1 * st / 100.0) * (std::max)(0.05, cfg.pose_swing_cap_scale);
+        // Stamina: the flat game's top speeds at half stamina and at an empty bar were the same within the runs' spread (round 6).
+        // Size: full cap on the weakest Willie, x10 looser (log scale) towards the top, none on the giga one (Matthew 2026-12-09:
+        // the giga Willie "shouldn't have any speed cap"). By Muscle Rate (min -1 .. giga 2), not body_size_factor: that read
+        // 0.74 / 1.09 / 1.14 for min / medium / giga in the test room, too close to tell medium from giga.
+        double size_free = 1.0;
+        if (cfg.pose_swing_cap_free_at_big)
+        {
+            const double t = (std::min)(1.0, (std::max)(0.0, (mr + 1.0) / 3.0));
+            if (t >= 0.999) { s.t = -1.0; return; } // the biggest Willie: never capped
+            size_free = std::exp(std::log(10.0) * t);
+        }
+        const double strength = (std::max)(0.3, 1.0 + 0.11 * mr) * (std::max)(0.05, cfg.pose_swing_cap_scale) * size_free;
         const Vec3 I = bs_joint_inertia(base);                         // kg cm^2 about its centre, crosswise in X/Y
         const double r = length(com - (pos + rot.rotate(pivot)));     // cm, grip to centre
         const double I_grip = ((std::max)(I.x, I.y) + mass * r * r) * 1e-4; // kg m^2
