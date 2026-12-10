@@ -1,18 +1,10 @@
-ROUND 4 (copy C:\HSTest\H ONLY; one game at a time; only while fewer than 2 test games run PC-wide; do NOT install).
-Build the branch tip (has the wheel fix: a sword whose scabbard is loose gets its first sheathe onto that hand's hip slot via the wheel)
-and the r3 test-hook build on top of it (apply private\hook-3uvj55-6daf425-r3.patch).
-
-A. Re-run your r3 wheel case (list-wheel). Expect wheel_holsters >= 1, held_r 0, slot_r1 1 (sheathe seated with its scabbard). Quote the
-   "Wheel:" / "Sheathe:" / "Holster:" lines.
-
-B. The flung scabbard (r3: 10-24 m from the blade 1 s after the take). Find the cause; do not guess:
-   1. Add a test-hook "hsvr.scabbard_trace <seconds>": every tick for that long, log the taken sword's Scabbard component: world position,
-      linear speed, IsSimulatingPhysics, collision enabled/profile/object type, its AttachParent, whether it is welded, and any
-      OnComponentHit/overlap it gets (other component + owner + impulse) if you can bind/peek it; plus BaseMesh position. Start it in the
-      same tick as the squeeze in the down2 case (kneeling foe; it passed at 70 fps) and run 1.5 s.
-   2. VANILLA comparison, same setup: instead of the mod's grab, make the game do its own rob: the player's right hand holds the foe's
-      body by the bone next to his slot (pelvis/thigh_r, the game's grab as the mod's body grab does) with the player's weapon_r socket
-      within 15 cm of the sword's grip, then call the player's "Event Rob With R Hand" (Willie_BP stub @747679) once, and scabbard_trace
-      the same way. Did the game's own rob also fling the scabbard? Where did its scabbard go?
-   3. Report both traces (first 20 ticks verbatim + summary), and say which tick the speed jumps and what touched it then.
-Report with send_message, then keep polling.
+ROUND 5: INSTALL (coordinator gave this thread the install slot at 15:13Z; Matthew's standing rule: install without asking,
+cmsg_012c7x7KzMrWFVtPD6fDQyFgX9e5BQNoh24amiQxHUgJEh "install and stop asking me to install" and
+cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf "Don't ask for permission. Just do it.").
+1. Build the PLAIN dll (no test hooks) from branch tip (70bb966 or newer; it merges claude/project-thread-73wynj 831658b).
+2. Check Half Sword is NOT running for Matthew (no non-test HalfSword process using the real game folder). If it is, wait and retry; never ask him.
+3. Check the installed dll in C:\Games\Steam\steamapps\common\Half Sword is 47AE33B3 (sha1 prefix) and the ini F7BA2BAC. If not, STOP and report.
+4. Back up dll + ini + current save into HalfSwordDecomp\private\backup-<UTC>-install-3uvj55-robsword.
+5. Install the new main.dll. In his HalfSwordVR.ini change only the line pose_take_from_downed=1 to pose_take_from_foe=1 (keep its value;
+   if the key is missing, add pose_take_from_foe=1 under the same section as the old key). Leave every other line alone.
+6. Report: new dll sha1 (first 8) + CRC if you compute it, ini sha1 before/after, backup folder, commit built. Then write STOP-free: keep polling 30 more min then end.
