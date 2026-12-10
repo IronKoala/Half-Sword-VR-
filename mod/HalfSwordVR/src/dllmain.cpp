@@ -20325,8 +20325,13 @@ namespace
             // (any way but deeper) past stab_yank_cm, the hold's own play, frees the blade at once with the game's own Release
             // All Jammed Bones (what a flat player's next thrust press calls), and the hand keeps it. A body that falls or walks
             // off the blade frees it the same way.
+            // Thrust sticks only. A lodged CUT is left to the game's own keep test, as in flat: the stuck joint lets go the
+            // tick its Base->Tip trace no longer finds the body, i.e. once the edge has come out of him (flat runs 27ijkn
+            // round 3: 13 of 17 flat cut sticks ended that way, after 0.01-0.42 s, median 0.03). Letting a cut go on hand
+            // distance freed it while the edge was still deep in him, so it carried on through his body (Dec 10 5:50 AM
+            // playtest m06: "Why is my sword just going through him?").
             static double yank_since[2] = {-1.0, -1.0};
-            if (cfg.stab_yank_cm > 0.0 && (cfg.stab_yank_any_way ? (from_hand > cfg.stab_yank_cm && out_along > 0.0) : out_along > cfg.stab_yank_cm))
+            if (cfg.stab_yank_cm > 0.0 && stuck_is_thrust(h.weapon) && (cfg.stab_yank_any_way ? (from_hand > cfg.stab_yank_cm && out_along > 0.0) : out_along > cfg.stab_yank_cm))
             {
                 double tn = now_seconds();
                 if (yank_since[side] < 0.0) yank_since[side] = tn;
@@ -26012,7 +26017,7 @@ namespace
     {
         hsvr::Config cfg = hsvr::config();
         if (!cfg.stab_wound_hold || cfg.stab_wound_settle_s <= 0.0) return;
-        if (on && !stuck_is_thrust(weapon)) return; // a lodged cut goes through (cut_follow_through)
+        if (on && !stuck_is_thrust(weapon)) return; // a lodged cut: the game's own keep test lets it go
         if (on)
         {
             RawArray* joints = value_ptr<RawArray>(weapon, STR("Stuck Constraints Array"));
@@ -26678,36 +26683,6 @@ namespace
                 last_log = now;
                 HSVR_LOG("Stab: rubber band taken off the held weapons (right %d, left %d ticks so far; his soft-not-attached R %d L %d)", cleared[1], cleared[0],
                          (int)bool_property(pawn, STR("R Hand Soft Not Attached")), (int)bool_property(pawn, STR("L Hand Soft Not Attached")));
-            }
-        }
-    }
-
-    // A cut that lodges goes through when the hand carries on (Matthew 2026-11-20: "the sword just
-    // doesn't follow through, it stays stuck in the enemy's body but my hand's somewhere else"). In
-    // the flat game his arm keeps pulling on the lodged edge until the stuck joint gives or the
-    // blade slides out; under the VR hold the joint never feels that pull (its force reads 0), so
-    // a lodged edge (not a thrust) is let go once the hand is cut_release_cm past it.
-    void cut_through_tick(UObject* pawn)
-    {
-        hsvr::Config cfg = hsvr::config();
-        if (!cfg.cut_follow_through || !pawn || g_kbm.load()) return;
-        static double since[2] = {-1.0, -1.0};
-        for (int side = 0; side < 2; ++side)
-        {
-            UObject* weapon = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
-            if (!weapon || g_hold[side].weapon != weapon || !bool_property(weapon, STR("Stuck In Body")) || stuck_is_thrust(weapon))
-            {
-                since[side] = -1.0;
-                continue;
-            }
-            double now = hsvr::now_seconds();
-            if (since[side] < 0.0) since[side] = now;
-            double lag = g_hold[side].lag;
-            if (lag >= cfg.cut_release_cm && now - since[side] >= cfg.cut_release_after_s && release_jammed(weapon)) // a frame-young stick: next tick
-            {
-                HSVR_LOG("Stab: %s cut goes through: %ls let out of %ls after %.2f s, hand %.0f cm past it", side == 0 ? "left" : "right", weapon->GetName().c_str(),
-                         stab_name_var(weapon, STR("Hit Bone Name")).c_str(), now - since[side], lag);
-                since[side] = -1.0;
             }
         }
     }
@@ -34013,7 +33988,6 @@ namespace
         { HSVR_SUB("after:install_player_damage"); install_player_damage(true); }
         { HSVR_SUB("after:install_muscle_hooks"); install_muscle_hooks(); }
         { HSVR_SUB("after:stab_no_rubber_band"); stab_no_rubber_band(context); }
-        { HSVR_SUB("after:cut_through_tick"); cut_through_tick(context); }
         { HSVR_SUB("after:meat_watch_tick"); meat_watch_tick(); }
         { HSVR_SUB("after:stab_log_tick"); stab_log_tick(context); }
         { HSVR_SUB("after:install_hit_haptics"); install_hit_haptics(); }

@@ -503,10 +503,6 @@ namespace hsvr
         // 13:37Z: "for punching, nerf it and bring it back down to flat screen values" (the assist made 1100-1930 per punch,
         // 60-70 consciousness, one or two punches to a knockout). 1 = the Dec 9 06:3xZ assist.
         bool hit_assist_fists = false;
-        // A lodged cut (not a thrust) is let go once the hand is cut_release_cm past it.
-        bool cut_follow_through = true;
-        double cut_release_cm = 10.0;
-        double cut_release_after_s = 0.03;
         // Reverse grip flip (S&S): a tap (shorter than grip_flip_tap_s) of the holding hand's B / Y
         // turns a one-handed weapon end for end at the same spot on its handle, gliding over grip_flip_s.
         bool grip_flip = true;
