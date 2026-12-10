@@ -1,0 +1,4 @@
+# m20 round 2 (8b8547d pose_hold_body_vel): seamless 9 s track, rig sword Knight passport 2, no armour, self collision 1 (default). Same spawn forced by the runner's bad-spawn list.
+bv_0|steps-walk_long_bare.txt|hold_blocker_log=1;pose_hold_body_vel=0
+bv_1|steps-walk_long_bare.txt|hold_blocker_log=1;pose_hold_body_vel=1
+bv_m1|steps-walk_long_bare.txt|hold_blocker_log=1;pose_hold_body_vel=-1

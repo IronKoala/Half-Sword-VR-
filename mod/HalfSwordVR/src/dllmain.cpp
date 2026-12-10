@@ -34527,13 +34527,16 @@ namespace
         for (int side = 0; side < 2; ++side)
         {
             UObject* weapon = g_hold[side].weapon;
-            if (!weapon || g_hold[side].blocked_cm <= 3.0 || gone(weapon) || !object_alive(weapon)) continue;
+            // Also while the hold trails its target by 12 cm+ (marker m20, Dec 10 2026: a sword held upright beside his shoulder
+            // sat 25-37 cm off his hand for seconds, standing still too; the rig never did it, so his game must name what held it).
+            if (!weapon || (g_hold[side].blocked_cm <= 3.0 && g_hold[side].lag <= 12.0) || gone(weapon) || !object_alive(weapon)) continue;
             UObject* base = object_property(weapon, STR("BaseMesh"));
             UObject* pommel = object_property(weapon, STR("PommelSk"));
             UObject* tip = object_property(weapon, STR("TippyTipScene"));
             if (!base || !pommel || !tip) continue;
             last = now;
             std::vector<UObject*> parts, found_all;
+            std::vector<std::vector<hsvr::Vec3>> found_at; // the sample points along the weapon where each was found
             attached_meshes(base, own_scabbard(weapon), parts);
             std::vector<int> channels;
             for (UObject* p : parts)
@@ -34564,7 +34567,12 @@ namespace
                 for (int32_t k = 0; found->Data && k < found->Num; ++k)
                 {
                     UObject* o = reinterpret_cast<UObject*>(found->Data[k]);
-                    if (o && o->GetOuterPrivate() != weapon && std::find(found_all.begin(), found_all.end(), o) == found_all.end()) found_all.push_back(o);
+                    if (!o || o->GetOuterPrivate() == weapon) continue;
+                    auto it = std::find(found_all.begin(), found_all.end(), o);
+                    if (it == found_all.end())
+                        found_all.push_back(o), found_at.push_back({at});
+                    else
+                        found_at[it - found_all.begin()].push_back(at);
                 }
                 found->Data = nullptr; // test only: the engine's small list is left
                 found->Num = found->Max = 0;
@@ -34572,13 +34580,41 @@ namespace
                 list->Num = list->Max = 0;
             }
             std::wstring text;
-            for (UObject* o : found_all)
+            for (size_t fi = 0; fi < found_all.size(); ++fi)
             {
+                UObject* o = found_all[fi];
                 Call e(o, STR("GetCollisionEnabled"));
                 e.run();
                 text += (text.empty() ? STR("") : STR("; "));
                 text += o->GetOuterPrivate() == pawn ? std::wstring(STR("OWN")) : o->GetOuterPrivate() ? o->GetOuterPrivate()->GetName() : std::wstring(STR("?"));
                 text += STR(".") + o->GetName() + STR(" c") + std::to_wstring(byte_result(e));
+                {
+                    // where along the weapon it was found (cm from the pommel, first..last sample), and for a body with bones the bone
+                    // body nearest any of those spots
+                    const std::vector<hsvr::Vec3>& ats = found_at[fi];
+                    wchar_t w[64];
+                    std::swprintf(w, 64, L" @%.0f-%.0f cm", hsvr::length(ats.front() - a), hsvr::length(ats.back() - a));
+                    text += w;
+                    if (class_name_starts(o, STR("SkeletalMeshComponent")) || class_name_starts(o, STR("PoseableMeshComponent")))
+                    {
+                        double best = 1e9;
+                        std::wstring bn;
+                        for (FName bone : physics_body_bones(o))
+                        {
+                            hsvr::Vec3 bp = socket_location(o, bone);
+                            for (const hsvr::Vec3& at : ats)
+                            {
+                                double d = hsvr::length(bp - at);
+                                if (d < best) best = d, bn = bone.ToString();
+                            }
+                        }
+                        if (!bn.empty())
+                        {
+                            std::swprintf(w, 64, L" near %ls %.0f cm", bn.c_str(), best);
+                            text += w;
+                        }
+                    }
+                }
                 for (int ch : channels)
                 {
                     Call r(o, STR("GetCollisionResponseToChannel"));
@@ -34587,7 +34623,31 @@ namespace
                     text += STR(" r") + std::to_wstring(ch) + STR("=") + std::to_wstring(byte_result(r));
                 }
             }
-            HSVR_LOG("Blocker: %s hold stopped %.1f cm; along the weapon: %ls", side == 0 ? "left" : "right", g_hold[side].blocked_cm, text.empty() ? STR("nothing") : text.c_str());
+            HSVR_LOG("Blocker: %s hold stopped %.1f cm (trails %.1f); along the weapon: %ls", side == 0 ? "left" : "right", g_hold[side].blocked_cm, g_hold[side].lag,
+                     text.empty() ? STR("nothing") : text.c_str());
+            // The hand's joint as the physics has it (what was written, not what the hold meant to write): each axis's spring,
+            // damper and force cap, its limit, and the item's own speed. Rules a weak or switched-off drive in or out.
+            const JointHand& jm = g_jh[side][0];
+            if (jm.con && jm.weapon == weapon)
+            {
+                auto dn = [&](const TCHAR* axis, const TCHAR* field) {
+                    return nested_number(jm.con, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearDrive"), axis, field});
+                };
+                Call lv(base, STR("GetPhysicsLinearVelocity"));
+                lv.run();
+                HSVR_LOG("Blocker: %s joint drive X %g/%g/%g (pos %g vel %g), Y %g/%g/%g (%g %g), Z %g/%g/%g (%g %g) stiffness/damping/max force; limit %g cm "
+                         "(motions %g %g %g); item %.0f cm/s, simulating %d; sphere %.1f cm from the hold's target",
+                         side == 0 ? "left" : "right", dn(STR("XDrive"), STR("Stiffness")), dn(STR("XDrive"), STR("Damping")), dn(STR("XDrive"), STR("MaxForce")),
+                         dn(STR("XDrive"), STR("bEnablePositionDrive")), dn(STR("XDrive"), STR("bEnableVelocityDrive")), dn(STR("YDrive"), STR("Stiffness")),
+                         dn(STR("YDrive"), STR("Damping")), dn(STR("YDrive"), STR("MaxForce")), dn(STR("YDrive"), STR("bEnablePositionDrive")),
+                         dn(STR("YDrive"), STR("bEnableVelocityDrive")), dn(STR("ZDrive"), STR("Stiffness")), dn(STR("ZDrive"), STR("Damping")),
+                         dn(STR("ZDrive"), STR("MaxForce")), dn(STR("ZDrive"), STR("bEnablePositionDrive")), dn(STR("ZDrive"), STR("bEnableVelocityDrive")),
+                         nested_number(jm.con, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearLimit"), STR("Limit")}),
+                         nested_number(jm.con, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearLimit"), STR("XMotion")}),
+                         nested_number(jm.con, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearLimit"), STR("YMotion")}),
+                         nested_number(jm.con, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearLimit"), STR("ZMotion")}), hsvr::length(lv.vec()),
+                         is_simulating(base, "None"), hsvr::length(component_location(jm.sphere) - g_hold[side].last_target_pos));
+            }
         }
     }
 
