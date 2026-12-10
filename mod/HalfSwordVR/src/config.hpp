@@ -1199,6 +1199,9 @@ namespace hsvr
         // While the mod's own pick (the body nearest your palm) is not the neck or head, that hand reads as
         // aimed for Willie's ticks until the game latches, so the game's own aimed-hand 10 cm applies.
         bool pose_grab_neck_precise = true;
+        // A grab the mod picked on his HEAD that the game's latch still moved to neck_02 (the hand within its aimed-hand 10 cm of
+        // the throat) is put back on the head: the joint re-joined to Head, Grab Bone = Head, his My Throat Is Held cleared.
+        bool pose_grab_head_keep = true;
         double pose_grab_body_slip_below_t = 20.0;
         // Eating and drinking: grabbed food within pose_eat_cm of your mouth is bitten (the game's
         // Bite Event); a held bottle at your mouth with its neck below pose_drink_tip (the dot of its

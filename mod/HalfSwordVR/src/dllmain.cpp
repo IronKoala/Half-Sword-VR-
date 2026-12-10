@@ -15490,8 +15490,61 @@ namespace
             g_neck_aimed[side] = true;
         }
     }
+    // pose_grab_head_keep: the game's latch moves a grab to neck_02 whenever your hand socket is within its gate of his throat
+    // (UG @519884-519949: 10 cm with an aimed hand), and a hand on his jaw or chin is that close (round 4 test head_grab,
+    // 2026-12-10: "the game latched bone neck_02 (the mod picked Head)", then strangle). When the mod picked his head, the
+    // game's hand joint is re-joined to Head, Grab Bone back to Head and his My Throat Is Held cleared (set only at the
+    // latch, UG @529148-529222; his strangle reads the joint only while it is set, @322164).
+    double g_head_kept_since[2] = {-1.0, -1.0};
+    bool head_bone(const FName& b)
+    {
+        std::wstring n = b.ToString();
+        for (auto& ch : n) ch = static_cast<wchar_t>(towlower(ch));
+        return n == STR("head");
+    }
+    void head_keep_after_tick(UObject* pawn)
+    {
+        if (!hsvr::config().pose_grab_head_keep) return;
+        for (int side = 0; side < 2; ++side)
+        {
+            bool L = side == 0;
+            const ObjectGrab& g = g_object_grab[side];
+            if (!g.component || !g.character || g.since < 0.0 || !head_bone(g.bone) || g_head_kept_since[side] == g.since) continue;
+            if (!bool_property(pawn, L ? STR("Grabbed L") : STR("Grabbed R"))) continue;
+            FName* gb = value_ptr<FName>(pawn, L ? STR("Grab Bone L") : STR("Grab Bone R"));
+            g_head_kept_since[side] = g.since;
+            if (!gb || !neck_bone(*gb)) continue;
+            UObject* joint = object_property(pawn, L ? STR("PhysicsConstraint L Hand") : STR("PhysicsConstraint R Hand"));
+            UObject* mesh = object_property(pawn, STR("Mesh"));
+            std::wstring was = gb->ToString();
+            bool ok = false;
+            if (joint && mesh)
+            {
+                Call rj(joint, STR("SetConstrainedComponents"));
+                rj.object(STR("Component1"), mesh);
+                rj.name(STR("BoneName1"), bone_fname(L ? "hand_l" : "hand_r"));
+                rj.object(STR("Component2"), g.component);
+                rj.name(STR("BoneName2"), g.bone);
+                ok = rj.run();
+            }
+            if (!ok)
+            {
+                HSVR_LOG("Grab: %s hand: the game latched %ls for a head grab; could not re-join it to the head", L ? "left" : "right", was.c_str());
+                continue;
+            }
+            FName head = g.bone;
+            set_variable(pawn, L ? STR("Grab Bone L") : STR("Grab Bone R"), 0, nullptr, &head);
+            Call owner_call(g.component, STR("GetOwner"));
+            owner_call.run();
+            UObject* victim = owner_call.object_result();
+            if (victim) set_bool_property(victim, L ? STR("My Throat Is Held L") : STR("My Throat Is Held R"), false);
+            HSVR_LOG("Grab: %s hand: the game latched %ls for your grab on his head; joint re-joined to %ls, his throat not held", L ? "left" : "right",
+                     was.c_str(), head.ToString().c_str());
+        }
+    }
     void neck_snap_after_tick(UObject* pawn)
     {
+        head_keep_after_tick(pawn);
         for (int side = 0; side < 2; ++side)
         {
             if (!g_neck_aimed[side]) continue;
