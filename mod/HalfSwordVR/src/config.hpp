@@ -364,9 +364,6 @@ namespace hsvr
         double pose_stick_turn_dps = 150.0;
         double pose_snap_turn_deg = 30.0;
         double pose_stick_dead_zone = 0.15;
-        // Walking speed at Health 0 (x of a whole body's); between it scales with his Health, as the game's own walk speed does with
-        // stamina. 1 = health doesn't slow him.
-        double pose_move_health_min = 0.5;
         // Walk and run (see sprint_before_tick, move_speed_after_tick in dllmain.cpp). The stick walks at the game's
         // "Walk Speed Rate Run" = pose_move_walk_rate (1 = the flat game's walk, its CapsLock state; 2 = its default run;
         // 0 = leave the game's own value). Swinging your arms (Blade & Sorcery's run) blends up to the game's
@@ -878,6 +875,7 @@ namespace hsvr
         bool pose_swing_cap = true;          // the held item can't move faster than the flat game's own arm (round 6, 2026-12-10)
         double pose_swing_cap_scale = 1.0;   // x the flat game's top speeds
         double pose_swing_cap_free_from_mr = 1.99; // Muscle Rate at or above which there is no cap (the giga Willie, 2); below it the full flat cap
+        bool pose_swing_cap_stamina = true; // the cap tightens with low stamina by flat's aim-rate rule (x0.57 empty, x0.43 exhausted)
         // Test switch: 1 = hand swing speed (slaps, the game's swing feed) is measured against his posed chest; 0 = against his
         // capsule. Off: run 16 34f9db2 showed the run-14 slaps came from the test rig's hand jump, not the capsule, and against
         // the chest his bend and twist alone made the still left hand slap (swing speed 33-67).
@@ -1171,12 +1169,11 @@ namespace hsvr
         // Quick neck snap (Matthew 2026-12-10: "When they're down, surrendered, have low consciousness, low health, I want to
         // take two hands, grab them by the head, and if I quickly twist his neck, that should snap it."): with both hands on his
         // head, a Willie who is down or yielding (Fallen, Downed, Give Up, Asleep), at or under _consciousness, or at or under
-        // _health, has his neck snapped at once when both your wrists turn the same way at least _deg within _s seconds and his
-        // neck has turned at least _his_deg from straight ahead that way. Anyone else still takes the slow strain above.
+        // _health, has his neck snapped at once when both your wrists turn the same way at least _deg within _s seconds (from any
+        // start). Anyone else still takes the slow strain above.
         bool joint_break_neck_quick = true;
         double joint_break_neck_quick_deg = 45.0;
         double joint_break_neck_quick_s = 0.4;
-        double joint_break_neck_quick_his_deg = 20.0;
         double joint_break_neck_quick_consciousness = 30.0;
         double joint_break_neck_quick_health = 30.0;
         // The quickest a joint can go from unstrained to gone (seconds): a snap takes a held wrench, never
