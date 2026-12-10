@@ -431,6 +431,14 @@ namespace hsvr
         flag("pose_mesh_after_driver", c.pose_mesh_after_driver);
         flag("pose_arms", c.pose_arms);
         flag("pose_arm_chest_frame", c.pose_arm_chest_frame);
+        num("pose_elbow_wrist_weight", c.pose_elbow_wrist_weight);
+        num("pose_elbow_wrist_flex_deg", c.pose_elbow_wrist_flex_deg);
+        num("pose_elbow_wrist_dev_a_deg", c.pose_elbow_wrist_dev_a_deg);
+        num("pose_elbow_wrist_dev_b_deg", c.pose_elbow_wrist_dev_b_deg);
+        num("pose_elbow_twist_weight", c.pose_elbow_twist_weight);
+        num("pose_elbow_twist_deg", c.pose_elbow_twist_deg);
+        num("pose_elbow_ribs_half_cm", c.pose_elbow_ribs_half_cm);
+        num("pose_elbow_tuck_weight", c.pose_elbow_tuck_weight);
         flag("pose_follow_room", c.pose_follow_room);
         flag("pose_hold_capsule", c.pose_hold_capsule);
         flag("pose_capsule_no_push", c.pose_capsule_no_push);
