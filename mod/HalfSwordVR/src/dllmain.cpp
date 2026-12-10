@@ -32420,6 +32420,16 @@ namespace
             diag_add(f, "actL", diag_value(foe, STR("L Hand Active")));
             diag_add(f, "gripL", diag_value(foe, STR("L_GripType_Current")));
             diag_add(f, "stanceF", diag_value(foe, STR("Combat Stance")));
+            // His body lean (bob and weave): BobnWeave and how far his head is off his pelvis sideways/back.
+            diag_add(f, "bobW", diag_value(foe, STR("BobnWeave")));
+            if (fm)
+            {
+                static const FName head_b(STR("head"), FNAME_Add), pelvis_b(STR("pelvis"), FNAME_Add);
+                Vec3 hd = socket_location(fm, head_b) - socket_location(fm, pelvis_b);
+                char lb[48];
+                snprintf(lb, sizeof lb, " lean %.0f", std::hypot(hd.x, hd.y));
+                f += lb;
+            }
             UObject* ai = object_property(foe, STR("Controller"));
             std::string a;
             if (ai)
