@@ -78,4 +78,16 @@ Same runs as round 5 (cuts r4c set x3, thrusts c20/low20/low35 x2 each). PASS as
 round 5 (compare durations; a cut freed by "held off" under 0.3 s would be a bug); kind matches the stuck tick's thrust flag.
 Save round-6/results.md with the round 4/5/6 table, commit, push, report one line. Respect the 2-test-game cap.
 
-STOP (27ijkn done; fix handed to the combined install). End polling now.
+(STOP withdrawn 17:40Z: round 7 below.)
+
+ROUND 7: DOES FLAT SLIDE A DOWNED FOE AFTER A STUCK BLADE LETS GO? (no install)
+Round 6 low20_2: foe already down (pelvis z 22), Thrust?=1 stick in upperarm_r held 0.79 s, foe came 13 cm closer, then after the
+yank slid ~28 cm more toward the player over 0.3 s. Question: does flat do the same?
+1. Flat (input_mode keyboard), foe tier 0 knocked down first (foe_set Consciousness 0 or the game's knockdown; he must lie still), Knight
+   sword. Stick a REAL flat thrust into his arm/torso: drive the Thrust key with the pawn_call InpActEvt_Thrust press/release pair ONCE
+   (not Right_Guard_Axis, which spams thrusts), then pull back: walk backward 1 s AND/OR mouse back. Do at least 6 sticks over 2 launches.
+   Per stick: duration, what freed it, foe pelvis path (0.05 s) during and 0.5 s after release: cm toward the player during and after.
+2. VR, same set-up (foe down and lying still), the round-6 low20 thrust case (sideways offset), at least 6 sticks, same columns.
+   Also log, at release, the stuck bone's and the pelvis's linear velocity (GetPhysicsLinearVelocity) and the hold force/lag.
+3. Save round-7/results.md with flat vs VR side by side, and from the VR data say WHY he slides on (velocity at release, which
+   bodies were moving, was it the hold pull through the blade before release). Commit, push, report one line. 2-test-game cap.
