@@ -2232,6 +2232,13 @@ namespace
 
     std::atomic<int> g_fake_arm_mode{0};
     std::atomic<bool> g_fake_look{true}; // test: hsvr.fake_look 0 = the made-up head stops looking about
+    std::atomic<bool> g_fake_look_foe{false}; // test: hsvr.fake_look_foe 1 = the made-up head looks at the nearest foe
+    // Where your head faces (world yaw, deg), for the foes' Target Look Dot (pose_vr_look_dot); the nearest foe's chest
+    // as vr_stance_after_tick last found it.
+    double g_look_yaw = 0.0, g_look_yaw_t = -1.0;
+    bool g_look_yaw_have = false;
+    hsvr::Vec3 g_stance_foe_at{};
+    bool g_stance_foe_have = false;
     // hsvr.still_trace 0/1/2: what moves a held weapon (Matthew 2026-11-24 "why is there small hand jitter
     // at all?"). 1 = a "Still:" line every 0.5 s per held weapon, 2 = also one line every tick.
     std::atomic<int> g_still_trace{0};
@@ -6054,8 +6061,15 @@ namespace
         {
             // Made-up path: looks up to 80 degrees left and right, slowly (hsvr.fake_look 0: straight ahead).
             head_rel = g_fake_look.load() ? 80.0 * std::sin(now * 0.25) : 0.0;
+            if (g_fake_look_foe.load() && g_stance_foe_have && g_pose.pawn)
+            {
+                Vec3 me = actor_location(g_pose.pawn);
+                head_rel = wrap(std::atan2(g_stance_foe_at.y - me.y, g_stance_foe_at.x - me.x) * 180.0 / 3.14159265358979 - g_turn_yaw);
+            }
             have_head = true;
         }
+        g_look_yaw_have = have_head;
+        if (have_head) g_look_yaw = wrap(g_turn_yaw + head_rel), g_look_yaw_t = now;
         if (have_head)
         {
             double diff = wrap(head_rel - g_body_rel);
@@ -32536,8 +32550,13 @@ namespace
             best = d;
             chest = socket_location(m, chest_bone);
         }
+        g_stance_foe_have = best < 500.0;
+        if (g_stance_foe_have) g_stance_foe_at = chest;
         bool stance = false;
+        const char* why = "none";
         const double cos_max = std::cos(cfg.pose_vr_stance_deg * 3.14159265358979 / 180.0);
+        static Vec3 grip_rel_was[2];
+        static double grip_t[2] = {0.0, 0.0};
         for (int side = 0; side < 2; ++side)
         {
             UObject* w = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
@@ -32555,6 +32574,13 @@ namespace
             if (tip_t[side] > 0.0 && now - tip_t[side] > 1e-4 && now - tip_t[side] < 0.1) v = (tip - tip_was[side]) * (1.0 / (now - tip_t[side]));
             tip_was[side] = tip;
             tip_t[side] = now;
+            // The hand's speed relative to you (flat: a swing moves the aim off centre).
+            Vec3 grip_rel = grip - me;
+            double hand_speed = 1e9;
+            if (grip_t[side] > 0.0 && now - grip_t[side] > 1e-4 && now - grip_t[side] < 0.1)
+                hand_speed = hsvr::length(grip_rel - grip_rel_was[side]) / (now - grip_t[side]);
+            grip_rel_was[side] = grip_rel;
+            grip_t[side] = now;
             if (len < 10.0) continue;
             along = along * (1.0 / len);
             double arm = read_number_variable(pawn, side == 0 ? STR("Arm_L Health") : STR("Arm_R Health"));
@@ -32568,7 +32594,64 @@ namespace
             Vec3 to_tip = chest - tip;
             double tl = hsvr::length(to_tip);
             double closing = tl > 1.0 ? (v.x * to_tip.x + v.y * to_tip.y + v.z * to_tip.z) / tl : 0.0;
-            if (aim >= cos_max || (thrust >= 150.0 && closing >= 150.0 && aim >= 0.5)) stance = true;
+            if (aim >= cos_max) stance = true, why = "blade at him";
+            else if (thrust >= 150.0 && closing >= 150.0 && aim >= 0.5) stance = true, why = "thrust";
+            else
+            {
+                // Up in a guard (flat: attack held, aim centred, wherever he is): hand in front of you (where you face)
+                // and above your hips, blade not hanging (tip not more than 30 deg below level, unless pointed ahead),
+                // hand still.
+                Vec3 fh{chest.x - me.x, chest.y - me.y, 0.0};
+                if (g_look_yaw_have && now - g_look_yaw_t < 0.5)
+                    fh = Vec3{std::cos(g_look_yaw * 3.14159265358979 / 180.0), std::sin(g_look_yaw * 3.14159265358979 / 180.0), 0.0};
+                double fl = hsvr::length(fh);
+                if (fl > 0.5)
+                {
+                    fh = fh * (1.0 / fl);
+                    double ahead = grip_rel.x * fh.x + grip_rel.y * fh.y;
+                    double blade_fwd = along.x * fh.x + along.y * fh.y;
+                    bool up = grip.z >= me.z - 5.0;
+                    bool not_hanging = along.z >= -0.5 || blade_fwd >= 0.7;
+                    if (ahead >= 15.0 && up && not_hanging && blade_fwd >= -0.3 && hand_speed <= cfg.pose_vr_stance_still_cms)
+                        stance = true, why = "guard";
+                    static double dbg_at[2] = {0.0, 0.0};
+                    if (now >= dbg_at[side])
+                    {
+                        dbg_at[side] = now + 2.0;
+                        HSVR_LOG("Stance: %s hand %.0f cm ahead of you, %.0f cm above your middle, blade %.2f ahead %.2f up, hand %.0f cm/s%s",
+                                 side == 0 ? "left" : "right", ahead, grip.z - me.z, blade_fwd, along.z, hand_speed > 1e8 ? -1.0 : hand_speed,
+                                 (g_look_yaw_have && now - g_look_yaw_t < 0.5) ? " (by your view)" : " (by where he is)");
+                    }
+                }
+            }
+        }
+        // Where you look, for each foe after you (flat: his AI's Target Look Dot from your view, AI UG @108379-108558;
+        // the mod's control yaw is your body, which trails your head). Written every tick; his AI works it out again.
+        if (cfg.pose_vr_look_dot && g_look_yaw_have && now - g_look_yaw_t < 0.5)
+        {
+            static const FName spine(STR("spine_05"), FNAME_Add);
+            UObject* my_mesh = object_property(pawn, STR("Mesh"));
+            Vec3 my_chest = my_mesh ? socket_location(my_mesh, spine) : me;
+            const double yr = g_look_yaw * 3.14159265358979 / 180.0;
+            const Vec3 fwd{std::cos(yr), std::sin(yr), 0.0};
+            for (UObject* w : willies)
+            {
+                if (!w || w == pawn || !object_alive(w) || w->GetName().rfind(STR("Default__"), 0) == 0) continue;
+                UObject* ai = object_property(w, STR("Controller"));
+                if (!ai || object_property(ai, STR("Target")) != pawn) continue;
+                Vec3 to = actor_location(w) - my_chest;
+                double l = hsvr::length(to);
+                if (l < 1.0 || l > 2000.0) continue;
+                double dot = (to.x * fwd.x + to.y * fwd.y + to.z * fwd.z) / l;
+                static double look_log = 0.0;
+                if (now >= look_log)
+                {
+                    look_log = now + 2.0;
+                    HSVR_LOG("LookDot: %s: his AI's own %.2f -> from your head %.2f (%.0f cm)", narrow(w->GetName()).c_str(),
+                             read_number_variable(ai, STR("Target Look Dot")), dot, l);
+                }
+                set_variable(ai, STR("Target Look Dot"), dot);
+            }
         }
         auto* flag = static_cast<FBoolProperty*>(stance_p);
         uint8_t* byte = reinterpret_cast<uint8_t*>(pawn) + stance_p->GetOffset_Internal() + flag->GetByteOffset();
@@ -32581,8 +32664,8 @@ namespace
         {
             logged = stance;
             log_at = now + 0.5;
-            HSVR_LOG("Stance: %s (blade %s the nearest foe, %.0f cm away; the game's own was %d)", stance ? "threatening" : "not threatening",
-                     stance ? "at" : "not at", best, was ? 1 : 0);
+            HSVR_LOG("Stance: %s (%s; the nearest foe %.0f cm away; the game's own was %d)", stance ? "threatening" : "not threatening",
+                     why, best, was ? 1 : 0);
         }
     }
 
@@ -41171,6 +41254,12 @@ namespace
             {
                 g_fake_look.store(atoi(entry.command.c_str() + 15) != 0);
                 HSVR_LOG("Script: hsvr.fake_look %d", (int)g_fake_look.load());
+                continue;
+            }
+            if (entry.command.rfind("hsvr.fake_look_foe ", 0) == 0)
+            {
+                g_fake_look_foe.store(atoi(entry.command.c_str() + 19) != 0);
+                HSVR_LOG("Script: hsvr.fake_look_foe %d", (int)g_fake_look_foe.load());
                 continue;
             }
             if (entry.command.rfind("hsvr.head_replay ", 0) == 0)
