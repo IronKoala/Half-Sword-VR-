@@ -54,22 +54,24 @@ namespace hsvr
         bool ui_panel = true;
         // The panel shows while a menu is up (game paused, intro, main menu, or a mouse pointer
         // showing); the menu-panel key puts it up during play too.
-        // During play the game window holds only the game's HUD: full-screen edge pictures (pain,
-        // blood, heat, cold, waking up, low stamina). 1 = each becomes a vignette in the eyes, in the
-        // colour the game draws at that edge of the screen. 0 = not shown in the headset.
+        // During play the game window holds only the game's HUD (UI_HUD): full-screen pictures (pain, blood, heat, cold,
+        // waking up, low stamina/consciousness, the limb blood splats at the screen edges). 1 = that whole picture is laid over
+        // both eyes, fixed to the head, as flat shows it on the monitor. 0 = not shown in the headset.
         bool hud_vignette = true;
-        // Where the vignette starts: 0 = the middle of the view, 1 = its edge.
-        double hud_vignette_start = 0.55;
-        // 1 = the dark effects (waking up, dark vignette) too, from the flat picture's coverage
-        // alpha; skipped by itself when that alpha does not look like coverage.
-        bool hud_vignette_dark = true;
+        // Where the flat picture's edges sit: this many degrees left/right and up/down of straight ahead (beyond them its edge
+        // colour carries on to the edge of the view). Flat on a monitor is about 45 x 29.
+        double hud_picture_deg = 45.0;
+        double hud_picture_deg_v = 40.0;
+        // The game window's picture holds the HUD's coverage in its alpha. The game's default window format keeps only 2 bits
+        // of it, which loses the dark layers (dark vignette, waking up, heat, stamina shading). 1 = the mod puts
+        // r.DefaultBackBufferPixelFormat=0 (8-bit alpha) in the game's Engine.ini [SystemSettings]; it takes effect from the next start.
+        bool hud_window_8bit = true;
         // The flat game's blackout (BLACK: consciousness 10..0, waking up) as an aggressive dark vignette that never blacks out:
-        // at most hud_black_max dark, and none within hud_black_clear_deg of straight ahead. (Matthew 2026-12-09.)
+        // as dark as the game makes it, at most hud_black_max, none within hud_black_clear_deg of straight ahead, full darkness
+        // hud_black_ramp_deg further out. (Matthew 2026-12-09.) The game's own BLACK layer is hidden in the headset.
         double hud_black_max = 0.85;
         double hud_black_clear_deg = 12.0;
-        // The flat game's limb damage splats as blood tints at the edges of the view: head top, arms left/right, legs bottom corners,
-        // each 1 - that part's health / 100.
-        bool hud_limb_tints = true;
+        double hud_black_ramp_deg = 15.0;
         double ui_distance_m = 1.1;
         double ui_width_m = 1.25;
         double ui_height_offset_m = -0.05;
@@ -362,9 +364,6 @@ namespace hsvr
         double pose_stick_turn_dps = 150.0;
         double pose_snap_turn_deg = 30.0;
         double pose_stick_dead_zone = 0.15;
-        // Walking speed at Health 0 (x of a whole body's); between it scales with his Health, as the game's own walk speed does with
-        // stamina. 1 = health doesn't slow him.
-        double pose_move_health_min = 0.5;
         // Walk and run (see sprint_before_tick, move_speed_after_tick in dllmain.cpp). The stick walks at the game's
         // "Walk Speed Rate Run" = pose_move_walk_rate (1 = the flat game's walk, its CapsLock state; 2 = its default run;
         // 0 = leave the game's own value). Swinging your arms (Blade & Sorcery's run) blends up to the game's
@@ -473,14 +472,6 @@ namespace hsvr
         // A weapon the mod holds is never left "Being Rubber Banded" by the game (it then can't stick and hits at x0.1).
         bool stab_no_rubber_band = true;
         double stab_pickup_grace_s = 0.3; // the game's 2 s "Just Picked Up" (no sticking) cut to this; < 0 = the game's
-        // A body with the weapon stuck in it is dragged by the hand (all its strength x
-        // stab_drag_force_scale across the wound) instead of the hand letting go; the weapon slips
-        // only after pulling at full strength with the grip past reach for stab_drag_grip_s x his
-        // strength. A yank (pull-out) counts only the hand's distance out along the wound.
-        bool stab_drag = true;
-        double stab_drag_grip_s = 2.0; // (unused since the arm's-length pull-out)
-        double stab_drag_reach_slack_cm = 8.0; // a stuck thrust past arm's length by this much ...
-        double stab_drag_reach_s = 0.15;       // ... this long comes out of the body (stays in the hand)
         // Every other hit of a held weapon on a person gets his arm's mass behind it (kg, times his
         // strength), at the speed the struck point closes on the surface (from hit_assist_min_cms).
         bool hit_assist = true;
@@ -499,11 +490,11 @@ namespace hsvr
         // turns a one-handed weapon end for end at the same spot on its handle, gliding over grip_flip_s.
         bool grip_flip = true;
         bool grip_flip_short_only = true; // only daggers, short swords and one-handed swords flip (Matthew 2026-11-21)
-        // A blade stuck in someone is torn out when your hand is more than stab_yank_cm from its grip
-        // for stab_yank_s (0 = never).
-        double stab_yank_cm = 35.0;
+        // A blade stuck in someone comes out when your hand pulls more than stab_yank_cm from its grip for stab_yank_s
+        // (0 = never). Matthew 2026-12-10: pulling out must never drag the body (was 35 cm for 0.25 s, plus stab_drag).
+        double stab_yank_cm = 10.0;
         bool stab_yank_any_way = true; // the pull counts in any direction but deeper (0 = only straight back out along the wound)
-        double stab_yank_s = 0.25;
+        double stab_yank_s = 0.0;
         double grip_flip_open_hand = 1.0; // Matthew 2026-12-07: the hand opens as the flip starts, closed by its end (0 = off, 1 = fully open mid-turn)
         double grip_flip_s = 0.4; // Matthew 2026-11-21: 0.3 flipped too fast, 25% slower
         double grip_flip_tap_s = 0.4;
@@ -880,10 +871,11 @@ namespace hsvr
         double pose_grab_seat_reverse_bias_deg = 0.0; // a reversed seat must be this much nearer to win (Matthew 2026-11-25: 0, B&S nearest pose; was 45)
         double pose_swing_speed_lo = 1.5;
         double pose_swing_speed_hi = 7.0;
+        double pose_swing_aim_cm = 60.0; // the swing feed's aim: your hand this far from your chest (sideways/up) = the game's aim rim (90)
         bool pose_swing_cap = true;          // the held item can't move faster than the flat game's own arm (round 6, 2026-12-10)
         double pose_swing_cap_scale = 1.0;   // x the flat game's top speeds
-        bool pose_swing_cap_free_at_big = true; // full cap on the smallest Willie, loosening (log scale) to none on the biggest
-        bool pose_swing_cap_tires = true; // while the cap holds your hand back his stamina reads the arm at its limit (flat's joint is, there)
+        double pose_swing_cap_free_from_mr = 1.99; // Muscle Rate at or above which there is no cap (the giga Willie, 2); below it the full flat cap
+        bool pose_swing_cap_stamina = true; // the cap tightens with low stamina by flat's aim-rate rule (x0.57 empty, x0.43 exhausted)
         // Test switch: 1 = hand swing speed (slaps, the game's swing feed) is measured against his posed chest; 0 = against his
         // capsule. Off: run 16 34f9db2 showed the run-14 slaps came from the test rig's hand jump, not the capsule, and against
         // the chest his bend and twist alone made the still left hand slap (swing speed 33-67).
@@ -1174,6 +1166,16 @@ namespace hsvr
         double joint_break_wrench_nm_per_deg = 1.5;
         double joint_break_wrench_from_deg = 20.0;
         double joint_break_wrench_max_nm = 150.0;
+        // Quick neck snap (Matthew 2026-12-10: "When they're down, surrendered, have low consciousness, low health, I want to
+        // take two hands, grab them by the head, and if I quickly twist his neck, that should snap it."): with both hands on his
+        // head, a Willie who is down or yielding (Fallen, Downed, Give Up, Asleep), at or under _consciousness, or at or under
+        // _health, has his neck snapped at once when both your wrists turn the same way at least _deg within _s seconds (from any
+        // start). Anyone else still takes the slow strain above.
+        bool joint_break_neck_quick = true;
+        double joint_break_neck_quick_deg = 45.0;
+        double joint_break_neck_quick_s = 0.4;
+        double joint_break_neck_quick_consciousness = 30.0;
+        double joint_break_neck_quick_health = 30.0;
         // The quickest a joint can go from unstrained to gone (seconds): a snap takes a held wrench, never
         // a single jolt (the neck went in 0.15 s before). 0 = no limit (old).
         double joint_break_min_s = 0.5;

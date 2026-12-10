@@ -1,5 +1,4 @@
 # B3 vignettes: values and cap
-hud_vignette|steps-hud_vignette.txt|test_room_foes=1
 foot_grab|steps-foot_grab.txt
 items_first|steps-items_first.txt|test_room_foes=1
 real_punches|../punch-feel/steps-real_punches.txt
