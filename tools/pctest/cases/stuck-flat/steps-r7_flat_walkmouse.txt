@@ -1,0 +1,131 @@
+# 27ijkn round 7: flat (mouse and keyboard), Knight sword, into a foe laid down first and lying still. Each cycle: foe 65 cm in
+# front, Health 100, Fall Asleep Event (the game's own: he lies down), wait until his pelvis is under 35 cm (held 1 s), then
+# Consciousness 0 every 0.5 s (keeps him from getting up), mouse Down_Mouse +8 for 1 s to aim low, the Thrust key pressed and released ONCE
+# (pawn_call, never Right_Guard_Axis, which spams Thrust R), then 1 s walking backward and the mouse back the other way at once.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.input_mode keyboard
+2.0:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 2
+3.0:hsvr.wait held_r = 1 3 0 the sword is in the right hand
+4.0:hsvr.expect input_kbm = 1 on mouse and keyboard
+5.0:hsvr.foe_front 65
+5.1:hsvr.foe_set Health 100
+5.2:hsvr.foe_call Fall Asleep Event
+5.3:hsvr.wait foe_pelvis_z < 35 8 1 he lies (pelvis under 35 cm)
+5.4:hsvr.foe_set Consciousness 0
+5.9:hsvr.foe_set Consciousness 0
+6.4:hsvr.foe_set Consciousness 0
+6.9:hsvr.foe_set Consciousness 0
+7.4:hsvr.foe_set Consciousness 0
+7.9:hsvr.foe_set Consciousness 0
+8.4:hsvr.foe_set Consciousness 0
+8.9:hsvr.foe_set Consciousness 0
+9.4:hsvr.foe_set Consciousness 0
+9.9:hsvr.foe_set Consciousness 0
+5.45:hsvr.foe_set Health 100
+5.5:hsvr.input Down_Mouse 8 1
+6.6:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
+7.0:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
+7.5:hsvr.input Move_Forward -1 1
+7.5:hsvr.input Down_Mouse -8 0.5
+10.5:hsvr.foe_front 65
+10.6:hsvr.foe_set Health 100
+10.7:hsvr.foe_call Fall Asleep Event
+10.8:hsvr.wait foe_pelvis_z < 35 8 1 he lies (pelvis under 35 cm)
+10.9:hsvr.foe_set Consciousness 0
+11.4:hsvr.foe_set Consciousness 0
+11.9:hsvr.foe_set Consciousness 0
+12.4:hsvr.foe_set Consciousness 0
+12.9:hsvr.foe_set Consciousness 0
+13.4:hsvr.foe_set Consciousness 0
+13.9:hsvr.foe_set Consciousness 0
+14.4:hsvr.foe_set Consciousness 0
+14.9:hsvr.foe_set Consciousness 0
+15.4:hsvr.foe_set Consciousness 0
+10.95:hsvr.foe_set Health 100
+11.0:hsvr.input Down_Mouse 8 1
+12.1:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
+12.5:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
+13.0:hsvr.input Move_Forward -1 1
+13.0:hsvr.input Down_Mouse -8 0.5
+16.0:hsvr.foe_front 65
+16.1:hsvr.foe_set Health 100
+16.2:hsvr.foe_call Fall Asleep Event
+16.3:hsvr.wait foe_pelvis_z < 35 8 1 he lies (pelvis under 35 cm)
+16.4:hsvr.foe_set Consciousness 0
+16.9:hsvr.foe_set Consciousness 0
+17.4:hsvr.foe_set Consciousness 0
+17.9:hsvr.foe_set Consciousness 0
+18.4:hsvr.foe_set Consciousness 0
+18.9:hsvr.foe_set Consciousness 0
+19.4:hsvr.foe_set Consciousness 0
+19.9:hsvr.foe_set Consciousness 0
+20.4:hsvr.foe_set Consciousness 0
+20.9:hsvr.foe_set Consciousness 0
+16.45:hsvr.foe_set Health 100
+16.5:hsvr.input Down_Mouse 8 1
+17.6:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
+18.0:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
+18.5:hsvr.input Move_Forward -1 1
+18.5:hsvr.input Down_Mouse -8 0.5
+21.5:hsvr.foe_front 65
+21.6:hsvr.foe_set Health 100
+21.7:hsvr.foe_call Fall Asleep Event
+21.8:hsvr.wait foe_pelvis_z < 35 8 1 he lies (pelvis under 35 cm)
+21.9:hsvr.foe_set Consciousness 0
+22.4:hsvr.foe_set Consciousness 0
+22.9:hsvr.foe_set Consciousness 0
+23.4:hsvr.foe_set Consciousness 0
+23.9:hsvr.foe_set Consciousness 0
+24.4:hsvr.foe_set Consciousness 0
+24.9:hsvr.foe_set Consciousness 0
+25.4:hsvr.foe_set Consciousness 0
+25.9:hsvr.foe_set Consciousness 0
+26.4:hsvr.foe_set Consciousness 0
+21.95:hsvr.foe_set Health 100
+22.0:hsvr.input Down_Mouse 8 1
+23.1:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
+23.5:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
+24.0:hsvr.input Move_Forward -1 1
+24.0:hsvr.input Down_Mouse -8 0.5
+27.0:hsvr.foe_front 65
+27.1:hsvr.foe_set Health 100
+27.2:hsvr.foe_call Fall Asleep Event
+27.3:hsvr.wait foe_pelvis_z < 35 8 1 he lies (pelvis under 35 cm)
+27.4:hsvr.foe_set Consciousness 0
+27.9:hsvr.foe_set Consciousness 0
+28.4:hsvr.foe_set Consciousness 0
+28.9:hsvr.foe_set Consciousness 0
+29.4:hsvr.foe_set Consciousness 0
+29.9:hsvr.foe_set Consciousness 0
+30.4:hsvr.foe_set Consciousness 0
+30.9:hsvr.foe_set Consciousness 0
+31.4:hsvr.foe_set Consciousness 0
+31.9:hsvr.foe_set Consciousness 0
+27.45:hsvr.foe_set Health 100
+27.5:hsvr.input Down_Mouse 8 1
+28.6:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
+29.0:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
+29.5:hsvr.input Move_Forward -1 1
+29.5:hsvr.input Down_Mouse -8 0.5
+32.5:hsvr.foe_front 65
+32.6:hsvr.foe_set Health 100
+32.7:hsvr.foe_call Fall Asleep Event
+32.8:hsvr.wait foe_pelvis_z < 35 8 1 he lies (pelvis under 35 cm)
+32.9:hsvr.foe_set Consciousness 0
+33.4:hsvr.foe_set Consciousness 0
+33.9:hsvr.foe_set Consciousness 0
+34.4:hsvr.foe_set Consciousness 0
+34.9:hsvr.foe_set Consciousness 0
+35.4:hsvr.foe_set Consciousness 0
+35.9:hsvr.foe_set Consciousness 0
+36.4:hsvr.foe_set Consciousness 0
+36.9:hsvr.foe_set Consciousness 0
+37.4:hsvr.foe_set Consciousness 0
+32.95:hsvr.foe_set Health 100
+33.0:hsvr.input Down_Mouse 8 1
+34.1:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
+34.5:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
+35.0:hsvr.input Move_Forward -1 1
+35.0:hsvr.input Down_Mouse -8 0.5
+38.0:hsvr.expect held_r >= 0 record: still holding

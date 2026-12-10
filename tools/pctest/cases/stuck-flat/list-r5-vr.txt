@@ -1,0 +1,10 @@
+# 27ijkn round 5: 08a42e0 (yank on every stick, pull counted since it stuck). His installed stab_* values, no cut_* lines.
+vr_cut_1|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_cut_2|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_cut_3|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_thrust_c20_1|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-vr_thrust_c20.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_thrust_c20_2|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-vr_thrust_c20.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_thrust_c20_low20_1|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-vr_thrust_c20_low20.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_thrust_c20_low20_2|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-vr_thrust_c20_low20.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_thrust_c20_low35_1|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-vr_thrust_c20_low35.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_thrust_c20_low35_2|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-vr_thrust_c20_low35.txt|stab_log=1;test_room_foes=1;test_room_tier=0

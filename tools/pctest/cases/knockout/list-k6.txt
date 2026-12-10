@@ -1,0 +1,3 @@
+# k6: posed-body hit rules off while down (floor impact wakes him as flat), get-up wait
+vr_wake|steps-vr_wake.txt
+ko_cap|steps-ko_cap.txt
