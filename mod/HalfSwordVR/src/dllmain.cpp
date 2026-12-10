@@ -2556,6 +2556,11 @@ namespace
         int arm[2] = {0, 0};     // 0 fine, 1 dislocated (flops after the controller), 2 useless (hangs)
         bool leg_out[2] = {false, false};
         bool back_broken = false, dead = false, down = false, down_now = false;
+        bool knocked_out = false; // the game has him Asleep (knockout_collapse)
+        double out_since = -1.0;  // when he went out (log)
+        hsvr::Vec3 out_at;        // his capsule when he went out (log)
+        bool down_was_out = false; // down because knocked out (log)
+        double out_head_z = 0.0;   // his head bone's height when he went down (test ko_head_drop)
         double leg_speed = 1.0;  // share of the stick's walk speed
         hsvr::Vec3 p[2], v[2];   // the hanging/flopping wrist point
         bool p_valid[2] = {false, false};
@@ -2600,8 +2605,12 @@ namespace
         }
         if (!pawn) return;
         int arm_was[2] = {g_inj.arm[0], g_inj.arm[1]};
-        bool leg_was[2] = {g_inj.leg_out[0], g_inj.leg_out[1]}, back_was = g_inj.back_broken, dead_was = g_inj.dead, down_was = g_inj.down;
+        bool leg_was[2] = {g_inj.leg_out[0], g_inj.leg_out[1]}, back_was = g_inj.back_broken, dead_was = g_inj.dead, down_was = g_inj.down,
+             out_was = g_inj.knocked_out;
         g_inj.dead = cfg.death_ragdoll && bool_property(pawn, STR("DED"));
+        // Knocked out: the game's own Asleep (Fall Asleep at Consciousness Cap 0, cleared by its Wake Up Event); while it is
+        // on his tick keeps All Body Tonus at 0, so with physics on he goes limp exactly as the flat Willie does.
+        g_inj.knocked_out = cfg.knockout_collapse && !g_inj.dead && bool_property(pawn, STR("Asleep"));
         double hp[4] = {-1, -1, -1, -1};
         bool brk[4] = {}, dis[4] = {};
         if (!cfg.injury_limbs)
@@ -2629,10 +2638,10 @@ namespace
             g_inj.back_broken = bool_property(pawn, STR("Back Broken"));
         }
         bool legs_gone = cfg.injury_limbs && ((g_inj.leg_out[0] && g_inj.leg_out[1]) || (cfg.injury_back_broken_falls && g_inj.back_broken));
-        g_inj.down = g_inj.dead || (cfg.injury_two_legs_fall && legs_gone);
+        g_inj.down = g_inj.dead || g_inj.knocked_out || (cfg.injury_two_legs_fall && legs_gone);
         g_inj.leg_speed = 1.0;
         double tl = -1.0, tr = -1.0;
-        if (legs_gone)
+        if (legs_gone || g_inj.knocked_out)
             g_inj.leg_speed = 0.0;
         else if (cfg.injury_limbs && g_inj.leg_out[0] != g_inj.leg_out[1])
         {
@@ -2647,9 +2656,9 @@ namespace
             g_inj.leg_speed = have > 1e-3 ? (std::min)(1.0, (std::max)(0.0, cfg.injury_one_leg_speed * ref / have)) : cfg.injury_one_leg_speed;
         }
         bool changed = arm_was[0] != g_inj.arm[0] || arm_was[1] != g_inj.arm[1] || leg_was[0] != g_inj.leg_out[0] || leg_was[1] != g_inj.leg_out[1] ||
-                       back_was != g_inj.back_broken || dead_was != g_inj.dead || down_was != g_inj.down;
+                       back_was != g_inj.back_broken || dead_was != g_inj.dead || down_was != g_inj.down || out_was != g_inj.knocked_out;
         double now = hsvr::now_seconds();
-        bool any = g_inj.arm[0] || g_inj.arm[1] || g_inj.leg_out[0] || g_inj.leg_out[1] || g_inj.back_broken || g_inj.dead;
+        bool any = g_inj.arm[0] || g_inj.arm[1] || g_inj.leg_out[0] || g_inj.leg_out[1] || g_inj.back_broken || g_inj.dead || g_inj.knocked_out;
         if (changed || (any && now - g_inj.last_log >= 2.0))
         {
             g_inj.last_log = now;
@@ -2659,7 +2668,16 @@ namespace
                      changed ? " changed" : "", arm_text[g_inj.arm[0]], hp[0], (int)brk[0], (int)dis[0], pawn_double(pawn, STR("Arm L Dislocation State")),
                      arm_text[g_inj.arm[1]], hp[1], (int)brk[1], (int)dis[1], pawn_double(pawn, STR("Arm R Dislocation State")),
                      g_inj.leg_out[0] ? "OUT" : "ok", hp[2], (int)brk[2], (int)dis[2], g_inj.leg_out[1] ? "OUT" : "ok", hp[3], (int)brk[3], (int)dis[3],
-                     (int)g_inj.back_broken, g_inj.leg_speed, g_inj.dead ? "DEAD (ragdoll)" : (g_inj.down ? "DOWN (both legs: fallen)" : "standing"));
+                     (int)g_inj.back_broken, g_inj.leg_speed,
+                     g_inj.dead ? "DEAD (ragdoll)" : (g_inj.knocked_out ? "KNOCKED OUT (limp)" : (g_inj.down ? "DOWN (both legs: fallen)" : "standing")));
+        if (out_was != g_inj.knocked_out || (g_inj.knocked_out && changed))
+            HSVR_LOG("Knockout: %s: Asleep %d, Downed %d, Fallen %d, Consciousness %.1f, Consciousness Cap %.1f, Wake Up Rate %.2f, Get Up Rate %.2f, All Body Tonus %.1f, "
+                     "Weapon L %ls, Weapon R %ls",
+                     g_inj.knocked_out ? "he is out" : "he is awake", (int)bool_property(pawn, STR("Asleep")), (int)bool_property(pawn, STR("Downed")),
+                     (int)bool_property(pawn, STR("Fallen")), read_number_variable(pawn, STR("Consciousness")), read_number_variable(pawn, STR("Consciousness Cap")),
+                     read_number_variable(pawn, STR("Wake Up Rate")), read_number_variable(pawn, STR("Get Up Rate")), read_number_variable(pawn, STR("All Body Tonus")),
+                     object_property(pawn, STR("Weapon L")) ? object_property(pawn, STR("Weapon L"))->GetName().c_str() : STR("none"),
+                     object_property(pawn, STR("Weapon R")) ? object_property(pawn, STR("Weapon R"))->GetName().c_str() : STR("none"));
         }
     }
 
@@ -2744,7 +2762,15 @@ namespace
                 set_simulate(mesh, true, true);
                 g_pose_anchor_fixed = false; // the view sits on his head bone
                 g_turn_valid = false;
-                HSVR_LOG("Injury: %s: physics on, the mod stops posing you; the view stays on his head", g_inj.dead ? "you died, he ragdolls" : "both legs out, he falls over");
+                g_inj.out_since = hsvr::now_seconds();
+                g_inj.down_was_out = g_inj.knocked_out;
+                {
+                    hsvr::Vec3 h{};
+                    g_inj.out_head_z = bone_location(mesh, "head", h) ? h.z : 0.0;
+                }
+                g_inj.out_at = actor_location(pawn);
+                HSVR_LOG("Injury: %s: physics on, the mod stops posing you; the view stays on his head",
+                         g_inj.dead ? "you died, he ragdolls" : (g_inj.knocked_out ? "knocked out, he goes limp and falls" : "both legs out, he falls over"));
             }
             g_pose_active.store(false);
             g_hold_capsule.store(false);
@@ -2755,10 +2781,14 @@ namespace
         if (g_inj.down_now)
         {
             g_inj.down_now = false;
+            hsvr::Vec3 pelvis{}, cap = actor_location(pawn);
+            bool have_pelvis = bone_location(mesh, "pelvis", pelvis);
             set_simulate(mesh, false, true);
             g_pose_anchor_fixed = true;
             feet_reset();
-            HSVR_LOG("Injury: a leg recovered: physics off, posed from the headset again");
+            HSVR_LOG("Injury: %s after %.1f s: physics off, posed from the headset again (capsule moved %.0f cm while down; pelvis was %.0f cm from it)",
+                     g_inj.down_was_out ? "he woke up" : "a leg recovered", g_inj.out_since >= 0.0 ? hsvr::now_seconds() - g_inj.out_since : -1.0, hsvr::length(cap - g_inj.out_at),
+                     have_pelvis ? hsvr::length(pelvis - cap) : -1.0);
         }
         return false;
     }
@@ -37304,6 +37334,8 @@ namespace
     // shows the HUD (the game's tick only sets its colour alpha, so its own value stays readable), back to 1 otherwise.
     // The test command hsvr.hud_force <black> overrides the blackout (negative = the game's).
     double g_hud_force[1] = {-1};
+    double g_knockout_vignette = 0.0; // the knocked-out vignette now (0..1; vr_state knockout)
+    double g_knockout_force = -1.0;   // test: hsvr.knockout_force <0..1> holds it (negative = the game's state)
     double g_hud_dark[4] = {0, 0, 0, 0}; // test measures: the blackout's darkness straight ahead, 30 deg out, 50 deg out, most anywhere
     UObject* g_hud_widget = nullptr;      // the player's UI_HUD_C
     bool g_hud_black_hidden = false;      // BLACK's render opacity was set to 0 by us
@@ -37378,12 +37410,27 @@ namespace
         if (black_alpha >= g_hud_black_peak || now - g_hud_black_peak_at > 1.0) g_hud_black_peak = (std::max)(black_alpha, 0.0), g_hud_black_peak_at = now;
         if (g_hud_force[0] >= 0.0) black_alpha = g_hud_force[0];
         hsvr::shared().hud_black.store((float)black_alpha);
+        // Knocked out (knockout_collapse): the vignette closes in over knockout_fade_in_s, and opens over knockout_fade_out_s
+        // once he is awake and posed again.
+        {
+            static double ko_t = -1.0;
+            double dt = ko_t >= 0.0 ? std::clamp(now - ko_t, 0.0, 0.1) : 0.0;
+            ko_t = now;
+            bool out = g_inj.knocked_out && g_inj.down_now;
+            double ko = g_knockout_vignette;
+            if (out) ko = (std::min)(1.0, ko + dt / (std::max)(0.01, cfg.knockout_fade_in_s));
+            else ko = (std::max)(0.0, ko - dt / (std::max)(0.01, cfg.knockout_fade_out_s));
+            if (g_knockout_force >= 0.0) ko = g_knockout_force;
+            g_knockout_vignette = ko;
+            hsvr::shared().knockout.store((float)ko);
+        }
         // The blackout the headset draws, by angle out from straight ahead (the shader's formula, vr_present.cpp hud2): test
         // measures and a log line once a second while anything of the HUD shows.
-        double bmax = std::clamp(cfg.hud_black_max, 0.0, 1.0);
-        double clear = std::clamp(cfg.hud_black_clear_deg, 0.0, 80.0);
-        double full = std::clamp(clear + (std::max)(cfg.hud_black_ramp_deg, 0.5), 0.0, 85.0);
-        double b = std::clamp(black_alpha, 0.0, 1.0);
+        hsvr::BlackoutShape shape = hsvr::blackout_shape(cfg, black_alpha, g_knockout_vignette);
+        double bmax = shape.max;
+        double clear = shape.clear_deg;
+        double full = shape.full_deg;
+        double b = shape.black;
         auto dark_at = [&](double deg) {
             const double k = 3.14159265358979 / 180.0;
             double t0 = std::tan(clear * k), t1 = std::tan(full * k), t = std::tan(std::clamp(deg, 0.0, 85.0) * k);
@@ -37414,9 +37461,9 @@ namespace
                 find_pawn_mesh(&pawn);
                 HSVR_LOG("Vignette values: consciousness %.1f, wake up rate %.2f, temperature %.2f", pawn ? read_number_variable(pawn, STR("Consciousness")) : -1.0,
                          pawn ? read_number_variable(pawn, STR("Wake Up Rate")) : -1.0, pawn ? read_number_variable(pawn, STR("Temperature")) : -1.0);
-                HSVR_LOG("Vignette values: the game's blackout %.2f%s (layer %s) -> dark %.2f straight ahead, %.2f at %.0f deg, %.2f at 30, %.2f at 50 (cap %.2f); "
+                HSVR_LOG("Vignette values: the game's blackout %.2f%s, knocked out %.2f (layer %s) -> dark %.2f straight ahead, %.2f at %.0f deg, %.2f at 30, %.2f at 50 (cap %.2f); "
                          "the game's HUD layers showing (alpha): %s",
-                         b, g_hud_force[0] >= 0.0 ? " (forced)" : "", g_hud_black_hidden ? "hidden" : "drawn by the game", dark_at(0.0), dark_at(full), full,
+                         (std::max)(0.0, black_alpha), g_hud_force[0] >= 0.0 ? " (forced)" : "", g_knockout_vignette, g_hud_black_hidden ? "hidden" : "drawn by the game", dark_at(0.0), dark_at(full), full,
                          dark_at(30.0), dark_at(50.0), bmax, shown.empty() ? "none" : shown.c_str());
             }
         }
@@ -38050,6 +38097,7 @@ namespace
     // ("# fresh" in its steps file) or add it here.
     void case_reset_inputs()
     {
+        g_knockout_force = -1.0;
         g_arm_trace_s = 0.0;
         g_chain_watch = false;
         g_chain_e_ref = 0.0;
@@ -38364,6 +38412,14 @@ namespace
         else if (w == "move_slomo") value = pawn && bool_property(pawn, STR("Slomo Active")) ? 1.0 : 0.0; // the game's slow motion on
         else if (w == "move_sprint_button") value = g_sprint_button_on ? 1.0 : 0.0; // pose_sprint_mode 2/3: the click's sprint is on
         else if (w == "move_leg_speed") value = g_inj.leg_speed;
+        else if (w == "knocked_out") value = g_inj.knocked_out ? 1.0 : 0.0; // the game has him Asleep and the mod let him go limp
+        else if (w == "injury_down") value = g_inj.down_now ? 1.0 : 0.0;   // physics on, not posed (dead, both legs, knocked out)
+        else if (w == "knockout_vignette") value = g_knockout_vignette;
+        else if (w == "ko_head_drop") // cm his head bone dropped since he went down (0 while up)
+        {
+            hsvr::Vec3 h{};
+            value = g_inj.down_now && g_pose.mesh && bone_location(g_pose.mesh, "head", h) ? g_inj.out_head_z - h.z : 0.0;
+        }
         else if (w == "move_speed_vs_ref" || w == "move_leg_tonus")
         {
             if (w == "move_leg_tonus")
@@ -40015,6 +40071,15 @@ namespace
                 g_wall_ok = actor_location(player), g_wall_ok_have = true; // a test's placement, not a walk
                 HSVR_LOG("Script: hsvr.hand_to_scenery %d %.0f %s: was %.1f cm from it (point %.0f %.0f %.0f, hand %.0f %.0f %.0f), player moved by (%.0f, %.0f)",
                          side, cm, nm, d, on.x, on.y, on.z, hand.x, hand.y, hand.z, delta.x, delta.y);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.knockout_force", 0) == 0)
+            {
+                // Vignette tests: "hsvr.knockout_force <0..1>" holds the knocked-out vignette (negative or left out = his state).
+                double v = -1;
+                std::sscanf(entry.command.c_str() + 19, "%lf", &v);
+                g_knockout_force = v;
+                HSVR_LOG("Script: hsvr.knockout_force %.2f", v);
                 continue;
             }
             if (entry.command.rfind("hsvr.hud_force", 0) == 0)

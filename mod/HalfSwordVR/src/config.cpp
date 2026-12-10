@@ -1042,6 +1042,12 @@ namespace hsvr
         num("injury_dislocated_sag_cm", c.injury_dislocated_sag_cm);
         flag("injury_swing_relocate", c.injury_swing_relocate);
         flag("death_ragdoll", c.death_ragdoll);
+        flag("knockout_collapse", c.knockout_collapse);
+        num("knockout_vignette_max", c.knockout_vignette_max);
+        num("knockout_clear_deg", c.knockout_clear_deg);
+        num("knockout_ramp_deg", c.knockout_ramp_deg);
+        num("knockout_fade_in_s", c.knockout_fade_in_s);
+        num("knockout_fade_out_s", c.knockout_fade_out_s);
         if (c.render_scale < 0.2) c.render_scale = 0.2;
         if (c.render_scale > 2.0) c.render_scale = 2.0;
         if (c.world_scale < 0.1) c.world_scale = 0.1;
