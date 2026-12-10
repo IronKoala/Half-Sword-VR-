@@ -1432,7 +1432,7 @@ namespace
     }
 
     void feet_reset();
-    bool ground_below(UObject* pawn, double x, double y, double from_z, double& ground_z);
+    bool ground_below(UObject* pawn, double x, double y, double from_z, double& ground_z, UObject** hit_comp = nullptr);
     double number_property(UObject* owner, FProperty* p);
 
     hsvr::Vec3 g_wall_ok;          // where his capsule last stood legally (pose_body_wall_stop)
@@ -1649,8 +1649,10 @@ namespace
     // about 40 times a minute). False if nothing else is hit within 2 m below `from_z`.
     bool is_a(UObject* object, const TCHAR* class_name);
     void altar_chest_tick(UObject* pawn);
-    bool ground_below(UObject* pawn, double x, double y, double from_z, double& ground_z)
+    // `hit_comp`: the component the floor is (null when none was read).
+    bool ground_below(UObject* pawn, double x, double y, double from_z, double& ground_z, UObject** hit_comp)
     {
+        if (hit_comp) *hit_comp = nullptr;
         static UObject* cdo = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__KismetSystemLibrary"));
         static UObject* gs = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__GameplayStatics"));
         if (!cdo || !pawn) return false;
@@ -1702,6 +1704,7 @@ namespace
                     std::memcpy(b.buffer.data() + hp->GetOffset_Internal(), trace.buffer.data() + hit->GetOffset_Internal(), (std::min)(hp->GetSize(), hit->GetSize()));
                     b.run();
                     actor = b.object_result(STR("HitActor"));
+                    if (hit_comp) *hit_comp = b.object_result(STR("HitComponent"));
                 }
             }
             bool look_through = actor && (actor == pawn || actor == g_ground_ignore || is_a(actor, STR("ModularWeaponBP_C")) || is_a(actor, STR("Pawn")));
@@ -1726,6 +1729,7 @@ namespace
                 ground_z = hit_z;
                 return true;
             }
+            if (hit_comp) *hit_comp = nullptr;
             HSVR_LOG_EVERY(2.0, "Feet: ground trace looked through %ls at z %.0f (%.0f cm below the hips)", actor->GetName().c_str(), hit_z, from_z - hit_z);
             bool listed = false;
             for (int i = 0; i < ignored; ++i) listed = listed || ignore[i] == actor;
@@ -1946,6 +1950,79 @@ namespace
         double drawn_t = -1.0;
     };
     FootState g_feet[2];
+    UObject* g_foot_floor[2] = {nullptr, nullptr}; // what the floor trace under each foot hit this frame (a component)
+    double g_foot_floor_z[2] = {0.0, 0.0};
+
+    // Matthew 2026-12-10 (marker m15, "traps rarely fire"): a trap's pressure plate (BP_Trap_Trigger_PressurePanel) is a
+    // 10 kg physics panel on a 5 cm spring; the trap fires only when the panel itself sinks ~2.2 cm under its resting
+    // sag into the trigger box under it (event graph, about 108 N held on it). Nothing checks who
+    // stands on it, and it ignores the Pawn channel, so the capsule walks through it. In the flat game his simulated legs
+    // stand on it with their weight. In VR the body solver poses his feet over the traced floor (the panel's top) with
+    // the sole held pose_foot_sole_clear_cm clear, and the capsule carries his weight: the feet put no load on what they
+    // stand on, and a plate only went down when a landing foot overshot it (Dec 10: 8 plate contacts, 2 fires).
+    // So each planted foot (down, not stepping, not kicking, capsule walking) pushes on whatever physics part it stands
+    // on with its share of his weight: his body mass x pose_foot_press_weight, split over the planted feet. Only parts
+    // that simulate physics are pushed (the floor, walls and static props take nothing); creatures and weapons are never
+    // the floor (ground_below looks through them).
+    void feet_press_floor(UObject* pawn, const hsvr::body::Output& o, const double floor_z[2], const hsvr::Config& cfg)
+    {
+        using namespace hsvr;
+        static UObject* logged[2] = {nullptr, nullptr};
+        static bool logged_tracked = on_freed([] { for (UObject*& p : logged) if (gone(p)) p = nullptr; });
+        if (cfg.pose_foot_press_weight <= 0.0) return;
+        UObject* mesh = object_property(pawn, STR("Mesh"));
+        UObject* movement = object_property(pawn, STR("CharacterMovement"));
+        if (!mesh || !movement) return;
+        if (FProperty* mp = prop_chain(movement, STR("MovementMode")))
+            if (*(reinterpret_cast<uint8_t*>(movement) + mp->GetOffset_Internal()) != 1) return; // MOVE_Walking only (not falling or flying)
+        static UObject* mass_for = nullptr;
+        static double body_kg = 0.0;
+        if (mass_for != mesh)
+        {
+            Call gm(mesh, STR("GetMass"));
+            body_kg = gm.run() ? gm.number() : 0.0;
+            mass_for = mesh;
+            HSVR_LOG("Feet: his body weighs %.1f kg (what his planted feet press on physics parts with, x pose_foot_press_weight %.2f)", body_kg,
+                     cfg.pose_foot_press_weight);
+        }
+        if (body_kg <= 0.0) return;
+        bool down[2] = {false, false};
+        int n_down = 0;
+        for (int side = 0; side < 2; ++side)
+        {
+            down[side] = g_foot_floor[side] && !g_feet[side].kicking && !o.stepping[side] && o.lift_cm[side] < 1.0 &&
+                         std::fabs(floor_z[side] - g_foot_floor_z[side]) < 3.0; // standing on what the trace hit (not mid-way down a step)
+            if (down[side]) ++n_down;
+        }
+        if (!n_down) return;
+        for (int side = 0; side < 2; ++side)
+        {
+            if (!down[side]) continue;
+            UObject* comp = g_foot_floor[side];
+            if (!object_alive(comp)) continue;
+            static const FName none_name = FName(STR("None"), FNAME_Add);
+            Call sim(comp, STR("IsSimulatingPhysics"));
+            if (!sim.fn) continue;
+            sim.name(STR("BoneName"), none_name);
+            FProperty* r = sim.run() ? sim.param(STR("ReturnValue")) : nullptr;
+            if (!r || *(sim.buffer.data() + r->GetOffset_Internal()) == 0) continue; // the floor, a wall, a static prop
+            const double n = body_kg * 9.8 * cfg.pose_foot_press_weight / n_down; // newtons
+            const Vec3& at = g_feet[side].at;
+            Call f(comp, STR("AddForceAtLocation"));
+            f.three(STR("Force"), 0.0, 0.0, -n * 100.0); // N -> kg cm/s^2
+            f.three(STR("Location"), at.x, at.y, g_foot_floor_z[side]);
+            f.name(STR("BoneName"), none_name);
+            f.run();
+            if (logged[side] != comp)
+            {
+                logged[side] = comp;
+                Call own(comp, STR("GetOwner"));
+                UObject* owner = own.run() ? own.object_result() : nullptr;
+                HSVR_LOG("Feet: %s foot stands on %ls (%ls), a physics part: presses it with %.0f N", side == 0 ? "left" : "right",
+                         comp->GetName().c_str(), owner ? owner->GetName().c_str() : STR("?"), n);
+            }
+        }
+    }
     double g_kick_fired_at = -100.0; // when right A last fired the game's Kick Event (pose_feet_free_on_kick)
     double g_own_floor_seen = -100.0; // capsule own height: when the floor under his middle was last found
     bool g_own_in_air = false;        // capsule own height: in the air (a jump or a fall)
@@ -4923,8 +5000,10 @@ namespace
         {
             Vec3 at = B.have_floor[side] ? B.solver.foot_spot(side) : actor;
             double z = 0.0;
-            if (ground_below(pawn, at.x, at.y, actor.z + 20.0, z))
+            g_foot_floor[side] = nullptr;
+            if (ground_below(pawn, at.x, at.y, actor.z + 20.0, z, &g_foot_floor[side]))
             {
+                g_foot_floor_z[side] = z;
                 // A foot crossing a step's edge (or a trace catching a ledge) moves its floor at most
                 // body_floor_cms, never in one frame (test run 5: a 25 cm floor jump folded a knee to 143 deg in a tick).
                 if (!B.have_floor[side] || reset) B.floor_z[side] = z;
@@ -5108,6 +5187,7 @@ namespace
             g_feet[side].lift = o.lift_cm[side];
             g_feet[side].steps = o.steps;
         }
+        feet_press_floor(pawn, o, in.floor_z, cfg);
         g_body_active.store(true);
         B.last = o;
         {
@@ -40861,13 +40941,20 @@ namespace
             }
             if (entry.command.rfind("hsvr.spawn ", 0) == 0)
             {
-                // hsvr.spawn <class path> [left]: an actor of that class at the hand (right, or left).
+                // hsvr.spawn <class path> [left|under]: an actor of that class at the hand (right, or left), or "under":
+                // on the floor right under him (a trap's pressure plate, test traps: marker m15, Dec 10).
                 std::string rest = entry.command.substr(11);
                 int spawn_side = 1;
+                bool spawn_under = false;
                 if (rest.size() > 5 && rest.substr(rest.size() - 5) == " left")
                 {
                     spawn_side = 0;
                     rest.resize(rest.size() - 5);
+                }
+                else if (rest.size() > 6 && rest.substr(rest.size() - 6) == " under")
+                {
+                    spawn_under = true;
+                    rest.resize(rest.size() - 6);
                 }
                 // "... mesh <static mesh asset path>": the spawned actor's "Mesh" component gets that
                 // mesh (BP_Physical_Clutter_Spawner picks a random one in its construction script;
@@ -40900,6 +40987,12 @@ namespace
                     continue;
                 }
                 hsvr::Vec3 at = hand_grab_point(mesh, spawn_side) + hsvr::Vec3{0, 0, 6.0};
+                if (spawn_under)
+                {
+                    const hsvr::Vec3 me = actor_location(pawn);
+                    double gz = 0.0;
+                    at = {me.x, me.y, ground_below(pawn, me.x, me.y, me.z + 20.0, gz) ? gz : me.z - 90.0};
+                }
                 auto fill_transform = [&](Call& c) {
                     FProperty* p = c.param(STR("SpawnTransform"));
                     UScriptStruct* type = p ? struct_type(p) : nullptr;
@@ -40945,8 +41038,8 @@ namespace
                             HSVR_LOG("Script: hsvr.spawn: mesh %ls %s", mesh_path.c_str(), sm_asset ? "but the actor has no Mesh component" : "NOT FOUND");
                     }
                 }
-                HSVR_LOG("Script: hsvr.spawn: %ls at the %s hand (%.0f, %.0f, %.0f)", actor ? actor->GetFullName().c_str() : STR("NOTHING spawned"),
-                         spawn_side == 0 ? "left" : "right", at.x, at.y, at.z);
+                HSVR_LOG("Script: hsvr.spawn: %ls at the %s (%.0f, %.0f, %.0f)", actor ? actor->GetFullName().c_str() : STR("NOTHING spawned"),
+                         spawn_under ? "floor under him" : spawn_side == 0 ? "left hand" : "right hand", at.x, at.y, at.z);
                 continue;
             }
             if (entry.command.rfind("hsvr.bring_object", 0) == 0)
