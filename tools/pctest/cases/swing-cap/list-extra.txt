@@ -1,2 +1,0 @@
-# rehang lantern (belt check) on the swing-cap build
-rehang_lantern|C:/dev/hsvr-xy9eao/tools/pctest/cases/dec10-markers/steps-rehang_lantern.txt|

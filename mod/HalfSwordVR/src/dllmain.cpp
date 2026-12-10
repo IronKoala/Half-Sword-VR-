@@ -22685,102 +22685,15 @@ namespace
 
 
 
-    // Swing speed cap (round 6, 2026-12-10). The flat game's own arm moves a weapon's grip at most
-    // V / (1 + m / M) and turns it at most W / (1 + I / I0), with m the weapon's mass, I its inertia about the grip, M = 2.73 kg (his
-    // arm's mass at the hand: upper arm 1.39 + forearm 1.22 kg, fitted) and I0 = 0.6 kg m^2. Fitted on the medium Willie's mouse swings:
-    // V 18.8 m/s and W 28.7 rad/s; the hand-speed fit is within 5% for knife, arming sword, mace, axe, 2H axe and pollaxe.
-    // V scales with his Muscle Rate as measured (min -1: 16.7, giga 2: 23 m/s: 1 + 0.11 x Muscle Rate); stamina made no difference. The held item's
-    // target (where the hold pulls it) may not run ahead of that; a faster controller leaves it behind for a moment.
-    struct SwingCapState { UObject* weapon = nullptr; double t = -1.0; hsvr::Vec3 grip{}; hsvr::Quat rot{}; hsvr::Vec3 body{}; double last_log = -1e9; int bites = 0; double worst = 0.0; };
-    SwingCapState g_swing_cap[2];
-    double g_swing_cap_v[2] = {-1.0, -1.0}, g_swing_cap_w[2] = {-1.0, -1.0}; // test measures: this tick's caps (cm/s, rad/s)
-    double g_swing_cap_bit_t[2] = {-1.0, -1.0}; // when the cap last held the hand back (his stamina: the arm is at its limit then)
-    void swing_cap(int side, UObject* pawn, UObject* base, UObject* weapon, double mass, const hsvr::Vec3& pivot, const hsvr::Vec3& com,
-                   const hsvr::Vec3& pos, const hsvr::Quat& rot, hsvr::Vec3& target_pos, hsvr::Quat& target_rot, const hsvr::Config& cfg)
-    {
-        using namespace hsvr;
-        SwingCapState& s = g_swing_cap[side];
-        const double now = now_seconds();
-        const Vec3 grip_t = target_pos + target_rot.rotate(pivot);
-        const Vec3 body = actor_location(pawn);
-        const double dt = now - s.t;
-        if (!cfg.pose_swing_cap || s.weapon != weapon || s.t < 0.0 || dt <= 1e-4 || dt > 0.1 || mass <= 0.06)
-        {
-            // Start where the item is now (never jump it to the controller).
-            s.weapon = weapon, s.t = now, s.rot = cfg.pose_swing_cap ? rot : target_rot, s.body = body;
-            s.grip = cfg.pose_swing_cap ? pos + rot.rotate(pivot) : grip_t;
-            if (cfg.pose_swing_cap && mass > 0.06) { target_rot = s.rot; target_pos = s.grip - s.rot.rotate(pivot); }
-            return;
-        }
-        const double mr = read_number_variable(pawn, STR("Muscle Rate"));
-        const double st = (std::clamp)(read_number_variable(pawn, STR("Stamina")), 0.0, 100.0);
-        // Stamina: the flat game's top speeds at half stamina and at an empty bar were the same within the runs' spread (round 6).
-        // Size: full cap on the weakest Willie, x10 looser (log scale) towards the top, none on the giga one (Matthew 2026-12-09:
-        // the giga Willie "shouldn't have any speed cap"). By Muscle Rate (min -1 .. giga 2), not body_size_factor: that read
-        // 0.74 / 1.09 / 1.14 for min / medium / giga in the test room, too close to tell medium from giga.
-        const Vec3 I = bs_joint_inertia(base);                         // kg cm^2 about its centre, crosswise in X/Y
-        const double r = length(com - (pos + rot.rotate(pivot)));     // cm, grip to centre
-        const double I_grip = ((std::max)(I.x, I.y) + mass * r * r) * 1e-4; // kg m^2
-        // Against his body: his own walking and turning carry the item freely; only the arm's part is capped.
-        const Vec3 carried = body - s.body;
-        Vec3 d = grip_t - (s.grip + carried);
-        const double dl = length(d);
-        Quat dq = (target_rot * s.rot.inverse()).normalized();
-        if (dq.w < 0.0) dq = Quat{-dq.x, -dq.y, -dq.z, -dq.w};
-        const double ang = 2.0 * std::acos((std::min)(1.0, dq.w));
-        // Past flat's own top speed for his strength (whatever the size loosening below lets through): his arm is straining
-        // at its limit there, as flat's is (pose_swing_cap_tires reads his stamina so; step 6 run: medium's bar stayed 84-98
-        // through 20 s of 11 m/s cuts his flat arm tops out at 12).
-        {
-            const double flat_strength = (std::max)(0.3, 1.0 + 0.11 * mr) * (std::max)(0.05, cfg.pose_swing_cap_scale);
-            if (dl > 1880.0 * flat_strength / (1.0 + mass / 2.73) * dt || ang > 28.7 * flat_strength / (1.0 + I_grip / 0.6) * dt) g_swing_cap_bit_t[side] = now;
-        }
-        double size_free = 1.0;
-        if (cfg.pose_swing_cap_free_at_big)
-        {
-            const double t = (std::min)(1.0, (std::max)(0.0, (mr + 1.0) / 3.0));
-            if (t >= 0.999) { s.t = now, s.grip = grip_t, s.rot = target_rot, s.body = body; return; } // the biggest Willie: never capped
-            size_free = std::exp(std::log(10.0) * t);
-        }
-        const double strength = (std::max)(0.3, 1.0 + 0.11 * mr) * (std::max)(0.05, cfg.pose_swing_cap_scale) * size_free;
-        const double vcap = 1880.0 * strength / (1.0 + mass / 2.73);   // cm/s
-        const double wcap = 28.7 * strength / (1.0 + I_grip / 0.6);    // rad/s
-        g_swing_cap_v[side] = vcap, g_swing_cap_w[side] = wcap;
-        const double vmax = vcap * dt, amax = wcap * dt;
-        const bool bite_v = dl > vmax, bite_w = ang > amax;
-        Vec3 grip = grip_t;
-        Quat q = target_rot;
-        if (bite_v) grip = s.grip + carried + d * (vmax / dl);
-        if (bite_w) q = slerp_q(s.rot, target_rot, amax / ang).normalized();
-        if (bite_v || bite_w)
-        {
-            target_rot = q;
-            target_pos = grip - q.rotate(pivot);
-            ++s.bites;
-            s.worst = (std::max)(s.worst, (std::max)(dl / (vmax > 1e-6 ? vmax : 1e-6), ang / (amax > 1e-6 ? amax : 1e-6)));
-            if (now - s.last_log >= 0.5)
-            {
-                HSVR_LOG("SwingCap: %s %ls: asked %.0f cm/s grip, %.1f rad/s turn; cap %.0f cm/s, %.1f rad/s (mass %.2f kg, inertia about the grip %.3f kg m^2, "
-                         "Muscle Rate %.2f, stamina %.0f, x%.2f); %d tick(s) capped, worst x%.1f over",
-                         side == 0 ? "left" : "right", weapon->GetName().c_str(), dl / dt, ang / dt, vcap, wcap, mass, I_grip, mr, st, strength, s.bites, s.worst);
-                s.last_log = now, s.bites = 0, s.worst = 0.0;
-            }
-        }
-        s.t = now, s.grip = grip, s.rot = q, s.body = body;
-    }
-
     // One tick of the hold for the hand `side` (the main hand when both hold). target_*: where the item would be exactly
     // in that hand; pos/rot/com: where it is now. Second hand: g_two. Returns what the drives do (for the log, stamina).
     BsDrive bs_hold_joint(int side, UObject* pawn, UObject* base, UObject* weapon, double mass, const hsvr::Vec3& pivot, const hsvr::Quat& hand_to_item,
-                          const hsvr::Vec3& target_pos_in, const hsvr::Quat& target_rot_in, const hsvr::Vec3& pos, const hsvr::Quat& rot, const hsvr::Vec3& com,
+                          const hsvr::Vec3& target_pos, const hsvr::Quat& target_rot, const hsvr::Vec3& pos, const hsvr::Quat& rot, const hsvr::Vec3& com,
                           double body, double slide_c, const hsvr::Config& cfg)
     {
         using namespace hsvr;
         BsDrive out;
         HoldState& h = g_hold[side];
-        Vec3 target_pos = target_pos_in;
-        Quat target_rot = target_rot_in;
-        swing_cap(side, pawn, base, weapon, mass, pivot, com, pos, rot, target_pos, target_rot, cfg);
         JointHand& m = g_jh[side][0];
         Vec3 pivot_world = pos + rot.rotate(pivot);
         // The joint's X along the handle (the slide's axis) when there is one, else along the item's length.
@@ -22836,18 +22749,7 @@ namespace
             g_turn_cap[side] = fd.rot_max, g_turn_full[side] = fd.rot_full, g_turn_need[side] = fa.hold_need;
             bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, slide_c, err_l, &pk, &pc);
             JointLoad jl = joint_load(m.con, h.dt);
-            // Held back by the swing cap (step 6, 2026-12-10): you asked for more than his arm can do, as a flat mouse swing
-            // past his top speed does, and flat's hand joint is then pulling at its limit the whole time (round 6: every size's
-            // bar emptied within 8 s of top-speed cuts). The capped item follows easily, so its joint read light (min Willie
-            // 98-83 bar after 20 s of hard cuts, giga 0): his stamina reads the arm at its cap while the cap holds it.
-            JointLoad sl = jl;
-            if (cfg.pose_swing_cap_tires && hsvr::now_seconds() - g_swing_cap_bit_t[side] < 0.05)
-            {
-                double step = (std::max)(1.0 / 240.0, h.dt);
-                if (sl.force_n < fd.pos_max) sl.force_n = fd.pos_max, sl.lin = fd.pos_max * 100.0 * step;
-                if (sl.torque_nm < fd.rot_max) sl.torque_nm = fd.rot_max, sl.ang = fd.rot_max * 1e4 * step;
-            }
-            g_hold_load[side] = sl;
+            g_hold_load[side] = jl;
             g_hold_load_two = false;
             out.turns = true;
             out.force_n = jl.force_n;
