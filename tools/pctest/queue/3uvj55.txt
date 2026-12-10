@@ -13,3 +13,6 @@ ROUND 2 (build + test; then report with send_message).
    player's belt with the sword (first sheathe seated) or dropped.
 5. Do NOT install. Keep polling for ROUND 3.
 Also report: where the taken sword's scabbard is 1 s after the take (attached/pinned to whom, distance from the blade), and wheel log lines ("Wheel:") for foe_sword_wheel.
+LOAD RULE (coordinator 14:11Z, PC at 100% CPU): at most 2 Half Sword test games on the PC at once. Before starting a test game count
+running HalfSword test processes; if 2 are running, wait and retry. Run the three cases ONE AT A TIME (single slot), order:
+foe_sword_standing, foe_sword_wheel, foe_sword_down. Note the fps of each run in the report; if under ~20 fps, say so (physics then not trustworthy).
