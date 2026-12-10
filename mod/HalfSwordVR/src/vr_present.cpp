@@ -2374,7 +2374,17 @@ float4 PSMain(VSOut i) : SV_Target
                             h.params[0] = (is_srgb_format(g.xr_format) && !ui_is_float) ? 1.0f : 0.0f;
                             h.cursor[0] = -1.0f;
                             h.cursor2[0] = -1.0f;
-                            memcpy(h.cut, wheel_cut, sizeof(h.cut));
+                            // While the game's weapon wheel is open the window holds the wheel's whole screen (its
+                            // backdrop too), which is the wheel's own layer, not HUD: the picture is left out then and
+                            // only the blackout is drawn. Cutting just the wheel's square left the rest of that backdrop
+                            // over the view with a bright hole where the wheel is (Dec 10 5:50 AM "tall rectangle").
+                            if (wf.open)
+                            {
+                                const float all[4] = {0.0f, 0.0f, 1.0f, 1.0f};
+                                memcpy(h.cut, all, sizeof(h.cut));
+                            }
+                            else
+                                memcpy(h.cut, wheel_cut, sizeof(h.cut));
                             hud_constants(h, item.pose, cfg, e, g.ui_copy_format != DXGI_FORMAT_R10G10B10A2_UNORM);
                             g.cmd->SetPipelineState(g.blend_pipeline.get());
                             g.cmd->SetGraphicsRootDescriptorTable(0, ui_srv);

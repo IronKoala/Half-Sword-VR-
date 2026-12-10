@@ -1172,8 +1172,8 @@ namespace hsvr
         // _health, has his neck snapped at once when both your wrists turn the same way at least _deg within _s seconds (from any
         // start). Anyone else still takes the slow strain above.
         bool joint_break_neck_quick = true;
-        double joint_break_neck_quick_deg = 45.0;
-        double joint_break_neck_quick_s = 0.4;
+        double joint_break_neck_quick_deg = 35.0;
+        double joint_break_neck_quick_s = 0.6;
         double joint_break_neck_quick_consciousness = 30.0;
         double joint_break_neck_quick_health = 30.0;
         // The quickest a joint can go from unstrained to gone (seconds): a snap takes a held wrench, never
