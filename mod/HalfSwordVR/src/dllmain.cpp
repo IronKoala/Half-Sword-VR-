@@ -31912,6 +31912,13 @@ namespace
         diag_add(me, "stance", diag_value(player, STR("Threatening Stance")));
         diag_add(me, "RactR", diag_value(player, STR("R Hand Active")));
         diag_add(me, "downR", diag_value(player, STR("R Down")));
+        // What the foe's AI takes from his weapon setup (round 7, AI @86120-87803): Target Unarmed and Enemy Longest Weapon Length.
+        diag_add(me, "gripR", diag_value(player, STR("R_GripType_Current")));
+        diag_add(me, "gripL", diag_value(player, STR("L_GripType_Current")));
+        diag_add(me, "massR", diag_value(player, STR("R Weapon Mass")));
+        diag_add(me, "lenR", diag_value(player, STR("R Weapon Length Default")));
+        diag_add(me, "lenL", diag_value(player, STR("L Weapon Length To Top")));
+        diag_add(me, "combat", diag_value(player, STR("Combat Stance")));
         char tb[128];
         snprintf(tb, sizeof tb, " tip %s (%.0f,%.0f,%.0f) %.0f cm/s", have_tip ? "" : "none", tip.x, tip.y, tip.z, hsvr::length(tip_v));
         me += tb;
@@ -31978,6 +31985,12 @@ namespace
                 diag_add(a, "dodging", diag_value(ai, STR("Dodging")));
                 diag_add(a, "stamina", diag_value(ai, STR("My Stamina")));
                 diag_add_vec(a, "AVAI", ai, STR("Aim Vector AI"));
+                diag_add(a, "unarmed", diag_value(ai, STR("Target Unarmed")));
+                diag_add(a, "enemyLen", diag_value(ai, STR("Enemy Longest Weapon Length")));
+                diag_add(a, "aggr", diag_value(ai, STR("Aggression")));
+                diag_add(a, "approach", diag_value(ai, STR("Approach Distance")));
+                diag_add(a, "lookDot", diag_value(ai, STR("Target Look Dot")));
+                diag_add(a, "strafe", diag_value(ai, STR("Strafing Intent")));
             }
             else a = " none";
             HSVR_LOG("AiSee: %.2f foe %ls:%s | AI:%s", now, foe->GetName().c_str(), f.c_str(), a.c_str());
