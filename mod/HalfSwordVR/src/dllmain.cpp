@@ -22358,18 +22358,15 @@ namespace
         int k = weapon_kind(weapon);
         if (k <= 0 || k > 7) return;
         const double* v = cfg.pose_kind[k];
+        double size = body_size_factor(pawn);
+        double a = (std::min)(1.0, (std::max)(0.0, (size - 0.58) / (1.75 - 0.58)));
+        auto lerp = [&](double lo, double hi) {
+            lo = (std::max)(0.01, lo), hi = (std::max)(0.01, hi);
+            return std::exp(std::log(lo) + (std::log(hi) - std::log(lo)) * a);
+        };
         double s, d, t = 1.0;
-        if (two) s = v[6], d = v[7];
-        else
-        {
-            double size = body_size_factor(pawn);
-            double a = (std::min)(1.0, (std::max)(0.0, (size - 0.58) / (1.75 - 0.58)));
-            auto lerp = [&](double lo, double hi) {
-                lo = (std::max)(0.01, lo), hi = (std::max)(0.01, hi);
-                return std::exp(std::log(lo) + (std::log(hi) - std::log(lo)) * a);
-            };
-            s = lerp(v[0], v[1]), d = lerp(v[2], v[3]), t = lerp(v[4], v[5]);
-        }
+        if (two) s = lerp(v[6], v[7]), d = lerp(v[8], v[9]);
+        else s = lerp(v[0], v[1]), d = lerp(v[2], v[3]), t = lerp(v[4], v[5]);
         s = (std::max)(0.01, s), d = (std::max)(0.01, d);
         // Touching a foe or his weapon: flat's own spring (f.contact eases the size gain to pose_contact_gain); so does this.
         double keep = 1.0 - (std::min)(1.0, (std::max)(0.0, f.contact));
