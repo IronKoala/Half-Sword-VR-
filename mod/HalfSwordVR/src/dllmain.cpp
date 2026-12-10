@@ -2318,6 +2318,7 @@ namespace
     hsvr::Vec3 g_settle_start;
     double g_settle_t0 = -1.0;
     std::atomic<double> g_settle_moved{0.0};
+    std::atomic<double> g_grab_trail[2] = {0.0, 0.0}; // (test: most a carried loose thing's held spot trailed his drawn palm, cm, since hsvr.mark)
     std::atomic<double> g_grab_close[2] = {0.0, 0.0}; // (test: most the held bone came closer to his hand bone than at the seat, cm: the snap to you)
     std::atomic<int> g_count_neck_snaps{0}, g_count_joint_breaks{0}; // joint_break_tick's snaps / all breaks (hsvr.expect neck_snaps, joint_breaks)
     std::atomic<int> g_count_sheathe_back{0}, g_count_sheathe_seated{0}; // test: hsvr.expect sheathe_backs / sheathes_seated
@@ -17365,7 +17366,13 @@ namespace
         {
             free_game_joint(side, pawn);
             double heft = std::pow(1.0 + 2.0 * cfg.pose_grab_drive_heft * g.mass, 2.0);
-            double amax = (std::max)(cfg.pose_grab_drive_accel * 100.0 / heft, 1500.0);  // cm/s^2
+            // Its weight is felt ONCE. With pose_grab_load_lag his arm carries it as the flat game's arm does (his drawn hand lags
+            // your controller by the load on the flat arm spring and its force cap, grab_load_lag), and in the flat game the thing
+            // stays at his hand on the game's joint. The heft cap on top of that (his framework's weight model, from before the
+            // load lag) made the thing lag his already-slowed hand a second time: a 22 kg rock got 20 m/s^2 and trailed up to
+            // 1.6 m behind his hand (playtest 2026-12-10 5:50 AM marker 9), so the slip rule let go of a rock he was still holding.
+            // The heft cap stays only without the load lag, where it is the only weight there is.
+            double amax = cfg.pose_grab_load_lag ? cfg.pose_grab_drive_accel * 100.0 : (std::max)(cfg.pose_grab_drive_accel * 100.0 / heft, 1500.0); // cm/s^2
             // (Turning by sqrt(heft): at heft the 8.8 kg kettle got 153 rad/s^2 and hung 20-127 deg off.)
             double aamax = (std::max)(cfg.pose_grab_drive_ang_accel / std::sqrt(heft), 40.0); // rad/s^2
             Call av(g.comp, STR("GetPhysicsAngularVelocityInRadians"));
@@ -17407,6 +17414,7 @@ namespace
             {
                 double off = length(to);
                 g.ride_off = off;
+                if (off > g_grab_trail[side].load()) g_grab_trail[side].store(off);
                 if (g.far_base < 0.0 || off < g.far_base) g.far_base = off;
                 if (off - g.far_base > cfg.pose_grab_ride_max_cm) { if (g.far_since < 0.0) g.far_since = now; }
                 else g.far_since = -1.0;
@@ -38094,7 +38102,7 @@ namespace
         g_watch_speed.store(0.0);
         g_carry_log_until.store(0.0);
         g_count_letgo.store(0);
-        g_count_neck_snaps.store(0); for (int gs = 0; gs < 2; ++gs) { g_grab_sink[gs].store(0.0); g_grab_palm_in[gs].store(0.0); g_grab_off[gs].store(0.0); g_grab_yank[gs].store(0.0); g_grab_speed[gs].store(0.0); g_grab_close[gs].store(0.0); }
+        g_count_neck_snaps.store(0); for (int gs = 0; gs < 2; ++gs) { g_grab_sink[gs].store(0.0); g_grab_palm_in[gs].store(0.0); g_grab_off[gs].store(0.0); g_grab_yank[gs].store(0.0); g_grab_speed[gs].store(0.0); g_grab_close[gs].store(0.0); g_grab_trail[gs].store(0.0); }
         g_count_joint_breaks.store(0);
         g_count_steps.store(0);
         body_stats_reset();
@@ -38623,6 +38631,7 @@ namespace
         else if (w == "grab_yank_l" || w == "grab_yank_r") value = g_grab_yank[w.back() == 'l' ? 0 : 1].load();
         else if (w == "foe_settle_moved") value = g_settle_moved.load();
         else if (w == "grab_close_l" || w == "grab_close_r") value = g_grab_close[w.back() == 'l' ? 0 : 1].load();
+        else if (w == "grab_trail_l" || w == "grab_trail_r") value = g_grab_trail[w.back() == 'l' ? 0 : 1].load();
         else if (w == "grab_off_l" || w == "grab_off_r" || w == "grab_sink_l" || w == "grab_sink_r" || w == "grab_palm_in_l" || w == "grab_palm_in_r")
             value = (w[5] == 'o' ? g_grab_off : w[5] == 's' ? g_grab_sink : g_grab_palm_in)[w.back() == 'l' ? 0 : 1].load();
         else if (w == "grab_speed_l" || w == "grab_speed_r") value = g_grab_speed[w.back() == 'l' ? 0 : 1].load();
@@ -39363,7 +39372,7 @@ namespace
             {
                 g_move_view_dz_max = g_move_ffr_max = g_move_speed_max = 0.0;
                 g_count_letgo.store(0);
-                g_count_neck_snaps.store(0); for (int gs = 0; gs < 2; ++gs) { g_grab_sink[gs].store(0.0); g_grab_palm_in[gs].store(0.0); g_grab_off[gs].store(0.0); g_grab_yank[gs].store(0.0); g_grab_speed[gs].store(0.0); g_grab_close[gs].store(0.0); }
+                g_count_neck_snaps.store(0); for (int gs = 0; gs < 2; ++gs) { g_grab_sink[gs].store(0.0); g_grab_palm_in[gs].store(0.0); g_grab_off[gs].store(0.0); g_grab_yank[gs].store(0.0); g_grab_speed[gs].store(0.0); g_grab_close[gs].store(0.0); g_grab_trail[gs].store(0.0); }
                 g_count_joint_breaks.store(0);
                 g_count_steps.store(0);
                 body_stats_reset();
