@@ -3079,6 +3079,8 @@ namespace
         grip_rot = q;
     }
     bool mount_on_handle(int side);
+    bool mount_handle_line(int side, hsvr::Vec3& a, hsvr::Vec3& b); // that handle's line, world cm
+    hsvr::Vec3 hand_grip_axis(int side);
     hsvr::Quat slerp_q(const hsvr::Quat& a, const hsvr::Quat& b, double u);
     hsvr::Vec3 scaled_axis(hsvr::Quat q);
     // The mounted arm's wrist locked while its hand holds a handle of the strapped shield (pose_mount_wrist_lock).
@@ -4075,7 +4077,27 @@ namespace
             {
                 wlk.twist0 = twist;
                 const Quat Wl_at = (Wl * quat_axis_angle(axis_local, twist * share0)).normalized();
-                wlk.rel = (Wl_at.inverse() * Wh).normalized();
+                // The fist goes onto the handle along its line, as the flat game's grip pose puts it (and B&S puts a hand on
+                // any handle): the hand turned the least that lays its grip line along the handle's, then locked there. Locked
+                // as it was, the bar crossed the fist 62-65 deg off its grip line (test 2026-12-10, heavy pavise side bar,
+                // light pavise top handle): fingers can't wrap a bar that runs along them, so some lay on it and the rest
+                // closed on air into one point, the thumb bent back, and each re-solve changed them (Matthew, Dec 10 5:50 AM
+                // playtest: "the fingers are ... all coming to a single point ... thumb is off doing its own thing ... the
+                // fingers move around"). The shield slides along to keep the handle in the palm (mount tick).
+                Quat Wh_lock = Wh;
+                Vec3 ha, hb2;
+                if (cfg.pose_mount_hand_on_handle && mount_handle_line(side, ha, hb2) && length(hb2 - ha) > 0.5)
+                {
+                    Vec3 bar = normalized(hb2 - ha);
+                    Vec3 grip = normalized(Wh.rotate(hand_grip_axis(side)));
+                    if (dot(grip, bar) < 0.0) bar = bar * -1.0;
+                    const double off = std::acos((std::max)(-1.0, (std::min)(1.0, dot(grip, bar)))) * 57.2958;
+                    Vec3 n = cross(grip, bar);
+                    const double sn = length(n);
+                    if (sn > 1e-6) Wh_lock = (quat_axis_angle(n * (1.0 / sn), std::atan2(sn, dot(grip, bar))) * Wh).normalized();
+                    HSVR_LOG("Wrist: %s fist turned %.0f deg onto the line of the handle it closed on", side == 0 ? "left" : "right", off);
+                }
+                wlk.rel = (Wl_at.inverse() * Wh_lock).normalized();
                 wlk.on = true;
                 wlk.worst_deg = 0.0;
                 wlk.lock_t0 = tnow;
@@ -13064,6 +13086,22 @@ namespace
     double g_mount_step[2] = {0.0, 0.0};
     hsvr::Vec3 g_mount_prev_place[2], g_mount_prev_socket[2];
     bool mount_on_handle(int side) { return g_mount[side].weapon && g_mount[side].gripped && !g_mount[side].handle.empty(); }
+    bool mount_handle_line(int side, hsvr::Vec3& a, hsvr::Vec3& b)
+    {
+        const Mount& m = g_mount[side];
+        if (!mount_on_handle(side) || !object_alive(m.weapon)) return false;
+        UObject* bm = m.base ? m.base : object_property(m.weapon, STR("BaseMesh"));
+        if (!bm) return false;
+        for (const Handle& h : item_handles(m.weapon, bm))
+            if (h.name == m.handle)
+            {
+                hsvr::Vec3 bp = component_location(bm);
+                hsvr::Quat bq = component_rotation(bm);
+                a = bp + bq.rotate(h.a), b = bp + bq.rotate(h.b);
+                return true;
+            }
+        return false;
+    }
     void mount_pose(int arm, const Mount& m, hsvr::Vec3& p, hsvr::Quat& q);
     double mount_off_cm(int side)
     {
@@ -13814,6 +13852,22 @@ namespace
                 m.slide_last = tnow;
                 const double tau = hsvr::config().pose_mount_slide_s;
                 const double ks = tau > 0.0 ? 1.0 - std::exp(-dts / tau) : 1.0;
+                // The hand on a handle (its fist turned onto the handle's line and locked to the forearm): the handle kept in
+                // the palm. Set once at the grip, the palm moved off it as the fist turned onto the line.
+                if (hsvr::config().pose_mount_hand_on_handle && mount_on_handle(arm))
+                {
+                    hsvr::Vec3 ha, hb;
+                    if (mount_handle_line(arm, ha, hb))
+                    {
+                        hsvr::Vec3 palm = hand_grab_point(m.mesh, arm);
+                        hsvr::Vec3 ab = hb - ha;
+                        double tt = hsvr::dot(ab, ab) > 1e-6 ? std::clamp(hsvr::dot(palm - ha, ab) / hsvr::dot(ab, ab), 0.0, 1.0) : 0.0;
+                        hsvr::Vec3 off = palm - (ha + ab * tt);
+                        UObject* bm = m.base;
+                        if (bm && hsvr::length(off) > 0.3 && hsvr::length(off) < hsvr::config().pose_mount_forward_cm)
+                            m.slide_goal = m.slide + component_rotation(bm).inverse().rotate(off);
+                    }
+                }
                 m.slide = m.slide + (m.slide_goal - m.slide) * ks;
                 if (hsvr::length(m.slide_goal - m.slide) < 0.02) m.slide = m.slide_goal;
                 // Moving the anchor carries the locked joint, and the shield with it, along the forearm (the slide).
@@ -17756,6 +17810,27 @@ namespace
                         g.cap_r = (std::max)(0.3, cfg.pose_wrap_mount_handle_r_cm);
                         HSVR_LOG("Wrap: %s hand's fingers close on the %s of %ls strapped on that forearm: a bar of %.1f cm round its line (%.1f cm long), measured",
                                  side == 0 ? "left" : "right", mt.handle.c_str(), mt.weapon->GetName().c_str(), g.cap_r, hsvr::length(hd->b - hd->a));
+                        g.last_drive_log = -10.0;
+                    }
+                    // Where the hand is on that bar, once a second: the bar's line against the hand's grip line (0 = across the
+                    // fingers as a sword grip, 90 = along them), and the grip point's distance from the bar's line.
+                    if (now - g.last_drive_log >= 1.0 && g_pose.mesh)
+                    {
+                        g.last_drive_log = now;
+                        hsvr::Quat bq = component_rotation(bm);
+                        hsvr::Vec3 bp = component_location(bm);
+                        hsvr::Vec3 a = bp + bq.rotate(hd->a), b = bp + bq.rotate(hd->b);
+                        hsvr::Vec3 axis = hsvr::normalized(b - a);
+                        FName hb = bone_fname(side == 0 ? "hand_l" : "hand_r");
+                        hsvr::Vec3 grip = socket_rotation(g_pose.mesh, hb).rotate(hand_grip_axis(side));
+                        double c = std::fabs(hsvr::dot(axis, hsvr::normalized(grip)));
+                        hsvr::Vec3 palm = hand_grab_point(g_pose.mesh, side);
+                        double t = std::clamp(hsvr::dot(palm - a, axis), 0.0, hsvr::length(b - a));
+                        HSVR_LOG("Wrap: %s hand on the %s: bar %.0f deg off the hand's grip line, grip point %.1f cm from the bar's line (%.1f cm along it), "
+                                 "hand bone %.1f cm from it",
+                                 side == 0 ? "left" : "right", mt.handle.c_str(), std::acos((std::min)(1.0, c)) * 57.29578,
+                                 hsvr::length(palm - (a + axis * t)), t,
+                                 hsvr::length(socket_location(g_pose.mesh, hb) - (a + axis * std::clamp(hsvr::dot(socket_location(g_pose.mesh, hb) - a, axis), 0.0, hsvr::length(b - a)))));
                     }
                     continue;
                 }
@@ -42729,6 +42804,46 @@ namespace
         return hash;
     }
 
+    // Is one of the game's full-screen after-fight / death screens (ui_panel_widgets: UI_WIN's win picture, UI_NextFIght's
+    // menu, the defeat screens) on screen? Then the picture side puts the game window on the floating panel, as a menu,
+    // not over the eyes as HUD. Looked for twice a second.
+    void screen_widget_tick(const hsvr::Config& cfg)
+    {
+        static double next_look = 0.0;
+        static bool up = false;
+        static std::string shown;
+        double now = hsvr::now_seconds();
+        if (now < next_look) return;
+        next_look = now + 0.5;
+        std::string found;
+        size_t at = 0;
+        const std::string& list = cfg.ui_panel_widgets;
+        while (at <= list.size() && found.empty())
+        {
+            size_t end = list.find(',', at);
+            if (end == std::string::npos) end = list.size();
+            std::string name = list.substr(at, end - at);
+            at = end + 1;
+            while (!name.empty() && name.front() == ' ') name.erase(name.begin());
+            while (!name.empty() && name.back() == ' ') name.pop_back();
+            if (name.empty()) continue;
+            std::vector<UObject*> all;
+            UObjectGlobals::FindAllOf(std::wstring(name.begin(), name.end()).c_str(), all);
+            for (UObject* w : all)
+                if (w && object_alive(w) && w->GetName().rfind(STR("Default__"), 0) != 0 && widget_bool(w, STR("IsInViewport")))
+                {
+                    found = name;
+                    break;
+                }
+        }
+        bool now_up = !found.empty();
+        if (now_up != up || (now_up && found != shown))
+            HSVR_LOG("Panel: the game's after-fight/death screen %s%s", now_up ? "is up: " : "is gone", now_up ? found.c_str() : "");
+        up = now_up;
+        shown = found;
+        hsvr::shared().screen_widget_up.store(up);
+    }
+
     // Feeds the input record in the log (see input_watch.hpp) and tells the picture side whether
     // a menu is up. Reads only.
     void watch_input()
@@ -44074,6 +44189,7 @@ namespace
         }
 
         { HSVR_SUB("tick:watch_input"); watch_input(); }
+        { HSVR_SUB("tick:screen_widgets"); screen_widget_tick(hsvr::config()); }
 
         hsvr::Config cfg = hsvr::config();
         { HSVR_SUB("tick:log_controllers"); log_controllers(cfg); }

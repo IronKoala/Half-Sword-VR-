@@ -72,6 +72,12 @@ namespace hsvr
         double hud_black_max = 0.85;
         double hud_black_clear_deg = 12.0;
         double hud_black_ramp_deg = 15.0;
+        // 1 = the floating panel comes up where he looks (ui_distance_m out) and stays there until it goes; 0 = at the last
+        // recenter's spot (Home, or the start) every time.
+        bool ui_panel_at_view = true;
+        // The game's full-screen after-fight and death screens (the win picture, the next-fight menu, the defeat screens)
+        // go on the floating panel, not over the eyes with the HUD: comma-separated widget class names.
+        std::string ui_panel_widgets = "UI_WIN_C,UI_NextFIght_C,UI_Lose_C,UI_DeathDoor_C";
         double ui_distance_m = 1.1;
         double ui_width_m = 1.25;
         double ui_height_offset_m = -0.05;
@@ -740,6 +746,10 @@ namespace hsvr
         // was at the grip, its twist goes into the forearm; eased in and out over pose_mount_wrist_lock_s. 0 = wrist free.
         bool pose_mount_wrist_lock = true;
         double pose_mount_wrist_lock_s = 0.15;
+        // ...and its fist turned onto the handle's line (the least turn) as the wrist locks, the shield sliding to keep the
+        // handle in the palm: a fist on a handle as the flat game's grip pose and B&S put it (Dec 10 playtest: locked as it
+        // was, the bar crossed the fist 62-65 deg off its grip line and the fingers bunched on air). 0 = locked as it was.
+        bool pose_mount_hand_on_handle = true;
         // The shield slides along the forearm to put the handle in the palm over about this long (time constant), never
         // in one jump (Matthew 2026-12-07: "it snaps into place. I don't like that"). 0 = in one step.
         double pose_mount_slide_s = 0.08;
