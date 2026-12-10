@@ -1,4 +1,8 @@
 # Thread 7u62w1 (traps rarely fire, marker m15). Round 1: test only, NO install yet.
+# PC RULE NOW (PC was at 100% CPU, 0.7 fps): at most 2 Half Sword test games on the PC at once. Before starting one,
+# count running HalfSword test processes; if 2 run, wait and retry. ONE test game at a time for this thread.
+# Run ONLY cases 1 and 2 below (they answer the question). Skip 3 and 4 unless 1 fails. Check fps in the log;
+# if under ~30 fps the physics result doesn't count: wait for load to drop and rerun.
 # Fix: planted VR feet press the physics part they stand on with his weight (feet_press_floor, pose_foot_press_weight=1).
 # New: hsvr.spawn <class path> under  = spawn that actor on the floor right under him.
 #
