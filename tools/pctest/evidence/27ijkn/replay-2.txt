@@ -1,0 +1,91 @@
+Replay C:/Users/matth/Documents/Codex/HalfSwordDecomp/private/playtest-2026-12-10-0550/mod/replay-2026-12-10_06-36-27.csv
+  saved_local  2026-12-10 06:36:27
+  trigger      left D-pad Left held
+  map          Map_Arena_Yard
+  vr           headset, controllers active
+  mod_built    Dec 10 2026 05:41:38
+  frames       1078, from t 2718.0832 to 2733.0681
+  before_s     10.00, after_s: 5.00
+  ticks      1078, 71.9 a second mean, worst 29 ms, 99th pct 16 ms
+
+Times are seconds from the mark (negative = before the press).
+
+Held items (what the mod's hold had / the game's weapon slot):
+  left   -10.00 ..   +4.99  hold nothing, slot nothing
+  right  -10.00 ..   +4.99  hold BP_Weapon_Reforged_Baurnwehr_D_C_2147448123, slot BP_Weapon_Reforged_Baurnwehr_D_C_2147448123
+
+Events:
+    -8.71  right B/Y (Frame left: D-pad Up) down
+    -8.62  right B/Y (Frame left: D-pad Up) up
+    -8.61  right hand: flipped on
+    -0.81  left A/X (Frame left: D-pad Down) down
+    -0.81  left marker button (Frame left: D-pad Left) down
+    -0.35  left A/X (Frame left: D-pad Down) up
+    +0.00  *** MARK (button pressed) ***
+    +0.25  left marker button (Frame left: D-pad Left) up
+    +1.31  right B/Y (Frame left: D-pad Up) down
+    +1.38  right B/Y (Frame left: D-pad Up) up
+    +1.39  right hand: flipped off
+    +4.15  right hold's worst lag 42 cm behind the controller
+
+Log lines from 2 s before to 0.5 s after the mark (all of them: --log):
+    +0.14  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 28.0 -> 27.9, consciousness 35 -> 35, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.14  Helmet: vs the headset last frame: worst 0.00 cm / 0.00 deg, mean 0.00 cm over 19 frames; his head bone worst 0.00 cm
+    +0.14  Body: spine pitch 8, chest yaw 46 (heading 54), hips 93 cm over the floor (0 down), knees 10 / 18 deg, heels 2 / 0, hips held up 0.0 / pulled down 0.0 cm, crouch back 0.1 cm, soles 7.5 / 7.6 cm under the ankles (ankles up 0.6 / 0.6), standing (B&S weight 1.00), , 24 steps; drawn vs sent worst 0.00 cm (head) mean 0.00
+    +0.14  Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head 62, chest 46, hips 46 (chest +0 from hips)
+    +0.14  Pose: wrists: left twist 24 deg, bend 10 deg; right twist 80 deg, bend 8 deg (twist before the forearm's share)
+    +0.14  Pose: actor (657, -245, 81) heading 54, pelvis gap 5 cm, room moved (21, 5) this frame (0.0, 0.0), head tracked, hands tracked/tracked, hand_l (689, -246, 114) target (689, -246, 114), hand_r (656, -214, 110) target (656, -214, 110)
+    +0.15  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.9 -> 27.9, consciousness 35 -> 35, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.17  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.9 -> 27.9, consciousness 35 -> 35, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.18  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.9 -> 27.8, consciousness 35 -> 35, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.19  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.8 -> 27.8, consciousness 35 -> 35, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.21  AiSee: 2728.29 you: AV (0,0,0) AV0 (0,0,0) ASS 0 thrR 0 thrL 0 stance 1 RactR 0 downR 0 gripR 2 gripL 0 massR 0.5665 lenR 56.88 lenL 0 combat 0 tip  (618,-178,113) 7 cm/s
+    +0.21  AiSee: 2728.29 foe Willie_BP_C_2147448227: tip->chest 159 cm closing -2 cm/s parryR 0 parryL 0 rateR 0 rateL 0 thLocR (1,0,1) immed 0 danger 0 AV (3,-4,0) AV0 (3,-4,0) dodging 0 skill 0.6216 | AI: DED 0 level 1 threat 1 immed 1 dir (29,9,0) vel (0,0,0) boxes 1 threatened 0 intent 1 mode 5 range 0 fear 0.06592 defend 1 retreat 0 seq 0 stage 0 dist 79.4 reach 60.36 bob 0 dodging - stamina 100 AVAI (28,9,0) unarmed 0 enemyLen 56.88 aggr 1 approach 906.5 lookDot 0.3777 strafe 1 failed 0 eyes 1 vis 1 engaged 1 pain 0 honor 0.06784 sanity 0 bravery 0.08966 moveTo (689,-667,1) foeAt (713,-263) youAt (657,-245)
+    +0.21  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.8 -> 27.7, consciousness 35 -> 35, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.22  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.7 -> 27.7, consciousness 35 -> 35, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.23  Lamp: -0.0 cm below the handle, 0.0 cm out (world); in the handle's frame (0.0, 0.0, 0.0); lamp 0.06 m/s, handle 0.06 m/s; gravity 1, damping lin 0.00 ang 0.00, mass 0.83 kg; swing so far 0.0 cm, speed vs handle max 0.00 m/s
+    +0.23  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.7 -> 27.7, consciousness 35 -> 35, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.25  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.7 -> 27.6, consciousness 35 -> 35, hit by limbs 0, by StaticMeshActor_1040.StaticMeshComponent0
+    +0.26  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.6 -> 27.6, consciousness 35 -> 35, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.28  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.6 -> 27.5, consciousness 35 -> 35, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.28  Helmet: as drawn before the late move, off the view's head spot by worst 0.23 cm / 1.58 deg (mean 0.11 cm) over 18 frames, 3 head pieces; after the move worst 0.000 cm; the view's headset moved 0.39 cm / 1.58 deg since the pose
+    +0.29  Controller left: from head fwd 5 right -29 up -38 cm, world (689, -237, 115) rot p78 y61 r-22, 8 cm from hand_l | trigger 0.00 grip 1.00 stick 0.00 0.00
+    +0.29  Controller right: from head fwd 17 right 6 up -46 cm, world (663, -211, 107) rot p-1 y-50 r-80, 9 cm from hand_r | trigger 0.00 grip 1.00 stick 0.00 0.00
+    +0.29  Vignette values: consciousness 100.0, wake up rate 1.00, temperature 1.17
+    +0.29  Vignette values: the game's blackout 0.00 (layer hidden) -> dark 0.00 straight ahead, 0.00 at 27 deg, 0.00 at 30, 0.00 at 50 (cap 0.85); the game's HUD layers showing (alpha): ArmRSta 0.02, Vignette_Hot 0.02
+    +0.29  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.5 -> 27.5, consciousness 35 -> 35, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.30  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.5 -> 27.5, consciousness 35 -> 35, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.32  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.5 -> 27.4, consciousness 35 -> 35, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.33  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.4 -> 27.4, consciousness 35 -> 36, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.35  Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 80.9, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+    +0.35  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.4 -> 27.3, consciousness 36 -> 36, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.36  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.3 -> 27.3, consciousness 36 -> 36, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.38  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.3 -> 27.3, consciousness 36 -> 36, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.39  Hold: right BP_Weapon_Reforged_Baurnwehr_D_C_2147448123 (flat arm, one hand on its grip): grip 1.3 cm / 2 deg off (0 past the wrist's limit); pull 1170 N/m, 117 N s/m (cap 3145 N), turn 22.0 N m/rad, 2.20 N m s/rad (cap 17.5 N m: its weight about the grip 1.2 of his 17.5, the heavy-weapon cut x1.00 on the rest; 0% into the wrist's edge); carried 4 N, 2.8 N m | pull along the joint's X/Y/Z 898/1275/1337 N/m (whole arm from the shoulder) | arm: K 12614, C 1261 (tonus 1.00 x upper body 1.00 x extra 1.00 = 1.00; x 2.00 from All Body Tonus 100, stamina 100; x 4.20 tuning gain for his size (damping x 4.20), 0% of it off for blade contact), arm mass at the hand 2.02 kg, inertia body shapes: hand 19.5, forearm 81/14, upper arm 99/23 kg cm^2 (Mass Scale 1.145, scale 0.9697); item 0.83 kg, 168 kg cm^2 about this turn
+    +0.39  Grip: left - mass 0.00 kg force 0 gap 0.0 cm slip 0.00, weapon 0 cm from hand, simulating -1, scale 0.00; right spring mass 0.83 kg force 0 gap 20.9 cm slip 0.00, weapon 8 cm from hand, simulating 1, scale 1.00
+    +0.39  Grip: contacts: his bodies within 4 cm of the weapon axis: lowerarm_r 3.4, hand_r 0.5, 
+    +0.39  Grip: contacts: overlapping components: BaseMesh touches BoxComponent /Game/Maps/Lighting/Lighting_Morning.Lighting_Morning:PersistentLevel.BP_LightDetectionCollider_Box_C_0.Box; BaseMesh touches CapsuleComponent /Game/Maps/Arenas/Map_Arena_Yard.Map_Arena_Yard:PersistentLevel.Willie_BP_C_2147448210.Threat Detector; BaseMesh touches SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Yard.Map_Arena_Yard:PersistentLevel.Willie_BP_C_2147448210.CharacterMesh0; 
+    +0.39  Grip: right weapon at (663, -212, 106), hand at (656, -214, 110), visible 1, joint between BaseMesh:None CharacterMesh0:hand_r 
+    +0.39  Grip: right joint stretch 1.3 cm (-1.2, -0.1, -0.4) world, (1.0, -0.2, -0.7) hand frame, hand anchor Pos2 (0.0, 0.0, 0.0) [spring -1, k x1, gravity -1, collision -1, target (0, 0, 0), broken 0, arm ignored 6, posed mesh is the joint's 1, hand bones apart 0.0]
+    +0.39  Grip: right turning error 180.0 deg
+    +0.39  Hold: right point held 1.3 cm and 2.4 deg behind the controller, hand force 4 N, torque 2.8 N m, dt 0.0136, stopped 0.4 cm, hand on weapon 1.00, contact miss 0.00 cm
+    +0.39  Grip: right bodies: hand body centre (-7.4, 0.0, 0.0) in the hand bone's frame, weapon body centre (-0.2, -0.1, 14.8) in its frame
+    +0.39  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.3 -> 27.2, consciousness 36 -> 36, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.39  Helmet: vs the headset last frame: worst 0.12 cm / 1.78 deg, mean 0.01 cm over 18 frames; his head bone worst 0.12 cm
+    +0.39  Body: spine pitch 7, chest yaw 47 (heading 51), hips 93 cm over the floor (0 down), knees 37 / 30 deg, heels 0 / 0, hips held up 0.0 / pulled down 0.0 cm, crouch back 0.2 cm, soles 7.3 / 7.4 cm under the ankles (ankles up 0.3 / 0.5), walking on B&S clips (B&S weight 0.25), left stepping right stepping, 24 steps; drawn vs sent worst 0.00 cm (spine_05) mean 0.00
+    +0.39  Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head 64, chest 45, hips 45 (chest -0 from hips)
+    +0.39  Pose: wrists: left twist 22 deg, bend 10 deg; right twist 83 deg, bend 8 deg (twist before the forearm's share)
+    +0.39  Pose: actor (657, -245, 81) heading 51, pelvis gap 5 cm, room moved (21, 5) this frame (0.0, 0.0), head tracked, hands tracked/tracked, hand_l (690, -247, 114) target (690, -247, 114), hand_r (657, -214, 110) target (658, -213, 111)
+    +0.40  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.2 -> 27.2, consciousness 36 -> 36, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.42  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.2 -> 27.1, consciousness 36 -> 36, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.43  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.1 -> 27.1, consciousness 36 -> 36, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.43  Lamp: -0.0 cm below the handle, 0.0 cm out (world); in the handle's frame (0.0, 0.0, 0.0); lamp 1.28 m/s, handle 1.28 m/s; gravity 1, damping lin 0.00 ang 0.00, mass 0.83 kg; swing so far 0.0 cm, speed vs handle max 0.00 m/s
+    +0.44  Wrap: left thumb on BaseMesh bone None: curls -0.27/0.00/0.00 (99 queries, finger radius 0.88 cm; palm 3.4 cm from it, snapshot hand 0.1 cm from the drawn hand)
+    +0.44  Wrap: left thumb shown -0.27/0.00/0.00
+    +0.44  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.1 -> 27.1, consciousness 36 -> 37, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.46  Body: actor (657, -245, 81) pelvis (652, -246, 86) head (656, -241, 151) hand_l (689, -251, 114) hand_r (662, -213, 111) | head above actor 70 cm, physics pelvis 0
+    +0.46  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.1 -> 27.0, consciousness 37 -> 37, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.47  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.0 -> 27.0, consciousness 37 -> 37, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.49  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 27.0 -> 26.9, consciousness 37 -> 37, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
+    +0.49  Pose: anchor (651, -255, 163) base yaw 37 (camera yaw 37), camera (531, -310, 205), head bone found, first person
+    +0.50  Body hit: Willie_BP_C_2147448227 last hit impulse 0, health 26.9 -> 26.9, consciousness 37 -> 37, hit by limbs 0, by ModularWeaponBP_C_2147448137.Head
