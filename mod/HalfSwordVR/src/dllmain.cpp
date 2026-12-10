@@ -32343,6 +32343,21 @@ namespace
                 diag_add(a, "approach", diag_value(ai, STR("Approach Distance")));
                 diag_add(a, "lookDot", diag_value(ai, STR("Target Look Dot")));
                 diag_add(a, "strafe", diag_value(ai, STR("Strafing Intent")));
+                // Foe spacing (thread xxiis9): what his walk-to point comes from (AI UG @104390-106387 Approach Distance
+                // = 0 while Movement Failed or not seeing you; @4001-4486 MoveToLocation, acceptance 300 cm once it
+                // failed) and Aggression (@88419-89746: eased toward pain + closeness + AI Threat).
+                diag_add(a, "failed", diag_value(ai, STR("Movement Failed")));
+                diag_add(a, "eyes", diag_value(ai, STR("Eyes On Target")));
+                diag_add(a, "vis", diag_value(ai, STR("Target Visibility State")));
+                diag_add(a, "engaged", diag_value(ai, STR("Target Engaged")));
+                diag_add(a, "pain", diag_value(ai, STR("My Pain")));
+                diag_add(a, "honor", diag_value(ai, STR("Honor")));
+                diag_add(a, "sanity", diag_value(ai, STR("Sanity")));
+                diag_add(a, "bravery", diag_value(ai, STR("Bravery")));
+                diag_add_vec(a, "moveTo", ai, STR("Move To Location"));
+                char pb[96];
+                snprintf(pb, sizeof pb, " foeAt (%.0f,%.0f) youAt (%.0f,%.0f)", at.x, at.y, my_at.x, my_at.y);
+                a += pb;
             }
             else a = " none";
             HSVR_LOG("AiSee: %.2f foe %ls:%s | AI:%s", now, foe->GetName().c_str(), f.c_str(), a.c_str());
