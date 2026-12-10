@@ -20309,10 +20309,12 @@ namespace
         static Vec3 stick_off[2];
         static UObject* stick_joint[2] = {nullptr, nullptr};
         static double yank_since[2] = {-1.0, -1.0};
+        static double drag_since[2] = {-1.0, -1.0};
         if (!in_body)
         {
             stick_joint[side] = nullptr;
             yank_since[side] = -1.0;
+            drag_since[side] = -1.0;
         }
         if (in_body && t >= 0.99 && g_pose.driver && !g_draw[side].active)
         {
@@ -20326,6 +20328,7 @@ namespace
                 stick_joint[side] = joint;
                 stick_off[side] = rot.inverse().rotate(off_now);
                 yank_since[side] = -1.0;
+                drag_since[side] = -1.0;
             }
             // Pulling out never drags him (Matthew 2026-12-10 05:50 playtest: "bring the stabbing back ... but just get rid of
             // the blade dragging the body when you go to pull it out"): a pull past stab_yank_cm, any way but deeper, frees the
@@ -20339,28 +20342,43 @@ namespace
             // game's own keep test still lets a cut go once the edge is out of him, as in flat (0.01-0.42 s, median 0.03).
             Vec3 pull = off_now - rot.rotate(stick_off[side]);
             double pulled = length(pull);
-            double out_along = pulled; // how far the pull is out along the wound (pommel side); negative = deeper
+            // Into the wound (the jammed tip's forward); unknown = none, so every move counts as out.
+            Vec3 into{};
             if (UObject* jt = object_property(h.weapon, STR("Jammed Tip")))
             {
                 Call f(jt, STR("GetForwardVector"));
                 f.run();
                 Vec3 fw = f.vec();
-                if (length(fw) > 0.5) out_along = -dot(pull, fw * (1.0 / length(fw)));
+                if (length(fw) > 0.5) into = fw * (1.0 / length(fw));
             }
-            if (cfg.stab_yank_cm > 0.0 && (cfg.stab_yank_any_way ? (pulled > cfg.stab_yank_cm && out_along > -0.5 * pulled) : out_along > cfg.stab_yank_cm))
+            bool has_into = length(into) > 0.5;
+            double out_along = has_into ? -dot(pull, into) : pulled; // the pull out along the wound (pommel side); negative = deeper
+            // A blade that can't follow the hand drags what it is stuck in: in a free blow the hold's lag closes within a few
+            // ticks, so a lag (any way but deeper) that stays past stab_yank_cm for stab_drag_free_s means the hold is pulling
+            // him along through the blade (27ijkn round 5: a blade in his upper arm held 0.9 s with the hand 40 cm off, his arm
+            // coming along, while the pull since the stick stayed under 10 cm because the hand was already ahead when it stuck).
+            double lag_out = has_into ? -dot(off_now, into) : length(off_now);
+            double tn = now_seconds();
+            bool lagging = cfg.stab_drag_free_s > 0.0 && length(off_now) > cfg.stab_yank_cm && lag_out > -0.5 * length(off_now);
+            if (!lagging) drag_since[side] = -1.0;
+            else if (drag_since[side] < 0.0) drag_since[side] = tn;
+            bool dragging = lagging && tn - drag_since[side] >= cfg.stab_drag_free_s;
+            bool pulling = cfg.stab_yank_cm > 0.0 && (cfg.stab_yank_any_way ? (pulled > cfg.stab_yank_cm && out_along > -0.5 * pulled) : out_along > cfg.stab_yank_cm);
+            if (pulling && yank_since[side] < 0.0) yank_since[side] = tn;
+            if (!pulling) yank_since[side] = -1.0;
+            if ((pulling && tn - yank_since[side] >= cfg.stab_yank_s) || dragging)
             {
-                double tn = now_seconds();
-                if (yank_since[side] < 0.0) yank_since[side] = tn;
-                if (tn - yank_since[side] >= cfg.stab_yank_s && release_jammed(h.weapon)) // a frame-young stick: next tick
+                const char* kind = stuck_is_thrust(h.weapon) ? "thrust" : "cut"; // before the release clears the joint
+                if (release_jammed(h.weapon)) // a frame-young stick: next tick
                 {
+                    HSVR_LOG("Hold: %s hand pulls %ls out of the wound (%s, %s; pulled %.0f cm since it stuck, %.0f out along it; hand %.0f cm from the grip "
+                             "for %.2f s)",
+                             side == 0 ? "left" : "right", h.weapon->GetName().c_str(), kind, dragging && !pulling ? "held off" : "pulled", pulled, out_along,
+                             length(off_now), drag_since[side] >= 0.0 ? tn - drag_since[side] : 0.0);
                     yank_since[side] = -1.0;
-                    HSVR_LOG("Hold: %s hand pulls %ls out of the wound (%s; pulled %.0f cm since it stuck, %.0f out along it; hand %.0f cm from the grip)",
-                             side == 0 ? "left" : "right", h.weapon->GetName().c_str(), stuck_is_thrust(h.weapon) ? "thrust" : "cut", pulled, out_along,
-                             length(off_now));
+                    drag_since[side] = -1.0;
                 }
             }
-            else
-                yank_since[side] = -1.0;
         }
         if (follows)
         {
