@@ -498,7 +498,7 @@ namespace hsvr
         double pose_vr_slip_chance = 0.6;
         // A high blow can instead be leaned from AND parried (Matthew 2026-12-10 13:52Z): only his pawn's BobnWeave (the
         // body lean) is set, not the AI's Dodge Bob (which drops his hands), with the parry aim as above. Rolled first.
-        double pose_vr_lean_parry_chance = 0.0;
+        double pose_vr_lean_parry_chance = 0.6; // Yard round 3 at full fps: lean median 18 cm vs 7 without (head over pelvis)
         double pose_vr_slip_s = 0.6;
         double pose_vr_parry_chance = 1.0;
         // How fast a parrying foe's aim moves onto the parry point (aim units a second; flat caps the player aim at 175/s, his own rate not measured); 0 = his own.
