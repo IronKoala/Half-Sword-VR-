@@ -7750,8 +7750,6 @@ namespace
         hsvr::Vec3 flip_axis{1.0, 0.0, 0.0}; // the flip's turn axis, the weapon's own frame (square to its length)
         double flip_roll = 0.0;              // rad about the weapon's length rolled in over the flip (lands in the old grip)
         UObject* flip_weapon = nullptr;
-        bool drag_capped = false;      // dragging a body by a stuck weapon with all the hand's strength
-        double drag_slip_since = -1.0; // ... since when, with the grip past reach (the grip slipping)
         double settle_s = 0.0;
         hsvr::Vec3 settle_from_pos;
         hsvr::Quat settle_from_rot;
@@ -19952,75 +19950,7 @@ namespace
         // length -> drop) is gone: flat Half Sword never knocks a seated weapon out of the hand (its grip-slip threshold, UF
         // @360300-364099, drops only a weapon still seating; strength_stamina.md section 1), and the rule dropped weapons on
         // ordinary hits (playtests 2026-11-25 and 2026-11-27). Matthew 2026-11-28: "get rid of the blade and sorcery let go
-        // ... Willie will let go based off of his grip strength". A blade stuck in someone by a thrust keeps the drag /
-        // yank-out rules below.
-        bool in_body = bool_property(h.weapon, STR("Stuck In Body"));
-        if (in_body && t >= 0.99 && g_pose.driver && !g_draw[side].active)
-        {
-            const ArmCalibration& a = g_pose.arm[side];
-            double reach = a.upper_length + a.lower_length;
-            Vec3 shoulder = socket_location(g_pose.driver, bone_fname(side == 0 ? "upperarm_l" : "upperarm_r"));
-            Vec3 grip_at = pos + rot.rotate(h.pivot);
-            Vec3 hand_point = target + hand_rot.rotate(h.in_hand);
-            double from_shoulder = length(grip_at - shoulder) - length(h.in_hand);
-            double from_hand = length(grip_at - hand_point);
-            if (cfg.stab_drag && stuck_is_thrust(h.weapon))
-            {
-                // Dragging a body: the weapon stays in the hand; it slips out only when the hand has
-                // pulled with all its strength, the grip still past arm's length, for longer than the
-                // grip holds (stab_drag_grip_s x his strength: tired, hurt or weak hands let go sooner).
-                double tn = now_seconds();
-                // Past what his arm can follow: the blade comes out of the body and stays in the hand
-                // (Matthew 2026-11-20: a stuck weapon must never fly off away from his hand).
-                if (from_shoulder > reach + cfg.stab_drag_reach_slack_cm)
-                {
-                    if (h.drag_slip_since < 0.0) h.drag_slip_since = tn;
-                    if (tn - h.drag_slip_since >= cfg.stab_drag_reach_s)
-                    {
-                        HSVR_LOG("Hold: %s hand pulls %ls out at arm's length (grip %.0f cm past reach, strength %.0f%%)", side == 0 ? "left" : "right",
-                                 h.weapon->GetName().c_str(), from_shoulder - reach, h.body_strength * 100.0);
-                        h.drag_slip_since = -1.0;
-                        Call r(h.weapon, STR("Release All Jammed Bones"));
-                        r.run();
-                    }
-                }
-                else
-                    h.drag_slip_since = -1.0;
-            }
-            // How far the hand is out along the wound (pommel side), for the yank: a pull sideways
-            // drags him instead.
-            double out_along = from_hand;
-            if (cfg.stab_drag)
-                if (UObject* jt = object_property(h.weapon, STR("Jammed Tip")))
-                {
-                    Call f(jt, STR("GetForwardVector"));
-                    f.run();
-                    Vec3 fw = f.vec();
-                    if (length(fw) > 0.5) out_along = -dot(hand_point - grip_at, fw * (1.0 / length(fw)));
-                }
-            // Pulled hard out of a wound: your hand more than stab_yank_cm from the grip for
-            // stab_yank_s tears the blade out (the game's own Release All Jammed Bones) and the hand
-            // keeps it (flip-test1: the hand was 74 cm away while the blade stayed in him).
-            // Any hard pull that is not a push deeper counts, not only one straight back along the wound: his pulls to free a
-            // sword went sideways and up (playtest 2026-12-09 evening t 3227.0: hand 47 cm off the grip, 15.5 out along the wound,
-            // 32 to the side, 31 up; the 19 kg body came along instead; Matthew: "my sword should not be getting that stuck").
-            // The release is still the game's own Release All Jammed Bones, what a flat player's thrust press calls.
-            static double yank_since[2] = {-1.0, -1.0};
-            if (cfg.stab_yank_cm > 0.0 && (cfg.stab_yank_any_way ? (from_hand > cfg.stab_yank_cm && out_along > 0.0) : out_along > cfg.stab_yank_cm))
-            {
-                double tn = now_seconds();
-                if (yank_since[side] < 0.0) yank_since[side] = tn;
-                else if (tn - yank_since[side] >= cfg.stab_yank_s)
-                {
-                    yank_since[side] = -1.0;
-                    Call r(h.weapon, STR("Release All Jammed Bones"));
-                    r.run();
-                    HSVR_LOG("Hold: %s hand pulls %ls out of the wound (hand %.0f cm from the grip)", side == 0 ? "left" : "right", h.weapon->GetName().c_str(), from_hand);
-                }
-            }
-            else
-                yank_since[side] = -1.0;
-        }
+        // ... Willie will let go based off of his grip strength". A thrust never stays in a body (release_thrust_stick).
         if (follows)
         {
             // Where the item will be once this frame's physics has moved it (its velocity now, about its
@@ -21308,7 +21238,6 @@ namespace
     // One tick of the hold for one hand. `joint` is the game's hand joint (its frames say where on the
     // weapon the hand holds it and how the weapon sits in the hand); `base` the weapon's BaseMesh.
     std::wstring stab_name_var(UObject* owner, const TCHAR* name);
-    double g_wound_since[2] = {-1.0, -1.0}; // when each hand's weapon went into a wound
     // Is the weapon stuck by a thrust (the game's stuck joint "Thrust?"), not a lodged cut?
     bool stuck_is_thrust(UObject* weapon)
     {
@@ -21317,9 +21246,8 @@ namespace
         UObject* cs = joints && joints->Data && joints->Num > 0 ? static_cast<UObject*>(joints->Data[joints->Num - 1]) : nullptr;
         return cs && bool_property(cs, STR("Thrust?"));
     }
-    UObject* g_young_joint[2] = {nullptr, nullptr}; // a stick still held open (stab_hold_keep)
-    double g_young_since[2] = {-1.0, -1.0};
-    int g_young_trace_ok[2] = {0, 0}; // ticks in a row the normal 3 cm keep trace found the stuck bone
+    std::atomic<int> g_thrust_sticks[2] = {0, 0}; // test measure (hsvr.expect thrust_sticks_<s>): thrusts the game stuck in a body
+    std::atomic<int> g_thrust_kept[2] = {0, 0};   // ... and found still stuck a tick later (hsvr.expect thrust_kept_<s>)
 
     // ---- the joint hold (pose_hold_joint, experimental) --------------------------------------------
     // B&S holds an item with a ConfigurableJoint per hand (Handle.cs SetJointConfig / RefreshJointDrive)
@@ -25012,7 +24940,6 @@ namespace
         int id = 0;
         double hit_at = -1.0;
         bool logged_next = true, logged_late = true;
-        bool was_stuck = false;
         UObject* push_comp = nullptr; // the slow push: same body part hit again and again
         double push_since = -1.0, push_last = -1.0;
     };
@@ -25432,93 +25359,32 @@ namespace
         stab_log_state("before", w);
     }
 
-    // After the game handled the hit: a blade it has just stuck in a body is set into the wound by
-    // stab_start_depth_cm along the jammed tip (S&S starts every stab 2 cm in). Without it the tip
-    // sits on the skin, the stuck joint's first trace along the blade misses the body and the game
-    // lets go on the next tick (stab-test10: 4 of 5 sticks, "hitting body 0" on their first tick).
-    void stab_set_depth(int side, UObject* weapon, const char* when);
-
-    // A young stick: the game's stuck joint keeps a blade only while a 3 cm trace along it finds the
-    // stuck bone first, from its very first tick, and the game sticks a VR blade at the skin
-    // (stab-test13/14: head sticks all let go on that first tick, trace "hit 0"). For the first
-    // stab_wound_settle_s its "Spikes (temp)" is set, the game's own way to keep spiked weapons
-    // (the keep test then takes any bone, with a 15 cm trace); the wound hold carries the blade in
-    // meanwhile, and afterwards the normal test decides (pulling out lets go).
-    void stab_hold_keep(int side, UObject* weapon, bool on)
+    // No stick-in stabbing (Matthew 2026-12-10 playtest: "get rid of the ... Saints and Sinners style stabbing entirely ...
+    // keep the ice pick grip flip"; his pulls out dragged the body along "half the time"). The game's own hit still judges
+    // the stab (its stick rule, Get Damage(Inside), the wound); a thrust it sticks into a body is then let out at once by the
+    // game's own Release All Jammed Bones, the call a flat player makes with his next thrust press (Willie Thrust R/L, UF
+    // @131552-@131790, @129688-@129926), which the VR hands have no button for. Only the VR hold's own weapons (not
+    // VR+K&M, the flat game). A lodged cut keeps the game's lodge and cut_follow_through.
+    void release_thrust_stick(int side, UObject* weapon, const char* when)
     {
-        hsvr::Config cfg = hsvr::config();
-        if (!cfg.stab_wound_hold || cfg.stab_wound_settle_s <= 0.0) return;
-        if (on && !stuck_is_thrust(weapon)) return; // a lodged cut goes through (cut_follow_through)
-        if (on)
-        {
-            RawArray* joints = value_ptr<RawArray>(weapon, STR("Stuck Constraints Array"));
-            UObject* cs = joints && joints->Data && joints->Num > 0 ? static_cast<UObject*>(joints->Data[joints->Num - 1]) : nullptr;
-            if (!cs) return;
-            if (g_young_joint[side] == cs) return;
-            set_variable(cs, STR("Spikes (temp)"), 1.0);
-            g_young_trace_ok[side] = 0;
-            g_young_joint[side] = cs;
-            g_young_since[side] = hsvr::now_seconds();
-            HSVR_LOG("Stab: %s stick %ls held open for %.2f s", side == 0 ? "left" : "right", cs->GetName().c_str(), cfg.stab_wound_settle_s);
-        }
-        else if (UObject* cs = g_young_joint[side])
-        {
-            g_young_joint[side] = nullptr;
-            g_young_since[side] = -1.0;
-            RawArray* joints = weapon ? value_ptr<RawArray>(weapon, STR("Stuck Constraints Array")) : nullptr;
-            bool alive = false;
-            if (joints && joints->Data)
-                for (int32_t i = 0; i < joints->Num; ++i) alive = alive || joints->Data[i] == cs;
-            if (alive) set_variable(cs, STR("Spikes (temp)"), 0.0);
-            HSVR_LOG("Stab: %s stick %s: normal keep test again", side == 0 ? "left" : "right", alive ? "settled" : "already gone");
-        }
+        if (side < 0 || !weapon || g_kbm.load() || g_hold[side].weapon != weapon || !stuck_is_thrust(weapon)) return;
+        Call r(weapon, STR("Release All Jammed Bones"));
+        r.run();
+        HSVR_LOG("Stab: %s %ls stuck in %ls by a thrust (%s): let out at once (stuck in body now %d)", side == 0 ? "left" : "right",
+                 weapon->GetName().c_str(), stab_name_var(weapon, STR("Hit Bone Name")).c_str(), when, (int)bool_property(weapon, STR("Stuck In Body")));
     }
 
     void stab_hit_post(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
     {
         gc_sync();
         HSVR_PROF(PerfStabPost);
-        using namespace hsvr;
-        Config cfg = config();
-        if (cfg.stab_start_depth_cm <= 0.0) return;
         UObject* weapon = context.Context;
         UObject* pawn = live_posed_pawn();
         if (!weapon || !pawn) return;
         int side = weapon == object_property(pawn, STR("Weapon R")) ? 1 : weapon == object_property(pawn, STR("Weapon L")) ? 0 : -1;
-        if (side < 0) return;
-        StabWatch& w = g_stab_watch[side];
-        bool stuck = bool_property(weapon, STR("Stuck In Body"));
-        bool fresh = stuck && !w.was_stuck;
-        w.was_stuck = stuck;
-        if (fresh)
-        {
-            stab_hold_keep(side, weapon, true);
-            stab_set_depth(side, weapon, "hit");
-        }
-    }
-
-    void stab_set_depth(int side, UObject* weapon, const char* when)
-    {
-        using namespace hsvr;
-        Config cfg = config();
-        if (cfg.stab_start_depth_cm <= 0.0) return;
-        UObject* jt = object_property(weapon, STR("Jammed Tip"));
-        UObject* base = object_property(weapon, STR("BaseMesh"));
-        if (!jt || !base) return;
-        Call f(jt, STR("GetForwardVector"));
-        f.run();
-        Vec3 u = f.vec();
-        double ul = length(u);
-        if (ul < 0.5) return;
-        u = u * (1.0 / ul);
-        double speed = (std::max)(0.0, dot(g_stab_ctrl_vel[side], u));
-        double depth = (std::min)(cfg.stab_start_depth_max_cm, cfg.stab_start_depth_cm + speed * cfg.stab_start_depth_per_ms);
-        Call off(base, STR("K2_AddWorldOffset"));
-        off.three(STR("DeltaLocation"), u.x * depth, u.y * depth, u.z * depth);
-        off.flag(STR("bTeleport"), true);
-        off.run();
-        HSVR_LOG("Stab: %s %ls stuck in %ls (%s): set %.1f cm into the wound (controller %.0f cm/s along it)", side == 0 ? "left" : "right", weapon->GetName().c_str(),
-                 stab_name_var(weapon, STR("Hit Bone Name")).c_str(), when, depth, speed);
+        if (side < 0 || !stuck_is_thrust(weapon)) return;
+        g_thrust_sticks[side].fetch_add(1);
+        release_thrust_stick(side, weapon, "hit");
     }
 
     void install_stab_log()
@@ -26009,10 +25875,6 @@ namespace
         UObject* weapon = is_joint ? object_property(self, STR("My Weapon")) : self;
         if (!weapon || (weapon != wr && weapon != wl)) return;
         int side = weapon == wr ? 1 : 0;
-        // The game calls Temporary Disable Damage right after it sticks a blade (@47985), before the
-        // new stuck joint's first tick: the moment to hold a young stick open.
-        if (!is_joint && hooked->GetName() == STR("Temporary Disable Damage") && bool_property(weapon, STR("Stuck In Body")))
-            stab_hold_keep(side, weapon, true);
         UFunction* caller = context.TheStack.Node();
         // At most one line per function and caller offset each 0.25 s (some are called every tick).
         {
@@ -26142,6 +26004,20 @@ namespace
         }
     }
 
+    // Every tick after his: a thrust the game stuck in a body outside a hit the post-hook saw is let out too
+    // (release_thrust_stick). Installs the weapons' Collision Hit hook, whose post-hook lets the others out.
+    void thrust_unstick_tick(UObject* pawn)
+    {
+        if (!pawn || g_kbm.load()) return;
+        install_stab_log();
+        for (int side = 0; side < 2; ++side)
+            if (UObject* held = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R")); held && stuck_is_thrust(held))
+            {
+                g_thrust_kept[side].fetch_add(1);
+                release_thrust_stick(side, held, "tick");
+            }
+    }
+
     // Every tick after his: the controllers' velocity, and the deferred lines after a hit.
     void stab_log_tick(UObject* pawn)
     {
@@ -26189,39 +26065,6 @@ namespace
                         }
                     }
                     double bm = stab_var(cs, STR("Bone Mass"));
-                    // The joint's own keep test, redone here (@35540-@37600): a sphere (3 cm, 15 with
-                    // spikes) from the blade's Base, moved toward the Tip by 50 - length for a thrust,
-                    // to the Tip, against his body; kept when the first bone hit is the stuck bone.
-                    std::wstring trace_bone = STR("-");
-                    int trace_hit = -1;
-                    UObject* tipc = object_property(cs, STR("Tip"));
-                    UObject* basec = object_property(cs, STR("Base"));
-                    UObject* bodyc = object_property(cs, STR("Component 2 (Body)"));
-                    if (tipc && basec && bodyc)
-                    {
-                        Vec3 tp = component_location(tipc), bp = component_location(basec);
-                        Vec3 d = tp - bp;
-                        double len = length(d);
-                        Vec3 dir = len > 1e-3 ? d * (1.0 / len) : Vec3{};
-                        double shift = bool_property(cs, STR("Thrust?")) ? (std::max)(0.0, 50.0 - len) : 0.0;
-                        if (len >= 50.0) shift = 0.0;
-                        Vec3 start = bp + dir * shift;
-                        Call tr(bodyc, STR("K2_SphereTraceComponent"));
-                        tr.three(STR("TraceStart"), start.x, start.y, start.z);
-                        tr.three(STR("TraceEnd"), tp.x, tp.y, tp.z);
-                        tr.number(STR("SphereRadius"), bool_property(cs, STR("Spikes (temp)")) ? 15.0 : 3.0);
-                        tr.run();
-                        if (FProperty* rp = tr.param(STR("ReturnValue")))
-                        {
-                            auto* bp2 = static_cast<FBoolProperty*>(rp);
-                            trace_hit = (tr.buffer[rp->GetOffset_Internal() + bp2->GetByteOffset()] & bp2->GetFieldMask()) ? 1 : 0;
-                        }
-                        if (FProperty* np = tr.param(STR("BoneName"))) trace_bone = reinterpret_cast<FName*>(tr.buffer.data() + np->GetOffset_Internal())->ToString();
-                        bool ok = trace_hit == 1 && trace_bone == stab_name_var(cs, STR("Dismember Bone Name"));
-                        g_young_trace_ok[side] = ok ? g_young_trace_ok[side] + 1 : 0;
-                        HSVR_LOG("Stab: stuck trace: blade %.1f cm, start shifted %.1f, trace hit %d bone %ls, stuck bone %ls",
-                                 len, shift, trace_hit, trace_bone.c_str(), stab_name_var(cs, STR("Dismember Bone Name")).c_str());
-                    }
                     const HoldState& h = g_hold[side];
                     HSVR_LOG("Stab: stuck tick: joint %ls hitting body %.0f, activate %.0f, distance %.1f, force lin %.0f + ang %.0f vs keep limit %.0f "
                              "(bone mass %.2f); hold lag %.1f cm, force %.0f N, torque %.1f N m",
@@ -26230,28 +26073,6 @@ namespace
                 }
             }
             StabWatch& w = g_stab_watch[side];
-            // A stick the post-hook did not see (the game stuck it later than the hit): set it in now.
-            if (UObject* held = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R")))
-            {
-                bool stuck = bool_property(held, STR("Stuck In Body"));
-                if (stuck && !w.was_stuck)
-                {
-                    stab_hold_keep(side, held, true);
-                    stab_set_depth(side, held, "tick");
-                }
-                if (g_young_joint[side])
-                {
-                    double age = now - g_young_since[side];
-                    bool earned = age >= config().stab_wound_settle_s && g_young_trace_ok[side] >= 3;
-                    if (earned || age >= config().stab_wound_settle_max_s)
-                    {
-                        HSVR_LOG("Stab: %s stick young window ends after %.2f s: %s", side == 0 ? "left" : "right", age,
-                                 earned ? "earned (the normal keep trace found the stuck bone 3 ticks running)" : "capped (stab_wound_settle_max_s)");
-                        stab_hold_keep(side, held, false);
-                    }
-                }
-                w.was_stuck = stuck;
-            }
             if (!w.weapon || w.hit_at < 0.0) continue;
             if (w.weapon != object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R")))
             {
@@ -33176,6 +32997,7 @@ namespace
         { HSVR_SUB("after:stab_no_rubber_band"); stab_no_rubber_band(context); }
         { HSVR_SUB("after:cut_through_tick"); cut_through_tick(context); }
         { HSVR_SUB("after:stab_log_tick"); stab_log_tick(context); }
+        { HSVR_SUB("after:thrust_unstick_tick"); thrust_unstick_tick(context); }
         { HSVR_SUB("after:install_hit_haptics"); install_hit_haptics(); }
         { HSVR_SUB("after:install_body_contact"); install_body_contact(); }
         { HSVR_SUB("after:install_mount_save"); install_mount_save(); }
@@ -37790,6 +37612,7 @@ namespace
     void case_reset_inputs()
     {
         g_arm_trace_s = 0.0;
+        for (int i = 0; i < 2; ++i) g_thrust_sticks[i].store(0), g_thrust_kept[i].store(0);
         g_chain_watch = false;
         g_chain_e_ref = 0.0;
         g_chain_kick[0] = g_chain_kick[1] = 0.0;
@@ -38365,6 +38188,13 @@ namespace
         else if (w == "grab_off_l" || w == "grab_off_r" || w == "grab_sink_l" || w == "grab_sink_r" || w == "grab_palm_in_l" || w == "grab_palm_in_r")
             value = (w[5] == 'o' ? g_grab_off : w[5] == 's' ? g_grab_sink : g_grab_palm_in)[w.back() == 'l' ? 0 : 1].load();
         else if (w == "grab_speed_l" || w == "grab_speed_r") value = g_grab_speed[w.back() == 'l' ? 0 : 1].load();
+        else if (w == "thrust_sticks_l" || w == "thrust_sticks_r" || w == "thrust_kept_l" || w == "thrust_kept_r")
+            value = (double)(w[7] == 's' ? g_thrust_sticks : g_thrust_kept)[w.back() == 'l' ? 0 : 1].load(); // release_thrust_stick
+        else if (w == "stuck_l" || w == "stuck_r")
+        {
+            UObject* held = object_property(pawn, w.back() == 'l' ? STR("Weapon L") : STR("Weapon R"));
+            value = held && bool_property(held, STR("Stuck In Body")) ? 1.0 : 0.0;
+        }
         else if (w == "flip_step_l" || w == "flip_step_r" || w == "flip_backs_l" || w == "flip_backs_r")
             value = w[6] == 't' ? g_flip_step[w.back() == 'l' ? 0 : 1].load() : (double)g_flip_backs[w.back() == 'l' ? 0 : 1].load();
         else if ((w.rfind("flip_", 0) == 0 && (w.back() == 'l' || w.back() == 'r') && (w.rfind("flip_fwd_", 0) == 0 || w.rfind("flip_side_", 0) == 0 || w.rfind("flip_open_", 0) == 0)) ||
@@ -42373,11 +42203,6 @@ namespace
             {
                 g_body_grab[side] = BodyGrab{};
                 clear(side == 0 ? "the left hand's body grab" : "the right hand's body grab");
-            }
-            if (gone(g_young_joint[side]))
-            {
-                g_young_joint[side] = nullptr;
-                g_young_since[side] = -1.0;
             }
             for (HitContact& h : g_hit_contact[side])
                 if (gone(h.other)) h = HitContact{};
