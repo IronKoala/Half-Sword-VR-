@@ -857,6 +857,12 @@ namespace hsvr
         num("pose_grab_body_let_go_cm", c.pose_grab_body_let_go_cm);
         flag("input_hand_tracking", c.input_hand_tracking);
         flag("input_frame_layout", c.input_frame_layout);
+        flag("input_jump_filter", c.input_jump_filter);
+        num("input_jump_cms", c.input_jump_cms);
+        num("input_jump_slack_cm", c.input_jump_slack_cm);
+        integer("input_jump_calm_ticks", c.input_jump_calm_ticks);
+        num("input_jump_hold_max_s", c.input_jump_hold_max_s);
+        num("input_jump_ease_s", c.input_jump_ease_s);
         flag("pose_eat", c.pose_eat);
         num("pose_eat_cm", c.pose_eat_cm);
         num("pose_drink_tip", c.pose_drink_tip);
