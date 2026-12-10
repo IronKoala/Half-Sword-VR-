@@ -56,3 +56,15 @@ freed only by the game's own keep test (trace), as in flat.
    ("Hold: ... pulls ... out of the wound" expected), pelvis move. PASS = yank still frees thrust sticks, no drag (> 20 cm) toward him.
    ALSO list any stick made by a thrusting motion that the game marked Thrust? = 0 (those are now left to the keep test): count, duration, drag.
 4. Save round-4/results.md (+ tables), commit, push, report one line. Respect the 2-test-game cap.
+
+ROUND 5: TEST 08a42e0 (no install; the coordinator folds it into a combined install)
+Change since f1153ba: the stab yank acts on EVERY stick again (thrust or cut), but measures the hand's move against the blade SINCE
+IT STUCK (offset at stick kept in the blade's frame), not the absolute hold lag. Release when pulled > stab_yank_cm and the pull is not
+mostly deeper (out_along > -0.5 x pulled). Log line: "Hold: ... pulls ... out of the wound (thrust|cut; pulled N cm since it stuck ...)".
+Build the test-log dll from the tip (keep your r4c test-only changes: arm_move sideways offset, foe_front nearest live foe, thrust flag in
+the stuck tick line). Copy E, his installed stab_* values, cut_* lines removed, one live foe.
+1. Cuts: r4c vr_cut set (3 launches). Per stick: duration, freed by (keep test / yank / dismember), pulled cm at release, pelvis move.
+2. Thrusts: the r4b c20 / low20 / low35 sets (2 launches each) until >= 10 sticks. Same columns + Thrust? flag.
+PASS: no stick held > 0.8 s while the hand is pulling (a collapsing foe is OK, say so); foe pelvis toward you while stuck < 20 cm on every
+stick; no yank on a stick's first tick; Thrust?=0 sticks from thrusts freed like Thrust?=1 ones. Compare with round 4 in one table.
+Save round-5/results.md, commit, push, report one line. Respect the 2-test-game cap.
