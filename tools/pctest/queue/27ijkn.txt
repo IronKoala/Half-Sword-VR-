@@ -1,3 +1,24 @@
 # Queue for thread 27ijkn (Stop blades passing through foes). Rounds are added below by the cloud thread.
 # The PC session polls this file on branch claude/project-thread-27ijkn every ~3 min and runs the newest round not yet done.
 ROUND 1: EVIDENCE (see the session brief). Done when tools/pctest/evidence/27ijkn/ is pushed.
+
+ROUND 2: FLAT REFERENCE FOR STUCK BLADES (read-only decompile + one flat test run; no install)
+Why: in his playtest the mod itself let lodged blades go (cut_follow_through "cut goes through", no-stick "let out at once"; installed
+build now has stab_yank_cm 10 any way). The mod's reason (dllmain.cpp cut_through_tick comment) is that under the VR hold the game's
+stuck joint "never feels the pull": every "Stab: stuck tick" line reads "force lin 0 + ang 0". We need to know what FLAT does.
+A. Decompile (HalfSwordDecomp): Constraint_Weapon_Stuck_BP keep/release rule (mod comments cite @25565-@26093 and @35540-@37600).
+   Quote the exact bytecode/pseudocode: what force it reads (GetConstraintForce on which component?), the limit, the overlap/trace test,
+   and every caller of Release Constraint / Release All Jammed Bones / GGAGA in Willie_BP and ModularWeaponBP with offsets
+   (which input or event frees a stuck blade in flat). Also: while stuck and right after release, does the game change the weapon's
+   collision with the victim (IgnoreComponentWhenMoving, SetCollisionResponseToChannel, no-collide, "Temporary Disable Damage" duration)?
+   Save as round-2/decompile.md.
+B. Whole Dec 10 05:50 log: count "Stab: stuck tick" lines and how many have force lin > 0 or ang > 0 (print the max). Save round-2/force-count.txt.
+C. Flat test on test copy E (or F if E busy), plain dll built from branch tip, one launch: copy tools/pctest/cases/ai-see-blade/steps-flat_ref.txt
+   to tools/pctest/cases/stuck-flat/steps-flat_stuck.txt and change it so: input_mode keyboard, Knight sword (tier passport as there),
+   foe_front 70 (close enough that blades land and lodge), attack held with the mouse cuts as in flat_ref, then 6 flat THRUSTS (find the
+   game's thrust input name from Willie_BP input events / the mod's input names; use hsvr.input with it) each followed by 1.5 s still,
+   then 3 s of Move_Backward (or Move_Forward -1) with the blade possibly stuck. Extra ini: stab_log=1;test_room_foes=1;test_room_tier=3.
+   Run with run-suite.ps1 -Copy C:\HSTest\E -Window offscreen. From its log save round-2/flat-stuck.txt = every "Stab:" and "Body hit"
+   line plus foe distance lines, and summarise in round-2/summary.md: how many sticks, how long each lasted, force lin/ang values while
+   stuck, what released each (caller of Release Constraint), and whether the foe was dragged during Move_Backward.
+D. Commit + push round-2/ and the new case files. Report in one line via your normal channel.
