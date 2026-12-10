@@ -1429,6 +1429,7 @@ namespace hsvr
         double body_turn_head_min_deg = 20.0;  // body turns toward your view past this (B&S headMinAngle 30; Matthew 2026-12-07 23:04Z: "make it 20 degrees")
         bool body_loco_from_input = true; // Matthew 12-07 "he kept readjusting his legs": the walk clips play from the stick, stick turn and room walking, not capsule creep or his root following your head
         double body_floor_cms = 200.0;
+        bool body_floor_swing_at_once = true; // a foot in the air takes the floor under it at once (only a planted foot's floor is held to body_floor_cms)
         // 1 = moving, his legs play Blade & Sorcery's own walk/run/crouch-walk clips (bs-crouch folder), as B&S does;
         // 0 = the solver's computed gait.
         bool body_bs_clips = true;         // the floor under a foot changes at most this fast (a step's edge)
