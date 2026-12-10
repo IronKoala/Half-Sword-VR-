@@ -22098,7 +22098,11 @@ namespace
         double ref = share(cfg.pose_hold_flat_weight_ref_kg, cfg.pose_hold_flat_weight_ref_I, cfg.pose_hold_flat_weight_ref_com);
         double w = ref > 0.0 ? (std::min)(1.0, share(mass, I_c, com_cm) / ref) : 1.0;
         double from = (std::max)(0.05, cfg.pose_hold_flat_weight_max_from);
-        double mf = two_far ? 1.0 : (std::max)((std::min)(1.0, cfg.pose_hold_flat_weight_max_floor), (std::min)(1.0, std::pow(w / from, pm)));
+        // The floor goes down with the weapon's own swing share (pose_hold_flat_weight_max_floor_power; 0 = one floor for all, as
+        // before): with one floor a medium Willie's 1H axe and mace both sat on it, a little under the arming sword, so they lagged
+        // only ~1.2x it (Matthew 2026-12-10: "you can do the small code change"; target ~20% more lag and trail for axe/mace).
+        double floor_w = (std::min)(1.0, cfg.pose_hold_flat_weight_max_floor) * (cfg.pose_hold_flat_weight_max_floor_power > 0.0 ? std::pow((std::min)(1.0, w / from), cfg.pose_hold_flat_weight_max_floor_power) : 1.0);
+        double mf = two_far ? 1.0 : (std::max)(floor_w, (std::min)(1.0, std::pow(w / from, pm)));
         f.turn_strength = mf;
         f.weight = w;
         static const void* logged[2] = {nullptr, nullptr};

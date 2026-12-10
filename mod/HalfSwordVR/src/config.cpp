@@ -536,6 +536,7 @@ namespace hsvr
         num("pose_hold_flat_weight_max_power", c.pose_hold_flat_weight_max_power);
         num("pose_hold_flat_weight_max_from", c.pose_hold_flat_weight_max_from);
         num("pose_hold_flat_weight_max_floor", c.pose_hold_flat_weight_max_floor);
+        num("pose_hold_flat_weight_max_floor_power", c.pose_hold_flat_weight_max_floor_power);
         num("pose_hold_flat_weight_two_cm", c.pose_hold_flat_weight_two_cm);
         flag("pose_hold_flat_weight_one_handers", c.pose_hold_flat_weight_one_handers);
         flag("pose_hold_flat_weight_at_grip", c.pose_hold_flat_weight_at_grip);
