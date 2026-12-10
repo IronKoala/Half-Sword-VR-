@@ -355,6 +355,8 @@ namespace hsvr
         flag("ui_pointer", c.ui_pointer);
         flag("menu_buttons", c.menu_buttons);
         num("menu_continue_hold_s", c.menu_continue_hold_s);
+        flag("ui_panel_at_view", c.ui_panel_at_view);
+        text("ui_panel_widgets", c.ui_panel_widgets);
         num("ui_distance_m", c.ui_distance_m);
         num("ui_width_m", c.ui_width_m);
         num("ui_height_offset_m", c.ui_height_offset_m);
@@ -600,6 +602,7 @@ namespace hsvr
         num("pose_mount_forward_cm", c.pose_mount_forward_cm);
         flag("pose_mount_wrist_lock", c.pose_mount_wrist_lock);
         num("pose_mount_wrist_lock_s", c.pose_mount_wrist_lock_s);
+        flag("pose_mount_hand_on_handle", c.pose_mount_hand_on_handle);
         num("pose_mount_slide_s", c.pose_mount_slide_s);
         flag("pose_mount_head_ignore", c.pose_mount_head_ignore);
         flag("pose_two_hand", c.pose_two_hand);
