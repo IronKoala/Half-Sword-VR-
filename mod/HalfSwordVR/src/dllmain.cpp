@@ -6590,9 +6590,11 @@ namespace
     void install_punch_watch();
     bool call_bool(UObject* o, const TCHAR* fn_name);
     void install_item_loss_watch();
+    void flat_stuck_log(UObject* pawn);
     void input_before_tick(UObject* pawn)
     {
         if (!pawn) return;
+        flat_stuck_log(pawn); // stab_log on the plain flat game (27ijkn round 2)
         install_punch_watch(); // flat mode has no posed tick to install it
         if (g_input_list_now)
         {
@@ -26563,6 +26565,7 @@ namespace
         HSVR_PROF(PerfStabRelease);
         UObject* self = context.Context;
         UObject* pawn = live_posed_pawn();
+        if (!pawn && hsvr::config().stab_log) find_pawn_mesh(&pawn); // the plain flat game (input_mode keyboard)
         if (!self || !pawn) return;
         UFunction* hooked = static_cast<UFunction*>(custom_data);
         UObject* wr = object_property(pawn, STR("Weapon R"));
@@ -26703,6 +26706,85 @@ namespace
     }
 
     // Every tick after his: the controllers' velocity, and the deferred lines after a hit.
+    // ---- stab_log on the plain flat game (27ijkn round 2: what flat does with a stuck blade) -------
+    // The VR stab log needs the posed pawn. On mouse and keyboard this logs, every tick a held weapon has a
+    // stuck joint: the joint, its age, the game's keep inputs (Hitting Body, Activate Constraint, Distance,
+    // the PhysicsConstraint's GetConstraintForce lin/ang against 100000 x Bone Mass) and the stuck bone;
+    // a line when the joint goes (how long it held); and every 0.1 s the first foe's pelvis and its
+    // distance from yours (a drag shows as the foe following you when you walk back).
+    void flat_stuck_log(UObject* pawn)
+    {
+        using namespace hsvr;
+        if (!pawn || !config().stab_log || live_posed_pawn()) return;
+        install_stab_log();
+        install_stab_release_watch();
+        static UObject* last_joint[2] = {nullptr, nullptr};
+        static double joint_since[2] = {0.0, 0.0};
+        static std::wstring last_name[2];
+        static double last_foe_log = -1.0;
+        double now = now_seconds();
+        static UObject* pcc = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.PhysicsConstraintComponent"));
+        for (int side = 0; side < 2; ++side)
+        {
+            UObject* held = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
+            RawArray* joints = held ? value_ptr<RawArray>(held, STR("Stuck Constraints Array")) : nullptr;
+            int num = joints && joints->Data ? joints->Num : 0;
+            UObject* cs = num > 0 ? static_cast<UObject*>(joints->Data[0]) : nullptr;
+            if (cs != last_joint[side])
+            {
+                if (last_joint[side])
+                    HSVR_LOG("Stab: flat stuck joint %ls (%s hand) gone after %.2f s; now stuck in body %.0f, joints %d", last_name[side].c_str(),
+                             side ? "right" : "left", now - joint_since[side], held ? stab_var(held, STR("Stuck In Body")) : -1.0, num);
+                last_joint[side] = cs;
+                joint_since[side] = now;
+                last_name[side] = cs ? cs->GetName() : STR("");
+                if (cs)
+                    HSVR_LOG("Stab: flat stuck joint %ls (%s hand, %ls) made: bone %ls, thrust %d, bone mass %.2f, joints %d", cs->GetName().c_str(),
+                             side ? "right" : "left", held->GetName().c_str(), stab_name_var(cs, STR("Dismember Bone Name")).c_str(),
+                             bool_property(cs, STR("Thrust?")) ? 1 : 0, stab_var(cs, STR("Bone Mass")), num);
+            }
+            if (!cs) continue;
+            double lin = -1.0, ang = -1.0;
+            Call gc(cs, STR("GetComponentByClass"));
+            if (FProperty* p = gc.param(STR("ComponentClass")); p && pcc)
+            {
+                *reinterpret_cast<UObject**>(gc.buffer.data() + p->GetOffset_Internal()) = pcc;
+                gc.run();
+                if (UObject* joint = gc.object_result())
+                {
+                    Call f(joint, STR("GetConstraintForce"));
+                    f.run();
+                    lin = length(f.vec(STR("OutLinearForce")));
+                    ang = length(f.vec(STR("OutAngularForce")));
+                }
+            }
+            double bm = stab_var(cs, STR("Bone Mass"));
+            HSVR_LOG("Stab: flat stuck tick: %s joint %ls age %.2f s: hitting body %.0f, activate %.0f, distance %.1f, force lin %.0f + ang %.0f vs keep limit %.0f "
+                     "(bone mass %.2f), stuck in body %.0f, joints %d",
+                     side ? "right" : "left", cs->GetName().c_str(), now - joint_since[side], stab_var(cs, STR("Hitting Body")), stab_var(cs, STR("Activate Constraint")),
+                     stab_var(cs, STR("Distance")), lin, ang, 100000.0 * bm, bm, stab_var(held, STR("Stuck In Body")), num);
+        }
+        if (now - last_foe_log >= 0.1)
+        {
+            last_foe_log = now;
+            std::vector<UObject*> all;
+            UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
+            UObject* foe = nullptr;
+            for (UObject* o : all)
+                if (o && o != pawn && object_alive(o) && o->GetName().rfind(STR("Default__"), 0) != 0) { foe = o; break; }
+            UObject* fm = foe ? object_property(foe, STR("Mesh")) : nullptr;
+            UObject* pm = object_property(pawn, STR("Mesh"));
+            if (fm && pm)
+            {
+                FName pelvis(STR("pelvis"), FNAME_Add);
+                Vec3 fp = socket_location(fm, pelvis), pp = socket_location(pm, pelvis);
+                Vec3 d = fp - pp;
+                HSVR_LOG("Stab: flat foe %ls pelvis (%.0f, %.0f, %.0f), %.1f cm from your pelvis (%.0f, %.0f, %.0f) flat %.1f cm",
+                         foe->GetName().c_str(), fp.x, fp.y, fp.z, length(d), pp.x, pp.y, pp.z, std::sqrt(d.x * d.x + d.y * d.y));
+            }
+        }
+    }
+
     void stab_log_tick(UObject* pawn)
     {
         using namespace hsvr;
