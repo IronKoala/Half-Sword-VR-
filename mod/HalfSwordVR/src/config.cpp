@@ -958,6 +958,7 @@ namespace hsvr
         num("body_turn_head_min_deg", c.body_turn_head_min_deg);
         flag("body_loco_from_input", c.body_loco_from_input);
         num("body_floor_cms", c.body_floor_cms);
+        flag("body_floor_swing_at_once", c.body_floor_swing_at_once);
         flag("body_bs_clips", c.body_bs_clips);
         flag("dev_pose_fake_tracking", c.dev_pose_fake_tracking);
         num("dev_hung_pass_body", c.dev_hung_pass_body);

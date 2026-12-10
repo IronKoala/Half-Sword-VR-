@@ -542,6 +542,7 @@ namespace
     // test (hsvr.expect move_*), cleared by hsvr.mark: the view's biggest height change in a frame (cm), the highest
     // Free Fall Rate (the game screams past 0.25), the fastest walk (cm/s)
     double g_move_view_dz_max = 0.0, g_move_ffr_max = 0.0, g_move_speed_max = 0.0;
+    double g_move_foot_float_max = 0.0; // test: a foot's posed floor above the floor traced under it, cm (hsvr.expect move_foot_float_max)
     void crouch_push_log(UObject* pawn, UObject* mesh);
     void item_watch_tick(UObject* pawn);
     void leg_guard_tick(UObject* pawn, UObject* mesh, const hsvr::Config& cfg);
@@ -1442,6 +1443,7 @@ namespace
     UObject* g_wall_pawn = nullptr; // whose (a respawn starts over)
     double g_kept_z = 0.0;          // his capsule's height as capsule_hold last kept it
     bool g_kept_have = false;
+    bool g_own_height_reset = false; // a test put him somewhere: his own capsule height starts over from where he is
     void pose_release()
     {
         for (auto& [bone, n] : g_pose.chain)
@@ -5005,14 +5007,23 @@ namespace
             if (ground_below(pawn, at.x, at.y, actor.z + 20.0, z, &g_foot_floor[side]))
             {
                 g_foot_floor_z[side] = z;
-                // A foot crossing a step's edge (or a trace catching a ledge) moves its floor at most
-                // body_floor_cms, never in one frame (test run 5: a 25 cm floor jump folded a knee to 143 deg in a tick).
-                if (!B.have_floor[side] || reset) B.floor_z[side] = z;
+                // A foot in the air (stepping, or the swing of the walk/run) takes the floor under it at once: it lands
+                // on the stair that is there, as the game's own foot traces put its feet (R/L Foot On Ground Loc, UG
+                // ). Only a planted foot's floor moves at most body_floor_cms (a trace under it catching a ledge
+                // or crossing a step's edge; test run 5: a 25 cm floor jump folded a knee to 143 deg in a tick).
+                // Matthew 2026-12-10 5:50 AM playtest, Willie screamed running down the Abyss stairs: every foot's floor
+                // was held to 200 cm/s while he came down 220-270 cm/s, so his feet were posed on stairs 40-77 cm above
+                // the real ones (the game's capsule, set from his feet, sat that much above the mod's). The game's foot
+                // traces from his posed feet then found no floor within 29 cm (Feet Near Ground), Activate
+                // Constraint went off, and Free Fall Rate rose with his run past the scream's 0.25.
+                const bool in_air = B.last.valid && B.last.stepping[side];
+                if (!B.have_floor[side] || reset || (in_air && cfg.body_floor_swing_at_once)) B.floor_z[side] = z;
                 else
                 {
                     double most = (std::max)(1.0, cfg.body_floor_cms) * (std::min)(0.05, dt);
                     B.floor_z[side] += (std::max)(-most, (std::min)(most, z - B.floor_z[side]));
                 }
+                g_move_foot_float_max = (std::max)(g_move_foot_float_max, B.floor_z[side] - z);
                 B.have_floor[side] = true;
             }
             else if (!B.have_floor[side]) B.floor_z[side] = actor.z - 87.0 * B.scale;
@@ -5989,7 +6000,16 @@ namespace
     {
         using namespace hsvr;
         {
-            g_move_ffr_max = (std::max)(g_move_ffr_max, read_number_variable(pawn, STR("Free Fall Rate")));
+            const double ffr = read_number_variable(pawn, STR("Free Fall Rate"));
+            g_move_ffr_max = (std::max)(g_move_ffr_max, ffr);
+            // The game's own reading of his feet when it starts to take him for falling (Willie's event graph: Free Fall Rate
+            // rises only while Activate Constraint is off = a foot trace missed or no foot within 29 cm for 0.5 s).
+            if (ffr > 0.1)
+                HSVR_LOG_EVERY(0.25, "Falling (the game's): Free Fall Rate %.2f, Activate Constraint %d, Feet Near Ground %d, R/L Foot Near Ground %d/%d, Blocking Hit R/L %d/%d, Constraint Rate %.2f, Ass touching ground %d",
+                               ffr, bool_property(pawn, STR("Activate Constraint")) ? 1 : 0, bool_property(pawn, STR("Feet Near Ground")) ? 1 : 0,
+                               bool_property(pawn, STR("R Foot Near Ground")) ? 1 : 0, bool_property(pawn, STR("L Foot Near Ground")) ? 1 : 0,
+                               bool_property(pawn, STR("Blocking Hit")) ? 1 : 0, bool_property(pawn, STR("Blocking Hit_0")) ? 1 : 0,
+                               read_number_variable(pawn, STR("Constraint Rate")), bool_property(pawn, STR("Ass touching ground")) ? 1 : 0);
             double v[3] = {0, 0, 0};
             if (UObject* movement = object_property(pawn, STR("CharacterMovement")))
                 if (FProperty* vp = prop_chain(movement, STR("Velocity"))) read_three(reinterpret_cast<uint8_t*>(movement) + vp->GetOffset_Internal(), vp, v);
@@ -33173,8 +33193,9 @@ namespace
             const double half = 90.0 * component_scale_z(g_pose.mesh);
             const double step = (std::max)(5.0, hsvr::config().pose_capsule_step_cm);
             const double prev = g_kept_have ? g_kept_z : g_hold_location.z;
-            if (own_pawn != context || !own_have)
+            if (own_pawn != context || !own_have || g_own_height_reset)
             {
+                g_own_height_reset = false;
                 own_pawn = context;
                 own_floor = prev - half;
                 own_have = true;
@@ -38798,6 +38819,7 @@ namespace
         else if (w == "move_weight_f") value = g_move_weight_f;
         else if (w == "move_dir_f") value = g_move_dir_vr;
         else if (w == "move_ffr_max") value = g_move_ffr_max;           // highest Free Fall Rate since hsvr.mark
+        else if (w == "move_foot_float_max") value = g_move_foot_float_max; // a foot's posed floor above the real one since hsvr.mark, cm
         else if (w == "move_ffr") value = pawn ? read_number_variable(pawn, STR("Free Fall Rate")) : -1.0;
         else if (w == "move_view_dz_max") value = g_move_view_dz_max;   // cm in one frame since hsvr.mark
         else return false;
@@ -39777,7 +39799,7 @@ namespace
             }
             if (entry.command == "hsvr.mark")
             {
-                g_move_view_dz_max = g_move_ffr_max = g_move_speed_max = 0.0;
+                g_move_view_dz_max = g_move_ffr_max = g_move_speed_max = g_move_foot_float_max = 0.0;
                 g_count_letgo.store(0);
                 g_count_neck_snaps.store(0); for (int gs = 0; gs < 2; ++gs) { g_grab_sink[gs].store(0.0); g_grab_palm_in[gs].store(0.0); g_grab_off[gs].store(0.0); g_grab_yank[gs].store(0.0); g_grab_speed[gs].store(0.0); g_grab_close[gs].store(0.0); g_grab_trail[gs].store(0.0); }
                 g_count_joint_breaks.store(0);
@@ -40440,6 +40462,37 @@ namespace
                 std::sscanf(entry.command.c_str() + 14, "%lf", &v);
                 g_hud_force[0] = v;
                 HSVR_LOG("Script: hsvr.hud_force black %.2f", v);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.player_to ", 0) == 0)
+            {
+                // Stairs tests: "hsvr.player_to <x> <y> <z> [<yaw>]": the player's capsule put at that world spot (a stair's top
+                // in a map with stairs), facing that yaw if given. A test's placement, not a walk.
+                double x = 0, y = 0, z = 0, yaw = 1e9;
+                if (std::sscanf(entry.command.c_str() + 15, "%lf %lf %lf %lf", &x, &y, &z, &yaw) < 3) continue;
+                UObject* player = nullptr;
+                if (!find_pawn_mesh(&player) || !player) continue;
+                const hsvr::Vec3 was = actor_location(player);
+                Call mv(player, STR("K2_SetActorLocation"));
+                mv.three(STR("NewLocation"), x, y, z);
+                mv.flag(STR("bTeleport"), true);
+                mv.run();
+                if (yaw < 1e8)
+                {
+                    // The mod's body turn writes the control yaw every frame from g_turn_yaw: set both.
+                    if (UObject* pc = object_property(player, STR("Controller")))
+                    {
+                        Call rot(pc, STR("SetControlRotation"));
+                        rot.three(STR("NewRotation"), 0.0, yaw, 0.0);
+                        rot.run();
+                    }
+                    if (g_turn_valid) g_turn_yaw = yaw, g_last_written_yaw = yaw;
+                }
+                g_wall_ok = actor_location(player), g_wall_ok_have = true;
+                g_kept_have = false;
+                g_own_height_reset = true;
+                const hsvr::Vec3 now = actor_location(player);
+                HSVR_LOG("Script: hsvr.player_to: from (%.0f %.0f %.0f) to (%.0f %.0f %.0f), yaw %.0f", was.x, was.y, was.z, now.x, now.y, now.z, yaw < 1e8 ? yaw : -999.0);
                 continue;
             }
             if (entry.command.rfind("hsvr.player_to_item", 0) == 0)
@@ -41264,6 +41317,127 @@ namespace
                                  b ? b->GetName().c_str() : STR("?"), two, over, over_two);
                     }
                 }
+                continue;
+            }
+            if (entry.command.rfind("hsvr.stairs ", 0) == 0)
+            {
+                // Stairs tests (the test maps have none; the Abyss's blocks are random each run): "hsvr.stairs <steps> <rise cm>
+                // <tread cm> [<width cm> [<runup cm>]]": a flight of stairs built from the engine's cube (blocks everything like
+                // the level's own), going down ahead of where his body faces from a landing (runup cm ahead of him, 50 behind) to
+                // the floor, and him put on the landing. Matthew's Dec 10 Abyss stairs: 16.9 cm a stair, ~300 cm a flight.
+                int n = 0;
+                double rise = 0, tread = 0, width = 200, runup = 250;
+                if (std::sscanf(entry.command.c_str() + 12, "%d %lf %lf %lf %lf", &n, &rise, &tread, &width, &runup) < 3 || n <= 0 || n > 60) continue;
+                UObject* pawn = nullptr;
+                UObject* mesh = find_pawn_mesh(&pawn);
+                static UObject* gs = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__GameplayStatics"));
+                UClass* cls = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, STR("/Script/Engine.StaticMeshActor"));
+                UObject* cube = load_asset_object(STR("/Engine/BasicShapes/Cube.Cube"));
+                if (!pawn || !mesh || !gs || !cls || !cube)
+                {
+                    HSVR_LOG("Script: hsvr.stairs: missing (character %d, statics %d, class %d, cube %d)", pawn ? 1 : 0, gs ? 1 : 0, cls ? 1 : 0, cube ? 1 : 0);
+                    continue;
+                }
+                hsvr::Vec3 ap = actor_location(pawn);
+                const double half = 90.0 * component_scale_z(mesh);
+                const double floor0 = ap.z - half; // the floor he stands on
+                // Down the way the stick's forward takes him (stick_walk_before_tick: your head's yaw, or his body's).
+                double yaw = g_turn_valid ? wrap_deg(g_turn_yaw + g_body_rel) : actor_heading(pawn);
+                if (hsvr::config().pose_move_relative == "head")
+                {
+                    hsvr::ControllerState st = hsvr::controllers_state();
+                    hsvr::Vec3 hw;
+                    hsvr::Quat hr;
+                    if (st.head_valid && hsvr::stereo_tracking_to_world(st.head, hw, hr)) yaw = hsvr::quat_yaw_deg(hr);
+                }
+                const double yr = yaw * 0.017453292519943295;
+                const hsvr::Vec3 fwd{std::cos(yr), std::sin(yr), 0.0};
+                // Room for it: the free line through him along that way, 40 cm over the floor (walls, tables); he goes
+                // back to 60 cm off whatever is behind him, and the run-up shrinks to what is left (run 1: a table 3 m ahead).
+                static UObject* ksl = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__KismetSystemLibrary"));
+                auto free_cm = [&](const hsvr::Vec3& dir, double most) {
+                    if (!ksl) return most;
+                    Call tr(ksl, STR("LineTraceSingle"));
+                    tr.object(STR("WorldContextObject"), pawn);
+                    tr.three(STR("Start"), ap.x, ap.y, floor0 + 40.0);
+                    tr.three(STR("End"), ap.x + dir.x * most, ap.y + dir.y * most, floor0 + 40.0);
+                    tr.flag(STR("bIgnoreSelf"), true);
+                    if (!tr.run()) return most;
+                    FProperty* ret = tr.param(STR("ReturnValue"));
+                    if (!ret || !(*(tr.buffer.data() + ret->GetOffset_Internal()) & 1)) return most;
+                    FProperty* hit = tr.param(STR("OutHit"));
+                    FProperty* dist = hit ? struct_member(struct_type(hit), STR("Distance")) : nullptr;
+                    if (!dist) return 0.0;
+                    const uint8_t* at = tr.buffer.data() + hit->GetOffset_Internal() + dist->GetOffset_Internal();
+                    return dist->GetClass().GetName() == STR("DoubleProperty") ? *reinterpret_cast<const double*>(at) : (double)*reinterpret_cast<const float*>(at);
+                };
+                const double need = runup + n * tread + 100.0;
+                const double behind = free_cm(fwd * -1.0, 2000.0), ahead = free_cm(fwd, 2000.0);
+                const double back_by = (std::max)(0.0, behind - 60.0);
+                ap = ap - fwd * (std::min)(back_by, (std::max)(0.0, need - ahead));
+                const double room = (std::min)(back_by, (std::max)(0.0, need - ahead)) + ahead;
+                if (room < need) runup = (std::max)(60.0, runup - (need - room));
+                const double H = n * rise;
+                int made = 0;
+                // A box: from <from> to <to> cm along his facing (from his spot), <top> its top over floor0, down to floor0.
+                auto box = [&](double from, double to, double top) {
+                    const double len = to - from;
+                    const hsvr::Vec3 c = ap + fwd * (0.5 * (from + to));
+                    const double cz = floor0 + 0.5 * top;
+                    auto fill = [&](Call& call) {
+                        FProperty* p = call.param(STR("SpawnTransform"));
+                        UScriptStruct* type = p ? struct_type(p) : nullptr;
+                        if (!type) return;
+                        uint8_t* tat = call.buffer.data() + p->GetOffset_Internal();
+                        if (FProperty* r = struct_member(type, STR("Rotation")))
+                        {
+                            const double q[4] = {0.0, 0.0, std::sin(0.5 * yr), std::cos(0.5 * yr)};
+                            const TCHAR* names[4] = {STR("X"), STR("Y"), STR("Z"), STR("W")};
+                            for (int k = 0; k < 4; ++k)
+                                if (FProperty* m = struct_member(struct_type(r), names[k]))
+                                {
+                                    uint8_t* at = tat + r->GetOffset_Internal() + m->GetOffset_Internal();
+                                    if (m->GetClass().GetName() == STR("DoubleProperty")) *reinterpret_cast<double*>(at) = q[k];
+                                    else *reinterpret_cast<float*>(at) = (float)q[k];
+                                }
+                        }
+                        if (FProperty* t = struct_member(type, STR("Translation"))) write_three(tat + t->GetOffset_Internal(), t, c.x, c.y, cz);
+                        if (FProperty* sc = struct_member(type, STR("Scale3D"))) write_three(tat + sc->GetOffset_Internal(), sc, len / 100.0, width / 100.0, top / 100.0);
+                    };
+                    Call begin(gs, STR("BeginDeferredActorSpawnFromClass"));
+                    begin.object(STR("WorldContextObject"), pawn);
+                    begin.object(STR("ActorClass"), cls);
+                    fill(begin);
+                    begin.byte(STR("CollisionHandlingOverride"), 1);
+                    begin.run();
+                    UObject* a = begin.object_result();
+                    if (!a) return;
+                    Call finish(gs, STR("FinishSpawningActor"));
+                    finish.object(STR("Actor"), a);
+                    fill(finish);
+                    finish.run();
+                    if (UObject* comp = object_property(a, STR("StaticMeshComponent")))
+                    {
+                        Call mob(comp, STR("SetMobility"));
+                        mob.byte(STR("NewMobility"), 2); // Movable: a Static component takes no mesh at run time
+                        mob.run();
+                        Call sm(comp, STR("SetStaticMesh"));
+                        sm.object(STR("NewMesh"), cube);
+                        sm.run();
+                        ++made;
+                    }
+                };
+                box(-50.0, runup, H); // the landing under him
+                for (int i = 0; i < n - 1; ++i) box(runup + i * tread, runup + (i + 1) * tread, H - (i + 1) * rise);
+                Call mv(pawn, STR("K2_SetActorLocation"));
+                mv.three(STR("NewLocation"), ap.x, ap.y, floor0 + H + half + 2.0);
+                mv.flag(STR("bTeleport"), true);
+                mv.run();
+                g_wall_ok = actor_location(pawn), g_wall_ok_have = true;
+                g_kept_have = false;
+                g_own_height_reset = true;
+                HSVR_LOG("Script: hsvr.stairs: %d of %d boxes, %d stairs of %.1f cm (tread %.0f, %.0f wide, run-up %.0f) down %.0f cm toward yaw %.0f from (%.0f %.0f), floor %.1f; free %.0f behind, %.0f ahead, %.0f needed; he is on the landing at %.1f",
+                         made, n + 1, n, rise, tread, width, runup, H, yaw, ap.x, ap.y, floor0, behind, ahead, need, actor_location(pawn).z);
                 continue;
             }
             if (entry.command.rfind("hsvr.spawn ", 0) == 0)
