@@ -655,10 +655,6 @@ namespace hsvr
         flag("stab_wound_hold", c.stab_wound_hold);
         flag("stab_no_rubber_band", c.stab_no_rubber_band);
         num("stab_pickup_grace_s", c.stab_pickup_grace_s);
-        flag("stab_drag", c.stab_drag);
-        num("stab_drag_grip_s", c.stab_drag_grip_s);
-        num("stab_drag_reach_slack_cm", c.stab_drag_reach_slack_cm);
-        num("stab_drag_reach_s", c.stab_drag_reach_s);
         flag("hit_assist", c.hit_assist);
         num("hit_arm_mass_kg", c.hit_arm_mass_kg);
         num("hit_assist_min_cms", c.hit_assist_min_cms);

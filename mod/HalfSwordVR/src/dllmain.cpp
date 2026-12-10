@@ -7801,8 +7801,6 @@ namespace
         hsvr::Vec3 flip_axis{1.0, 0.0, 0.0}; // the flip's turn axis, the weapon's own frame (square to its length)
         double flip_roll = 0.0;              // rad about the weapon's length rolled in over the flip (lands in the old grip)
         UObject* flip_weapon = nullptr;
-        bool drag_capped = false;      // dragging a body by a stuck weapon with all the hand's strength
-        double drag_slip_since = -1.0; // ... since when, with the grip past reach (the grip slipping)
         double settle_s = 0.0;
         hsvr::Vec3 settle_from_pos;
         hsvr::Quat settle_from_rot;
@@ -20076,70 +20074,42 @@ namespace
         // length -> drop) is gone: flat Half Sword never knocks a seated weapon out of the hand (its grip-slip threshold, UF
         // @360300-364099, drops only a weapon still seating; strength_stamina.md section 1), and the rule dropped weapons on
         // ordinary hits (playtests 2026-11-25 and 2026-11-27). Matthew 2026-11-28: "get rid of the blade and sorcery let go
-        // ... Willie will let go based off of his grip strength". A blade stuck in someone by a thrust keeps the drag /
-        // yank-out rules below.
+        // ... Willie will let go based off of his grip strength". A blade stuck in someone comes out when the hand pulls it
+        // (below); it never drags him.
         bool in_body = bool_property(h.weapon, STR("Stuck In Body"));
         if (in_body && t >= 0.99 && g_pose.driver && !g_draw[side].active)
         {
-            const ArmCalibration& a = g_pose.arm[side];
-            double reach = a.upper_length + a.lower_length;
-            Vec3 shoulder = socket_location(g_pose.driver, bone_fname(side == 0 ? "upperarm_l" : "upperarm_r"));
             Vec3 grip_at = pos + rot.rotate(h.pivot);
             Vec3 hand_point = target + hand_rot.rotate(h.in_hand);
-            double from_shoulder = length(grip_at - shoulder) - length(h.in_hand);
             double from_hand = length(grip_at - hand_point);
-            if (cfg.stab_drag && stuck_is_thrust(h.weapon))
-            {
-                // Dragging a body: the weapon stays in the hand; it slips out only when the hand has
-                // pulled with all its strength, the grip still past arm's length, for longer than the
-                // grip holds (stab_drag_grip_s x his strength: tired, hurt or weak hands let go sooner).
-                double tn = now_seconds();
-                // Past what his arm can follow: the blade comes out of the body and stays in the hand
-                // (Matthew 2026-11-20: a stuck weapon must never fly off away from his hand).
-                if (from_shoulder > reach + cfg.stab_drag_reach_slack_cm)
-                {
-                    if (h.drag_slip_since < 0.0) h.drag_slip_since = tn;
-                    if (tn - h.drag_slip_since >= cfg.stab_drag_reach_s)
-                    {
-                        HSVR_LOG("Hold: %s hand pulls %ls out at arm's length (grip %.0f cm past reach, strength %.0f%%)", side == 0 ? "left" : "right",
-                                 h.weapon->GetName().c_str(), from_shoulder - reach, h.body_strength * 100.0);
-                        h.drag_slip_since = -1.0;
-                        Call r(h.weapon, STR("Release All Jammed Bones"));
-                        r.run();
-                    }
-                }
-                else
-                    h.drag_slip_since = -1.0;
-            }
-            // How far the hand is out along the wound (pommel side), for the yank: a pull sideways
-            // drags him instead.
+            // How far the hand is out along the wound (pommel side): negative = pushing it deeper.
             double out_along = from_hand;
-            if (cfg.stab_drag)
-                if (UObject* jt = object_property(h.weapon, STR("Jammed Tip")))
-                {
-                    Call f(jt, STR("GetForwardVector"));
-                    f.run();
-                    Vec3 fw = f.vec();
-                    if (length(fw) > 0.5) out_along = -dot(hand_point - grip_at, fw * (1.0 / length(fw)));
-                }
-            // Pulled hard out of a wound: your hand more than stab_yank_cm from the grip for
-            // stab_yank_s tears the blade out (the game's own Release All Jammed Bones) and the hand
-            // keeps it (flip-test1: the hand was 74 cm away while the blade stayed in him).
-            // Any hard pull that is not a push deeper counts, not only one straight back along the wound: his pulls to free a
-            // sword went sideways and up (playtest 2026-12-09 evening t 3227.0: hand 47 cm off the grip, 15.5 out along the wound,
-            // 32 to the side, 31 up; the 19 kg body came along instead; Matthew: "my sword should not be getting that stuck").
-            // The release is still the game's own Release All Jammed Bones, what a flat player's thrust press calls.
+            if (UObject* jt = object_property(h.weapon, STR("Jammed Tip")))
+            {
+                Call f(jt, STR("GetForwardVector"));
+                f.run();
+                Vec3 fw = f.vec();
+                if (length(fw) > 0.5) out_along = -dot(hand_point - grip_at, fw * (1.0 / length(fw)));
+            }
+            // Pulling out never drags him (Matthew 2026-12-10 05:50 playtest: "bring the stabbing back ... but just get rid of
+            // the blade dragging the body when you go to pull it out"). The hold pulls the stuck blade toward your hand with its
+            // whole strength and the game's stuck joint passes that pull on to his bone, so while the release waited for a 35 cm
+            // pull held 0.25 s (and, before that, the arm's-length drag rule) the body came along. Now any pull out of the wound
+            // (any way but deeper) past stab_yank_cm, the hold's own play, frees the blade at once with the game's own Release
+            // All Jammed Bones (what a flat player's next thrust press calls), and the hand keeps it. A body that falls or walks
+            // off the blade frees it the same way.
             static double yank_since[2] = {-1.0, -1.0};
             if (cfg.stab_yank_cm > 0.0 && (cfg.stab_yank_any_way ? (from_hand > cfg.stab_yank_cm && out_along > 0.0) : out_along > cfg.stab_yank_cm))
             {
                 double tn = now_seconds();
                 if (yank_since[side] < 0.0) yank_since[side] = tn;
-                else if (tn - yank_since[side] >= cfg.stab_yank_s)
+                if (tn - yank_since[side] >= cfg.stab_yank_s)
                 {
                     yank_since[side] = -1.0;
                     Call r(h.weapon, STR("Release All Jammed Bones"));
                     r.run();
-                    HSVR_LOG("Hold: %s hand pulls %ls out of the wound (hand %.0f cm from the grip)", side == 0 ? "left" : "right", h.weapon->GetName().c_str(), from_hand);
+                    HSVR_LOG("Hold: %s hand pulls %ls out of the wound (hand %.0f cm from the grip, %.0f out along it)", side == 0 ? "left" : "right",
+                             h.weapon->GetName().c_str(), from_hand, out_along);
                 }
             }
             else
