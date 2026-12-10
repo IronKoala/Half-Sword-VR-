@@ -2,3 +2,4 @@
 # <id>|<list path under tools/pctest/cases or tools/pctest/lists>|<what to report>
 # A line whose list is "INSTALL" means: install the built dll from that id's commit (install rules in the brief).
 r1|e3ufm3/list.txt|built commit + main.dll SHA1. Per case: result + every expect value verbatim (failed ones flagged). From the room_built log: every "TestRoom: wall layout" line verbatim (candle stand parts, moved/copies, faces), the weapon table / book position lines, every "laid down" and "slid" line, and every "moved N cm since the mark" line. From book_weapons: the "book: water jug" line verbatim and any line about the jug. From book_photo: look at both pictures yourself and describe what is next to each lectern (candle stand? table? overlapping anything?) and whether candles stand on the copies.
+# NOTE 13:57Z: copy B now belongs to the trailing-sword thread. Do NOT run anything more on C:\HSTest\B; use another copy only when one is free.
