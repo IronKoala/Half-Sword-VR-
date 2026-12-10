@@ -1,0 +1,16 @@
+Thread 4nzooz "Stop hand catching near face". Rounds are numbered; do each new round once, report it, then keep polling this file.
+
+ROUND 1: READ ONLY (no game launch, no install).
+Folder: HalfSwordDecomp\private\playtest-2026-12-10-0550 (recording t = log t + 14.1 s).
+1. Search all-notes.md, transcript-full.txt, transcript.txt, markers.md, findings.md (case-insensitive) for:
+   face, head, helmet, visor, chin, nose, mouth, jaw, cheek, eye, neck, catch, caught, catching, snag, stuck, sticks, hook, grab my, pulls, yank.
+   Report EVERY passage about his hand/fist/weapon/arm catching, snagging, stopping or being pulled near his face/head,
+   VERBATIM with recording time, plus 30 s of transcript before and after each one (from transcript-full.txt, not the VAD one).
+   Also list every marker (m01..m22) within 90 s of each passage, with its markers.md text.
+2. For each passage: from mod\HalfSwordVR.log (log t = recording t - 14.1 s) give every log line from 10 s before to 5 s after
+   (all lines; if over 150 lines, give the 150 nearest plus counts of the rest by first 30 characters).
+3. For each marker near a passage, run python tools\replay\replay.py <csv> (summary) and
+   python tools\replay\replay.py <csv> --cols "^(head_[xyz]|[lr]_(ctl_[xyz]|target_[xyz]|hand_[xyz]|lag_cm|force|hold_item|slot_item))$" --from -6 --to 1 --every 6
+   and report the output. Also say which hand was near the head and what (if anything) it held.
+4. Do steps 1-3 TWICE (second pass reading the files again from the start) and say whether anything new turned up.
+Report everything raw; do not conclude causes.
