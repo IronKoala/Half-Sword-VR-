@@ -20305,42 +20305,58 @@ namespace
         // ... Willie will let go based off of his grip strength". A blade stuck in someone comes out when the hand pulls it
         // (below); it never drags him.
         bool in_body = bool_property(h.weapon, STR("Stuck In Body"));
+        // The hand's place against the stuck blade when it stuck (in the blade's own frame), per side and stuck joint.
+        static Vec3 stick_off[2];
+        static UObject* stick_joint[2] = {nullptr, nullptr};
+        static double yank_since[2] = {-1.0, -1.0};
+        if (!in_body)
+        {
+            stick_joint[side] = nullptr;
+            yank_since[side] = -1.0;
+        }
         if (in_body && t >= 0.99 && g_pose.driver && !g_draw[side].active)
         {
             Vec3 grip_at = pos + rot.rotate(h.pivot);
             Vec3 hand_point = target + hand_rot.rotate(h.in_hand);
-            double from_hand = length(grip_at - hand_point);
-            // How far the hand is out along the wound (pommel side): negative = pushing it deeper.
-            double out_along = from_hand;
+            Vec3 off_now = hand_point - grip_at;
+            RawArray* joints = value_ptr<RawArray>(h.weapon, STR("Stuck Constraints Array"));
+            UObject* joint = joints && joints->Data && joints->Num > 0 ? static_cast<UObject*>(joints->Data[joints->Num - 1]) : nullptr;
+            if (joint != stick_joint[side])
+            {
+                stick_joint[side] = joint;
+                stick_off[side] = rot.inverse().rotate(off_now);
+                yank_since[side] = -1.0;
+            }
+            // Pulling out never drags him (Matthew 2026-12-10 05:50 playtest: "bring the stabbing back ... but just get rid of
+            // the blade dragging the body when you go to pull it out"): a pull past stab_yank_cm, any way but deeper, frees the
+            // blade at once with the game's own Release All Jammed Bones (what a flat player's next thrust press calls), and
+            // the hand keeps it. A body that falls or walks off the blade frees it the same way.
+            // The pull is how far the hand has moved against the blade SINCE IT STUCK, not the hold's lag: the hold trails the
+            // controller in every fast blow, so at the moment a blade sticks the hand is already 6-42 cm ahead of the grip
+            // (27ijkn round 3). Counting that lag as a pull let a lodged cut go on its first tick, with the edge still deep in
+            // him, and the blade carried on through his body (Dec 10 5:50 AM playtest m06: "Why is my sword just going through
+            // him?"). Thrust and cut alike (the game's Thrust? flag misses angled thrusts: 12 of 18 in round 4). Meanwhile the
+            // game's own keep test still lets a cut go once the edge is out of him, as in flat (0.01-0.42 s, median 0.03).
+            Vec3 pull = off_now - rot.rotate(stick_off[side]);
+            double pulled = length(pull);
+            double out_along = pulled; // how far the pull is out along the wound (pommel side); negative = deeper
             if (UObject* jt = object_property(h.weapon, STR("Jammed Tip")))
             {
                 Call f(jt, STR("GetForwardVector"));
                 f.run();
                 Vec3 fw = f.vec();
-                if (length(fw) > 0.5) out_along = -dot(hand_point - grip_at, fw * (1.0 / length(fw)));
+                if (length(fw) > 0.5) out_along = -dot(pull, fw * (1.0 / length(fw)));
             }
-            // Pulling out never drags him (Matthew 2026-12-10 05:50 playtest: "bring the stabbing back ... but just get rid of
-            // the blade dragging the body when you go to pull it out"). The hold pulls the stuck blade toward your hand with its
-            // whole strength and the game's stuck joint passes that pull on to his bone, so while the release waited for a 35 cm
-            // pull held 0.25 s (and, before that, the arm's-length drag rule) the body came along. Now any pull out of the wound
-            // (any way but deeper) past stab_yank_cm, the hold's own play, frees the blade at once with the game's own Release
-            // All Jammed Bones (what a flat player's next thrust press calls), and the hand keeps it. A body that falls or walks
-            // off the blade frees it the same way.
-            // Thrust sticks only. A lodged CUT is left to the game's own keep test, as in flat: the stuck joint lets go the
-            // tick its Base->Tip trace no longer finds the body, i.e. once the edge has come out of him (flat runs 27ijkn
-            // round 3: 13 of 17 flat cut sticks ended that way, after 0.01-0.42 s, median 0.03). Letting a cut go on hand
-            // distance freed it while the edge was still deep in him, so it carried on through his body (Dec 10 5:50 AM
-            // playtest m06: "Why is my sword just going through him?").
-            static double yank_since[2] = {-1.0, -1.0};
-            if (cfg.stab_yank_cm > 0.0 && stuck_is_thrust(h.weapon) && (cfg.stab_yank_any_way ? (from_hand > cfg.stab_yank_cm && out_along > 0.0) : out_along > cfg.stab_yank_cm))
+            if (cfg.stab_yank_cm > 0.0 && (cfg.stab_yank_any_way ? (pulled > cfg.stab_yank_cm && out_along > -0.5 * pulled) : out_along > cfg.stab_yank_cm))
             {
                 double tn = now_seconds();
                 if (yank_since[side] < 0.0) yank_since[side] = tn;
                 if (tn - yank_since[side] >= cfg.stab_yank_s && release_jammed(h.weapon)) // a frame-young stick: next tick
                 {
                     yank_since[side] = -1.0;
-                    HSVR_LOG("Hold: %s hand pulls %ls out of the wound (hand %.0f cm from the grip, %.0f out along it)", side == 0 ? "left" : "right",
-                             h.weapon->GetName().c_str(), from_hand, out_along);
+                    HSVR_LOG("Hold: %s hand pulls %ls out of the wound (%s; pulled %.0f cm since it stuck, %.0f out along it; hand %.0f cm from the grip)",
+                             side == 0 ? "left" : "right", h.weapon->GetName().c_str(), stuck_is_thrust(h.weapon) ? "thrust" : "cut", pulled, out_along,
+                             length(off_now));
                 }
             }
             else
