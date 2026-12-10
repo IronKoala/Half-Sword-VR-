@@ -54,22 +54,24 @@ namespace hsvr
         bool ui_panel = true;
         // The panel shows while a menu is up (game paused, intro, main menu, or a mouse pointer
         // showing); the menu-panel key puts it up during play too.
-        // During play the game window holds only the game's HUD: full-screen edge pictures (pain,
-        // blood, heat, cold, waking up, low stamina). 1 = each becomes a vignette in the eyes, in the
-        // colour the game draws at that edge of the screen. 0 = not shown in the headset.
+        // During play the game window holds only the game's HUD (UI_HUD): full-screen pictures (pain, blood, heat, cold,
+        // waking up, low stamina/consciousness, the limb blood splats at the screen edges). 1 = that whole picture is laid over
+        // both eyes, fixed to the head, as flat shows it on the monitor. 0 = not shown in the headset.
         bool hud_vignette = true;
-        // Where the vignette starts: 0 = the middle of the view, 1 = its edge.
-        double hud_vignette_start = 0.55;
-        // 1 = the dark effects (waking up, dark vignette) too, from the flat picture's coverage
-        // alpha; skipped by itself when that alpha does not look like coverage.
-        bool hud_vignette_dark = true;
+        // Where the flat picture's edges sit: this many degrees left/right and up/down of straight ahead (beyond them its edge
+        // colour carries on to the edge of the view). Flat on a monitor is about 45 x 29.
+        double hud_picture_deg = 45.0;
+        double hud_picture_deg_v = 40.0;
+        // The game window's picture holds the HUD's coverage in its alpha. The game's default window format keeps only 2 bits
+        // of it, which loses the dark layers (dark vignette, waking up, heat, stamina shading). 1 = the mod puts
+        // r.DefaultBackBufferPixelFormat=0 (8-bit alpha) in the game's Engine.ini [SystemSettings]; it takes effect from the next start.
+        bool hud_window_8bit = true;
         // The flat game's blackout (BLACK: consciousness 10..0, waking up) as an aggressive dark vignette that never blacks out:
-        // at most hud_black_max dark, and none within hud_black_clear_deg of straight ahead. (Matthew 2026-12-09.)
+        // as dark as the game makes it, at most hud_black_max, none within hud_black_clear_deg of straight ahead, full darkness
+        // hud_black_ramp_deg further out. (Matthew 2026-12-09.) The game's own BLACK layer is hidden in the headset.
         double hud_black_max = 0.85;
         double hud_black_clear_deg = 12.0;
-        // The flat game's limb damage splats as blood tints at the edges of the view: head top, arms left/right, legs bottom corners,
-        // each 1 - that part's health / 100.
-        bool hud_limb_tints = true;
+        double hud_black_ramp_deg = 15.0;
         double ui_distance_m = 1.1;
         double ui_width_m = 1.25;
         double ui_height_offset_m = -0.05;

@@ -77,11 +77,9 @@ namespace hsvr
         // Both eyes dimmed toward black (0 = as rendered, 1 = black): the test room is built while the
         // headset shows black, so nothing is seen popping in (set by the game thread).
         std::atomic<float> blackout{0.0f};
-        // The game's own HUD values for the headset vignettes (set by the game thread each tick; -1 = not known):
-        // BLACK's alpha (the flat game's blackout, 0..1) and each part's damage tint (1 - its health / 100, 0..1):
-        // head, left arm, right arm, left leg, right leg.
+        // The flat game's blackout for the headset (set by the game thread each tick; -1 = not known): the alpha UI_HUD gives
+        // its BLACK layer (0..1), read from the widget. The layer itself is hidden in the headset and drawn as a vignette.
         std::atomic<float> hud_black{-1.0f};
-        std::atomic<float> hud_limb[5] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
         // Diagnostics.
         std::atomic<uint64_t> frames_submitted{0};
         std::atomic<uint64_t> frames_without_image{0};
