@@ -1,6 +1,7 @@
 # Thread 7paoqz "Stop punches flinging foes". Branch claude/project-thread-7paoqz.
 # PC RULES: at most 2 Half Sword test games PC-wide (count first, wait if 2 run); this thread runs ONE game at a time,
 # only on its own copy C:\HSTest\P (make it with tools\pctest\new-testcopy.ps1 -Name P if missing). Start no build/test unless C: >= 10 GB free.
+# COORDINATOR 16:17Z: the PC went over the 2-game cap (I, P, K at once). Before EVERY launch, and between cases, count HalfswordUE5 processes: if 2 or more run that are not this run, hold (do not start, and if P was started over the cap, stop it at the next case boundary and wait).
 # Never touch his real game while Half Sword (his, not a test copy) is running. Builds use /m:4 or fewer, in C:\dev\hsvr-7paoqz.
 # Run each NEW line once, in order. Poll this file (git fetch origin claude/project-thread-7paoqz + read the branch tip) every 2 minutes until a "stop" line.
 # After each line, report its result in full (verbatim quotes, not summaries) before going on.
