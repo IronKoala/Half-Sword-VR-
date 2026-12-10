@@ -542,6 +542,7 @@ namespace
     // test (hsvr.expect move_*), cleared by hsvr.mark: the view's biggest height change in a frame (cm), the highest
     // Free Fall Rate (the game screams past 0.25), the fastest walk (cm/s)
     double g_move_view_dz_max = 0.0, g_move_ffr_max = 0.0, g_move_speed_max = 0.0;
+    double g_move_foot_float_max = 0.0; // test: a foot's posed floor above the floor traced under it, cm (hsvr.expect move_foot_float_max)
     void crouch_push_log(UObject* pawn, UObject* mesh);
     void item_watch_tick(UObject* pawn);
     void leg_guard_tick(UObject* pawn, UObject* mesh, const hsvr::Config& cfg);
@@ -4925,14 +4926,23 @@ namespace
             double z = 0.0;
             if (ground_below(pawn, at.x, at.y, actor.z + 20.0, z))
             {
-                // A foot crossing a step's edge (or a trace catching a ledge) moves its floor at most
-                // body_floor_cms, never in one frame (test run 5: a 25 cm floor jump folded a knee to 143 deg in a tick).
-                if (!B.have_floor[side] || reset) B.floor_z[side] = z;
+                // A foot in the air (stepping, or the swing of the walk/run) takes the floor under it at once: it lands
+                // on the stair that is there, as the game's own foot traces put its feet (R/L Foot On Ground Loc, UG
+                // ). Only a planted foot's floor moves at most body_floor_cms (a trace under it catching a ledge
+                // or crossing a step's edge; test run 5: a 25 cm floor jump folded a knee to 143 deg in a tick).
+                // Matthew 2026-12-10 5:50 AM playtest, Willie screamed running down the Abyss stairs: every foot's floor
+                // was held to 200 cm/s while he came down 220-270 cm/s, so his feet were posed on stairs 40-77 cm above
+                // the real ones (the game's capsule, set from his feet, sat that much above the mod's). The game's foot
+                // traces from his posed feet then found no floor within 29 cm (Feet Near Ground), Activate
+                // Constraint went off, and Free Fall Rate rose with his run past the scream's 0.25.
+                const bool in_air = B.last.valid && B.last.stepping[side];
+                if (!B.have_floor[side] || reset || (in_air && cfg.body_floor_swing_at_once)) B.floor_z[side] = z;
                 else
                 {
                     double most = (std::max)(1.0, cfg.body_floor_cms) * (std::min)(0.05, dt);
                     B.floor_z[side] += (std::max)(-most, (std::min)(most, z - B.floor_z[side]));
                 }
+                g_move_foot_float_max = (std::max)(g_move_foot_float_max, B.floor_z[side] - z);
                 B.have_floor[side] = true;
             }
             else if (!B.have_floor[side]) B.floor_z[side] = actor.z - 87.0 * B.scale;
@@ -5893,7 +5903,16 @@ namespace
     {
         using namespace hsvr;
         {
-            g_move_ffr_max = (std::max)(g_move_ffr_max, read_number_variable(pawn, STR("Free Fall Rate")));
+            const double ffr = read_number_variable(pawn, STR("Free Fall Rate"));
+            g_move_ffr_max = (std::max)(g_move_ffr_max, ffr);
+            // The game's own reading of his feet when it starts to take him for falling (Willie's event graph: Free Fall Rate
+            // rises only while Activate Constraint is off = a foot trace missed or no foot within 29 cm for 0.5 s).
+            if (ffr > 0.1)
+                HSVR_LOG_EVERY(0.25, "Falling (the game's): Free Fall Rate %.2f, Activate Constraint %d, Feet Near Ground %d, R/L Foot Near Ground %d/%d, Blocking Hit R/L %d/%d, Constraint Rate %.2f, Ass touching ground %d",
+                               ffr, bool_property(pawn, STR("Activate Constraint")) ? 1 : 0, bool_property(pawn, STR("Feet Near Ground")) ? 1 : 0,
+                               bool_property(pawn, STR("R Foot Near Ground")) ? 1 : 0, bool_property(pawn, STR("L Foot Near Ground")) ? 1 : 0,
+                               bool_property(pawn, STR("Blocking Hit")) ? 1 : 0, bool_property(pawn, STR("Blocking Hit_0")) ? 1 : 0,
+                               read_number_variable(pawn, STR("Constraint Rate")), bool_property(pawn, STR("Ass touching ground")) ? 1 : 0);
             double v[3] = {0, 0, 0};
             if (UObject* movement = object_property(pawn, STR("CharacterMovement")))
                 if (FProperty* vp = prop_chain(movement, STR("Velocity"))) read_three(reinterpret_cast<uint8_t*>(movement) + vp->GetOffset_Internal(), vp, v);
@@ -38383,6 +38402,7 @@ namespace
         else if (w == "move_weight_f") value = g_move_weight_f;
         else if (w == "move_dir_f") value = g_move_dir_vr;
         else if (w == "move_ffr_max") value = g_move_ffr_max;           // highest Free Fall Rate since hsvr.mark
+        else if (w == "move_foot_float_max") value = g_move_foot_float_max; // a foot's posed floor above the real one since hsvr.mark, cm
         else if (w == "move_ffr") value = pawn ? read_number_variable(pawn, STR("Free Fall Rate")) : -1.0;
         else if (w == "move_view_dz_max") value = g_move_view_dz_max;   // cm in one frame since hsvr.mark
         else return false;
@@ -39360,7 +39380,7 @@ namespace
             }
             if (entry.command == "hsvr.mark")
             {
-                g_move_view_dz_max = g_move_ffr_max = g_move_speed_max = 0.0;
+                g_move_view_dz_max = g_move_ffr_max = g_move_speed_max = g_move_foot_float_max = 0.0;
                 g_count_letgo.store(0);
                 g_count_neck_snaps.store(0); for (int gs = 0; gs < 2; ++gs) { g_grab_sink[gs].store(0.0); g_grab_palm_in[gs].store(0.0); g_grab_off[gs].store(0.0); g_grab_yank[gs].store(0.0); g_grab_speed[gs].store(0.0); g_grab_close[gs].store(0.0); }
                 g_count_joint_breaks.store(0);
@@ -40023,6 +40043,36 @@ namespace
                 std::sscanf(entry.command.c_str() + 14, "%lf", &v);
                 g_hud_force[0] = v;
                 HSVR_LOG("Script: hsvr.hud_force black %.2f", v);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.player_to ", 0) == 0)
+            {
+                // Stairs tests: "hsvr.player_to <x> <y> <z> [<yaw>]": the player's capsule put at that world spot (a stair's top
+                // in a map with stairs), facing that yaw if given. A test's placement, not a walk.
+                double x = 0, y = 0, z = 0, yaw = 1e9;
+                if (std::sscanf(entry.command.c_str() + 15, "%lf %lf %lf %lf", &x, &y, &z, &yaw) < 3) continue;
+                UObject* player = nullptr;
+                if (!find_pawn_mesh(&player) || !player) continue;
+                const hsvr::Vec3 was = actor_location(player);
+                Call mv(player, STR("K2_SetActorLocation"));
+                mv.three(STR("NewLocation"), x, y, z);
+                mv.flag(STR("bTeleport"), true);
+                mv.run();
+                if (yaw < 1e8)
+                {
+                    // The mod's body turn writes the control yaw every frame from g_turn_yaw: set both.
+                    if (UObject* pc = object_property(player, STR("Controller")))
+                    {
+                        Call rot(pc, STR("SetControlRotation"));
+                        rot.three(STR("NewRotation"), 0.0, yaw, 0.0);
+                        rot.run();
+                    }
+                    if (g_turn_valid) g_turn_yaw = yaw, g_last_written_yaw = yaw;
+                }
+                g_wall_ok = actor_location(player), g_wall_ok_have = true;
+                g_kept_have = false;
+                const hsvr::Vec3 now = actor_location(player);
+                HSVR_LOG("Script: hsvr.player_to: from (%.0f %.0f %.0f) to (%.0f %.0f %.0f), yaw %.0f", was.x, was.y, was.z, now.x, now.y, now.z, yaw < 1e8 ? yaw : -999.0);
                 continue;
             }
             if (entry.command.rfind("hsvr.player_to_item", 0) == 0)
