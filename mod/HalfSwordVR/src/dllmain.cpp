@@ -10770,6 +10770,44 @@ namespace
         g_anim_grip_two_side = -1;
     }
 
+    // Flat's off-hand rules (pose_two_hand_flat_rules; Willie UG @461472 release list, @469190-469614 re-grip search, 12-10
+    // listing, docs/research/penalties-885fjl-report.md 2f). Flat's off hand is always the left (the weapon is in the right);
+    // here it is whichever hand came second, read with its own arm's values. The release list's posture (Upper Tilt / ground
+    // distance) and Fallen terms are left to the body: his VR body is posed from the headset and a knocked-down Willie is the
+    // knockout path's. Returns why the second hand can't hold, or nullptr.
+    double g_offhand_block_until = 0.0; // a release in Pain Shock: Block L OffHand Grab until then (RetriggerableDelay, UG @750066)
+    const char* offhand_flat_reason(UObject* pawn, int side, bool regrip, double now)
+    {
+        if (!pawn || !hsvr::config().pose_two_hand_flat_rules) return nullptr;
+        double health = read_number_variable(pawn, STR("Health"));
+        double cons = read_number_variable(pawn, STR("Consciousness"));
+        double arm_h = read_number_variable(pawn, side == 0 ? STR("Arm_L Health") : STR("Arm_R Health"));
+        double tonus = read_number_variable(pawn, side == 0 ? STR("Arm L Tonus") : STR("Arm R Tonus"));
+        if (health != -1.0 && health <= 5.0) return "Health 5 or less";                 // UG @460625
+        if (cons != -1.0 && cons <= 10.0) return "Consciousness 10 or less";             // end of the release list
+        if (arm_h != -1.0 && tonus != -1.0 && arm_h < 10.0 && tonus < 0.25) return "its arm under 10 health and 0.25 tonus";
+        if (!regrip) return nullptr;
+        double pain = read_number_variable(pawn, STR("Pain"));
+        if (pain >= 7.5) return "Pain Shock (Pain 7.5 or more)";                          // UG @469614 !Pain Shock (UG @287904)
+        if (now < g_offhand_block_until) return "blocked after letting go in Pain Shock";
+        return nullptr;
+    }
+    // Each tick: the second hand comes off when flat's off hand would.
+    void offhand_flat_tick(UObject* pawn)
+    {
+        if (!g_two.active || !pawn) return;
+        double now = hsvr::now_seconds();
+        const char* why = offhand_flat_reason(pawn, g_two.second, false, now);
+        if (!why) return;
+        double pain = read_number_variable(pawn, STR("Pain"));
+        if (pain >= 7.5) g_offhand_block_until = now + (std::min)(2.0, (std::max)(0.5, 0.5 + 0.15 * pain)); // MRC(Pain, 0..10 -> 0.5..2), UG @461581
+        HSVR_LOG("Two hands: flat off-hand rule: %s (Health %.1f, Consciousness %.1f, Pain %.2f, %s arm health %.1f, tonus %.2f)", why,
+                 read_number_variable(pawn, STR("Health")), read_number_variable(pawn, STR("Consciousness")), pain, g_two.second == 0 ? "left" : "right",
+                 read_number_variable(pawn, g_two.second == 0 ? STR("Arm_L Health") : STR("Arm_R Health")),
+                 read_number_variable(pawn, g_two.second == 0 ? STR("Arm L Tonus") : STR("Arm R Tonus")));
+        end_two_hand(why);
+    }
+
     // The zones the second hand may hold, cm from the game's grip point: the grip (the first hand's
     // slide zone) and, past the guard, the blade up to half a hand short of the tip.
     int two_hand_zones(const HoldState& h, const hsvr::Config& cfg, double lo[2], double hi[2])
@@ -19901,6 +19939,7 @@ namespace
         armour_tick(pawn, mesh, state, cfg);
         visor_tick(cfg, mesh);
         spawn_pavise_on_forearm(pawn, mesh, cfg, held);
+        offhand_flat_tick(pawn);
         for (int side = 0; side < 2; ++side)
         {
             float squeeze = g_fake_squeeze[side].load() >= 0.0f ? g_fake_squeeze[side].load() : state.hand[side].squeeze;
@@ -20007,7 +20046,16 @@ namespace
             if (!mine && (g_world[side].on || bool_property(pawn, side == 0 ? STR("Grabbed L") : STR("Grabbed R")))) continue; // already holds an object
             if (mine || menu_up) continue;
             if (pavise_pass(side, pawn, mesh, cfg)) continue;
-            if (cfg.pose_grab_handles ? try_second_hand(side, pawn, mesh, cfg) : try_two_hand(side, pawn, mesh, cfg)) continue;
+            if (cfg.pose_grab_handles ? try_second_hand(side, pawn, mesh, cfg) : try_two_hand(side, pawn, mesh, cfg))
+            {
+                // Flat's re-grip search doesn't run while these hold (UG @469190-469614): the hand lands on the grip but can't take it.
+                if (const char* why = g_two.active && g_two.second == side ? offhand_flat_reason(pawn, side, true, now_seconds()) : nullptr)
+                {
+                    HSVR_LOG("Two hands: %s hand can't take it (flat off-hand rule: %s)", hand, why);
+                    end_two_hand(why);
+                }
+                continue;
+            }
             Vec3 at = hand_grab_point(mesh, side);
             if (visor_grab(side, mesh, at, cfg)) continue; // your visor's front: raise it by hand
             // His arm can be too short for where your hand is (reaching to the floor: his crouch stops at

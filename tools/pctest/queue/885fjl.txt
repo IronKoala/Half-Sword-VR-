@@ -11,3 +11,14 @@ docs/research/penalties-885fjl-log.txt with: every line starting with "Hold:", "
 containing "cap"), "Two hands" between log t 1250 s and 1450 s, and the same kinds of lines for one 60 s stretch where his stamina was
 above 90 with the same Willie (say which). Keep at most 1500 lines (thin evenly if needed). Also add a header saying which Willie size /
 Muscle Rate and which weapon he held at those times. Commit + push like round 1. Then keep polling.
+
+ROUND 3: BUILD + TEST (do NOT install).
+Rules: start no build/test game unless C: has >= 10 GB free; compile with /m:4 or fewer; at most 2 Half Sword test games running PC-wide
+(count running HalfswordUE5 processes before each launch; wait if 2 are running); never while Matthew plays.
+1. Test copy: make C:\HSTest\885fjl with tools\pctest\new-testcopy.ps1 -Name 885fjl (Root C:\HSTest) if missing (coordinator gave this name; A-F are other threads').
+2. Build the branch tip (test build, as other threads build for pctest) in C:\dev\hsvr-885fjl. Compile errors: paste verbatim and stop this round.
+3. run-suite.ps1 -Copy C:\HSTest\885fjl -List tools\pctest\cases\offhand\list.txt  (flat off-hand rules: Health<=5 / Consciousness<=10 / Pain Shock)
+4. run-suite.ps1 -Copy C:\HSTest\885fjl -List tools\pctest\cases\shiver\list.txt   (does flat's cold shiver shake a held weapon; flat vs VR)
+Report: built commit + main.dll SHA1 (first 8); per case result + EVERY expect value; every "Two hands:" line from the offhand cases
+verbatim; for shiver cases the recorded speeds/cm/deg and Shivers/Temperature values side by side (flat warm vs flat cold vs vr warm vs vr cold),
+and from the flat_cold log ~20 "arm trace" lines (or whatever hsvr.arm_trace logs) vs ~20 from flat_warm. Copy results to private\penalties-885fjl\round-3\.
