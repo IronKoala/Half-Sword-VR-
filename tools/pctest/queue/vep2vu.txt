@@ -2,3 +2,4 @@
 # <id>|<list path under tools/pctest/cases>|<what to report>
 k1|knockout/list.txt|built commit + main.dll SHA1; per case: result + every expect/wait value verbatim (OK and FAIL, with times); every "Knockout:" and "Injury" line verbatim; the "Vignette values" lines while knocked out (first 2); any "Fist:" / "Grab:" lines while out
 k2|knockout/list-k2.txt|built commit + main.dll SHA1; run ONLY ko_cap; result + every expect/wait line verbatim; every "Knockout:" and "Injury" line verbatim; Vignette values lines while out (first 2); fps
+k3|knockout/list-k2.txt|built commit + main.dll SHA1; ko_cap only; result + every expect/wait line verbatim WITH game times (so I can see how long from waking to getting up); every "Knockout:" and "Injury" line verbatim; fps

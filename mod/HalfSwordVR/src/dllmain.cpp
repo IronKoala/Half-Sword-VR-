@@ -2556,7 +2556,8 @@ namespace
         int arm[2] = {0, 0};     // 0 fine, 1 dislocated (flops after the controller), 2 useless (hangs)
         bool leg_out[2] = {false, false};
         bool back_broken = false, dead = false, down = false, down_now = false;
-        bool knocked_out = false; // the game has him Asleep (knockout_collapse)
+        bool knocked_out = false; // the game has him Asleep, or awake but still down (knockout_collapse)
+        bool asleep = false;      // the game's Asleep
         double out_since = -1.0;  // when he went out (log)
         hsvr::Vec3 out_at;        // his capsule when he went out (log)
         bool down_was_out = false; // down because knocked out (log)
@@ -2606,11 +2607,19 @@ namespace
         if (!pawn) return;
         int arm_was[2] = {g_inj.arm[0], g_inj.arm[1]};
         bool leg_was[2] = {g_inj.leg_out[0], g_inj.leg_out[1]}, back_was = g_inj.back_broken, dead_was = g_inj.dead, down_was = g_inj.down,
-             out_was = g_inj.knocked_out;
+             out_was = g_inj.knocked_out, asleep_was = g_inj.asleep;
         g_inj.dead = cfg.death_ragdoll && bool_property(pawn, STR("DED"));
         // Knocked out: the game's own Asleep (Fall Asleep at Consciousness Cap 0, cleared by its Wake Up Event); while it is
         // on his tick keeps All Body Tonus at 0, so with physics on he goes limp exactly as the flat Willie does.
-        g_inj.knocked_out = cfg.knockout_collapse && !g_inj.dead && bool_property(pawn, STR("Asleep"));
+        // Awake again he stays down, as the flat Willie does, until the game has him off the ground (Fallen 0) or his strength is
+        // back (All Body Tonus >= knockout_getup_tonus: tonus follows Consciousness 0..50 -> 0..100, which his Wake Up Rate ramp lets climb).
+        {
+            bool asleep = bool_property(pawn, STR("Asleep"));
+            g_inj.asleep = asleep;
+            bool getting_up = out_was && !asleep && bool_property(pawn, STR("Fallen")) &&
+                              read_number_variable(pawn, STR("All Body Tonus")) < cfg.knockout_getup_tonus;
+            g_inj.knocked_out = cfg.knockout_collapse && !g_inj.dead && (asleep || getting_up);
+        }
         double hp[4] = {-1, -1, -1, -1};
         bool brk[4] = {}, dis[4] = {};
         if (!cfg.injury_limbs)
@@ -2670,10 +2679,10 @@ namespace
                      g_inj.leg_out[0] ? "OUT" : "ok", hp[2], (int)brk[2], (int)dis[2], g_inj.leg_out[1] ? "OUT" : "ok", hp[3], (int)brk[3], (int)dis[3],
                      (int)g_inj.back_broken, g_inj.leg_speed,
                      g_inj.dead ? "DEAD (ragdoll)" : (g_inj.knocked_out ? "KNOCKED OUT (limp)" : (g_inj.down ? "DOWN (both legs: fallen)" : "standing")));
-        if (out_was != g_inj.knocked_out || (g_inj.knocked_out && changed))
+        if (out_was != g_inj.knocked_out || asleep_was != g_inj.asleep || (g_inj.knocked_out && changed))
             HSVR_LOG("Knockout: %s: Asleep %d, Downed %d, Fallen %d, Consciousness %.1f, Consciousness Cap %.1f, Wake Up Rate %.2f, Get Up Rate %.2f, All Body Tonus %.1f, "
                      "Weapon L %ls, Weapon R %ls",
-                     g_inj.knocked_out ? "he is out" : "he is awake", (int)bool_property(pawn, STR("Asleep")), (int)bool_property(pawn, STR("Downed")),
+                     !g_inj.knocked_out ? "he is up" : (g_inj.asleep ? "he is out" : "awake, still down until he is off the ground or his tonus is back"), (int)bool_property(pawn, STR("Asleep")), (int)bool_property(pawn, STR("Downed")),
                      (int)bool_property(pawn, STR("Fallen")), read_number_variable(pawn, STR("Consciousness")), read_number_variable(pawn, STR("Consciousness Cap")),
                      read_number_variable(pawn, STR("Wake Up Rate")), read_number_variable(pawn, STR("Get Up Rate")), read_number_variable(pawn, STR("All Body Tonus")),
                      object_property(pawn, STR("Weapon L")) ? object_property(pawn, STR("Weapon L"))->GetName().c_str() : STR("none"),

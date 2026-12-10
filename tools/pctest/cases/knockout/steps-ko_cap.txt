@@ -21,13 +21,17 @@
 6.0:hsvr.expect var:All_Body_Tonus <= 5 limp: the game's All Body Tonus near 0
 6.1:hsvr.expect ko_head_drop >= 40 he fell: head bone at least 40 cm lower than when he went out
 6.2:hsvr.expect var:Asleep = 1 still out after 3 s
-6.5:hsvr.pawn_set Consciousness Cap 100
-6.6:hsvr.pawn_set Consciousness 100
-6.7:hsvr.wait var:Asleep = 0 60 0 the game wakes him (Wake Up Event)
-6.8:hsvr.wait posed = 1 5 0 posed from the headset again after waking
-6.9:hsvr.expect ko_out = 0 the mod sees him awake
-7.0:hsvr.wait ko_vignette = 0 4 0 vignette gone after waking
-7.1:hsvr.expect var:Downed >= 0 record: Downed after waking
-9.0:hsvr.expect posed = 1 still posed 2 s later
-9.1:hsvr.expect var:Asleep = 0 still awake
+6.5:hsvr.pawn_set Consciousness Cap 30
+6.6:hsvr.wait var:Asleep = 0 10 0 the game wakes him at cap >= 25 (Wake Up Event)
+6.7:hsvr.expect ko_out = 1 awake but still down while Fallen and weak
+6.8:hsvr.expect posed = 0 still not posed right after waking
+6.9:hsvr.expect var:All_Body_Tonus >= 0 record: tonus on waking
+7.0:hsvr.wait posed = 1 30 0 he gets up (off the ground or tonus back to 50)
+7.1:hsvr.expect var:All_Body_Tonus >= 0 record: tonus when he got up
+7.2:hsvr.expect var:Fallen >= 0 record: Fallen when he got up
+7.3:hsvr.expect player_cons >= 0 record: consciousness when he got up
+7.4:hsvr.expect ko_out = 0 the mod sees him up
+7.5:hsvr.wait ko_vignette = 0 4 0 vignette gone after getting up
+9.5:hsvr.expect posed = 1 still posed 2 s later
+9.6:hsvr.expect var:Asleep = 0 still awake
 10:quit
