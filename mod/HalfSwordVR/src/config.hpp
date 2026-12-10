@@ -468,19 +468,9 @@ namespace hsvr
         double pose_vr_thrust_space_cm = 100.0;
         double pose_stamina_force_cap_n = 250.0;  // playtest 2026-11-21: clean holds p90 60 N, real swings 36-216 N, snags up to 1019 N
         double pose_stamina_torque_cap_nm = 30.0; // clean holds p90 26.5 N m, swings 8-32, snags up to 290
-        // (A blade in a wound is held by the same joint as ever, B&S. This switch only keeps the wound bookkeeping.)
-        bool stab_wound_hold = true;
         // A weapon the mod holds is never left "Being Rubber Banded" by the game (it then can't stick and hits at x0.1).
         bool stab_no_rubber_band = true;
         double stab_pickup_grace_s = 0.3; // the game's 2 s "Just Picked Up" (no sticking) cut to this; < 0 = the game's
-        // A body with the weapon stuck in it is dragged by the hand (all its strength x
-        // stab_drag_force_scale across the wound) instead of the hand letting go; the weapon slips
-        // only after pulling at full strength with the grip past reach for stab_drag_grip_s x his
-        // strength. A yank (pull-out) counts only the hand's distance out along the wound.
-        bool stab_drag = true;
-        double stab_drag_grip_s = 2.0; // (unused since the arm's-length pull-out)
-        double stab_drag_reach_slack_cm = 8.0; // a stuck thrust past arm's length by this much ...
-        double stab_drag_reach_s = 0.15;       // ... this long comes out of the body (stays in the hand)
         // Every other hit of a held weapon on a person gets his arm's mass behind it (kg, times his
         // strength), at the speed the struck point closes on the surface (from hit_assist_min_cms).
         bool hit_assist = true;
@@ -499,22 +489,9 @@ namespace hsvr
         // turns a one-handed weapon end for end at the same spot on its handle, gliding over grip_flip_s.
         bool grip_flip = true;
         bool grip_flip_short_only = true; // only daggers, short swords and one-handed swords flip (Matthew 2026-11-21)
-        // A blade stuck in someone is torn out when your hand is more than stab_yank_cm from its grip
-        // for stab_yank_s (0 = never).
-        double stab_yank_cm = 35.0;
-        bool stab_yank_any_way = true; // the pull counts in any direction but deeper (0 = only straight back out along the wound)
-        double stab_yank_s = 0.25;
         double grip_flip_open_hand = 1.0; // Matthew 2026-12-07: the hand opens as the flip starts, closed by its end (0 = off, 1 = fully open mid-turn)
         double grip_flip_s = 0.4; // Matthew 2026-11-21: 0.3 flipped too fast, 25% slower
         double grip_flip_tap_s = 0.4;
-        double stab_wound_settle_s = 0.2; // no pulling out for this long after it goes in
-        double stab_wound_settle_max_s = 0.8; // a young stick is held open until the game's own keep trace passes, at most this long
-        // A blade the game has just stuck is set this far into the wound along its tip (cm), plus
-        // stab_start_depth_per_ms cm for each cm/s of the controller along it, at most _max_cm
-        // (the game's stuck joint lets the blade slide 5 cm along a thrust).
-        double stab_start_depth_cm = 0.0; // 0 = off (stab-test11: a teleport into the wound made it let go)
-        double stab_start_depth_per_ms = 0.01;
-        double stab_start_depth_max_cm = 4.5;
         // A worn helmet's collision is not part of his body mesh: the game welds it onto CM_Helmet, which
         // pose_hold_ignore_body doesn't cover. On: the held weapon ignores that too (his own only).
         bool pose_hold_ignore_own_helmet = true;
