@@ -696,6 +696,7 @@ namespace hsvr
         flag("pose_swing_cap", c.pose_swing_cap);
         num("pose_swing_cap_scale", c.pose_swing_cap_scale);
         num("pose_swing_cap_free_from_mr", c.pose_swing_cap_free_from_mr);
+        flag("pose_swing_cap_stamina", c.pose_swing_cap_stamina);
         flag("pose_swing_from_chest", c.pose_swing_from_chest);
         num("pose_swing_speed_fall_s", c.pose_swing_speed_fall_s);
         flag("pose_two_hand_lock_rotation", c.pose_two_hand_lock_rotation);

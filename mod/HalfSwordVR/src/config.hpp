@@ -878,6 +878,7 @@ namespace hsvr
         bool pose_swing_cap = true;          // the held item can't move faster than the flat game's own arm (round 6, 2026-12-10)
         double pose_swing_cap_scale = 1.0;   // x the flat game's top speeds
         double pose_swing_cap_free_from_mr = 1.99; // Muscle Rate at or above which there is no cap (the giga Willie, 2); below it the full flat cap
+        bool pose_swing_cap_stamina = true; // the cap tightens with low stamina by flat's aim-rate rule (x0.57 empty, x0.43 exhausted)
         // Test switch: 1 = hand swing speed (slaps, the game's swing feed) is measured against his posed chest; 0 = against his
         // capsule. Off: run 16 34f9db2 showed the run-14 slaps came from the test rig's hand jump, not the capsule, and against
         // the chest his bend and twist alone made the still left hand slap (swing speed 33-67).

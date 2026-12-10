@@ -22825,7 +22825,17 @@ namespace
         Quat dq = (target_rot * s.rot.inverse()).normalized();
         if (dq.w < 0.0) dq = Quat{-dq.x, -dq.y, -dq.z, -dq.w};
         const double ang = 2.0 * std::acos((std::min)(1.0, dq.w));
-        const double strength = (std::max)(0.3, 1.0 + 0.11 * mr) * (std::max)(0.05, cfg.pose_swing_cap_scale);
+        // Stamina (Matthew 2026-12-10 13:34Z): flat's arm aim rate falls with stamina, MRC(Stamina, 100..0 -> 175..MRC(Exhaustion,
+        // 0..1 -> 100..75)) (Willie's event graph), so the cap tightens by the same ratio: x1 at a full bar, x100/175 = 0.57
+        // at an empty one, x75/175 = 0.43 when also exhausted. The giga Willie stays uncapped (returned above).
+        double stamina_k = 1.0;
+        if (cfg.pose_swing_cap_stamina)
+        {
+            const double ex = (std::clamp)(read_number_variable(pawn, STR("Exhaustion")), 0.0, 1.0);
+            const double low = 100.0 + (75.0 - 100.0) * ex;
+            stamina_k = (low + (175.0 - low) * (st / 100.0)) / 175.0;
+        }
+        const double strength = (std::max)(0.3, 1.0 + 0.11 * mr) * (std::max)(0.05, cfg.pose_swing_cap_scale) * stamina_k;
         const double vcap = 1880.0 * strength / (1.0 + mass / 2.73);   // cm/s
         const double wcap = 28.7 * strength / (1.0 + I_grip / 0.6);    // rad/s
         g_swing_cap_v[side] = vcap, g_swing_cap_w[side] = wcap;
