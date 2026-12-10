@@ -36582,7 +36582,8 @@ namespace
     // page: weapons on the left, Willies on the right. Point at a line with an empty hand (its aim ray;
     // a dot and a thin beam show where) and pull the trigger. The page is found on the lectern's
     // slanted top by traces (its normal says which way it faces); without one it stands above it.
-    const int kWeaponRows = 2 + 9 + 1;  // title, tier, 9 kinds, clear all items
+    const int kWeaponRows = 2 + 9 + 2;  // title, tier, 9 kinds, water jug, clear all items
+    const int kRoomJugRow = 2 + 9, kRoomClearRow = 2 + 9 + 1;
     const int kWillieRows = 2 + 9 + 2; // title, mode, 9 tiers, random, remove all
 
     std::wstring room_tier_text(int tier) { return tier < 0 ? std::wstring(L"Random") : std::wstring(kRankNames[(std::min)(tier, 8)]); }
@@ -36593,7 +36594,8 @@ namespace
         if (b.kind == 0)
         {
             if (row == 1) return L"<     Tier: " + room_tier_text(b.tier) + L"     >";
-            if (row == 2 + kRoomKindCount) return L"Clear all items";
+            if (row == kRoomJugRow) return L"Water jug";
+            if (row == kRoomClearRow) return L"Clear all items";
             return kRoomKinds[row - 2].name;
         }
         if (row == 1) return std::wstring(L"Mode: ") + (b.fights ? L"Fighting" : L"Passive");
@@ -37098,13 +37100,16 @@ namespace
                 HSVR_LOG("TestRoom: book: weapon tier %ls", room_tier_text(b.tier).c_str());
                 return;
             }
-            if (row == 2 + kRoomKindCount)
+            if (row == kRoomClearRow)
             {
                 room_clear_items(player);
                 return;
             }
+            // The water jug (Matthew 2026-12-10 playtest: a spawn button for it, to test drinking): the game's
+            // own BP_Weapon_Consumable_Bottle_Water, full, stood upright on the first free table spot.
+            const bool jug = row == kRoomJugRow;
             int k = row - 2;
-            if (k < 0 || k >= kRoomKindCount) return;
+            if (!jug && (k < 0 || k >= kRoomKindCount)) return;
             // The first free spot on the tables; else on the floor in front of the book.
             std::vector<UObject*> weapons;
             UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), weapons);
@@ -37157,6 +37162,17 @@ namespace
                     spot = &floor_spot;
                     HSVR_LOG("TestRoom: book: no free floor behind the books; in front of the book instead");
                 }
+            }
+            if (jug)
+            {
+                UObject* j = room_spawn(STR("/Game/Assets/Weapons/Blueprints/Built_Weapons/Consumable/BP_Weapon_Consumable_Bottle_Water.BP_Weapon_Consumable_Bottle_Water_C"), player,
+                                        spot->at + hsvr::Vec3{0.0, 0.0, 20.0}, hsvr::Quat{}, [](UObject*) {});
+                bool laid = j && room_lay(j, player);
+                UObject* jb = j ? object_property(j, STR("BaseMesh")) : nullptr;
+                HSVR_LOG("TestRoom: book: water jug -> %ls %s%s; its up axis z %.2f, %.2f full", j ? j->GetName().c_str() : STR("NOT spawned"),
+                         spot == &floor_spot ? "on the floor (the tables are full)" : "on a table", j && !laid ? " (nothing found under it; left where it was made)" : "",
+                         jb ? component_rotation(jb).rotate(hsvr::Vec3{0, 0, 1}).z : -9.0, j ? read_number_variable(j, STR("Liquid Amount In Bottle")) : -1.0);
+                return;
             }
             hsvr::Quat q = spot->q;
             if (kRoomKinds[k].premade == 2) q = hsvr::quat_from_axes(right, hsvr::cross(hsvr::Vec3{0, 0, 1}, right), hsvr::Vec3{0, 0, 1});
@@ -38195,6 +38211,16 @@ namespace
         if (w == "room_books") { value = (double)g_room.books.size(); return true; }
         if (w == "room_wall") { value = g_room.wall ? 1.0 : 0.0; return true; }
         if (w == "room_tables") { value = (double)g_room.tables.size(); return true; }
+        // room_jug_z: how high the newest water jug (weapon book "Water jug") stands above the floor, cm (-1 none).
+        if (w == "room_jug_z")
+        {
+            std::vector<UObject*> jugs;
+            UObjectGlobals::FindAllOf(STR("BP_Weapon_Consumable_Bottle_Water_C"), jugs);
+            value = -1.0;
+            for (UObject* j : jugs)
+                if (j && object_alive(j) && j->GetName().rfind(STR("Default__"), 0) != 0) value = actor_location(j).z - floor_z;
+            return true;
+        }
         if (w == "room_won")
         {
             UObject* gm = room_game_mode();
