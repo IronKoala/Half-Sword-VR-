@@ -7,7 +7,7 @@
 1.4:hsvr.squeeze 1 0
 1.9:hsvr.expect held_r = 0 right hand empty
 2.0:hsvr.arm_move 1
-2.6:hsvr.spawn /Game/Blueprints/BP_Physical_Clutter_Spawner.BP_Physical_Clutter_Spawner_C mesh /Game/Assets/Props/Cooking_Utencils/Meshes/SM_Prop_Cooking_Kettle_001.SM_Prop_Cooking_Kettle_001
+2.6:hsvr.spawn /Game/Blueprints/Procedural/Clutter/BP_Physical_Clutter_Spawner.BP_Physical_Clutter_Spawner_C mesh /Game/Assets/Props/Cooking_Utencils/Meshes/SM_Prop_Cooking_Kettle_001.SM_Prop_Cooking_Kettle_001
 2.62:hsvr.squeeze 1 1
 3.8:hsvr.mark
 4.0:hsvr.arm_move 3

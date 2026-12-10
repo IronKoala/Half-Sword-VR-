@@ -40873,6 +40873,17 @@ namespace
                 // mesh (BP_Physical_Clutter_Spawner picks a random one in its construction script;
                 // e.g. /Game/Assets/Props/Cooking_Utencils/Meshes/SM_Prop_Cooking_Kettle_001.SM_Prop_Cooking_Kettle_001).
                 std::wstring mesh_path;
+                // "... scale <s>" (after the mesh): the Mesh component's world scale, e.g. the Yard's 22.2 kg rock
+                // is SM_Environment_Purgatory_Rock_Small_C_001 at scale 0.336.
+                double mesh_scale = 0.0;
+                {
+                    size_t sp = rest.find(" scale ");
+                    if (sp != std::string::npos)
+                    {
+                        mesh_scale = atof(rest.c_str() + sp + 7);
+                        rest.resize(sp);
+                    }
+                }
                 {
                     size_t mp = rest.find(" mesh ");
                     if (mp != std::string::npos)
@@ -40937,6 +40948,12 @@ namespace
                             Call sm(comp, STR("SetStaticMesh"));
                             sm.object(STR("NewMesh"), sm_asset);
                             sm.run();
+                            if (mesh_scale > 0.0)
+                            {
+                                Call ss(comp, STR("SetWorldScale3D"));
+                                ss.three(STR("NewScale"), mesh_scale, mesh_scale, mesh_scale);
+                                ss.run();
+                            }
                             Call gm(comp, STR("GetMass"));
                             gm.run();
                             HSVR_LOG("Script: hsvr.spawn: mesh %ls set (%.1f kg)", sm_asset->GetName().c_str(), gm.number());
