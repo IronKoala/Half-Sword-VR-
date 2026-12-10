@@ -506,6 +506,10 @@ namespace hsvr
         num("pose_vr_blade_space_cm", c.pose_vr_blade_space_cm);
         flag("pose_vr_blade_defend", c.pose_vr_blade_defend);
         num("pose_vr_thrust_space_cm", c.pose_vr_thrust_space_cm);
+        num("pose_vr_slip_chance", c.pose_vr_slip_chance);
+        num("pose_vr_slip_s", c.pose_vr_slip_s);
+        num("pose_vr_parry_chance", c.pose_vr_parry_chance);
+        num("pose_vr_riposte_chance", c.pose_vr_riposte_chance);
         num("pose_stamina_force_cap_n", c.pose_stamina_force_cap_n);
         num("pose_stamina_torque_cap_nm", c.pose_stamina_torque_cap_nm);
         flag("pose_hold_ignore_body", c.pose_hold_ignore_body);
