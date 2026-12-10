@@ -33089,7 +33089,7 @@ namespace
     //    so the game starts his next swing at once.
     struct FoeGuard
     {
-        double last_blow = 0.0, slip_until = 0.0, rate_peak = 0.0;
+        double last_blow = 0.0, slip_until = 0.0, rate_peak = 0.0, gx = 0.0, gy = 0.0, acc = 0.0, acc_t = 0.0;
         int act = 0; // 0 nothing, 1 parry, 2 slip, 3 lean + parry
         bool lean_only = false; // the slip on now is the body lean alone (act 3)
         bool slipping = false;
@@ -33119,7 +33119,7 @@ namespace
             bool fallen = bool_property(foe, STR("Fallen")) || bool_property(foe, STR("Downed"));
             double seq = ai ? read_number_variable(ai, STR("Attack Sequence")) : 0.0;
             double r = roll01();
-            g.act = 0, g.rate_peak = 0.0;
+            g.act = 0, g.rate_peak = 0.0, g.acc = 0.0, g.acc_t = 0.0;
             bool can_lean = !fallen && high && seq != 3.0;
             if (can_lean && roll01() < skill * cfg.pose_vr_lean_parry_chance) g.act = 3;
             else if (can_lean && r < skill * cfg.pose_vr_slip_chance) g.act = 2; // not mid-strike (the game's own rule for bobbing while attacking)
@@ -33136,6 +33136,7 @@ namespace
                      g.act == 3 ? "he leans and parries it" : g.act == 2 ? "he slips it (bob and weave)" : g.act == 1 ? "he parries it" : "no answer this time");
         }
         g.last_blow = now;
+        g.gx = gx, g.gy = gy;
         if ((g.act == 1 || g.act == 3) && ai)
         {
             static bool tracked_df = on_freed([] { erase_gone_keys(g_defend); });
@@ -33164,6 +33165,25 @@ namespace
             if (slip) set_slip(foe, true, g.lean_only); // his AI's latch would only write it again on a change of its own gate
             else if (g.slipping) set_slip(foe, false, g.lean_only);
             g.slipping = slip;
+            // His Parry Rate, by the cue's own growth (Send Threat Location R: + MRC(aim to point, (45 x skill)..0 -> 0..dt x 10)
+            // x skill) but without the fast decay (Willie's event graph: FInterpTo 0 at 25 a second once his Aim Swing Speed is up)
+            // that his own aim racing onto the point (above) set off: Yard 2026-12-10 round 3, aim on the point within
+            // 0.01-0.13 s yet Parry Rate held at 0.10-0.17, the balance of that growth and that decay.
+            if ((g.act == 1 || g.act == 3) && now - g.last_blow < 0.2)
+            {
+                double dt = g.acc_t > 0.0 ? std::clamp(now - g.acc_t, 0.0, 0.05) : 0.0;
+                g.acc_t = now;
+                double av[3] = {0.0, 0.0, 0.0};
+                if (FProperty* ap = prop_chain(foe, STR("Aim Vector"))) read_three(reinterpret_cast<uint8_t*>(foe) + ap->GetOffset_Internal(), ap, av);
+                double skill = std::clamp(read_number_variable(foe, STR("Weapon Skill (Temp)")), 0.0, 1.0);
+                double window = 45.0 * skill, d = std::hypot(av[0] - g.gx, av[1] - g.gy);
+                if (window > 0.0) g.acc = (std::min)(1.0, g.acc + std::clamp(1.0 - d / window, 0.0, 1.0) * dt * 10.0 * skill);
+                for (const TCHAR* side : {STR("R Parry Rate"), STR("L Parry Rate")})
+                {
+                    double r = read_number_variable(foe, side);
+                    if (r >= 0.0 && r < g.acc && (side[0] == 'R' || r > 0.01)) set_variable(foe, side, g.acc);
+                }
+            }
             if (g.act == 1 || g.act == 3)
                 g.rate_peak = (std::max)({g.rate_peak, read_number_variable(foe, STR("R Parry Rate")), read_number_variable(foe, STR("L Parry Rate"))});
             if (g.act != 0 && now - g.last_blow > 0.4) // the blow has passed
@@ -33174,15 +33194,16 @@ namespace
                     if (parried) g_parried += 1.0;
                     double skill = std::clamp(read_number_variable(foe, STR("Weapon Skill (Temp)")), 0.0, 1.0);
                     UObject* ai = object_property(foe, STR("Controller"));
-                    bool riposte = parried && ai && roll01() < skill * cfg.pose_vr_riposte_chance && !bool_property(foe, STR("Fallen"));
-                    if (riposte && read_number_variable(ai, STR("Attack Sequence")) == 0.0)
+                    bool rolled = parried && ai && roll01() < skill * cfg.pose_vr_riposte_chance && !bool_property(foe, STR("Fallen"));
+                    double seq = ai ? read_number_variable(ai, STR("Attack Sequence")) : -1.0;
+                    bool riposte = rolled && seq == 0.0;
+                    if (riposte)
                     {
                         set_variable(ai, STR("Change Attack Rate"), 1.0);
                         g_ripostes += 1.0;
                     }
-                    else riposte = false;
                     HSVR_LOG("Guard: %ls's parry: Parry Rate peak %.2f (%s)%s", foe->GetName().c_str(), g.rate_peak, parried ? "parried" : "too late",
-                             riposte ? ", ripostes: his swing starts now" : "");
+                             riposte ? ", ripostes: his swing starts now" : !parried ? "" : rolled ? ", no riposte: his attack already under way" : ", no riposte (roll)");
                 }
                 g.act = 0;
             }
