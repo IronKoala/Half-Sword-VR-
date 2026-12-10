@@ -1,4 +1,6 @@
-# A standing foe keeps his sheathed sword: taking it does not free his slot.
+# A standing foe's sheathed sword comes off him into the right hand, as the flat game's rob takes one (no down/yield gate;
+# Dec 10 05:50 m01: a knight on his knees counted as "up", the sword stayed in his slot, its scabbard was pulled off his belt
+# at the let-go and it could never be holstered). Then it hangs on the player's own belt, with its scabbard, when let go there.
 0.5:hsvr.wait room_ready = 1 6 0 room revealed
 0.6:hsvr.expect room_foes = 1 one foe
 0.8:hsvr.player_immortal
@@ -13,7 +15,15 @@
 3.8:hsvr.foe_slot_at_hand 1 Weapon Slot R 1
 3.9:hsvr.squeeze 1 1
 4.2:hsvr.wait held_r = 1 2 0 in the hand
-4.3:hsvr.expect foe_slot_r1 = 1 still in his slot
+4.3:hsvr.wait foe_slot_r1 = 0 1 0 off his slot though he stands
+4.35:hsvr.expect foe_yields = 0 he was up the whole time
 4.4:hsvr.arm_move 1
-4.6:hsvr.foe_freeze 0
-5:quit
+4.5:hsvr.mark
+5.4:hsvr.expect lag_r < 15 not pulled back toward him
+5.5:hsvr.arm_park Sheath_Slot_R_1
+8.5:hsvr.slot_state
+8.7:hsvr.squeeze 1 0
+10.9:hsvr.slot_state
+11.0:hsvr.expect sheathes_seated >= 1 on your belt with its scabbard, not dropped
+11.2:hsvr.foe_freeze 0
+12:quit
