@@ -22,3 +22,5 @@ C. Flat test on test copy E (or F if E busy), plain dll built from branch tip, o
    line plus foe distance lines, and summarise in round-2/summary.md: how many sticks, how long each lasted, force lin/ang values while
    stuck, what released each (caller of Release Constraint), and whether the foe was dragged during Move_Backward.
 D. Commit + push round-2/ and the new case files. Report in one line via your normal channel.
+NOTE for every round with a test launch (coordinator 16:17Z): the PC is over the 2-test-game cap. Before EACH launch count running
+HalfswordUE5 processes; launch only when fewer than 2 test games run, otherwise wait and re-check every 2 min. Do parts A and B meanwhile.
