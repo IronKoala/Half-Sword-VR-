@@ -22682,6 +22682,20 @@ namespace
         return l;
     }
 
+    // What his arm spent of a hold joint's load (pose_stamina_arm_cap): at most what the arm's drive may apply this tick (its pull and
+    // turn caps, pos_max / rot_max). Flat's weapon is locked to a hand that his arm turns with at most that much, so its lock
+    // carries no more in free air; ours read 1.5-17x the turn cap for single ticks while the weapon turned fast (HoldSpike,
+    // giga wrist rolls: 34-572 N m against 22-62), and the game's rule charged each such tick x100 (Dec 10 5:50 AM playtest:
+    // giga "less stamina than tip-squeak Willie", his one-hand torque p90 140 N m against min's 29).
+    JointLoad arm_part(const JointLoad& l, double fmax, double tmax)
+    {
+        JointLoad a = l;
+        if (!hsvr::config().pose_stamina_arm_cap) return a;
+        if (fmax > 0.0 && a.force_n > fmax) { double k = fmax / a.force_n; a.lin *= k, a.force_n = fmax; }
+        if (tmax > 0.0 && a.torque_nm > tmax) { double k = tmax / a.torque_nm; a.ang *= k, a.torque_nm = tmax; }
+        return a;
+    }
+
     // What each hand's hold joint(s) carried last physics step, for that hand's stamina (flat-arm hold).
     JointLoad g_hold_load[2];
     double g_flat_k[2] = {-1.0, -1.0}, g_flat_m[2] = {-1.0, -1.0}; // test measures: the last flat-arm K (1/s^2), arm mass at the hand (kg)
@@ -22951,7 +22965,7 @@ namespace
                              w_item, w_target, dt_s, h.dt);
                 last_t[side] = now, last_rot[side] = rot, last_target[side] = target_rot;
             }
-            g_hold_load[side] = jl;
+            g_hold_load[side] = arm_part(jl, fd.pos_max, fd.rot_max);
             g_hold_load_two = false;
             out.turns = true;
             out.force_n = jl.force_n;
@@ -23230,8 +23244,8 @@ namespace
         if (flat)
         {
             JointLoad l1 = joint_load(m.con, h.dt), l2 = joint_load(o.con, h.dt);
-            g_hold_load[side] = l1;
-            g_hold_load[s2] = l2;
+            g_hold_load[side] = arm_part(l1, fd1.pos_max, fd1.rot_max);
+            g_hold_load[s2] = arm_part(l2, fd2.pos_max, fd2.rot_max);
             g_hold_load_two = true;
             out.force_n = l1.force_n;
             out.torque_nm = l1.torque_nm;
