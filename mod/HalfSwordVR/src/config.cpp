@@ -59,7 +59,7 @@ namespace hsvr
                 "near_clip_cm=%.1f\n"
                 "gamma_mode=%d\n"
                 "ui_panel=%d\n"
-                "; The game's screen edge effects (pain, blood, heat, cold) during play: 1 = VR vignettes in their colours, 0 = not shown.\n"
+                "; The game's HUD during play (pain, blood, heat, cold, limb splats): 1 = laid over the eyes as flat shows it, 0 = not shown.\n"
                 "; The panel itself shows only while a menu is up (the menu-panel key puts it up during play too).\n"
                 "hud_vignette=%d\n"
                 "ui_distance_m=%.2f\n"
@@ -346,11 +346,12 @@ namespace hsvr
         integer("gamma_mode", c.gamma_mode);
         flag("ui_panel", c.ui_panel);
         flag("hud_vignette", c.hud_vignette);
-        num("hud_vignette_start", c.hud_vignette_start);
-        flag("hud_vignette_dark", c.hud_vignette_dark);
+        num("hud_picture_deg", c.hud_picture_deg);
+        num("hud_picture_deg_v", c.hud_picture_deg_v);
+        flag("hud_window_8bit", c.hud_window_8bit);
         num("hud_black_max", c.hud_black_max);
         num("hud_black_clear_deg", c.hud_black_clear_deg);
-        flag("hud_limb_tints", c.hud_limb_tints);
+        num("hud_black_ramp_deg", c.hud_black_ramp_deg);
         flag("ui_pointer", c.ui_pointer);
         flag("menu_buttons", c.menu_buttons);
         num("menu_continue_hold_s", c.menu_continue_hold_s);
@@ -654,10 +655,6 @@ namespace hsvr
         flag("stab_wound_hold", c.stab_wound_hold);
         flag("stab_no_rubber_band", c.stab_no_rubber_band);
         num("stab_pickup_grace_s", c.stab_pickup_grace_s);
-        flag("stab_drag", c.stab_drag);
-        num("stab_drag_grip_s", c.stab_drag_grip_s);
-        num("stab_drag_reach_slack_cm", c.stab_drag_reach_slack_cm);
-        num("stab_drag_reach_s", c.stab_drag_reach_s);
         flag("hit_assist", c.hit_assist);
         num("hit_arm_mass_kg", c.hit_arm_mass_kg);
         num("hit_assist_min_cms", c.hit_assist_min_cms);
@@ -694,11 +691,11 @@ namespace hsvr
         num("pose_grab_seat_reverse_bias_deg", c.pose_grab_seat_reverse_bias_deg);
         flag("pose_lantern_game_seat", c.pose_lantern_game_seat);
         num("pose_swing_speed_lo", c.pose_swing_speed_lo);
+        num("pose_swing_aim_cm", c.pose_swing_aim_cm);
         num("pose_swing_speed_hi", c.pose_swing_speed_hi);
         flag("pose_swing_cap", c.pose_swing_cap);
         num("pose_swing_cap_scale", c.pose_swing_cap_scale);
-        flag("pose_swing_cap_free_at_big", c.pose_swing_cap_free_at_big);
-        flag("pose_swing_cap_tires", c.pose_swing_cap_tires);
+        num("pose_swing_cap_free_from_mr", c.pose_swing_cap_free_from_mr);
         flag("pose_swing_from_chest", c.pose_swing_from_chest);
         num("pose_swing_speed_fall_s", c.pose_swing_speed_fall_s);
         flag("pose_two_hand_lock_rotation", c.pose_two_hand_lock_rotation);
@@ -834,6 +831,12 @@ namespace hsvr
         num("joint_break_wrench_nm_per_deg", c.joint_break_wrench_nm_per_deg);
         num("joint_break_wrench_from_deg", c.joint_break_wrench_from_deg);
         num("joint_break_wrench_max_nm", c.joint_break_wrench_max_nm);
+        flag("joint_break_neck_quick", c.joint_break_neck_quick);
+        num("joint_break_neck_quick_deg", c.joint_break_neck_quick_deg);
+        num("joint_break_neck_quick_s", c.joint_break_neck_quick_s);
+        num("joint_break_neck_quick_his_deg", c.joint_break_neck_quick_his_deg);
+        num("joint_break_neck_quick_consciousness", c.joint_break_neck_quick_consciousness);
+        num("joint_break_neck_quick_health", c.joint_break_neck_quick_health);
         num("joint_break_min_s", c.joint_break_min_s);
         flag("log_body_hits", c.log_body_hits);
         integer("pose_grab_body_hold", c.pose_grab_body_hold);
