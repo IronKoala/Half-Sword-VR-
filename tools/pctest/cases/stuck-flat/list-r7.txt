@@ -1,0 +1,6 @@
+# 27ijkn round 7: does flat slide a downed foe after a stuck blade lets go? flat vs VR, one live foe (tier 0) laid down first
+r7_flat_walk|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-r7_flat_walk.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+r7_flat_walkmouse|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-r7_flat_walkmouse.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+r7_flat_up_walk|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-r7_flat_up_walk.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+r7_vr_80|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-r7_vr_80.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+r7_vr_70|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-r7_vr_70.txt|stab_log=1;test_room_foes=1;test_room_tier=0
