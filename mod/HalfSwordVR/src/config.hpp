@@ -606,6 +606,7 @@ namespace hsvr
         double pose_hold_flat_weight_max_power = 3.7;
         double pose_hold_flat_weight_max_from = 0.86;
         double pose_hold_flat_weight_max_floor = 0.2;
+        double pose_hold_flat_weight_max_floor_power = 0.0; // floor x (swing share)^this: heavier weapons get a lower floor (0 = one floor)
         double pose_hold_flat_weight_two_cm = 25.0;
         bool pose_hold_flat_weight_one_handers = false; // 1 = the heavy-weapon cut on the game's one-handed weapons too (0: two-handers held in one hand only; Matthew 2026-12-07 axe)
         // 1 = one hand's whole turn first carries the weapon's weight about where that hand grips it (m g x its centre's sideways
