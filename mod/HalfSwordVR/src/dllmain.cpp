@@ -542,6 +542,8 @@ namespace
     // test (hsvr.expect move_*), cleared by hsvr.mark: the view's biggest height change in a frame (cm), the highest
     // Free Fall Rate (the game screams past 0.25), the fastest walk (cm/s)
     double g_move_view_dz_max = 0.0, g_move_ffr_max = 0.0, g_move_speed_max = 0.0;
+    double g_test_stick_yaw = 1e9; // test (hsvr.stairs): the stick's forward is this world yaw until the stick is let go
+    bool g_test_stick_yaw_used = false;
     double g_move_foot_float_max = 0.0; // test: a foot's posed floor above the floor traced under it, cm (hsvr.expect move_foot_float_max)
     void crouch_push_log(UObject* pawn, UObject* mesh);
     void item_watch_tick(UObject* pawn);
@@ -5946,6 +5948,7 @@ namespace
         locomotion_buttons(pawn, cfg, state);
         if (!g_stick_walking)
         {
+            if (g_test_stick_yaw_used) g_test_stick_yaw = 1e9, g_test_stick_yaw_used = false;
             g_stick_scale = 0.0;
             sprint_before_tick(pawn, cfg, state);
             return;
@@ -5961,6 +5964,7 @@ namespace
             Quat head_rot;
             if (state.head_valid && stereo_tracking_to_world(state.head, head_world, head_rot)) yaw = quat_yaw_deg(head_rot);
         }
+        if (g_test_stick_yaw < 1e8) yaw = g_test_stick_yaw, g_test_stick_yaw_used = true;
         // Stick up = forward (+X), right = right (+Y).
         Vec3 dir = quat_from_yaw_deg(yaw).rotate(Vec3{y / m, x / m, 0.0});
         g_stick_dir = dir;
@@ -39000,7 +39004,7 @@ namespace
         else if (w == "move_weight_kg") value = g_move_weight_kg;
         else if (w == "move_weight_f") value = g_move_weight_f;
         else if (w == "move_dir_f") value = g_move_dir_vr;
-        else if (w == "lose_screen") // the game's lose / next-fight screen up (a test placement it took for a loss)
+        else if (w == "move_lose_screen") // the game's lose / next-fight screen up (a test placement it took for a loss)
         {
             value = 0.0;
             for (const TCHAR* cls : {STR("UI_Lose_C"), STR("UI_NextFIght_C")})
@@ -41583,8 +41587,10 @@ namespace
                     if (a >= need + 50.0) break;
                 }
                 if (turned != 0.0 && g_turn_valid) g_turn_yaw = wrap_deg(g_turn_yaw + turned);
-                else turned = 0.0;
                 yaw = wrap_deg(yaw + turned);
+                // The stick runs him exactly down the flight (turning the view left his head 13 degrees off it, run 5: he ran
+                // off the side, 200 cm wide), until the stick is let go.
+                g_test_stick_yaw = yaw, g_test_stick_yaw_used = false;
                 const double yr = yaw * 0.017453292519943295;
                 const hsvr::Vec3 fwd{std::cos(yr), std::sin(yr), 0.0};
                 const double behind = free_cm(fwd * -1.0, 2000.0), ahead = free_cm(fwd, 2000.0);
