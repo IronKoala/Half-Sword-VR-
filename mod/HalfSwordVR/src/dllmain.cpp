@@ -21707,6 +21707,89 @@ namespace
             else if (!j.weapon) j.touched = false;
         }
     });
+    // HIS BODY'S OWN MOTION UNDER THE HOLD (pose_hold_body_vel; marker m20, Dec 10 2026: a held sword trailed 20-34 cm behind
+    // his hand walking forward at 130-210 cm/s, and the trail outlasted the stop by 0.4 s). Each hold joint ties the item to a
+    // kinematic sphere the mod moves to his hand every tick, but a kinematic body moved by setting its place has no velocity of
+    // its own (its GetPhysicsLinearVelocity reads 0 while it moves), so the joint's damper braked the item against the WORLD:
+    // walking at v held it (C/K) v behind (flat arm: C/K = 0.1 s, 17 cm at 170 cm/s). Flat's arm hangs off a body that walks,
+    // so walking adds no drag there. The fix gives each joint the velocity the item should have relative to the sphere: his
+    // body's carried motion (the tracking anchor his hands are placed from: stick walk, the capsule's motion, stick turns) at
+    // the held point. His hands' own motion inside that frame is braked as before (his swings feel the same).
+    struct BodyCarry
+    {
+        bool valid = false;
+        bool from_view = false;  // from the tracking anchor (else the capsule and its heading)
+        UObject* pawn = nullptr;
+        hsvr::Vec3 at{0, 0, 0};  // the frame's origin now (world, cm)
+        double yaw = 0.0;        // its heading now (deg)
+        hsvr::Vec3 v{0, 0, 0};   // its velocity (cm/s, game time)
+        double w = 0.0;          // its turn rate about world Z (deg/s, game time)
+    };
+    BodyCarry g_carry;
+
+    // Once per tick, before the holds (weapon_spring_after_tick).
+    void body_carry_tick(UObject* pawn)
+    {
+        using namespace hsvr;
+        BodyCarry& c = g_carry;
+        Vec3 a;
+        double yaw = 0.0;
+        bool view = stereo_view_anchor(a, yaw);
+        if (!view)
+        {
+            if (!pawn)
+            {
+                c = BodyCarry{};
+                return;
+            }
+            a = actor_location(pawn);
+            yaw = actor_heading(pawn);
+        }
+        double dt = world_delta_seconds(pawn); // the step the physics takes next (slow motion included)
+        Vec3 v{0, 0, 0};
+        double w = 0.0;
+        if (c.valid && c.pawn == pawn && c.from_view == view && dt > 1e-5)
+        {
+            v = (a - c.at) * (1.0 / dt);
+            w = wrap_deg(yaw - c.yaw) / dt;
+            // A teleport, a respawn or a recenter is no motion to carry.
+            if (length(v) > 1500.0 || std::fabs(w) > 1080.0) v = Vec3{0, 0, 0}, w = 0.0;
+        }
+        c.valid = true, c.from_view = view, c.pawn = pawn, c.at = a, c.yaw = yaw, c.v = v, c.w = w;
+        HSVR_LOG_EVERY(1.0, "Hold: his body carries held items at %.0f cm/s (%.0f, %.0f, %.0f), turning %.0f deg/s (%s; pose_hold_body_vel %.0f)", length(v), v.x, v.y, v.z, w,
+                       view ? "tracking anchor" : "capsule", config().pose_hold_body_vel);
+    }
+
+    // His body's carried velocity at a world point (cm/s).
+    hsvr::Vec3 body_carry_at(const hsvr::Vec3& p)
+    {
+        using namespace hsvr;
+        const BodyCarry& c = g_carry;
+        if (!c.valid) return Vec3{0, 0, 0};
+        return c.v + cross(Vec3{0.0, 0.0, c.w * 3.14159265358979 / 180.0}, p - c.at);
+    }
+
+    // The joint's velocity targets: the item moves with his body at the held point `at` (world). frame_world = the joint's frame
+    // on the item (the item's turn x its joint_in_item). UE hands the constraint to Chaos with Component2 (the item) as body 0 and
+    // Component1 (the sphere) as body 1, and a drive's velocity target is body 1's velocity relative to body 0 in body 0's joint
+    // frame; the sphere's velocity is 0, so the target is minus the item's wanted velocity. Angular: revolutions per second.
+    void jh_body_vel(JointHand& j, const hsvr::Vec3& at, const hsvr::Quat& frame_world, const hsvr::Config& cfg)
+    {
+        using namespace hsvr;
+        if (!j.con) return;
+        double s = cfg.pose_hold_body_vel;
+        Vec3 v = s != 0.0 ? body_carry_at(at) * -s : Vec3{0, 0, 0};
+        Vec3 w = s != 0.0 && g_carry.valid ? Vec3{0.0, 0.0, -s * g_carry.w / 360.0} : Vec3{0, 0, 0};
+        Quat inv = frame_world.normalized().inverse();
+        Vec3 vl = inv.rotate(v), wl = inv.rotate(w);
+        Call lt(j.con, STR("SetLinearVelocityTarget"));
+        lt.three(STR("InVelTarget"), vl.x, vl.y, vl.z);
+        lt.run();
+        Call at_(j.con, STR("SetAngularVelocityTarget"));
+        at_.three(STR("InVelTarget"), wl.x, wl.y, wl.z);
+        at_.run();
+    }
+
     bool obj_joint(int side, UObject* pawn, UObject* comp, FName bone, const hsvr::Vec3& p, const hsvr::Quat& q, const hsvr::Vec3& spot_local,
                    const hsvr::Vec3& palm, const hsvr::Quat& tq, const hsvr::Vec3& com, double mass, double amax, double aamax, const hsvr::Config& cfg)
     {
@@ -21721,6 +21804,7 @@ namespace
         double w = 2.0 * 3.14159265 * (std::max)(1.0, cfg.pose_grab_joint_hz);
         double ang_scale = 1.5; // the CVar scale on angular drives (as joint_hold)
         jh_drive(j, w * w, 2.0 * w, amax, w * w / ang_scale, 2.0 * w / ang_scale, aamax, true);
+        jh_body_vel(j, palm, q * quat_from_two(Vec3{0, 0, 1}, Vec3{1, 0, 0}), cfg); // jh_make's frame on it (X along its Z)
         // Its weight, at its centre of mass (no turn), as the old hold's gravity step did.
         Call f(comp, STR("AddForceAtLocation"));
         f.three(STR("Force"), 0.0, 0.0, mass * 980.0);
@@ -22917,6 +23001,7 @@ namespace
             g_flat_pull[side] = (std::min)((std::min)(pk.x, pk.y), pk.z);
             g_turn_cap[side] = fd.rot_max, g_turn_full[side] = fd.rot_full, g_turn_need[side] = fa.hold_need;
             bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, slide_c, err_l, &pk, &pc);
+            jh_body_vel(m, target_pivot, rot * m.joint_in_item, cfg);
             JointLoad jl = joint_load(m.con, h.dt);
             g_hold_load[side] = jl;
             g_hold_load_two = false;
@@ -22942,6 +23027,7 @@ namespace
         if (!two)
         {
             bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, 5000.0 * mk, 100.0 * mc, 3000.0 * mk, 1000.0 * hk * mk, 50.0 * hc * mc, 250.0 * mk, slide_c, err_l);
+            jh_body_vel(m, target_pivot, rot * m.joint_in_item, cfg);
             out.turns = true;
             out.force_n = (std::min)(5000.0 * mk * length(stretch) * 0.01, 3000.0 * mk);
             out.force_capped = out.force_n >= 3000.0 * mk * 0.999;
@@ -23100,6 +23186,7 @@ namespace
         else
             bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, 10000.0 * mk, pc * mc, 6000.0 * mk, main_turns ? 2200.0 * rot_scale * mk : 0.0,
                            main_turns ? 90.0 * rot_scale * mc : 0.0, main_turns ? 500.0 * rot_scale * mk : 0.0, slide_c, err_l);
+        jh_body_vel(m, target_pivot, rot * m.joint_in_item, cfg);
         // The second hand's joint (its own, on its spot).
         JointHand& o = g_jh[s2][1];
         Vec3 at_world = pos + rot.rotate(g_two.bs_local);
@@ -23122,6 +23209,7 @@ namespace
             else
                 set_component_transform(o.sphere, pos2, rot2, false);
             double slide2 = g_two.sliding && g_two.has_handle ? g_two.slide_c : -1.0;
+            jh_body_vel(o, g_two.bs_p2, rot * o.joint_in_item, cfg);
             if (flat)
             {
                 flat_pull_axes(fa2, g_two.bs_p2, rot, o.joint_in_item, pk2, pc2); // his second hand, not the weapon's point (one hand, above)
@@ -30891,6 +30979,7 @@ namespace
     {
         using namespace hsvr;
         Config cfg = config();
+        body_carry_tick(pawn);
         hold_targets_now(pawn, cfg);
         keep_pending_in_hand(pawn);
         draw_tick(pawn);
