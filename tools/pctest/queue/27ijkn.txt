@@ -91,3 +91,5 @@ yank slid ~28 cm more toward the player over 0.3 s. Question: does flat do the s
    Also log, at release, the stuck bone's and the pelvis's linear velocity (GetPhysicsLinearVelocity) and the hold force/lag.
 3. Save round-7/results.md with flat vs VR side by side, and from the VR data say WHY he slides on (velocity at release, which
    bodies were moving, was it the hold pull through the blade before release). Commit, push, report one line. 2-test-game cap.
+
+STOP (27ijkn round 7 done; no slide fix needed). End polling now.
