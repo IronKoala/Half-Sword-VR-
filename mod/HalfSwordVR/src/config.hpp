@@ -630,11 +630,11 @@ namespace hsvr
         double pose_hold_flat_weight_ref_com = 11.4; // its centre of mass from the grip (cm)
         // Per weapon kind (the game's own 7: sword 1H/2H, mace 1H/2H, axe-hammer 1H/2H, polearm; Matthew 2026-12-10 "Can we do
         // per weapon type tweaking?"): x on the hold's stiffness (trail), stopping (overshoot) and turn strength (lag, <= 1).
-        // [kind][value]: values stiff_small, stiff_big, stop_small, stop_big, turn_small, turn_big (one hand, by his size like
-        // pose_hold_flat_gain_*), stiff_two, stop_two (two hands, any size). 1 = as before. Kinds 1..7, 0 unused.
+        // [kind][value]: one hand stiff_small, stiff_big, stop_small, stop_big, turn_small, turn_big; two hands stiff_two_small,
+        // stiff_two_big, stop_two_small, stop_two_big (by his size like pose_hold_flat_gain_*). 1 = as before. Kinds 1..7, 0 unused.
         bool pose_kind_tuning = true;
-        double pose_kind[8][8] = {{1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1},
-                                  {1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1}};
+        double pose_kind[8][10] = {{1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+                                   {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}};
         // Thin bits on a haft the hand slides over: a wide stretch no longer than ring_max_len_cm along the
         // haft and reaching no more than ring_max_width_cm from its axis, or a gap between parts no longer
         // than gap_max_cm, with narrow haft past it (ring_max_len_cm 0 = every wide bit stops the hand).
