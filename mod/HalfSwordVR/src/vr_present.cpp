@@ -2301,10 +2301,8 @@ float4 PSMain(VSOut i) : SV_Target
                 bool want_ui = separate && cfg.ui_panel && panel_on;
                 bool want_hud = separate && render && cfg.hud_vignette && !want_ui;
                 // The panel stands where he looks when it comes up (ui_panel_at_view), and stays there (world-fixed) until
-                // it goes. It used to stand at the last recenter's spot (Home, or the start): after a fight he is often
-                // turned away from that, and the after-fight menu came up behind him while the eyes showed only the game's
-                // black (Matthew, Dec 10 5:50 AM playtest: "the next fight screen is just black"; Next Fight menu clicked
-                // 35 s after it came up). Home while it is up puts it at the new recenter spot.
+                // it goes. It used to stand at the last recenter's spot (Home, or the start of the session), wherever he
+                // had turned since. Home while it is up puts it at the new recenter spot.
                 {
                     std::lock_guard<std::mutex> lock(g_recenter_mutex);
                     if (!want_ui)
@@ -2558,7 +2556,10 @@ float4 PSMain(VSOut i) : SV_Target
                     }
                     // A menu (the game is paused or wants a mouse pointer): put a dark sheet behind
                     // the panel so every button can be read whatever is behind it.
-                    if (pointer_showing || game_pointer || shared().game_paused.load()) c.params[3] = (float)cfg.ui_menu_backdrop;
+                    // Not under the game's after-fight / death screens: they bring their own sheet (UI_NextFIght's Bck, black at
+                    // 50%, the frozen arena showing through in flat). With the mod's 0.92 sheet as well, the next-fight menu was
+                    // a solid black square in front of him (Dec 10 5:50 AM playtest: "the next fight screen is just solid black").
+                    if ((pointer_showing || game_pointer || shared().game_paused.load()) && !screen_widget) c.params[3] = (float)cfg.ui_menu_backdrop;
                     memcpy(c.cut, wheel_cut, sizeof(c.cut)); // the wheel has its own layer: never a second copy on the panel
                     ui_acquired = blit_to_swapchain(g.ui, srv, c);
                     if (ui_acquired)
