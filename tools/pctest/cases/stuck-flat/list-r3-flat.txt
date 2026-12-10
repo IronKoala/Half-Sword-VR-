@@ -1,0 +1,3 @@
+flat_stuck_t0_1|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-flat_stuck.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+flat_stuck_t0_2|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-flat_stuck.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+flat_stuck_t0_3|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-flat_stuck.txt|stab_log=1;test_room_foes=1;test_room_tier=0

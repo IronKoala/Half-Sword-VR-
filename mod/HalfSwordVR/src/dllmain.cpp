@@ -26559,6 +26559,7 @@ namespace
     // Logs every call of the stuck joint's Release Constraint and the weapon's release functions for
     // a weapon in his hands, with the calling Blueprint function and bytecode offset (the "@" of the
     // game), the stuck joint's own state and the hold's.
+    void ug_dump(const char* why);
     void stab_release_hook(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
     {
         gc_sync();
@@ -26573,6 +26574,12 @@ namespace
         bool is_joint = self->GetName().find(STR("Constraint_Weapon_Stuck_BP")) != std::wstring::npos;
         UObject* weapon = is_joint ? object_property(self, STR("My Weapon")) : self;
         if (!weapon || (weapon != wr && weapon != wl)) return;
+        if (!live_posed_pawn() && (hooked->GetName() == STR("Release All Jammed Bones") || hooked->GetName() == STR("GGAGA") || (is_joint && hooked->GetName() == STR("Release Constraint"))))
+        {
+            std::wstring hn = hooked->GetName();
+            std::string why(hn.begin(), hn.end());
+            ug_dump(why.c_str());
+        }
         int side = weapon == wr ? 1 : 0;
         // The game calls Temporary Disable Damage right after it sticks a blade, before the
         // new stuck joint's first tick: the moment to hold a young stick open.
@@ -26706,6 +26713,114 @@ namespace
     }
 
     // Every tick after his: the controllers' velocity, and the deferred lines after a hit.
+    // ---- 27ijkn round 3: what runs before a Release All Jammed Bones (flat, stab_log) ----------------------
+    // Each caller of Release All Jammed Bones the game's logic found (Thrust R/L, Event Reverse Grip, AI Unstuck,
+    // Sheath Start, Assign Weapon Slot, the stuck joint's Call Dismember chain, the Thrust key) is hooked by name
+    // and goes into a ring with the time, as do the changes of his Times Pressed R/L (the double-tap counter).
+    // When Release All Jammed Bones (or GGAGA / Release Constraint) runs, the ring's last 0.6 s is logged.
+    // (A first try read ExecuteUbergraph's EntryPoint from the hook's frame: the values matched no event entry.)
+    struct UgEntry { double t; int idx; int val; };
+    UgEntry g_ug_ring[512];
+    uint64_t g_ug_n = 0;
+    UObject* g_ug_pawn = nullptr;
+    const wchar_t* const g_ug_names[] = {
+        L"Thrust R", L"Thrust L", L"Event Reverse Grip", L"AI  Unstuck Jammed Weapons", L"R Hand Sheath Start", L"L Hand Sheath Start",
+        L"Assign R Weapon Slot", L"Assign L Weapon Slot", L"InpActEvt_Thrust_K2Node_InputActionEvent_0", L"InpActEvt_Thrust_K2Node_InputActionEvent_1",
+        L"Call Dismember", L"Dismember Function Initiate", L"Dismemberment Check", L"Event Destroy Self", L"Times Pressed R", L"Times Pressed L"};
+    constexpr int kUgFirstCws = 10, kUgTprR = 14, kUgTprL = 15;
+    void ug_push(int idx, int val)
+    {
+        g_ug_ring[g_ug_n % 512] = {hsvr::now_seconds(), idx, val};
+        ++g_ug_n;
+    }
+    void ug_named_hook(Unreal::UnrealScriptFunctionCallableContext& context, void* custom)
+    {
+        int idx = (int)(intptr_t)custom;
+        UObject* self = context.Context;
+        if (!g_ug_pawn || !self) return;
+        if (idx < kUgFirstCws)
+        {
+            if (self != g_ug_pawn) return;
+        }
+        else
+        {
+            UObject* w = object_property(self, STR("My Weapon"));
+            if (!w || (w != object_property(g_ug_pawn, STR("Weapon R")) && w != object_property(g_ug_pawn, STR("Weapon L")))) return;
+        }
+        int32_t* tp = value_ptr<int32_t>(g_ug_pawn, STR("Times Pressed R"));
+        ug_push(idx, tp ? *tp : -1);
+    }
+    void ug_install()
+    {
+        static bool installed = false;
+        if (installed) return;
+        installed = true;
+        int n = 0;
+        std::string missing;
+        for (int i = 0; i < kUgTprR; ++i)
+        {
+            std::wstring path = std::wstring(i < kUgFirstCws ? STR("/Game/Character/Blueprints/Willie_BP.Willie_BP_C:") : STR("/Game/Blueprints/Utility/Constraint_Weapon_Stuck_BP.Constraint_Weapon_Stuck_BP_C:")) + g_ug_names[i];
+            UFunction* fn = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, path.c_str());
+            if (!fn)
+            {
+                std::wstring w(g_ug_names[i]);
+                missing += std::string(w.begin(), w.end()) + "; ";
+                continue;
+            }
+            UObjectGlobals::RegisterHook(fn, &ug_named_hook, [](Unreal::UnrealScriptFunctionCallableContext&, void*) {}, (void*)(intptr_t)i);
+            ++n;
+        }
+        HSVR_LOG("Stab: flat event log: %d of %d release callers hooked; not found: %s", n, kUgTprR, missing.c_str());
+    }
+    // Every tick (flat_stuck_log): a change of his double-tap counters.
+    void ug_sample(UObject* pawn)
+    {
+        static int last[2] = {-99, -99};
+        for (int s = 0; s < 2; ++s)
+        {
+            int32_t* tp = value_ptr<int32_t>(pawn, s ? STR("Times Pressed L") : STR("Times Pressed R"));
+            int v = tp ? *tp : -1;
+            if (v != last[s]) ug_push(s ? kUgTprL : kUgTprR, v), last[s] = v;
+        }
+    }
+    void ug_dump(const char* why)
+    {
+        if (!g_ug_n) return;
+        double now = hsvr::now_seconds();
+        uint64_t first = g_ug_n > 512 ? g_ug_n - 512 : 0;
+        std::string out;
+        char buf[160];
+        for (uint64_t i = first; i < g_ug_n; ++i)
+        {
+            const UgEntry& e = g_ug_ring[i % 512];
+            if (now - e.t > 0.6) continue;
+            std::wstring w(g_ug_names[e.idx]);
+            snprintf(buf, sizeof(buf), "%.3f %s%s%d; ", e.t - now, std::string(w.begin(), w.end()).c_str(), e.idx >= kUgTprR ? "=" : " (TPR ", e.val);
+            out += buf;
+            if (e.idx < kUgTprR) out.insert(out.size() - 2, ")");
+        }
+        HSVR_LOG("Stab: flat events before %s (0.6 s): %s", why, out.empty() ? "none" : out.c_str());
+    }
+
+    // The first foe's pelvis and its distance from yours (a drag shows as the foe following the blade).
+    void foe_pelvis_log(UObject* pawn, const char* tag)
+    {
+        using namespace hsvr;
+        std::vector<UObject*> all;
+        UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
+        UObject* foe = nullptr;
+        for (UObject* o : all)
+            if (o && o != pawn && object_alive(o) && o->GetName().rfind(STR("Default__"), 0) != 0) { foe = o; break; }
+        UObject* fm = foe ? object_property(foe, STR("Mesh")) : nullptr;
+        UObject* pm = object_property(pawn, STR("Mesh"));
+        if (!fm || !pm) return;
+        FName pelvis(STR("pelvis"), FNAME_Add);
+        Vec3 fp = socket_location(fm, pelvis), pp = socket_location(pm, pelvis);
+        Vec3 d = fp - pp;
+        HSVR_LOG("Stab: %s foe %ls pelvis (%.0f, %.0f, %.0f), %.1f cm from your pelvis (%.0f, %.0f, %.0f) flat %.1f cm", tag,
+                 foe->GetName().c_str(), fp.x, fp.y, fp.z, length(d), pp.x, pp.y, pp.z, std::sqrt(d.x * d.x + d.y * d.y));
+    }
+
     // ---- stab_log on the plain flat game (27ijkn round 2: what flat does with a stuck blade) -------
     // The VR stab log needs the posed pawn. On mouse and keyboard this logs, every tick a held weapon has a
     // stuck joint: the joint, its age, the game's keep inputs (Hitting Body, Activate Constraint, Distance,
@@ -26718,6 +26833,9 @@ namespace
         if (!pawn || !config().stab_log || live_posed_pawn()) return;
         install_stab_log();
         install_stab_release_watch();
+        ug_install();
+        g_ug_pawn = pawn;
+        ug_sample(pawn);
         static UObject* last_joint[2] = {nullptr, nullptr};
         static double joint_since[2] = {0.0, 0.0};
         static std::wstring last_name[2];
@@ -26767,21 +26885,7 @@ namespace
         if (now - last_foe_log >= 0.1)
         {
             last_foe_log = now;
-            std::vector<UObject*> all;
-            UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
-            UObject* foe = nullptr;
-            for (UObject* o : all)
-                if (o && o != pawn && object_alive(o) && o->GetName().rfind(STR("Default__"), 0) != 0) { foe = o; break; }
-            UObject* fm = foe ? object_property(foe, STR("Mesh")) : nullptr;
-            UObject* pm = object_property(pawn, STR("Mesh"));
-            if (fm && pm)
-            {
-                FName pelvis(STR("pelvis"), FNAME_Add);
-                Vec3 fp = socket_location(fm, pelvis), pp = socket_location(pm, pelvis);
-                Vec3 d = fp - pp;
-                HSVR_LOG("Stab: flat foe %ls pelvis (%.0f, %.0f, %.0f), %.1f cm from your pelvis (%.0f, %.0f, %.0f) flat %.1f cm",
-                         foe->GetName().c_str(), fp.x, fp.y, fp.z, length(d), pp.x, pp.y, pp.z, std::sqrt(d.x * d.x + d.y * d.y));
-            }
+            foe_pelvis_log(pawn, "flat");
         }
     }
 
@@ -26792,6 +26896,19 @@ namespace
         install_stab_log();
         install_stab_release_watch();
         double now = now_seconds();
+        {
+            // 27ijkn round 3: the foe's pelvis every 0.05 s while a held blade is stuck in him and 0.3 s after (drag).
+            static double stuck_until = -1.0, last_log = -1.0;
+            bool stuck = false;
+            for (const TCHAR* n : {STR("Weapon L"), STR("Weapon R")})
+                if (UObject* w = object_property(pawn, n); w && bool_property(w, STR("Stuck In Body"))) stuck = true;
+            if (stuck) stuck_until = now + 0.3;
+            if (now <= stuck_until && now - last_log >= 0.05)
+            {
+                last_log = now;
+                foe_pelvis_log(pawn, stuck ? "VR stuck" : "VR after");
+            }
+        }
         for (int side = 0; side < 2; ++side)
         {
             if (g_pose.hand_valid[side])
