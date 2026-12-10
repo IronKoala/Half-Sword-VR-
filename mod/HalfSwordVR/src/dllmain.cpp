@@ -37317,6 +37317,7 @@ namespace
     // images have their colour BOUND to a UI_HUD function (Get_<image>_ColorAndOpacity: the stamina shading, Cold, Hot, DeathPic),
     // which Slate calls when it paints, leaving the image's own ColorAndOpacity at its designer value; for those the function
     // is called here, as the paint does.
+    bool widget_bool(UObject* widget, const TCHAR* function);
     double hud_image_alpha(const TCHAR* name, double* colour_alpha = nullptr)
     {
         if (!g_hud_widget || !object_alive(g_hud_widget)) return -1.0;
@@ -37347,21 +37348,43 @@ namespace
     void hud_values_tick(const hsvr::Config& cfg)
     {
         double now = hsvr::now_seconds();
-        if ((!g_hud_widget || !object_alive(g_hud_widget)) && now - g_hud_widget_look >= 1.0)
+        // The player's HUD is the UI_HUD on screen whose "My Player" is his pawn now. A respawn makes a new pawn and a new HUD;
+        // the dead body's HUD stays alive (not on screen) until garbage collection, up to a minute later (Dec 10 5:50 AM
+        // markers 4, 11, 12: its blackout kept darkening the view after respawn). Checked 4 times a second.
+        if (now - g_hud_widget_look >= 0.25)
         {
             g_hud_widget_look = now;
-            g_hud_widget = nullptr;
-            g_hud_black_hidden = false;
-            std::vector<UObject*> all;
-            UObjectGlobals::FindAllOf(STR("UI_HUD_C"), all);
-            for (UObject* w : all)
-                if (w && object_alive(w) && !(w->GetName().find(STR("Default__")) == 0))
+            UObject* pawn = nullptr;
+            find_pawn_mesh(&pawn);
+            auto is_his = [&](UObject* w, bool need_pawn) {
+                if (!w || !object_alive(w) || w->GetName().find(STR("Default__")) == 0) return false;
+                if (!widget_bool(w, STR("IsInViewport"))) return false;
+                UObject* owner = object_property(w, STR("My Player"));
+                return !need_pawn || !pawn || owner == pawn;
+            };
+            if (!is_his(g_hud_widget, true))
+            {
+                UObject* was = g_hud_widget;
+                UObject* found = nullptr;
+                std::vector<UObject*> all;
+                UObjectGlobals::FindAllOf(STR("UI_HUD_C"), all);
+                for (UObject* w : all)
+                    if (is_his(w, true)) { found = w; break; }
+                if (!found)
+                    for (UObject* w : all)
+                        if (is_his(w, false)) { found = w; break; }
+                if (found != was)
                 {
-                    g_hud_widget = w;
-                    HSVR_LOG("Vignette: the game's HUD is %ls", w->GetFullName().c_str());
-                    break;
+                    // The old HUD's BLACK is left as it was: that HUD is off screen and on its way out.
+                    g_hud_widget = found;
+                    g_hud_black_hidden = false;
+                    UObject* owner = found ? object_property(found, STR("My Player")) : nullptr;
+                    HSVR_LOG("Vignette: the game's HUD is %ls (its player %ls, his pawn %ls)%s", found ? found->GetFullName().c_str() : STR("none on screen"),
+                             owner ? owner->GetName().c_str() : STR("-"), pawn ? pawn->GetName().c_str() : STR("-"), was ? " (the previous one is no longer his)" : "");
                 }
+            }
         }
+        if (!g_hud_widget) hsvr::shared().hud_black.store(-1.0f);
         UObject* black = g_hud_widget && object_alive(g_hud_widget) ? object_property(g_hud_widget, STR("BLACK")) : nullptr;
         if (black && !object_alive(black)) black = nullptr;
         // Hidden while the headset shows the HUD (the stereo device is in: VR, or the test rig's pretend headset).
