@@ -59,7 +59,7 @@ namespace hsvr
                 "near_clip_cm=%.1f\n"
                 "gamma_mode=%d\n"
                 "ui_panel=%d\n"
-                "; The game's screen edge effects (pain, blood, heat, cold) during play: 1 = VR vignettes in their colours, 0 = not shown.\n"
+                "; The game's HUD during play (pain, blood, heat, cold, limb splats): 1 = laid over the eyes as flat shows it, 0 = not shown.\n"
                 "; The panel itself shows only while a menu is up (the menu-panel key puts it up during play too).\n"
                 "hud_vignette=%d\n"
                 "ui_distance_m=%.2f\n"
@@ -346,11 +346,12 @@ namespace hsvr
         integer("gamma_mode", c.gamma_mode);
         flag("ui_panel", c.ui_panel);
         flag("hud_vignette", c.hud_vignette);
-        num("hud_vignette_start", c.hud_vignette_start);
-        flag("hud_vignette_dark", c.hud_vignette_dark);
+        num("hud_picture_deg", c.hud_picture_deg);
+        num("hud_picture_deg_v", c.hud_picture_deg_v);
+        flag("hud_window_8bit", c.hud_window_8bit);
         num("hud_black_max", c.hud_black_max);
         num("hud_black_clear_deg", c.hud_black_clear_deg);
-        flag("hud_limb_tints", c.hud_limb_tints);
+        num("hud_black_ramp_deg", c.hud_black_ramp_deg);
         flag("ui_pointer", c.ui_pointer);
         flag("menu_buttons", c.menu_buttons);
         num("menu_continue_hold_s", c.menu_continue_hold_s);
