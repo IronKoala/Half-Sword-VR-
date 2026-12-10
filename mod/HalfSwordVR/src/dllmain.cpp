@@ -21439,6 +21439,7 @@ namespace
         bool told = false;
     };
     std::vector<MeatWatch> g_meat_watch;
+    int g_mod_releases = 0, g_mod_release_waits = 0, g_meat_left = 0;
 
     // The mod's only way to free a stuck blade: the game's own Release All Jammed Bones (what a flat player's next
     // thrust press calls), and only once every stuck joint has set itself up (stuck_joints_ready). Returns false
@@ -21449,6 +21450,7 @@ namespace
         double now = hsvr::now_seconds();
         if (!stuck_joints_ready(weapon))
         {
+            ++g_mod_release_waits;
             static double last_told = -10.0;
             if (now - last_told > 0.25)
             {
@@ -21461,7 +21463,9 @@ namespace
             for (int32_t i = 0; i < joints->Num; ++i)
                 if (UObject* cs = static_cast<UObject*>(joints->Data[i])) g_meat_watch.push_back({cs, now + 1.0, false});
         Call r(weapon, STR("Release All Jammed Bones"));
-        return r.run();
+        bool ok = r.run();
+        if (ok) ++g_mod_releases;
+        return ok;
     }
 
     void meat_watch_tick()
@@ -21484,6 +21488,7 @@ namespace
                 {
                     HSVR_LOG("Stab: meat loop still playing on %ls after the mod let it out", it->joint->GetName().c_str());
                     it->told = true;
+                    ++g_meat_left;
                 }
             }
             ++it;
@@ -38127,6 +38132,7 @@ namespace
     // ("# fresh" in its steps file) or add it here.
     void case_reset_inputs()
     {
+        g_mod_releases = g_mod_release_waits = g_meat_left = 0;
         g_arm_trace_s = 0.0;
         g_chain_watch = false;
         g_chain_e_ref = 0.0;
@@ -38535,6 +38541,10 @@ namespace
             return known;
         }
         if (w == "held_r") value = object_property(pawn, STR("Weapon R")) ? 1.0 : 0.0;
+        else if (w == "stuck_r") value = bool_property(object_property(pawn, STR("Weapon R")), STR("Stuck In Body")) ? 1.0 : 0.0;
+        else if (w == "mod_releases") value = g_mod_releases;     // stuck blades the mod let out (release_jammed)
+        else if (w == "mod_release_waits") value = g_mod_release_waits; // ticks a release waited for a young stuck joint
+        else if (w == "meat_left") value = g_meat_left;           // meat loops still playing after a mod release (must be 0)
         else if (w == "fist_blade_r" || w == "fist_blade_knuckles_r" || w == "fist_blade_forearm_r" || w == "fist_blade_bar_r")
         {
             // The right hand's weapon, if its blade comes out of the fist: 1 (fist_blade_r); the angle (deg) of the blade
