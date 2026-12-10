@@ -68,3 +68,12 @@ the stuck tick line). Copy E, his installed stab_* values, cut_* lines removed, 
 PASS: no stick held > 0.8 s while the hand is pulling (a collapsing foe is OK, say so); foe pelvis toward you while stuck < 20 cm on every
 stick; no yank on a stick's first tick; Thrust?=0 sticks from thrusts freed like Thrust?=1 ones. Compare with round 4 in one table.
 Save round-5/results.md, commit, push, report one line. Respect the 2-test-game cap.
+
+ROUND 6: TEST 02d632c (no install)
+Change since 08a42e0: a stuck blade is also freed when the hand stays more than stab_yank_cm off its grip (not deeper) for
+stab_drag_free_s = 0.3 s (new ini key, default in code; DON'T add it to copy E's ini, the default applies). Yank line now
+"(thrust|cut, pulled|held off; ...)" with the kind read before the release.
+Same runs as round 5 (cuts r4c set x3, thrusts c20/low20/low35 x2 each). PASS as round 5, plus: the round-5 upper-arm case type
+(hand far off, his limb coming along) freed within ~0.35 s by "held off"; cut sticks NOT cut short by "held off" more than
+round 5 (compare durations; a cut freed by "held off" under 0.3 s would be a bug); kind matches the stuck tick's thrust flag.
+Save round-6/results.md with the round 4/5/6 table, commit, push, report one line. Respect the 2-test-game cap.
