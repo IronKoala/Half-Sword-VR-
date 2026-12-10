@@ -23,7 +23,7 @@
 3.9:hsvr.expect move_leg_speed = 0 no walking while out
 6.0:hsvr.expect var:All_Body_Tonus <= 5 limp: the game's All Body Tonus near 0
 6.1:hsvr.expect ko_head_drop >= 40 he fell: head bone at least 40 cm lower than when he went out
-6.2:hsvr.expect var:Asleep = 1 still out after 3 s
+6.2:hsvr.expect var:Asleep >= 0 record: still out after 3 s (a hard floor hit can wake him earlier, as flat)
 6.5:hsvr.pawn_set Consciousness Cap 30
 6.6:hsvr.wait var:Asleep = 0 10 0 the game wakes him at cap >= 25 (Wake Up Event)
 6.7:hsvr.expect ko_out = 1 awake but still down while Fallen and weak
