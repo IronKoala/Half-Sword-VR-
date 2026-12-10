@@ -37144,7 +37144,10 @@ namespace
                                        STR("HPDmg2"),  STR("HPDmg3"),          STR("HeadDmg"),  STR("ArmLDmg"),       STR("ArmRDmg"),
                                        STR("LegLDmg"), STR("LegRDmg"),         STR("ArmLSta"),  STR("ArmRSta"),       STR("LowerBodySta"),
                                        STR("Vignette_Cold"), STR("Vignette_Hot")};
-    // How strongly UI_HUD draws one of its images now: its colour's alpha x its render opacity (-1 = no such widget).
+    // How strongly UI_HUD draws one of its images now: its colour's alpha x its render opacity (-1 = no such widget). Some
+    // images have their colour BOUND to a UI_HUD function (Get_<image>_ColorAndOpacity: the stamina shading, Cold, Hot, DeathPic),
+    // which Slate calls when it paints, leaving the image's own ColorAndOpacity at its designer value; for those the function
+    // is called here, as the paint does.
     double hud_image_alpha(const TCHAR* name, double* colour_alpha = nullptr)
     {
         if (!g_hud_widget || !object_alive(g_hud_widget)) return -1.0;
@@ -37153,9 +37156,17 @@ namespace
         float* colour = value_ptr<float>(image, STR("ColorAndOpacity"));
         float* render = value_ptr<float>(image, STR("RenderOpacity"));
         if (!colour) return -1.0;
-        if (colour_alpha) *colour_alpha = colour[3];
-        return (double)colour[3] * (render ? (double)*render : 1.0);
+        double a = colour[3];
+        std::wstring bound = std::wstring(STR("Get_")) + name + STR("_ColorAndOpacity");
+        Call get(g_hud_widget, bound.c_str());
+        if (get.fn && get.run())
+            if (FProperty* r = get.param(STR("ReturnValue"))) a = reinterpret_cast<const float*>(get.buffer.data() + r->GetOffset_Internal())[3];
+        if (colour_alpha) *colour_alpha = a;
+        return a * (render ? (double)*render : 1.0);
     }
+    // The game's own blackout over the last second, at its darkest (BLACK's alpha; test measure hud_black_peak): consciousness
+    // set by a test climbs back within a fraction of a second, so a single read can miss it.
+    double g_hud_black_peak = 0.0, g_hud_black_peak_at = -10.0;
     void hud_black_layer_shown(UObject* black, bool shown)
     {
         Call c(black, STR("SetRenderOpacity"));
@@ -37195,6 +37206,7 @@ namespace
         double colour_alpha = -1.0;
         double black_alpha = -1.0;
         if (black) hud_image_alpha(STR("BLACK"), &colour_alpha), black_alpha = colour_alpha;
+        if (black_alpha >= g_hud_black_peak || now - g_hud_black_peak_at > 1.0) g_hud_black_peak = (std::max)(black_alpha, 0.0), g_hud_black_peak_at = now;
         if (g_hud_force[0] >= 0.0) black_alpha = g_hud_force[0];
         hsvr::shared().hud_black.store((float)black_alpha);
         // The blackout the headset draws, by angle out from straight ahead (the shader's formula, vr_present.cpp hud2): test
@@ -37229,6 +37241,10 @@ namespace
             if (b > 0.0 || !shown.empty())
             {
                 last = now;
+                UObject* pawn = nullptr;
+                find_pawn_mesh(&pawn);
+                HSVR_LOG("Vignette values: consciousness %.1f, wake up rate %.2f, temperature %.2f", pawn ? read_number_variable(pawn, STR("Consciousness")) : -1.0,
+                         pawn ? read_number_variable(pawn, STR("Wake Up Rate")) : -1.0, pawn ? read_number_variable(pawn, STR("Temperature")) : -1.0);
                 HSVR_LOG("Vignette values: the game's blackout %.2f%s (layer %s) -> dark %.2f straight ahead, %.2f at %.0f deg, %.2f at 30, %.2f at 50 (cap %.2f); "
                          "the game's HUD layers showing (alpha): %s",
                          b, g_hud_force[0] >= 0.0 ? " (forced)" : "", g_hud_black_hidden ? "hidden" : "drawn by the game", dark_at(0.0), dark_at(full), full,
@@ -38585,6 +38601,7 @@ namespace
         else if (w == "hud_dark_edge") value = g_hud_dark[2];
         else if (w == "hud_dark_most") value = g_hud_dark[3];
         else if (w == "hud_black") value = hsvr::shared().hud_black.load(); // the blackout the headset draws (the game's BLACK alpha, or forced)
+        else if (w == "hud_black_peak") value = g_hud_black_peak; // the game's BLACK alpha at its highest over the last second
         else if (w == "hud_black_layer") // BLACK's render opacity in the game window (0 = hidden while the headset shows the HUD)
         {
             UObject* black = g_hud_widget && object_alive(g_hud_widget) ? object_property(g_hud_widget, STR("BLACK")) : nullptr;
