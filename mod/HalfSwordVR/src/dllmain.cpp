@@ -2697,8 +2697,10 @@ namespace
         {
             bool asleep = bool_property(pawn, STR("Asleep"));
             g_inj.asleep = asleep;
+            // Flat can't stand at 0 stamina either (Get Up Rate x Stamina x 0.01, UG @433250 -> @434612).
+            double stamina = read_number_variable(pawn, STR("Stamina"));
             bool getting_up = out_was && !asleep && bool_property(pawn, STR("Fallen")) &&
-                              read_number_variable(pawn, STR("All Body Tonus")) < cfg.knockout_getup_tonus;
+                              (read_number_variable(pawn, STR("All Body Tonus")) < cfg.knockout_getup_tonus || (stamina >= 0.0 && stamina <= 0.0));
             g_inj.knocked_out = cfg.knockout_collapse && !g_inj.dead && (asleep || getting_up);
         }
         double hp[4] = {-1, -1, -1, -1};
