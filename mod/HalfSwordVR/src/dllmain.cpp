@@ -22927,6 +22927,30 @@ namespace
             g_turn_cap[side] = fd.rot_max, g_turn_full[side] = fd.rot_full, g_turn_need[side] = fa.hold_need;
             bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, slide_c, err_l, &pk, &pc);
             JointLoad jl = joint_load(m.con, h.dt);
+            {
+                // HoldSpike (Dec 10 5:50 AM playtest, giga "drains fastest"): the joint has read up to 10-27x the turn its drive may
+                // make (rot_max), one tick at a time, and the game's stamina rule charges it x100. Each such tick, with what moved.
+                static double last_t[2] = {-1.0, -1.0};
+                static Quat last_rot[2], last_target[2];
+                const double now = now_seconds(), dt_s = last_t[side] > 0.0 ? now - last_t[side] : 0.0;
+                auto turn_rate = [&](const Quat& a, const Quat& b) {
+                    Quat d = (a * b.inverse()).normalized();
+                    if (d.w < 0.0) d = Quat{-d.x, -d.y, -d.z, -d.w};
+                    return dt_s > 1e-4 ? 2.0 * std::acos((std::min)(1.0, d.w)) / dt_s : 0.0;
+                };
+                const double w_item = turn_rate(rot, last_rot[side]), w_target = turn_rate(target_rot, last_target[side]);
+                static int spikes[2] = {0, 0};
+                static double spike_window[2] = {0.0, 0.0};
+                if (now - spike_window[side] >= 1.0) spike_window[side] = now, spikes[side] = 0;
+                if (jl.ok && fd.rot_max > 0.0 && jl.torque_nm > (std::max)(1.5 * fd.rot_max, 20.0) && spikes[side]++ < 20)
+                    HSVR_LOG("HoldSpike: %s %ls: joint read %.0f N, %.1f N m (raw %.0f + %.0f) against its drive's caps %.0f N / %.1f N m (x%.1f); "
+                             "turn %.1f N m/rad, %.2f N m s/rad, %.0f deg off (%.0f past the wrist's limit, %.0f%% into its edge); grip stretch %.1f cm; "
+                             "item turning %.1f rad/s, its target %.1f rad/s; tick %.4f s (hold dt %.4f)",
+                             side == 0 ? "left" : "right", weapon->GetName().c_str(), jl.force_n, jl.torque_nm, jl.lin, jl.ang, fd.pos_max, fd.rot_max,
+                             jl.torque_nm / fd.rot_max, fd.rot_k, fd.rot_c, length(err_l) * 57.2958, fd.over_deg, fd.edge * 100.0, length(stretch),
+                             w_item, w_target, dt_s, h.dt);
+                last_t[side] = now, last_rot[side] = rot, last_target[side] = target_rot;
+            }
             g_hold_load[side] = jl;
             g_hold_load_two = false;
             out.turns = true;
