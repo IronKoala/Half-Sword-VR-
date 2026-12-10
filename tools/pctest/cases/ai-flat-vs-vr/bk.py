@@ -1,5 +1,5 @@
 import re,glob,os,sys
-P="/mnt/user-data/uploads/Codex/HSVR-Private"
+P=sys.argv.pop(1) # folder holding the suite folders (HSVR-Private)
 for pat in sys.argv[1:]:
   for log in sorted(glob.glob(P+"/"+pat+"/HalfSwordVR.log")):
     t0=None;L=[]
