@@ -1,4 +1,4 @@
-# Dec 10 marker 5 (rock "Jedi"): a loose thing carried by the mod, moved 3 m out of his hand, must slip (let go), not be reeled back.
+# Dec 10 marker 5 (rock "Jedi"): a loose thing carried by the mod, held 3 m out of his hand for 1.5 s (snagged), must slip (let go), not be reeled back.
 0.5:hsvr.wait room_ready = 1 20 0 room revealed
 0.8:hsvr.player_immortal
 1.0:hsvr.squeeze 0 1
@@ -11,8 +11,8 @@
 2.62:hsvr.squeeze 1 1
 4.0:hsvr.expect grab_load_kg_r > 0 the object is carried before the shove
 4.1:hsvr.expect grabbed_r = 1 the game's grab is on before the shove
-4.2:hsvr.grab_shove 1 300
-6.0:hsvr.expect grabbed_r = 0 the grip slipped (let go) after it was 3 m out of the hand
+4.2:hsvr.grab_shove 1 300 1.5
+6.0:hsvr.expect grabbed_r = 0 the grip slipped (let go) while it was held 3 m out of the hand
 6.1:hsvr.expect grab_load_kg_r = 0 the hand carries nothing
 6.2:hsvr.replay_mark
 8.0:quit
