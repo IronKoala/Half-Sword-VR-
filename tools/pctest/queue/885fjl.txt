@@ -28,3 +28,5 @@ Same rules as round 3 (C: >= 10 GB, at most 2 Half Sword test games PC-wide: cou
 run-suite.ps1 -Copy C:\HSTest\885fjl -List tools\pctest\cases\offhand\list.txt with the dll from private\main.dll.885fjl-e51a7932
 (cases now use the Knight 1 longsword + arm_move 7 -12 like weight/default_longsword, and re-set Health/Consciousness/Pain every 0.2 s).
 Report per case result + EVERY expect value, and every "Two hands:" line verbatim. Copy to private\penalties-885fjl\round-4\.
+
+STOP (thread 885fjl: done; install goes through the coordinator's combined install). Delete C:\dev\hsvr-885fjl\build* if you need disk; keep C:\HSTest\885fjl.
