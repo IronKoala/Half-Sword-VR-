@@ -21902,7 +21902,8 @@ namespace
     {
         double K = 3000.0, C = 300.0, a_max = 10000.0; // 1/s^2, 1/s, rad/s^2
         double m_arm = 1.9;                            // kg, the arm's mass at the hand (dynamic cap of the pull)
-        double gain = 1.0;                             // pose_hold_flat_gain_* for his size (already in K and C)
+        double gain = 1.0;                             // pose_hold_flat_gain_* for his size (already in K)
+        double damp_gain = 1.0;                        // pose_hold_flat_damp_* for his size (already in C; = gain when those are -1)
         double contact = 0.0;                          // 0..1: how much of that gain is off for blade-on-blade contact (foe_contact_weight)
         double K_cap = 3000.0;                         // K before the gain: the pull's cap is K_cap x m_arm (flat's own)
         double I_hand = 17e-4;                         // kg m^2, the hand about its centre (mean of its principal values)
@@ -21997,17 +21998,23 @@ namespace
             // Not on a fist or the empty hand (PC read of 5:14 PM: an empty hand pushing at 15-22 kN/m shot a loose buckler away; fist
             // wrist x30): there flat's own arm.
             f.gain = tuned ? std::exp(std::log(g0) + (std::log(g1) - std::log(g0)) * t) : 1.0;
+            // Stopping has its own value (pose_hold_flat_damp_*; -1 = the stiffness gain, as before).
+            double d0 = cfg.pose_hold_flat_damp_small > 0.0 ? cfg.pose_hold_flat_damp_small : g0, d1 = cfg.pose_hold_flat_damp_big > 0.0 ? cfg.pose_hold_flat_damp_big : g1;
+            f.damp_gain = tuned ? std::exp(std::log((std::max)(0.01, d0)) + (std::log((std::max)(0.01, d1)) - std::log((std::max)(0.01, d0))) * t) : 1.0;
             // Touching a foe or his weapon: flat's own spring (the gain eased off, see g_foe_contact).
             f.contact = tuned ? foe_contact_weight(weapon, cfg) : 0.0;
             if (f.contact > 0.0)
+            {
                 f.gain = std::exp(std::log(f.gain) * (1.0 - f.contact) + std::log((std::max)(0.01, cfg.pose_contact_gain)) * f.contact);
+                f.damp_gain = std::exp(std::log(f.damp_gain) * (1.0 - f.contact) + std::log((std::max)(0.01, cfg.pose_contact_gain)) * f.contact);
+            }
             // Stiffness and damping only: the limits stay flat's own (a_max, and the pull's cap K x arm mass, kept at K_cap), so
             // the gain makes him follow your hand closely without giving his wrist superhuman torque (Matthew 2026-11-28 5:16 PM:
             // "a mere flick of my wrist with the warhammer is enough to take an enemy down"; ff50bbb x29.9 put the turn cap at
             // 676-730 N m and the pull cap at 181 kN, so a 1247 deg/s flick of the controller swung the hammer head 1:1).
             f.K_cap = f.K;
             f.K *= f.gain;
-            f.C *= f.gain;
+            f.C *= f.damp_gain;
         }
         double sc = g_body_dims.scale, ms = g_body_dims.mass_scale, s3 = sc * sc * sc;
         double mu = 1.39 * s3 * ms, mf = 1.22 * s3 * ms, mh = 1.0 * ms;
@@ -22582,13 +22589,13 @@ namespace
             HSVR_LOG_EVERY(0.5, "Hold: %s %ls (flat arm, one hand on its %s): grip %.1f cm / %.0f deg off (%.0f past the wrist's limit); pull %.0f N/m, %.0f N s/m (cap %.0f N), "
                                 "turn %.1f N m/rad, %.2f N m s/rad (cap %.1f N m: its weight about the grip %.1f of his %.1f, the heavy-weapon cut x%.2f on the rest; %.0f%% into the wrist's edge); carried %.0f N, %.1f N m | pull along the joint's X/Y/Z %.0f/%.0f/%.0f N/m "
                                 "(whole arm from the shoulder%s) | arm: K %.0f, C %.0f (tonus %.2f x upper body %.2f x extra %.2f%s = %.2f; x %.2f "
-                                "from All Body Tonus %.0f, stamina %.0f; x %.2f tuning gain for his size, %.0f%% of it off for blade contact), arm mass at the hand %.2f kg, inertia %s: hand %.1f, forearm %.0f/%.0f, upper arm %.0f/%.0f kg cm^2 "
+                                "from All Body Tonus %.0f, stamina %.0f; x %.2f tuning gain for his size (damping x %.2f), %.0f%% of it off for blade contact), arm mass at the hand %.2f kg, inertia %s: hand %.1f, forearm %.0f/%.0f, upper arm %.0f/%.0f kg cm^2 "
                                 "(Mass Scale %.3f, scale %.4f); item %.2f kg, %.0f kg cm^2 about this turn",
                            side == 0 ? "left" : "right", weapon->GetName().c_str(), h.free.handle.empty() ? "grip" : h.free.handle.c_str(), length(stretch),
                            length(err_l) * 57.2958, fd.over_deg, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, fd.rot_carry, fd.rot_full, fa.turn_strength,
                            fd.edge * 100.0, jl.force_n, jl.torque_nm,
                            pk.x, pk.y, pk.z, fa.bones ? "" : "; his bones not found: the cap", fa.K, fa.C,
-                           fa.tonus, fa.upper, fa.extra, fa.dislocated ? " x dislocated" : "", fa.k, fa.M, fa.all, fa.stamina, fa.gain, fa.contact * 100.0, fa.m_arm, "body shapes",
+                           fa.tonus, fa.upper, fa.extra, fa.dislocated ? " x dislocated" : "", fa.k, fa.M, fa.all, fa.stamina, fa.gain, fa.damp_gain, fa.contact * 100.0, fa.m_arm, "body shapes",
                            fa.I_hand * 1e4, fa.I_fore * 1e4, fa.I_fore_a * 1e4, fa.I_up_t * 1e4, fa.I_up_a * 1e4,
                            g_body_dims.mass_scale, g_body_dims.scale, mass, item_inertia_about(I, err_l) * 1e4);
             return out;

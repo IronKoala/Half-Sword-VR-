@@ -583,6 +583,12 @@ namespace hsvr
         // body (hold size x0.58) to pose_hold_flat_gain_big for the biggest (x1.75), evenly on a log scale between. 1 / 1 = flat's own.
         double pose_hold_flat_gain_small = 3.0;
         double pose_hold_flat_gain_big = 30.0;
+        // The damping's own gain by size, the same way (smallest .. biggest, log scale between); -1 = the stiffness gain above
+        // (as before). Lets a lower stiffness gain (more lag and trail) keep a clean stop: damping by the stiffness gain alone
+        // made a weapon bouncier the more it trailed (damping ratio ~ sqrt(gain); Matthew 2026-12-10 chose "give stopping its
+        // own value").
+        double pose_hold_flat_damp_small = -1.0;
+        double pose_hold_flat_damp_big = -1.0;
         // Blade on blade (Matthew 2026-12-09, "Flat's spring during contact"): while a held weapon touches another Willie or a weapon
         // in another Willie's hands, the gain above is off for it (flat Half Sword's own arm spring), so the game's physics decides who
         // pushes whose blade. Kept off _hold_s after the last touch, then eased back over _ease_s. 0 = the gain always (before).
