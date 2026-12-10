@@ -1654,6 +1654,8 @@ namespace hsvr
         // physics goes on and his own body goes limp as in the flat game (All Body Tonus 0), the view stays on his head and
         // walking is off. Posed from the headset again when he wakes.
         bool knockout_collapse = true;
+        // Awake again, he stays down until the game has him off the ground (Fallen 0) or his All Body Tonus is back to this (0..100).
+        double knockout_getup_tonus = 50.0;
         // While knocked out the headset shows a very aggressive vignette (motion sickness while falling): darkness up to
         // knockout_vignette_max, none within knockout_clear_deg of straight ahead, full knockout_ramp_deg further out. It comes
         // in over knockout_fade_in_s and goes after he wakes over knockout_fade_out_s. On top of the game's own blackout.

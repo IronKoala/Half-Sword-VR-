@@ -1043,6 +1043,7 @@ namespace hsvr
         flag("injury_swing_relocate", c.injury_swing_relocate);
         flag("death_ragdoll", c.death_ragdoll);
         flag("knockout_collapse", c.knockout_collapse);
+        num("knockout_getup_tonus", c.knockout_getup_tonus);
         num("knockout_vignette_max", c.knockout_vignette_max);
         num("knockout_clear_deg", c.knockout_clear_deg);
         num("knockout_ramp_deg", c.knockout_ramp_deg);
