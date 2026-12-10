@@ -1,2 +1,3 @@
 # Test queue for thread 0ploo4 (endless flesh sound). The PC session runs each NEW line once, in order, on copy E:
 # <id>|<list path under tools/pctest/cases, or "build" / "install">|<what to report>
+# PC RULE (coordinator 14:11Z): at most 2 Half Sword test games on the PC at once. Count running HalfSword test processes before starting one; if 2 run, wait and retry.
