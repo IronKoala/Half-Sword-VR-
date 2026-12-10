@@ -32343,6 +32343,12 @@ namespace
             diag_add_vec(f, "AV0", foe, STR("Aim Vector_0"));
             diag_add(f, "dodging", diag_value(foe, STR("Dodging")));
             diag_add(f, "skill", diag_value(foe, STR("Weapon Skill (Temp)")));
+            // His hands: an active hand follows his aim (a shield in the left goes up only while it is active,
+            // AI's event graph: Combat Stance and a left grip type 5-8, shields being 6/7).
+            diag_add(f, "actR", diag_value(foe, STR("R Hand Active")));
+            diag_add(f, "actL", diag_value(foe, STR("L Hand Active")));
+            diag_add(f, "gripL", diag_value(foe, STR("L_GripType_Current")));
+            diag_add(f, "stanceF", diag_value(foe, STR("Combat Stance")));
             UObject* ai = object_property(foe, STR("Controller"));
             std::string a;
             if (ai)
@@ -32357,8 +32363,9 @@ namespace
                 diag_add(a, "threatened", diag_value(ai, STR("Being Threatened")));
                 diag_add(a, "intent", diag_value(ai, STR("Attack Intent")));
                 // His mode (AI's event graph): attack (5) whenever Attack Intent >= 1 or > Defend Intent x Fear, else defend
-                // (4) if Defend > Retreat, else retreat (2/0) or hold (3). The guard toward Threat Direction is used only
-                // outside attack, the keep-away range only in hold/defend when threatened.
+                // (4) if Defend > Retreat, else retreat (2/0) or hold (3). Outside attack his aim is the full guard toward
+                // Threat Direction; in attack, before the wind-up (Attack Sequence 0-2), it is pulled toward
+                // Threat Direction by Threat Level. Keep-away range only in hold/defend when threatened.
                 diag_add(a, "mode", diag_value(ai, STR("Combat Behavior")));
                 diag_add(a, "range", diag_value(ai, STR("Combat Range")));
                 diag_add(a, "fear", diag_value(ai, STR("Fear")));
