@@ -830,6 +830,12 @@ namespace hsvr
         num("joint_break_wrench_nm_per_deg", c.joint_break_wrench_nm_per_deg);
         num("joint_break_wrench_from_deg", c.joint_break_wrench_from_deg);
         num("joint_break_wrench_max_nm", c.joint_break_wrench_max_nm);
+        flag("joint_break_neck_quick", c.joint_break_neck_quick);
+        num("joint_break_neck_quick_deg", c.joint_break_neck_quick_deg);
+        num("joint_break_neck_quick_s", c.joint_break_neck_quick_s);
+        num("joint_break_neck_quick_his_deg", c.joint_break_neck_quick_his_deg);
+        num("joint_break_neck_quick_consciousness", c.joint_break_neck_quick_consciousness);
+        num("joint_break_neck_quick_health", c.joint_break_neck_quick_health);
         num("joint_break_min_s", c.joint_break_min_s);
         flag("log_body_hits", c.log_body_hits);
         integer("pose_grab_body_hold", c.pose_grab_body_hold);

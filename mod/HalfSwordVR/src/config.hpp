@@ -1170,6 +1170,17 @@ namespace hsvr
         double joint_break_wrench_nm_per_deg = 1.5;
         double joint_break_wrench_from_deg = 20.0;
         double joint_break_wrench_max_nm = 150.0;
+        // Quick neck snap (Matthew 2026-12-10: "When they're down, surrendered, have low consciousness, low health, I want to
+        // take two hands, grab them by the head, and if I quickly twist his neck, that should snap it."): with both hands on his
+        // head, a Willie who is down or yielding (Fallen, Downed, Give Up, Asleep), at or under _consciousness, or at or under
+        // _health, has his neck snapped at once when both your wrists turn the same way at least _deg within _s seconds and his
+        // neck has turned at least _his_deg from straight ahead that way. Anyone else still takes the slow strain above.
+        bool joint_break_neck_quick = true;
+        double joint_break_neck_quick_deg = 45.0;
+        double joint_break_neck_quick_s = 0.4;
+        double joint_break_neck_quick_his_deg = 20.0;
+        double joint_break_neck_quick_consciousness = 30.0;
+        double joint_break_neck_quick_health = 30.0;
         // The quickest a joint can go from unstrained to gone (seconds): a snap takes a held wrench, never
         // a single jolt (the neck went in 0.15 s before). 0 = no limit (old).
         double joint_break_min_s = 0.5;
