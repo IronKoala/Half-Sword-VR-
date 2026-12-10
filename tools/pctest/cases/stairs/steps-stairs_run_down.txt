@@ -10,10 +10,11 @@
 3.2:hsvr.mark
 3.2:hsvr.fake_swing 2.5
 3.2:hsvr.stick 0 1
-5.8:hsvr.stick 0 0
-5.8:hsvr.fake_swing 0
-5.8:hsvr.expect walk_speed >= 0 (record) speed at the end, cm/s
-5.8:hsvr.expect move_speed_max >= 300 ran
-6.0:hsvr.expect actor_z >= 0 (record) capsule z after (landing minus 270 = reached the bottom)
-6.0:hsvr.expect move_foot_float_max < 12 feet posed on the stairs that are there, cm
-6.0:hsvr.expect move_ffr_max < 0.25 no fall scream (the game screams at Free Fall Rate 0.25)
+4.4:hsvr.expect walk_speed >= 0 (record) speed 1.2 s into the run, cm/s
+7.2:hsvr.stick 0 0
+7.2:hsvr.fake_swing 0
+7.2:hsvr.expect walk_speed >= 0 (record) speed at the end, cm/s
+7.2:hsvr.expect move_speed_max >= 300 ran
+7.4:hsvr.expect actor_z >= 0 (record) capsule z after (landing minus 270 = reached the bottom)
+7.4:hsvr.expect move_foot_float_max < 12 feet posed on the stairs that are there, cm
+7.4:hsvr.expect move_ffr_max < 0.25 no fall scream (the game screams at Free Fall Rate 0.25)
