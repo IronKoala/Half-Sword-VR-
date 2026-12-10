@@ -1,0 +1,31 @@
+# 885fjl: flat off-hand rule, Health <= 5 takes the second hand off and blocks re-grip until Health is back.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+1:hsvr.squeeze 0 1
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 0 0
+1.5:hsvr.squeeze 1 0
+2.4:hsvr.expect held_r = 0 right hand empty
+2.5:hsvr.arm_move 1
+2.6:hsvr.pawn_call Event Clear Sheathed Weapon Slots
+3:hsvr.squeeze 1 1
+3.5:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+5.5:hsvr.expect held_r = 1 sword (Knight 3) in the right hand
+6:hsvr.arm_move 7 6 1
+7.5:hsvr.arm_move 7 6 1
+8:hsvr.squeeze 0 1
+9.5:hsvr.expect two_hand = 1 the second hand took the handle
+10:hsvr.pawn_set Health 4
+10.1:hsvr.wait two_hand = 0 1.5 0 second hand off at Health 4
+10.2:hsvr.expect var:Health <= 5 (record) Health
+10.3:hsvr.squeeze 0 0
+10.8:hsvr.pawn_set Health 4
+10.9:hsvr.squeeze 0 1
+11.6:hsvr.expect two_hand = 0 can't take it again at Health 4
+11.8:hsvr.squeeze 0 0
+12:hsvr.pawn_set Health 100
+12:hsvr.pawn_set Consciousness 100
+12.6:hsvr.squeeze 0 1
+13.6:hsvr.expect two_hand = 1 takes it again at Health 100
+14:quit
