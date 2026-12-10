@@ -14494,8 +14494,9 @@ namespace
                         bool yields = willie_yields(w, &why);
                         bool weak = yields || (conscious >= 0.0 && conscious <= cfg.joint_break_neck_quick_consciousness) ||
                                     (health_now >= 0.0 && health_now <= cfg.joint_break_neck_quick_health);
-                        if (weak && turned * ctl_tw > 0.0 && std::fabs(turned) >= cfg.joint_break_neck_quick_deg && his_abs * ctl_tw > 0.0 &&
-                            std::fabs(his_abs) >= cfg.joint_break_neck_quick_his_deg)
+                        // Any start: his neck need not have turned first (Dec 10 5:50 AM playtest m03, his first quick twist on a weak
+                        // foe failed on the old his-neck-20-deg check).
+                        if (weak && turned * ctl_tw > 0.0 && std::fabs(turned) >= cfg.joint_break_neck_quick_deg)
                         {
                             HSVR_LOG("Joints: %ls's neck snaps (quick twist: both wrists %.0f deg in %.2f s, his neck %.0f deg from straight; health %.0f, %s)",
                                      w->GetName().c_str(), turned, now - hist.front().first, his_abs, health_now, why.c_str());
