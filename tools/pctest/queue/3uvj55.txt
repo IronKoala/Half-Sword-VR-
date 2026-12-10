@@ -1,25 +1,19 @@
-ROUND 2 (build + test; then report with send_message).
-1. Build branch claude/project-thread-3uvj55 at its tip (42eed35 or newer) in its own worktree (e.g. C:\dev\hsvr-3uvj55), Release.
-2. The dec07-foe cases need the Dec 7 test-hook patch (hsvr.foe_sheathe_held, hsvr.foe_slot_at_hand, value foe_slot_r1); it is not in the repo.
-   Find it (grep C:\dev\*\mod\HalfSwordVR\src\dllmain.cpp and any *.patch under C:\dev or Codex for "foe_slot_at_hand"; the Dec 7 thread was
-   claude/project-thread-7uglxz / arknpx) and apply it to a TEST-ONLY build (never install that one). If you cannot find it, write the three
-   hooks yourself in the test build (foe_sheathe_held = the room foe's Create Sheath Constraint R on his right-hand weapon, as his AI does;
-   foe_slot_at_hand <side> <slot var> = like foe_bone_at_hand but onto the grip of the foe's slot item; foe_slot_r1 = 1 while the foe's
-   "Weapon Slot R 1" names an item).
-3. Run tools\pctest\cases\dec07-foe\list.txt (three cases: foe_sword_standing, foe_sword_down, foe_sword_wheel) on test copy C:\HSTest\C with run-suite.ps1
-   (-Window offscreen). Back up/restore the save per the rules.
-4. Report: pass/fail per expect, and VERBATIM every log line with "Grab:", "Draw: the mod freed", "Holster:", "Sheathe:", "Scabbard" for the
-   taken sword, plus slot_state output. Especially the "taken out of ...; <scabbard words>" line and whether the scabbard went onto the
-   player's belt with the sword (first sheathe seated) or dropped.
-5. Do NOT install. Keep polling for ROUND 3.
-Also report: where the taken sword's scabbard is 1 s after the take (attached/pinned to whom, distance from the blade), and wheel log lines ("Wheel:") for foe_sword_wheel.
-LOAD RULE (coordinator 14:11Z, PC at 100% CPU): at most 2 Half Sword test games on the PC at once. Before starting a test game count
-running HalfSword test processes; if 2 are running, wait and retry. Run the three cases ONE AT A TIME (single slot), order:
-foe_sword_standing, foe_sword_wheel, foe_sword_down. Note the fps of each run in the report; if under ~20 fps, say so (physics then not trustworthy).
-DISK (coordinator 14:17Z, C: at 1.3 GB free): if you made C:\dev\hsvr-3uvj55 (or any worktree for this thread), delete its rebuildable
-build/intermediate folders NOW (keep source, results, backups). Start no new build or test game until C: has >= 10 GB free; check every
-2 minutes and go on when it does. Report GB freed right away with send_message.
-COPY E (coordinator 14:17Z): copy E belongs to the stamina thread. Let suite-3uvj55-r2 finish, then stay OFF E and run nothing more
-until this file names a copy for you. In your report say which copy you used and whether you put dll A7AFB556 into E at ~14:12Z.
-COPIES (coordinator 14:18Z): C and D belong to the foe thread, E to stamina: use NONE of them. No copy is yours yet; run no test game
-until a later line here names your copy. Compiling is fine once C: has >= 10 GB free.
+ROUND 3 (rig fix; compile now if C: >= 10 GB free; run NO test game until a line below names your copy).
+Answer first in your next report: did you put dll A7AFB556 into copy E at ~14:12Z? (coordinator asks). Use only the copy named here, never C/D/E.
+
+Rig fixes in the TEST-ONLY hook build (keep private\hook-3uvj55-*.patch updated; never install it):
+1. A known scabbarded sword in his slot: before foe_sheathe_held, give the room foe the arming sword whose scabbard is
+   Equipment_Scabbard_A_AS60 (or any ModularWeaponBP for which "Scabbard: ... has its own scabbard" logs) in his right hand,
+   replacing whatever he spawned with; or, if his spawn already has a scabbarded sword in Weapon Slot R 1, use that. Add an
+   expect/value so the case FAILS LOUDLY (not silently passes) when the slot item has no real scabbard: value foe_slot_r1_scab = 1
+   when his Weapon Slot R 1 item has a real scabbard (own_scabbard). Put "hsvr.expect foe_slot_r1_scab = 1" in all three cases right
+   after the foe_slot_r1 wait.
+2. Do not teleport the pinned item. Change foe_slot_at_hand (or add foe_slot_to_hand) to move the PLAYER'S drawn hand onto the grip
+   of the item in his slot (the item stays where his belt holds it), then squeeze while the hand is held there. If a hand target
+   can't reach (arm length), first teleport the FOE (frozen) so his slot grip is ~40 cm in front of the player's right shoulder.
+3. foe_sword_down: replace test_room_kill + foe_fallen with something reliable for "down" (e.g. set his Consciousness 0 / call his
+   Fall, whatever downs him in the game) OR, since the take no longer depends on his state, drop the kill and make it a kneeling
+   case: knock his consciousness down so R/L Kneel Falling = 1 (the m01 state) and expect that before the take.
+Then, when a copy is named: run foe_sword_standing, foe_sword_wheel, foe_sword_down ONE AT A TIME, only while fewer than 2 Half Sword
+test games run PC-wide. Report as before (take line with the scabbard words, scabbard_where 1 s after, holster/sheathe/wheel lines,
+fps). Do NOT install.
