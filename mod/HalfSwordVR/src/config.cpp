@@ -879,6 +879,9 @@ namespace hsvr
         num("armor_take_cm", c.armor_take_cm);
         num("armor_strip_cm", c.armor_strip_cm);
         num("armor_take_still_cms", c.armor_take_still_cms);
+        flag("armor_take_ignore", c.armor_take_ignore);
+        num("armor_take_ignore_s", c.armor_take_ignore_s);
+        flag("armor_take_log", c.armor_take_log);
         flag("pose_grab_release_drops", c.pose_grab_release_drops);
         flag("pose_grab_objects", c.pose_grab_objects);
         flag("pose_grab_world", c.pose_grab_world);
