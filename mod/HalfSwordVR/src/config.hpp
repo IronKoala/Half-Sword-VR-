@@ -405,6 +405,7 @@ namespace hsvr
         // (capped) go into the game's per-hand burn (as its hand joint would), x Muscle Rate's factor x
         // this scale, kept from pose_stamina_gate up (the game's 10); the game then applies its swing
         // speed, fat, temperature and armour factors and regenerates as usual.
+        bool pose_stamina_game_rule = true; // hold burn = the game's own factors x pose_stamina_scale (no size-gain discount, no tier x)
         double pose_stamina_scale = 4.0; // Matthew 2026-11-21: 12 was far too much in play (one swing emptied the bar), back to 4
         // The game keeps a hand burn only from 10 up. Its hand joint is spiky (flat runs 2026-11-21: 30%
         // of fast-swing ticks over 10), the mod's spring hold smooth (never over 10 at the same

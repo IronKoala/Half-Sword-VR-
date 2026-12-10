@@ -475,6 +475,7 @@ namespace hsvr
         num("pose_body_stamina_floor", c.pose_body_stamina_floor);
         num("pose_body_strength_min", c.pose_body_strength_min);
         num("pose_stamina_scale", c.pose_stamina_scale);
+        flag("pose_stamina_game_rule", c.pose_stamina_game_rule);
         num("pose_stamina_gate", c.pose_stamina_gate);
         num("pose_stamina_fist_scale", c.pose_stamina_fist_scale);
         flag("pose_tier_weight", c.pose_tier_weight);
