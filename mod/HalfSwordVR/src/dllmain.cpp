@@ -17175,6 +17175,7 @@ namespace
     }
     bool obj_joint(int side, UObject* pawn, UObject* comp, FName bone, const hsvr::Vec3& p, const hsvr::Quat& q, const hsvr::Vec3& spot_local,
                    const hsvr::Vec3& palm, const hsvr::Quat& tq, const hsvr::Vec3& com, double mass, double amax, double aamax, const hsvr::Config& cfg);
+    bool disarm_active(int side); // a hand on another Willie's held weapon (the tug)
     void grab_drive(int side, UObject* pawn, WrapGrab& g, const hsvr::Config& cfg)
     {
         using namespace hsvr;
@@ -17289,6 +17290,22 @@ namespace
             Vec3 r = spot - com;
             Vec3 v_spot = v + cross(w_now, r);
             to = palm - spot;
+            // The grip slips when the held spot is pulled further than pose_grab_ride_max_cm off his palm (beyond the smallest
+            // gap since seating) for pose_grab_slip_s: the same let-go every other grab has (wrap_tick). That gap was only
+            // measured in hand_on_grab, which returns before it for a loose object unless pose_grab_ride_objects, so a loose
+            // object had no let-go at all: the game's own slip rule is held off while the mod carries it (g_drive_held_ticks),
+            // and this drive pulled a 22 kg rock that had come 61 cm off his hand back from up to 11 m at up to 20 m/s for
+            // 50 s (Matthew's playtest 2026-12-10 04:05:31, "like a Jedi"). Measured here, from his DRAWN palm (where this
+            // drive takes it), so the arm's load lag behind your controller never counts. With pose_grab_ride_objects the
+            // hand rides the object and hand_on_grab measures it from your controller instead; his weapon (disarm) never slips here.
+            if (!(cfg.pose_grab_ride && cfg.pose_grab_ride_objects) && !disarm_active(side))
+            {
+                double off = length(to);
+                g.ride_off = off;
+                if (g.far_base < 0.0 || off < g.far_base) g.far_base = off;
+                if (off - g.far_base > cfg.pose_grab_ride_max_cm) { if (g.far_since < 0.0) g.far_since = now; }
+                else g.far_since = -1.0;
+            }
             Vec3 want = to * (1.0 / dt);
             double brake = std::sqrt(2.0 * amax * length(to));
             if (length(want) > brake) want = clamp_length(want, brake);
@@ -17673,7 +17690,7 @@ namespace
             }
             if (comp && g.on && g.seated && g.far_since >= 0.0 && now - g.far_since > cfg.pose_grab_slip_s)
             {
-                HSVR_LOG("Grab hold: %s hand: the held body is %.1f cm from your hand (%.1f cm at its closest) for %.2f s: the grip slips", L ? "left" : "right", g.ride_off, g.far_base, now - g.far_since);
+                HSVR_LOG("Grab hold: %s hand: the held %s is %.1f cm from your hand (%.1f cm at its closest) for %.2f s: the grip slips", L ? "left" : "right", g.body ? "body" : g.world ? "scenery" : "thing", g.ride_off, g.far_base, now - g.far_since);
                 g.far_since = -1.0;
                 release_object(side, pawn);
                 comp = nullptr;
@@ -40233,6 +40250,25 @@ namespace
                 double deg = 0.0;
                 sscanf(entry.command.c_str() + 15, "%d %lf", &sd, &deg);
                 if (sd == 0 || sd == 1) g_fake_roll_deg[sd].store(deg);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.grab_shove ", 0) == 0)
+            {
+                // Test (dev_script "hsvr.grab_shove <side 0|1> <cm>"): the loose thing that hand holds (the mod's own carry,
+                // grab_drive) is moved <cm> straight up at once, as if it had come out of his hand (playtest 2026-12-10 04:05:31:
+                // a 22 kg rock 61 cm off his hand was pulled back from up to 11 m). The grip must slip, not reel it back.
+                int sd = -1;
+                double cm = 0.0;
+                sscanf(entry.command.c_str() + 16, "%d %lf", &sd, &cm);
+                const WrapGrab* g = sd == 0 || sd == 1 ? &g_wrap[sd] : nullptr;
+                if (!g || !g->on || !g->comp || g->body || g->world || !object_alive(g->comp))
+                {
+                    HSVR_LOG("Script: hsvr.grab_shove %d: that hand carries no loose thing", sd);
+                    continue;
+                }
+                hsvr::Vec3 p = component_location(g->comp);
+                set_component_transform(g->comp, p + hsvr::Vec3{0, 0, cm}, component_rotation(g->comp));
+                HSVR_LOG("Script: hsvr.grab_shove: %ls moved %.0f cm up, from (%.0f %.0f %.0f)", g->comp->GetName().c_str(), cm, p.x, p.y, p.z);
                 continue;
             }
             if (entry.command.rfind("hsvr.carry_log ", 0) == 0)
