@@ -1,0 +1,3 @@
+# Queue for thread 27ijkn (Stop blades passing through foes). Rounds are added below by the cloud thread.
+# The PC session polls this file on branch claude/project-thread-27ijkn every ~3 min and runs the newest round not yet done.
+ROUND 1: EVIDENCE (see the session brief). Done when tools/pctest/evidence/27ijkn/ is pushed.
