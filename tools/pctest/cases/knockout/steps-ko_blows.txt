@@ -29,7 +29,7 @@
 10.5:hsvr.expect player_cons >= 0 record: consciousness after 20 blows
 10.6:hsvr.expect var:Consciousness_Cap >= 0 record: consciousness cap after 20 blows
 10.7:hsvr.wait var:Asleep = 1 10 0 the game knocks him out
-10.8:hsvr.wait knocked_out = 1 2 0 the mod lets him go limp
+10.8:hsvr.wait ko_out = 1 2 0 the mod lets him go limp
 10.9:hsvr.expect posed = 0 not posed while out
 13.9:hsvr.expect ko_head_drop >= 40 he fell
 14.0:hsvr.wait var:Asleep = 0 90 0 he wakes on his own

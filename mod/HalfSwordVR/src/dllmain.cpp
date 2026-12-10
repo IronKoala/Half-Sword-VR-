@@ -38412,14 +38412,6 @@ namespace
         else if (w == "move_slomo") value = pawn && bool_property(pawn, STR("Slomo Active")) ? 1.0 : 0.0; // the game's slow motion on
         else if (w == "move_sprint_button") value = g_sprint_button_on ? 1.0 : 0.0; // pose_sprint_mode 2/3: the click's sprint is on
         else if (w == "move_leg_speed") value = g_inj.leg_speed;
-        else if (w == "knocked_out") value = g_inj.knocked_out ? 1.0 : 0.0; // the game has him Asleep and the mod let him go limp
-        else if (w == "injury_down") value = g_inj.down_now ? 1.0 : 0.0;   // physics on, not posed (dead, both legs, knocked out)
-        else if (w == "knockout_vignette") value = g_knockout_vignette;
-        else if (w == "ko_head_drop") // cm his head bone dropped since he went down (0 while up)
-        {
-            hsvr::Vec3 h{};
-            value = g_inj.down_now && g_pose.mesh && bone_location(g_pose.mesh, "head", h) ? g_inj.out_head_z - h.z : 0.0;
-        }
         else if (w == "move_speed_vs_ref" || w == "move_leg_tonus")
         {
             if (w == "move_leg_tonus")
@@ -38446,6 +38438,21 @@ namespace
         return true;
     }
 
+    // Knockout test values (ko_*).
+    bool ko_value(const std::string& w, double& value)
+    {
+        if (w == "ko_out") value = g_inj.knocked_out ? 1.0 : 0.0;          // the game has him Asleep and the mod let him go limp
+        else if (w == "ko_down") value = g_inj.down_now ? 1.0 : 0.0;       // physics on, not posed (dead, both legs, knocked out)
+        else if (w == "ko_vignette") value = g_knockout_vignette;          // the knocked-out vignette 0..1
+        else if (w == "ko_head_drop")                                      // cm his head bone dropped since he went down (0 while up)
+        {
+            hsvr::Vec3 h{};
+            value = g_inj.down_now && g_pose.mesh && bone_location(g_pose.mesh, "head", h) ? g_inj.out_head_z - h.z : 0.0;
+        }
+        else return false;
+        return true;
+    }
+
     bool script_value(const std::string& w, double& value)
     {
         // Own helper, not one more else-if below (MSVC C1061: the chain is at the compiler's nesting limit).
@@ -38453,6 +38460,11 @@ namespace
         {
             value = 0.0;
             return move_value(w, value);
+        }
+        if (w.rfind("ko_", 0) == 0)
+        {
+            value = 0.0;
+            return ko_value(w, value);
         }
         UObject* pawn = nullptr;
         find_pawn_mesh(&pawn);
