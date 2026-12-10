@@ -73,24 +73,40 @@ def main():
             av = math.dist(ac, prev[2]) / dt
         prev = (t, tg, ac)
         near = {}
+        # The hold's pull: from where the item's grip is to where the hand wants it (the target is the grip's target).
+        pull = (tg[0] - ix, tg[1] - iy, tg[2] - iz)
+        pl = math.sqrt(sum(c * c for c in pull))
+        pull = tuple(c / pl for c in pull) if pl > 1e-6 else (0.0, 0.0, 0.0)
+        ahead = {}
         for b in bones:
             p = (f(r, "bone_" + b + "_x"), f(r, "bone_" + b + "_y"), f(r, "bone_" + b + "_z"))
             if any(math.isnan(v) for v in p):
                 continue
-            near[b] = min(math.dist(p, (ix + ax[0] * u, iy + ax[1] * u, iz + ax[2] * u)) for u in samples)
+            best = None
+            for u in samples:
+                q_ = (ix + ax[0] * u, iy + ax[1] * u, iz + ax[2] * u)
+                d = math.dist(p, q_)
+                if best is None or d < best[0]:
+                    best = (d, q_, u)
+            near[b] = best[0]
+            # how far the bone's joint lies along the pull from the item's nearest point (> 0: the bone is on the side
+            # the hand pulls toward, where a body would block it), and where along the item that point is (cm from the grip)
+            ahead[b] = (sum((p[k] - best[1][k]) * pull[k] for k in range(3)), best[2])
         tilt = math.degrees(math.acos(max(-1.0, min(1.0, ax[2]))))
-        out.append((t, f(r, s + "_lag_cm"), tv, av, tilt, near))
+        out.append((t, f(r, s + "_lag_cm"), tv, av, tilt, near, ahead))
     rel = (lambda t: t - mark) if mark is not None else (lambda t: t - t0)
     fr = float(opt["--from"]) if opt["--from"] else -1e9
     to = float(opt["--to"]) if opt["--to"] else 1e9
     out = [o for o in out if fr <= rel(o[0]) <= to]
     ev = int(opt["--every"])
     print("t(rel)  lag  tgt_v  cap_v  tilt  nearest bones (cm)")
-    for k, (t, lag, tv, av, tilt, near) in enumerate(out):
+    print("(each bone: nearest cm / its joint's distance along the pull from the item, + = on the hand's side / where on the item, cm from grip)")
+    for k, (t, lag, tv, av, tilt, near, ahead) in enumerate(out):
         if k % ev:
             continue
-        nb = sorted(near.items(), key=lambda kv: kv[1])[:4]
-        print("%7.2f %5.1f %6.0f %6.0f %5.0f  %s" % (rel(t), lag, tv, av, tilt, ", ".join("%s %.0f" % kv for kv in nb)))
+        nb = sorted(near.items(), key=lambda kv: kv[1])[:5]
+        print("%7.2f %5.1f %6.0f %6.0f %5.0f  %s" % (rel(t), lag, tv, av, tilt,
+              ", ".join("%s %.0f/%+.0f/@%.0f" % (b, d, ahead[b][0], ahead[b][1]) for b, d in nb)))
     lo, hi = float(opt["--lo"]), float(opt["--hi"])
     trail = [o for o in out if o[1] >= hi]
     close = [o for o in out if o[1] <= lo and o[2] > 80]
