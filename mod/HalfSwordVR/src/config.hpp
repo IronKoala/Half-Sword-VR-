@@ -448,6 +448,9 @@ namespace hsvr
         // look at read you as looking away (|dot| < 0.9: never Threatened; < 0.5: he attacks your flank).
         // 1 = each foe's Target Look Dot is worked out from your head's facing instead, as flat's from its view.
         bool pose_vr_look_dot = true;
+        // 1 = a blade held still in a guard (the stance above) no longer counts as a blade in his space (pose_vr_blade_space_cm):
+        // the game's own Being Threatened answers it; a moving blade in his space still does.
+        bool pose_vr_blade_space_guard_off = true;
         // Foes parry your real blade (Matthew 2026-12-07 23:17Z): the game's own parry cue (Send Threat Location R,
         // switched off in the shipped game) sent to a foe when a held blade within pose_vr_parry_cm of his chest moves
         // at him at >= pose_vr_parry_cms, at where the blade is heading.
@@ -880,6 +883,7 @@ namespace hsvr
         bool pose_swing_cap = true;          // the held item can't move faster than the flat game's own arm (round 6, 2026-12-10)
         double pose_swing_cap_scale = 1.0;   // x the flat game's top speeds
         bool pose_swing_cap_free_at_big = true; // full cap on the smallest Willie, loosening (log scale) to none on the biggest
+        bool pose_swing_cap_tires = true; // while the cap holds your hand back his stamina reads the arm at its limit (flat's joint is, there)
         // Test switch: 1 = hand swing speed (slaps, the game's swing feed) is measured against his posed chest; 0 = against his
         // capsule. Off: run 16 34f9db2 showed the run-14 slaps came from the test rig's hand jump, not the capsule, and against
         // the chest his bend and twist alone made the still left hand slap (swing speed 33-67).

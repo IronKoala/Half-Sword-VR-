@@ -2237,9 +2237,11 @@ namespace
     // Where your head faces (world yaw, deg), for the foes' Target Look Dot (pose_vr_look_dot); the nearest foe's chest
     // as vr_stance_after_tick last found it.
     double g_look_yaw = 0.0, g_look_yaw_t = -1.0;
+    hsvr::Vec3 g_look_fwd{1.0, 0.0, 0.0}; // where your head points (world, unit), up and down too: flat's view has a pitch
     bool g_look_yaw_have = false;
     hsvr::Vec3 g_stance_foe_at{};
     bool g_stance_foe_have = false;
+    double g_guard_stance_t = -1.0; // when vr_stance_after_tick last found a weapon held still up in a guard or pointed at him
     // hsvr.still_trace 0/1/2: what moves a held weapon (Matthew 2026-11-24 "why is there small hand jitter
     // at all?"). 1 = a "Still:" line every 0.5 s per held weapon, 2 = also one line every tick.
     std::atomic<int> g_still_trace{0};
@@ -6075,7 +6077,20 @@ namespace
             have_head = true;
         }
         g_look_yaw_have = have_head;
-        if (have_head) g_look_yaw = wrap(g_turn_yaw + head_rel), g_look_yaw_t = now;
+        if (have_head)
+        {
+            g_look_yaw = wrap(g_turn_yaw + head_rel), g_look_yaw_t = now;
+            const double yr = g_look_yaw * 3.14159265358979 / 180.0;
+            g_look_fwd = Vec3{std::cos(yr), std::sin(yr), 0.0};
+            if (!g_pose_fake) g_look_fwd = normalized(head_rot.rotate(Vec3{1.0, 0.0, 0.0}));
+            else if (g_fake_look_foe.load() && g_stance_foe_have && g_pose.pawn)
+            {
+                // The made-up head looks at his chest, as you would (from about your eyes).
+                Vec3 eye = actor_location(g_pose.pawn) + Vec3{0.0, 0.0, 70.0};
+                Vec3 to = g_stance_foe_at - eye;
+                if (length(to) > 1.0) g_look_fwd = normalized(to);
+            }
+        }
         if (have_head)
         {
             double diff = wrap(head_rel - g_body_rel);
@@ -22679,6 +22694,7 @@ namespace
     struct SwingCapState { UObject* weapon = nullptr; double t = -1.0; hsvr::Vec3 grip{}; hsvr::Quat rot{}; hsvr::Vec3 body{}; double last_log = -1e9; int bites = 0; double worst = 0.0; };
     SwingCapState g_swing_cap[2];
     double g_swing_cap_v[2] = {-1.0, -1.0}, g_swing_cap_w[2] = {-1.0, -1.0}; // test measures: this tick's caps (cm/s, rad/s)
+    double g_swing_cap_bit_t[2] = {-1.0, -1.0}; // when the cap last held the hand back (his stamina: the arm is at its limit then)
     void swing_cap(int side, UObject* pawn, UObject* base, UObject* weapon, double mass, const hsvr::Vec3& pivot, const hsvr::Vec3& com,
                    const hsvr::Vec3& pos, const hsvr::Quat& rot, hsvr::Vec3& target_pos, hsvr::Quat& target_rot, const hsvr::Config& cfg)
     {
@@ -22702,27 +22718,35 @@ namespace
         // Size: full cap on the weakest Willie, x10 looser (log scale) towards the top, none on the giga one (Matthew 2026-12-09:
         // the giga Willie "shouldn't have any speed cap"). By Muscle Rate (min -1 .. giga 2), not body_size_factor: that read
         // 0.74 / 1.09 / 1.14 for min / medium / giga in the test room, too close to tell medium from giga.
+        const Vec3 I = bs_joint_inertia(base);                         // kg cm^2 about its centre, crosswise in X/Y
+        const double r = length(com - (pos + rot.rotate(pivot)));     // cm, grip to centre
+        const double I_grip = ((std::max)(I.x, I.y) + mass * r * r) * 1e-4; // kg m^2
+        // Against his body: his own walking and turning carry the item freely; only the arm's part is capped.
+        const Vec3 carried = body - s.body;
+        Vec3 d = grip_t - (s.grip + carried);
+        const double dl = length(d);
+        Quat dq = (target_rot * s.rot.inverse()).normalized();
+        if (dq.w < 0.0) dq = Quat{-dq.x, -dq.y, -dq.z, -dq.w};
+        const double ang = 2.0 * std::acos((std::min)(1.0, dq.w));
+        // Past flat's own top speed for his strength (whatever the size loosening below lets through): his arm is straining
+        // at its limit there, as flat's is (pose_swing_cap_tires reads his stamina so; step 6 run: medium's bar stayed 84-98
+        // through 20 s of 11 m/s cuts his flat arm tops out at 12).
+        {
+            const double flat_strength = (std::max)(0.3, 1.0 + 0.11 * mr) * (std::max)(0.05, cfg.pose_swing_cap_scale);
+            if (dl > 1880.0 * flat_strength / (1.0 + mass / 2.73) * dt || ang > 28.7 * flat_strength / (1.0 + I_grip / 0.6) * dt) g_swing_cap_bit_t[side] = now;
+        }
         double size_free = 1.0;
         if (cfg.pose_swing_cap_free_at_big)
         {
             const double t = (std::min)(1.0, (std::max)(0.0, (mr + 1.0) / 3.0));
-            if (t >= 0.999) { s.t = -1.0; return; } // the biggest Willie: never capped
+            if (t >= 0.999) { s.t = now, s.grip = grip_t, s.rot = target_rot, s.body = body; return; } // the biggest Willie: never capped
             size_free = std::exp(std::log(10.0) * t);
         }
         const double strength = (std::max)(0.3, 1.0 + 0.11 * mr) * (std::max)(0.05, cfg.pose_swing_cap_scale) * size_free;
-        const Vec3 I = bs_joint_inertia(base);                         // kg cm^2 about its centre, crosswise in X/Y
-        const double r = length(com - (pos + rot.rotate(pivot)));     // cm, grip to centre
-        const double I_grip = ((std::max)(I.x, I.y) + mass * r * r) * 1e-4; // kg m^2
         const double vcap = 1880.0 * strength / (1.0 + mass / 2.73);   // cm/s
         const double wcap = 28.7 * strength / (1.0 + I_grip / 0.6);    // rad/s
         g_swing_cap_v[side] = vcap, g_swing_cap_w[side] = wcap;
-        // Against his body: his own walking and turning carry the item freely; only the arm's part is capped.
-        const Vec3 carried = body - s.body;
-        Vec3 d = grip_t - (s.grip + carried);
-        const double dl = length(d), vmax = vcap * dt;
-        Quat dq = (target_rot * s.rot.inverse()).normalized();
-        if (dq.w < 0.0) dq = Quat{-dq.x, -dq.y, -dq.z, -dq.w};
-        const double ang = 2.0 * std::acos((std::min)(1.0, dq.w)), amax = wcap * dt;
+        const double vmax = vcap * dt, amax = wcap * dt;
         const bool bite_v = dl > vmax, bite_w = ang > amax;
         Vec3 grip = grip_t;
         Quat q = target_rot;
@@ -22812,7 +22836,18 @@ namespace
             g_turn_cap[side] = fd.rot_max, g_turn_full[side] = fd.rot_full, g_turn_need[side] = fa.hold_need;
             bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, slide_c, err_l, &pk, &pc);
             JointLoad jl = joint_load(m.con, h.dt);
-            g_hold_load[side] = jl;
+            // Held back by the swing cap (step 6, 2026-12-10): you asked for more than his arm can do, as a flat mouse swing
+            // past his top speed does, and flat's hand joint is then pulling at its limit the whole time (round 6: every size's
+            // bar emptied within 8 s of top-speed cuts). The capped item follows easily, so its joint read light (min Willie
+            // 98-83 bar after 20 s of hard cuts, giga 0): his stamina reads the arm at its cap while the cap holds it.
+            JointLoad sl = jl;
+            if (cfg.pose_swing_cap_tires && hsvr::now_seconds() - g_swing_cap_bit_t[side] < 0.05)
+            {
+                double step = (std::max)(1.0 / 240.0, h.dt);
+                if (sl.force_n < fd.pos_max) sl.force_n = fd.pos_max, sl.lin = fd.pos_max * 100.0 * step;
+                if (sl.torque_nm < fd.rot_max) sl.torque_nm = fd.rot_max, sl.ang = fd.rot_max * 1e4 * step;
+            }
+            g_hold_load[side] = sl;
             g_hold_load_two = false;
             out.turns = true;
             out.force_n = jl.force_n;
@@ -32581,6 +32616,10 @@ namespace
                 best_t = t, best_d = d, best_c = c;
                 best_at = q + v * (std::min)(0.15, t);
             }
+            // A blade held still in a guard is flat's attack-held stance: the game's own Being Threatened answers it
+            // (vr_stance_after_tick). Raising his Threat Level for it as well made him close in and stop being wary
+            // (foe spacing runs 2026-12-10, 4 runs each: guard Threatened 20% -> 53%, distance 1.5 -> 1.75 m without it).
+            if (in_space && cfg.pose_vr_blade_space_guard_off && hsvr::now_seconds() - g_guard_stance_t < 0.1) in_space = false;
             if (in_space) blade_in_space(foe, chest, space_at, space_d, best_t < 0.35);
             if (best_t >= 1e9) continue;
             bool immediate = best_t < 0.35;
@@ -32713,7 +32752,7 @@ namespace
             Vec3 to_tip = chest - tip;
             double tl = hsvr::length(to_tip);
             double closing = tl > 1.0 ? (v.x * to_tip.x + v.y * to_tip.y + v.z * to_tip.z) / tl : 0.0;
-            if (aim >= cos_max) stance = true, why = "blade at him";
+            if (aim >= cos_max) stance = true, why = "blade at him", g_guard_stance_t = now;
             else if (thrust >= 150.0 && closing >= 150.0 && aim >= 0.5) stance = true, why = "thrust";
             else
             {
@@ -32732,7 +32771,7 @@ namespace
                     bool up = grip.z >= me.z - 5.0;
                     bool not_hanging = along.z >= -0.5 || blade_fwd >= 0.7;
                     if (ahead >= 15.0 && up && not_hanging && blade_fwd >= -0.3 && hand_speed <= cfg.pose_vr_stance_still_cms)
-                        stance = true, why = "guard";
+                        stance = true, why = "guard", g_guard_stance_t = now;
                     static double dbg_at[2] = {0.0, 0.0};
                     if (now >= dbg_at[side])
                     {
@@ -32751,8 +32790,7 @@ namespace
             static const FName spine(STR("spine_05"), FNAME_Add);
             UObject* my_mesh = object_property(pawn, STR("Mesh"));
             Vec3 my_chest = my_mesh ? socket_location(my_mesh, spine) : me;
-            const double yr = g_look_yaw * 3.14159265358979 / 180.0;
-            const Vec3 fwd{std::cos(yr), std::sin(yr), 0.0};
+            const Vec3 fwd = g_look_fwd;
             for (UObject* w : willies)
             {
                 if (!w || w == pawn || !object_alive(w) || w->GetName().rfind(STR("Default__"), 0) == 0) continue;

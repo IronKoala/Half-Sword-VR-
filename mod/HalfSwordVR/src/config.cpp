@@ -498,6 +498,7 @@ namespace hsvr
         num("pose_vr_stance_deg", c.pose_vr_stance_deg);
         num("pose_vr_stance_still_cms", c.pose_vr_stance_still_cms);
         flag("pose_vr_look_dot", c.pose_vr_look_dot);
+        flag("pose_vr_blade_space_guard_off", c.pose_vr_blade_space_guard_off);
         flag("pose_vr_parry", c.pose_vr_parry);
         num("pose_vr_parry_cm", c.pose_vr_parry_cm);
         num("pose_vr_parry_cms", c.pose_vr_parry_cms);
@@ -697,6 +698,7 @@ namespace hsvr
         flag("pose_swing_cap", c.pose_swing_cap);
         num("pose_swing_cap_scale", c.pose_swing_cap_scale);
         flag("pose_swing_cap_free_at_big", c.pose_swing_cap_free_at_big);
+        flag("pose_swing_cap_tires", c.pose_swing_cap_tires);
         flag("pose_swing_from_chest", c.pose_swing_from_chest);
         num("pose_swing_speed_fall_s", c.pose_swing_speed_fall_s);
         flag("pose_two_hand_lock_rotation", c.pose_two_hand_lock_rotation);
