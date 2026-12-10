@@ -26813,22 +26813,52 @@ namespace
     }
 
     // The first foe's pelvis and its distance from yours (a drag shows as the foe following the blade).
-    void foe_pelvis_log(UObject* pawn, const char* tag)
+    // 27ijkn round 7: the foe nearest your pelvis (the one a blade is in), his pelvis and, when given, the stuck bone's
+    // physics velocity (toward you = + along the flat line from him to you), so a slide after a release shows where it came from.
+    static std::string g_stab_bone[2];
+    void foe_pelvis_log(UObject* pawn, const char* tag, const std::string& bone = std::string())
     {
         using namespace hsvr;
         std::vector<UObject*> all;
         UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
-        UObject* foe = nullptr;
-        for (UObject* o : all)
-            if (o && o != pawn && object_alive(o) && o->GetName().rfind(STR("Default__"), 0) != 0) { foe = o; break; }
-        UObject* fm = foe ? object_property(foe, STR("Mesh")) : nullptr;
         UObject* pm = object_property(pawn, STR("Mesh"));
-        if (!fm || !pm) return;
+        if (!pm) return;
         FName pelvis(STR("pelvis"), FNAME_Add);
-        Vec3 fp = socket_location(fm, pelvis), pp = socket_location(pm, pelvis);
+        Vec3 pp = socket_location(pm, pelvis);
+        UObject* foe = nullptr;
+        UObject* fm = nullptr;
+        double best = 1e18;
+        for (UObject* o : all)
+        {
+            if (!o || o == pawn || !object_alive(o) || o->GetName().rfind(STR("Default__"), 0) == 0) continue;
+            UObject* m = object_property(o, STR("Mesh"));
+            if (!m) continue;
+            double dd = length(socket_location(m, pelvis) - pp);
+            if (dd < best) { best = dd; foe = o; fm = m; }
+        }
+        if (!fm) return;
+        Vec3 fp = socket_location(fm, pelvis);
         Vec3 d = fp - pp;
-        HSVR_LOG("Stab: %s foe %ls pelvis (%.0f, %.0f, %.0f), %.1f cm from your pelvis (%.0f, %.0f, %.0f) flat %.1f cm", tag,
-                 foe->GetName().c_str(), fp.x, fp.y, fp.z, length(d), pp.x, pp.y, pp.z, std::sqrt(d.x * d.x + d.y * d.y));
+        double flat = std::sqrt(d.x * d.x + d.y * d.y);
+        Vec3 to_you = flat > 1.0 ? Vec3{-d.x / flat, -d.y / flat, 0.0} : Vec3{};
+        auto vel = [&](const std::string& b, Vec3& v) {
+            Call c(fm, STR("GetPhysicsLinearVelocity"));
+            c.name(STR("BoneName"), bone_fname(b));
+            if (!c.run()) return false;
+            v = c.vec();
+            return true;
+        };
+        Vec3 pv{}, bv{};
+        bool hp = vel("pelvis", pv);
+        bool hb = !bone.empty() && vel(bone, bv);
+        char extra[256] = "";
+        if (hp)
+            std::snprintf(extra, sizeof(extra), "; pelvis vel %.0f cm/s (%.0f toward you, %.0f up)", length(pv), dot(pv, to_you), pv.z);
+        char extra2[256] = "";
+        if (hb)
+            std::snprintf(extra2, sizeof(extra2), "; %s vel %.0f cm/s (%.0f toward you, %.0f up)", bone.c_str(), length(bv), dot(bv, to_you), bv.z);
+        HSVR_LOG("Stab: %s foe %ls pelvis (%.0f, %.0f, %.0f), %.1f cm from your pelvis (%.0f, %.0f, %.0f) flat %.1f cm%s%s", tag,
+                 foe->GetName().c_str(), fp.x, fp.y, fp.z, length(d), pp.x, pp.y, pp.z, flat, extra, extra2);
     }
 
     // ---- stab_log on the plain flat game (27ijkn round 2: what flat does with a stuck blade) -------
@@ -26867,6 +26897,11 @@ namespace
                 joint_since[side] = now;
                 last_name[side] = cs ? cs->GetName() : STR("");
                 if (cs)
+                {
+                    std::wstring wb = stab_name_var(cs, STR("Dismember Bone Name"));
+                    g_stab_bone[side] = std::string(wb.begin(), wb.end());
+                }
+                if (cs)
                     HSVR_LOG("Stab: flat stuck joint %ls (%s hand, %ls) made: bone %ls, thrust %d, bone mass %.2f, joints %d", cs->GetName().c_str(),
                              side ? "right" : "left", held->GetName().c_str(), stab_name_var(cs, STR("Dismember Bone Name")).c_str(),
                              bool_property(cs, STR("Thrust?")) ? 1 : 0, stab_var(cs, STR("Bone Mass")), num);
@@ -26892,10 +26927,21 @@ namespace
                      side ? "right" : "left", cs->GetName().c_str(), now - joint_since[side], stab_var(cs, STR("Hitting Body")), stab_var(cs, STR("Activate Constraint")),
                      stab_var(cs, STR("Distance")), lin, ang, 100000.0 * bm, bm, stab_var(held, STR("Stuck In Body")), num);
         }
-        if (now - last_foe_log >= 0.1)
         {
-            last_foe_log = now;
-            foe_pelvis_log(pawn, "flat");
+            static double after_until = -1.0;
+            static bool was_stuck = false;
+            bool stuck_now = last_joint[0] || last_joint[1];
+            std::string bone = !g_stab_bone[1].empty() ? g_stab_bone[1] : g_stab_bone[0];
+            if (stuck_now) after_until = now + 0.5;
+            if (was_stuck && !stuck_now) foe_pelvis_log(pawn, "flat release", bone); // the tick it let go
+            was_stuck = stuck_now;
+            bool close = now <= after_until;
+            if (now - last_foe_log >= (close ? 0.05 : 0.1))
+            {
+                last_foe_log = now;
+                foe_pelvis_log(pawn, stuck_now ? "flat stuck" : close ? "flat after" : "flat", bone);
+            }
+            if (!close && !stuck_now) g_stab_bone[0].clear(), g_stab_bone[1].clear();
         }
     }
 
@@ -26911,16 +26957,44 @@ namespace
         double now = now_seconds();
         {
             // 27ijkn round 3: the foe's pelvis every 0.05 s while a held blade is stuck in him and 0.3 s after (drag).
+            // round 7: 0.5 s after, the stuck bone's and pelvis's velocity, and one line at the release with the hold lag/force.
             static double stuck_until = -1.0, last_log = -1.0;
+            static bool was_stuck = false;
+            static int last_side = 1;
             bool stuck = false;
+            int si = 0;
             for (const TCHAR* n : {STR("Weapon L"), STR("Weapon R")})
-                if (UObject* w = object_property(pawn, n); w && bool_property(w, STR("Stuck In Body"))) stuck = true;
-            if (stuck) stuck_until = now + 0.3;
+            {
+                UObject* w = object_property(pawn, n);
+                if (w && bool_property(w, STR("Stuck In Body")))
+                {
+                    stuck = true;
+                    last_side = si;
+                    RawArray* joints = value_ptr<RawArray>(w, STR("Stuck Constraints Array"));
+                    UObject* cs = joints && joints->Data && joints->Num > 0 ? static_cast<UObject*>(joints->Data[0]) : nullptr;
+                    if (cs)
+                    {
+                        std::wstring wb = stab_name_var(cs, STR("Dismember Bone Name"));
+                        if (!wb.empty() && wb != STR("None")) g_stab_bone[si] = std::string(wb.begin(), wb.end());
+                    }
+                }
+                ++si;
+            }
+            const std::string& bone = g_stab_bone[last_side];
+            if (was_stuck && !stuck)
+            {
+                foe_pelvis_log(pawn, "VR release", bone);
+                HSVR_LOG("Stab: VR release hold: %s hand lag %.1f cm, force %.0f N, controller along %.0f cm/s", last_side ? "right" : "left",
+                         g_hold[last_side].lag, g_hold[last_side].force_n, hsvr::length(g_stab_ctrl_vel[last_side]));
+            }
+            was_stuck = stuck;
+            if (stuck) stuck_until = now + 0.5;
             if (now <= stuck_until && now - last_log >= 0.05)
             {
                 last_log = now;
-                foe_pelvis_log(pawn, stuck ? "VR stuck" : "VR after");
+                foe_pelvis_log(pawn, stuck ? "VR stuck" : "VR after", bone);
             }
+            if (now > stuck_until) g_stab_bone[0].clear(), g_stab_bone[1].clear();
         }
         for (int side = 0; side < 2; ++side)
         {
@@ -39491,7 +39565,7 @@ namespace
         else if (w == "worn") value = (double)armour_worn(pawn).size(); // your worn pieces (panties not counted)
         else if (w == "player_health") value = read_number_variable(pawn, STR("Health"));
         else if (w == "player_cons") value = read_number_variable(pawn, STR("Consciousness"));
-        else if (w == "foe_worn" || w == "foe_fallen" || w == "foe_yields" || w == "foe_armed" || w == "foe_armed_r" || w == "foe_health" || w == "foe_cons" || w == "foe_dist")
+        else if (w == "foe_worn" || w == "foe_fallen" || w == "foe_yields" || w == "foe_armed" || w == "foe_armed_r" || w == "foe_health" || w == "foe_cons" || w == "foe_dist" || w == "foe_pelvis_z")
         {
             // the first other Willie: his worn pieces / whether he is down / down or yielding (Fallen,
             // Downed, Give Up, Asleep, DED) / whether his right or left hand holds a weapon (not a fist)
@@ -39507,6 +39581,14 @@ namespace
             else if (w == "foe_health") value = read_number_variable(foe, STR("Health"));
             else if (w == "foe_cons") value = read_number_variable(foe, STR("Consciousness"));
             else if (w == "foe_dist") value = hsvr::length(actor_location(foe) - actor_location(pawn)); // cm, actor to actor
+            else if (w == "foe_pelvis_z") // 27ijkn round 7 (test): his pelvis height over your actor's feet... as world z less your pelvis z + 96
+            {
+                UObject* fm = object_property(foe, STR("Mesh"));
+                UObject* pm = object_property(pawn, STR("Mesh"));
+                FName pel(STR("pelvis"), FNAME_Add);
+                if (!fm || !pm) known = false;
+                else value = socket_location(fm, pel).z;
+            }
             else if (w == "foe_armed_r") // his right hand only (a shield or second weapon in his left counts in foe_armed)
             {
                 UObject* r = object_property(foe, STR("Weapon R"));
@@ -42976,6 +43058,36 @@ namespace
             if (entry.command.rfind("hsvr.pawn_call ", 0) == 0)
             {
                 script_call_pawn(entry.command.substr(15));
+                continue;
+            }
+            if (entry.command.rfind("hsvr.foe_call ", 0) == 0)
+            {
+                // 27ijkn round 7 (test only): one no-argument function of the foe nearest him, by its exact name, once
+                // ("hsvr.foe_call Fall": the game's own knock-down event).
+                std::string name_text = entry.command.substr(14);
+                while (!name_text.empty() && name_text.back() == ' ') name_text.pop_back();
+                std::wstring wanted(name_text.begin(), name_text.end());
+                UObject* pawn = nullptr;
+                find_pawn_mesh(&pawn);
+                std::vector<UObject*> all;
+                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
+                UObject* foe = nullptr;
+                double best = 1e18;
+                for (UObject* o : all)
+                {
+                    if (!o || o == pawn || !object_alive(o) || o->GetName().rfind(STR("Default__"), 0) == 0 || !pawn) continue;
+                    double dd = hsvr::length(actor_location(o) - actor_location(pawn));
+                    if (dd < best) { best = dd; foe = o; }
+                }
+                UFunction* function = foe ? func_chain(foe, wanted.c_str()) : nullptr;
+                if (!function)
+                {
+                    HSVR_LOG("Script: hsvr.foe_call: no foe or no function \"%s\"", name_text.c_str());
+                    continue;
+                }
+                std::vector<uint8_t> block = param_block(function);
+                foe->ProcessEvent(function, block.data());
+                HSVR_LOG("Script: hsvr.foe_call %ls on %ls (%.0f cm away)", wanted.c_str(), foe->GetName().c_str(), best);
                 continue;
             }
             if (entry.command.rfind("hsvr.call ", 0) == 0)
