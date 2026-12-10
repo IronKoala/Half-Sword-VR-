@@ -735,7 +735,7 @@ namespace hsvr
         flag("disarm", c.disarm);
         num("disarm_grip_scale", c.disarm_grip_scale);
         num("disarm_hold_s", c.disarm_hold_s);
-        flag("pose_take_from_downed", c.pose_take_from_downed);
+        flag("pose_take_from_foe", c.pose_take_from_foe);
         num("disarm_stronger_ratio", c.disarm_stronger_ratio);
         num("disarm_yield_force_n", c.disarm_yield_force_n);
         num("disarm_yield_hold_s", c.disarm_yield_hold_s);

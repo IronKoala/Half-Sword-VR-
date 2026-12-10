@@ -8143,7 +8143,7 @@ namespace
     bool holster_snap(int side, UObject* pawn, UObject* mesh, UObject* w, const hsvr::Config& cfg);
     UObject* scabbard_pin(UObject* scab);
     UObject* scabbard_pinned_to(UObject* scab);
-    bool take_off_downed_foe(UObject* pawn, UObject* w);
+    bool take_off_foe(UObject* pawn, UObject* w);
     void return_scabbard_pin(UObject* pawn, UObject* scab, bool free);
     void pin_angular_limit(UObject* pin, const TCHAR* fn, uint8_t motion, double degrees);
     void remove_fist(int side, UObject* pawn, const char* why);
@@ -8597,10 +8597,10 @@ namespace
                 }
         }
         if (!set) return false;
-        // An item still in a downed foe's belt or back slot stays jointed to him through the game's set-up (playtest
-        // 2026-12-07 PM 832.9-845.8 s: his arming sword taken 4 times, pulled with up to 1789 N, never came off him; the key
-        // at 1264 s trailed 80 cm): the game frees a slot only for its own owner's draw, so the mod frees his first.
-        take_off_downed_foe(pawn, weapon);
+        // An item still in a foe's belt or back slot stays jointed to him through the game's set-up (playtest 2026-12-07 PM
+        // 832.9-845.8 s: his arming sword taken 4 times, pulled with up to 1789 N, never came off him; the key at 1264 s trailed
+        // 80 cm): Set Up Hand Weapon frees a slot only for its owner's draw, so the mod frees his first, as the game's rob does.
+        take_off_foe(pawn, weapon);
         pawn->ProcessEvent(fn, parameters);
         g_hold[side] = HoldState{};
         return true;
@@ -27076,13 +27076,16 @@ namespace
                  joint ? "broken" : "missing", um ? "run" : "missing", wt ? "removed" : "call missing", saved ? "emptied" : "NOT emptied");
     }
 
-    // An item the player's hand takes that sits in another Willie's slot (Weapon Slot R 1/R 2/L 1/L 2/Back) comes off him
-    // when he is down, yielding or dead (Matthew 2026-12-07: "I can't unequip or unholster weapons from enemy willies when
-    // they're down"), the way the player's own draw frees one: free_slot on HIM. A sword's scabbard stays pinned on his
-    // belt. A standing foe keeps his (a contested disarm is for what is in his hands). True when it freed one.
-    bool take_off_downed_foe(UObject* pawn, UObject* w)
+    // An item the player's hand takes that sits in another Willie's slot (Weapon Slot R 1/R 2/L 1/L 2/Back) comes off him, standing
+    // or down, the way the flat game's rob takes one (Willie_BP Strip Armor From Bone, weapon branch: Slot R 1 @9777, R 2 @10852,
+    // L 1 @11896, L 2 @12940, Back @9019): no Fallen / Give Up gate there (that gate is on the armour branch only, @3962), and the
+    // robbed man's AI turns hostile (Aggression 1, @1453-1700). The mod used to leave it on a man who was "up" (Dec 7) while the
+    // hand still took it: playtest 2026-12-10 05:50 m01 (1016.977 s, a knight on his knees, Kneel Falling 1 but none of Fallen/
+    // Downed/Give Up/Asleep/DED) - the sword stayed jointed in his slot, the let-go's holster then pulled his scabbard off his
+    // belt and the sword could never be holstered or wheeled. True when it freed one.
+    bool take_off_foe(UObject* pawn, UObject* w)
     {
-        if (!pawn || !w || !hsvr::config().pose_take_from_downed) return false;
+        if (!pawn || !w || !hsvr::config().pose_take_from_foe) return false;
         std::vector<UObject*> willies;
         UObjectGlobals::FindAllOf(STR("Willie_BP_C"), willies);
         for (UObject* foe : willies)
@@ -27092,13 +27095,17 @@ namespace
             {
                 if (object_property(foe, k_slots[i].var) != w) continue;
                 std::string why;
-                if (!willie_yields(foe, &why))
-                {
-                    HSVR_LOG("Grab: %ls is in %ls's %ls but he is up (%s): left on him", w->GetName().c_str(), foe->GetName().c_str(), k_slots[i].var, why.c_str());
-                    return false;
-                }
-                free_slot(foe, i, w, "taken off a downed foe");
-                HSVR_LOG("Grab: %ls taken out of downed %ls's %ls (%s)", w->GetName().c_str(), foe->GetName().c_str(), k_slots[i].var, why.c_str());
+                willie_yields(foe, &why);
+                free_slot(foe, i, w, "taken off a foe");
+                // The rob's own clears beyond the draw's bookkeeping: Last Sheathed Weapon <S> = None (L 1 @12445).
+                set_variable(foe, k_slots[i].side == 0 ? STR("Last Sheathed Weapon L") : STR("Last Sheathed Weapon R"), 0.0, nullptr, nullptr);
+                Call gc(foe, STR("GetController"));
+                gc.run();
+                UObject* ctl = gc.object_result();
+                const bool ai = ctl && is_a(ctl, STR("AI_BP_C"));
+                if (ai) set_variable(ctl, STR("Aggression"), 1.0);
+                HSVR_LOG("Grab: %ls taken out of %ls's %ls (%s)%s", w->GetName().c_str(), foe->GetName().c_str(), k_slots[i].var, why.c_str(),
+                         ai ? "; his AI turns hostile (Aggression 1), as the game's rob does" : "");
                 return true;
             }
         }
