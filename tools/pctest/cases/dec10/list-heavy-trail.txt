@@ -1,5 +1,7 @@
 # Dec 10 5:50 AM marker 9: heavy carried things trail his hand (weight counted twice). heavy_trail_old = old heft cap (load lag off) for comparison.
 heavy_trail|steps-heavy_trail.txt|test_room_foes=1
 heavy_trail_old|steps-heavy_trail.txt|test_room_foes=1;pose_grab_load_lag=0
+heavy_trail_rock|steps-heavy_trail_rock.txt|test_room_foes=1
+heavy_trail_rock_old|steps-heavy_trail_rock.txt|test_room_foes=1;pose_grab_load_lag=0
 rock_slip|steps-rock_slip.txt|test_room_foes=1
 grabload_rock|../dec09/steps-grabload_rock.txt|test_room_foes=1
