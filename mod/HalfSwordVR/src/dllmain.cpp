@@ -8278,7 +8278,8 @@ namespace
     bool holster_snap(int side, UObject* pawn, UObject* mesh, UObject* w, const hsvr::Config& cfg);
     UObject* scabbard_pin(UObject* scab);
     UObject* scabbard_pinned_to(UObject* scab);
-    bool take_off_downed_foe(UObject* pawn, UObject* w);
+    bool take_off_foe(UObject* pawn, UObject* w);
+    UObject* child_component(UObject* parent, int index);
     void return_scabbard_pin(UObject* pawn, UObject* scab, bool free);
     void pin_angular_limit(UObject* pin, const TCHAR* fn, uint8_t motion, double degrees);
     void remove_fist(int side, UObject* pawn, const char* why);
@@ -8732,10 +8733,10 @@ namespace
                 }
         }
         if (!set) return false;
-        // An item still in a downed foe's belt or back slot stays jointed to him through the game's set-up (playtest
-        // 2026-12-07 PM 832.9-845.8 s: his arming sword taken 4 times, pulled with up to 1789 N, never came off him; the key
-        // at 1264 s trailed 80 cm): the game frees a slot only for its own owner's draw, so the mod frees his first.
-        take_off_downed_foe(pawn, weapon);
+        // An item still in a foe's belt or back slot stays jointed to him through the game's set-up (playtest 2026-12-07 PM
+        // 832.9-845.8 s: his arming sword taken 4 times, pulled with up to 1789 N, never came off him; the key at 1264 s trailed
+        // 80 cm): Set Up Hand Weapon frees a slot only for its owner's draw, so the mod frees his first, as the game's rob does.
+        take_off_foe(pawn, weapon);
         pawn->ProcessEvent(fn, parameters);
         g_hold[side] = HoldState{};
         return true;
@@ -27504,13 +27505,16 @@ namespace
                  joint ? "broken" : "missing", um ? "run" : "missing", wt ? "removed" : "call missing", saved ? "emptied" : "NOT emptied");
     }
 
-    // An item the player's hand takes that sits in another Willie's slot (Weapon Slot R 1/R 2/L 1/L 2/Back) comes off him
-    // when he is down, yielding or dead (Matthew 2026-12-07: "I can't unequip or unholster weapons from enemy willies when
-    // they're down"), the way the player's own draw frees one: free_slot on HIM. A sword's scabbard stays pinned on his
-    // belt. A standing foe keeps his (a contested disarm is for what is in his hands). True when it freed one.
-    bool take_off_downed_foe(UObject* pawn, UObject* w)
+    // An item the player's hand takes that sits in another Willie's slot (Weapon Slot R 1/R 2/L 1/L 2/Back) comes off him, standing
+    // or down, the way the flat game's rob takes one (Willie_BP Strip Armor From Bone, weapon branch: Slot R 1 @9777, R 2 @10852,
+    // L 1 @11896, L 2 @12940, Back @9019): no Fallen / Give Up gate there (that gate is on the armour branch only, @3962), and the
+    // robbed man's AI turns hostile (Aggression 1, @1453-1700). The mod used to leave it on a man who was "up" (Dec 7) while the
+    // hand still took it: playtest 2026-12-10 05:50 m01 (1016.977 s, a knight on his knees, Kneel Falling 1 but none of Fallen/
+    // Downed/Give Up/Asleep/DED) - the sword stayed jointed in his slot, the let-go's holster then pulled his scabbard off his
+    // belt and the sword could never be holstered or wheeled. True when it freed one.
+    bool take_off_foe(UObject* pawn, UObject* w)
     {
-        if (!pawn || !w || !hsvr::config().pose_take_from_downed) return false;
+        if (!pawn || !w || !hsvr::config().pose_take_from_foe) return false;
         std::vector<UObject*> willies;
         UObjectGlobals::FindAllOf(STR("Willie_BP_C"), willies);
         for (UObject* foe : willies)
@@ -27520,13 +27524,45 @@ namespace
             {
                 if (object_property(foe, k_slots[i].var) != w) continue;
                 std::string why;
-                if (!willie_yields(foe, &why))
+                willie_yields(foe, &why);
+                free_slot(foe, i, w, "taken off a foe");
+                // The rob's own steps beyond the draw's bookkeeping, all on him (Strip Armor From Bone L 1 @12148-12889; R 1 @10062-10380):
+                // Set Weapon Damping Drop on the item, Last Sheathed Weapon <S> = None, and when his Scabbard_<S>_<n> is set, Current
+                // Scabbard <S> = None and that scabbard's child 0 broken and destroyed. Child 0 is the pelvis pin Sheathe on Spawn
+                // attaches to it (@3197-3421; the blade's slot joint is never attached), so the scabbard comes off him with the
+                // sword, loose: nothing in the game pins it to the robber (his Set Up Hand Weapon only clears his own Scabbard_*).
+                Call(w, STR("Set Weapon Damping Drop")).run();
+                const bool L = k_slots[i].side == 0;
+                set_variable(foe, L ? STR("Last Sheathed Weapon L") : STR("Last Sheathed Weapon R"), 0.0, nullptr, nullptr);
+                const char* scab_says = "no scabbard var";
+                if (k_slots[i].slot < 2)
                 {
-                    HSVR_LOG("Grab: %ls is in %ls's %ls but he is up (%s): left on him", w->GetName().c_str(), foe->GetName().c_str(), k_slots[i].var, why.c_str());
-                    return false;
+                    const TCHAR* scab_var = L ? (k_slots[i].slot == 0 ? STR("Scabbard_L_1") : STR("Scabbard_L_2"))
+                                              : (k_slots[i].slot == 0 ? STR("Scabbard_R_1") : STR("Scabbard_R_2"));
+                    scab_says = "his scabbard var empty";
+                    if (UObject* scab = object_property(foe, scab_var); scab && object_alive(scab))
+                    {
+                        set_variable(foe, L ? STR("Current Scabbard L") : STR("Current Scabbard R"), 0.0, nullptr, nullptr);
+                        UObject* pin = child_component(scab, 0);
+                        if (pin && is_a(pin, STR("PhysicsConstraintComponent")))
+                        {
+                            Call(pin, STR("BreakConstraint")).run();
+                            Call unpin(pin, STR("K2_DestroyComponent"));
+                            unpin.object(STR("Object"), foe);
+                            unpin.run();
+                            scab_says = "its pin to his pelvis broken: the scabbard comes off him loose";
+                        }
+                        else
+                            scab_says = pin ? "its child 0 is not a joint: left" : "it has no child 0: left";
+                    }
                 }
-                free_slot(foe, i, w, "taken off a downed foe");
-                HSVR_LOG("Grab: %ls taken out of downed %ls's %ls (%s)", w->GetName().c_str(), foe->GetName().c_str(), k_slots[i].var, why.c_str());
+                Call gc(foe, STR("GetController"));
+                gc.run();
+                UObject* ctl = gc.object_result();
+                const bool ai = ctl && is_a(ctl, STR("AI_BP_C"));
+                if (ai) set_variable(ctl, STR("Aggression"), 1.0);
+                HSVR_LOG("Grab: %ls taken out of %ls's %ls (%s); %s%s", w->GetName().c_str(), foe->GetName().c_str(), k_slots[i].var, why.c_str(), scab_says,
+                         ai ? "; his AI turns hostile (Aggression 1), as the game's rob does" : "");
                 return true;
             }
         }
@@ -28563,6 +28599,8 @@ namespace
     bool sheathe_cross_begin(int side, UObject* pawn, UObject* w, const SheathFit& fit);
     bool holster_across(int side, int ts, UObject* pawn, UObject* w, const std::string& socket, uint8_t slot, double d, double kind);
     UObject* scabbard_pinned_to(UObject* scab);
+    bool belt_mouth(int side, UObject* pawn, hsvr::Vec3& mouth, hsvr::Vec3& axis, const char** socket_out);
+    bool first_sheathe_at(int side, UObject* pawn, UObject* w, UObject* base, const hsvr::Vec3& mouth, const hsvr::Vec3& ax);
     bool wheel_holster(int side, UObject* pawn, UObject* mesh, UObject* w, const hsvr::Config& cfg)
     {
         using namespace hsvr;
@@ -28599,7 +28637,33 @@ namespace
         {
             // A sword goes into its own scabbard: where that scabbard hangs on him.
             auto fit = g_sheath_fit.find(w);
-            if (scabbard_pinned_to(scab) != pawn) return refuse("its scabbard is not on you");
+            UObject* pinned_to = scabbard_pinned_to(scab);
+            if (!pinned_to && held_scabbard(1 - side) != scab)
+            {
+                // Its scabbard is loose, on no one (a sword taken off a foe: the game's rob breaks his belt pin; one found lying
+                // about): its first sheathe, sword and scabbard onto that belt slot, as a let-go at the hip does (first_sheathe).
+                // That is the hand's own hip and the slot the game's Assign picks there (1 if empty, else 2): Dec 10 05:50 m01,
+                // a sword taken off a knight was refused here every time ("its scabbard is not on you").
+                if (!belt || read_number_variable(w, STR("SheathSlot")) != 0.0) return refuse("its scabbard is not on you, and it is not a belt sword");
+                Vec3 mouth, ax;
+                const char* sock = "";
+                if (!belt_mouth(side, pawn, mouth, ax, &sock)) return refuse("its scabbard is not on you, and that hand's hip has no free sword slot");
+                if (sd.side != side || std::string(sock) != sd.socket)
+                {
+                    char why[128];
+                    std::snprintf(why, sizeof why, "its scabbard is not on you: it goes on first at %s (that hand's hip, the slot the game picks)", sock);
+                    return refuse(why);
+                }
+                if (!first_sheathe_at(side, pawn, w, base, mouth, ax)) return refuse("its scabbard is not on you, and its first sheathe did not begin");
+                drop_weapon(side, pawn, false, true);
+                g_count_wheel_holsters.fetch_add(1);
+                g_wheel_hang_check = WheelHangCheck{slot, w, now_seconds() + 1.0};
+                controllers_buzz(side, 0.4f);
+                HSVR_LOG("Wheel: %s hand let go of %ls over %ls: its first sheathe, sword and scabbard onto %s", hand, w->GetName().c_str(), sd.var, sock);
+                wheel_close("an item put away");
+                return true;
+            }
+            if (pinned_to != pawn) return refuse("its scabbard is on someone else");
             if (fit == g_sheath_fit.end() || fit->second.scab != scab) return refuse("its scabbard is on you, but not where the mod saw it drawn");
             const SheathFit f = fit->second;
             if (f.slot_side != sd.side || f.slot != sd.slot)
@@ -29571,6 +29635,16 @@ namespace
     // where its scabbard will hang (BaseMesh +Z along the slot's +Z, guard 1 cm short of the socket), the sheathe started (Assign +
     // Create Sheath Constraint, which brings the scabbard there and pins it), and the let-go then seats it (c9600e4).
     bool sheathe_begin(int side, UObject* pawn, UObject* w);
+    // The blade put all the way into where its scabbard will hang at that mouth and the sheathe begun (the let-go seats it).
+    bool first_sheathe_at(int side, UObject* pawn, UObject* w, UObject* base, const hsvr::Vec3& mouth, const hsvr::Vec3& ax)
+    {
+        using namespace hsvr;
+        Vec3 z = normalized(ax), xh = std::fabs(z.z) < 0.9 ? Vec3{0, 0, 1} : Vec3{1, 0, 0};
+        Vec3 x = normalized(xh - z * dot(xh, z));
+        set_component_transform(base, mouth - z * 1.0, quat_from_axes(x, cross(z, x), z), true);
+        g_hold[side].settle_until = -1.0;
+        return sheathe_begin(side, pawn, w);
+    }
     bool first_sheathe(int side, UObject* pawn, UObject* mesh, UObject* w, const hsvr::Config& cfg)
     {
         using namespace hsvr;
@@ -29597,11 +29671,7 @@ namespace
             HSVR_LOG("Holster: %s hand let go of %ls by %s too fast (a throw); dropped", hand, w->GetName().c_str(), sock);
             return false;
         }
-        Vec3 z = normalized(ax), xh = std::fabs(z.z) < 0.9 ? Vec3{0, 0, 1} : Vec3{1, 0, 0};
-        Vec3 x = normalized(xh - z * dot(xh, z));
-        set_component_transform(base, mouth - z * 1.0, quat_from_axes(x, cross(z, x), z), true);
-        g_hold[side].settle_until = -1.0;
-        bool ok = sheathe_begin(side, pawn, w);
+        bool ok = first_sheathe_at(side, pawn, w, base, mouth, ax);
         HSVR_LOG("Holster: %s hand let go of %ls %.0f cm from %s: its first sheathe, sword and scabbard onto the belt %s", hand, w->GetName().c_str(), d, sock,
                  ok ? "(sheathe started; the let-go seats it)" : "NOT started; dropped");
         return ok;

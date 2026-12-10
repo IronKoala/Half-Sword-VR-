@@ -1,0 +1,10 @@
+ROUND 5: INSTALL (coordinator gave this thread the install slot at 15:13Z; Matthew's standing rule: install without asking,
+cmsg_012c7x7KzMrWFVtPD6fDQyFgX9e5BQNoh24amiQxHUgJEh "install and stop asking me to install" and
+cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf "Don't ask for permission. Just do it.").
+1. Build the PLAIN dll (no test hooks) from branch tip (70bb966 or newer; it merges claude/project-thread-73wynj 831658b).
+2. Check Half Sword is NOT running for Matthew (no non-test HalfSword process using the real game folder). If it is, wait and retry; never ask him.
+3. Check the installed dll in C:\Games\Steam\steamapps\common\Half Sword is 47AE33B3 (sha1 prefix) and the ini F7BA2BAC. If not, STOP and report.
+4. Back up dll + ini + current save into HalfSwordDecomp\private\backup-<UTC>-install-3uvj55-robsword.
+5. Install the new main.dll. In his HalfSwordVR.ini change only the line pose_take_from_downed=1 to pose_take_from_foe=1 (keep its value;
+   if the key is missing, add pose_take_from_foe=1 under the same section as the old key). Leave every other line alone.
+6. Report: new dll sha1 (first 8) + CRC if you compute it, ini sha1 before/after, backup folder, commit built. Then write STOP-free: keep polling 30 more min then end.
