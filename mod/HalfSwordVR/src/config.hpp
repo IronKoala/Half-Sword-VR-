@@ -470,6 +470,8 @@ namespace hsvr
         double pose_vr_thrust_space_cm = 100.0;
         double pose_stamina_force_cap_n = 250.0;  // playtest 2026-11-21: clean holds p90 60 N, real swings 36-216 N, snags up to 1019 N
         double pose_stamina_torque_cap_nm = 30.0; // clean holds p90 26.5 N m, swings 8-32, snags up to 290
+        // (A blade in a wound is held by the same joint as ever, B&S. This switch only keeps the wound bookkeeping.)
+        bool stab_wound_hold = true;
         // A weapon the mod holds is never left "Being Rubber Banded" by the game (it then can't stick and hits at x0.1).
         bool stab_no_rubber_band = true;
         double stab_pickup_grace_s = 0.3; // the game's 2 s "Just Picked Up" (no sticking) cut to this; < 0 = the game's
@@ -491,9 +493,22 @@ namespace hsvr
         // turns a one-handed weapon end for end at the same spot on its handle, gliding over grip_flip_s.
         bool grip_flip = true;
         bool grip_flip_short_only = true; // only daggers, short swords and one-handed swords flip (Matthew 2026-11-21)
+        // A blade stuck in someone comes out when your hand pulls more than stab_yank_cm from its grip for stab_yank_s
+        // (0 = never). Matthew 2026-12-10: pulling out must never drag the body (was 35 cm for 0.25 s, plus stab_drag).
+        double stab_yank_cm = 10.0;
+        bool stab_yank_any_way = true; // the pull counts in any direction but deeper (0 = only straight back out along the wound)
+        double stab_yank_s = 0.0;
         double grip_flip_open_hand = 1.0; // Matthew 2026-12-07: the hand opens as the flip starts, closed by its end (0 = off, 1 = fully open mid-turn)
         double grip_flip_s = 0.4; // Matthew 2026-11-21: 0.3 flipped too fast, 25% slower
         double grip_flip_tap_s = 0.4;
+        double stab_wound_settle_s = 0.2; // no pulling out for this long after it goes in
+        double stab_wound_settle_max_s = 0.8; // a young stick is held open until the game's own keep trace passes, at most this long
+        // A blade the game has just stuck is set this far into the wound along its tip (cm), plus
+        // stab_start_depth_per_ms cm for each cm/s of the controller along it, at most _max_cm
+        // (the game's stuck joint lets the blade slide 5 cm along a thrust).
+        double stab_start_depth_cm = 0.0; // 0 = off (stab-test11: a teleport into the wound made it let go)
+        double stab_start_depth_per_ms = 0.01;
+        double stab_start_depth_max_cm = 4.5;
         // A worn helmet's collision is not part of his body mesh: the game welds it onto CM_Helmet, which
         // pose_hold_ignore_body doesn't cover. On: the held weapon ignores that too (his own only).
         bool pose_hold_ignore_own_helmet = true;
@@ -860,6 +875,9 @@ namespace hsvr
         double pose_swing_speed_lo = 1.5;
         double pose_swing_speed_hi = 7.0;
         double pose_swing_aim_cm = 60.0; // the swing feed's aim: your hand this far from your chest (sideways/up) = the game's aim rim (90)
+        bool pose_swing_cap = true;          // the held item can't move faster than the flat game's own arm (round 6, 2026-12-10)
+        double pose_swing_cap_scale = 1.0;   // x the flat game's top speeds
+        double pose_swing_cap_free_from_mr = 1.99; // Muscle Rate at or above which there is no cap (the giga Willie, 2); below it the full flat cap
         // Test switch: 1 = hand swing speed (slaps, the game's swing feed) is measured against his posed chest; 0 = against his
         // capsule. Off: run 16 34f9db2 showed the run-14 slaps came from the test rig's hand jump, not the capsule, and against
         // the chest his bend and twist alone made the still left hand slap (swing speed 33-67).
