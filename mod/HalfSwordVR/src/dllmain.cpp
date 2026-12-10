@@ -21426,7 +21426,16 @@ namespace
         for (int32_t i = 0; i < joints->Num; ++i)
         {
             UObject* cs = static_cast<UObject*>(joints->Data[i]);
-            if (cs && object_alive(cs) && !object_property(cs, STR("Constraint"))) return false;
+            if (!cs || !object_alive(cs)) continue;
+            if (!prop_chain(cs, STR("Constraint")))
+            {
+                // Not the joint the decompile shows (a game update?): never hold a blade in him for it.
+                static bool told = false;
+                if (!told) HSVR_LOG("Stab: %ls has no \"Constraint\" variable: stuck joints are not waited for", cs->GetName().c_str());
+                told = true;
+                continue;
+            }
+            if (!object_property(cs, STR("Constraint"))) return false;
         }
         return true;
     }
@@ -21448,17 +21457,29 @@ namespace
     {
         if (!weapon) return false;
         double now = hsvr::now_seconds();
+        // The setup is one frame late (Delay 0), so a wait is a tick or two. If a joint is still not set up after
+        // 0.25 s its setup is not coming, and with it no meat loop: let the blade out rather than drag him.
+        static UObject* waiting_for = nullptr;
+        static double wait_since = -1.0;
         if (!stuck_joints_ready(weapon))
         {
             ++g_mod_release_waits;
-            static double last_told = -10.0;
-            if (now - last_told > 0.25)
+            if (waiting_for != weapon) waiting_for = weapon, wait_since = now;
+            if (now - wait_since < 0.25)
             {
-                HSVR_LOG("Stab: %ls waits to be let out: its stuck joint is not set up yet", weapon->GetName().c_str());
-                last_told = now;
+                static double last_told = -10.0;
+                if (now - last_told > 0.25)
+                {
+                    HSVR_LOG("Stab: %ls waits to be let out: its stuck joint is not set up yet", weapon->GetName().c_str());
+                    last_told = now;
+                }
+                return false;
             }
-            return false;
+            HSVR_LOG("Stab: %ls let out after waiting %.2f s: its stuck joint never set up", weapon->GetName().c_str(), now - wait_since);
         }
+        else if (waiting_for == weapon)
+            HSVR_LOG("Stab: %ls let out once its stuck joint set up (%.3f s)", weapon->GetName().c_str(), now - wait_since);
+        waiting_for = nullptr;
         if (RawArray* joints = value_ptr<RawArray>(weapon, STR("Stuck Constraints Array")); joints && joints->Data)
             for (int32_t i = 0; i < joints->Num; ++i)
                 if (UObject* cs = static_cast<UObject*>(joints->Data[i])) g_meat_watch.push_back({cs, now + 1.0, false});
