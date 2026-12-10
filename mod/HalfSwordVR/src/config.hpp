@@ -475,14 +475,6 @@ namespace hsvr
         // A weapon the mod holds is never left "Being Rubber Banded" by the game (it then can't stick and hits at x0.1).
         bool stab_no_rubber_band = true;
         double stab_pickup_grace_s = 0.3; // the game's 2 s "Just Picked Up" (no sticking) cut to this; < 0 = the game's
-        // A body with the weapon stuck in it is dragged by the hand (all its strength x
-        // stab_drag_force_scale across the wound) instead of the hand letting go; the weapon slips
-        // only after pulling at full strength with the grip past reach for stab_drag_grip_s x his
-        // strength. A yank (pull-out) counts only the hand's distance out along the wound.
-        bool stab_drag = true;
-        double stab_drag_grip_s = 2.0; // (unused since the arm's-length pull-out)
-        double stab_drag_reach_slack_cm = 8.0; // a stuck thrust past arm's length by this much ...
-        double stab_drag_reach_s = 0.15;       // ... this long comes out of the body (stays in the hand)
         // Every other hit of a held weapon on a person gets his arm's mass behind it (kg, times his
         // strength), at the speed the struck point closes on the surface (from hit_assist_min_cms).
         bool hit_assist = true;
@@ -501,11 +493,11 @@ namespace hsvr
         // turns a one-handed weapon end for end at the same spot on its handle, gliding over grip_flip_s.
         bool grip_flip = true;
         bool grip_flip_short_only = true; // only daggers, short swords and one-handed swords flip (Matthew 2026-11-21)
-        // A blade stuck in someone is torn out when your hand is more than stab_yank_cm from its grip
-        // for stab_yank_s (0 = never).
-        double stab_yank_cm = 35.0;
+        // A blade stuck in someone comes out when your hand pulls more than stab_yank_cm from its grip for stab_yank_s
+        // (0 = never). Matthew 2026-12-10: pulling out must never drag the body (was 35 cm for 0.25 s, plus stab_drag).
+        double stab_yank_cm = 10.0;
         bool stab_yank_any_way = true; // the pull counts in any direction but deeper (0 = only straight back out along the wound)
-        double stab_yank_s = 0.25;
+        double stab_yank_s = 0.0;
         double grip_flip_open_hand = 1.0; // Matthew 2026-12-07: the hand opens as the flip starts, closed by its end (0 = off, 1 = fully open mid-turn)
         double grip_flip_s = 0.4; // Matthew 2026-11-21: 0.3 flipped too fast, 25% slower
         double grip_flip_tap_s = 0.4;
