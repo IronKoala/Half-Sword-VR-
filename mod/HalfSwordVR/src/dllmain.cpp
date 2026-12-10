@@ -2324,6 +2324,8 @@ namespace
     // hsvr.still_trace 0/1/2: what moves a held weapon (Matthew 2026-11-24 "why is there small hand jitter
     // at all?"). 1 = a "Still:" line every 0.5 s per held weapon, 2 = also one line every tick.
     std::atomic<int> g_still_trace{0};
+    std::atomic<double> g_fake_punch_s{0.12}; // hsvr.arm_move 16 <s> <low cm>: the punch's travel time (0.12 = ~5-8 m/s)...
+    std::atomic<double> g_fake_punch_low_cm{0.0}; // ...and how far below the usual rest it starts (an uppercut)
     std::atomic<double> g_fake_draw_cm{0.0}; // hsvr.arm_move 11 <cm>: the draw test pulls this far (0: 1.3 x its length)
     std::atomic<int> g_fake_arm_epoch{0}; // bumped by every hsvr.arm_move: timed test paths restart
     std::atomic<double> g_fake_two_up{20.0};
@@ -3392,15 +3394,17 @@ namespace
                     Vec3 rest = shoulder + body.rotate(Vec3{25.0, out * 10.0, -5.0});
                     if (mode == 16)
                     {
+                        rest = rest + Vec3{0.0, 0.0, -g_fake_punch_low_cm.load()};
+                        const double ps = (std::max)(0.02, g_fake_punch_s.load());
                         Vec3 head = socket_location(fm, bone_fname("head"));
                         Vec3 dir = head - rest;
                         double dl = length(dir);
                         Vec3 hit = dl > 1.0 ? head + dir * (10.0 / dl) : head;
                         double t = std::fmod(now - t0, 2.2);
                         if (t < 1.4) grip = rest;
-                        else if (t < 1.52) grip = rest + (hit - rest) * ((t - 1.4) / 0.12);
-                        else if (t < 1.72) grip = hit;
-                        else grip = hit + (rest - hit) * (std::min)(1.0, (t - 1.72) / 0.5);
+                        else if (t < 1.4 + ps) grip = rest + (hit - rest) * ((t - 1.4) / ps);
+                        else if (t < 1.6 + ps) grip = hit;
+                        else grip = hit + (rest - hit) * (std::min)(1.0, (t - 1.6 - ps) / 0.5);
                     }
                     else
                     {
@@ -42445,6 +42449,8 @@ namespace
                 int got = sscanf(entry.command.c_str() + 14, "%d %lf %lf %lf", &mode_arg, &a1, &a2, &a3);
                 if (got >= 2) g_fake_two_up.store(a1);
                 g_fake_draw_cm.store(mode_arg == 11 && got >= 2 ? a1 : 0.0);
+                g_fake_punch_s.store(mode_arg == 16 && got >= 2 && a1 > 0.0 ? a1 : 0.12);
+                g_fake_punch_low_cm.store(mode_arg == 16 && got >= 3 ? a2 : 0.0);
                 g_fake_two_online.store(mode_arg == 7 && got >= 3 && a2 != 0.0);
                 if (got >= 3) g_fake_thrust_pitch.store(a2);
                 if (got >= 4) g_fake_thrust_up.store(a3);
