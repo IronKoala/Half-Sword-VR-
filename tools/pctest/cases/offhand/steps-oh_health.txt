@@ -1,4 +1,4 @@
-# 885fjl: flat off-hand rule, Health <= 5 takes the second hand off and blocks re-grip until Health is back.
+# 885fjl: flat off-hand rule, Health <= 5 takes the second hand off and blocks re-grip until Health is back. Values re-set every 0.2 s (the game moves them).
 0.5:hsvr.wait room_ready = 1 20 0 room revealed
 0.6:hsvr.fake_head_drop 0
 0.6:hsvr.fake_look 0
@@ -10,22 +10,52 @@
 2.5:hsvr.arm_move 1
 2.6:hsvr.pawn_call Event Clear Sheathed Weapon Slots
 3:hsvr.squeeze 1 1
-3.5:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
-5.5:hsvr.expect held_r = 1 sword (Knight 3) in the right hand
-6:hsvr.arm_move 7 6 1
-7.5:hsvr.arm_move 7 6 1
+3.5:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 1
+5.5:hsvr.expect held_r = 1 longsword (Knight 1) in the right hand
+6:hsvr.arm_move 7 -12
+7.7:hsvr.arm_move 7 -12
 8:hsvr.squeeze 0 1
-9.5:hsvr.expect two_hand = 1 the second hand took the handle
-10:hsvr.pawn_set Health 4
+8.8:hsvr.if_free 0 hsvr.squeeze 0 0
+9:hsvr.if_free 0 hsvr.arm_move 7 -12
+9.3:hsvr.if_free 0 hsvr.squeeze 0 1
+9.5:hsvr.if_free 0 hsvr.squeeze 0 0
+9.6:hsvr.if_free 0 hsvr.arm_move 7 -12
+9.85:hsvr.if_free 0 hsvr.squeeze 0 1
+10:hsvr.expect two_hand = 1 the second hand took the handle
+10.0:hsvr.pawn_set Health 4
 10.1:hsvr.wait two_hand = 0 1.5 0 second hand off at Health 4
-10.2:hsvr.expect var:Health <= 5 (record) Health
-10.3:hsvr.squeeze 0 0
+10.2:hsvr.pawn_set Health 4
+10.4:hsvr.pawn_set Health 4
+10.6:hsvr.pawn_set Health 4
+10.6:hsvr.expect two_hand = 0 second hand off at Health 4
+10.6:hsvr.expect var:Health <= 5 (record) Health
+10.7:hsvr.squeeze 0 0
 10.8:hsvr.pawn_set Health 4
-10.9:hsvr.squeeze 0 1
-11.6:hsvr.expect two_hand = 0 can't take it again at Health 4
-11.8:hsvr.squeeze 0 0
-12:hsvr.pawn_set Health 100
-12:hsvr.pawn_set Consciousness 100
-12.6:hsvr.squeeze 0 1
-13.6:hsvr.expect two_hand = 1 takes it again at Health 100
-14:quit
+11.0:hsvr.pawn_set Health 4
+11.2:hsvr.pawn_set Health 4
+11.2:hsvr.squeeze 0 1
+11.4:hsvr.pawn_set Health 4
+11.6:hsvr.pawn_set Health 4
+11.8:hsvr.pawn_set Health 4
+12.0:hsvr.pawn_set Health 4
+12.0:hsvr.expect two_hand = 0 can't take it again at Health 4
+12.1:hsvr.squeeze 0 0
+12.2:hsvr.pawn_set Health 4
+12.4:hsvr.pawn_set Health 4
+12.6:hsvr.pawn_set Health 100
+12.6:hsvr.pawn_set Consciousness 100
+12.8:hsvr.pawn_set Health 100
+12.8:hsvr.pawn_set Consciousness 100
+13.0:hsvr.pawn_set Health 100
+13.0:hsvr.pawn_set Consciousness 100
+13.0:hsvr.arm_move 7 -12
+13.2:hsvr.pawn_set Health 100
+13.2:hsvr.pawn_set Consciousness 100
+13.4:hsvr.pawn_set Health 100
+13.4:hsvr.pawn_set Consciousness 100
+13.5:hsvr.squeeze 0 1
+13.9:hsvr.if_free 0 hsvr.squeeze 0 0
+14.0:hsvr.if_free 0 hsvr.arm_move 7 -12
+14.3:hsvr.if_free 0 hsvr.squeeze 0 1
+15.0:hsvr.expect two_hand = 1 takes it again at Health 100
+15.5:quit
