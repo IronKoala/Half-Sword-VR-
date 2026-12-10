@@ -1,0 +1,3 @@
+# k8: get-up with the lose screen skipped (test aid Player Match End 1)
+ko_cap|steps-ko_cap.txt
+vr_wake|steps-vr_wake.txt

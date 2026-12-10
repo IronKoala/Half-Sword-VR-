@@ -1,6 +1,7 @@
 // Settings read from HalfSwordVR.ini next to the mod. The file is re-read when it changes,
 // so values can be tuned while the game runs.
 #pragma once
+#include <algorithm>
 #include <string>
 
 namespace hsvr
@@ -1675,7 +1676,43 @@ namespace hsvr
         // You die: the mod stops posing you, physics goes on and he falls as a ragdoll; the view stays
         // on his head (no fade).
         bool death_ragdoll = true;
+        // Knocked out (Matthew 2026-12-10, overrides "the player is never knocked down" for this case): while the game has
+        // him Asleep (its Fall Asleep at Consciousness Cap 0; awake again from its Wake Up Event) the mod stops posing you,
+        // physics goes on and his own body goes limp as in the flat game (All Body Tonus 0), the view stays on his head and
+        // walking is off. Posed from the headset again when he wakes.
+        bool knockout_collapse = true;
+        // Awake again, he stays down until the game has him off the ground (Fallen 0) or his All Body Tonus is back to this (0..100).
+        double knockout_getup_tonus = 50.0;
+        // While knocked out the headset shows a very aggressive vignette (motion sickness while falling): darkness up to
+        // knockout_vignette_max, none within knockout_clear_deg of straight ahead, full knockout_ramp_deg further out. It comes
+        // in over knockout_fade_in_s and goes after he wakes over knockout_fade_out_s. On top of the game's own blackout.
+        double knockout_vignette_max = 1.0;
+        double knockout_clear_deg = 6.0;
+        double knockout_ramp_deg = 10.0;
+        double knockout_fade_in_s = 0.2;
+        double knockout_fade_out_s = 1.5;
     };
+
+    // The headset's blackout vignette: how dark (black, 0..1, capped at max) and between which angles from straight ahead
+    // it comes in (none inside clear_deg, full from full_deg). From the game's blackout (BLACK alpha, < 0 = not known) and the
+    // knocked-out share ko (0..1), which moves the shape toward knockout_* and darkens it to at least ko.
+    struct BlackoutShape
+    {
+        double black = 0.0, max = 0.0, clear_deg = 0.0, full_deg = 0.0;
+    };
+    inline BlackoutShape blackout_shape(const Config& c, double game_black, double ko)
+    {
+        ko = std::clamp(ko, 0.0, 1.0);
+        auto mix = [ko](double a, double b) { return a + (b - a) * ko; };
+        double clear0 = std::clamp(c.hud_black_clear_deg, 0.0, 80.0), full0 = std::clamp(clear0 + (std::max)(c.hud_black_ramp_deg, 0.5), 0.0, 85.0);
+        double clear1 = std::clamp(c.knockout_clear_deg, 0.0, 80.0), full1 = std::clamp(clear1 + (std::max)(c.knockout_ramp_deg, 0.5), 0.0, 85.0);
+        BlackoutShape b;
+        b.black = (std::max)(std::clamp(game_black, 0.0, 1.0), ko);
+        b.max = mix(std::clamp(c.hud_black_max, 0.0, 1.0), std::clamp(c.knockout_vignette_max, 0.0, 1.0));
+        b.clear_deg = mix(clear0, clear1);
+        b.full_deg = (std::max)(b.clear_deg + 0.5, mix(full0, full1));
+        return b;
+    }
 
     // Current settings (copy). Cheap enough to call once per frame.
     Config config();
