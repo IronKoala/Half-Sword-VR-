@@ -21,3 +21,5 @@ build/intermediate folders NOW (keep source, results, backups). Start no new bui
 2 minutes and go on when it does. Report GB freed right away with send_message.
 COPY E (coordinator 14:17Z): copy E belongs to the stamina thread. Let suite-3uvj55-r2 finish, then stay OFF E and run nothing more
 until this file names a copy for you. In your report say which copy you used and whether you put dll A7AFB556 into E at ~14:12Z.
+COPIES (coordinator 14:18Z): C and D belong to the foe thread, E to stamina: use NONE of them. No copy is yours yet; run no test game
+until a later line here names your copy. Compiling is fine once C: has >= 10 GB free.
