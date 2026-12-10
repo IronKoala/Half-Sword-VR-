@@ -268,6 +268,16 @@ namespace hsvr
         // Use SteamVR's native Steam Frame controller layout when offered (D-pad directions each get
         // their own job: Down jump, Up grip flip, Left bug marker). 0 = SteamVR remaps the Touch layout.
         bool input_frame_layout = true;
+        // Controller tracking jumps (ctl_jump_filter.hpp): a controller moving faster than input_jump_cms
+        // (cm/s, relative to the head; + input_jump_slack_cm a tick) is a tracking jump, not a hand: its last
+        // good pose is held until the tracker jumps back and then moves like a hand for input_jump_calm_ticks
+        // ticks (or comes back to the held pose, or input_jump_hold_max_s passes), then eased in over input_jump_ease_s.
+        bool input_jump_filter = true;
+        double input_jump_cms = 3000.0;
+        double input_jump_slack_cm = 5.0;
+        int input_jump_calm_ticks = 3;
+        double input_jump_hold_max_s = 1.5;
+        double input_jump_ease_s = 0.1;
         bool haptics_test = false;
         // 1 = once a second, where your character's body, head and hands are.
         bool log_body = false;
