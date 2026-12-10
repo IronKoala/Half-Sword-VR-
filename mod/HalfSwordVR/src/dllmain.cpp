@@ -8144,6 +8144,7 @@ namespace
     UObject* scabbard_pin(UObject* scab);
     UObject* scabbard_pinned_to(UObject* scab);
     bool take_off_foe(UObject* pawn, UObject* w);
+    UObject* child_component(UObject* parent, int index);
     void return_scabbard_pin(UObject* pawn, UObject* scab, bool free);
     void pin_angular_limit(UObject* pin, const TCHAR* fn, uint8_t motion, double degrees);
     void remove_fist(int side, UObject* pawn, const char* why);
@@ -27097,14 +27098,42 @@ namespace
                 std::string why;
                 willie_yields(foe, &why);
                 free_slot(foe, i, w, "taken off a foe");
-                // The rob's own clears beyond the draw's bookkeeping: Last Sheathed Weapon <S> = None (L 1 @12445).
-                set_variable(foe, k_slots[i].side == 0 ? STR("Last Sheathed Weapon L") : STR("Last Sheathed Weapon R"), 0.0, nullptr, nullptr);
+                // The rob's own steps beyond the draw's bookkeeping, all on him (Strip Armor From Bone L 1 @12148-12889; R 1 @10062-10380):
+                // Set Weapon Damping Drop on the item, Last Sheathed Weapon <S> = None, and when his Scabbard_<S>_<n> is set, Current
+                // Scabbard <S> = None and that scabbard's child 0 broken and destroyed. Child 0 is the pelvis pin Sheathe on Spawn
+                // attaches to it (@3197-3421; the blade's slot joint is never attached), so the scabbard comes off him with the
+                // sword, loose: nothing in the game pins it to the robber (his Set Up Hand Weapon only clears his own Scabbard_*).
+                Call(w, STR("Set Weapon Damping Drop")).run();
+                const bool L = k_slots[i].side == 0;
+                set_variable(foe, L ? STR("Last Sheathed Weapon L") : STR("Last Sheathed Weapon R"), 0.0, nullptr, nullptr);
+                const char* scab_says = "no scabbard var";
+                if (k_slots[i].slot < 2)
+                {
+                    const TCHAR* scab_var = L ? (k_slots[i].slot == 0 ? STR("Scabbard_L_1") : STR("Scabbard_L_2"))
+                                              : (k_slots[i].slot == 0 ? STR("Scabbard_R_1") : STR("Scabbard_R_2"));
+                    scab_says = "his scabbard var empty";
+                    if (UObject* scab = object_property(foe, scab_var); scab && object_alive(scab))
+                    {
+                        set_variable(foe, L ? STR("Current Scabbard L") : STR("Current Scabbard R"), 0.0, nullptr, nullptr);
+                        UObject* pin = child_component(scab, 0);
+                        if (pin && is_a(pin, STR("PhysicsConstraintComponent")))
+                        {
+                            Call(pin, STR("BreakConstraint")).run();
+                            Call unpin(pin, STR("K2_DestroyComponent"));
+                            unpin.object(STR("Object"), foe);
+                            unpin.run();
+                            scab_says = "its pin to his pelvis broken: the scabbard comes off him loose";
+                        }
+                        else
+                            scab_says = pin ? "its child 0 is not a joint: left" : "it has no child 0: left";
+                    }
+                }
                 Call gc(foe, STR("GetController"));
                 gc.run();
                 UObject* ctl = gc.object_result();
                 const bool ai = ctl && is_a(ctl, STR("AI_BP_C"));
                 if (ai) set_variable(ctl, STR("Aggression"), 1.0);
-                HSVR_LOG("Grab: %ls taken out of %ls's %ls (%s)%s", w->GetName().c_str(), foe->GetName().c_str(), k_slots[i].var, why.c_str(),
+                HSVR_LOG("Grab: %ls taken out of %ls's %ls (%s); %s%s", w->GetName().c_str(), foe->GetName().c_str(), k_slots[i].var, why.c_str(), scab_says,
                          ai ? "; his AI turns hostile (Aggression 1), as the game's rob does" : "");
                 return true;
             }
