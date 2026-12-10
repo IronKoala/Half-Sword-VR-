@@ -525,6 +525,8 @@ namespace hsvr
         flag("pose_hold_flat_arm", c.pose_hold_flat_arm);
         num("pose_hold_flat_gain_small", c.pose_hold_flat_gain_small);
         num("pose_hold_flat_gain_big", c.pose_hold_flat_gain_big);
+        num("pose_hold_flat_damp_small", c.pose_hold_flat_damp_small);
+        num("pose_hold_flat_damp_big", c.pose_hold_flat_damp_big);
         flag("pose_contact_flat", c.pose_contact_flat);
         num("pose_contact_hold_s", c.pose_contact_hold_s);
         num("pose_contact_ease_s", c.pose_contact_ease_s);
