@@ -24,3 +24,20 @@ C. Flat test on test copy E (or F if E busy), plain dll built from branch tip, o
 D. Commit + push round-2/ and the new case files. Report in one line via your normal channel.
 NOTE for every round with a test launch (coordinator 16:17Z): the PC is over the 2-test-game cap. Before EACH launch count running
 HalfswordUE5 processes; launch only when fewer than 2 test games run, otherwise wait and re-check every 2 min. Do parts A and B meanwhile.
+
+ROUND 3: WHAT FREES A FLAT CUT + VR STICK TIMES ON THE INSTALLED BUILD (no install)
+Branch tip now merges the latest installed branch claude/project-thread-l2n5iz 92c192b (dll installed = that). Rebuild from the tip.
+A. Flat run 3 showed Release All Jammed Bones on plain mouse cuts (43.298 Head 0.09 s, 45.006 clavicle_r 0.25 s) with NO Thrust key.
+   Find what calls it. Decompile: list every block that reaches WB @131812 / @129948 (and any other RAJB / GGAGA call in WB, MW, CWS)
+   and what event/input/latent delay starts each. Then prove it with a test-only hook in the flat log: log every Willie event in the
+   set {Thrust R, Thrust L, InpActEvt_Thrust*, any function you found} with time, so a rerun of flat_stuck (tier 0, not woken) shows
+   which one precedes each RAJB. Save round-3/flat-cut-release.md.
+B. VR rig, same build (plain + the test log), test copy E, foe tier 0 not woken, Knight sword, stab_log=1:
+   - thrusts: existing tools/pctest/cases/xy9eao/steps-stuck_pull.txt and steps-stuck_pull_fast.txt (installed yank: stab_yank_cm 10, any way, 0 s);
+   - cuts: write tools/pctest/cases/stuck-flat/steps-vr_cut.txt: the same set-up, foe_front 70, then 8 side cuts through his chest/neck
+     with hsvr.arm_move (copy the swing steps of an existing swing-cap or whoosh case that hits a foe) at about 300-600 cm/s at the hand.
+   For each stick (thrust or cut) list: bone, how long it lasted, what freed it ("Hold: ... pulls ... out of the wound" = yank,
+   "cut goes through" = cut_follow_through, the joint's own trace, RAJB), hold lag at stick and at release, and the foe's pelvis move
+   while stuck (drag?). Run each case set twice: once as is, once with extra ini cut_follow_through=0.
+   Save round-3/vr-sticks.md with a table next to the flat numbers from round 2 (flat cuts 0.05-0.25 s, flat thrusts ~0.5 s).
+C. Respect the 2-test-game cap. Commit + push round-3/ and the case files; report one line.
