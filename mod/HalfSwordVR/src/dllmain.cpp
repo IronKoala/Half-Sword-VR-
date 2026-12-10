@@ -28180,6 +28180,8 @@ namespace
     bool sheathe_cross_begin(int side, UObject* pawn, UObject* w, const SheathFit& fit);
     bool holster_across(int side, int ts, UObject* pawn, UObject* w, const std::string& socket, uint8_t slot, double d, double kind);
     UObject* scabbard_pinned_to(UObject* scab);
+    bool belt_mouth(int side, UObject* pawn, hsvr::Vec3& mouth, hsvr::Vec3& axis, const char** socket_out);
+    bool first_sheathe_at(int side, UObject* pawn, UObject* w, UObject* base, const hsvr::Vec3& mouth, const hsvr::Vec3& ax);
     bool wheel_holster(int side, UObject* pawn, UObject* mesh, UObject* w, const hsvr::Config& cfg)
     {
         using namespace hsvr;
@@ -28216,7 +28218,33 @@ namespace
         {
             // A sword goes into its own scabbard: where that scabbard hangs on him.
             auto fit = g_sheath_fit.find(w);
-            if (scabbard_pinned_to(scab) != pawn) return refuse("its scabbard is not on you");
+            UObject* pinned_to = scabbard_pinned_to(scab);
+            if (!pinned_to && held_scabbard(1 - side) != scab)
+            {
+                // Its scabbard is loose, on no one (a sword taken off a foe: the game's rob breaks his belt pin; one found lying
+                // about): its first sheathe, sword and scabbard onto that belt slot, as a let-go at the hip does (first_sheathe).
+                // That is the hand's own hip and the slot the game's Assign picks there (1 if empty, else 2): Dec 10 05:50 m01,
+                // a sword taken off a knight was refused here every time ("its scabbard is not on you").
+                if (!belt || read_number_variable(w, STR("SheathSlot")) != 0.0) return refuse("its scabbard is not on you, and it is not a belt sword");
+                Vec3 mouth, ax;
+                const char* sock = "";
+                if (!belt_mouth(side, pawn, mouth, ax, &sock)) return refuse("its scabbard is not on you, and that hand's hip has no free sword slot");
+                if (sd.side != side || std::string(sock) != sd.socket)
+                {
+                    char why[128];
+                    std::snprintf(why, sizeof why, "its scabbard is not on you: it goes on first at %s (that hand's hip, the slot the game picks)", sock);
+                    return refuse(why);
+                }
+                if (!first_sheathe_at(side, pawn, w, base, mouth, ax)) return refuse("its scabbard is not on you, and its first sheathe did not begin");
+                drop_weapon(side, pawn, false, true);
+                g_count_wheel_holsters.fetch_add(1);
+                g_wheel_hang_check = WheelHangCheck{slot, w, now_seconds() + 1.0};
+                controllers_buzz(side, 0.4f);
+                HSVR_LOG("Wheel: %s hand let go of %ls over %ls: its first sheathe, sword and scabbard onto %s", hand, w->GetName().c_str(), sd.var, sock);
+                wheel_close("an item put away");
+                return true;
+            }
+            if (pinned_to != pawn) return refuse("its scabbard is on someone else");
             if (fit == g_sheath_fit.end() || fit->second.scab != scab) return refuse("its scabbard is on you, but not where the mod saw it drawn");
             const SheathFit f = fit->second;
             if (f.slot_side != sd.side || f.slot != sd.slot)
@@ -29188,6 +29216,16 @@ namespace
     // where its scabbard will hang (BaseMesh +Z along the slot's +Z, guard 1 cm short of the socket), the sheathe started (Assign +
     // Create Sheath Constraint, which brings the scabbard there and pins it), and the let-go then seats it (c9600e4).
     bool sheathe_begin(int side, UObject* pawn, UObject* w);
+    // The blade put all the way into where its scabbard will hang at that mouth and the sheathe begun (the let-go seats it).
+    bool first_sheathe_at(int side, UObject* pawn, UObject* w, UObject* base, const hsvr::Vec3& mouth, const hsvr::Vec3& ax)
+    {
+        using namespace hsvr;
+        Vec3 z = normalized(ax), xh = std::fabs(z.z) < 0.9 ? Vec3{0, 0, 1} : Vec3{1, 0, 0};
+        Vec3 x = normalized(xh - z * dot(xh, z));
+        set_component_transform(base, mouth - z * 1.0, quat_from_axes(x, cross(z, x), z), true);
+        g_hold[side].settle_until = -1.0;
+        return sheathe_begin(side, pawn, w);
+    }
     bool first_sheathe(int side, UObject* pawn, UObject* mesh, UObject* w, const hsvr::Config& cfg)
     {
         using namespace hsvr;
@@ -29214,11 +29252,7 @@ namespace
             HSVR_LOG("Holster: %s hand let go of %ls by %s too fast (a throw); dropped", hand, w->GetName().c_str(), sock);
             return false;
         }
-        Vec3 z = normalized(ax), xh = std::fabs(z.z) < 0.9 ? Vec3{0, 0, 1} : Vec3{1, 0, 0};
-        Vec3 x = normalized(xh - z * dot(xh, z));
-        set_component_transform(base, mouth - z * 1.0, quat_from_axes(x, cross(z, x), z), true);
-        g_hold[side].settle_until = -1.0;
-        bool ok = sheathe_begin(side, pawn, w);
+        bool ok = first_sheathe_at(side, pawn, w, base, mouth, ax);
         HSVR_LOG("Holster: %s hand let go of %ls %.0f cm from %s: its first sheathe, sword and scabbard onto the belt %s", hand, w->GetName().c_str(), d, sock,
                  ok ? "(sheathe started; the let-go seats it)" : "NOT started; dropped");
         return ok;
