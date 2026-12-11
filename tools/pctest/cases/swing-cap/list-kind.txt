@@ -1,0 +1,8 @@
+# Per-kind swing cap (2026-12-11, thread b96ejq). Default 1 must match today; mace1h cap 0.5 must halve only the mace's cap;
+# the giga Willie must stay uncapped even with a kind cap set. Read "Kind: ... swing cap x" and "SwingCap:" log lines.
+min_mace1h|steps-min_mace1h.txt|
+min_mace1h_k05|steps-min_mace1h.txt|pose_kind_mace1h_cap_small=0.5;pose_kind_mace1h_cap_big=0.5
+min_arming_k05mace|steps-min_arming.txt|pose_kind_mace1h_cap_small=0.5;pose_kind_mace1h_cap_big=0.5
+med_mace1h|steps-med_mace1h.txt|
+med_mace1h_kmed05|steps-med_mace1h.txt|pose_kind_mace1h_cap_med=0.5
+max_arming_k05|steps-max_arming.txt|pose_kind_sword1h_cap_small=0.5;pose_kind_sword1h_cap_big=0.5;pose_kind_sword1h_cap_med=0.5
