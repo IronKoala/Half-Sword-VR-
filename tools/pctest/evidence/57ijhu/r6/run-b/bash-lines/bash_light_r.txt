@@ -1,0 +1,526 @@
+[   21.670] [t35072] Script: 14 s: hsvr.case_here bash_light_r (16:13:46.360 UTC)
+[   22.170] [t35072] Script: 14 s: hsvr.wait room_ready = 1 6 0 room revealed (16:13:46.860 UTC)
+[   22.295] [t35072] Script: 15 s: hsvr.expect room_foes = 1 the one passive foe (16:13:46.985 UTC)
+[   22.295] [t35072] EXPECT PASS: room_foes = 1 (is 1) - the one passive foe
+[   22.490] [t35072] Script: 15 s: hsvr.player_immortal (16:13:47.179 UTC)
+[   22.684] [t35072] Script: 15 s: hsvr.squeeze 0 1 (16:13:47.374 UTC)
+[   22.684] [t35072] Script: 15 s: hsvr.squeeze 1 1 (16:13:47.374 UTC)
+[   23.087] [t35072] Script: 15 s: hsvr.squeeze 0 0 (16:13:47.777 UTC)
+[   23.087] [t35072] Script: 15 s: hsvr.squeeze 1 0 (16:13:47.777 UTC)
+[   23.587] [t35072] Script: 16 s: hsvr.expect held_r = 0 right hand empty (the test room starts him with a crossbow) (16:13:48.276 UTC)
+[   23.587] [t35072] EXPECT PASS: held_r = 0 (is 0) - right hand empty (the test room starts him with a crossbow)
+[   23.642] [t35072] Script: 16 s: hsvr.pawn_set Muscle Rate 0 (16:13:48.332 UTC)
+[   23.642] [t35072] Script: 16 s: hsvr.passport_set Weight 0 (16:13:48.332 UTC)
+[   23.642] [t35072] Script: 16 s: hsvr.passport_set Height 0 (16:13:48.332 UTC)
+[   23.656] [t35072] Script: 16 s: hsvr.player_event Set Character Height (16:13:48.345 UTC)
+[   23.670] [t35072] Script: 16 s: hsvr.pawn_call Event Gain Muscle (16:13:48.360 UTC)
+[   23.684] [t35072] Script: 16 s: hsvr.arm_move 1 (16:13:48.374 UTC)
+[   24.684] [t35072] Script: 17 s: hsvr.give_weapon loadout right /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C (16:13:49.374 UTC)
+[   24.698] [t35072] Pavise: right forearm's Shield_Pavise_Light_C_2147481703 on his arm's drive: 0.0 cm / 0 deg off; pull 192661/192661/192661 N/m (cap 1927 N), turn 565.0 N m/rad (cap 19.7 N m); arm K 9200, mass at the hand 1.78 kg, reach 0.53 m; shield 0.46 kg; locked 1.00
+[   24.700] [t35072] Pavise: on the right forearm: 0.0 cm, 0.0 deg off its place
+[   24.796] [t35072] Script: 17 s: hsvr.wait mount_off_r >= 0 2 0 strapped on the right forearm (record cm off its place) (16:13:49.486 UTC)
+[   24.920] [t35072] Script: 17 s: hsvr.foe_front 80 (16:13:49.610 UTC)
+[   25.699] [t35072] Pavise: right forearm's Shield_Pavise_Light_C_2147481703 on his arm's drive: 1.8 cm / 2 deg off; pull 407548/407548/407548 N/m (cap 4075 N), turn 2035.5 N m/rad (cap 71.1 N m); arm K 9200, mass at the hand 1.78 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   25.714] [t35072] Pavise: on the right forearm: 1.6 cm, 2.1 deg off its place
+[   26.212] [t35072] Script: 19 s: hsvr.foe_front 80 (16:13:50.902 UTC)
+[   26.517] [t35072] Script: 19 s: hsvr.expect foe_cons >= 0 (record) his consciousness before (16:13:51.207 UTC)
+[   26.518] [t35072] EXPECT PASS: foe_cons >= 0 (is 91.2298) - (record) his consciousness before
+[   26.518] [t35072] Script: 19 s: hsvr.expect foe_health >= 0 (record) his health before (16:13:51.208 UTC)
+[   26.518] [t35072] EXPECT PASS: foe_health >= 0 (is 100) - (record) his health before
+[   26.518] [t35072] Script: 19 s: hsvr.expect foe_dist >= 0 (record) where he stands after the placement (actor to actor, cm) (16:13:51.208 UTC)
+[   26.518] [t35072] EXPECT PASS: foe_dist >= 0 (is 80.0373) - (record) where he stands after the placement (actor to actor, cm)
+[   26.615] [t35072] Script: 19 s: hsvr.stick 0 1 (16:13:51.305 UTC)
+[   26.700] [t35072] Pavise: right forearm's Shield_Pavise_Light_C_2147481703 on his arm's drive: 0.4 cm / 0 deg off; pull 407548/407548/407548 N/m (cap 4075 N), turn 2192.7 N m/rad (cap 76.5 N m); arm K 9200, mass at the hand 1.78 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   26.712] [t35072] Script: 19 s: hsvr.wait foe_dist < 70 4 0 walked up to him (16:13:51.402 UTC)
+[   26.727] [t35072] Pavise: on the right forearm: 0.5 cm, 0.0 deg off its place
+[   26.962] [t35072] Script: 19 s: hsvr.stick -9 0 (16:13:51.652 UTC)
+[   27.462] [t35072] Script: 20 s: hsvr.expect foe_dist < 95 he stands within reach (actor to actor, cm) (16:13:52.152 UTC)
+[   27.462] [t35072] EXPECT PASS: foe_dist < 95 (is 36.7504) - he stands within reach (actor to actor, cm)
+[   27.462] [t35072] Script: 20 s: hsvr.mark (16:13:52.152 UTC)
+[   27.462] [t35072] Script: 20 s: hsvr.arm_move 16 (16:13:52.152 UTC)
+[   27.714] [t35072] Pavise: right forearm's Shield_Pavise_Light_C_2147481703 on his arm's drive: 0.8 cm / 1 deg off; pull 407548/407548/407548 N/m (cap 4075 N), turn 1639.5 N m/rad (cap 57.2 N m); arm K 9200, mass at the hand 1.78 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   27.741] [t35072] Pavise: on the right forearm: 0.5 cm, 0.8 deg off its place
+[   27.851] [t35072] Script: 20 s: hsvr.expect foe_dist >= 0 (record) distance 0.4 s into the first punch (16:13:52.540 UTC)
+[   27.851] [t35072] EXPECT PASS: foe_dist >= 0 (is 36.7504) - (record) distance 0.4 s into the first punch
+[   28.351] [t35072] Script: 21 s: hsvr.expect foe_dist >= 0 (record) distance 0.9 s after (16:13:53.041 UTC)
+[   28.351] [t35072] EXPECT PASS: foe_dist >= 0 (is 36.7504) - (record) distance 0.9 s after
+[   28.727] [t35072] Pavise: right forearm's Shield_Pavise_Light_C_2147481703 on his arm's drive: 0.0 cm / 0 deg off; pull 407548/407548/407548 N/m (cap 4075 N), turn 2192.7 N m/rad (cap 76.5 N m); arm K 9200, mass at the hand 1.78 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   28.741] [t35072] Pavise: on the right forearm: 0.0 cm, 0.0 deg off its place
+[   28.910] [t35072] Contact: Shield_Pavise_Light_C_2147481703 touches Willie_BP_C_2147481982: his hold on it is flat's own spring while they touch (pose_contact_flat)
+[   28.922] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 396, health 100.0 -> 98.1, consciousness 93 -> 39, hit by limbs 0, by Shield_Pavise_Light_C_2147481703.Pavise
+[   28.964] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 396, health 98.1 -> 97.8, consciousness 41 -> 42, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   28.977] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 396, health 97.8 -> 93.2, consciousness 42 -> 42, hit by limbs 0, by Willie_BP_C_2147481982.Box1
+[   28.993] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 396, health 93.2 -> 85.7, consciousness 42 -> 43, hit by limbs 0, by Shield_Pavise_Light_C_2147481703.Pavise
+[   29.006] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 396, health 85.7 -> 72.8, consciousness 43 -> 43, hit by limbs 0, by Shield_Pavise_Light_C_2147481703.Pavise
+[   29.021] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 396, health 72.8 -> 59.9, consciousness 43 -> 43, hit by limbs 0, by Shield_Pavise_Light_C_2147481703.Pavise
+[   29.034] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 200, health 59.9 -> 48.0, consciousness 43 -> 30, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.049] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 200, health 48.0 -> 39.1, consciousness 30 -> 7, hit by limbs 0, by Shield_Pavise_Light_C_2147481703.Pavise
+[   29.063] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 200, health 39.1 -> 37.0, consciousness 7 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.077] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 200, health 37.0 -> 35.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.090] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 200, health 35.1 -> 33.5, consciousness 0 -> 0, hit by limbs 0, by Shield_Pavise_Light_C_2147481703.Pavise
+[   29.104] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 744, health 33.5 -> 31.8, consciousness 0 -> 0, hit by limbs 0, by Shield_Pavise_Light_C_2147481703.Pavise
+[   29.119] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 744, health 31.8 -> 30.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.Box1
+[   29.133] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 744, health 30.9 -> 29.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.145] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 29.7 -> 29.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.160] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 29.1 -> 28.1, consciousness 0 -> -10, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   29.173] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 28.1 -> 27.7, consciousness -10 -> 0, hit by limbs 0, by Shield_Pavise_Light_C_2147481703.Pavise
+[   29.188] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 27.7 -> 26.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.Box1
+[   29.201] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 26.5 -> 24.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.229] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 24.6 -> 24.6, consciousness 0 -> 0, hit by limbs 0, by Shield_Pavise_Light_C_2147481703.Pavise
+[   29.242] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 24.6 -> 24.1, consciousness 0 -> 0, hit by limbs 0, by StaticMeshActor_259.StaticMeshComponent0
+[   29.257] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 24.1 -> 23.4, consciousness 0 -> 0, hit by limbs 0, by StaticMeshActor_253.StaticMeshComponent0
+[   29.271] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 23.4 -> 23.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.Box1
+[   29.284] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 23.1 -> 23.0, consciousness 0 -> 0, hit by limbs 0, by Shield_Pavise_Light_C_2147481703.Pavise
+[   29.298] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 23.0 -> 22.9, consciousness 0 -> 0, hit by limbs 0, by Shield_Pavise_Light_C_2147481703.Pavise
+[   29.311] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.9 -> 22.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   29.325] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.9 -> 22.7, consciousness 0 -> 0, hit by limbs 0, by Shield_Pavise_Light_C_2147481703.Pavise
+[   29.340] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.7 -> 22.7, consciousness 0 -> 0, hit by limbs 0, by StaticMeshActor_259.StaticMeshComponent0
+[   29.354] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.7 -> 22.7, consciousness 0 -> 0, hit by limbs 0, by StaticMeshActor_253.StaticMeshComponent0
+[   29.367] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.7 -> 22.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.385] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.7 -> 22.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.396] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.7 -> 22.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.409] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.7 -> 22.7, consciousness 0 -> 0, hit by limbs 0, by StaticMeshActor_259.StaticMeshComponent0
+[   29.423] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.7 -> 22.6, consciousness 0 -> 0, hit by limbs 0, by StaticMeshActor_259.StaticMeshComponent0
+[   29.437] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.6 -> 22.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.452] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.6 -> 22.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.465] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.6 -> 22.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   29.479] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.6 -> 22.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.493] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.6 -> 22.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.507] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.6 -> 22.6, consciousness 0 -> 0, hit by limbs 0, by StaticMeshActor_259.StaticMeshComponent0
+[   29.521] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.6 -> 22.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.534] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.5 -> 22.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.548] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.5 -> 22.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.562] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.5 -> 22.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.576] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.5 -> 22.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.589] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.5 -> 22.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.603] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.5 -> 22.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.617] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.5 -> 22.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.632] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.4 -> 22.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.646] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.4 -> 22.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.659] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.4 -> 22.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.671] [t35072] Script: 22 s: hsvr.expect foe_dist < 250 (record) distance after the first punch: not thrown across the room (16:13:54.361 UTC)
+[   29.672] [t35072] EXPECT PASS: foe_dist < 250 (is 35.8656) - (record) distance after the first punch: not thrown across the room
+[   29.672] [t35072] Script: 22 s: hsvr.expect mount_off_r >= 0 (record) the pavise's distance off its place on the forearm (16:13:54.361 UTC)
+[   29.672] [t35072] EXPECT PASS: mount_off_r >= 0 (is 4.48802) - (record) the pavise's distance off its place on the forearm
+[   29.674] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.4 -> 22.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.687] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.4 -> 22.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.701] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.4 -> 22.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   29.715] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.4 -> 22.3, consciousness 0 -> 0, hit by limbs 0, by StaticMeshActor_259.StaticMeshComponent0
+[   29.728] [t35072] Pavise: right forearm's Shield_Pavise_Light_C_2147481703 on his arm's drive: 3.1 cm / 6 deg off; pull 407548/407548/407548 N/m (cap 4075 N), turn 2055.4 N m/rad (cap 71.7 N m); arm K 8386, mass at the hand 1.78 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   29.728] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.3 -> 22.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.742] [t35072] Pavise: on the right forearm: 2.3 cm, 5.3 deg off its place
+[   29.743] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.3 -> 22.3, consciousness 0 -> 0, hit by limbs 0, by StaticMeshActor_259.StaticMeshComponent0
+[   29.756] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.3 -> 22.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481957.CharacterMesh0 (you)
+[   29.770] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.3 -> 22.3, consciousness 0 -> 0, hit by limbs 0, by StaticMeshActor_260.StaticMeshComponent0
+[   29.784] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.3 -> 22.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   29.798] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.3 -> 22.3, consciousness 0 -> 0, hit by limbs 0, by StaticMeshActor_259.StaticMeshComponent0
+[   29.812] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.3 -> 22.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   29.826] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.2 -> 22.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   29.839] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.2 -> 22.2, consciousness 0 -> 0, hit by limbs 0, by StaticMeshActor_259.StaticMeshComponent0
+[   29.854] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.2 -> 22.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   29.867] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.2 -> 22.2, consciousness 0 -> 0, hit by limbs 0, by StaticMeshActor_259.StaticMeshComponent0
+[   29.882] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.2 -> 22.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   29.895] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.2 -> 22.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   29.909] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.2 -> 22.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   29.923] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.1 -> 22.1, consciousness 0 -> 0, hit by limbs 0, by StaticMeshActor_259.StaticMeshComponent0
+[   29.937] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.1 -> 22.1, consciousness 0 -> 0, hit by limbs 0, by StaticMeshActor_260.StaticMeshComponent0
+[   29.951] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.1 -> 22.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   29.965] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.1 -> 22.1, consciousness 0 -> 0, hit by limbs 0, by StaticMeshActor_260.StaticMeshComponent0
+[   29.978] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.1 -> 22.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   29.993] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.1 -> 22.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.007] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.1 -> 22.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.020] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.0 -> 22.0, consciousness 0 -> 0, hit by limbs 0, by StaticMeshActor_260.StaticMeshComponent0
+[   30.035] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.0 -> 22.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.048] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.0 -> 22.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.062] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.0 -> 22.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.076] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.0 -> 22.0, consciousness 0 -> 0, hit by limbs 0, by StaticMeshActor_259.StaticMeshComponent0
+[   30.090] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.0 -> 22.0, consciousness 0 -> 0, hit by limbs 0, by StaticMeshActor_259.StaticMeshComponent0
+[   30.104] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 22.0 -> 21.9, consciousness 0 -> -10, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.117] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 21.9 -> 21.9, consciousness -10 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.131] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 21.9 -> 21.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.145] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 21.9 -> 21.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.159] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 21.9 -> 21.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.173] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 21.9 -> 21.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.187] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 21.9 -> 21.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.201] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 21.9 -> 21.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.214] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 21.8 -> 21.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.229] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 1500, health 21.8 -> 21.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.242] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.8 -> 21.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.256] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.8 -> 21.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.270] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.8 -> 21.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.284] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.8 -> 21.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.299] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.8 -> 21.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.311] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.7 -> 21.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.326] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.7 -> 21.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.339] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.7 -> 21.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.353] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.7 -> 21.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.368] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.7 -> 21.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.381] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.7 -> 21.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.395] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.7 -> 21.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.409] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.6 -> 21.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.423] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.6 -> 21.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.437] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.6 -> 21.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.451] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.6 -> 21.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.464] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.6 -> 21.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.479] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.6 -> 21.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.492] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.6 -> 21.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.506] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.5 -> 21.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.520] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.5 -> 21.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.534] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.5 -> 21.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.548] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.5 -> 21.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.562] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.5 -> 21.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.576] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.5 -> 21.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.590] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.5 -> 21.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.603] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.5 -> 21.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.617] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.4 -> 21.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.631] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.4 -> 21.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.645] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.4 -> 21.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.659] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.4 -> 21.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.673] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.4 -> 21.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.687] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.4 -> 21.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.701] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.4 -> 21.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.715] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.3 -> 21.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.728] [t35072] Pavise: right forearm's Shield_Pavise_Light_C_2147481703 on his arm's drive: 0.2 cm / 0 deg off; pull 407548/407548/407548 N/m (cap 4075 N), turn 2015.2 N m/rad (cap 70.3 N m); arm K 8765, mass at the hand 1.78 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   30.728] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.3 -> 21.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.742] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.3 -> 21.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.757] [t35072] Pavise: on the right forearm: 0.2 cm, 0.0 deg off its place
+[   30.757] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.3 -> 21.3, consciousness 0 -> -10, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.770] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.3 -> 21.3, consciousness -10 -> -10, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.784] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.3 -> 21.3, consciousness -10 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.798] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.3 -> 21.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.812] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.2 -> 21.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.826] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.2 -> 21.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.839] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.2 -> 21.2, consciousness 0 -> -10, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.853] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.2 -> 21.2, consciousness -10 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.867] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.2 -> 21.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.881] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.2 -> 21.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.895] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.2 -> 21.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.909] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.1 -> 21.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.924] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.1 -> 21.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.937] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.1 -> 21.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.950] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.1 -> 21.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.965] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.1 -> 21.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.978] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.1 -> 21.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   30.993] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.1 -> 21.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.006] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.0 -> 21.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.020] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.0 -> 21.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.034] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.0 -> 21.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.048] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.0 -> 21.0, consciousness 0 -> -10, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.062] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.0 -> 21.0, consciousness -10 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.075] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.0 -> 21.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.090] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 21.0 -> 20.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.108] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.9 -> 20.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.117] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.9 -> 20.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.132] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.9 -> 20.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.146] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.9 -> 20.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.159] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.9 -> 20.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.173] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.9 -> 20.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.187] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.9 -> 20.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.201] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.8 -> 20.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.215] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.8 -> 20.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.229] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.8 -> 20.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.243] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.8 -> 20.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.256] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.8 -> 20.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.270] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.8 -> 20.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.284] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.8 -> 20.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.298] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.7 -> 20.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.312] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.7 -> 20.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.326] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.7 -> 20.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.340] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.7 -> 20.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.354] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.7 -> 20.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.368] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.7 -> 20.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.381] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.7 -> 20.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.395] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.6 -> 20.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.409] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.6 -> 20.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.423] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.6 -> 20.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.437] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.6 -> 20.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.451] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.6 -> 20.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.465] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.6 -> 20.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.478] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.6 -> 20.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.493] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.5 -> 20.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.506] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.5 -> 20.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.520] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.5 -> 20.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.534] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.5 -> 20.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.549] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.5 -> 20.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.562] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.5 -> 20.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.576] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.5 -> 20.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.589] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.4 -> 20.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.604] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.4 -> 20.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.617] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.4 -> 20.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.631] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.4 -> 20.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.645] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.4 -> 20.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.659] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.4 -> 20.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.673] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.4 -> 20.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.687] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.3 -> 20.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.701] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.3 -> 20.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.714] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.3 -> 20.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.728] [t35072] Pavise: right forearm's Shield_Pavise_Light_C_2147481703 on his arm's drive: 3.1 cm / 10 deg off; pull 407548/407548/407548 N/m (cap 4075 N), turn 2112.0 N m/rad (cap 73.7 N m); arm K 9040, mass at the hand 1.78 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   31.728] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.3 -> 20.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.742] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.3 -> 20.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.756] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.3 -> 20.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.772] [t35072] Pavise: on the right forearm: 7.3 cm, 18.5 deg off its place
+[   31.774] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.3 -> 20.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.784] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.2 -> 20.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.798] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.2 -> 20.2, consciousness 0 -> -10, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.812] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.2 -> 20.2, consciousness -10 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.826] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.2 -> 20.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.840] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.2 -> 20.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.854] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.2 -> 20.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.868] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.2 -> 20.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.881] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.1 -> 20.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.895] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.1 -> 20.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.909] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.1 -> 20.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.923] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.1 -> 20.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.937] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.1 -> 20.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.950] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.1 -> 20.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.965] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.1 -> 20.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.979] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.0 -> 20.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   31.993] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.0 -> 20.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.006] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.0 -> 20.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.020] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.0 -> 20.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.034] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.0 -> 20.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.048] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.0 -> 20.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.062] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 20.0 -> 19.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.076] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.9 -> 19.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.089] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.9 -> 19.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.104] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.9 -> 19.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.117] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.9 -> 19.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.131] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.9 -> 19.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.145] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.9 -> 19.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.159] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.9 -> 19.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.174] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.8 -> 19.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.187] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.8 -> 19.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.201] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.8 -> 19.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.214] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.8 -> 19.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.228] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.8 -> 19.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.242] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.8 -> 19.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.256] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.8 -> 19.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.270] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.7 -> 19.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.284] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.7 -> 19.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.298] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.7 -> 19.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.312] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.7 -> 19.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.326] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.7 -> 19.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.339] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.7 -> 19.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.353] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.7 -> 19.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.367] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.6 -> 19.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.382] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.6 -> 19.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.395] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.6 -> 19.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.409] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.6 -> 19.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.423] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.6 -> 19.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.437] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.6 -> 19.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.451] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.6 -> 19.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.465] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.5 -> 19.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.478] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.5 -> 19.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.492] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.5 -> 19.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.506] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.5 -> 19.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.520] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.5 -> 19.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.534] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.5 -> 19.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.547] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.5 -> 19.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.562] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.4 -> 19.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.575] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.4 -> 19.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.590] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.4 -> 19.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.603] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.4 -> 19.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.617] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.4 -> 19.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.631] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.4 -> 19.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.645] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.4 -> 19.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.659] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.3 -> 19.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.673] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.3 -> 19.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.687] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.3 -> 19.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.700] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.3 -> 19.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.714] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.3 -> 19.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.728] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.3 -> 19.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.742] [t35072] Pavise: right forearm's Shield_Pavise_Light_C_2147481703 on his arm's drive: 0.0 cm / 0 deg off; pull 407548/407548/407548 N/m (cap 4075 N), turn 1680.0 N m/rad (cap 58.6 N m); arm K 9142, mass at the hand 1.78 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   32.742] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.3 -> 19.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.756] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.2 -> 19.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.770] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.2 -> 19.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.784] [t35072] Pavise: on the right forearm: 0.0 cm, 0.0 deg off its place
+[   32.784] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.2 -> 19.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.798] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.2 -> 19.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.811] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.2 -> 19.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.825] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.2 -> 19.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.839] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.2 -> 19.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.854] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.1 -> 19.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.867] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.1 -> 19.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.881] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.1 -> 19.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.896] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.1 -> 19.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.909] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.1 -> 19.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.923] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.1 -> 19.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.936] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.1 -> 19.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.950] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.0 -> 19.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.964] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.0 -> 19.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.978] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.0 -> 19.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   32.992] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.0 -> 19.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.007] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.0 -> 19.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.020] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 19.0 -> 18.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.034] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.9 -> 18.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.048] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.9 -> 18.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.061] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.9 -> 18.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.076] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.9 -> 18.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.089] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.9 -> 18.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.103] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.9 -> 18.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.118] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.9 -> 18.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.131] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.8 -> 18.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.145] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.8 -> 18.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.159] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.8 -> 18.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.172] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.8 -> 18.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.186] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.8 -> 18.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.201] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.8 -> 18.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.215] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.8 -> 18.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.228] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.7 -> 18.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.242] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.7 -> 18.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.256] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.7 -> 18.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.270] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.7 -> 18.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.284] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.7 -> 18.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.298] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.7 -> 18.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.315] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.7 -> 18.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.325] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.6 -> 18.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.339] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.6 -> 18.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.355] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.6 -> 18.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.368] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.6 -> 18.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.381] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.6 -> 18.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.395] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.6 -> 18.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.410] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.6 -> 18.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.423] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.5 -> 18.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.437] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.5 -> 18.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.451] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.5 -> 18.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.465] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.5 -> 18.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.478] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.5 -> 18.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.492] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.5 -> 18.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.506] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.5 -> 18.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.520] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.4 -> 18.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.534] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.4 -> 18.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.548] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.4 -> 18.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.562] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.4 -> 18.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.576] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.4 -> 18.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.589] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.4 -> 18.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.603] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.3 -> 18.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.618] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.3 -> 18.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.632] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.3 -> 18.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.645] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.3 -> 18.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.659] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.3 -> 18.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.673] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.3 -> 18.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.687] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.3 -> 18.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.701] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.2 -> 18.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.715] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.2 -> 18.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.728] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.2 -> 18.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.742] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.2 -> 18.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.756] [t35072] Pavise: right forearm's Shield_Pavise_Light_C_2147481703 on his arm's drive: 1.5 cm / 1 deg off; pull 407548/407548/407548 N/m (cap 4075 N), turn 1797.7 N m/rad (cap 62.8 N m); arm K 9179, mass at the hand 1.78 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   33.756] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.2 -> 18.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.770] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.2 -> 18.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.784] [t35072] Pavise: on the right forearm: 2.3 cm, 0.6 deg off its place
+[   33.784] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.2 -> 18.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.797] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.1 -> 18.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.812] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.1 -> 18.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.825] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.1 -> 18.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.840] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.1 -> 18.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.853] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.1 -> 18.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.867] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.1 -> 18.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.881] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.1 -> 18.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.895] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.0 -> 18.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.909] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.0 -> 18.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.923] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.0 -> 18.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.936] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.0 -> 18.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.950] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.0 -> 18.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.964] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 18.0 -> 17.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.982] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.9 -> 17.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   33.992] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.9 -> 17.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.006] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.9 -> 17.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.021] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.9 -> 17.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.034] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.9 -> 17.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.048] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.9 -> 17.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.062] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.9 -> 17.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.076] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.8 -> 17.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.089] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.8 -> 17.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.103] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.8 -> 17.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.117] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.8 -> 17.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.132] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.8 -> 17.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.145] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.8 -> 17.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.159] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.7 -> 17.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.171] [t35072] Script: 26 s: hsvr.expect foe_cons >= 0 (record) his consciousness after three punches (16:13:58.861 UTC)
+[   34.171] [t35072] EXPECT PASS: foe_cons >= 0 (is 0) - (record) his consciousness after three punches
+[   34.171] [t35072] Script: 26 s: hsvr.expect foe_health >= 0 (record) his health after (16:13:58.861 UTC)
+[   34.171] [t35072] EXPECT PASS: foe_health >= 0 (is 17.7266) - (record) his health after
+[   34.171] [t35072] Script: 26 s: hsvr.expect stamina >= 0 (record) your stamina after (16:13:58.861 UTC)
+[   34.171] [t35072] EXPECT PASS: stamina >= 0 (is 100) - (record) your stamina after
+[   34.173] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.7 -> 17.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.187] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.7 -> 17.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.201] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.7 -> 17.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.215] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.7 -> 17.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.229] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.7 -> 17.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.242] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.6 -> 17.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.257] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.6 -> 17.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.268] [t35072] Script: 27 s: hsvr.expect foe_dist < 300 (record) distance after three punches (16:13:58.958 UTC)
+[   34.269] [t35072] EXPECT PASS: foe_dist < 300 (is 64.1579) - (record) distance after three punches
+[   34.269] [t35072] Script: 27 s: hsvr.expect mount_off_r < 8 the pavise still in its place on the forearm (16:13:58.959 UTC)
+[   34.269] [t35072] EXPECT PASS: mount_off_r < 8 (is 0.175799) - the pavise still in its place on the forearm
+[   34.269] [t35072] Script: 27 s: hsvr.expect held_r = 0 the right hand stays free (strapped on) (16:13:58.959 UTC)
+[   34.269] [t35072] EXPECT FAIL: held_r = 0 (is 1) - the right hand stays free (strapped on)
+[   34.270] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.6 -> 17.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.284] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.6 -> 17.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.298] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.6 -> 17.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.312] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.6 -> 17.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.326] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.5 -> 17.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.340] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.5 -> 17.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.352] [t35072] Script: 27 s: hsvr.arm_move 1 (16:13:59.042 UTC)
+[   34.353] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.5 -> 17.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.367] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.5 -> 17.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.382] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.5 -> 17.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.395] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.5 -> 17.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.409] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.4 -> 17.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.423] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.4 -> 17.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.437] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.4 -> 17.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.450] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.4 -> 17.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.465] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.4 -> 17.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.478] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.3 -> 17.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.492] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.3 -> 17.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.506] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.3 -> 17.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.520] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.3 -> 17.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.534] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.3 -> 17.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.548] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.2 -> 17.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.561] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.2 -> 17.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.575] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.2 -> 17.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.589] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.2 -> 17.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.603] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.2 -> 17.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.617] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.1 -> 17.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.632] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.1 -> 17.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.645] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.1 -> 17.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.659] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.1 -> 17.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.673] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.0 -> 17.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.687] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.0 -> 17.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.700] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.0 -> 17.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.714] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 17.0 -> 16.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.728] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.9 -> 16.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.742] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.9 -> 16.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.756] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.9 -> 16.9, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.770] [t35072] Pavise: right forearm's Shield_Pavise_Light_C_2147481703 on his arm's drive: 0.0 cm / 0 deg off; pull 407548/407548/407548 N/m (cap 4075 N), turn 1703.2 N m/rad (cap 59.5 N m); arm K 9192, mass at the hand 1.78 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   34.770] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.9 -> 16.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.784] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.8 -> 16.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.797] [t35072] Pavise: on the right forearm: 0.0 cm, 0.1 deg off its place
+[   34.798] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.8 -> 16.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.811] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.8 -> 16.8, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.826] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.8 -> 16.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.839] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.7 -> 16.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.853] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.7 -> 16.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.867] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.7 -> 16.7, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.882] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.7 -> 16.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.895] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.6 -> 16.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.909] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.6 -> 16.6, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.923] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.6 -> 16.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.936] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.5 -> 16.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.951] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.5 -> 16.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.964] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.5 -> 16.5, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.978] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.5 -> 16.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   34.992] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.4 -> 16.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   35.006] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.4 -> 16.4, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   35.020] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.4 -> 16.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   35.034] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.3 -> 16.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   35.047] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.3 -> 16.3, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   35.061] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.3 -> 16.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   35.075] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.2 -> 16.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   35.089] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.2 -> 16.2, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   35.103] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.2 -> 16.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   35.117] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.1 -> 16.1, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   35.131] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.1 -> 16.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   35.145] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.0 -> 16.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   35.159] [t35072] Body hit: Willie_BP_C_2147481982 last hit impulse 0, health 16.0 -> 16.0, consciousness 0 -> 0, hit by limbs 0, by Willie_BP_C_2147481982.CharacterMesh0
+[   35.171] [t35072] Script: 27 s: hsvr.case_end (16:13:59.861 UTC)
