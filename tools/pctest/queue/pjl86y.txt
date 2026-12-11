@@ -34,3 +34,15 @@ xbow_r and xbow_l every Draw:/Crossbow:/Grab: line from the "xbow_hand ... quive
 (fresh and shared), case time 5-13 s, VERBATIM: every "Test: xbow_hand", "Pose: left arm stretched", "Pose: right arm stretched",
 "Turn: view straight ahead", "Pose: capsule velocity" (the on-screen head/chest/hips one), "Pose: actor", "Hold: left drawn hand",
 "Two hands:" and "Hold: BP_Weapon_Ranged_Weapon_Crossbow" line. Copy results to private\pjl86y\round-2\. Commit + push. Keep polling.
+
+ROUND 3: INSTALL (Matthew's standing rules: VR-mod builds are installed without asking him; his words: "Don't ask for permission. Just do
+it. Standing rule." and "install and stop asking me to install damn it"). Never while Half Sword is running (check processes; if he is
+playing, wait, cap 2 h, then report).
+1. The installed main.dll must be SHA1 00E649ED... (claude/project-thread-77we87 0825220, which this branch merges). If it is anything
+   else, STOP and report its SHA1 (another thread installed since: I must merge first).
+2. Build the branch tip (release build as other installs) in C:\dev\hsvr-pjl86y (code is the same as round 2's 91003869; only docs/queue
+   changed since).
+3. Back up the installed main.dll, GameProgress.sav and HalfSwordVR.ini to private\backup-<UTC stamp>-install-pjl86y-<commit8>.
+4. Install the new main.dll. Do not touch his ini (no new keys).
+Report: built commit, new main.dll SHA1 + CRC32, ini SHA1 (first 8, unchanged), backup folder. Then STOP (this thread is done with the PC).
+STOP
