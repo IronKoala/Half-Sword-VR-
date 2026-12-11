@@ -33888,7 +33888,13 @@ namespace
             hit = cfg.foe_back_off_hit_health > 0.0 && b.ref_health - health >= cfg.foe_back_off_hit_health;
         }
         UObject* pawn = object_property(context, STR("My Pawn"));
-        const std::wstring who = pawn ? pawn->GetName() : context->GetName();
+        // A controller with no live pawn (round 4: spare AI_BP_C controllers before the room is up, stamina 0, dist 0) is no foe.
+        if (!pawn || !object_alive(pawn))
+        {
+            g_back_off.erase(context);
+            return;
+        }
+        const std::wstring who = pawn->GetName();
         if (b.on)
         {
             const double t = now - b.since;
