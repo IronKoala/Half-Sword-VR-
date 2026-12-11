@@ -15565,7 +15565,7 @@ namespace
                 bool dbl = p->GetClass().GetName() == STR("DoubleProperty");
                 if (n == STR("Raw Damage") && dbl) raw = *reinterpret_cast<double*>(at);
                 else if (n == STR("Cutting Power") && dbl) cut = *reinterpret_cast<double*>(at);
-                else if (n == STR("Bone") && p->GetClass().GetName() == STR("NameProperty")) bone = reinterpret_cast<FName*>(at)->ToString();
+                else if ((n == STR("Bone") || n == STR("bone")) && p->GetClass().GetName() == STR("NameProperty")) bone = reinterpret_cast<FName*>(at)->ToString();
                 else if (n == STR("Hit By Component") || n == STR("Damaged Mesh"))
                 {
                     UObject* o = *reinterpret_cast<UObject**>(at);
@@ -15585,14 +15585,6 @@ namespace
             swprintf(buf, 512, L"bone %ls, raw %.0f, cut %.1f, by %ls, on %ls%ls", bone.c_str(), raw, cut, by.c_str(), mesh.c_str(),
                      g_pd_own_weapon ? L" (his own hand's weapon or one he is taking: not counted)" : L"");
             g_player_hit_what = buf;
-            static bool named_params = false;
-            if (!named_params)
-            {
-                named_params = true;
-                std::wstring all;
-                for (FProperty* p : g_get_damage_fn->ForEachProperty()) all += p->GetName() + STR(" (") + p->GetClass().GetName() + STR("), ");
-                HSVR_LOG("FoeAim: Get Damage params: %ls", all.c_str());
-            }
             // Where foes' blows land on him (foe_aim_weak_spots tests; logged on or off so runs compare with the flat game).
             if (!g_pd_own_weapon && by != STR("?") && by != STR("none") && raw >= 1.0) HSVR_LOG("FoeAim: blow on him: %ls", buf);
         }
@@ -33771,7 +33763,7 @@ namespace
     constexpr long long kFoeAimNext = 52268;    // the statement after the @52222 call (Stack.Code after it returns)
     constexpr int32_t kFoeAimScriptSize = 168071; // ExecuteUbergraph_AI_BP's bytecode size in the decompiled build
     UFunction* g_foe_aim_ug = nullptr;           // ExecuteUbergraph_AI_BP once seen
-    UFunction* g_foe_aim_not[8] = {};            // other callers already ruled out (cheap reject)
+    UFunction* g_foe_aim_not[64] = {};           // other callers already ruled out (cheap reject)
     int g_foe_aim_not_n = 0;
 
     // Armour mass the game put on one bone (Willie_BP Armor Bones Weights Floats, Map<Name,double> built in Set Up
@@ -33798,33 +33790,14 @@ namespace
 
     void foe_aim_post(Unreal::UnrealScriptFunctionCallableContext& context, void*)
     {
-        UFunction* caller = context.TheStack.Node();
-        const uint8_t* code = context.TheStack.Code();
-        {
-            // Diagnostics (round 2): does the hook see the game's calls, and from where?
-            static uint64_t calls = 0, logged = 0;
-            static double next = 0.0;
-            ++calls;
-            UObject* obj = context.TheStack.Object();
-            long long off = caller && code && caller->GetScript().GetData() ? (long long)(code - caller->GetScript().GetData()) : -1;
-            bool ug = caller && caller->GetName() == STR("ExecuteUbergraph_AI_BP");
-            if (logged < 8 || (ug && logged < 40))
-            {
-                ++logged;
-                HSVR_LOG("FoeAim: diag call %llu: node %ls, object %ls, ctx %ls, offset %lld, script %d, result %s", (unsigned long long)calls,
-                         caller ? caller->GetName().c_str() : STR("null"), obj ? obj->GetName().c_str() : STR("null"),
-                         context.Context ? context.Context->GetName().c_str() : STR("null"), off, caller ? (int)caller->GetScript().Num() : -1,
-                         context.RESULT_DECL ? "yes" : "NULL");
-            }
-            double now = hsvr::now_seconds();
-            if (now >= next)
-            {
-                next = now + 10.0;
-                HSVR_LOG("FoeAim: diag %llu InverseTransformLocation calls seen so far", (unsigned long long)calls);
-            }
-        }
-        if (!hsvr::config().foe_aim_weak_spots || !context.RESULT_DECL) return;
-        if (!caller || !code) return;
+        // UE4SS runs a hooked native called from script on a frame of its own (UFunctionStructs.cpp UnrealScriptFunctionHook:
+        // Node = the native, Code null, Object = the library's default object), whose PreviousFrame is the calling script's,
+        // with its Code already past the call's EX_EndFunctionParms.
+        FFrame* up = context.TheStack.PreviousFrame();
+        UFunction* caller = up ? up->Node() : nullptr;
+        const uint8_t* code = up ? up->Code() : nullptr;
+        if (!hsvr::config().foe_aim_weak_spots) return;
+        if (!caller || !code || !context.RESULT_DECL) return;
         if (caller != g_foe_aim_ug)
         {
             if (g_foe_aim_ug) return;
@@ -33839,15 +33812,20 @@ namespace
             }
             if (!ug)
             {
-                if (g_foe_aim_not_n < 8) g_foe_aim_not[g_foe_aim_not_n++] = caller;
+                if (g_foe_aim_not_n < 64) g_foe_aim_not[g_foe_aim_not_n++] = caller;
                 return;
             }
             g_foe_aim_ug = caller;
             HSVR_LOG("FoeAim: found the foes' swing aim (ExecuteUbergraph_AI_BP @52222)");
         }
-        if ((long long)(code - caller->GetScript().GetData()) != kFoeAimNext) return;
+        long long at = (long long)(code - caller->GetScript().GetData());
+        {
+            static int shown = 0; // the first few graph calls, to confirm the offset rule
+            if (shown < 12) ++shown, HSVR_LOG("FoeAim: graph call at @%lld by %ls", at, up->Object() ? up->Object()->GetName().c_str() : STR("?"));
+        }
+        if (at != kFoeAimNext) return;
         using hsvr::Vec3;
-        UObject* ai = context.TheStack.Object();
+        UObject* ai = up->Object();
         UObject* target = ai ? object_property(ai, STR("Target")) : nullptr;
         UObject* foe = ai ? object_property(ai, STR("My Pawn")) : nullptr;
         auto* my_spine = ai ? value_ptr<ue::FVector>(ai, STR("My Pawn Spine_05 Loc")) : nullptr;
