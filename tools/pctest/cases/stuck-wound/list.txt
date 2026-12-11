@@ -1,0 +1,7 @@
+# Thread 5jjsj9 "why foes are so easy to beat": the stuck joint's own per-tick wound (game F from 'Out Linear Force',
+# raw, victim health per tick) on a plain flat cut vs a VR cut into the same passive tier-0 foe, Knight sword.
+# Read "Stab: flat stuck tick" / "Stab: stuck tick" lines: game F, raw, victim health.
+flat_wound_1|C:/dev/hsvr-5jjsj9/tools/pctest/cases/stuck-flat/steps-flat_stuck.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0
+flat_wound_2|C:/dev/hsvr-5jjsj9/tools/pctest/cases/stuck-flat/steps-flat_stuck.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0
+vr_wound_1|C:/dev/hsvr-5jjsj9/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0
+vr_wound_2|C:/dev/hsvr-5jjsj9/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0

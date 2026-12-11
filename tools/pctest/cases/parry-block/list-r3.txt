@@ -1,0 +1,11 @@
+# Parry block r3 (thread 24q9wu): how early the parry is decided, pose_vr_parry_lead_s 0.5 / 0.65 (r2: 0.35 new, old rule)
+lead50_1|steps-cuts.txt|dev_ai_threat_log=0;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_parry_lead_s=0.5
+lead65_1|steps-cuts.txt|dev_ai_threat_log=0;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_parry_lead_s=0.65
+lead50_2|steps-cuts.txt|dev_ai_threat_log=0;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_parry_lead_s=0.5
+lead65_2|steps-cuts.txt|dev_ai_threat_log=0;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_parry_lead_s=0.65
+lead50_3|steps-cuts.txt|dev_ai_threat_log=0;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_parry_lead_s=0.5
+lead65_3|steps-cuts.txt|dev_ai_threat_log=0;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_parry_lead_s=0.65
+lead50_4|steps-cuts.txt|dev_ai_threat_log=0;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_parry_lead_s=0.5
+lead65_4|steps-cuts.txt|dev_ai_threat_log=0;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_parry_lead_s=0.65
+lead50_5|steps-cuts.txt|dev_ai_threat_log=0;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_parry_lead_s=0.5
+lead65_5|steps-cuts.txt|dev_ai_threat_log=0;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_parry_lead_s=0.65
