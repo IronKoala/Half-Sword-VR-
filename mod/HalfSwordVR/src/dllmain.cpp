@@ -23118,6 +23118,9 @@ namespace
         int side = -1;
         double turn_strength = 1.0; // x the most turn the arm puts into its weapon (flat_item_weight)
         double turn_damp = 1.0;     // x the turn's damping alone (pose_kind_*_stop_*)
+        // pose_kind_*_lag_* / _trail_*: x the pull's stiffness alone (his hand, drawn on the grip, behind your controller) and x the
+        // turn's stiffness alone (the weapon's angle behind your controller's). Neither touches a damping or a cap.
+        double pull_k = 1.0, turn_k = 1.0;
         // N m: the turn its weight needs about this hand's grip right now, |(centre - grip) x m g| (one hand only; 0 = none).
         // The heavy-weapon cut (turn_strength) is not taken off this part: see flat_drive (pose_hold_flat_weight_at_grip).
         double hold_need = 0.0;
@@ -23297,7 +23300,8 @@ namespace
         HSVR_LOG("Kind: %ls (head %ls, grip type %.0f) is %s", weapon->GetName().c_str(), head.empty() ? STR("-") : head.c_str(), gt, names[k]);
         return kinds[weapon] = k;
     }
-    // His tuning for that kind (pose_kind_*): stiffness x K, stopping x C, turn strength x (never above 1), after the weight cut.
+    // His tuning for that kind (pose_kind_*), after the weight cut: lag x the pull's stiffness, trail x the turn's stiffness, stop x
+    // the turn's damping, turn x the turn's strength cap (never above 1).
     void flat_kind_tuning(FlatArm& f, UObject* pawn, UObject* weapon, const hsvr::Config& cfg, bool two)
     {
         if (!cfg.pose_kind_tuning || !weapon || is_fist(weapon)) return; // fists / empty hand: flat's own arm
@@ -23315,15 +23319,19 @@ namespace
             return a <= am ? std::exp(std::log(lo) + (std::log(mid) - std::log(lo)) * (a / am))
                            : std::exp(std::log(mid) + (std::log(hi) - std::log(mid)) * ((a - am) / (1.0 - am)));
         };
-        double s, d, t = 1.0;
-        if (two) s = lerp(v[6], v[7], v[13]), d = lerp(v[8], v[9], v[14]);
-        else s = lerp(v[0], v[1], v[10]), d = lerp(v[2], v[3], v[11]), t = lerp(v[4], v[5], v[12]);
-        s = (std::max)(0.01, s), d = (std::max)(0.01, d);
+        double s, r, d, t = 1.0; // s lag (pull stiffness), r trail (turn stiffness), d stop, t turn
+        if (two) s = lerp(v[6], v[7], v[13]), r = lerp(v[17], v[18], v[20]), d = lerp(v[8], v[9], v[14]);
+        else s = lerp(v[0], v[1], v[10]), r = lerp(v[15], v[16], v[19]), d = lerp(v[2], v[3], v[11]), t = lerp(v[4], v[5], v[12]);
+        s = (std::max)(0.01, s), r = (std::max)(0.01, r), d = (std::max)(0.01, d);
         // Touching a foe or his weapon: flat's own spring (f.contact eases the size gain to pose_contact_gain); so does this.
         double keep = 1.0 - (std::min)(1.0, (std::max)(0.0, f.contact));
-        s = std::exp(std::log(s) * keep), d = std::exp(std::log(d) * keep), t = std::exp(std::log((std::max)(0.01, t)) * keep);
-        if (s == 1.0 && d == 1.0 && t == 1.0) return;
-        f.K *= s; // f.gain / f.damp_gain stay the size's (stamina reads the gain)
+        s = std::exp(std::log(s) * keep), r = std::exp(std::log(r) * keep), d = std::exp(std::log(d) * keep),
+        t = std::exp(std::log((std::max)(0.01, t)) * keep);
+        if (s == 1.0 && r == 1.0 && d == 1.0 && t == 1.0) return;
+        // K itself stays the arm's (f.gain / f.damp_gain stay the size's: stamina reads the gain); the pull and the turn each take
+        // their own factor (flat_pull_k, flat_pull_axes, flat_drive).
+        f.pull_k = s;
+        f.turn_k = r;
         // Stopping on the turn only (rot_c in flat_drive): overshoot past a sudden stop is the turn's; the pull's damping keeps how
         // closely the grip follows his hand (the Dec 10 test: x0.6 on both put a min Willie's mace 66% further behind his hand).
         f.turn_damp = d;
@@ -23331,12 +23339,12 @@ namespace
         static const void* logged[2] = {nullptr, nullptr};
         static double logged_v[2] = {0.0, 0.0};
         int side = f.side;
-        double key = s * 7.0 + d * 3.0 + t;
+        double key = s * 7.0 + r * 5.0 + d * 3.0 + t;
         if (side >= 0 && side < 2 && (logged[side] != weapon || std::fabs(logged_v[side] - key) > 0.01))
         {
             logged[side] = weapon, logged_v[side] = key;
-            HSVR_LOG("Kind: %s hand, %ls (%s): stiffness x%.2f, stopping x%.2f, turn x%.2f", side == 0 ? "left" : "right", weapon->GetName().c_str(),
-                     two ? "two hands" : "one hand", s, d, t);
+            HSVR_LOG("Kind: %s hand, %ls (%s): lag (pull stiffness) x%.2f, trail (turn stiffness) x%.2f, stopping x%.2f, turn x%.2f",
+                     side == 0 ? "left" : "right", weapon->GetName().c_str(), two ? "two hands" : "one hand", s, r, d, t);
         }
     }
     void flat_item_weight(FlatArm& f, UObject* weapon, double mass, double I_c, double com_cm, const hsvr::Config& cfg, bool two_far = false)
@@ -23396,7 +23404,8 @@ namespace
         if (!f.bones || f.K <= 0.0) return cap;
         Vec3 g = grip * 0.01;
         Vec3 r[3] = {f.elbow - f.shoulder, f.wrist - f.elbow, g - f.wrist};
-        double kap[3] = {f.I_up_t * f.K, f.I_fore * f.K, (f.I_hand + f.I_fore) * f.K};
+        const double K = f.K * f.pull_k; // the pull's stiffness (pose_kind_*_lag_*)
+        double kap[3] = {f.I_up_t * K, f.I_fore * K, (f.I_hand + f.I_fore) * K};
         double c = 0.0;
         for (int i = 0; i < 3; ++i)
         {
@@ -23434,7 +23443,8 @@ namespace
         double mu_t = (f.I_fore_a + f.I_up_a) * Iw / (arms_tw + Iw);
         d.pos_max = f.a_max * f.reach_m * d.mu_m;
         double ang = length(e_w);
-        Vec3 torque = e_w * (f.K * d.mu_h);
+        const double K = f.K * f.turn_k; // the turn's stiffness (pose_kind_*_trail_*)
+        Vec3 torque = e_w * (K * d.mu_h);
         double damp = d.mu_h, cap = d.mu_h;
         double over = 0.0;
         if (ang > 1e-4)
@@ -23445,8 +23455,8 @@ namespace
             double sw = length(swv);
             double s_sw, s_tw;
             double r_sw = wrist_ramp(sw - 45.0 / 57.2958, s_sw), r_tw = has_fa ? wrist_ramp(std::fabs(tw) - 85.0 / 57.2958, s_tw) : (s_tw = 0.0, 0.0);
-            if (sw > 1e-6) torque = torque + swv * (f.K * d.mu_f * r_sw / sw);
-            if (has_fa) torque = torque + fa * (f.K * mu_t * r_tw * (tw < 0.0 ? -1.0 : 1.0));
+            if (sw > 1e-6) torque = torque + swv * (K * d.mu_f * r_sw / sw);
+            if (has_fa) torque = torque + fa * (K * mu_t * r_tw * (tw < 0.0 ? -1.0 : 1.0));
             damp += d.mu_f * s_sw + mu_t * s_tw;
             cap += d.mu_f * s_sw + mu_t * s_tw;
             d.edge = (std::max)(s_sw, s_tw);
@@ -23454,7 +23464,7 @@ namespace
             over = std::sqrt(o_sw * o_sw + o_tw * o_tw);
         }
         d.over_deg = over * 57.2958;
-        d.rot_k = ang > 1e-4 ? (std::max)(f.K * d.mu_h, dot(torque, e_w) / (ang * ang)) : f.K * d.mu_h;
+        d.rot_k = ang > 1e-4 ? (std::max)(K * d.mu_h, dot(torque, e_w) / (ang * ang)) : K * d.mu_h;
         d.rot_c = f.C * damp * f.turn_damp;
         // Where his hand is on it (Matthew 2026-12-07: "if I hold a weapon at its balance point, it's going to be a lot easier to
         // wield than if I held it far away from the balance point"). His arm's whole turn, full, first carries the weapon's
@@ -23738,7 +23748,9 @@ namespace
         Vec3 ax[3] = {Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}};
         for (int i = 0; i < 3; ++i) v[i] = flat_pull_k(f, grip, normalized(rot.rotate(joint_in_item.rotate(ax[i]))));
         k = Vec3{v[0], v[1], v[2]};
-        double r = f.K > 0.0 ? f.C / f.K : 0.1;
+        // The damping as it was before the lag factor: the pull's damping stays C's (k x C / K), only its stiffness changes.
+        const double K = f.K * f.pull_k;
+        double r = K > 0.0 ? f.C / K : 0.1;
         c = k * r;
     }
     // The pavise strapped on a forearm, held there as flat holds it: locked to his forearm body, which his arm's drive moves with
@@ -24037,7 +24049,7 @@ namespace
             // "still held"): a runaway flat's arm can't have.
             flat_pull_axes(fa, target_pivot, rot, m.joint_in_item, pk, pc);
             fd.pos_k = (pk.x + pk.y + pk.z) / 3.0, fd.pos_c = (pc.x + pc.y + pc.z) / 3.0;
-            g_flat_k[side] = fa.K;
+            g_flat_k[side] = fa.K * fa.pull_k;
             g_flat_m[side] = fa.m_arm;
             g_flat_gain[side] = fa.gain;
             g_flat_pull[side] = (std::min)((std::min)(pk.x, pk.y), pk.z);
@@ -24215,8 +24227,8 @@ namespace
                     }
                 }
             }
-            g_flat_k[side] = fa1.K, g_flat_m[side] = fa1.m_arm;
-            g_flat_k[s2] = fa2.K, g_flat_m[s2] = fa2.m_arm;
+            g_flat_k[side] = fa1.K * fa1.pull_k, g_flat_m[side] = fa1.m_arm;
+            g_flat_k[s2] = fa2.K * fa2.pull_k, g_flat_m[s2] = fa2.m_arm;
             g_flat_gain[side] = fa1.gain, g_flat_gain[s2] = fa2.gain;
             double sm = fa1.m_arm + fa2.m_arm, sh = fa1.I_hand + fa2.I_hand, sf = fa1.I_fore + fa2.I_fore;
             double st = fa1.I_fore_a + fa1.I_up_a + fa2.I_fore_a + fa2.I_up_a;
