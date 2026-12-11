@@ -34567,8 +34567,8 @@ namespace
         int act = 0; // 0 nothing, 1 parry, 2 slip, 3 lean + parry
         bool lean_only = false; // the slip on now is the body lean alone (act 3)
         bool slipping = false;
-        // What the blow did (foe_blow_touch): when your blade first met his weapon and first touched his body (s after the
-        // blow was seen coming, -1 = not), the bone, and his health when it was seen.
+        // What the blow did (foe_blow_touch/_bone): when your blade first met his weapon or his hands/forearms behind it, and
+        // first touched the rest of his body (s after the blow was seen coming, -1 = not), that bone, and his health then.
         bool open = false;
         double start = 0.0, meet_t = -1.0, body_t = -1.0, health0 = -1.0;
         std::wstring body_bone;
@@ -34586,21 +34586,30 @@ namespace
         if (!mine) return;
         UObject* other = mine == weapon ? other_actor : weapon;
         if (!other || other == pawn || hit_is_his_item(other)) return;
-        bool body = class_name_starts(other, STR("Willie_BP"));
-        UObject* foe = body ? other : object_property(other, STR("Last Parent"));
-        if (!foe || foe == pawn || (!body && bool_property(other, STR("Sheathed")))) return;
+        if (class_name_starts(other, STR("Willie_BP"))) return; // his body: foe_blow_bone, which knows the bone
+        UObject* foe = object_property(other, STR("Last Parent"));
+        if (!foe || foe == pawn || bool_property(other, STR("Sheathed"))) return;
+        auto it = g_guard.find(foe);
+        if (it == g_guard.end() || !it->second.open) return;
+        FoeGuard& g = it->second;
+        if (g.meet_t < 0.0) g.meet_t = hsvr::now_seconds() - g.start;
+    }
+    // Your blade touched his body (the stab hit hook, which reads the hit's bone). His hands and forearms are what a
+    // block puts in front of your blade (rig r1: most "body" touches were hand_r/hand_l/lowerarm on a met blade), so they
+    // count with his weapon; any other bone is the blow getting through.
+    void foe_blow_bone(UObject* foe, const std::wstring& bone)
+    {
         auto it = g_guard.find(foe);
         if (it == g_guard.end() || !it->second.open) return;
         FoeGuard& g = it->second;
         double t = hsvr::now_seconds() - g.start;
-        if (body && g.body_t < 0.0) g.body_t = t;
-        if (!body && g.meet_t < 0.0) g.meet_t = t;
-    }
-    // The bone your blade first touched (the stab hit hook, which reads the hit's bone).
-    void foe_blow_bone(UObject* foe, const std::wstring& bone)
-    {
-        auto it = g_guard.find(foe);
-        if (it != g_guard.end() && it->second.open && it->second.body_bone.empty() && bone != STR("?")) it->second.body_bone = bone;
+        bool guard_limb = bone.rfind(STR("hand_"), 0) == 0 || bone.rfind(STR("lowerarm_"), 0) == 0;
+        if (guard_limb)
+        {
+            if (g.meet_t < 0.0) g.meet_t = t;
+            return;
+        }
+        if (g.body_t < 0.0) g.body_t = t, g.body_bone = bone;
     }
     double roll01() { return (std::rand() + 0.5) / (RAND_MAX + 1.0); }
 
@@ -34700,15 +34709,15 @@ namespace
                 double h = read_number_variable(foe, STR("Health"));
                 double lost = g.health0 >= 0.0 && h >= 0.0 ? g.health0 - h : 0.0;
                 const char* what = g.body_t >= 0.0 && (g.meet_t < 0.0 || g.body_t < g.meet_t) ? "got through: touched his body first"
-                                   : g.body_t >= 0.0 ? "met his weapon, then got through to his body"
-                                   : g.meet_t >= 0.0 ? "blocked: met his weapon, never his body" : "missed: touched neither";
+                                   : g.body_t >= 0.0 ? "met his guard, then got through to his body"
+                                   : g.meet_t >= 0.0 ? "blocked: met his weapon or hands, never his body" : "missed: touched neither";
                 if (g.body_t >= 0.0) g_blow_through += 1.0;
                 else if (g.meet_t >= 0.0) g_blow_blocked += 1.0;
                 if (lost >= 1.0) g_blow_hurt += 1.0;
                 char mt[32] = "-", bt[32] = "-";
                 if (g.meet_t >= 0.0) snprintf(mt, sizeof mt, "+%.2f s", g.meet_t);
                 if (g.body_t >= 0.0) snprintf(bt, sizeof bt, "+%.2f s", g.body_t);
-                HSVR_LOG("Guard: blow at %ls %s (%s): met his weapon %s, his body %s%s%ls; health %.1f -> %.1f", foe->GetName().c_str(), what,
+                HSVR_LOG("Guard: blow at %ls %s (%s): met his weapon/hands %s, his body %s%s%ls; health %.1f -> %.1f", foe->GetName().c_str(), what,
                          g.act == 3 ? "lean + parry" : g.act == 2 ? "slip" : g.act == 1 ? "parry" : "no answer", mt, bt, g.body_bone.empty() ? "" : " at ",
                          g.body_bone.c_str(), g.health0, h);
             }
