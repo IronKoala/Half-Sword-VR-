@@ -44819,6 +44819,7 @@ namespace
             {
                 // Dec 11 (thread 2dhhpm): where each slot item is against his pelvis, what its slot joint joins, and the pawn's place,
                 // to tell an item drifting on its joint from his body moving (room_moved counted the belt buckler moving ~30 cm).
+                using namespace hsvr;
                 UObject* pawn = nullptr;
                 UObject* mesh = find_pawn_mesh(&pawn);
                 if (!pawn || !mesh) continue;
