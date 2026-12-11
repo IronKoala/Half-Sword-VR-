@@ -10,7 +10,11 @@
 10.5:hsvr.expect held_r = 1 weapon in the right hand
 11.0:hsvr.arm_move 7 30
 13.0:hsvr.squeeze 0 1
+13.8:hsvr.if_free 0 hsvr.squeeze 0 0
+14.0:hsvr.if_free 0 hsvr.arm_move 7 30
+14.3:hsvr.if_free 0 hsvr.squeeze 0 1
 15.0:hsvr.expect two_hand = 1 left hand took it as the second hand
+15.05:hsvr.xbow_hand 0 keep
 15.1:hsvr.two_reset
 17.0:hsvr.expect two_line_max < 44 static: weapon on the hands line
 17.1:hsvr.arm_move 2

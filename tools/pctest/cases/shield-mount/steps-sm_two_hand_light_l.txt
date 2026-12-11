@@ -31,8 +31,12 @@
 27.6:hsvr.expect mount_off_l >= 0 still strapped on the left forearm
 28:hsvr.arm_move 7 30
 30:hsvr.squeeze 0 1
+30.8:hsvr.if_free 0 hsvr.squeeze 0 0
+31.0:hsvr.if_free 0 hsvr.arm_move 7 30
+31.3:hsvr.if_free 0 hsvr.squeeze 0 1
 32:hsvr.expect two_hand = 1 left hand took it as the second hand
 32:hsvr.expect mount_off_l >= 0 two hands: pavise still strapped
+32.05:hsvr.xbow_hand 0 keep
 32.1:hsvr.two_reset
 34:hsvr.expect two_line_max < 44 static: weapon on the hands line (no shield knocks)
 34:hsvr.expect mount_off_l < 5 static: pavise on its place
