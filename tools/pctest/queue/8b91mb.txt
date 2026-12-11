@@ -1,4 +1,4 @@
 # Test queue for thread 8b91mb (forearm shield finger wrap, Dec 11). The PC session runs each line once, in order:
 # <id>|<list path under tools/pctest/cases, or INSTALL>|<what to report>
 r1|shield-fingers/list.txt|built commit + main.dll SHA1; build errors verbatim. Per case: result, min fps during each grip (INVALID if under 20), every expect value. Verbatim, from each grip to its let-go: every "Pavise:", "Wrist:", "Wrap:" (incl. "settled on", per-second "Wrap: left hand on the ...", each finger's curls/shown), "Fingers left", "Fingers shown" line.
-r2|INSTALL|Build the branch tip (merges claude/project-thread-29ny8c 4b71b88 = installed 0A78254F). Install only if r1 passed the step-5 criteria and the installed main.dll SHA1 starts 0A78254F. Report built SHA1, backup path.
+r2|INSTALL|Build the branch tip (merges claude/project-thread-ll3jvy d4ec387, the latest install, on 29ny8c). Install only if r1 passed the step-5 criteria and the installed main.dll is the ll3jvy d4ec387 build (ask the log or backup notes; if unsure, report its SHA1 and do not install). Report built SHA1, backup path.
