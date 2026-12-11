@@ -823,9 +823,6 @@ namespace hsvr
         // 0 = the arm's own spring alone (x8lhgp: a 3 kg pavise sat 7-21 cm off the forearm in fast swings).
         double pose_mount_locked_cm = 1.0;
         double pose_mount_locked_deg = 2.0;
-        // ...and touching a foe it stays locked (1, flat: the shield stays on the forearm; only the arm's caps give), or eases to the
-        // arm's own spring while they touch (0: the shield swung 56 cm / 103 deg off the forearm on a heavy bash, 57ijhu fc3360d).
-        bool pose_mount_lock_in_contact = true;
         // The shield slides along the forearm to put the handle in the palm over about this long (time constant), never
         // in one jump (Matthew 2026-12-07: "it snaps into place. I don't like that"). 0 = in one step.
         double pose_mount_slide_s = 0.08;
