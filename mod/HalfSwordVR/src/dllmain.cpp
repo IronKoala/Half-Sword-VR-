@@ -16975,6 +16975,10 @@ namespace
         bool capsule = false;
         hsvr::Vec3 cap_a, cap_b;
         double cap_r = 1.6;
+        // pose_wrap_mount_handle_in_hand: the bar is in the HAND bone's frame (cap_a/cap_b), as it sat once the fist settled on
+        // it; the fingers are solved against it there and kept.
+        bool hand_frame = false;
+        std::string handle; // (the strapped shield's handle it is on)
         double cut_cm = 0.0;
         bool seated = false;
         int seat_tries = 0;
@@ -17324,6 +17328,7 @@ namespace
         }
     };
 
+    std::atomic<double> g_shown_joint[2][5][3]; // (test finger_curls_<s>: the wrap's last shown joint curls)
     // In the copy node's update: solve the next finger due, and give the curls to pose with.
     // Returns the wrap's weight (0 = the hand's own curls).
     double wrap_fingers(const XForm96* B, int side, double joint_out[5][3], const double own[5], double& splay, const double (*own_joint)[3] = nullptr)
@@ -17351,7 +17356,8 @@ namespace
         }
         bool all_solved = true;
         for (bool b : g.solved) all_solved = all_solved && b;
-        bool frozen = g.world && g.resolved_seated && all_solved && g.resolves_left <= 0;
+        // (A strapped shield's handle held in the hand's frame, pose_wrap_mount_handle_in_hand: the same; it doesn't move in the hand.)
+        bool frozen = (g.world || g.hand_frame) && g.resolved_seated && all_solved && g.resolves_left <= 0;
         if (g.on && g.comp && !frozen && now >= g.next_at && g_frig.driver)
         {
             hsvr::Config cfg = hsvr::config();
@@ -17387,6 +17393,14 @@ namespace
                     ws.op = component_location(g.comp);
                     ws.oq = component_rotation(g.comp);
                     ws.os = component_scale_z(g.comp);
+                }
+                if (g.capsule && g.hand_frame)
+                {
+                    // The bar in the hand bone's frame: this snapshot's hand bone, in world cm.
+                    const XForm96& hx = B[g_frig.hand[side]];
+                    ws.op = ws.cp + ws.cq.rotate(xf_pos(hx) * ws.cs);
+                    ws.oq = (ws.cq * xf_rot(hx)).normalized();
+                    ws.os = 1.0;
                 }
                 Vec3 hand = xf_pos(B[g_frig.hand[side]]), mid = xf_pos(B[g_frig.chain[side][2][0]]);
                 // The thumb (unmeasured) and a set pose_wrap_finger_radius_cm: one radius down the bone
@@ -17457,6 +17471,8 @@ namespace
                 }
             }
         }
+        // pose_wrap_mount_thumb_curl: on a strapped shield's handle held in the hand, a thumb that met nothing closes to it.
+        const double mount_thumb = g.hand_frame ? hsvr::config().pose_wrap_mount_thumb_curl : -1.0;
         for (int f = 0; f < 5; ++f)
         {
             double base[3] = {(std::max)(-g_finger_lift[f], (std::min)(1.0, own[f])), (std::max)(0.0, (std::min)(1.0, own[f])), (std::max)(0.0, (std::min)(1.0, own[f]))};
@@ -17495,11 +17511,13 @@ namespace
                     }
                     else if (k > 0 && joint_borrow >= 0)
                         c = g.curls[joint_borrow][k] > kNoTouch + 0.5 ? g.curls[joint_borrow][k] : (std::max)(0.0, joint_out[f][k - 1]);
+                    if (c < 0.0 && f == 0 && mount_thumb >= 0.0) c = (std::min)(1.0, mount_thumb);
                     if (c < 0.0) c = (std::min)(base[k], g_wrap_untouched.load());
                 }
                 joint_out[f][k] = base[k] + (c - base[k]) * ww;
             }
             if (f == log_shown) HSVR_LOG("Wrap: %s %s shown %.2f/%.2f/%.2f", side == 0 ? "left" : "right", kFingerNames[f], joint_out[f][0], joint_out[f][1], joint_out[f][2]);
+            for (int k = 0; k < 3; ++k) g_shown_joint[side][f][k].store(joint_out[f][k]);
         }
         splay += (kWrapSplay - splay) * w;
         return w;
@@ -17880,7 +17898,7 @@ namespace
                         if (x.name == mt.handle) { hd = &x; break; }
                 if (hd)
                 {
-                    if (!g.on || g.comp != bm || !g.capsule || hsvr::length(g.cap_a - hd->a) > 0.01)
+                    if (!g.on || g.comp != bm || !g.capsule || (g.hand_frame ? g.handle != mt.handle : hsvr::length(g.cap_a - hd->a) > 0.01))
                     {
                         g = WrapGrab{};
                         g.on = true;
@@ -17891,10 +17909,48 @@ namespace
                         if (UObject* pawn = g_pose.pawn) g.rigidity = read_number_variable(pawn, STR("Hands Rigidity (Gauntlets)"));
                         g.capsule = true;
                         g.cap_a = hd->a, g.cap_b = hd->b;
+                        g.handle = mt.handle;
                         g.cap_r = (std::max)(0.3, cfg.pose_wrap_mount_handle_r_cm);
                         HSVR_LOG("Wrap: %s hand's fingers close on the %s of %ls strapped on that forearm: a bar of %.1f cm round its line (%.1f cm long), measured",
                                  side == 0 ? "left" : "right", mt.handle.c_str(), mt.weapon->GetName().c_str(), g.cap_r, hsvr::length(hd->b - hd->a));
                         g.last_drive_log = -10.0;
+                    }
+                    // Settled (the wrist locked onto the handle's line and the shield slid to put it in the palm, or 0.6 s): the
+                    // bar is taken into the hand's own frame, its line through the palm point, and every finger is solved
+                    // once more against it there and then kept (wrap_fingers: frozen, as on scenery). The shield itself rides
+                    // its arm drive and lags the forearm 0-3 cm; the hand closed on its handle keeps its shape all the same.
+                    if (cfg.pose_wrap_mount_handle_in_hand && !g.hand_frame && g_pose.mesh)
+                    {
+                        const WristLock& wl = g_wrist_lock[side];
+                        const bool locked = !cfg.pose_mount_wrist_lock || (wl.on && wl.k >= 1.0);
+                        const bool slid = hsvr::length(mt.slide_goal - mt.slide) < 0.3;
+                        if ((locked && slid && now - g.since >= 0.1) || now - g.since >= 0.6)
+                        {
+                            hsvr::Quat bq = component_rotation(bm);
+                            hsvr::Vec3 bp = component_location(bm);
+                            hsvr::Vec3 a = bp + bq.rotate(hd->a), b = bp + bq.rotate(hd->b);
+                            const double len = hsvr::length(b - a);
+                            hsvr::Vec3 axis = len > 1e-6 ? (b - a) * (1.0 / len) : hsvr::Vec3{0, 0, 1};
+                            FName hb = bone_fname(side == 0 ? "hand_l" : "hand_r");
+                            hsvr::Vec3 hp = socket_location(g_pose.mesh, hb);
+                            hsvr::Quat hq = socket_rotation(g_pose.mesh, hb);
+                            hsvr::Vec3 palm = hand_grab_point(g_pose.mesh, side);
+                            const double t = std::clamp(hsvr::dot(palm - a, axis), 0.0, len);
+                            const double off = hsvr::length(palm - (a + axis * t));
+                            hsvr::Vec3 grip = socket_rotation(g_pose.mesh, hb).rotate(hand_grip_axis(side));
+                            const double deg = std::acos((std::min)(1.0, std::fabs(hsvr::dot(axis, hsvr::normalized(grip))))) * 57.29578;
+                            g.cap_a = hq.inverse().rotate(palm - axis * t - hp);
+                            g.cap_b = hq.inverse().rotate(palm + axis * (len - t) - hp);
+                            g.hand_frame = true;
+                            g.seated = true;
+                            g.resolved_seated = false;
+                            g.seated_at = now - (cfg.pose_wrap_ease_s + 0.05); // (the seated re-solve of all five starts now)
+                            HSVR_LOG("Wrap: %s hand settled on the %s after %.2f s (%s): the bar is held in the hand through the palm point "
+                                     "(it was %.1f cm from it, %.0f deg off the grip line; %.1f and %.1f cm of it either side of the palm), "
+                                     "fingers solved once more there and kept",
+                                     side == 0 ? "left" : "right", mt.handle.c_str(), now - g.since, locked && slid ? "wrist locked, slid in" : "timed out",
+                                     off, deg, t, len - t);
+                        }
                     }
                     // Where the hand is on that bar, once a second: the bar's line against the hand's grip line (0 = across the
                     // fingers as a sword grip, 90 = along them), and the grip point's distance from the bar's line.
@@ -39888,6 +39944,22 @@ namespace
             std::string sx = w.back() == 'l' ? "_l" : "_r";
             hsvr::Vec3 hand = socket_location(g_pose.mesh, bone_fname("hand" + sx));
             for (int f = 1; f < 5; ++f) value += 0.25 * hsvr::length(socket_location(g_pose.mesh, bone_fname(std::string(kFingerNames[f]) + "_03" + sx)) - hand);
+            return true;
+        }
+        if (w == "item_wrap_solves_r" || w == "item_wrap_solves_l" || w == "item_wrap_in_hand_r" || w == "item_wrap_in_hand_l")
+        {
+            // Finger solves so far this grip (kept after settling: unchanged), and 1 once the strapped handle's bar is held in
+            // the hand (pose_wrap_mount_handle_in_hand).
+            const WrapGrab& g = g_wrap_item[w.back() == 'l' ? 0 : 1];
+            value = w.find("solves") != std::string::npos ? (double)g.solves : (g.on && g.hand_frame ? 1.0 : 0.0);
+            return true;
+        }
+        if (w == "finger_curls_l" || w == "finger_curls_r")
+        {
+            // Every shown joint curl of that hand summed (15 numbers): a change between two reads = the fingers moved.
+            const int sd = w.back() == 'l' ? 0 : 1;
+            for (int f = 0; f < 5; ++f)
+                for (int k = 0; k < 3; ++k) value += g_shown_joint[sd][f][k].load();
             return true;
         }
         if (w == "item_wrap_r" || w == "item_wrap_touch_r" || w == "item_wrap_l" || w == "item_wrap_touch_l")
