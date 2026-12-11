@@ -2631,7 +2631,8 @@ namespace
     //   Parts Map / Hand Torn Off; for Arm R), so health covers all three.
     // - A broken or dislocated leg, or a broken back, drops that leg's tonus to 0,
     //   and walk speed has x MapRange(Leg R Tonus + Leg L Tonus, 0..2 -> Crawl Rate + 1..2).
-    // So: a limb is badly hurt at health < injury_limb_health (25), broken, dislocated or cut off.
+    // So: a leg is badly hurt at health < injury_limb_health (25), broken, dislocated or cut off; an arm only broken,
+    // dislocated or cut off (flat's tonus 0), a low-health arm is only weaker (flat_arm reads its tonus).
     struct InjuryState
     {
         UObject* pawn = nullptr; // compared only, never read through
@@ -2679,6 +2680,26 @@ namespace
         return -1.0;
     }
 
+    // That arm cut off: the game's Hand R/L Torn Off, or Dismember Function Delayed has hidden its bones on his Mesh
+    // (HideBoneByName on the cut part). Asked only while that arm's health is 0 (his tick holds it there once cut off).
+    bool read_param_bool(uint8_t* base, FProperty* p);
+    bool arm_cut_off(UObject* pawn, int side)
+    {
+        if (bool_property(pawn, side == 0 ? STR("Hand L Torn Off") : STR("Hand R Torn Off"))) return true;
+        UObject* mesh = object_property(pawn, STR("Mesh"));
+        if (!mesh) return false;
+        static const char* bones[2][3] = {{"upperarm_l", "lowerarm_l", "hand_l"}, {"upperarm_r", "lowerarm_r", "hand_r"}};
+        for (const char* b : bones[side])
+        {
+            Call h(mesh, STR("IsBoneHiddenByName"));
+            h.name(STR("BoneName"), bone_fname(b));
+            if (!h.run()) continue;
+            FProperty* r = h.param(STR("ReturnValue"));
+            if (r && read_param_bool(h.buffer.data(), r)) return true;
+        }
+        return false;
+    }
+
     void injury_update(const hsvr::Config& cfg, UObject* pawn)
     {
         if (pawn != g_inj.pawn)
@@ -2723,10 +2744,18 @@ namespace
                 hp[i] = pawn_double(pawn, health[i]);
                 brk[i] = bool_property(pawn, broken[i]);
                 dis[i] = bool_property(pawn, disloc[i]);
-                // Below the threshold (a bone put back is set to exactly 25, and that arm works again).
-                bool bad = brk[i] || dis[i] || (hp[i] >= 0.0 && hp[i] < thr);
-                if (i < 2) g_inj.arm[i] = !bad ? 0 : (dis[i] && !brk[i] ? 1 : 2);
-                else g_inj.leg_out[i - 2] = bad;
+                if (i < 2)
+                {
+                    // An arm goes limp only as flat's does: his tick sets Arm R/L Tonus to 0 only while it is broken or dislocated
+                    // (cut off: no arm left). A low-health arm stays his, weaker: its tonus target is
+                    // clamp(health, 10, 100) / 100, which flat_arm reads, and its health grows back.
+                    // (Before, health under 25 alone made it hang and drop the weapon with no way back but waiting: Nov 25 playtest,
+                    // right arm health 6, not broken or dislocated, "can't relocate".)
+                    bool cut = hp[i] >= 0.0 && hp[i] <= 0.5 && arm_cut_off(pawn, i);
+                    g_inj.arm[i] = !(brk[i] || dis[i] || cut) ? 0 : (dis[i] && !brk[i] && !cut ? 1 : 2);
+                }
+                else // Below the threshold (a bone put back is set to exactly 25, and that leg works again).
+                    g_inj.leg_out[i - 2] = brk[i] || dis[i] || (hp[i] >= 0.0 && hp[i] < thr);
             }
             g_inj.back_broken = bool_property(pawn, STR("Back Broken"));
         }
@@ -2755,7 +2784,7 @@ namespace
         if (changed || (any && now - g_inj.last_log >= 2.0))
         {
             g_inj.last_log = now;
-            static const char* arm_text[3] = {"ok", "DISLOCATED (flops)", "USELESS (hangs; a broken one swings back in)"};
+            static const char* arm_text[3] = {"ok (weaker by its health: flat's tonus)", "DISLOCATED (flops)", "USELESS (hangs; a broken one swings back in)"};
             HSVR_LOG("Injury%s: left arm %s (health %.0f, broken %d, dislocated %d, disloc state %.2f), right arm %s (health %.0f, broken %d, dislocated %d, disloc state %.2f); "
                      "left leg %s (health %.0f, broken %d, dislocated %d), right leg %s (health %.0f, broken %d, dislocated %d); back broken %d; walk speed x%.2f; %s",
                      changed ? " changed" : "", arm_text[g_inj.arm[0]], hp[0], (int)brk[0], (int)dis[0], pawn_double(pawn, STR("Arm L Dislocation State")),
@@ -40075,6 +40104,11 @@ namespace
         find_pawn_mesh(&pawn);
         value = 0.0;
         if (dec07_value(w, value)) return true;
+        // Injuries: the mod's arm mode (0 driven, 1 dislocated flop, 2 limp), and the game's own arm health and tonus.
+        if (w == "inj_arm_l" || w == "inj_arm_r") { value = g_inj.pawn == pawn ? g_inj.arm[w.back() == 'l' ? 0 : 1] : -1.0; return true; }
+        if (w == "arm_health_l" || w == "arm_health_r") { value = pawn ? read_number_variable(pawn, w.back() == 'l' ? STR("Arm_L Health") : STR("Arm_R Health")) : -1.0; return true; }
+        if (w == "arm_tonus_l" || w == "arm_tonus_r") { value = pawn ? read_number_variable(pawn, w.back() == 'l' ? STR("Arm L Tonus") : STR("Arm R Tonus")) : -1.0; return true; }
+        if (w == "arm_broken_l" || w == "arm_broken_r") { value = pawn && bool_property(pawn, w.back() == 'l' ? STR("Arm L Broken") : STR("Arm R Broken")) ? 1.0 : 0.0; return true; }
         // Dec 8 (player_legs_no_body_hits, player_own_gear_no_hits): counters since hsvr.mark
         if (w == "scab_reach_buzzes") { value = g_scab_reach_buzzes; return true; } // pose_scabbard_reach_buzz: reach buzzes since the launch
         if (w == "scab_take_buzzes") { value = g_scab_take_buzzes; return true; }   // its second buzz on a scabbard taken
