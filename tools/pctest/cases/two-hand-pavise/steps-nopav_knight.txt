@@ -1,0 +1,25 @@
+0.5:hsvr.fake_head_drop 0
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2.5:hsvr.pawn_call Event Clear Sheathed Weapon Slots
+6:hsvr.arm_move 1
+7:hsvr.slot_dump
+8.0:hsvr.arm_move 1
+8.5:hsvr.squeeze 1 1
+9.0:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 0
+10.5:hsvr.expect held_r = 1 weapon in the right hand
+11.0:hsvr.arm_move 7 30
+13.0:hsvr.squeeze 0 1
+15.0:hsvr.expect two_hand = 1 left hand took it as the second hand
+15.1:hsvr.two_reset
+17.0:hsvr.expect two_line_max < 44 static: weapon on the hands line
+17.1:hsvr.arm_move 2
+17.2:hsvr.two_reset
+21.5:hsvr.expect two_hand = 1 slow swing: still held
+21.5:hsvr.expect two_line_max < 61 slow swing: weapon on the hands line
+21.6:hsvr.arm_move 3
+21.7:hsvr.two_reset
+25.5:hsvr.expect two_hand = 1 fast swing: still held
+25.5:hsvr.expect two_line_max < 57 fast swing: weapon on the hands line
+25.6:hsvr.arm_move 1
+27.0:quit
