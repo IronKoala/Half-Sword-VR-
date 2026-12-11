@@ -1,0 +1,20 @@
+# Pictures of the north wall strip (Matthew 12-11: a stand inside the weapon book, its candles floating, spare candles).
+# Facing the wall, left to right: stand 1455, Willie book 1385, table 1250, stand 1100, table 950, weapon book 815, stand 745.
+# "shot" = the game's screenshot (the copy's user\Saved\Screenshots).
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+1.0:hsvr.expect room_candles = 3 three stands on the strip
+1.05:hsvr.expect room_candle_spots = 3 a stand mesh at x 745, 1100 and 1455
+1.1:hsvr.expect room_candle_bad = 0 three candles on each stand
+1.15:hsvr.expect room_candle_stray = 0 no stray candles
+1.2:hsvr.expect room_candle_old = 0 nothing at x 840
+1.5:hsvr.photo_at 1100 1000 200 1100 1460 100
+3.0:shot
+4.0:hsvr.photo_at 745 1250 175 760 1451 115
+5.5:shot
+6.5:hsvr.photo_at 1100 1250 175 1100 1451 115
+8.0:shot
+9.0:hsvr.photo_at 1455 1250 175 1440 1451 115
+10.5:shot
+11.5:hsvr.photo_at 840 1270 175 840 1460 100
+13.0:shot
+14.0:hsvr.photo_cam off

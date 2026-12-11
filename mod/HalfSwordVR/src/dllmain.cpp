@@ -39232,12 +39232,83 @@ namespace
         return r && (*(s.buffer.data() + r->GetOffset_Internal()) & 1);
     }
 
-    // Copies of the strip's candle stand (Matthew 2026-12-10 marker m02: the left table was put up inside the map's
-    // candle stand at (840, 1451), a Blueprint (BP_Prop_Light_Candle_Stand_001_C with three BP_Candle_C candles
-    // standing on it, separate actors), which the strip clearing (StaticMeshActors only) kept; its loose candles
-    // jittered against the table and threw its weapons off). The map's own stand is moved to `xs[0]` with
-    // everything standing on it (candles, its light-detection sphere, its two spot lights if they can move), and a
-    // copy of it, with copies of its candles (same class, mesh, turn and scale), goes at each other x.
+    // The candle stand (BP_Prop_Light_Candle_Stand_001_C): DefaultSceneRoot >
+    // Holder (the stand you see: a StaticMeshComponent with bSimulatePhysics, profile PhysicsActor) > three
+    // ChildActorComponents that spawn its BP_Candle_C candles (no collision, no physics: they ride the Holder) and
+    // Light > LightDetectorCollider; a PointLight hangs off the root (the map's copy has bAffectsWorld off).
+    // A simulating component does not follow its actor, so the actor's location says nothing about where the stand is:
+    // use the Holder's.
+    UObject* room_stand_mesh(UObject* stand)
+    {
+        UObject* h = stand ? object_property(stand, STR("Holder")) : nullptr;
+        if (h) return h;
+        Call root(stand, STR("K2_GetRootComponent"));
+        return root.run() ? root.object_result() : nullptr;
+    }
+
+    struct StripStand { UObject* stand; hsvr::Vec3 mesh; int candles; double up; };
+    // Candle stands whose mesh is on the wall strip, each with the candles on it (attached to that stand, within
+    // 40 cm of its mesh's origin across, 135-170 cm above it: its three stand 147-151 cm up, 26 cm either side of
+    // the middle one) and how upright its mesh is (`up`: its up vector's z); `stray` = candles on the strip on no
+    // stand, `old` = stand meshes or candles within 40 cm of x 840 (where the map's stand stood, now the weapon book).
+    std::vector<StripStand> room_strip_stands(int* stray = nullptr, int* old = nullptr, bool log = false)
+    {
+        using hsvr::Vec3;
+        auto on_strip = [](const Vec3& p) { return p.x > 560.0 && p.x < 1520.0 && p.y > g_room.wall_face - 230.0 && p.y < g_room.wall_face + 40.0; };
+        std::vector<StripStand> out;
+        int s = 0, o = 0;
+        std::vector<UObject*> stands;
+        find_all_of(STR("BP_Prop_Light_Candle_Stand_001_C"), stands);
+        for (UObject* a : stands)
+        {
+            if (!a || !object_alive(a) || a->GetName().rfind(STR("Default__"), 0) == 0) continue;
+            UObject* m = room_stand_mesh(a);
+            Vec3 p = m ? component_location(m) : actor_location(a);
+            if (!on_strip(p)) continue;
+            double up = 1.0;
+            if (m)
+            {
+                Call u(m, STR("GetUpVector"));
+                if (u.run()) up = u.vec().z;
+            }
+            out.push_back(StripStand{a, p, 0, up});
+            if (std::fabs(p.x - 840.0) < 40.0) ++o;
+            if (log)
+                HSVR_LOG("TestRoom: candle stand %ls: mesh at (%.0f, %.0f, %.0f), up %.3f", a->GetName().c_str(), p.x, p.y, p.z, up);
+        }
+        for (const TCHAR* cls : {STR("BP_Candle_C"), STR("BP_CandleMoveable_C")})
+        {
+            std::vector<UObject*> found;
+            find_all_of(cls, found);
+            for (UObject* c : found)
+            {
+                if (!c || !object_alive(c) || c->GetName().rfind(STR("Default__"), 0) == 0) continue;
+                Vec3 p = actor_location(c);
+                if (!on_strip(p)) continue;
+                if (std::fabs(p.x - 840.0) < 40.0) ++o;
+                Call pa(c, STR("GetAttachParentActor"));
+                UObject* parent = pa.run() ? pa.object_result() : nullptr;
+                StripStand* on = nullptr;
+                for (StripStand& st : out)
+                    if (st.stand == parent && std::hypot(p.x - st.mesh.x, p.y - st.mesh.y) < 40.0 && p.z - st.mesh.z > 135.0 && p.z - st.mesh.z < 170.0) on = &st;
+                if (on) ++on->candles;
+                else ++s;
+                if (log)
+                    HSVR_LOG("TestRoom: candle %ls at (%.0f, %.0f, %.0f), attached to %ls: %s", c->GetName().c_str(), p.x, p.y, p.z,
+                             parent ? parent->GetName().c_str() : STR("nothing"), on ? "on its stand" : "NOT on a stand");
+            }
+        }
+        if (stray) *stray = s;
+        if (old) *old = o;
+        return out;
+    }
+
+    // Matthew 2026-12-10 (marker m02): three candle stands on the wall strip, the map's own (at (840, 1451), where the
+    // weapon book now stands) at `spots[0]` and a copy at each other spot. Matthew 2026-12-11: the old way moved the
+    // actor, whose root went but whose stand (the simulating Holder) stayed at 840 inside the weapon book, and it
+    // teleported the candles off the stand to the new spot; the copies got three made-up candles each on top of the
+    // three their own Blueprint makes. Now the stand's Holder is moved (its candles and light-detection sphere ride
+    // it), and a copy is only the Blueprint (with its own candles), its point light off like the map's.
     void room_wall_candles(UObject* player, const std::vector<hsvr::Vec3>& spots)
     {
         using hsvr::Vec3;
@@ -39248,7 +39319,8 @@ namespace
             if (a && object_alive(a) && a->GetName().rfind(STR("Default__"), 0) != 0 &&
                 std::find(g_room.furniture.begin(), g_room.furniture.end(), a) == g_room.furniture.end())
             {
-                Vec3 p = actor_location(a);
+                UObject* m = room_stand_mesh(a);
+                Vec3 p = m ? component_location(m) : actor_location(a);
                 if (p.x > 560.0 && p.x < 1520.0 && p.y > g_room.wall_face - 230.0) stand = a;
             }
         if (!stand || spots.empty())
@@ -39256,11 +39328,41 @@ namespace
             HSVR_LOG("TestRoom: wall layout: no candle stand on the strip (%d in the level); none put up", (int)stands.size());
             return;
         }
+        auto describe = [](const char* when, UObject* a) {
+            UObject* m = room_stand_mesh(a);
+            Vec3 r = actor_location(a);
+            Vec3 h = m ? component_location(m) : r;
+            UObject* parent = nullptr;
+            if (m)
+            {
+                Call ap(m, STR("GetAttachParent"));
+                if (ap.run()) parent = ap.object_result();
+            }
+            int candles = 0;
+            for (const StripStand& st : room_strip_stands())
+                if (st.stand == a) candles = st.candles;
+            {
+                Call bb(a, STR("GetActorBounds"));
+                bb.flag(STR("bOnlyCollidingComponents"), true);
+                if (bb.run())
+                {
+                    Vec3 o = bb.vec(STR("Origin")), e = bb.vec(STR("BoxExtent"));
+                    HSVR_LOG("TestRoom: wall layout: candle stand %ls %s: colliding bounds (%.0f, %.0f, %.0f)..(%.0f, %.0f, %.0f)", a->GetName().c_str(), when,
+                             o.x - e.x, o.y - e.y, o.z - e.z, o.x + e.x, o.y + e.y, o.z + e.z);
+                }
+            }
+            HSVR_LOG("TestRoom: wall layout: candle stand %ls %s: actor (root) at (%.0f, %.0f, %.0f), its stand mesh %ls at (%.0f, %.0f, %.0f) simulating %d, attached to %ls; %d candle(s) on it",
+                     a->GetName().c_str(), when, r.x, r.y, r.z, m ? m->GetName().c_str() : STR("(none)"), h.x, h.y, h.z, room_is_simulating(m) ? 1 : 0,
+                     parent ? parent->GetName().c_str() : STR("nothing"), candles);
+        };
+        describe("before", stand);
+        UObject* holder = room_stand_mesh(stand);
         const Vec3 s0 = actor_location(stand);
-        // What stands on it: anything within 30 cm of its axis (any height: its lights hang 2-2.5 m over it).
+        const Vec3 h0 = holder ? component_location(holder) : s0;
+        // The level's own lights over it (separate actors within 30 cm of its axis; they hang 2-2.5 m over it) go too.
         struct Part { UObject* a; Vec3 off; };
-        std::vector<Part> parts;
-        for (const TCHAR* cls : {STR("BP_Candle_C"), STR("BP_CandleMoveable_C"), STR("BP_LightDetectionCollider_Sphere_C"), STR("SpotLight"), STR("PointLight")})
+        std::vector<Part> lights;
+        for (const TCHAR* cls : {STR("SpotLight"), STR("PointLight")})
         {
             std::vector<UObject*> found;
             find_all_of(cls, found);
@@ -39268,7 +39370,7 @@ namespace
             {
                 if (!a || !object_alive(a) || a->GetName().rfind(STR("Default__"), 0) == 0) continue;
                 Vec3 p = actor_location(a);
-                if (std::hypot(p.x - s0.x, p.y - s0.y) < 30.0) parts.push_back(Part{a, p - s0});
+                if (std::hypot(p.x - h0.x, p.y - h0.y) < 30.0) lights.push_back(Part{a, p - h0});
             }
         }
         auto place = [](UObject* a, const Vec3& at) {
@@ -39279,63 +39381,98 @@ namespace
             mv.run();
             return hsvr::length(actor_location(a) - at) < 1.0;
         };
-        const Vec3 d0{spots[0].x - s0.x, spots[0].y - s0.y, 0.0};
-        place(stand, s0 + d0);
-        int moved = 0;
-        for (const Part& pt : parts)
+        // Its footprint (colliding bounds; the map's stand stood with its back feet touching the wall, 49 cm out): each
+        // stand goes 3 cm clear of the face behind it, and down on the highest ground under its feet (Matthew 2026-12-11
+        // test pictures: the cellar's floor has rock meshes; a stand put down into one, or into the pillar's plinth,
+        // was shoved out 40 cm or tipped over by the physics).
+        double rear = 50.0, half_x = 51.0, bottom = 1.0;
         {
-            bool ok = place(pt.a, s0 + d0 + pt.off);
-            moved += ok;
-            HSVR_LOG("TestRoom: wall layout: candle stand part %ls (%ls) %s", pt.a->GetName().c_str(), pt.a->GetClassPrivate()->GetName().c_str(), ok ? "moved with it" : "did NOT move (static)");
+            Call bb(stand, STR("GetActorBounds"));
+            bb.flag(STR("bOnlyCollidingComponents"), true);
+            if (bb.run())
+            {
+                Vec3 o = bb.vec(STR("Origin")), e = bb.vec(STR("BoxExtent"));
+                if (e.y > 10.0 && e.y < 100.0)
+                {
+                    rear = o.y + e.y - h0.y;
+                    half_x = (std::max)(std::fabs(o.x - e.x - h0.x), std::fabs(o.x + e.x - h0.x));
+                    bottom = h0.z - (o.z - e.z);
+                }
+            }
         }
-        HSVR_LOG("TestRoom: wall layout: map's candle stand %ls moved from (%.0f, %.0f) to (%.0f, %.0f); %d of %d parts went with it", stand->GetName().c_str(), s0.x, s0.y,
-                 spots[0].x, spots[0].y, moved, (int)parts.size());
-        // Copies.
-        auto scale_of = [](UObject* a) {
-            Call sc(a, STR("GetActorScale3D"));
-            return sc.run() ? sc.vec() : Vec3{1.0, 1.0, 1.0};
+        auto stand_at = [&](const Vec3& spot) {
+            Vec3 at{spot.x, spot.y - rear - 3.0, spot.z};
+            double hi = -1e9, lo = 1e9;
+            for (const Vec3& f : {Vec3{0.0, 0.0, 0.0}, Vec3{0.8 * half_x, 0.0, 0.0}, Vec3{-0.8 * half_x, 0.0, 0.0}, Vec3{0.0, 0.8 * rear, 0.0}, Vec3{0.0, -0.8 * rear, 0.0}})
+            {
+                Vec3 stop;
+                double z = spot.z;
+                if (world_sweep(Vec3{at.x + f.x, at.y + f.y, spot.z + 40.0}, Vec3{at.x + f.x, at.y + f.y, spot.z - 30.0}, 2.0, 0.0, false, stop) == 1) z = stop.z - 2.0;
+                hi = (std::max)(hi, z);
+                lo = (std::min)(lo, z);
+            }
+            at.z = hi + bottom + 1.0;
+            HSVR_LOG("TestRoom: wall layout: candle stand at x %.0f: (%.0f, %.0f), %.0f cm off the face behind it (y %.0f); ground under its feet %.1f to %.1f (floor %.1f)",
+                     spot.x, at.x, at.y, spot.y - at.y, spot.y, lo, hi, spot.z);
+            return at; // where its stand mesh goes
         };
-        auto rot_of = [](UObject* a) {
-            Call r(a, STR("K2_GetActorRotation"));
-            r.run();
-            return r.rot();
+        const Vec3 m0 = stand_at(spots[0]);
+        const Vec3 d0{m0.x - h0.x, m0.y - h0.y, m0.z - h0.z};
+        place(stand, s0 + d0);
+        describe("after K2_SetActorLocation", stand);
+        if (holder && hsvr::length(component_location(holder) - m0) > 0.5)
+        {
+            Call mv(holder, STR("K2_SetWorldLocation"));
+            mv.three(STR("NewLocation"), m0.x, m0.y, m0.z);
+            mv.flag(STR("bSweep"), false);
+            mv.flag(STR("bTeleport"), true);
+            mv.run();
+        }
+        // With test_room_freeze_props it holds still where it was put, upright (like the hay and barrels): the cellar
+        // floor's rock meshes rock a physics stand onto a lean (Matthew 2026-12-11 test pictures: the middle stand,
+        // one foot on a rock 5-7 cm up, leaned 13 deg and a candle hung out over its foot).
+        auto hold = [](UObject* a) {
+            UObject* m = hsvr::config().test_room_freeze_props ? room_stand_mesh(a) : nullptr;
+            if (!m || !room_is_simulating(m)) return;
+            Call sp(m, STR("SetSimulatePhysics"));
+            sp.first_flag(false);
+            sp.run();
         };
-        auto mesh_comp = [](UObject* a) -> UObject* {
-            Call root(a, STR("K2_GetRootComponent"));
-            UObject* c = root.run() ? root.object_result() : nullptr;
-            if (c && object_property(c, STR("StaticMesh"))) return c;
-            return object_property(a, STR("StaticMeshComponent"));
-        };
+        hold(stand);
+        int moved = 0;
+        for (const Part& pt : lights)
+        {
+            bool ok = place(pt.a, h0 + d0 + pt.off);
+            moved += ok;
+            HSVR_LOG("TestRoom: wall layout: light over the candle stand %ls %s", pt.a->GetName().c_str(), ok ? "moved with it" : "did NOT move (static)");
+        }
+        describe("after", stand);
+        HSVR_LOG("TestRoom: wall layout: map's candle stand %ls moved from (%.0f, %.0f) to (%.0f, %.0f); %d of %d light(s) over it went with it", stand->GetName().c_str(), h0.x, h0.y,
+                 m0.x, m0.y, moved, (int)lights.size());
+        // Copies: the Blueprint alone (it makes its own candles), turned and scaled like the map's.
+        Call rot(stand, STR("K2_GetActorRotation"));
+        rot.run();
+        Call sc(stand, STR("GetActorScale3D"));
+        const Vec3 scale = sc.run() ? sc.vec() : Vec3{1.0, 1.0, 1.0};
         for (size_t i = 1; i < spots.size(); ++i)
         {
-            const Vec3 at{spots[i].x, spots[i].y, s0.z};
-            UObject* copy = room_spawn_class(stand->GetClassPrivate(), player, at, rot_of(stand), [](UObject*) {}, scale_of(stand));
+            const Vec3 at = stand_at(spots[i]) + Vec3{0.0, 0.0, s0.z - h0.z}; // its root; the Blueprint's Holder sits on it
+            UObject* copy = room_spawn_class(stand->GetClassPrivate(), player, at, rot.rot(), [](UObject*) {}, scale);
             if (!copy)
             {
                 HSVR_LOG("TestRoom: wall layout: candle stand copy at x %.0f NOT spawned", at.x);
                 continue;
             }
             g_room.furniture.push_back(copy);
-            int candles = 0;
-            for (const Part& pt : parts)
+            if (UObject* pl = object_property(copy, STR("PointLight")))
             {
-                std::wstring cn = pt.a->GetClassPrivate()->GetName();
-                if (cn != STR("BP_Candle_C") && cn != STR("BP_CandleMoveable_C")) continue; // the lights and the light-detection sphere stay the map's own
-                UObject* c = room_spawn_class(pt.a->GetClassPrivate(), player, at + pt.off, rot_of(pt.a), [](UObject*) {}, scale_of(pt.a));
-                if (!c) continue;
-                g_room.furniture.push_back(c);
-                UObject* from = mesh_comp(pt.a);
-                UObject* to = mesh_comp(c);
-                UObject* mesh = from ? object_property(from, STR("StaticMesh")) : nullptr;
-                if (to && mesh && object_property(to, STR("StaticMesh")) != mesh)
-                {
-                    Call sm(to, STR("SetStaticMesh"));
-                    sm.object(STR("NewMesh"), mesh);
-                    sm.run();
-                }
-                ++candles;
+                Call vis(pl, STR("SetVisibility"));
+                vis.flag(STR("bNewVisibility"), false);
+                vis.flag(STR("bPropagateToChildren"), false);
+                vis.run();
             }
-            HSVR_LOG("TestRoom: wall layout: candle stand copy %ls at (%.0f, %.0f) with %d candle(s)", copy->GetName().c_str(), at.x, at.y, candles);
+            hold(copy);
+            describe("copy", copy);
         }
     }
 
@@ -39395,18 +39532,29 @@ namespace
         // Matthew 2026-12-10 (marker m02), facing the wall, left to right: candle stand, Willie book, table, candle
         // stand, table, weapon book, candle stand. Facing +y, his right is -x. The middle stand stands in front of
         // the wall pillar at x 1100, between the tables (1160-1340 and 860-1040).
-        // Each stands 49 cm out from whatever is behind it at its x (the map's stand stood 49 cm off the wall; the
-        // middle one has the pillar behind it).
+        // Each stands clear of whatever is behind it at its x (the middle one has the pillar behind it).
         {
             std::vector<Vec3> spots;
             for (double x : {1100.0, 1455.0, 745.0})
             {
-                Vec3 stop;
+                // Low down too (Matthew 2026-12-11 test pictures: at 1 m the pillar's shaft read 1482, but its plinth
+                // stands further out, and the stand's feet put down 49 cm off the shaft went into it and it tipped over).
                 double back = face;
-                if (world_sweep(Vec3{x, 1150.0, floor_z + 100.0}, Vec3{x, 1750.0, floor_z + 100.0}, 5.0, 0.0, false, stop, nullptr, nullptr) == 1 && stop.y + 5.0 > face - 120.0)
-                    back = (std::min)(face, stop.y + 5.0);
-                spots.push_back(Vec3{x, back - 49.0, floor_z});
-                HSVR_LOG("TestRoom: wall layout: candle stand at x %.0f: wall/pillar face y %.0f", x, back);
+                std::string seen;
+                for (double up : {3.0, 6.0, 12.0, 30.0, 60.0, 100.0})
+                {
+                    Vec3 stop;
+                    std::wstring name;
+                    if (world_sweep(Vec3{x, 1150.0, floor_z + up}, Vec3{x, 1750.0, floor_z + up}, 5.0, 0.0, false, stop, nullptr, &name, true) == 1 && stop.y + 5.0 > face - 120.0)
+                    {
+                        back = (std::min)(back, stop.y + 5.0);
+                        char one[160];
+                        snprintf(one, sizeof one, " %.0f up: %.0f (%ls);", up, stop.y + 5.0, name.c_str());
+                        seen += one;
+                    }
+                }
+                spots.push_back(Vec3{x, back, floor_z}); // the face behind it: room_wall_candles stands it clear of that
+                HSVR_LOG("TestRoom: wall layout: candle stand at x %.0f: wall/pillar face y %.0f (%s)", x, back, seen.c_str());
             }
             room_wall_candles(player, spots);
         }
@@ -40828,18 +40976,31 @@ namespace
         if (w == "room_books") { value = (double)g_room.books.size(); return true; }
         if (w == "room_wall") { value = g_room.wall ? 1.0 : 0.0; return true; }
         if (w == "room_tables") { value = (double)g_room.tables.size(); return true; }
-        // room_candles: candle stands on the wall strip (wall layout: 3, Matthew 2026-12-10).
-        if (w == "room_candles")
+        // room_candles: candle stands whose stand mesh (its simulating Holder, not the actor) is on the wall strip
+        // (wall layout: 3, Matthew 2026-12-10). room_candle_spots: of x 745, 1100 and 1455, how many have a stand
+        // mesh within 15 cm. room_candle_bad: stands without exactly 3 candles on them (the Blueprint's three) or leaning
+        // over 10 deg.
+        // room_candle_stray: candles on the strip more than 32 cm from every stand's axis. room_candle_old: stand
+        // meshes or candles within 40 cm of x 840, where the map's stand stood (Matthew 2026-12-11).
+        if (w == "room_candles" || w == "room_candle_spots" || w == "room_candle_bad" || w == "room_candle_stray" || w == "room_candle_old")
         {
-            std::vector<UObject*> stands;
-            find_all_of(STR("BP_Prop_Light_Candle_Stand_001_C"), stands);
-            value = 0.0;
-            for (UObject* a : stands)
-                if (a && object_alive(a) && a->GetName().rfind(STR("Default__"), 0) != 0)
-                {
-                    Vec3 p = actor_location(a);
-                    if (p.x > 560.0 && p.x < 1520.0 && p.y > g_room.wall_face - 230.0) value += 1.0;
-                }
+            int stray = 0, old = 0;
+            std::vector<StripStand> st = room_strip_stands(&stray, &old, w == "room_candle_bad");
+            if (w == "room_candles") value = (double)st.size();
+            else if (w == "room_candle_stray") value = stray;
+            else if (w == "room_candle_old") value = old;
+            else if (w == "room_candle_bad")
+            {
+                value = 0.0;
+                for (const StripStand& s : st) value += (s.candles != 3 || s.up < 0.985) ? 1.0 : 0.0; // 3 candles, within 10 deg of upright
+            }
+            else
+            {
+                value = 0.0;
+                for (double x : {745.0, 1100.0, 1455.0})
+                    for (const StripStand& s : st)
+                        if (std::fabs(s.mesh.x - x) < 15.0) { value += 1.0; break; }
+            }
             return true;
         }
         // room_jug_z: how high the newest water jug (weapon book "Water jug") stands above the floor, cm (-1 none).
@@ -42063,6 +42224,21 @@ namespace
                 hsvr::shared().photo_pitch.store(std::atan2(d.z, std::sqrt(d.x * d.x + d.y * d.y)) * 57.29577951308232);
                 hsvr::shared().photo_on.store(true);
                 HSVR_LOG("Script: hsvr.book_photo %d %.0f: camera at (%.0f, %.0f, %.0f) looking at the page", bi, cm, at.x, at.y, at.z);
+                continue;
+            }
+            // hsvr.photo_at <x> <y> <z> <look x> <look y> <look z>: the test camera at a world point, looking at another.
+            if (entry.command.rfind("hsvr.photo_at ", 0) == 0)
+            {
+                hsvr::Vec3 at, look;
+                if (sscanf(entry.command.c_str() + 14, "%lf %lf %lf %lf %lf %lf", &at.x, &at.y, &at.z, &look.x, &look.y, &look.z) != 6) continue;
+                hsvr::Vec3 d = look - at;
+                hsvr::shared().photo_x.store(at.x);
+                hsvr::shared().photo_y.store(at.y);
+                hsvr::shared().photo_z.store(at.z);
+                hsvr::shared().photo_yaw.store(std::atan2(d.y, d.x) * 57.29577951308232);
+                hsvr::shared().photo_pitch.store(std::atan2(d.z, std::sqrt(d.x * d.x + d.y * d.y)) * 57.29577951308232);
+                hsvr::shared().photo_on.store(true);
+                HSVR_LOG("Script: hsvr.photo_at: camera at (%.0f, %.0f, %.0f) looking at (%.0f, %.0f, %.0f)", at.x, at.y, at.z, look.x, look.y, look.z);
                 continue;
             }
             if (entry.command.rfind("hsvr.photo_cam ", 0) == 0)
