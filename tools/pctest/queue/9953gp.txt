@@ -22,3 +22,23 @@ stamina, mode histogram, and for the 3 foes with most lines 40 evenly spaced AiS
 stamina < 50). Also any AiSee field that reads a foe Health/Consciousness (say if none).
 Commit both on branch claude/project-thread-9953gp ("research: foe retreat decompile + log") and push (fetch+merge first if rejected).
 Then keep polling for ROUND 2.
+
+ROUND 2: MORE DECOMPILE (no game, no build). Same sources as round 1. Write docs/research/retreat-9953gp-decomp2.txt, verbatim with @offsets:
+ a) "Attack Intent": every write in AI_BP with the FULL expression tree (every temp back to instance variables; the
+    @109837-113139 area: the in-reach clamp to 1, stamina/aggression/visibility terms), every read.
+ b) FLOW OWNERSHIP: for each of these AI_BP ubergraph blocks say which EVENT it is ultimately entered from (follow
+    PushFlow/Jump/Delay/latent resume/SetTimer chains back to the event entry: ReceiveTick, a custom event, a Delay resume,
+    a timer, BeginPlay...), with the chain verbatim: 285, 4001, 6957, 15189, 88163, 90543, 91552, 93587, 103187, 103197,
+    104390, 106607, 108586, 113703, 116152, 116763, 120404, 123695, 125195, 125303, 128861, 128967, 134682, 136859.
+    In particular: which of these run inside ReceiveTick itself and which run from a Delay/timer (and that Delay's duration).
+ c) "Reset Attack" function listing in full; and what the AI_BP does when Combat Behavior leaves 5 mid-swing.
+ d) "Retreat", "Lost Interest", "Run Away", "My Give Up" bools: every write + full tree, every read (AI_BP), and in Willie_BP
+    events Lose Match / Un Give Up / Give Up: the full event bodies (what else they do: animations, surrender, sounds,
+    team changes, Combat Behavior), verbatim.
+ e) Willie_BP "Pain" and "Health": every write with the full expression (what raises Pain on a hit, how it decays), and
+    whether Health ever regenerates.
+ f) AI_BP "Wit" and "Team Int": where they come from (Personality? spawn?), and every read of "Team Int" == 4 (what team 4 is).
+Also, from the FLAT Yard rig runs of thread xxiis9 (suite-yd-c / suite-yd-d / suite-at-c / suite-at-d result folders, flat cases only),
+write docs/research/retreat-9953gp-flatlog.txt: per live foe (DED 0 lines only) min/median/max of sanity, pain, fear, retreat, defend,
+stamina, aggr, intent and the mode histogram; then the same table for LIVE lines only (DED 0) of the Dec 10 05:51 log
+(top 25 foes by live line count). Commit + push like round 1. Then keep polling.
