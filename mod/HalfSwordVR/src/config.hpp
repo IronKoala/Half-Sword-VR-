@@ -488,6 +488,14 @@ namespace hsvr
         bool pose_vr_parry = true;
         double pose_vr_parry_cm = 150.0;
         double pose_vr_parry_cms = 100.0;
+        // When a blow counts as coming (the parry is decided and his aim goes to it): its time to reach his body is under
+        // pose_vr_parry_lead_s, measured to his body's surface (pose_vr_parry_body_cm in front of his pelvis-head line) and with
+        // the blade's speeding up (pose_vr_parry_accel 1). Dec 11 playtest: with the old straight-line time to his spine line,
+        // a blow "0.15-0.35 s away" landed in 0.05-0.15 s (VR swings speed up ~3x in their last 0.1 s), before his Parry Rate
+        // was up on 15 of the 25 parried blows that hurt him. pose_vr_parry_body_cm 0 + pose_vr_parry_accel 0 = the old rule.
+        double pose_vr_parry_lead_s = 0.35;
+        double pose_vr_parry_body_cm = 20.0;
+        bool pose_vr_parry_accel = true;
         // A held blade (still or moving) whose nearest point is within this of a foe's body line (pelvis to head) keeps
         // his Threat Level at 0.5 there to 1 at 20 cm, so the game's own back-off and guard run on it. 0 = off.
         double pose_vr_blade_space_cm = 50.0;

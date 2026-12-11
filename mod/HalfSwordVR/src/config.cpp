@@ -524,6 +524,9 @@ namespace hsvr
         flag("pose_vr_parry", c.pose_vr_parry);
         num("pose_vr_parry_cm", c.pose_vr_parry_cm);
         num("pose_vr_parry_cms", c.pose_vr_parry_cms);
+        num("pose_vr_parry_lead_s", c.pose_vr_parry_lead_s);
+        num("pose_vr_parry_body_cm", c.pose_vr_parry_body_cm);
+        flag("pose_vr_parry_accel", c.pose_vr_parry_accel);
         num("pose_vr_blade_space_cm", c.pose_vr_blade_space_cm);
         flag("pose_vr_blade_defend", c.pose_vr_blade_defend);
         num("pose_vr_thrust_space_cm", c.pose_vr_thrust_space_cm);
