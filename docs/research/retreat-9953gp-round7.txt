@@ -1,0 +1,242 @@
+==============================================================================================================
+bo_on_1: result SLOW (pass 17 fail 0), launch 1, spawn -435 3, min fps 52.2; step t0 = log 23.524
+-- every EXPECT (step time = log time - t0):
+   [step   4.5] EXPECT PASS: held_r = 1 (is 1) - a sword in the right hand
+   [step  14.0] EXPECT PASS: foe_dist >= 0 (is 103.652) - (record) distance before he is winded, cm
+   [step  14.1] EXPECT PASS: foe_mode >= 0 (is 5) - (record) his mode before (5 attack, 4 defend, 3 hold, 2/0 retreat)
+   [step  14.2] EXPECT PASS: foe_stamina >= 0 (is 84.744) - (record) his stamina before
+   [step  16.0] EXPECT PASS: foe_stamina >= 0 (is 7.36141) - (record) his stamina just after
+   [step  16.6] EXPECT PASS: foe_mode >= 0 (is 5) - (record) his mode 2 s after (expect 2 with back-off on)
+   [step  18.0] EXPECT PASS: foe_back_offs >= 0 (is 1) - (record) back-offs started
+   [step  20.0] EXPECT PASS: foe_dist >= 0 (is 113.908) - (record) distance 5.5 s after, cm
+   [step  20.1] EXPECT PASS: foe_mode >= 0 (is 5) - (record) his mode 5.5 s after
+   [step  24.0] EXPECT PASS: foe_dist >= 0 (is 113.908) - (record) distance 9.5 s after, cm
+   [step  24.1] EXPECT PASS: foe_stamina >= 0 (is 20.5115) - (record) his stamina 9.5 s after
+   [step  24.2] EXPECT PASS: foe_back_off_ticks >= 0 (is 72) - (record) AI ticks spent backing off
+   [step  34.0] EXPECT PASS: foe_dist >= 0 (is 113.908) - (record) distance 19.5 s after (back?), cm
+   [step  34.1] EXPECT PASS: foe_mode >= 0 (is 5) - (record) his mode 19.5 s after
+   [step  34.2] EXPECT PASS: foe_stamina >= 0 (is 20.5115) - (record) his stamina 19.5 s after
+   [step  44.0] EXPECT PASS: foe_dist >= 0 (is 113.908) - (record) distance 29.5 s after, cm
+   [step  44.1] EXPECT PASS: foe_back_offs >= 0 (is 1) - (record) back-offs started by the end
+-- every BackOff: line, verbatim (whole case slice; lines before t0 are from launch/menu):
+   [   28.747] [t50596] BackOff: Willie_BP_C_2147482022 backs off (winded): stamina 0 health 100 (0 within 1.0 s) consciousness 100, mode was 3, dist 188, Fear 0.000
+   [   29.768] [t50596] BackOff: Willie_BP_C_2147482022 comes back after 1.0 s (he gave up): stamina 97 health 100 consciousness 99 dist 216, Fear back to 0.000
+-- one AiSee foe line per second, steps 13..45 s (first foe line at or after each second; fields extracted from the verbatim line):
+    13 s (t 13.10) Willie_BP_C_2147482022: mode 5  retreat 0  defend 1  intent 0.8465  stamina 70.92  dist 749.1  approach 166.2  failed 0  aggr 0.5935  fear 0.001078  moveTo (-416,51,15)  foeAt (-416,52)  youAt (-504,-22)
+    14 s (t 14.09) Willie_BP_C_2147482022: mode 5  retreat 0  defend 1  intent 0.6968  stamina 82.99  dist 767.7  approach 167.5  failed 0  aggr 0.6448  fear 0.002492  moveTo (-416,51,15)  foeAt (-445,65)  youAt (-506,-20)
+    15 s (t 15.09) Willie_BP_C_2147482022: mode 5  retreat 0  defend 1  intent 0.6469  stamina 5.496  dist 771.5  approach 168.2  failed 0  aggr 0.6686  fear 0.003318  moveTo (-416,51,15)  foeAt (-441,69)  youAt (-506,-20)
+    16 s (t 16.09) Willie_BP_C_2147482022: mode 5  retreat 0  defend 1  intent 0.6474  stamina 7.361  dist 771.3  approach 168.5  failed 0  aggr 0.68  fear 0.003671  moveTo (-416,51,15)  foeAt (-438,69)  youAt (-506,-20)
+    17 s (t 17.01) Willie_BP_C_2147482022: mode 5  retreat 0  defend 1  intent 0.5979  stamina 10.84  dist 766.4  approach 168.8  failed 0  aggr 0.6903  fear 0.003936  moveTo (-416,51,15)  foeAt (-434,66)  youAt (-506,-20)
+    18 s (t 18.01) Willie_BP_C_2147482022: mode 5  retreat 0  defend 1  intent 0.5982  stamina 17.84  dist 759.6  approach 169  failed 0  aggr 0.7013  fear 0.004207  moveTo (-416,51,15)  foeAt (-427,60)  youAt (-506,-20)
+    19 s: no AiSee foe line
+    20 s: no AiSee foe line
+    21 s: no AiSee foe line
+    22 s: no AiSee foe line
+    23 s: no AiSee foe line
+    24 s: no AiSee foe line
+    25 s: no AiSee foe line
+    26 s: no AiSee foe line
+    27 s: no AiSee foe line
+    28 s: no AiSee foe line
+    29 s: no AiSee foe line
+    30 s: no AiSee foe line
+    31 s: no AiSee foe line
+    32 s: no AiSee foe line
+    33 s: no AiSee foe line
+    34 s: no AiSee foe line
+    35 s: no AiSee foe line
+    36 s: no AiSee foe line
+    37 s: no AiSee foe line
+    38 s: no AiSee foe line
+    39 s: no AiSee foe line
+    40 s: no AiSee foe line
+    41 s: no AiSee foe line
+    42 s: no AiSee foe line
+    43 s: no AiSee foe line
+    44 s: no AiSee foe line
+    45 s: no AiSee foe line
+-- lines mentioning Combat Behavior / Looting / Script error:
+   none
+==============================================================================================================
+bo_off_1: result pass (pass 17 fail 0), launch 2, spawn -299 327, min fps 71.2; step t0 = log 22.022
+-- every EXPECT (step time = log time - t0):
+   [step   4.5] EXPECT PASS: held_r = 1 (is 1) - a sword in the right hand
+   [step  14.0] EXPECT PASS: foe_dist >= 0 (is 66.8842) - (record) distance before he is winded, cm
+   [step  14.1] EXPECT PASS: foe_mode >= 0 (is 5) - (record) his mode before (5 attack, 4 defend, 3 hold, 2/0 retreat)
+   [step  14.2] EXPECT PASS: foe_stamina >= 0 (is 63.3546) - (record) his stamina before
+   [step  16.0] EXPECT PASS: foe_stamina >= 0 (is 1.65688) - (record) his stamina just after
+   [step  16.5] EXPECT PASS: foe_mode >= 0 (is 5) - (record) his mode 2 s after (expect 2 with back-off on)
+   [step  18.0] EXPECT PASS: foe_back_offs >= 0 (is 0) - (record) back-offs started
+   [step  20.0] EXPECT PASS: foe_dist >= 0 (is 119.986) - (record) distance 5.5 s after, cm
+   [step  20.1] EXPECT PASS: foe_mode >= 0 (is 5) - (record) his mode 5.5 s after
+   [step  24.0] EXPECT PASS: foe_dist >= 0 (is 67.7189) - (record) distance 9.5 s after, cm
+   [step  24.1] EXPECT PASS: foe_stamina >= 0 (is 11.0538) - (record) his stamina 9.5 s after
+   [step  24.2] EXPECT PASS: foe_back_off_ticks >= 0 (is 0) - (record) AI ticks spent backing off
+   [step  34.0] EXPECT PASS: foe_dist >= 0 (is 60.6843) - (record) distance 19.5 s after (back?), cm
+   [step  34.1] EXPECT PASS: foe_mode >= 0 (is 5) - (record) his mode 19.5 s after
+   [step  34.2] EXPECT PASS: foe_stamina >= 0 (is 67.9319) - (record) his stamina 19.5 s after
+   [step  44.0] EXPECT PASS: foe_dist >= 0 (is 73.6668) - (record) distance 29.5 s after, cm
+   [step  44.1] EXPECT PASS: foe_back_offs >= 0 (is 0) - (record) back-offs started by the end
+-- every BackOff: line, verbatim (whole case slice; lines before t0 are from launch/menu):
+   none
+-- one AiSee foe line per second, steps 13..45 s (first foe line at or after each second; fields extracted from the verbatim line):
+    13 s (t 13.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 1  stamina 47.97  dist 102.8  approach 64.06  failed 0  aggr 0.9964  fear 0.007257  moveTo (-349,305,102)  foeAt (-340,248)  youAt (-299,327)
+    14 s (t 14.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 1  stamina 61.62  dist 85.97  approach 63.78  failed 0  aggr 0.9924  fear 0.008093  moveTo (-349,332,91)  foeAt (-351,282)  youAt (-299,327)
+    15 s (t 15.05) Willie_BP_C_2147482001: mode 4  retreat 0  defend 1  intent 0  stamina 0  dist 66.87  approach 710.7  failed 0  aggr 0.9903  fear 0.008868  moveTo (-334,335,77)  foeAt (-333,305)  youAt (-299,327)
+    16 s (t 16.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 1  stamina 2.442  dist 60.78  approach 0  failed 1  aggr 0.988  fear 0.009698  moveTo (-299,327,131)  foeAt (-302,294)  youAt (-299,327)
+    17 s (t 17.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 1  stamina 4.73  dist 91.39  approach 0  failed 1  aggr 0.9849  fear 0.01043  moveTo (-299,328,131)  foeAt (-320,256)  youAt (-299,327)
+    18 s (t 18.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 1  stamina 7.808  dist 91.42  approach 0  failed 1  aggr 0.9812  fear 0.01123  moveTo (-300,327,131)  foeAt (-320,256)  youAt (-299,327)
+    19 s (t 19.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 0.06224  stamina 6.352  dist 66.73  approach 63.78  failed 0  aggr 0.9799  fear 0.01195  moveTo (-334,325,77)  foeAt (-329,298)  youAt (-299,327)
+    20 s (t 20.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 0.9994  intent 0.03213  stamina 3.308  dist 128.2  approach 63.78  failed 0  aggr 0.9715  fear 0.01269  moveTo (-350,357,105)  foeAt (-412,299)  youAt (-299,327)
+    21 s (t 21.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 1  stamina 19.34  dist 91.09  approach 63.78  failed 0  aggr 0.9664  fear 0.01338  moveTo (-337,365,96)  foeAt (-375,328)  youAt (-299,327)
+    22 s (t 22.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 1  stamina 22.3  dist 61.92  approach 420.9  failed 0  aggr 0.9706  fear 0.01416  moveTo (-318,378,95)  foeAt (-333,351)  youAt (-299,327)
+    23 s (t 23.05) Willie_BP_C_2147482001: mode 4  retreat 0  defend 1  intent 0  stamina 0  dist 86.8  approach 710.6  failed 0  aggr 0.997  fear 0.01524  moveTo (-282,381,101)  foeAt (-329,393)  youAt (-299,327)
+    24 s (t 24.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 0.1099  stamina 11.05  dist 83.08  approach 0  failed 1  aggr 0.9941  fear 0.01601  moveTo (-300,327,131)  foeAt (-328,389)  youAt (-299,327)
+    25 s (t 25.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 0.1899  stamina 18.81  dist 85.88  approach 0  failed 1  aggr 0.9912  fear 0.01674  moveTo (-299,327,131)  foeAt (-329,390)  youAt (-299,327)
+    26 s (t 26.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 1  stamina 21.87  dist 86.15  approach 0  failed 1  aggr 0.9881  fear 0.01748  moveTo (-300,327,131)  foeAt (-329,390)  youAt (-299,327)
+    27 s (t 27.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 0.26  stamina 26.38  dist 84.34  approach 63.78  failed 0  aggr 0.9856  fear 0.01818  moveTo (-272,370,93)  foeAt (-306,395)  youAt (-299,327)
+    28 s (t 28.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 1  stamina 40.58  dist 86.5  approach 63.78  failed 0  aggr 0.9833  fear 0.01891  moveTo (-259,359,94)  foeAt (-301,400)  youAt (-299,327)
+    29 s (t 29.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 0.4427  stamina 45.16  dist 94.15  approach 63.78  failed 0  aggr 0.9802  fear 0.0196  moveTo (-256,358,95)  foeAt (-283,404)  youAt (-299,327)
+    30 s (t 30.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 1  stamina 56.53  dist 84.73  approach 64.05  failed 0  aggr 0.9772  fear 0.02028  moveTo (-255,355,94)  foeAt (-281,394)  youAt (-299,327)
+    31 s (t 31.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 1  stamina 56.13  dist 91.48  approach 63.78  failed 0  aggr 0.9748  fear 0.02093  moveTo (-246,351,99)  foeAt (-271,403)  youAt (-299,327)
+    32 s (t 32.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 0.563  stamina 57.79  dist 85.25  approach 63.78  failed 0  aggr 0.9742  fear 0.02158  moveTo (-249,346,93)  foeAt (-259,387)  youAt (-299,327)
+    33 s (t 33.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 1  stamina 62.25  dist 87.35  approach 63.78  failed 0  aggr 0.9723  fear 0.0222  moveTo (-253,325,98)  foeAt (-256,378)  youAt (-299,327)
+    34 s (t 34.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 0.6242  stamina 65.93  dist 77.51  approach 63.78  failed 0  aggr 0.972  fear 0.02288  moveTo (-253,319,87)  foeAt (-245,355)  youAt (-299,327)
+    35 s (t 35.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 0.6626  stamina 68.1  dist 107.2  approach 63.78  failed 0  aggr 0.973  fear 0.02353  moveTo (-246,343,93)  foeAt (-241,414)  youAt (-299,327)
+    36 s (t 36.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 0.566  stamina 61.12  dist 98.86  approach 63.78  failed 0  aggr 0.9642  fear 0.02414  moveTo (-243,323,99)  foeAt (-227,381)  youAt (-299,327)
+    37 s (t 37.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 1  stamina 73.85  dist 96.73  approach 63.78  failed 0  aggr 0.9612  fear 0.02471  moveTo (-247,315,97)  foeAt (-228,370)  youAt (-299,327)
+    38 s (t 38.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 0.7472  stamina 77.94  dist 97.42  approach 63.78  failed 0  aggr 0.9587  fear 0.02529  moveTo (-250,309,95)  foeAt (-224,358)  youAt (-299,327)
+    39 s (t 39.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 1  stamina 84.27  dist 91.81  approach 63.78  failed 0  aggr 0.9567  fear 0.02592  moveTo (-252,307,94)  foeAt (-231,356)  youAt (-299,327)
+    40 s (t 40.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 1  stamina 63.72  dist 74.75  approach 135  failed 0  aggr 0.958  fear 0.02656  moveTo (-257,247,45)  foeAt (-247,313)  youAt (-299,327)
+    41 s (t 41.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 0.5105  stamina 53.14  dist 69.87  approach 63.78  failed 0  aggr 0.9607  fear 0.02716  moveTo (-290,286,83)  foeAt (-260,301)  youAt (-299,327)
+    42 s (t 42.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 0.3798  stamina 39.38  dist 83.96  approach 711.2  failed 0  aggr 0.9643  fear 0.02784  moveTo (-284,295,78)  foeAt (-230,325)  youAt (-299,327)
+    43 s (t 43.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 0.3947  stamina 39.53  dist 70.56  approach 0  failed 1  aggr 0.9985  fear 0.02862  moveTo (-293,328,131)  foeAt (-259,365)  youAt (-299,327)
+    44 s (t 44.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 0.424  stamina 42.4  dist 86.53  approach 0  failed 1  aggr 1  fear 0.02946  moveTo (-302,337,131)  foeAt (-346,388)  youAt (-299,327)
+    45 s (t 45.05) Willie_BP_C_2147482001: mode 5  retreat 0  defend 1  intent 0.315  stamina 31.5  dist 76.68  approach 0  failed 1  aggr 1  fear 0.03081  moveTo (-298,334,130)  foeAt (-347,366)  youAt (-299,327)
+-- lines mentioning Combat Behavior / Looting / Script error:
+   none
+==============================================================================================================
+bo_on_2: result pass (pass 17 fail 0), launch 3, spawn 1 -472, min fps 71.7; step t0 = log 21.899
+-- every EXPECT (step time = log time - t0):
+   [step   4.5] EXPECT PASS: held_r = 1 (is 1) - a sword in the right hand
+   [step  14.0] EXPECT PASS: foe_dist >= 0 (is 75.9142) - (record) distance before he is winded, cm
+   [step  14.1] EXPECT PASS: foe_mode >= 0 (is 5) - (record) his mode before (5 attack, 4 defend, 3 hold, 2/0 retreat)
+   [step  14.2] EXPECT PASS: foe_stamina >= 0 (is 100) - (record) his stamina before
+   [step  16.0] EXPECT PASS: foe_stamina >= 0 (is 24.7446) - (record) his stamina just after
+   [step  16.5] EXPECT PASS: foe_mode >= 0 (is 1) - (record) his mode 2 s after (expect 2 with back-off on)
+   [step  18.0] EXPECT PASS: foe_back_offs >= 0 (is 2) - (record) back-offs started
+   [step  20.0] EXPECT PASS: foe_dist >= 0 (is 36.4463) - (record) distance 5.5 s after, cm
+   [step  20.1] EXPECT PASS: foe_mode >= 0 (is 5) - (record) his mode 5.5 s after
+   [step  24.0] EXPECT PASS: foe_dist >= 0 (is 31.3186) - (record) distance 9.5 s after, cm
+   [step  24.1] EXPECT PASS: foe_stamina >= 0 (is 1.89114) - (record) his stamina 9.5 s after
+   [step  24.2] EXPECT PASS: foe_back_off_ticks >= 0 (is 145) - (record) AI ticks spent backing off
+   [step  34.0] EXPECT PASS: foe_dist >= 0 (is 48.1709) - (record) distance 19.5 s after (back?), cm
+   [step  34.1] EXPECT PASS: foe_mode >= 0 (is 5) - (record) his mode 19.5 s after
+   [step  34.2] EXPECT PASS: foe_stamina >= 0 (is 12.4013) - (record) his stamina 19.5 s after
+   [step  44.0] EXPECT PASS: foe_dist >= 0 (is 33.8108) - (record) distance 29.5 s after, cm
+   [step  44.1] EXPECT PASS: foe_back_offs >= 0 (is 5) - (record) back-offs started by the end
+-- every BackOff: line, verbatim (whole case slice; lines before t0 are from launch/menu):
+   [   27.122] [t50008] BackOff: Willie_BP_C_2147482015 backs off (winded): stamina 0 health 100 (0 within 1.0 s) consciousness 100, mode was 3, dist 186, Fear 0.000
+   [   28.122] [t50008] BackOff: Willie_BP_C_2147482015 comes back after 1.0 s (he gave up): stamina 100 health 100 consciousness 99 dist 199, Fear back to 0.000
+   [   36.441] [t50008] BackOff: Willie_BP_C_2147482015 backs off (winded): stamina 3 health 100 (0 within 1.0 s) consciousness 100, mode was 5, dist 78, Fear 0.012
+   [   37.441] [t50008] BackOff: Willie_BP_C_2147482015 comes back after 1.0 s (he gave up): stamina 16 health 100 consciousness 100 dist 155, Fear back to 0.012
+   [   45.441] [t50008] BackOff: Willie_BP_C_2147482015 backs off (winded): stamina 0 health 100 (0 within 1.0 s) consciousness 97, mode was 4, dist 59, Fear 0.022
+   [   45.455] [t50008] BackOff: Willie_BP_C_2147482015 comes back after 0.0 s (looting): stamina 0 health 100 consciousness 97 dist 59, Fear back to 0.022
+   [   53.463] [t50008] BackOff: Willie_BP_C_2147482015 backs off (winded): stamina 5 health 100 (0 within 1.0 s) consciousness 100, mode was 5, dist 72, Fear 0.029
+   [   53.533] [t50008] BackOff: Willie_BP_C_2147482015 comes back after 0.1 s (looting): stamina 5 health 100 consciousness 100 dist 72, Fear back to 0.029
+   [   61.533] [t50008] BackOff: Willie_BP_C_2147482015 backs off (winded): stamina 0 health 100 (0 within 1.0 s) consciousness 94, mode was 4, dist 74, Fear 0.035
+   [   61.547] [t50008] BackOff: Willie_BP_C_2147482015 comes back after 0.0 s (looting): stamina 0 health 100 consciousness 94 dist 74, Fear back to 0.035
+-- one AiSee foe line per second, steps 13..45 s (first foe line at or after each second; fields extracted from the verbatim line):
+    13 s (t 13.10) Willie_BP_C_2147482015: mode 5  retreat 0  defend 1  intent 0.921  stamina 99.29  dist 49.01  approach 32.04  failed 0  aggr 0.9371  fear 0.009742  moveTo (-6,-483,102)  foeAt (-12,-475)  youAt (1,-472)
+    14 s (t 14.10) Willie_BP_C_2147482015: mode 5  retreat 0  defend 1  intent 1  stamina 100  dist 62.99  approach 87.39  failed 0  aggr 0.944  fear 0.01146  moveTo (-29,-525,90)  foeAt (-15,-511)  youAt (1,-472)
+    15 s (t 15.10) Willie_BP_C_2147482015: mode 2  retreat 0.9861  defend 0.9139  intent 0  stamina 11.17  dist 120.3  approach 640.8  failed 0  aggr 0.9119  fear 0.9999  moveTo (51,-751,-6)  foeAt (21,-581)  youAt (1,-472)
+    16 s (t 16.10) Willie_BP_C_2147482015: mode 1  retreat 0  defend 0.9463  intent 0.1997  stamina 27.49  dist 169.5  approach 0  failed 1  aggr 0.9173  fear 0.01251  moveTo (-48,-379,104)  foeAt (25,-632)  youAt (1,-472)
+    17 s (t 17.10) Willie_BP_C_2147482015: mode 1  retreat 0  defend 0.1973  intent 1  stamina 45.56  dist 165.6  approach 0  failed 1  aggr 0.9028  fear 0.01309  moveTo (30,-560,-6)  foeAt (11,-628)  youAt (1,-472)
+    18 s (t 18.10) Willie_BP_C_2147482015: mode 5  retreat 0  defend 0.4485  intent 0.4671  stamina 63.17  dist 145.2  approach 0  failed 1  aggr 0.8922  fear 0.01397  moveTo (130,-331,99)  foeAt (-1,-607)  youAt (1,-472)
+    19 s (t 19.10) Willie_BP_C_2147482015: mode 5  retreat 0  defend 0.008908  intent 0.67  stamina 84.46  dist 112.5  approach 57.13  failed 0  aggr 0.8878  fear 0.01499  moveTo (-38,-504,106)  foeAt (-13,-569)  youAt (1,-472)
+    20 s (t 20.10) Willie_BP_C_2147482015: mode 5  retreat 0  defend 0.419  intent 0.8556  stamina 95.57  dist 65.36  approach 50  failed 0  aggr 0.8968  fear 0.01647  moveTo (-32,-473,93)  foeAt (-25,-505)  youAt (1,-472)
+    21 s (t 21.10) Willie_BP_C_2147482015: mode 5  retreat 0  defend 1  intent 1  stamina 96.3  dist 67.62  approach 50  failed 0  aggr 0.906  fear 0.01814  moveTo (-31,-480,93)  foeAt (-26,-510)  youAt (1,-472)
+    22 s (t 22.10) Willie_BP_C_2147482015: mode 5  retreat 0  defend 1  intent 1  stamina 77.78  dist 60.87  approach 50  failed 0  aggr 0.9163  fear 0.01993  moveTo (-25,-466,89)  foeAt (-17,-499)  youAt (1,-472)
+    23 s (t 23.10) Willie_BP_C_2147482015: mode 4  retreat 0  defend 1  intent 9.773e-05  stamina 0  dist 62.31  approach 1150  failed 0  aggr 0.9254  fear 0.02169  moveTo (-28,-480,92)  foeAt (-17,-502)  youAt (1,-472)
+    24 s (t 24.10) Willie_BP_C_2147482015: mode 4  retreat 0.4306  defend 1  intent 0.01872  stamina 1.891  dist 54.07  approach 0  failed 1  aggr 0.99  fear 0.02353  moveTo (1,-472,131)  foeAt (-19,-494)  youAt (1,-472)
+    25 s (t 25.10) Willie_BP_C_2147482015: mode 5  retreat 0  defend 1  intent 1  stamina 2.774  dist 61.65  approach 0  failed 1  aggr 1  fear 0.02504  moveTo (1,-471,131)  foeAt (-5,-510)  youAt (1,-472)
+    26 s (t 26.08) Willie_BP_C_2147482015: mode 5  retreat 0  defend 0.9847  intent 1  stamina 10.56  dist 102.4  approach 0  failed 1  aggr 0.9945  fear 0.02566  moveTo (1,-472,131)  foeAt (-16,-561)  youAt (1,-472)
+    27 s (t 27.08) Willie_BP_C_2147482015: mode 5  retreat 0  defend 0.9984  intent 1  stamina 21.77  dist 80.02  approach 50  failed 0  aggr 0.9897  fear 0.02629  moveTo (-39,-487,101)  foeAt (-27,-528)  youAt (1,-472)
+    28 s (t 28.08) Willie_BP_C_2147482015: mode 4  retreat 0  defend 0.9715  intent 0.000218  stamina 0  dist 85.35  approach 3.897  failed 0  aggr 0.9904  fear 0.02691  moveTo (-1,-473,129)  foeAt (-8,-540)  youAt (1,-472)
+    29 s (t 29.08) Willie_BP_C_2147482015: mode 5  retreat 0  defend 1  intent 1  stamina 3.361  dist 58.38  approach 50  failed 0  aggr 0.9927  fear 0.02752  moveTo (4,-497,88)  foeAt (30,-490)  youAt (1,-472)
+    30 s (t 30.08) Willie_BP_C_2147482015: mode 5  retreat 0  defend 1  intent 0.03407  stamina 3.426  dist 50.55  approach 0  failed 1  aggr 0.9945  fear 0.02819  moveTo (1,-472,131)  foeAt (14,-463)  youAt (1,-472)
+    31 s (t 31.08) Willie_BP_C_2147482015: mode 5  retreat 0  defend 1  intent 0.003647  stamina 1.492  dist 100.1  approach 0  failed 1  aggr 0.9927  fear 0.02877  moveTo (1,-471,131)  foeAt (24,-555)  youAt (1,-472)
+    32 s (t 32.08) Willie_BP_C_2147482015: mode 5  retreat 0.5278  defend 1  intent 0.06693  stamina 6.865  dist 70.68  approach 0  failed 1  aggr 0.985  fear 0.02937  moveTo (1,-472,131)  foeAt (15,-523)  youAt (1,-472)
+    33 s (t 33.08) Willie_BP_C_2147482015: mode 5  retreat 0  defend 1  intent 1  stamina 15.63  dist 57.92  approach 50  failed 0  aggr 0.9878  fear 0.03001  moveTo (-22,-487,91)  foeAt (-11,-507)  youAt (1,-472)
+    34 s (t 34.08) Willie_BP_C_2147482015: mode 5  retreat 0  defend 1  intent 0.1222  stamina 12.4  dist 68.47  approach 50  failed 0  aggr 0.9905  fear 0.03068  moveTo (-32,-478,94)  foeAt (-31,-511)  youAt (1,-472)
+    35 s (t 35.08) Willie_BP_C_2147482015: mode 5  retreat 0  defend 1  intent 1  stamina 3.709  dist 54.89  approach 0  failed 1  aggr 0.9918  fear 0.0313  moveTo (1,-471,131)  foeAt (-19,-483)  youAt (1,-472)
+    36 s (t 36.08) Willie_BP_C_2147482015: mode 4  retreat 0  defend 1  intent 0.008845  stamina 1.574  dist 69.76  approach 0  failed 1  aggr 0.993  fear 0.03195  moveTo (1,-472,131)  foeAt (-38,-502)  youAt (1,-472)
+    37 s (t 37.08) Willie_BP_C_2147482015: mode 5  retreat 0  defend 1  intent 0.03973  stamina 4.047  dist 71.41  approach 0  failed 1  aggr 0.9932  fear 0.03256  moveTo (1,-475,131)  foeAt (-41,-501)  youAt (1,-472)
+    38 s (t 38.08) Willie_BP_C_2147482015: mode 4  retreat 0  defend 1  intent 0.01432  stamina 0  dist 71.93  approach 0  failed 1  aggr 0.994  fear 0.03318  moveTo (1,-473,131)  foeAt (-43,-497)  youAt (1,-472)
+    39 s (t 39.08) Willie_BP_C_2147482015: mode 5  retreat 0  defend 1  intent 0.1071  stamina 0  dist 73.41  approach 0  failed 1  aggr 1  fear 0.03386  moveTo (2,-471,131)  foeAt (-43,-497)  youAt (1,-472)
+    40 s (t 40.08) Willie_BP_C_2147482015: mode 4  retreat 0.5417  defend 0.9981  intent 0.01458  stamina 1.484  dist 74.26  approach 0  failed 1  aggr 0.9999  fear 0.03507  moveTo (1,-472,131)  foeAt (-46,-495)  youAt (1,-472)
+    41 s (t 41.08) Willie_BP_C_2147482015: mode 5  retreat 0  defend 0.9977  intent 0.07539  stamina 7.623  dist 70.11  approach 50  failed 0  aggr 0.9987  fear 0.03558  moveTo (-31,-460,95)  foeAt (-42,-486)  youAt (1,-472)
+    42 s (t 42.08) Willie_BP_C_2147482015: mode 5  retreat 0  defend 1  intent 0.1578  stamina 17.19  dist 69.5  approach 50  failed 0  aggr 0.9993  fear 0.03613  moveTo (-32,-459,94)  foeAt (-48,-482)  youAt (1,-472)
+    43 s (t 43.08) Willie_BP_C_2147482015: mode 5  retreat 0  defend 0.998  intent 1  stamina 13.91  dist 68.78  approach 50  failed 0  aggr 1  fear 0.03671  moveTo (-30,-463,92)  foeAt (-42,-492)  youAt (1,-472)
+    44 s (t 44.08) Willie_BP_C_2147482015: mode 5  retreat 0  defend 1  intent 0.04899  stamina 4.899  dist 57.74  approach 50  failed 0  aggr 1  fear 0.03727  moveTo (-27,-459,90)  foeAt (-32,-485)  youAt (1,-472)
+    45 s (t 45.08) Willie_BP_C_2147482015: mode 5  retreat 0  defend 0.9805  intent 0.05154  stamina 0  dist 69.32  approach 50  failed 0  aggr 0.9996  fear 0.03782  moveTo (23,-500,96)  foeAt (-1,-521)  youAt (1,-472)
+-- lines mentioning Combat Behavior / Looting / Script error:
+   none
+==============================================================================================================
+bo_off_2: result pass (pass 17 fail 0), launch 4, spawn 329 -324, min fps 69.9; step t0 = log 21.715
+-- every EXPECT (step time = log time - t0):
+   [step   4.5] EXPECT PASS: held_r = 1 (is 1) - a sword in the right hand
+   [step  14.0] EXPECT PASS: foe_dist >= 0 (is 32.2143) - (record) distance before he is winded, cm
+   [step  14.1] EXPECT PASS: foe_mode >= 0 (is 5) - (record) his mode before (5 attack, 4 defend, 3 hold, 2/0 retreat)
+   [step  14.2] EXPECT PASS: foe_stamina >= 0 (is 30.0738) - (record) his stamina before
+   [step  16.0] EXPECT PASS: foe_stamina >= 0 (is 0.0261122) - (record) his stamina just after
+   [step  16.5] EXPECT PASS: foe_mode >= 0 (is 5) - (record) his mode 2 s after (expect 2 with back-off on)
+   [step  18.0] EXPECT PASS: foe_back_offs >= 0 (is 0) - (record) back-offs started
+   [step  20.0] EXPECT PASS: foe_dist >= 0 (is 61.2037) - (record) distance 5.5 s after, cm
+   [step  20.1] EXPECT PASS: foe_mode >= 0 (is 5) - (record) his mode 5.5 s after
+   [step  24.0] EXPECT PASS: foe_dist >= 0 (is 61.732) - (record) distance 9.5 s after, cm
+   [step  24.1] EXPECT PASS: foe_stamina >= 0 (is 1.93236) - (record) his stamina 9.5 s after
+   [step  24.2] EXPECT PASS: foe_back_off_ticks >= 0 (is 0) - (record) AI ticks spent backing off
+   [step  34.0] EXPECT PASS: foe_dist >= 0 (is 26.4827) - (record) distance 19.5 s after (back?), cm
+   [step  34.1] EXPECT PASS: foe_mode >= 0 (is 5) - (record) his mode 19.5 s after
+   [step  34.2] EXPECT PASS: foe_stamina >= 0 (is 19.6763) - (record) his stamina 19.5 s after
+   [step  44.0] EXPECT PASS: foe_dist >= 0 (is 62.4046) - (record) distance 29.5 s after, cm
+   [step  44.1] EXPECT PASS: foe_back_offs >= 0 (is 0) - (record) back-offs started by the end
+-- every BackOff: line, verbatim (whole case slice; lines before t0 are from launch/menu):
+   none
+-- one AiSee foe line per second, steps 13..45 s (first foe line at or after each second; fields extracted from the verbatim line):
+    13 s (t 13.05) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 0.413  stamina 41.96  dist 78.46  approach 46.94  failed 0  aggr 0.9842  fear 0.007072  moveTo (297,-306,103)  foeAt (312,-268)  youAt (329,-324)
+    14 s (t 14.05) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 0.3078  stamina 30.92  dist 58.92  approach 319.1  failed 0  aggr 0.9956  fear 0.008041  moveTo (168,-350,-186)  foeAt (298,-307)  youAt (329,-324)
+    15 s (t 15.05) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 1  stamina 5.502  dist 90.68  approach 46.94  failed 0  aggr 0.9933  fear 0.0092  moveTo (340,-362,107)  foeAt (294,-391)  youAt (329,-324)
+    16 s (t 16.05) Willie_BP_C_2147481976: mode 4  retreat 0  defend 1  intent 0.0001235  stamina 0  dist 85.01  approach 0  failed 1  aggr 0.9852  fear 0.01  moveTo (327,-322,133)  foeAt (292,-379)  youAt (329,-324)
+    17 s (t 17.05) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 0.08522  stamina 8.522  dist 88.38  approach 0  failed 1  aggr 1  fear 0.01118  moveTo (329,-323,133)  foeAt (318,-396)  youAt (329,-324)
+    18 s (t 18.05) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 0.2428  stamina 24.5  dist 88.9  approach 0  failed 1  aggr 0.9911  fear 0.01215  moveTo (329,-324,133)  foeAt (326,-398)  youAt (329,-324)
+    19 s (t 19.05) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 1  stamina 40.78  dist 86.16  approach 46.94  failed 0  aggr 0.9805  fear 0.01286  moveTo (300,-346,106)  foeAt (323,-393)  youAt (329,-324)
+    20 s (t 20.05) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 0.5202  stamina 53.47  dist 79.28  approach 46.94  failed 0  aggr 0.9729  fear 0.01363  moveTo (297,-341,103)  foeAt (310,-383)  youAt (329,-324)
+    21 s (t 21.05) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 0.5516  stamina 57.08  dist 96.36  approach 46.94  failed 0  aggr 0.9665  fear 0.01434  moveTo (302,-350,105)  foeAt (319,-406)  youAt (329,-324)
+    22 s (t 22.05) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 1  stamina 47.29  dist 85.1  approach 54.27  failed 0  aggr 0.9587  fear 0.0151  moveTo (298,-300,107)  foeAt (261,-330)  youAt (329,-324)
+    23 s (t 23.06) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 0.1878  stamina 19.05  dist 73.37  approach 46.94  failed 0  aggr 0.986  fear 0.01605  moveTo (318,-295,101)  foeAt (288,-288)  youAt (329,-324)
+    24 s (t 24.06) Willie_BP_C_2147481976: mode 4  retreat 0  defend 1  intent 0.006534  stamina 1.932  dist 79.28  approach 0  failed 1  aggr 0.9785  fear 0.01682  moveTo (329,-324,133)  foeAt (277,-291)  youAt (329,-324)
+    25 s (t 25.06) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 0.02242  stamina 2.304  dist 70.83  approach 0  failed 1  aggr 0.9733  fear 0.01757  moveTo (329,-324,133)  foeAt (283,-304)  youAt (329,-324)
+    26 s (t 26.06) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 0.09653  stamina 9.97  dist 70.13  approach 0  failed 1  aggr 0.9682  fear 0.01833  moveTo (325,-325,133)  foeAt (283,-304)  youAt (329,-324)
+    27 s (t 27.06) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 1  stamina 0  dist 71.67  approach 46.94  failed 0  aggr 0.9629  fear 0.01904  moveTo (313,-292,102)  foeAt (279,-312)  youAt (329,-324)
+    28 s (t 28.06) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 0.05862  stamina 6.115  dist 70.62  approach 0  failed 1  aggr 0.9587  fear 0.0198  moveTo (329,-325,133)  foeAt (278,-319)  youAt (329,-324)
+    29 s (t 29.06) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 1  stamina 17.29  dist 53.06  approach 0  failed 1  aggr 0.9556  fear 0.0205  moveTo (329,-324,133)  foeAt (311,-323)  youAt (329,-324)
+    30 s (t 30.06) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 0.1267  stamina 13.34  dist 77  approach 0  failed 1  aggr 0.95  fear 0.0212  moveTo (329,-324,133)  foeAt (275,-348)  youAt (329,-324)
+    31 s (t 31.06) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 1  stamina 13.23  dist 73.58  approach 46.94  failed 0  aggr 0.946  fear 0.0219  moveTo (321,-290,102)  foeAt (285,-295)  youAt (329,-324)
+    32 s (t 32.06) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 0.2392  stamina 25.31  dist 51.26  approach 46.94  failed 0  aggr 0.9452  fear 0.02257  moveTo (340,-321,87)  foeAt (330,-311)  youAt (329,-324)
+    33 s (t 33.06) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 0.2421  stamina 25.61  dist 56.28  approach 46.94  failed 0  aggr 0.9452  fear 0.0233  moveTo (333,-301,92)  foeAt (317,-300)  youAt (329,-324)
+    34 s (t 34.05) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 1  stamina 22.37  dist 55.77  approach 46.94  failed 0  aggr 0.9456  fear 0.02402  moveTo (338,-305,91)  foeAt (318,-300)  youAt (329,-324)
+    35 s (t 35.05) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 0.1913  stamina 20.22  dist 50.23  approach 46.94  failed 0  aggr 0.9459  fear 0.0247  moveTo (335,-331,88)  foeAt (334,-320)  youAt (329,-324)
+    36 s (t 36.03) Willie_BP_C_2147481976: mode 4  retreat 0  defend 1  intent 0  stamina 0  dist 59.95  approach 787.1  failed 0  aggr 0.976  fear 0.02558  moveTo (533,-334,-16)  foeAt (365,-304)  youAt (329,-324)
+    37 s (t 37.02) Willie_BP_C_2147481976: mode 4  retreat 0  defend 1  intent 0.01319  stamina 1.331  dist 98.68  approach 0  failed 1  aggr 0.9913  fear 0.02638  moveTo (329,-324,133)  foeAt (416,-319)  youAt (329,-324)
+    38 s (t 38.03) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 1  stamina 11.17  dist 74.58  approach 0  failed 1  aggr 0.9838  fear 0.02704  moveTo (332,-326,133)  foeAt (386,-323)  youAt (329,-324)
+    39 s (t 39.02) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 0.05313  stamina 5.426  dist 68.85  approach 0  failed 1  aggr 0.9792  fear 0.02773  moveTo (331,-324,133)  foeAt (377,-312)  youAt (329,-324)
+    40 s (t 40.00) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 0.6709  stamina 1.754  dist 66.35  approach 46.94  failed 0  aggr 0.9746  fear 0.02838  moveTo (352,-344,97)  foeAt (374,-319)  youAt (329,-324)
+    41 s (t 41.00) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 0.09709  stamina 10.02  dist 76.73  approach 0  failed 1  aggr 0.9686  fear 0.029  moveTo (329,-324,133)  foeAt (387,-339)  youAt (329,-324)
+    42 s (t 42.10) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 0.2385  stamina 25.3  dist 76.6  approach 0  failed 1  aggr 0.9622  fear 0.02971  moveTo (330,-324,133)  foeAt (387,-339)  youAt (329,-324)
+    43 s (t 43.09) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 1  stamina 39.8  dist 76.83  approach 0  failed 1  aggr 0.9569  fear 0.03026  moveTo (329,-324,133)  foeAt (387,-339)  youAt (329,-324)
+    44 s (t 44.09) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 0.3972  stamina 41.72  dist 78.31  approach 46.94  failed 0  aggr 0.952  fear 0.0309  moveTo (347,-356,104)  foeAt (389,-341)  youAt (329,-324)
+    45 s (t 45.09) Willie_BP_C_2147481976: mode 5  retreat 0  defend 1  intent 0.4561  stamina 48.15  dist 80.09  approach 46.94  failed 0  aggr 0.9472  fear 0.03143  moveTo (345,-358,105)  foeAt (389,-346)  youAt (329,-324)
+-- lines mentioning Combat Behavior / Looting / Script error:
+   none

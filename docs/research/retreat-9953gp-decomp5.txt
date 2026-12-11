@@ -1,0 +1,358 @@
+SUMMARY (my reading of the listing below; the verbatim sections follow)
+- Order after the pick: the flow stack on arrival at the pick block @113703 is [116142, 103182, 113167] (top last), so after
+  the pick block ends (116141 PopFlow) the tick runs @113167 (give-up meter / Event Lose Match), then @103182, whose pushes run
+  108330 (Target Look Dot) -> 107589 (Target Location (past)) -> 107442 (Distance To Target) -> 106607 (Combat Range) -> 106415
+  (follow) -> 104390 (Approach Distance) -> 103606/103626, then 116142 -> ... -> 116763.
+- There is NO unconditional actor/pawn/controller call between the pick and @106607. In tick order the first non-math calls are:
+    113359 GetWorldDeltaSeconds (GameplayStatics, pure) and 113638 self.My Pawn.Event Lose Match() - only when Fear >= 0.9 and
+           not given up (113272), and Lose Match only when the meter reaches 1.0;
+    108425 self.Target.GetControlRotation() (Pawn) - only if Target Engaged (108330) and IsValid(Target) (108369); it is a call on
+           the TARGET (the player), not on the foe;
+    107752 self.Target.self.Mesh.GetSocketLocation(spine_05) - only if Target Engaged and (Eyes On Target or Visibility >= 0.5)
+           and IsValid(Target) (107703/107742); 108213 the same call again later in that block.
+  The first AI_BP-own function after the pick is Stop Following() @106592 (only while Following Someone, after 106607).
+  Before 116763 the only other own call is Func Say Something And Alert Allies @116510; Reset Attack @116813/118077 is after 116763.
+- Writes: Distance To Target @107561 (block 107442, unconditional, AFTER the pick; the pick reads last tick's value);
+  Active Weapon Length @103272 (block 103182, AFTER the pick); Target Visibility State @38525/40328/98165/100451 (all BEFORE
+  the pick, ReceiveTick) plus @164277/164647 (Event Get Into Combat State) and the Start Aggressive function.
+- Statement-only hook: block 107442 (Distance To Target) and 103182 (Active Weapon Length) run unconditionally after the pick
+  and before 106607/104390, but contain only math, no calls.
+
+Foe retreat research (thread 9953gp), ROUND 5 decompile: a hook point after the mode pick
+SOURCES: AI_BP = decompiled\flat\AI_BP (11-17 extract; the 12-10 re-extract has no AI_BP). Owner classes from the AI_BP.json import table
+(function import -> its outer class); BP functions called by name on My Pawn are matched to Willie_BP_C by the 12-10 listing file names.
+Flow model: PushFlow/PopFlow/PopFlowIfNot/JumpIfNot interpreted with the flow stack, from ReceiveTick @81111, all branch outcomes; Delay
+resumes are NOT followed (they run in a later frame). Verbatim lines with @offsets.
+Flow stacks on arrival at the pick block @113703: [[116142, 103182, 113167]]
+
+==============================================================================================================
+a) Block @113167 in full (pushed at 108586 under 108591's 113703, so it is popped right after the pick block ends)
+==============================================================================================================
+Entries: 108586: PushFlow 113167
+  113167: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_69 = GreaterEqual_DoubleDouble(self.Fear, 0.9)
+  113205: CallFunc_Not_PreBool_ReturnValue_118 = Not_PreBool(self.My Give Up)
+  113234: CallFunc_BooleanAND_ReturnValue_177 = BooleanAND(CallFunc_Not_PreBool_ReturnValue_118, CallFunc_GreaterEqual_DoubleDouble_ReturnValue_69)
+  113272: JumpIfNot 113675 (CallFunc_BooleanAND_ReturnValue_177)
+  113286: CallFunc_MapRangeClamped_ReturnValue_111 = MapRangeClamped(self.Drunkness, +0, 0.5, 1.0, +0)
+  113359: CallFunc_GetWorldDeltaSeconds_ReturnValue_25 = GetWorldDeltaSeconds(self)
+  113388: CallFunc_Multiply_DoubleDouble_ReturnValue_136 = Multiply_DoubleDouble(CallFunc_GetWorldDeltaSeconds_ReturnValue_25, CallFunc_MapRangeClamped_ReturnValue_111)
+  113434: CallFunc_Add_DoubleDouble_ReturnValue_108 = Add_DoubleDouble(self.Give Up Meter, CallFunc_Multiply_DoubleDouble_ReturnValue_136)
+  113480: self.Give Up Meter = CallFunc_Add_DoubleDouble_ReturnValue_108
+  113507: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_7 = GreaterEqual_DoubleDouble(self.Give Up Meter, 1.0)
+  113545: PopFlowIfNot(CallFunc_GreaterEqual_DoubleDouble_ReturnValue_7)
+  113555: CallFunc_Not_PreBool_ReturnValue_18 = Not_PreBool(self.My Give Up)
+  113584: PopFlowIfNot(CallFunc_Not_PreBool_ReturnValue_18)
+  113594: self.My Pawn.self.Give Up = true
+  113627: self.My Give Up = true
+  113638: self.My Pawn.Event Lose Match()
+  113674: PopFlow
+
+The pick block @113703 ends at: 116141: PopFlow
+Statements between the pick @114394 and that end (straight line):
+  115759: Temp_byte_Variable_16 = 0
+  115779: Temp_byte_Variable_17 = 1
+  115799: Temp_byte_Variable_18 = 1
+  115819: Temp_byte_Variable_19 = 0
+  115839: Temp_byte_Variable_20 = self.Strafe_Enum
+  115866: CallFunc_LessEqual_DoubleDouble_ReturnValue_31 = LessEqual_DoubleDouble(self.Strafing Intent, +0)
+  115904: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_65 = GreaterEqual_DoubleDouble(self.Strafing Intent, 1.0)
+  115942: Temp_bool_Variable_13 = CallFunc_LessEqual_DoubleDouble_ReturnValue_31
+  115961: Temp_bool_Variable_12 = CallFunc_GreaterEqual_DoubleDouble_ReturnValue_65
+  115980: self.Strafe_Enum = switch(Temp_byte_Variable_20; 0=>switch(Temp_bool_Variable_12; false=>Temp_byte_Variable_16; true=>Temp_byte_Variable_17; default K2Node_Select_Default_14); 1=>switch(Temp_bool_Variable_13; false=>Temp_byte_Variable_18; true=>Temp_byte_Variable_19; default K2Node_Select_Default_13); default K2Node_Select_Default_15)
+  116141: PopFlow
+
+First ~150 lines of @103182 (incl. 103182..103272). Entries of 103182: 93582: PushFlow 103182
+  103182: PushFlow 103606
+  103187: PushFlow 104390
+  103192: PushFlow 106415
+  103197: PushFlow 106607
+  103202: PushFlow 107442
+  103207: PushFlow 107589
+  103212: PushFlow 108330
+  103217: CallFunc_SelectFloat_ReturnValue_35 = SelectFloat(self.My Weapon Length R Default, self.My Weapon Length L, self.My R Guarding)
+  103272: self.Active Weapon Length = CallFunc_SelectFloat_ReturnValue_35
+  103299: CallFunc_Greater_DoubleDouble_ReturnValue_18 = Greater_DoubleDouble(self.My Arm L Health, +0)
+  103337: CallFunc_Greater_DoubleDouble_ReturnValue_19 = Greater_DoubleDouble(self.My Arm R Health, +0)
+  103375: CallFunc_SelectFloat_ReturnValue_32 = SelectFloat(self.My Weapon Length L, +0, CallFunc_Greater_DoubleDouble_ReturnValue_18)
+  103430: CallFunc_SelectFloat_ReturnValue_33 = SelectFloat(self.My Weapon Length R Default, +0, CallFunc_Greater_DoubleDouble_ReturnValue_19)
+  103485: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_39 = GreaterEqual_DoubleDouble(CallFunc_SelectFloat_ReturnValue_33, CallFunc_SelectFloat_ReturnValue_32)
+  103523: CallFunc_SelectFloat_ReturnValue_34 = SelectFloat(CallFunc_SelectFloat_ReturnValue_33, CallFunc_SelectFloat_ReturnValue_32, CallFunc_GreaterEqual_DoubleDouble_ReturnValue_39)
+  103578: self.My Longest Available Weapon = CallFunc_SelectFloat_ReturnValue_34
+  103605: PopFlow
+  103606: PushFlow 103626
+  103611: JumpIfNot 154729 (Temp_bool_Has_Been_Initd_Variable_37)
+  103625: PopFlow
+  103626: JumpIfNot 103641 (Temp_bool_IsClosed_Variable_37)
+  103640: PopFlow
+  103641: Temp_bool_IsClosed_Variable_37 = true
+  103652: BreakVector(self.Target Spine_05 Loc, CallFunc_BreakVector_X_12, CallFunc_BreakVector_Y_12, CallFunc_BreakVector_Z_12)
+  103698: BreakVector(self.My Pawn Spine_05 Loc, CallFunc_BreakVector_X_13, CallFunc_BreakVector_Y_13, CallFunc_BreakVector_Z_13)
+  103744: CallFunc_Subtract_DoubleDouble_ReturnValue_9 = Subtract_DoubleDouble(CallFunc_BreakVector_Z_12, CallFunc_BreakVector_Z_13)
+  103790: self.Target Height Difference = CallFunc_Subtract_DoubleDouble_ReturnValue_9
+  103817: BreakVector(self.Target Spine_05 Loc, CallFunc_BreakVector_X_11, CallFunc_BreakVector_Y_11, CallFunc_BreakVector_Z_11)
+  103863: CallFunc_GetSocketLocation_ReturnValue_9 = self.My Pawn.self.Mesh.GetSocketLocation(foot_r)
+  103952: CallFunc_GetSocketLocation_ReturnValue_10 = self.My Pawn.self.Mesh.GetSocketLocation(foot_r)
+  104041: CallFunc_Add_VectorVector_ReturnValue_13 = Add_VectorVector(CallFunc_GetSocketLocation_ReturnValue_10, CallFunc_GetSocketLocation_ReturnValue_9)
+  104087: CallFunc_Conv_DoubleToVector_ReturnValue_13 = Conv_DoubleToVector(0.5)
+  104124: CallFunc_Multiply_VectorVector_ReturnValue_26 = Multiply_VectorVector(CallFunc_Add_VectorVector_ReturnValue_13, CallFunc_Conv_DoubleToVector_ReturnValue_13)
+  104170: BreakVector(CallFunc_Multiply_VectorVector_ReturnValue_26, CallFunc_BreakVector_X_16, CallFunc_BreakVector_Y_16, CallFunc_BreakVector_Z_16)
+  104216: CallFunc_Add_DoubleDouble_ReturnValue_68 = Add_DoubleDouble(CallFunc_BreakVector_Z_16, 120.0)
+  104262: CallFunc_Subtract_DoubleDouble_ReturnValue_15 = Subtract_DoubleDouble(CallFunc_Add_DoubleDouble_ReturnValue_68, CallFunc_BreakVector_Z_11)
+  104308: self.Target Height Difference(root) = CallFunc_Subtract_DoubleDouble_ReturnValue_15
+  104335: Delay(self, 0.20000000298023224, {17009, 597655427, ExecuteUbergraph_AI_BP, self})
+  104389: PopFlow
+  104390: CallFunc_SelectFloat_ReturnValue_36 = SelectFloat(25.0, +0, self.Target Fallen)
+  104445: CallFunc_MapRangeClamped_ReturnValue_54 = MapRangeClamped(self.Fear, +0, 1.0, 100.0, 1000.0)
+  104518: CallFunc_Add_DoubleDouble_ReturnValue_35 = Add_DoubleDouble(self.Enemy Longest Weapon Length, CallFunc_MapRangeClamped_ReturnValue_54)
+  104564: CallFunc_Multiply_DoubleDouble_ReturnValue_53 = Multiply_DoubleDouble(self.Threat Level, CallFunc_Add_DoubleDouble_ReturnValue_35)
+  104610: CallFunc_Add_DoubleDouble_ReturnValue_36 = Add_DoubleDouble(self.Enemy Longest Weapon Length, 100.0)
+  104656: CallFunc_Multiply_DoubleDouble_ReturnValue_54 = Multiply_DoubleDouble(CallFunc_Add_DoubleDouble_ReturnValue_36, self.Threat Level)
+  104702: CallFunc_Multiply_DoubleDouble_ReturnValue_55 = Multiply_DoubleDouble(self.Enemy Longest Weapon Length, self.Threat Level)
+  104748: CallFunc_MapRangeClamped_ReturnValue_55 = MapRangeClamped(self.Fear, +0, 1.0, 500.0, 1000.0)
+  104821: CallFunc_Add_DoubleDouble_ReturnValue_37 = Add_DoubleDouble(self.Active Weapon Length, CallFunc_SelectFloat_ReturnValue_36)
+  104867: CallFunc_MapRangeClamped_ReturnValue_56 = MapRangeClamped(self.Aggression, +0, 1.0, 600.0, 300.0)
+  104940: CallFunc_MapRangeClamped_ReturnValue_57 = MapRangeClamped(self.Bravery, +0, 1.0, 600.0, CallFunc_MapRangeClamped_ReturnValue_56)
+  105013: CallFunc_MapRangeClamped_ReturnValue_58 = MapRangeClamped(self.Bravery, +0, 1.0, CallFunc_MapRangeClamped_ReturnValue_55, +0)
+  105086: CallFunc_MapRangeClamped_ReturnValue_59 = MapRangeClamped(self.Aggression, +0, 1.0, CallFunc_MapRangeClamped_ReturnValue_58, +0)
+  105159: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_40 = GreaterEqual_DoubleDouble(self.Target Visibility State, 0.9)
+  105197: CallFunc_BooleanOR_ReturnValue_102 = BooleanOR(self.Eyes On Target, CallFunc_GreaterEqual_DoubleDouble_ReturnValue_40)
+  105235: CallFunc_LessEqual_DoubleDouble_ReturnValue_16 = LessEqual_DoubleDouble(self.Aggression, 0.1)
+  105273: CallFunc_BooleanOR_ReturnValue_103 = BooleanOR(self.Target Fallen, self.My Fallen)
+  105311: CallFunc_SelectFloat_ReturnValue_37 = SelectFloat(25.0, 50.0, CallFunc_BooleanOR_ReturnValue_103)
+  105366: CallFunc_BooleanOR_ReturnValue_104 = BooleanOR(self.Is Zombie?, self.Movement Failed)
+  105404: CallFunc_EqualEqual_ByteByte_ReturnValue_88 = EqualEqual_ByteByte(self.R Grip Type Current, 15)
+  105435: CallFunc_SelectFloat_ReturnValue_38 = SelectFloat(+0, CallFunc_Add_DoubleDouble_ReturnValue_37, CallFunc_EqualEqual_ByteByte_ReturnValue_88)
+  105490: CallFunc_SelectFloat_ReturnValue_39 = SelectFloat(CallFunc_SelectFloat_ReturnValue_37, CallFunc_SelectFloat_ReturnValue_38, self.Unarmed)
+  105545: CallFunc_SelectFloat_ReturnValue_40 = SelectFloat(+0, CallFunc_SelectFloat_ReturnValue_39, self.My Fallen)
+  105600: CallFunc_Add_DoubleDouble_ReturnValue_38 = Add_DoubleDouble(CallFunc_SelectFloat_ReturnValue_40, CallFunc_Multiply_DoubleDouble_ReturnValue_55)
+  105646: CallFunc_BooleanAND_ReturnValue_114 = BooleanAND(self.Right Hand Empty, self.Left Hand Empty)
+  105684: CallFunc_SelectFloat_ReturnValue_41 = SelectFloat(CallFunc_MapRangeClamped_ReturnValue_57, self.My Longest Available Weapon, CallFunc_BooleanAND_ReturnValue_114)
+  105739: CallFunc_Add_DoubleDouble_ReturnValue_39 = Add_DoubleDouble(self.My Longest Available Weapon, CallFunc_MapRangeClamped_ReturnValue_59)
+  105785: CallFunc_Add_DoubleDouble_ReturnValue_40 = Add_DoubleDouble(CallFunc_Add_DoubleDouble_ReturnValue_39, CallFunc_Multiply_DoubleDouble_ReturnValue_54)
+  105831: CallFunc_Add_DoubleDouble_ReturnValue_41 = Add_DoubleDouble(self.Enemy Longest Weapon Length, CallFunc_SelectFloat_ReturnValue_41)
+  105877: CallFunc_Add_DoubleDouble_ReturnValue_42 = Add_DoubleDouble(CallFunc_Add_DoubleDouble_ReturnValue_41, CallFunc_MapRangeClamped_ReturnValue_57)
+  105923: CallFunc_FClamp_ReturnValue_13 = FClamp(CallFunc_Add_DoubleDouble_ReturnValue_42, 500.0, CallFunc_Add_DoubleDouble_ReturnValue_42)
+  105978: CallFunc_FClamp_ReturnValue_14 = FClamp(CallFunc_FClamp_ReturnValue_13, self.Distance To Target, CallFunc_FClamp_ReturnValue_13)
+  106033: Temp_byte_Variable_29 = self.Combat Range
+  106060: CallFunc_SelectFloat_ReturnValue_58 = SelectFloat(1000.0, switch(Temp_byte_Variable_29; 0=>CallFunc_FClamp_ReturnValue_14; 1=>CallFunc_Add_DoubleDouble_ReturnValue_40; 2=>CallFunc_Add_DoubleDouble_ReturnValue_38; default K2Node_Select_Default_7), self.Uses Ranged Weapon)
+  106176: CallFunc_SelectFloat_ReturnValue_59 = SelectFloat(CallFunc_SelectFloat_ReturnValue_58, +0, CallFunc_BooleanOR_ReturnValue_102)
+  106231: CallFunc_SelectFloat_ReturnValue_60 = SelectFloat(CallFunc_FClamp_ReturnValue_14, CallFunc_SelectFloat_ReturnValue_59, CallFunc_LessEqual_DoubleDouble_ReturnValue_16)
+  106286: CallFunc_Add_DoubleDouble_ReturnValue_59 = Add_DoubleDouble(CallFunc_SelectFloat_ReturnValue_60, CallFunc_Multiply_DoubleDouble_ReturnValue_53)
+  106332: CallFunc_SelectFloat_ReturnValue_61 = SelectFloat(+0, CallFunc_Add_DoubleDouble_ReturnValue_59, CallFunc_BooleanOR_ReturnValue_104)
+  106387: self.Approach Distance = CallFunc_SelectFloat_ReturnValue_61
+  106414: PopFlow
+  106415: PopFlowIfNot(self.Following Someone)
+  106425: CallFunc_IsValid_ReturnValue_32 = IsValid(self.Character to Follow)
+  106454: JumpIfNot 106592 (CallFunc_IsValid_ReturnValue_32)
+  106468: CallFunc_K2_GetActorLocation_ReturnValue_6 = self.Character to Follow.K2_GetActorLocation()
+  106518: CallFunc_Vector_Distance_ReturnValue_24 = Vector_Distance(self.My Pawn Location (past), CallFunc_K2_GetActorLocation_ReturnValue_6)
+  106564: self.Distance to Followed Character = CallFunc_Vector_Distance_ReturnValue_24
+  106591: PopFlow
+  106592: Stop Following()
+  106606: PopFlow
+  106607: CallFunc_EqualEqual_ByteByte_ReturnValue_86 = EqualEqual_ByteByte(self.L Grip Type Default, 0)
+  106638: CallFunc_EqualEqual_ByteByte_ReturnValue_87 = EqualEqual_ByteByte(self.R Grip Type Default, 0)
+  106669: CallFunc_BooleanAND_ReturnValue_112 = BooleanAND(CallFunc_EqualEqual_ByteByte_ReturnValue_87, CallFunc_EqualEqual_ByteByte_ReturnValue_86)
+  106707: CallFunc_Not_PreBool_ReturnValue_70 = Not_PreBool(self.AI Threat)
+  106736: CallFunc_BooleanOR_ReturnValue_97 = BooleanOR(CallFunc_Not_PreBool_ReturnValue_70, self.Target Fallen)
+  106774: CallFunc_BooleanOR_ReturnValue_98 = BooleanOR(CallFunc_BooleanOR_ReturnValue_97, CallFunc_BooleanAND_ReturnValue_112)
+  106812: CallFunc_BooleanOR_ReturnValue_99 = BooleanOR(self.Pain Shock, self.L Offhand Searching Grip)
+  106850: CallFunc_BooleanOR_ReturnValue_100 = BooleanOR(self.AI Threat, self.AI Immediate Threat)
+  106888: Temp_byte_Variable_30 = 0
+  106908: Temp_byte_Variable_31 = 0
+  106928: Temp_byte_Variable_32 = 0
+  106948: Temp_byte_Variable_33 = self.Combat Behavior
+  106975: Temp_byte_Variable_34 = 1
+  106995: Temp_byte_Variable_35 = 0
+  107015: Temp_bool_Variable_23 = CallFunc_BooleanOR_ReturnValue_100
+  107034: Temp_byte_Variable_36 = 1
+  107054: Temp_byte_Variable_37 = 2
+  107074: Temp_bool_Variable_24 = CallFunc_BooleanOR_ReturnValue_98
+  107093: Temp_byte_Variable_38 = 0
+  107113: Temp_bool_Variable_25 = CallFunc_BooleanOR_ReturnValue_99
+  107132: self.Combat Range = switch(Temp_bool_Variable_25; false=>switch(Temp_byte_Variable_33; 0=>Temp_byte_Variable_30; 1=>Temp_byte_Variable_31; 2=>Temp_byte_Variable_32; 3=>switch(Temp_bool_Variable_23; false=>Temp_byte_Variable_34; true=>Temp_byte_Variable_35; default K2Node_Select_Default_8); 4=>switch(Temp_bool_Variable_23; false=>Temp_byte_Variable_34; true=>Temp_byte_Variable_35; default K2Node_Select_Default_8); 5=>switch(Temp_bool_Variable_24; false=>Temp_byte_Variable_36; true=>Temp_byte_Variable_37; default K2Node_Select_Default_9); default K2Node_Select_Default_10); true=>Temp_byte_Variable_38; default K2Node_Select_Default_11)
+  107441: PopFlow
+  107442: CallFunc_Vector_Distance_ReturnValue_25 = Vector_Distance(self.My Pawn Location (past), self.Target Location Prediction)
+  107488: self.Distance to Target (Prediction) = CallFunc_Vector_Distance_ReturnValue_25
+  107515: CallFunc_Vector_Distance_ReturnValue_23 = Vector_Distance(self.My Pawn Location (past), self.Target Location (past))
+  107561: self.Distance To Target = CallFunc_Vector_Distance_ReturnValue_23
+  107588: PopFlow
+  107589: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_38 = GreaterEqual_DoubleDouble(self.Target Visibility State, 0.5)
+  107627: CallFunc_BooleanOR_ReturnValue_101 = BooleanOR(self.Eyes On Target, CallFunc_GreaterEqual_DoubleDouble_ReturnValue_38)
+  107665: CallFunc_BooleanAND_ReturnValue_113 = BooleanAND(self.Target Engaged, CallFunc_BooleanOR_ReturnValue_101)
+  107703: PopFlowIfNot(CallFunc_BooleanAND_ReturnValue_113)
+  107713: CallFunc_IsValid_ReturnValue_34 = IsValid(self.Target)
+  107742: PopFlowIfNot(CallFunc_IsValid_ReturnValue_34)
+  107752: CallFunc_GetSocketLocation_ReturnValue_11 = self.Target.self.Mesh.GetSocketLocation(spine_05)
+  107841: CallFunc_Multiply_VectorVector_ReturnValue_18 = Multiply_VectorVector(self.Target Location (past), V(+0,+0,1.0))
+  107903: CallFunc_Subtract_VectorVector_ReturnValue_2 = Subtract_VectorVector(CallFunc_GetSocketLocation_ReturnValue_11, self.Target Location (past))
+  107949: CallFunc_Conv_DoubleToVector_ReturnValue_12 = Conv_DoubleToVector(25.0)
+  107986: CallFunc_Multiply_VectorVector_ReturnValue_22 = Multiply_VectorVector(CallFunc_Subtract_VectorVector_ReturnValue_2, CallFunc_Conv_DoubleToVector_ReturnValue_12)
+  108032: CallFunc_Add_VectorVector_ReturnValue_16 = Add_VectorVector(CallFunc_Multiply_VectorVector_ReturnValue_22, CallFunc_GetSocketLocation_ReturnValue_11)
+  108078: CallFunc_Multiply_VectorVector_ReturnValue_23 = Multiply_VectorVector(CallFunc_Add_VectorVector_ReturnValue_16, V(1.0,1.0,+0))
+  108140: CallFunc_Add_VectorVector_ReturnValue_17 = Add_VectorVector(CallFunc_Multiply_VectorVector_ReturnValue_18, CallFunc_Multiply_VectorVector_ReturnValue_23)
+  108186: self.Target Location Prediction = CallFunc_Add_VectorVector_ReturnValue_17
+  108213: CallFunc_GetSocketLocation_ReturnValue_11 = self.Target.self.Mesh.GetSocketLocation(spine_05)
+  108302: self.Target Location (past) = CallFunc_GetSocketLocation_ReturnValue_11
+  108329: PopFlow
+  108330: PopFlowIfNot(self.Target Engaged)
+  108340: CallFunc_IsValid_ReturnValue_33 = IsValid(self.Target)
+  108369: PopFlowIfNot(CallFunc_IsValid_ReturnValue_33)
+  108379: CallFunc_GetDirectionUnitVector_ReturnValue_9 = GetDirectionUnitVector(self.Target Location (past), self.My Pawn Location (past))
+  108425: CallFunc_GetControlRotation_ReturnValue_1 = self.Target.GetControlRotation()
+  108475: CallFunc_GetForwardVector_ReturnValue_6 = GetForwardVector(CallFunc_GetControlRotation_ReturnValue_1)
+  108512: CallFunc_Dot_VectorVector_ReturnValue_2 = Dot_VectorVector(CallFunc_GetDirectionUnitVector_ReturnValue_9, CallFunc_GetForwardVector_ReturnValue_6)
+  108558: self.Target Look Dot = CallFunc_Dot_VectorVector_ReturnValue_2
+  108585: PopFlow
+  108586: PushFlow 113167
+  108591: PushFlow 113703
+  108596: CallFunc_Not_PreBool_ReturnValue_119 = Not_PreBool(self.Looting)
+  108625: CallFunc_MapRangeClamped_ReturnValue_113 = MapRangeClamped(self.Sanity, +0, 1.0, 0.1, 1.0)
+  108698: CallFunc_MapRangeClamped_ReturnValue_114 = MapRangeClamped(self.Fear, +0, 1.0, +0, self.Sanity)
+  108771: CallFunc_Multiply_DoubleDouble_ReturnValue_142 = Multiply_DoubleDouble(self.Aggression, 0.25)
+  108817: CallFunc_Less_DoubleDouble_ReturnValue_20 = Less_DoubleDouble(self.Bravery, CallFunc_MapRangeClamped_ReturnValue_114)
+  108855: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_70 = GreaterEqual_DoubleDouble(self.Fear, 1.0)
+  ... block @103182 ends at 103605: PopFlow
+  Is @103182 reached after the pick in the same tick? YES, min 45 statements after the pick block start; before the pick? no
+  <= event ReceiveTick: 93582(push) <- 81337(push) <- 81277(push) <- 81111(push)
+
+==============================================================================================================
+b) Every non-helper call on some same-frame path from the pick to @116763 (calls on branches that never reach 116763 are left out),
+   sorted by min distance (statements from the pick block start @113703)
+==============================================================================================================
+  @106607 (Combat Range): reached after the pick: yes, min distance 72
+  @104390 (Approach Distance): reached after the pick: yes, min distance 95
+  @116763 (attack / Reset Attack): reached after the pick: yes, min distance 175
+
+   dist    @off  B106607 B104390  call  [owner]  :: statement
+     44  113359     Y       Y     GetWorldDeltaSeconds  [GameplayStatics (/Script/CoreUObject/Class)]  :: CallFunc_GetWorldDeltaSeconds_ReturnValue_25 = GetWorldDeltaSeconds(self)  <== FIRST CALL AFTER THE PICK <== FIRST CALL BEFORE @106607
+     54  113638     Y       Y     self.My Pawn.Event Lose Match  [Willie_BP_C (12-10 listing: Event_Lose_Match)]  :: self.My Pawn.Event Lose Match()  
+     66  108425     Y       Y     self.Target.GetControlRotation  [Pawn (/Script/CoreUObject/Class)]  :: CallFunc_GetControlRotation_ReturnValue_1 = self.Target.GetControlRotation()  
+     67  108475     Y       Y     GetForwardVector  [KismetMathLibrary (/Script/CoreUObject/Class) / SceneComponent (/Script/CoreUObject/Class)]  :: CallFunc_GetForwardVector_ReturnValue_6 = GetForwardVector(CallFunc_GetControlRotation_ReturnValue_1)  
+     69  107752     Y       Y     self.Target.self.Mesh.GetSocketLocation  [? (no import; called on self.Target.self.Mesh)]  :: CallFunc_GetSocketLocation_ReturnValue_11 = self.Target.self.Mesh.GetSocketLocation(spine_05)  
+     78  108213     Y       Y     self.Target.self.Mesh.GetSocketLocation  [? (no import; called on self.Target.self.Mesh)]  :: CallFunc_GetSocketLocation_ReturnValue_11 = self.Target.self.Mesh.GetSocketLocation(spine_05)  
+     97  106468     -       Y     self.Character to Follow.K2_GetActorLocation  [Actor (/Script/CoreUObject/Class)]  :: CallFunc_K2_GetActorLocation_ReturnValue_6 = self.Character to Follow.K2_GetActorLocation()  
+     97  106592     -       Y     Stop Following  [AI_BP_C (own function/event)]  :: Stop Following()  
+    145  103863     -       -     self.My Pawn.self.Mesh.GetSocketLocation  [? (no import; called on self.My Pawn.self.Mesh)]  :: CallFunc_GetSocketLocation_ReturnValue_9 = self.My Pawn.self.Mesh.GetSocketLocation(foot_r)  
+    146  103952     -       -     self.My Pawn.self.Mesh.GetSocketLocation  [? (no import; called on self.My Pawn.self.Mesh)]  :: CallFunc_GetSocketLocation_ReturnValue_10 = self.My Pawn.self.Mesh.GetSocketLocation(foot_r)  
+    153  104308     -       -     self.Target Height Difference  [? (no import; called on self)]  :: self.Target Height Difference(root) = CallFunc_Subtract_DoubleDouble_ReturnValue_15  
+    154  104335     -       -     Delay  [KismetSystemLibrary (/Script/CoreUObject/Class)]  :: Delay(self, 0.20000000298023224, {17009, 597655427, ExecuteUbergraph_AI_BP, self})  
+    162  116534     -       -     Delay  [KismetSystemLibrary (/Script/CoreUObject/Class)]  :: Delay(self, 3.0, {8895, 1859008268, ExecuteUbergraph_AI_BP, self})  
+    164  116510     -       -     Func Say Something And Alert Allies  [AI_BP_C (own function/event)]  :: Func Say Something And Alert Allies(self.Target)  
+    181   60273     -       -     Delay  [KismetSystemLibrary (/Script/CoreUObject/Class)]  :: Delay(self, 1.0, {8007, 506873596, ExecuteUbergraph_AI_BP, self})  
+    191  156192     -       -     Delay  [KismetSystemLibrary (/Script/CoreUObject/Class)]  :: Delay(self, 0.5, {8918, -1317836244, ExecuteUbergraph_AI_BP, self})  
+    192  156155     -       -     self.My Pawn.Polearm Hands Switch  [Willie_BP_C (12-10 listing: Polearm_Hands_Switch)]  :: self.My Pawn.Polearm Hands Switch()  
+
+  (B106607 / B104390 = Y: lies on a path from the pick to @106607 / @104390, i.e. runs BEFORE that line in the same tick when taken.)
+
+  Main path (every condition TRUE) from the pick, block starts in order until 116763:
+    113703 -> 113167 -> 103182 -> 108330 -> 107589 -> 107442 -> 106607 -> 106415 -> 104390 -> 103606 -> 103626 -> 116142 -> 116193 -> 116326 -> 116589 -> 155037 -> 154754 -> 60061 -> 60097 -> 116670 -> 116763
+
+==============================================================================================================
+c) AI_BP's own functions/events called on the tick path after the pick (pick to end of tick, same frame)
+==============================================================================================================
+  Activate L Hand: called at @136817 (dist 210), @136843 (dist 209)
+      136817: Activate L Hand(true)
+      136843: Activate L Hand(false)
+  Activate R Hand: called at @135743 (dist 180), @135769 (dist 179)
+      135743: Activate R Hand(true)
+      135769: Activate R Hand(false)
+  Event Get Into Combat State: called at @141855 (dist 358)
+      141855: Event Get Into Combat State(1.0, CallFunc_Array_Get_Item_14, self.Search At This Location, +0)
+  Event Inspect: called at @128679 (dist 411)
+      128679: Event Inspect()
+  Event Look Around: called at @129459 (dist 395), @130805 (dist 397), @158132 (dist 403)
+      129459: Event Look Around()
+      130805: Event Look Around()
+      158132: Event Look Around()
+  Event Release Touch: called at @19557 (dist 346), @141491 (dist 341)
+      19557: Event Release Touch()
+      141491: Event Release Touch()
+  Event Reset L Grab Result (Stop): called at @158492 (dist 354)
+      158492: Event Reset L Grab Result (Stop)()
+  Event Reset R Grab Result (Stop): called at @158651 (dist 356)
+      158651: Event Reset R Grab Result (Stop)()
+  Event Reset Touch: called at @128664 (dist 413), @141505 (dist 342), @142632 (dist 345), @142647 (dist 330)
+      128664: Event Reset Touch()
+      141505: Event Reset Touch()
+      142632: Event Reset Touch()
+      142647: Event Reset Touch()
+  Event Touch: called at @141151 (dist 334), @157049 (dist 210)
+      141151: Event Touch()
+      157049: Event Touch()
+  Func Say Something And Alert Allies: called at @63073 (dist 529), @63349 (dist 529), @80570 (dist 533), @116510 (dist 164, before 116763), @123799 (dist 413)
+      63073: Func Say Something And Alert Allies(self.Speaking With)
+      63349: Func Say Something And Alert Allies(self.Speaking With)
+      80570: Func Say Something And Alert Allies(self.Target)
+      116510: Func Say Something And Alert Allies(self.Target)
+      123799: Func Say Something And Alert Allies(self.Speaking With)
+  Reset Attack: called at @48703 (dist 219), @49653 (dist 215), @58732 (dist 227), @116813 (dist 177), @118077 (dist 151)
+      48703: Reset Attack()
+      49653: Reset Attack()
+      58732: Reset Attack()
+      116813: Reset Attack()
+      118077: Reset Attack()
+  Rotate Dagger Event: called at @57736 (dist 254), @148794 (dist 311), @148957 (dist 320)
+      57736: Rotate Dagger Event()
+      148794: Rotate Dagger Event()
+      148957: Rotate Dagger Event()
+  Stop Following: called at @106592 (dist 97, before 116763)
+      106592: Stop Following()
+  Talk To Someone: called at @62377 (dist 531), @120304 (dist 519)
+      62377: Talk To Someone()
+      120304: Talk To Someone()
+
+  For comparison, calls of AI_BP's own functions anywhere in the ubergraph (offset; reachable after pick?; before pick?):
+    Activate L Hand: @99236[before], @136817[after], @136843[after]
+    Activate R Hand: @25577, @99221[before], @135743[after], @135769[after]
+    Event Check Last Grab L Success: @21430
+    Event Check Last Grab R Success: @21001
+    Event Get Into Combat State: @73688[before], @77683[before], @90071[before], @141855[after]
+    Event Get Shocked: @19011, @68413[before]
+    Event Give Gift: @17725
+    Event Inspect: @128679[after]
+    Event Look Around: @129459[after], @130805[after], @158132[after]
+    Event Release Touch: @19557[after], @141491[after]
+    Event Reset L Grab Result (Stop): @158492[after], @167510, @167525
+    Event Reset R Grab Result (Stop): @158651[after], @167496, @167682
+    Event Reset Touch: @128664[after], @141505[after], @142632[after], @142647[after]
+    Event Touch: @141151[after], @157049[after]
+    Event Unsheathe Weapon: @18795
+    Func Check Owned Items: @103113[before]
+    Func Say Something And Alert Allies: @17102, @18987, @38646[before], @40453[before], @63073[after], @63349[after], @80570[after], @83411[before], @116510[after], @123799[after], @165717
+    Reset Attack: @48703[after], @49653[after], @58732[after], @116813[after], @118077[after]
+    Rotate Dagger Event: @57736[after], @148794[after], @148957[after]
+    Scan For Loot: @17787, @68755[before], @165977
+    Start Aggressive: @3131
+    Start Following: @66228[before]
+    Stop Following: @106592[after]
+    Strart Searching: @65284[before], @73787[before], @77573[before]
+    Talk To Someone: @41705[before], @62377[after], @120304[after], @149080[before]
+
+==============================================================================================================
+d) Writes of Target Visibility State, Distance To Target, Active Weapon Length
+==============================================================================================================
+--- Target Visibility State
+    @38525: self.Target Visibility State = 1.0
+        block @38525; tick before pick: Y; tick after pick: -; events: ReceiveTick
+    @40328: self.Target Visibility State = 1.0
+        block @39085; tick before pick: Y; tick after pick: -; events: ReceiveTick
+    @98165: self.Target Visibility State = CallFunc_FClamp_ReturnValue_5
+        block @98064; tick before pick: Y; tick after pick: -; events: ReceiveTick
+    @100451: self.Target Visibility State = 1.0
+        block @99307; tick before pick: Y; tick after pick: -; events: ReceiveTick
+    @164277: self.Target Visibility State = 1.0
+        block @163985; tick before pick: -; tick after pick: -; events: Event Get Into Combat State
+    @164647: self.Target Visibility State = 1.0
+        block @164528; tick before pick: -; tick after pick: -; events: Event Get Into Combat State
+    [Start Aggressive] 63: self.Target Visibility State = 1.0   (function; runs when called)
+
+--- Distance To Target
+    @107561: self.Distance To Target = CallFunc_Vector_Distance_ReturnValue_23
+        block @107442; tick before pick: -; tick after pick: Y; events: ReceiveTick
+    [Start Aggressive] 145: self.Distance To Target = 10000.0   (function; runs when called)
+
+--- Active Weapon Length
+    @103272: self.Active Weapon Length = CallFunc_SelectFloat_ReturnValue_35
+        block @103182; tick before pick: -; tick after pick: Y; events: ReceiveTick
+
