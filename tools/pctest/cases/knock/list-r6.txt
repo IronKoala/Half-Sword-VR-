@@ -1,4 +1,4 @@
-# Trip data round 6 (txot25): flat 90 s fights (what makes flat fall: Knock fall / Knock probe lines), VR same with knock_trip on (dv 150) and off
+# Trip data round 6 (txot25): flat 90 s fights (what makes flat fall: Knock fall / Knock probe lines), VR same with knock_on
 fight90_flat_a|steps-fight90_flat.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
 fight90_flat_b|steps-fight90_flat.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
 fight90_flat_c2|steps-fight90_flat.txt|test_room_foes=2;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
