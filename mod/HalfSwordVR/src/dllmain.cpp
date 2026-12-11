@@ -22427,6 +22427,8 @@ namespace
         int drives = -1; // which angular drives are on: bit 0 twist, bit 1 swing (-1 = not set yet)
         int limit = -1;  // its stretch limit as set: -1 not yet, 0 none, 1 all three axes, 2 across only (X sliding)
         double limit_cm = -1.0;
+        double stretch_cm = -1.0;  // the point held off its target now (cm), set by the caller before bs_drive_joint (-1 = not known)
+        bool stuck_free = false;   // its stretch limit is off because the item is lodged in a body (pose_stuck_flat), until back inside it
         hsvr::Quat joint_in_item;  // the joint's frame in the item's (its X along the handle)
         bool has_frame = false;
         int missed = 0;  // ticks in a row the hold skipped it while its weapon stayed in the hand
@@ -22897,7 +22899,26 @@ namespace
         // item went metres off a hand that stayed at the controller, still held (runs 1-3: 2-12 m). A sliding hand keeps its X
         // (along the handle) free.
         {
-            double lim = hsvr::config().pose_hold_stretch_max_cm;
+            const hsvr::Config& lc = hsvr::config();
+            double lim = lc.pose_hold_stretch_max_cm;
+            // Lodged in a body (pose_stuck_flat): no end stop. The limit is measured from the controller, and the controller goes on
+            // through the foe, so past it the joint became a rigid rod from a point that never yields: rig r1 at flat spring x1, the
+            // hold read 333-764 N with the item 43-50 cm off (joint at its 40 cm stop) and the game's stuck joint 540-1271, where flat's
+            // stays 23-38 (median). Flat's hard stops are his arm's own joints, about his shoulder, never about where his hand is sent.
+            // The blade is held by the foe's joint meanwhile, so it can't run off; the limit comes back only once the item is inside it
+            // again (turning it on past its end would snap the item in).
+            if (lc.pose_stuck_flat && weapon_lodged(j.weapon))
+            {
+                if (!j.stuck_free && lim > 0.0)
+                    HSVR_LOG("Stuck: %ls lodged: its hold's %.0f cm stretch stop is off until it is out and back inside it", j.weapon->GetName().c_str(), lim);
+                j.stuck_free = true;
+            }
+            else if (j.stuck_free && (j.stretch_cm < 0.0 || j.stretch_cm <= lim))
+            {
+                j.stuck_free = false;
+                HSVR_LOG("Stuck: %ls out: its hold's stretch stop is back (item %.1f cm off)", j.weapon ? j.weapon->GetName().c_str() : STR("?"), j.stretch_cm);
+            }
+            if (j.stuck_free) lim = 0.0;
             int lw = lim > 0.0 ? (slide_c >= 0.0 ? 2 : 1) : 0;
             if (lw != j.limit || std::fabs(lim - j.limit_cm) > 0.01)
             {
@@ -24117,6 +24138,7 @@ namespace
             g_flat_gain[side] = fa.gain;
             g_flat_pull[side] = (std::min)((std::min)(pk.x, pk.y), pk.z);
             g_turn_cap[side] = fd.rot_max, g_turn_full[side] = fd.rot_full, g_turn_need[side] = fa.hold_need;
+            m.stretch_cm = length(stretch);
             bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, slide_c, err_l, &pk, &pc);
             JointLoad jl = joint_load(m.con, h.dt);
             {
@@ -24333,6 +24355,7 @@ namespace
             fd1.pos_max *= kTwoPullK;
             fd1.pos_k = (pk1.x + pk1.y + pk1.z) / 3.0, fd1.pos_c = (pc1.x + pc1.y + pc1.z) / 3.0;
             g_flat_pull[side] = (std::min)((std::min)(pk1.x, pk1.y), pk1.z);
+            m.stretch_cm = length(stretch);
             bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, fd1.pos_k, fd1.pos_c, fd1.pos_max, fd1.rot_k, fd1.rot_c, fd1.rot_max, slide_c, err_l, &pk1, &pc1);
         }
         else
@@ -24371,6 +24394,7 @@ namespace
                 if (shaft_roll) pk2.x = 0.0;
                 fd2.pos_k = (pk2.x + pk2.y + pk2.z) / 3.0, fd2.pos_c = (pc2.x + pc2.y + pc2.z) / 3.0;
                 g_flat_pull[s2] = (std::min)((std::min)(pk2.x, pk2.y), pk2.z);
+                o.stretch_cm = length(p2 - at_world);
                 bs_drive_joint(o, mass, I, com_l, o.made_at, o.joint_in_item, fd2.pos_k, fd2.pos_c, fd2.pos_max, fd2.rot_k, fd2.rot_c, fd2.rot_max, slide2, err2_l, &pk2, &pc2);
             }
             else
