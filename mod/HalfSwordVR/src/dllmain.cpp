@@ -2903,6 +2903,7 @@ namespace
     }
 
     void set_simulate(UObject* mesh, bool simulate, bool report);
+    void knock_reset_body();
     // Dead, or fallen with both legs out: the mod stops posing him (the game's body, physics on, as
     // in the flat game) and the view follows his head bone. Back up when a leg recovers (not dead).
     // Returns true while he is down (pose_body does nothing else then).
@@ -2942,6 +2943,7 @@ namespace
             }
             g_pose_active.store(false);
             g_hold_capsule.store(false);
+            knock_reset_body(); // the game's own body takes the pushes while he is down
             g_wall_ok_have = false; // swept from where he gets up, not from where he fell
             g_kept_have = false;
             return true;
@@ -5806,6 +5808,11 @@ namespace
         if (g_knock_skip_script) return;
         g_knock_impulse = g_knock_impulse + j;
         ++g_knock_hits;
+    }
+    void knock_reset_body()
+    {
+        g_knock_impulse = g_knock_body = g_knock_body_v = hsvr::Vec3{};
+        g_knock_hits = 0;
     }
     void knock_marks_reset()
     {
