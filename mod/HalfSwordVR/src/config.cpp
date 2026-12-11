@@ -499,6 +499,7 @@ namespace hsvr
         num("pose_tier_stamina_power", c.pose_tier_stamina_power);
         flag("pose_no_lawnmower", c.pose_no_lawnmower);
         flag("pose_vr_stance", c.pose_vr_stance);
+        flag("foe_aim_weak_spots", c.foe_aim_weak_spots);
         num("pose_vr_stance_deg", c.pose_vr_stance_deg);
         num("pose_vr_stance_still_cms", c.pose_vr_stance_still_cms);
         flag("pose_vr_look_dot", c.pose_vr_look_dot);
@@ -515,6 +516,16 @@ namespace hsvr
         num("pose_vr_parry_chance", c.pose_vr_parry_chance);
         num("pose_vr_parry_aim_rate", c.pose_vr_parry_aim_rate);
         num("pose_vr_riposte_chance", c.pose_vr_riposte_chance);
+        flag("foe_back_off", c.foe_back_off);
+        num("foe_back_off_stamina", c.foe_back_off_stamina);
+        num("foe_back_off_hit_health", c.foe_back_off_hit_health);
+        num("foe_back_off_hit_s", c.foe_back_off_hit_s);
+        num("foe_back_off_health", c.foe_back_off_health);
+        num("foe_back_off_consciousness", c.foe_back_off_consciousness);
+        num("foe_back_off_resume_stamina", c.foe_back_off_resume_stamina);
+        num("foe_back_off_min_s", c.foe_back_off_min_s);
+        num("foe_back_off_max_s", c.foe_back_off_max_s);
+        num("foe_back_off_cooldown_s", c.foe_back_off_cooldown_s);
         num("pose_stamina_force_cap_n", c.pose_stamina_force_cap_n);
         num("pose_stamina_torque_cap_nm", c.pose_stamina_torque_cap_nm);
         flag("pose_hold_ignore_body", c.pose_hold_ignore_body);
@@ -812,6 +823,8 @@ namespace hsvr
         flag("pose_wrap_fist_blade", c.pose_wrap_fist_blade);
         flag("pose_wrap_mount_handle", c.pose_wrap_mount_handle);
         num("pose_wrap_mount_handle_r_cm", c.pose_wrap_mount_handle_r_cm);
+        flag("pose_wrap_mount_handle_in_hand", c.pose_wrap_mount_handle_in_hand);
+        num("pose_wrap_mount_thumb_curl", c.pose_wrap_mount_thumb_curl);
         num("pose_wrap_fist_blade_cut_cm", c.pose_wrap_fist_blade_cut_cm);
         flag("pose_grab_seat_palm", c.pose_grab_seat_palm);
         num("pose_grab_palm_cm", c.pose_grab_palm_cm);

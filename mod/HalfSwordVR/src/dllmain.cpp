@@ -3,6 +3,7 @@
 // the running engine, and tells it where the player's head is each frame.
 
 #include <deque>
+#include <random>
 #include <algorithm>
 #include <array>
 #include <cstdlib>
@@ -13984,7 +13985,23 @@ namespace
                 char b[96];
                 snprintf(b, sizeof b, "%s%s %.1f cm", seen.empty() ? "" : ", ", hs[i].name.c_str(), dd);
                 seen += b;
-                if (hs[i].name.find("strap") != std::string::npos) continue;
+                // Straps are the arm's, not the hand's: the one it is strapped on by (m.spec->strap) and any the game's own grip
+                // for this hand doesn't put the fist on. The targe has no handle, only straps: its hand strap (left: upright
+                // strap; right: narrow and upright, the game's own grip) is its handle. Every strap left out (130305d) let the
+                // targe's hand close on nothing, an open hand on the shield (test 2026-12-11: no handle, fingertips 17.3 cm).
+                if (hs[i].name.find("strap") != std::string::npos)
+                {
+                    bool hand_strap = !(m.spec && m.spec->strap && hs[i].name == m.spec->strap);
+                    if (hand_strap)
+                    {
+                        const std::wstring cls = shield_class(w);
+                        bool game = false;
+                        for (const ShieldFitting& f : k_shield_fittings)
+                            if (cls == f.shield && hs[i].name == f.name) game = side == 1 ? f.game_r : f.game_l;
+                        hand_strap = game;
+                    }
+                    if (!hand_strap) continue;
+                }
                 if (hi < 0 || dd < d) hi = i, t = tt, d = dd;
             }
             HSVR_LOG("Pavise: %s hand closes by %ls on its own forearm: palm at (%.1f, %.1f, %.1f) on it; to each fitting: %s; nearest handle: %s", hand,
@@ -15638,7 +15655,7 @@ namespace
                 bool dbl = p->GetClass().GetName() == STR("DoubleProperty");
                 if (n == STR("Raw Damage") && dbl) raw = *reinterpret_cast<double*>(at);
                 else if (n == STR("Cutting Power") && dbl) cut = *reinterpret_cast<double*>(at);
-                else if (n == STR("Bone") && p->GetClass().GetName() == STR("NameProperty")) bone = reinterpret_cast<FName*>(at)->ToString();
+                else if ((n == STR("Bone") || n == STR("bone")) && p->GetClass().GetName() == STR("NameProperty")) bone = reinterpret_cast<FName*>(at)->ToString();
                 else if (n == STR("Hit By Component") || n == STR("Damaged Mesh"))
                 {
                     UObject* o = *reinterpret_cast<UObject**>(at);
@@ -15658,6 +15675,8 @@ namespace
             swprintf(buf, 512, L"bone %ls, raw %.0f, cut %.1f, by %ls, on %ls%ls", bone.c_str(), raw, cut, by.c_str(), mesh.c_str(),
                      g_pd_own_weapon ? L" (his own hand's weapon or one he is taking: not counted)" : L"");
             g_player_hit_what = buf;
+            // Where foes' blows land on him (foe_aim_weak_spots tests; logged on or off so runs compare with the flat game).
+            if (!g_pd_own_weapon && by != STR("?") && by != STR("none") && raw >= 1.0) HSVR_LOG("FoeAim: blow on him: %ls", buf);
         }
         g_player_hit_h0 = read_number_variable(pawn, STR("Health"));
         g_player_hit_c0 = read_number_variable(pawn, STR("Consciousness"));
@@ -17288,6 +17307,10 @@ namespace
         bool capsule = false;
         hsvr::Vec3 cap_a, cap_b;
         double cap_r = 1.6;
+        // pose_wrap_mount_handle_in_hand: the bar is in the HAND bone's frame (cap_a/cap_b), as it sat once the fist settled on
+        // it; the fingers are solved against it there and kept.
+        bool hand_frame = false;
+        std::string handle; // (the strapped shield's handle it is on)
         double cut_cm = 0.0;
         bool seated = false;
         int seat_tries = 0;
@@ -17637,6 +17660,7 @@ namespace
         }
     };
 
+    std::atomic<double> g_shown_joint[2][5][3]; // (test finger_curls_<s>: the wrap's last shown joint curls)
     // In the copy node's update: solve the next finger due, and give the curls to pose with.
     // Returns the wrap's weight (0 = the hand's own curls).
     double wrap_fingers(const XForm96* B, int side, double joint_out[5][3], const double own[5], double& splay, const double (*own_joint)[3] = nullptr)
@@ -17664,7 +17688,8 @@ namespace
         }
         bool all_solved = true;
         for (bool b : g.solved) all_solved = all_solved && b;
-        bool frozen = g.world && g.resolved_seated && all_solved && g.resolves_left <= 0;
+        // (A strapped shield's handle held in the hand's frame, pose_wrap_mount_handle_in_hand: the same; it doesn't move in the hand.)
+        bool frozen = (g.world || g.hand_frame) && g.resolved_seated && all_solved && g.resolves_left <= 0;
         if (g.on && g.comp && !frozen && now >= g.next_at && g_frig.driver)
         {
             hsvr::Config cfg = hsvr::config();
@@ -17700,6 +17725,14 @@ namespace
                     ws.op = component_location(g.comp);
                     ws.oq = component_rotation(g.comp);
                     ws.os = component_scale_z(g.comp);
+                }
+                if (g.capsule && g.hand_frame)
+                {
+                    // The bar in the hand bone's frame: this snapshot's hand bone, in world cm.
+                    const XForm96& hx = B[g_frig.hand[side]];
+                    ws.op = ws.cp + ws.cq.rotate(xf_pos(hx) * ws.cs);
+                    ws.oq = (ws.cq * xf_rot(hx)).normalized();
+                    ws.os = 1.0;
                 }
                 Vec3 hand = xf_pos(B[g_frig.hand[side]]), mid = xf_pos(B[g_frig.chain[side][2][0]]);
                 // The thumb (unmeasured) and a set pose_wrap_finger_radius_cm: one radius down the bone
@@ -17770,6 +17803,8 @@ namespace
                 }
             }
         }
+        // pose_wrap_mount_thumb_curl: on a strapped shield's handle held in the hand, a thumb that met nothing closes to it.
+        const double mount_thumb = g.hand_frame ? hsvr::config().pose_wrap_mount_thumb_curl : -1.0;
         for (int f = 0; f < 5; ++f)
         {
             double base[3] = {(std::max)(-g_finger_lift[f], (std::min)(1.0, own[f])), (std::max)(0.0, (std::min)(1.0, own[f])), (std::max)(0.0, (std::min)(1.0, own[f]))};
@@ -17808,11 +17843,13 @@ namespace
                     }
                     else if (k > 0 && joint_borrow >= 0)
                         c = g.curls[joint_borrow][k] > kNoTouch + 0.5 ? g.curls[joint_borrow][k] : (std::max)(0.0, joint_out[f][k - 1]);
+                    if (c < 0.0 && f == 0 && mount_thumb >= 0.0) c = (std::min)(1.0, mount_thumb);
                     if (c < 0.0) c = (std::min)(base[k], g_wrap_untouched.load());
                 }
                 joint_out[f][k] = base[k] + (c - base[k]) * ww;
             }
             if (f == log_shown) HSVR_LOG("Wrap: %s %s shown %.2f/%.2f/%.2f", side == 0 ? "left" : "right", kFingerNames[f], joint_out[f][0], joint_out[f][1], joint_out[f][2]);
+            for (int k = 0; k < 3; ++k) g_shown_joint[side][f][k].store(joint_out[f][k]);
         }
         splay += (kWrapSplay - splay) * w;
         return w;
@@ -18193,7 +18230,7 @@ namespace
                         if (x.name == mt.handle) { hd = &x; break; }
                 if (hd)
                 {
-                    if (!g.on || g.comp != bm || !g.capsule || hsvr::length(g.cap_a - hd->a) > 0.01)
+                    if (!g.on || g.comp != bm || !g.capsule || (g.hand_frame ? g.handle != mt.handle : hsvr::length(g.cap_a - hd->a) > 0.01))
                     {
                         g = WrapGrab{};
                         g.on = true;
@@ -18204,10 +18241,48 @@ namespace
                         if (UObject* pawn = g_pose.pawn) g.rigidity = read_number_variable(pawn, STR("Hands Rigidity (Gauntlets)"));
                         g.capsule = true;
                         g.cap_a = hd->a, g.cap_b = hd->b;
+                        g.handle = mt.handle;
                         g.cap_r = (std::max)(0.3, cfg.pose_wrap_mount_handle_r_cm);
                         HSVR_LOG("Wrap: %s hand's fingers close on the %s of %ls strapped on that forearm: a bar of %.1f cm round its line (%.1f cm long), measured",
                                  side == 0 ? "left" : "right", mt.handle.c_str(), mt.weapon->GetName().c_str(), g.cap_r, hsvr::length(hd->b - hd->a));
                         g.last_drive_log = -10.0;
+                    }
+                    // Settled (the wrist locked onto the handle's line and the shield slid to put it in the palm, or 0.6 s): the
+                    // bar is taken into the hand's own frame, its line through the palm point, and every finger is solved
+                    // once more against it there and then kept (wrap_fingers: frozen, as on scenery). The shield itself rides
+                    // its arm drive and lags the forearm 0-3 cm; the hand closed on its handle keeps its shape all the same.
+                    if (cfg.pose_wrap_mount_handle_in_hand && !g.hand_frame && g_pose.mesh)
+                    {
+                        const WristLock& wl = g_wrist_lock[side];
+                        const bool locked = !cfg.pose_mount_wrist_lock || (wl.on && wl.k >= 1.0);
+                        const bool slid = hsvr::length(mt.slide_goal - mt.slide) < 0.3;
+                        if ((locked && slid && now - g.since >= 0.1) || now - g.since >= 0.6)
+                        {
+                            hsvr::Quat bq = component_rotation(bm);
+                            hsvr::Vec3 bp = component_location(bm);
+                            hsvr::Vec3 a = bp + bq.rotate(hd->a), b = bp + bq.rotate(hd->b);
+                            const double len = hsvr::length(b - a);
+                            hsvr::Vec3 axis = len > 1e-6 ? (b - a) * (1.0 / len) : hsvr::Vec3{0, 0, 1};
+                            FName hb = bone_fname(side == 0 ? "hand_l" : "hand_r");
+                            hsvr::Vec3 hp = socket_location(g_pose.mesh, hb);
+                            hsvr::Quat hq = socket_rotation(g_pose.mesh, hb);
+                            hsvr::Vec3 palm = hand_grab_point(g_pose.mesh, side);
+                            const double t = std::clamp(hsvr::dot(palm - a, axis), 0.0, len);
+                            const double off = hsvr::length(palm - (a + axis * t));
+                            hsvr::Vec3 grip = socket_rotation(g_pose.mesh, hb).rotate(hand_grip_axis(side));
+                            const double deg = std::acos((std::min)(1.0, std::fabs(hsvr::dot(axis, hsvr::normalized(grip))))) * 57.29578;
+                            g.cap_a = hq.inverse().rotate(palm - axis * t - hp);
+                            g.cap_b = hq.inverse().rotate(palm + axis * (len - t) - hp);
+                            g.hand_frame = true;
+                            g.seated = true;
+                            g.resolved_seated = false;
+                            g.seated_at = now - (cfg.pose_wrap_ease_s + 0.05); // (the seated re-solve of all five starts now)
+                            HSVR_LOG("Wrap: %s hand settled on the %s after %.2f s (%s): the bar is held in the hand through the palm point "
+                                     "(it was %.1f cm from it, %.0f deg off the grip line; %.1f and %.1f cm of it either side of the palm), "
+                                     "fingers solved once more there and kept",
+                                     side == 0 ? "left" : "right", mt.handle.c_str(), now - g.since, locked && slid ? "wrist locked, slid in" : "timed out",
+                                     off, deg, t, len - t);
+                        }
                     }
                     // Where the hand is on that bar, once a second: the bar's line against the hand's grip line (0 = across the
                     // fingers as a sword grip, 90 = along them), and the grip point's distance from the bar's line.
@@ -33819,6 +33894,174 @@ namespace
         }
     }
 
+    // ---- Foes aim their swings at weak spots (foe_aim_weak_spots; 0 = the flat game exactly) ----------------
+    // The game's swing aim (AI_BP ExecuteUbergraph, Attack Type 0, Swing Stage 0 -> 1, run once per swing when the
+    // wind-up is done): frame = MakeTransform(My Pawn Spine_05 Loc, Control Rotation, 1); local =
+    // InverseTransformLocation(frame, Target Spine_05 Loc); its right/up (Y, -Z) is lerped to Threat Direction by
+    // Threat Level and sets the direction the aim moves (x135, clamped 75-90) = Attack Aim Point. That
+    // InverseTransformLocation (the only one in the graph given Target Spine_05 Loc; offsets by build below) is
+    // the one place the target's body enters a swing. Its result is moved here by the chosen spot's offset from his
+    // spine_05, in the same frame, so the rest of the game's rule (threat lerp, size clamp, overhead override for a
+    // fallen target) runs as written. Thrusts (aim 0) and polearm/half-sword swings have no target
+    // point and are not touched.
+    // The statement after that call (Stack.Code after it returns), by ExecuteUbergraph_AI_BP's bytecode size: the
+    // Nov 17 build (168071: call, next) and the current game (build of Nov 22, 168349: the same block
+    // shifted, call, next; re-read 2026-12-11). Any other size = a game build not checked: left alone.
+    struct FoeAimBuild { int32_t size; long long next; };
+    constexpr FoeAimBuild kFoeAimBuilds[] = {{168349, 50978}, {168071, 52268}};
+    long long g_foe_aim_next = -1;
+    UFunction* g_foe_aim_ug = nullptr;           // ExecuteUbergraph_AI_BP once seen
+    UFunction* g_foe_aim_not[64] = {};           // other callers already ruled out (cheap reject)
+    int g_foe_aim_not_n = 0;
+
+    // Armour mass the game put on one bone (Willie_BP Armor Bones Weights Floats, Map<Name,double> built in Set Up
+    // Armor from each worn piece's Bone Weights); 0 when none. -1 when the map can't be read.
+    double armour_on_bone(UObject* willie, const FName& bone)
+    {
+        FProperty* p = willie ? prop_chain(willie, STR("Armor Bones Weights Floats")) : nullptr;
+        if (!p || p->GetClass().GetName() != STR("MapProperty")) return -1.0;
+        auto* mp = static_cast<FMapProperty*>(p);
+        FProperty* kp = mp->GetKeyProp();
+        FProperty* vp = mp->GetValueProp();
+        if (!kp || !vp || kp->GetClass().GetName() != STR("NameProperty") || vp->GetClass().GetName() != STR("DoubleProperty")) return -1.0;
+        const Unreal::FScriptMapLayout& layout = mp->GetMapLayout();
+        auto* map = reinterpret_cast<Unreal::FScriptMap*>(reinterpret_cast<uint8_t*>(willie) + p->GetOffset_Internal());
+        double sum = 0.0;
+        for (int32_t i = 0, n = map->GetMaxIndex(); i < n; ++i)
+        {
+            if (!map->IsValidIndex(i)) continue;
+            auto* pair = static_cast<uint8_t*>(map->GetData(i, layout));
+            if (*reinterpret_cast<FName*>(pair) == bone) sum += *reinterpret_cast<double*>(pair + layout.ValueOffset);
+        }
+        return sum;
+    }
+
+    void foe_aim_post(Unreal::UnrealScriptFunctionCallableContext& context, void*)
+    {
+        // UE4SS runs a hooked native called from script on a frame of its own (UFunctionStructs.cpp UnrealScriptFunctionHook:
+        // Node = the native, Code null, Object = the library's default object), whose PreviousFrame is the calling script's,
+        // with its Code already past the call's EX_EndFunctionParms.
+        FFrame* up = context.TheStack.PreviousFrame();
+        UFunction* caller = up ? up->Node() : nullptr;
+        const uint8_t* code = up ? up->Code() : nullptr;
+        if (!hsvr::config().foe_aim_weak_spots) return;
+        if (!caller || !code || !context.RESULT_DECL) return;
+        if (caller != g_foe_aim_ug)
+        {
+            if (g_foe_aim_ug) return;
+            for (int i = 0; i < g_foe_aim_not_n; ++i)
+                if (g_foe_aim_not[i] == caller) return;
+            bool ug = caller->GetName() == STR("ExecuteUbergraph_AI_BP");
+            if (ug)
+            {
+                for (const FoeAimBuild& b : kFoeAimBuilds)
+                    if (caller->GetScript().Num() == b.size) g_foe_aim_next = b.next;
+                if (g_foe_aim_next < 0)
+                {
+                    HSVR_LOG("FoeAim: AI_BP's graph is %d bytes, not a build this was checked against (game updated?): weak-spot aim OFF",
+                             (int)caller->GetScript().Num());
+                    ug = false;
+                }
+            }
+            if (!ug)
+            {
+                if (g_foe_aim_not_n < 64) g_foe_aim_not[g_foe_aim_not_n++] = caller;
+                return;
+            }
+            g_foe_aim_ug = caller;
+            HSVR_LOG("FoeAim: found the foes' swing aim (ExecuteUbergraph_AI_BP, %d bytes, next statement @%lld)", (int)caller->GetScript().Num(), g_foe_aim_next);
+        }
+        long long at = (long long)(code - caller->GetScript().GetData());
+        {
+            static int shown = 0; // the first few graph calls, to confirm the offset rule
+            if (shown < 12) ++shown, HSVR_LOG("FoeAim: graph call at @%lld by %ls", at, up->Object() ? up->Object()->GetName().c_str() : STR("?"));
+        }
+        if (at != g_foe_aim_next) return;
+        using hsvr::Vec3;
+        UObject* ai = up->Object();
+        UObject* target = ai ? object_property(ai, STR("Target")) : nullptr;
+        UObject* foe = ai ? object_property(ai, STR("My Pawn")) : nullptr;
+        auto* my_spine = ai ? value_ptr<ue::FVector>(ai, STR("My Pawn Spine_05 Loc")) : nullptr;
+        auto* tgt_spine = ai ? value_ptr<ue::FVector>(ai, STR("Target Spine_05 Loc")) : nullptr;
+        auto* rot = ai ? value_ptr<ue::FRotator>(ai, STR("Control Rotation")) : nullptr;
+        UObject* mesh = target ? object_property(target, STR("Mesh")) : nullptr;
+        if (!target || !my_spine || !tgt_spine || !rot || !mesh || !object_alive(target))
+        {
+            HSVR_LOG_EVERY(30.0, "FoeAim: swing left as the game's (target %d, spine vars %d/%d, rotation %d, mesh %d)", target != nullptr,
+                           my_spine != nullptr, tgt_spine != nullptr, rot != nullptr, mesh != nullptr);
+            return;
+        }
+        if (bool_property(target, STR("Upper Body Spawned"))) return; // cut in half: the game aims at the upper body's chest
+        auto* out = static_cast<double*>(context.RESULT_DECL);
+        Vec3 was{out[0], out[1], out[2]};
+        Vec3 me{my_spine->X, my_spine->Y, my_spine->Z}, him{tgt_spine->X, tgt_spine->Y, tgt_spine->Z};
+        hsvr::Quat inv = hsvr::rot_to_quat(rot->Pitch, rot->Yaw, rot->Roll).inverse();
+        // Our frame must give the game's own result, else leave this swing alone.
+        Vec3 check = inv.rotate(him - me);
+        if (hsvr::length(check - was) > 1.0)
+        {
+            HSVR_LOG_EVERY(10.0, "FoeAim: frame check failed (game (%.0f,%.0f,%.0f), ours (%.0f,%.0f,%.0f)): swing left as the game's", was.x, was.y,
+                           was.z, check.x, check.y, check.z);
+            return;
+        }
+        static const FName spine(STR("spine_05"), FNAME_Add);
+        // Where he is now. The game's Target Spine_05 Loc is a guess (Target Location Prediction) while the foe has
+        // lost sight of him: aim as the game does then.
+        Vec3 chest = socket_location(mesh, spine);
+        if (hsvr::length(chest - him) > 30.0) return;
+        // The spots: value = how much a hit there counts (Get Damage: head x15, neck x7.5), times less the more
+        // armour the game put on that bone (Bone Weights, kg added to its mass: armet head 3.65, cuirass spine_05 3.25,
+        // breastplate 1.75): each kg halves it.
+        struct Spot { const TCHAR* bone; double value; };
+        static const Spot spots[] = {{STR("head"), 3.0}, {STR("neck_01"), 2.5}, {STR("spine_05"), 1.0}, {STR("upperarm_r"), 0.5},
+                                     {STR("upperarm_l"), 0.5}, {STR("thigh_r"), 0.5}, {STR("thigh_l"), 0.5}};
+        constexpr int kSpots = sizeof(spots) / sizeof(spots[0]);
+        static FName names[kSpots];
+        static bool named = false;
+        if (!named)
+        {
+            for (int i = 0; i < kSpots; ++i) names[i] = FName(spots[i].bone, FNAME_Add);
+            named = true;
+        }
+        double w[kSpots], armour[kSpots], total = 0.0;
+        static const FName neck_2(STR("neck_02"), FNAME_Add);
+        for (int i = 0; i < kSpots; ++i)
+        {
+            armour[i] = armour_on_bone(target, names[i]);
+            if (i == 1 && armour[i] >= 0.0) armour[i] += std::max(0.0, armour_on_bone(target, neck_2)); // the neck is two bones (Willie Neck Bones)
+            w[i] = spots[i].value * std::pow(0.5, std::max(0.0, armour[i]));
+            total += w[i];
+        }
+        static std::mt19937 rng{std::random_device{}()};
+        double r = std::uniform_real_distribution<double>(0.0, total)(rng);
+        int pick = kSpots - 1;
+        for (int i = 0; i < kSpots; ++i)
+            if ((r -= w[i]) < 0.0) { pick = i; break; }
+        Vec3 spot = socket_location(mesh, names[pick]);
+        Vec3 now = was + inv.rotate(spot - him);
+        out[0] = now.x, out[1] = now.y, out[2] = now.z;
+        char ab[160];
+        snprintf(ab, sizeof ab, "head %.1f neck %.1f chest %.1f arms %.1f/%.1f thighs %.1f/%.1f", armour[0], armour[1], armour[2], armour[3], armour[4],
+                 armour[5], armour[6]);
+        HSVR_LOG("FoeAim: %ls swings at %ls's %ls (%.0f%%; armour kg %s): aim moved right %.0f up %.0f cm", foe ? foe->GetName().c_str() : STR("?"),
+                 target->GetName().c_str(), spots[pick].bone, 100.0 * w[pick] / total, ab, now.y - was.y, now.z - was.z);
+    }
+
+    void install_foe_aim()
+    {
+        static bool installed = false;
+        if (installed) return;
+        installed = true;
+        UFunction* fn = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, STR("/Script/Engine.KismetMathLibrary:InverseTransformLocation"));
+        if (!fn)
+        {
+            HSVR_LOG("FoeAim: KismetMathLibrary:InverseTransformLocation not found: weak-spot aim OFF");
+            return;
+        }
+        UObjectGlobals::RegisterHook(fn, [](Unreal::UnrealScriptFunctionCallableContext&, void*) {}, &foe_aim_post, nullptr);
+        HSVR_LOG("FoeAim: hooked InverseTransformLocation (foe_aim_weak_spots=%d)", (int)hsvr::config().foe_aim_weak_spots);
+    }
+
     // Every Willie in the level, taken again every 0.5 s. Willies the game frees leave it at once (gc_sync): a list that
     // kept a freed Willie for up to 0.5 s made object_alive read freed memory (crash 2026-12-07 22:22Z, GC freed 2).
     const std::vector<UObject*>& level_willies()
@@ -33893,6 +34136,160 @@ namespace
     // AI, its Past, and his pawn's Aim Vector_0 as the AI writes it) - the swing his attack mode wound up is
     // taken over by the guard, as switching to defend would. It lapses 0.1 s after the blade leaves; his own aim then
     // eases back from the guard (VInterpTo).
+    // ---- Hurt or winded foes back off, recover and come back (foe_back_off) -------------------------------------
+    // Beyond vanilla (Matthew chose it 2026-12-11 04:10Z, "Sounds good"; foe_back_off=0 = the game exactly as shipped).
+    // The game has a retreat mode but a fight never reaches it: his AI
+    // picks its mode each tick: attack (5) when Attack Intent >= 1 or > Defend Intent x Fear, else
+    // defend (4) when Defend > Retreat Intent, else retreat (2, or 0 at Retreat Intent 1). Attack Intent is floored at 1
+    // inside his weapon's reach, and Retreat Intent only grows when felt pain (My Pain = Pain x Sanity) is
+    // above ~6.7 or Fear reaches 1; Sanity drains to 0 while he is aggressive or under 50 stamina
+    // , so felt pain and Fear stay ~0 in every fight, flat Yard rig and his Dec 10 VR fight alike.
+    // What the retreat mode does is all the game's own: Combat Range 0 makes his walk-to distance at least
+    // 500 cm and never closer than he is, no swing (Reset Attack when the mode is not 5),
+    // the guard toward a threat. So just before a spent foe's AI tick the pick's inputs are set so that his
+    // own pick gives retreat (see the end of ai_back_off_before_tick); everything after the pick in his tick is his own.
+    // (Setting the mode to 1 does not work: turns it back to 2 before the pick, round 4; Defend 0 lets any
+    // Attack Intent win, round 6.) Spent = stamina under foe_back_off_stamina, or a blow took foe_back_off_hit_health within 1 s, or
+    // health under foe_back_off_health, or consciousness under foe_back_off_consciousness (each 0 = off). He comes
+    // back (left to his own pick again) once stamina is back to foe_back_off_resume_stamina and foe_back_off_min_s
+    // have passed, or after foe_back_off_max_s; then not again for foe_back_off_cooldown_s. Undead (Fearless, Is
+    // Zombie?), dead (DED), looting or giving-up foes and a fallen target (he finishes you) are left alone.
+    struct BackOff
+    {
+        bool on = false;
+        double since = 0.0, until_free = 0.0;
+        double ref_health = -1.0, ref_t = 0.0;
+        double fear = 0.0; // his Fear when it began, put back when he comes back
+        const char* why = "";
+    };
+    std::unordered_map<UObject*, BackOff> g_back_off; // by his AI controller
+    double g_back_off_ticks = 0.0; // test: AI ticks a foe spent backing off (expect foe_back_off_ticks)
+    double g_back_off_count = 0.0; // test: back-offs started (expect foe_back_offs)
+    void ai_back_off_before_tick(Hook::TCallbackIterationData<void>&, UObject* context, UFunction* function, void*)
+    {
+        if (!context || !function) return;
+        static const FName tick_name(STR("ReceiveTick"), FNAME_Add);
+        if (function->GetNamePrivate().GetComparisonIndex() != tick_name.GetComparisonIndex()) return;
+        static UClass* ai_class = nullptr;
+        UClass* cls = context->GetClassPrivate();
+        if (!cls) return;
+        if (cls != ai_class)
+        {
+            if (ai_class || cls->GetName() != STR("AI_BP_C")) return;
+            ai_class = cls;
+        }
+        gc_sync();
+        static bool tracked = on_freed([] { erase_gone_keys(g_back_off); });
+        (void)tracked;
+        const hsvr::Config& cfg = hsvr::config();
+        auto put = [&](const TCHAR* n, double v) {
+            FProperty* p = prop_chain(context, n);
+            if (p && p->GetClass().GetName() == STR("DoubleProperty")) *reinterpret_cast<double*>(reinterpret_cast<uint8_t*>(context) + p->GetOffset_Internal()) = v;
+        };
+        auto it = g_back_off.find(context);
+        // Coming back: his Fear as it was and the game's Retreat flag off (Retreat Intent falls by itself, 1 a second).
+        auto release = [&](BackOff& b) {
+            if (!b.on) return;
+            b.on = false;
+            put(STR("Fear"), b.fear);
+            set_bool_property(context, STR("Retreat"), false);
+        };
+        if (!cfg.foe_back_off)
+        {
+            if (it != g_back_off.end())
+            {
+                release(it->second);
+                g_back_off.erase(it);
+            }
+            return;
+        }
+        UObject* pawn = object_property(context, STR("My Pawn"));
+        // A controller with no live pawn (round 4: spare AI_BP_C controllers before the room is up, stamina 0, dist 0) is no foe.
+        if (!pawn || !object_alive(pawn))
+        {
+            if (it != g_back_off.end()) g_back_off.erase(it);
+            return;
+        }
+        uint8_t* mode = value_ptr<uint8_t>(context, STR("Combat Behavior"));
+        if (!mode) return;
+        const double now = hsvr::now_seconds();
+        BackOff& b = g_back_off[context];
+        auto num = [&](const TCHAR* n) { double v = diag_value(context, n); return std::isnan(v) ? -1.0 : v; };
+        // His own Willie's values, not the AI's copies (My Stamina etc., refreshed every 0.1-0.2 s by a Delay): the
+        // copy reads 0 when he has just been woken (round 8: a back-off at stamina 0 before the fight).
+        auto pnum = [&](const TCHAR* n) { double v = diag_value(pawn, n); return std::isnan(v) ? -1.0 : v; };
+        const double stamina = pnum(STR("Stamina")), health = pnum(STR("Health")), cons = pnum(STR("Consciousness"));
+        const double dist = num(STR("Distance To Target"));
+        // Who is left alone: dead, undead, looting, yielding, not in a fight with anyone yet (round 6: before the fight his
+        // distance is the game's 10000 and he is not engaged), or his target is down (he finishes you, as the game has it).
+        const char* skip = bool_property(context, STR("DED")) ? "dead"
+                           : (bool_property(context, STR("Is Zombie?")) || bool_property(context, STR("Fearless"))) ? "undead"
+                           : bool_property(context, STR("Looting")) ? "looting"
+                           : bool_property(context, STR("My Give Up")) ? "he gave up"
+                           : (bool_property(context, STR("Target Fallen")) || bool_property(context, STR("Target Give Up"))) ? "his target is down"
+                           : (!bool_property(context, STR("Target Engaged")) || dist < 0.0 || dist >= 9999.0) ? "not fighting"
+                           : stamina < 0.0 ? "no stamina value"
+                           : nullptr;
+        // The blow check: health now against health up to foe_back_off_hit_s ago.
+        bool hit = false;
+        if (health >= 0.0)
+        {
+            if (b.ref_health < 0.0 || health > b.ref_health || now - b.ref_t > cfg.foe_back_off_hit_s) b.ref_health = health, b.ref_t = now;
+            hit = cfg.foe_back_off_hit_health > 0.0 && b.ref_health - health >= cfg.foe_back_off_hit_health;
+        }
+        const std::wstring who = pawn->GetName();
+        if (b.on)
+        {
+            const double t = now - b.since;
+            const char* end = skip ? skip
+                              : (t >= cfg.foe_back_off_min_s && stamina >= cfg.foe_back_off_resume_stamina) ? "recovered"
+                              : t >= cfg.foe_back_off_max_s ? "time up" : nullptr;
+            if (end)
+            {
+                release(b);
+                b.until_free = now + cfg.foe_back_off_cooldown_s;
+                b.ref_health = health, b.ref_t = now;
+                HSVR_LOG("BackOff: %ls comes back after %.1f s (%s): stamina %.0f health %.0f consciousness %.0f dist %.0f, Fear back to %.3f", who.c_str(), t, end,
+                         stamina, health, cons, dist, b.fear);
+                return;
+            }
+        }
+        else
+        {
+            if (skip || now < b.until_free) return;
+            const char* why = (cfg.foe_back_off_stamina > 0.0 && stamina < cfg.foe_back_off_stamina) ? "winded"
+                              : hit ? "took a blow"
+                              : (cfg.foe_back_off_health > 0.0 && health >= 0.0 && health < cfg.foe_back_off_health) ? "badly hurt"
+                              : (cfg.foe_back_off_consciousness > 0.0 && cons >= 0.0 && cons < cfg.foe_back_off_consciousness) ? "dazed"
+                              : nullptr;
+            if (!why) return;
+            b.on = true, b.since = now, b.why = why;
+            b.fear = std::max(0.0, num(STR("Fear")));
+            g_back_off_count += 1.0;
+            HSVR_LOG("BackOff: %ls backs off (%s): stamina %.0f health %.0f (%.0f within %.1f s) consciousness %.0f, mode was %d, dist %.0f, Fear %.3f", who.c_str(),
+                     why, stamina, health, b.ref_health - health, cfg.foe_back_off_hit_s, cons, (int)*mode, dist, b.fear);
+        }
+        // The pick, in order: Attack Intent >= 1 -> attack; Attack > Defend x Fear -> attack; Defend > Retreat ->
+        // defend; Retreat > Defend -> retreat. Its inputs are set just before his tick:
+        // - Distance To Target 10000 (the game's own "no one near", Start Aggressive): the pick reads his last tick's (it is
+        //   written after the pick, like Active Weapon Length), so he is out of reach: Attack Intent's
+        //   in-reach floor of 1 is off and its range term is 0. His tick writes the real distance right
+        //   after the pick, so his walk-to and range use it. What is left of Attack Intent (Strangle Rate floor, round 6: up
+        //   to 0.44) must not beat Defend x Fear:
+        // - Fear 0.85 (eased only 0.01/s toward its target) and Defend Intent 0.9 (it moves at most ~3/s):
+        //   Defend x Fear ~0.77, under Retreat Intent 1 (after its own -1/s update ~0.986): retreat (2). Fear stays
+        //   under 0.9: at 0.9 his Give Up Meter fills in 1 s and he surrenders (Lose Match; round 7).
+        //   His Fear from before is put back when he comes back.
+        // - the game's Retreat flag (set only by Lose Match in the game): his walk-to is 200 cm straight away from you while
+        //   the mode is not attack, not the approach point, which is your own spot whenever his last move failed.
+        put(STR("Distance To Target"), 10000.0);
+        put(STR("Fear"), 0.85);
+        put(STR("Defend Intent"), 0.9);
+        put(STR("Retreat Intent"), 1.0);
+        set_bool_property(context, STR("Retreat"), true);
+        g_back_off_ticks += 1.0;
+    }
+
     struct Defend { double gx = 0.0, gy = 0.0, until = 0.0, aim_t = 0.0; bool parry = false; };
     std::unordered_map<UObject*, Defend> g_defend; // by his AI controller
     double g_defend_ticks = 0.0; // test: his AI ticks whose aim the guard took over (expect foe_defend_ticks)
@@ -34899,6 +35296,7 @@ namespace
         // runs after every ProcessEvent (the override is posed-only, so the flag is never set unposed
         // except by his own Get Damage pre/post, which pairs it).
         if (!g_pose_active.load()) install_player_damage(false);
+        install_foe_aim(); // foes swing at weak spots in every mode (flat too)
         if (!(g_hold_capsule.load() || g_pose_active.load()))
         {
             // Mouse and keyboard (the plain game): only the read-only AI log, for flat reference runs.
@@ -34957,6 +35355,7 @@ namespace
             { HSVR_SUB("after:replay_tick"); replay::tick(context); }
         }
         { HSVR_SUB("after:install_player_damage"); install_player_damage(true); }
+        { HSVR_SUB("after:install_foe_aim"); install_foe_aim(); }
         { HSVR_SUB("after:install_muscle_hooks"); install_muscle_hooks(); }
         { HSVR_SUB("after:stab_no_rubber_band"); stab_no_rubber_band(context); }
         { HSVR_SUB("after:meat_watch_tick"); meat_watch_tick(); }
@@ -40372,6 +40771,22 @@ namespace
             for (int f = 1; f < 5; ++f) value += 0.25 * hsvr::length(socket_location(g_pose.mesh, bone_fname(std::string(kFingerNames[f]) + "_03" + sx)) - hand);
             return true;
         }
+        if (w == "item_wrap_solves_r" || w == "item_wrap_solves_l" || w == "item_wrap_in_hand_r" || w == "item_wrap_in_hand_l")
+        {
+            // Finger solves so far this grip (kept after settling: unchanged), and 1 once the strapped handle's bar is held in
+            // the hand (pose_wrap_mount_handle_in_hand).
+            const WrapGrab& g = g_wrap_item[w.back() == 'l' ? 0 : 1];
+            value = w.find("solves") != std::string::npos ? (double)g.solves : (g.on && g.hand_frame ? 1.0 : 0.0);
+            return true;
+        }
+        if (w == "finger_curls_l" || w == "finger_curls_r")
+        {
+            // Every shown joint curl of that hand summed (15 numbers): a change between two reads = the fingers moved.
+            const int sd = w.back() == 'l' ? 0 : 1;
+            for (int f = 0; f < 5; ++f)
+                for (int k = 0; k < 3; ++k) value += g_shown_joint[sd][f][k].load();
+            return true;
+        }
         if (w == "item_wrap_r" || w == "item_wrap_touch_r" || w == "item_wrap_l" || w == "item_wrap_touch_l")
         {
             // pose_wrap_fist_blade / pose_wrap_mount_handle: 1 while that hand's fingers wrap its push dagger or its strapped
@@ -40391,6 +40806,20 @@ namespace
         if (w == "foe_ripostes") { value = g_ripostes; return true; }
         if (w == "foe_parry_max") { value = g_parry_max; return true; } // pose_vr_parry: highest foe Parry Rate since the case began
         if (w == "foe_defend_ticks") { value = g_defend_ticks; return true; } // pose_vr_blade_defend: AI ticks guarded
+        if (w == "foe_back_offs") { value = g_back_off_count; return true; }     // foe_back_off: back-offs started
+        if (w == "foe_back_off_ticks") { value = g_back_off_ticks; return true; } // foe_back_off: AI ticks spent backing off
+        if (w == "foe_mode" || w == "foe_stamina" || w == "foe_retreat")
+        {
+            // The first other Willie's AI: Combat Behavior (0/2 retreat, 3 hold, 4 defend, 5 attack), My Stamina, Retreat Intent.
+            std::vector<UObject*> all;
+            UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
+            UObject* ai = nullptr;
+            for (UObject* o : all)
+                if (o && o != pawn && object_alive(o) && o->GetName().rfind(STR("Default__"), 0) != 0 && (ai = object_property(o, STR("Controller")))) break;
+            if (!ai) return false;
+            value = diag_value(ai, w == "foe_mode" ? STR("Combat Behavior") : w == "foe_stamina" ? STR("My Stamina") : STR("Retreat Intent"));
+            return !std::isnan(value);
+        }
         if (w == "foe_space_level") { value = g_space_max; return true; } // pose_vr_blade_space_cm: highest Threat Level a held blade gave
         if (w == "stance" || w == "foe_threatened" || w == "foe_ai_threat")
         {
@@ -45841,6 +46270,7 @@ class HalfSwordVR : public CppUserModBase
         Hook::RegisterProcessEventPostCallback(&ev_post, {false, false, STR("HalfSwordVR"), STR("CostProbePost")});
         Hook::RegisterProcessEventPostCallback(&capsule_after_tick, {false, false, STR("HalfSwordVR"), STR("CapsuleAfter")});
         Hook::RegisterProcessEventPostCallback(&ai_defend_after_tick, {false, false, STR("HalfSwordVR"), STR("AiDefendAfter")});
+        Hook::RegisterProcessEventPreCallback(&ai_back_off_before_tick, {false, false, STR("HalfSwordVR"), STR("AiBackOffBefore")});
         Hook::RegisterProcessEventPostCallback(&pose_after_anim_update, {false, false, STR("HalfSwordVR"), STR("PoseAfterAnim")});
         Hook::RegisterProcessEventPostCallback(&feet_after_anim_update, {false, false, STR("HalfSwordVR"), STR("FeetAfterAnim")});
         Hook::RegisterProcessEventPostCallback(&fingers_after_anim_update, {false, false, STR("HalfSwordVR"), STR("FingersAfterAnim")});

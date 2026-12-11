@@ -458,6 +458,13 @@ namespace hsvr
         // broken, the blade pointed at the nearest foe within pose_vr_stance_deg, or thrust at him. A foe facing you
         // in reach then stops committing to an attack regardless (AI_BP Being Threatened -> Attack Anyway off).
         bool pose_vr_stance = true;
+        // Foes aim their swings at weak spots (Matthew 2026-12-11, beyond vanilla; 0 = exactly the flat game). The game aims
+        // every swing at the target's spine_05 (the swing's direction in aim space comes from where
+        // his chest is in the foe's spine/view frame). With this on, each swing picks one spot instead: head, neck, chest,
+        // an upper arm or a thigh, likelier the more damage a hit there does (head x15, neck x7.5) and the less armour is on
+        // that bone (Willie_BP Armor Bones Weights Floats). Thrusts and polearm/half-sword swings are untouched (the game
+        // aims those straight ahead or sideways, not at a bone). Works on every foe, against him or another Willie.
+        bool foe_aim_weak_spots = true;
         double pose_vr_stance_deg = 30.0;
         // Round 7 (2026-12-10): flat's stance is the attack button held with the aim centred, i.e. the weapon held still
         // out in front, wherever its point is; the blade-at-his-chest rule above gave 4% of a VR guard vs flat's 100%.
@@ -506,6 +513,18 @@ namespace hsvr
         // How fast a parrying foe's aim moves onto the parry point (aim units a second; flat caps the player aim at 175/s, his own rate not measured); 0 = his own.
         double pose_vr_parry_aim_rate = 600.0;
         double pose_vr_riposte_chance = 1.0;
+        // Hurt or winded foes back off, recover and come back (Matthew 2026-12-11; beyond vanilla). 0 = the game as shipped.
+        // Each trigger: 0 = off. See ai_back_off_before_tick.
+        bool foe_back_off = true;
+        double foe_back_off_stamina = 20.0;       // his stamina (0-100) under this: winded
+        double foe_back_off_hit_health = 10.0;    // a blow that takes this much health within foe_back_off_hit_s
+        double foe_back_off_hit_s = 1.0;
+        double foe_back_off_health = 40.0;        // his health (0-100) under this: badly hurt
+        double foe_back_off_consciousness = 30.0; // his consciousness (0-100) under this: dazed
+        double foe_back_off_resume_stamina = 90.0; // comes back once stamina is back to this ...
+        double foe_back_off_min_s = 3.0;          // ... and at least this long has passed
+        double foe_back_off_max_s = 12.0;         // comes back after this long whatever
+        double foe_back_off_cooldown_s = 8.0;     // then not again for this long
         double pose_stamina_force_cap_n = 250.0;  // playtest 2026-11-21: clean holds p90 60 N, real swings 36-216 N, snags up to 1019 N
         double pose_stamina_torque_cap_nm = 30.0; // clean holds p90 26.5 N m, swings 8-32, snags up to 290
         // (A blade in a wound is held by the same joint as ever, B&S. This switch only keeps the wound bookkeeping.)
@@ -1128,6 +1147,15 @@ namespace hsvr
         // Dec 9 playtest).
         bool pose_wrap_mount_handle = true;
         double pose_wrap_mount_handle_r_cm = 1.6;
+        // ...solved once the fist has settled on it (wrist locked, shield slid into the palm) against that bar held still in the
+        // hand, then kept for the whole grip. The shield on its arm drive lags the forearm 0-3 cm, and re-solving each finger
+        // in turn against where it was that moment made the fingers change while he held still (Dec 10 5:50 AM playtest:
+        // "the fingers move around they change positions"). 0 = re-solved against the shield's live place all grip long.
+        bool pose_wrap_mount_handle_in_hand = true;
+        // ...a thumb that meets nothing on that bar closes to this curl (the framework's thumb on a full squeeze, pressed),
+        // not your sensed thumb: lifted off the controller's face it went to a thumbs-up and back (Dec 10: "thumb is off doing
+        // its own thing"). -1 = your thumb, at most pose_wrap_untouched_curl.
+        double pose_wrap_mount_thumb_curl = 0.85;
         // ...measured on its bar only: its collision out along the blade past this many cm from the grip line is left out
         // (the blade lies along the straight fingers the wrap starts from). 0 = the whole part.
         double pose_wrap_fist_blade_cut_cm = 2.5;
