@@ -3,6 +3,7 @@
 // the running engine, and tells it where the player's head is each frame.
 
 #include <deque>
+#include <random>
 #include <algorithm>
 #include <array>
 #include <cstdlib>
@@ -15565,7 +15566,7 @@ namespace
                 bool dbl = p->GetClass().GetName() == STR("DoubleProperty");
                 if (n == STR("Raw Damage") && dbl) raw = *reinterpret_cast<double*>(at);
                 else if (n == STR("Cutting Power") && dbl) cut = *reinterpret_cast<double*>(at);
-                else if (n == STR("Bone") && p->GetClass().GetName() == STR("NameProperty")) bone = reinterpret_cast<FName*>(at)->ToString();
+                else if ((n == STR("Bone") || n == STR("bone")) && p->GetClass().GetName() == STR("NameProperty")) bone = reinterpret_cast<FName*>(at)->ToString();
                 else if (n == STR("Hit By Component") || n == STR("Damaged Mesh"))
                 {
                     UObject* o = *reinterpret_cast<UObject**>(at);
@@ -15585,6 +15586,8 @@ namespace
             swprintf(buf, 512, L"bone %ls, raw %.0f, cut %.1f, by %ls, on %ls%ls", bone.c_str(), raw, cut, by.c_str(), mesh.c_str(),
                      g_pd_own_weapon ? L" (his own hand's weapon or one he is taking: not counted)" : L"");
             g_player_hit_what = buf;
+            // Where foes' blows land on him (foe_aim_weak_spots tests; logged on or off so runs compare with the flat game).
+            if (!g_pd_own_weapon && by != STR("?") && by != STR("none") && raw >= 1.0) HSVR_LOG("FoeAim: blow on him: %ls", buf);
         }
         g_player_hit_h0 = read_number_variable(pawn, STR("Health"));
         g_player_hit_c0 = read_number_variable(pawn, STR("Consciousness"));
@@ -33778,6 +33781,174 @@ namespace
         }
     }
 
+    // ---- Foes aim their swings at weak spots (foe_aim_weak_spots; 0 = the flat game exactly) ----------------
+    // The game's swing aim (AI_BP ExecuteUbergraph, Attack Type 0, Swing Stage 0 -> 1, run once per swing when the
+    // wind-up is done): @52151 frame = MakeTransform(My Pawn Spine_05 Loc, Control Rotation, 1); @52222 local =
+    // InverseTransformLocation(frame, Target Spine_05 Loc); its right/up (Y, -Z) is lerped to Threat Direction by
+    // Threat Level and sets the direction the aim moves (x135, clamped 75-90) = Attack Aim Point (@52846). That
+    // InverseTransformLocation (the only one in the graph given Target Spine_05 Loc; offsets by build below) is
+    // the one place the target's body enters a swing. Its result is moved here by the chosen spot's offset from his
+    // spine_05, in the same frame, so the rest of the game's rule (threat lerp, size clamp, overhead override for a
+    // fallen target) runs as written. Thrusts (@48831 aim 0) and polearm/half-sword swings (@47600) have no target
+    // point and are not touched.
+    // The statement after that call (Stack.Code after it returns), by ExecuteUbergraph_AI_BP's bytecode size: the
+    // Nov 17 decompile (168071: call @52222, next @52268) and the current game (pak of Nov 22, 168349: the same block
+    // shifted, call @50932, next @50978; re-extracted 2026-12-11). Any other size = a game build not checked: left alone.
+    struct FoeAimBuild { int32_t size; long long next; };
+    constexpr FoeAimBuild kFoeAimBuilds[] = {{168349, 50978}, {168071, 52268}};
+    long long g_foe_aim_next = -1;
+    UFunction* g_foe_aim_ug = nullptr;           // ExecuteUbergraph_AI_BP once seen
+    UFunction* g_foe_aim_not[64] = {};           // other callers already ruled out (cheap reject)
+    int g_foe_aim_not_n = 0;
+
+    // Armour mass the game put on one bone (Willie_BP Armor Bones Weights Floats, Map<Name,double> built in Set Up
+    // Armor from each worn piece's Bone Weights); 0 when none. -1 when the map can't be read.
+    double armour_on_bone(UObject* willie, const FName& bone)
+    {
+        FProperty* p = willie ? prop_chain(willie, STR("Armor Bones Weights Floats")) : nullptr;
+        if (!p || p->GetClass().GetName() != STR("MapProperty")) return -1.0;
+        auto* mp = static_cast<FMapProperty*>(p);
+        FProperty* kp = mp->GetKeyProp();
+        FProperty* vp = mp->GetValueProp();
+        if (!kp || !vp || kp->GetClass().GetName() != STR("NameProperty") || vp->GetClass().GetName() != STR("DoubleProperty")) return -1.0;
+        const Unreal::FScriptMapLayout& layout = mp->GetMapLayout();
+        auto* map = reinterpret_cast<Unreal::FScriptMap*>(reinterpret_cast<uint8_t*>(willie) + p->GetOffset_Internal());
+        double sum = 0.0;
+        for (int32_t i = 0, n = map->GetMaxIndex(); i < n; ++i)
+        {
+            if (!map->IsValidIndex(i)) continue;
+            auto* pair = static_cast<uint8_t*>(map->GetData(i, layout));
+            if (*reinterpret_cast<FName*>(pair) == bone) sum += *reinterpret_cast<double*>(pair + layout.ValueOffset);
+        }
+        return sum;
+    }
+
+    void foe_aim_post(Unreal::UnrealScriptFunctionCallableContext& context, void*)
+    {
+        // UE4SS runs a hooked native called from script on a frame of its own (UFunctionStructs.cpp UnrealScriptFunctionHook:
+        // Node = the native, Code null, Object = the library's default object), whose PreviousFrame is the calling script's,
+        // with its Code already past the call's EX_EndFunctionParms.
+        FFrame* up = context.TheStack.PreviousFrame();
+        UFunction* caller = up ? up->Node() : nullptr;
+        const uint8_t* code = up ? up->Code() : nullptr;
+        if (!hsvr::config().foe_aim_weak_spots) return;
+        if (!caller || !code || !context.RESULT_DECL) return;
+        if (caller != g_foe_aim_ug)
+        {
+            if (g_foe_aim_ug) return;
+            for (int i = 0; i < g_foe_aim_not_n; ++i)
+                if (g_foe_aim_not[i] == caller) return;
+            bool ug = caller->GetName() == STR("ExecuteUbergraph_AI_BP");
+            if (ug)
+            {
+                for (const FoeAimBuild& b : kFoeAimBuilds)
+                    if (caller->GetScript().Num() == b.size) g_foe_aim_next = b.next;
+                if (g_foe_aim_next < 0)
+                {
+                    HSVR_LOG("FoeAim: AI_BP's graph is %d bytes, not a build this was checked against (game updated?): weak-spot aim OFF",
+                             (int)caller->GetScript().Num());
+                    ug = false;
+                }
+            }
+            if (!ug)
+            {
+                if (g_foe_aim_not_n < 64) g_foe_aim_not[g_foe_aim_not_n++] = caller;
+                return;
+            }
+            g_foe_aim_ug = caller;
+            HSVR_LOG("FoeAim: found the foes' swing aim (ExecuteUbergraph_AI_BP, %d bytes, next statement @%lld)", (int)caller->GetScript().Num(), g_foe_aim_next);
+        }
+        long long at = (long long)(code - caller->GetScript().GetData());
+        {
+            static int shown = 0; // the first few graph calls, to confirm the offset rule
+            if (shown < 12) ++shown, HSVR_LOG("FoeAim: graph call at @%lld by %ls", at, up->Object() ? up->Object()->GetName().c_str() : STR("?"));
+        }
+        if (at != g_foe_aim_next) return;
+        using hsvr::Vec3;
+        UObject* ai = up->Object();
+        UObject* target = ai ? object_property(ai, STR("Target")) : nullptr;
+        UObject* foe = ai ? object_property(ai, STR("My Pawn")) : nullptr;
+        auto* my_spine = ai ? value_ptr<ue::FVector>(ai, STR("My Pawn Spine_05 Loc")) : nullptr;
+        auto* tgt_spine = ai ? value_ptr<ue::FVector>(ai, STR("Target Spine_05 Loc")) : nullptr;
+        auto* rot = ai ? value_ptr<ue::FRotator>(ai, STR("Control Rotation")) : nullptr;
+        UObject* mesh = target ? object_property(target, STR("Mesh")) : nullptr;
+        if (!target || !my_spine || !tgt_spine || !rot || !mesh || !object_alive(target))
+        {
+            HSVR_LOG_EVERY(30.0, "FoeAim: swing left as the game's (target %d, spine vars %d/%d, rotation %d, mesh %d)", target != nullptr,
+                           my_spine != nullptr, tgt_spine != nullptr, rot != nullptr, mesh != nullptr);
+            return;
+        }
+        if (bool_property(target, STR("Upper Body Spawned"))) return; // cut in half: the game aims at the upper body's chest
+        auto* out = static_cast<double*>(context.RESULT_DECL);
+        Vec3 was{out[0], out[1], out[2]};
+        Vec3 me{my_spine->X, my_spine->Y, my_spine->Z}, him{tgt_spine->X, tgt_spine->Y, tgt_spine->Z};
+        hsvr::Quat inv = hsvr::rot_to_quat(rot->Pitch, rot->Yaw, rot->Roll).inverse();
+        // Our frame must give the game's own result, else leave this swing alone.
+        Vec3 check = inv.rotate(him - me);
+        if (hsvr::length(check - was) > 1.0)
+        {
+            HSVR_LOG_EVERY(10.0, "FoeAim: frame check failed (game (%.0f,%.0f,%.0f), ours (%.0f,%.0f,%.0f)): swing left as the game's", was.x, was.y,
+                           was.z, check.x, check.y, check.z);
+            return;
+        }
+        static const FName spine(STR("spine_05"), FNAME_Add);
+        // Where he is now. The game's Target Spine_05 Loc is a guess (Target Location Prediction) while the foe has
+        // lost sight of him: aim as the game does then.
+        Vec3 chest = socket_location(mesh, spine);
+        if (hsvr::length(chest - him) > 30.0) return;
+        // The spots: value = how much a hit there counts (Get Damage: head x15, neck x7.5), times less the more
+        // armour the game put on that bone (Bone Weights, kg added to its mass: armet head 3.65, cuirass spine_05 3.25,
+        // breastplate 1.75): each kg halves it.
+        struct Spot { const TCHAR* bone; double value; };
+        static const Spot spots[] = {{STR("head"), 3.0}, {STR("neck_01"), 2.5}, {STR("spine_05"), 1.0}, {STR("upperarm_r"), 0.5},
+                                     {STR("upperarm_l"), 0.5}, {STR("thigh_r"), 0.5}, {STR("thigh_l"), 0.5}};
+        constexpr int kSpots = sizeof(spots) / sizeof(spots[0]);
+        static FName names[kSpots];
+        static bool named = false;
+        if (!named)
+        {
+            for (int i = 0; i < kSpots; ++i) names[i] = FName(spots[i].bone, FNAME_Add);
+            named = true;
+        }
+        double w[kSpots], armour[kSpots], total = 0.0;
+        static const FName neck_2(STR("neck_02"), FNAME_Add);
+        for (int i = 0; i < kSpots; ++i)
+        {
+            armour[i] = armour_on_bone(target, names[i]);
+            if (i == 1 && armour[i] >= 0.0) armour[i] += std::max(0.0, armour_on_bone(target, neck_2)); // the neck is two bones (Willie Neck Bones)
+            w[i] = spots[i].value * std::pow(0.5, std::max(0.0, armour[i]));
+            total += w[i];
+        }
+        static std::mt19937 rng{std::random_device{}()};
+        double r = std::uniform_real_distribution<double>(0.0, total)(rng);
+        int pick = kSpots - 1;
+        for (int i = 0; i < kSpots; ++i)
+            if ((r -= w[i]) < 0.0) { pick = i; break; }
+        Vec3 spot = socket_location(mesh, names[pick]);
+        Vec3 now = was + inv.rotate(spot - him);
+        out[0] = now.x, out[1] = now.y, out[2] = now.z;
+        char ab[160];
+        snprintf(ab, sizeof ab, "head %.1f neck %.1f chest %.1f arms %.1f/%.1f thighs %.1f/%.1f", armour[0], armour[1], armour[2], armour[3], armour[4],
+                 armour[5], armour[6]);
+        HSVR_LOG("FoeAim: %ls swings at %ls's %ls (%.0f%%; armour kg %s): aim moved right %.0f up %.0f cm", foe ? foe->GetName().c_str() : STR("?"),
+                 target->GetName().c_str(), spots[pick].bone, 100.0 * w[pick] / total, ab, now.y - was.y, now.z - was.z);
+    }
+
+    void install_foe_aim()
+    {
+        static bool installed = false;
+        if (installed) return;
+        installed = true;
+        UFunction* fn = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, STR("/Script/Engine.KismetMathLibrary:InverseTransformLocation"));
+        if (!fn)
+        {
+            HSVR_LOG("FoeAim: KismetMathLibrary:InverseTransformLocation not found: weak-spot aim OFF");
+            return;
+        }
+        UObjectGlobals::RegisterHook(fn, [](Unreal::UnrealScriptFunctionCallableContext&, void*) {}, &foe_aim_post, nullptr);
+        HSVR_LOG("FoeAim: hooked InverseTransformLocation (foe_aim_weak_spots=%d)", (int)hsvr::config().foe_aim_weak_spots);
+    }
+
     // Every Willie in the level, taken again every 0.5 s. Willies the game frees leave it at once (gc_sync): a list that
     // kept a freed Willie for up to 0.5 s made object_alive read freed memory (crash 2026-12-07 22:22Z, GC freed 2).
     const std::vector<UObject*>& level_willies()
@@ -34763,6 +34934,7 @@ namespace
         // runs after every ProcessEvent (the override is posed-only, so the flag is never set unposed
         // except by his own Get Damage pre/post, which pairs it).
         if (!g_pose_active.load()) install_player_damage(false);
+        install_foe_aim(); // foes swing at weak spots in every mode (flat too)
         if (!(g_hold_capsule.load() || g_pose_active.load()))
         {
             // Mouse and keyboard (the plain game): only the read-only AI log, for flat reference runs.
@@ -34844,6 +35016,7 @@ namespace
             { HSVR_SUB("after:replay_tick"); replay::tick(context); }
         }
         { HSVR_SUB("after:install_player_damage"); install_player_damage(true); }
+        { HSVR_SUB("after:install_foe_aim"); install_foe_aim(); }
         { HSVR_SUB("after:install_muscle_hooks"); install_muscle_hooks(); }
         { HSVR_SUB("after:stab_no_rubber_band"); stab_no_rubber_band(context); }
         { HSVR_SUB("after:meat_watch_tick"); meat_watch_tick(); }
