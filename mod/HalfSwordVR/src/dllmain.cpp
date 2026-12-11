@@ -15,6 +15,7 @@
 #include <cstring>
 #include <cwchar>
 #include <cwctype>
+#include <cctype>
 #include <functional>
 #include <map>
 #include <memory>
@@ -59,6 +60,7 @@
 #include <windows.h>
 
 #include <cwctype>
+#include <cctype>
 
 using namespace RC;
 using namespace RC::Unreal;
@@ -14943,19 +14945,30 @@ namespace
     bool bone_along_axis(UObject* mesh, const char* bone_text, hsvr::Vec3& local_axis)
     {
         using namespace hsvr;
+        // Both are fixed offsets, so the axis doesn't move with the pose: the child's offset in this bone's frame, or (no child we
+        // use, his head: its only child visor_bone sits at the mesh origin) this bone's own offset in its parent's frame. Round 2 took
+        // the head's offset in the head's own frame, which swung with his head (up to 27 deg off +Z).
         FName bone = bone_fname(bone_text);
         Vec3 at = socket_location(mesh, bone), dir;
-        if (const char* child = joint_axis_child(bone_text)) dir = socket_location(mesh, bone_fname(child)) - at;
+        Quat frame;
+        if (const char* child = joint_axis_child(bone_text))
+        {
+            dir = socket_location(mesh, bone_fname(child)) - at;
+            frame = socket_rotation(mesh, bone);
+        }
         else
         {
             FName parent;
             if (!bone_parent_name(mesh, bone, parent)) return false;
             dir = at - socket_location(mesh, parent);
+            frame = socket_rotation(mesh, parent);
         }
         if (length(dir) < 0.5) return false;
-        local_axis = normalized(socket_rotation(mesh, bone).inverse().rotate(dir));
+        local_axis = normalized(frame.inverse().rotate(dir));
         static std::unordered_set<std::string> logged;
-        if (logged.insert(bone_text).second)
+        std::string key = bone_text;
+        for (auto& ch : key) ch = (char)std::tolower((unsigned char)ch);
+        if (logged.insert(key).second)
         {
             HSVR_LOG("Joints: %s's along-bone axis in its own frame (%.2f, %.2f, %.2f) (twists are measured about it)", bone_text, local_axis.x,
                      local_axis.y, local_axis.z);
@@ -16496,6 +16509,11 @@ namespace
             hsvr::Quat hq = socket_rotation(pm, bone_fname(sd == 0 ? "hand_l" : "hand_r"));
             Vec3 want = socket_location(fm, bone_fname(bone.c_str())) + Vec3{0, 0, up} - hsvr::normalized(hq.rotate(Vec3{0, 0, -1})) * cm;
             d = (want - hand) * gain;
+            static double flog[2] = {-10.0, -10.0};
+            if (gain < 1.0 && now_seconds() - flog[sd] >= 0.1 && (flog[sd] = now_seconds(), true))
+                HSVR_LOG("Script: fake hand %d to the foe's %s: grab point %.1f cm from where it should be, shift (%.0f, %.0f, %.0f) cm, player at (%.0f, %.0f), foe bone at (%.0f, %.0f, %.0f)",
+                           sd, bone.c_str(), length(want - hand), g_fake_hand_shift[sd][0].load(), g_fake_hand_shift[sd][1].load(), g_fake_hand_shift[sd][2].load(),
+                           socket_location(pm, bone_fname("pelvis")).x, socket_location(pm, bone_fname("pelvis")).y, want.x, want.y, want.z);
             g_fake_hand_shift[sd][0].store(g_fake_hand_shift[sd][0].load() + d.x);
             g_fake_hand_shift[sd][1].store(g_fake_hand_shift[sd][1].load() + d.y);
             g_fake_hand_shift[sd][2].store(g_fake_hand_shift[sd][2].load() + d.z);
