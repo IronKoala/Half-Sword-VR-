@@ -131,7 +131,14 @@ function Assert-Alone {
       if ($p.ExecutablePath -and $p.ExecutablePath.StartsWith($game + "\", [StringComparison]::OrdinalIgnoreCase)) { throw "FOREIGN GAME in $game mid-run: pid $($p.ProcessId)" }
       # His own Half Sword (not from a test copy) stops the run before its next launch: while he plays, nothing runs (install/test
       # rule 1). 2026-12-11 13:27Z his game started during 57ijhu r4 and this kept launching test games for 12 more minutes.
-      if ($p.Name -like "HalfSwordUE5*" -and -not ($p.ExecutablePath -and $p.ExecutablePath -like "C:\HSTest\*")) { throw "HIS GAME started mid-run: $($p.Name) pid $($p.ProcessId) ($($p.ExecutablePath)); stopping" }
+      # (A game's first moments can report no path (r5: another thread's C:\HSTest\pjl86y game read as his): the path comes from the
+      # process or its command line, and a game with neither is looked at again on the next check rather than taken as his.)
+      if ($p.Name -like "HalfSwordUE5*") {
+        $path = $p.ExecutablePath
+        if (-not $path) { $path = (Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue).Path }
+        if (-not $path -and $p.CommandLine) { $path = ($p.CommandLine -replace '^\s*"?([^"]+?\.exe).*$', '$1') }
+        if ($path -and -not ($path -like "C:\HSTest\*")) { throw "HIS GAME started mid-run: $($p.Name) pid $($p.ProcessId) ($path); stopping" }
+      }
       continue
     }
     foreach ($g in $vrGames) { if ($n -like $g) { throw "FOREIGN GAME mid-run: $($p.Name) pid $($p.ProcessId) started $($p.CreationDate)" } }
