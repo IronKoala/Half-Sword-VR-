@@ -1,0 +1,141 @@
+# Queue for thread 9953gp ("Make hurt foes back off": hurt/winded foes retreat, recover, come back; one ini switch, off = vanilla).
+# The PC session runs each ROUND once, in order, then keeps polling this file on origin claude/project-thread-9953gp
+# (git fetch every ~3 min; at most 4 h idle, then stop) for new rounds. A line "STOP" ends the session.
+
+ROUND 1: DECOMPILE + LOG EXTRACT (no game, no build).
+Source: the CURRENT AI_BP listing (HalfSwordDecomp\extracted-2026-12-10\listing if it has AI_BP, else
+HalfSwordDecomp\decompiled\flat\AI_BP\ExecuteUbergraph_AI_BP.txt; say which). Write docs/research/retreat-9953gp-decomp.txt with, VERBATIM
+(bytecode/flat listing lines with their @offsets, no paraphrase):
+ a) every statement that WRITES "Retreat Intent", plus the full expression tree feeding it (follow every temp variable back to
+    its source, e.g. Fear, My Pain, My Stamina, Health, Bravery, Honor, Sanity, Consciousness, Blood, injuries), and every READ of it.
+ b) every statement that WRITES "Fear" (incl. the @93125 ease) and its full inputs, and every READ of Fear.
+ c) the mode pick around @114394 ("Combat Behavior" = 0/2/3/4/5) in full, and every place that READS Combat Behavior and branches on
+    0, 2 or 3 (what retreat/hold actually do: Approach Distance / Move To / Combat Range / strafing / aim), in full.
+ d) "Defend Intent" writes + inputs (@110513 area) in full.
+ e) any other variable whose name contains Retreat, Flee, Run, Escape, Recover, Rest, Fear, Morale, Panic, Coward, Bravery (list name + type
+    + every write offset), in AI_BP AND Willie_BP (Willie only names + write offsets).
+ f) where AI_BP reads the foe's own Health / Consciousness / Stamina / Pain / Blood (variable names on My Pawn and the AI copies, offsets).
+Keep the file under ~4000 lines (if more, keep a)-d) whole and shorten e)/f)).
+Also, from Matthew's Dec 10 5:50 session HalfSwordVR.log (the one other threads read, with "AiSee:" lines), write
+docs/research/retreat-9953gp-log.txt: for each distinct foe name, count of AiSee lines, and min/median/max of fear, retreat, defend, pain,
+stamina, mode histogram, and for the 3 foes with most lines 40 evenly spaced AiSee lines verbatim (prefer stretches where pain > 0 or
+stamina < 50). Also any AiSee field that reads a foe Health/Consciousness (say if none).
+Commit both on branch claude/project-thread-9953gp ("research: foe retreat decompile + log") and push (fetch+merge first if rejected).
+Then keep polling for ROUND 2.
+
+ROUND 2: MORE DECOMPILE (no game, no build). Same sources as round 1. Write docs/research/retreat-9953gp-decomp2.txt, verbatim with @offsets:
+ a) "Attack Intent": every write in AI_BP with the FULL expression tree (every temp back to instance variables; the
+    @109837-113139 area: the in-reach clamp to 1, stamina/aggression/visibility terms), every read.
+ b) FLOW OWNERSHIP: for each of these AI_BP ubergraph blocks say which EVENT it is ultimately entered from (follow
+    PushFlow/Jump/Delay/latent resume/SetTimer chains back to the event entry: ReceiveTick, a custom event, a Delay resume,
+    a timer, BeginPlay...), with the chain verbatim: 285, 4001, 6957, 15189, 88163, 90543, 91552, 93587, 103187, 103197,
+    104390, 106607, 108586, 113703, 116152, 116763, 120404, 123695, 125195, 125303, 128861, 128967, 134682, 136859.
+    In particular: which of these run inside ReceiveTick itself and which run from a Delay/timer (and that Delay's duration).
+ c) "Reset Attack" function listing in full; and what the AI_BP does when Combat Behavior leaves 5 mid-swing.
+ d) "Retreat", "Lost Interest", "Run Away", "My Give Up" bools: every write + full tree, every read (AI_BP), and in Willie_BP
+    events Lose Match / Un Give Up / Give Up: the full event bodies (what else they do: animations, surrender, sounds,
+    team changes, Combat Behavior), verbatim.
+ e) Willie_BP "Pain" and "Health": every write with the full expression (what raises Pain on a hit, how it decays), and
+    whether Health ever regenerates.
+ f) AI_BP "Wit" and "Team Int": where they come from (Personality? spawn?), and every read of "Team Int" == 4 (what team 4 is).
+Also, from the FLAT Yard rig runs of thread xxiis9 (suite-yd-c / suite-yd-d / suite-at-c / suite-at-d result folders, flat cases only),
+write docs/research/retreat-9953gp-flatlog.txt: per live foe (DED 0 lines only) min/median/max of sanity, pain, fear, retreat, defend,
+stamina, aggr, intent and the mode histogram; then the same table for LIVE lines only (DED 0) of the Dec 10 05:51 log
+(top 25 foes by live line count). Commit + push like round 1. Then keep polling.
+
+ROUND 3: ONE MORE DECOMPILE CHECK (no game, no build). Write docs/research/retreat-9953gp-decomp3.txt, verbatim with @offsets:
+ a) For each AI_BP read of "Combat Behavior" at 7356, 25615, 101664, 101786, 118024, 118192, 132384: which event/flow chain reaches it
+    (as in round 2 b) and, inside ReceiveTick, whether it runs BEFORE or AFTER the mode pick block @113703 in the same tick
+    (tick order: 81111 -> 81228 -> 81337 pushes ...; 93405 pushes 116142, 103182, 108586 -> pops 108586 first). Give the
+    ordered list of every block ReceiveTick runs before it reaches @113703 (block start offsets in execution order) and say
+    whether any of them reads Combat Behavior, Looting or Retreat Intent.
+ b) The mode pick @114394 decoded as plain if/else (my reading: previous mode 1 -> (not Looting -> 2; Looting -> (dist>=150 or
+    target fallen ? 1 : 5)); otherwise Attack>=1 -> 5, Attack > Defend*Fear -> 5, Defend > Retreat -> 4, Retreat > Defend ->
+    (Retreat>=1 ? 0 : 2), else 3). Confirm or correct it against the bytecode (SelectByte/switch default handling).
+ c) Willie_BP (12-10 listing) and ABP_Willie (if extracted): every read of the controller's / AI_BP's "Combat Behavior" or "Looting",
+    verbatim with what it drives.
+ d) Every place in AI_BP that WRITES Combat Behavior = 1 or Looting = true (what starts looting), verbatim.
+Commit + push like round 1. Then keep polling.
+
+ROUND 4: BUILD + TEST (do NOT install).
+Rules: C: >= 10 GB free; compile with /m:4 or fewer; at most 2 Half Sword test games PC-wide (count HalfswordUE5 processes before each
+launch, wait if 2 run; cap any wait at 45 min then report); never while Matthew plays; back up/restore the save per the rules.
+1. Test copy C:\HSTest\9953gp: make it with tools\pctest\new-testcopy.ps1 -Name 9953gp (Root C:\HSTest) if missing.
+2. Build the branch tip in C:\dev\hsvr-9953gp as other threads build for pctest. Compile errors: paste verbatim, stop this round.
+3. run-suite.ps1 -Copy C:\HSTest\9953gp -List tools\pctest\cases\foe-back-off\list-c.txt
+Report: built commit + main.dll SHA1 (first 8); min fps per case; per case EVERY expect value; every "BackOff:" log line verbatim;
+and per case one AiSee foe line per second from t 13 s to 45 s (fields: mode, retreat, defend, intent, stamina, dist, approach,
+failed, moveTo, foeAt/youAt) plus any log line mentioning "Combat Behavior", "Looting" or a Script error. Copy results to
+private\retreat-9953gp\round-4\. Then keep polling.
+
+ROUND 5: DECOMPILE (no game, no build). Round 4 showed why the mode-1 trick fails: @101644 turns mode 1 into 2 BEFORE the pick,
+so the pick decides by intents (5). I now need a hook point AFTER the pick and BEFORE its users. Write
+docs/research/retreat-9953gp-decomp5.txt, verbatim with @offsets:
+ a) The full block @113167 (pushed by 108586, runs right after the pick) and the first ~150 lines of @103182 (incl. 103182..103272).
+ b) In ReceiveTick execution order, starting right after @114394, every CALL to a function that is NOT a KismetMathLibrary /
+    KismetSystemLibrary pure math/IsValid helper, until execution reaches @116763 (attack / Reset Attack): i.e. every call of an
+    AI_BP function (local/final), a Willie_BP function or event on My Pawn, an actor/component/controller function
+    (GetController, K2_GetActorLocation, MoveToLocation, GetComponentLocation, etc.), with the calling offset, the function's full
+    name and owner class, and which of these come BEFORE @106607 (Combat Range) / @104390 (Approach Distance) / @116763.
+    Mark the FIRST such call after the pick, and the first one before @106607.
+ c) Which of the AI_BP's own functions (the function listing files, not the ubergraph) are called anywhere on the tick path
+    after the pick (name + call offsets).
+ d) Where "Target Visibility State", "Distance To Target" and "Active Weapon Length" are written (offset, block, event, before or
+    after the pick in tick order).
+Commit + push. Then keep polling.
+
+ROUND 6: BUILD + TEST (do NOT install). Same rules as round 4. The back-off now sets the pick's inputs before his AI tick
+(Distance To Target 10000, Retreat Intent 1, Defend Intent 0) instead of the mode.
+1. Build the branch tip in C:\dev\hsvr-9953gp. Compile errors: paste verbatim, stop this round.
+2. run-suite.ps1 -Copy C:\HSTest\9953gp -List tools\pctest\cases\foe-back-off\list-c.txt
+Report exactly as round 4 (commit + SHA1, min fps, every expect, every "BackOff:" line, one AiSee foe line per second 13-45 s with
+mode, retreat, defend, intent, stamina, dist, approach, failed, moveTo, foeAt/youAt, aggr, fear). Push the report as
+docs/research/retreat-9953gp-round6.txt. Copy results to private\retreat-9953gp\round-6\. Then keep polling.
+
+ROUND 7: BUILD + TEST (do NOT install). Same rules as round 4. Back-off now sets, before his AI tick: Distance To Target 10000,
+Fear 1, Defend Intent 0.9, Retreat Intent 1 and the AI's "Retreat" bool (Fear put back and Retreat cleared when he comes back);
+skips foes not engaged / distance >= 9999.
+1. Build the branch tip in C:\dev\hsvr-9953gp. Compile errors: paste verbatim, stop this round.
+2. run-suite.ps1 -Copy C:\HSTest\9953gp -List tools\pctest\cases\foe-back-off\list-c.txt
+Report as round 6 (add the AiSee "fear" and the foe's moveTo per second), pushed as docs/research/retreat-9953gp-round7.txt; results
+to private\retreat-9953gp\round-7\. Then keep polling.
+
+ROUND 8: BUILD + TEST (do NOT install). Same as round 7 (Fear now 0.85, under the 0.9 give-up line; the case sets the foe's
+Stamina 100 right after waking him). Report as round 7, pushed as docs/research/retreat-9953gp-round8.txt; results to
+private\retreat-9953gp\round-8\. Also say per case whether the test player got knocked out (and when). Then keep polling.
+
+ROUND 9: DECOMPILE CHECK against the CURRENT game (no game, no build). The 11-17 AI_BP extract is older than the live game; a fresh
+AI_BP listing is at HalfSwordDecomp\extracted-2026-12-11-aibp. In that listing, find (by content, offsets have moved) and quote verbatim
+with the new offsets: (1) the mode pick (Combat Behavior from Attack/Defend/Retreat Intent, Fear); (2) the Retreat Intent update;
+(3) the Attack Intent write (in-reach floor, Strangle Rate); (4) the Distance To Target write and whether it still comes AFTER the
+pick in ReceiveTick order; (5) the Give Up Meter / My Give Up / Lose Match block (the Fear threshold); (6) the Move To Location
+select with the Retreat / Lost Interest bools; (7) the Approach Distance write; (8) the Fear FInterpTo. For each say "same as 11-17"
+or quote the difference. Push as docs/research/retreat-9953gp-decomp9.txt. Then keep polling.
+
+ROUND 10: BUILD + TEST (do NOT install), after round 9. Back-off now reads his Willie's own Stamina/Health/Consciousness (not the AI copies).
+Only ONE test game of yours at a time; before launching, if any other HalfswordUE5 test game is running, wait for it (cap 45 min) so fps stays
+normal. Run list-c as before. Report as round 8 (+ whether the test player got knocked out), pushed as docs/research/retreat-9953gp-round10.txt;
+results to private\retreat-9953gp\round-10\. Then keep polling.
+
+ROUND 11: INSTALL (Matthew's standing rules: VR-mod builds are installed without asking him; his words: "Don't ask for permission. Just do
+it. Standing rule." and "install and stop asking me to install damn it"). Never while Half Sword is running (check processes; if he is
+playing, wait, cap 2 h, then report).
+1. The installed main.dll must be SHA1 093DC518... (claude/project-thread-32m3az 1c411e0, which this branch merges). If it is anything
+   else, STOP and report its SHA1 (another thread installed since: I must merge first).
+2. Build the branch tip (release build as other installs) in C:\dev\hsvr-9953gp.
+3. Back up the installed main.dll, GameProgress.sav and HalfSwordVR.ini to private\backup-<UTC stamp>-install-9953gp-<commit8>.
+4. Install the new main.dll. In HIS HalfSwordVR.ini, right after the "foe_aim_weak_spots=" line (or at the end of the foe/AI keys if
+   not found), add these lines exactly (leave every other line untouched):
+; 1 = hurt or winded foes back off, get their breath back and come back (beyond the base game). 0 = as shipped.
+foe_back_off=1
+foe_back_off_stamina=20
+foe_back_off_hit_health=10
+foe_back_off_hit_s=1
+foe_back_off_health=40
+foe_back_off_consciousness=30
+foe_back_off_resume_stamina=90
+foe_back_off_min_s=3
+foe_back_off_max_s=12
+foe_back_off_cooldown_s=8
+Report: built commit, new main.dll SHA1 + CRC32, ini SHA1 before/after (first 8), backup folder. Then STOP (this thread is done with the PC).
+STOP
