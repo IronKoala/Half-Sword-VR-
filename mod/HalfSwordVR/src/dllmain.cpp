@@ -16510,7 +16510,7 @@ namespace
             Vec3 want = socket_location(fm, bone_fname(bone.c_str())) + Vec3{0, 0, up} - hsvr::normalized(hq.rotate(Vec3{0, 0, -1})) * cm;
             d = (want - hand) * gain;
             static double flog[2] = {-10.0, -10.0};
-            if (gain < 1.0 && now_seconds() - flog[sd] >= 0.1 && (flog[sd] = now_seconds(), true))
+            if (gain < 1.0 && hsvr::now_seconds() - flog[sd] >= 0.1 && (flog[sd] = hsvr::now_seconds(), true))
                 HSVR_LOG("Script: fake hand %d to the foe's %s: grab point %.1f cm from where it should be, shift (%.0f, %.0f, %.0f) cm, player at (%.0f, %.0f), foe bone at (%.0f, %.0f, %.0f)",
                            sd, bone.c_str(), length(want - hand), g_fake_hand_shift[sd][0].load(), g_fake_hand_shift[sd][1].load(), g_fake_hand_shift[sd][2].load(),
                            socket_location(pm, bone_fname("pelvis")).x, socket_location(pm, bone_fname("pelvis")).y, want.x, want.y, want.z);
