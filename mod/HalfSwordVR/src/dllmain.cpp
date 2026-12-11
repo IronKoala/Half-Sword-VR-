@@ -5905,6 +5905,7 @@ namespace
     // Locomotion.MoveWeighted): each hand's up-and-down speed in the room, |v.z| over pose_sprint_min..max_ms -> 0..1,
     // averaged and eased (ratio += (target - ratio) * dt * pose_sprint_smoothing), 0 while both hands hold the same
     // item; the run is added only while the stick points within acos(pose_sprint_run_dot) of straight ahead (g_stick_fwd).
+    // The left stick click's run (pose_sprint_mode 2/3) is a button like the flat CapsLock: taken at once, not eased.
     // Then "Walk Speed Rate Run" = walk + (Running Speed Rate - walk) * ratio, so the game's own run maths
     // (its combat-stance cut while running included) does the rest.
     double g_sprint_ratio = 0.0;
@@ -6064,12 +6065,22 @@ namespace
         double want = 0.0;
         if (cfg.pose_sprint_mode == 1 || cfg.pose_sprint_mode == 3) want = (ratio_of(swing[0]) + ratio_of(swing[1])) * 0.5;
         if ((cfg.pose_sprint_mode == 2 || cfg.pose_sprint_mode == 3) && g_sprint_button_on) want = 1.0;
+        // The click is the flat game's CapsLock run (a button, not an analog swing): CapsLock sets Walk Speed Rate Run
+        // to Running Speed Rate at once (Willie UG @231649/@231711/@231735) and the game's own character movement
+        // speeds him up from there. So the click's run (and its end) is taken at once, not eased; only the arm swing
+        // (an analog hand speed) gets B&S's ease. Before, the click went through the swing's 2/s ease on top of the
+        // game's own speed-up: 0.50 of the run 0.35 s after the click, 0.86 only after 1 s (Dec 11 sweep).
+        bool button_run = (cfg.pose_sprint_mode == 2 || cfg.pose_sprint_mode == 3) && g_sprint_button_on;
+        static bool button_run_was = false;
         // B&S UpdateRunning eases the ratio whatever the stick does (only a two-handed hold zeroes it), so a stick passing
         // through centre does not restart the ramp.
         if (!cfg.pose_sprint || same_item)
             g_sprint_ratio = 0.0;
+        else if (button_run || button_run_was)
+            g_sprint_ratio = want; // click on: the whole run now; click off: back to what the arms ask for now
         else if (dt > 0.0 && dt < 0.2)
             g_sprint_ratio += (want - g_sprint_ratio) * (std::min)(1.0, dt * cfg.pose_sprint_smoothing);
+        button_run_was = button_run;
         // B&S adds the run only while walking forward (Locomotion.cs:627-636: Clamp01(dot(body forward, move)) > runDot,
         // move = stick turned by the head; its body follows the head). Here forward = straight ahead on the stick.
         double run = g_sprint_ratio;
@@ -6557,7 +6568,8 @@ namespace
     std::unordered_map<UObject*, SheathFit> g_sheath_fit;
     bool any_draw() { return g_draw[0].active || g_draw[1].active; }
     bool cfg_scabbard_free() { return hsvr::config().pose_draw_scabbard_free; }
-    bool try_draw(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Vec3& palm, const hsvr::Config& cfg, double scab_cm = 1e9);
+    bool try_draw(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Vec3& palm, const hsvr::Config& cfg, double scab_cm = 1e9,
+                  double quiver_cm = 1e9);
     bool in_own_slot(UObject* pawn, UObject* w);
     bool try_scabbard_grab(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Config& cfg);
     double scabbard_grab_cm(int side, UObject* pawn, const hsvr::Vec3& at, const hsvr::Config& cfg);
@@ -19773,19 +19785,28 @@ namespace
 
     // A hand closing at the quiver on his hip takes a bolt. The left hand: the game's own "Grab Bolt
     // From Quiver" (it always fills the left hand). The right: the same steps, into the right hand.
-    bool xbow_quiver_grab(int side, UObject* pawn, const hsvr::Vec3& at, const hsvr::Config& cfg)
+    // How far `at` is from the quiver on his hip (cm; its collision, else its middle). 1e9 = no quiver, crossbow handling off,
+    // or out of crossbow_quiver_reach_cm.
+    double xbow_quiver_cm(UObject* pawn, const hsvr::Vec3& at, const hsvr::Config& cfg)
     {
         using namespace hsvr;
-        if (!cfg.crossbow || !pawn) return false;
+        if (!cfg.crossbow || !pawn) return 1e9;
         UObject* q = object_property(pawn, STR("Attached Bolt Quiver"));
         UObject* qb = q ? object_property(q, STR("BaseMesh")) : nullptr;
-        if (!qb) return false;
+        if (!qb) return 1e9;
         Call cp(qb, STR("GetClosestPointOnCollision"));
         cp.three(STR("Point"), at.x, at.y, at.z);
         cp.run();
         double d = cp.number();
         if (d < 0.0) d = length(at - component_location(qb));
-        if (d > cfg.crossbow_quiver_reach_cm) return false;
+        return d > cfg.crossbow_quiver_reach_cm ? 1e9 : d;
+    }
+    bool xbow_quiver_grab(int side, UObject* pawn, const hsvr::Vec3& at, const hsvr::Config& cfg)
+    {
+        using namespace hsvr;
+        double d = xbow_quiver_cm(pawn, at, cfg);
+        if (d >= 1e8) return false;
+        UObject* q = object_property(pawn, STR("Attached Bolt Quiver"));
         int32_t* count = value_ptr<int32_t>(q, STR("Projectile Count"));
         if (!count || *count <= 0)
         {
@@ -20710,7 +20731,17 @@ namespace
                 double scab_cm = scabbard_grab_cm(side, pawn, palm_drawn, cfg);
                 UObject* other = object_property(pawn, side == 0 ? STR("Weapon R") : STR("Weapon L"));
                 if (scab_cm < 1e8 && other && !is_fist(other) && own_scabbard(other)) scab_cm = -1.0;
-                if (cfg.pose_draw && try_draw(side, pawn, mesh, at, palm_drawn, cfg, scab_cm)) continue;
+                // The bolt quiver on his hip is one more thing he carries: the nearest of it, a belt scabbard and what hangs on his
+                // slots is what the hand is on. (An empty quiver gives nothing, so it never stands in the way.)
+                double quiver_cm = xbow_quiver_cm(pawn, palm_drawn, cfg);
+                if (quiver_cm < 1e8)
+                {
+                    UObject* q = object_property(pawn, STR("Attached Bolt Quiver"));
+                    int32_t* n = q ? value_ptr<int32_t>(q, STR("Projectile Count")) : nullptr;
+                    if (!n || *n <= 0) quiver_cm = 1e9;
+                }
+                if (cfg.pose_draw && try_draw(side, pawn, mesh, at, palm_drawn, cfg, scab_cm, quiver_cm)) continue;
+                if (quiver_cm < 1e8 && scab_cm >= 0.0 && quiver_cm <= scab_cm && xbow_quiver_grab(side, pawn, palm_drawn, cfg)) continue;
             }
             if (try_scabbard_grab(side, pawn, mesh, palm_drawn, cfg)) continue;
             if (xbow_quiver_grab(side, pawn, palm_drawn, cfg)) continue;
@@ -28831,7 +28862,8 @@ namespace
     // that is left for the scabbard (the nearest thing to the hand is taken, as B&S's touch picks the nearest holder/handle).
     bool draw_slot(int side, UObject* pawn, UObject* mesh, int best, const Handle* best_h, double best_t, double best_d, const hsvr::Vec3& at,
                    const hsvr::Vec3& palm, const hsvr::Config& cfg);
-    bool try_draw(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Vec3& palm, const hsvr::Config& cfg, double scab_cm)
+    bool try_draw(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Vec3& palm, const hsvr::Config& cfg, double scab_cm,
+                  double quiver_cm)
     {
         using namespace hsvr;
         // What can be taken off him. A scabbarded weapon is drawn by its grip (the physical draw Matthew
@@ -28888,6 +28920,15 @@ namespace
             {
                 HSVR_LOG("Draw: %s hand: %ls %.1f cm away, but %s: the scabbard", side == 0 ? "left" : "right", w->GetName().c_str(), d,
                          scab_cm < 0.0 ? "the other hand holds a sword to sheathe and a belt scabbard is in reach" : "a belt scabbard is nearer");
+                continue;
+            }
+            // So is the bolt quiver, when it is nearer (Dec 11 sweep: his free-mode character hangs a buckler in Weapon Slot L 2, 4.2 cm
+            // from the quiver; every squeeze on the quiver drew the buckler, because this draw was looked at first and takes anything
+            // within pose_draw_zone_cm of any part of what hangs there).
+            if (quiver_cm < d)
+            {
+                HSVR_LOG("Draw: %s hand: %ls %.1f cm away, but the bolt quiver is nearer (%.1f cm)", side == 0 ? "left" : "right", w->GetName().c_str(), d,
+                         quiver_cm);
                 continue;
             }
             if (i == 4 && cfg.pose_pavise_strap)
