@@ -3,6 +3,7 @@
 // the running engine, and tells it where the player's head is each frame.
 
 #include <deque>
+#include <sstream>
 #include <random>
 #include <algorithm>
 #include <array>
@@ -16018,6 +16019,7 @@ namespace
         bool pending = false;
         double at = 0.0;
         UObject* pawn = nullptr;
+        UObject* mesh = nullptr;
         uint8_t part = 0;
         FName bone;
         std::vector<UObject*> markers;
@@ -16052,7 +16054,7 @@ namespace
             HSVR_LOG("Script: hsvr.player_dismember: no %ls on his Willie", function);
             return;
         }
-        c.object(STR("Master Mesh"), g_pose.mesh);
+        c.object(STR("Master Mesh"), t.mesh);
         c.byte(STR("Dismembered Part"), t.part);
         c.object(STR("Attach Marker"), t.attach);
         put_object_array(c, STR("Overlapped Markers"), &t.markers);
@@ -16072,14 +16074,38 @@ namespace
     {
         DismemberTest& t = g_dismember_test;
         UObject* pawn = g_pose.pawn;
-        if (!pawn || !g_pose.mesh)
+        UObject* mesh = g_pose.mesh;
+        if (!pawn || !mesh) mesh = find_pawn_mesh(&pawn); // flat (keyboard) runs too
+        if (!pawn || !mesh)
         {
-            HSVR_LOG("Script: hsvr.player_dismember: no posed player");
+            HSVR_LOG("Script: hsvr.player_dismember: no player");
             return;
         }
         const TCHAR* prefix = nullptr;
         int first = 1, count = 0;
-        if (arg == "lowerarm_l")
+        std::wstring custom_prefix;
+        std::string bone_arg = arg;
+        if (arg.rfind("custom ", 0) == 0)
+        {
+            // "custom <bone> <part> <DM_Sphere_prefix_with_underscores> <first> <count>": any part the game's Dismember Function
+            // Delayed knows (part numbers and sphere names from the game's rules), e.g. custom thigh_l 9 DM_Sphere_Thigh_L_ 1 20.
+            std::istringstream in(arg.substr(7));
+            std::string b, pre;
+            int part = -1;
+            in >> b >> part >> pre >> first >> count;
+            if (b.empty() || part < 0 || pre.empty() || count < 4)
+            {
+                HSVR_LOG("Script: hsvr.player_dismember custom: bad arguments '%s'", arg.c_str());
+                return;
+            }
+            for (auto& ch : pre)
+                if (ch == '_') ch = ' ';
+            custom_prefix.assign(pre.begin(), pre.end());
+            prefix = custom_prefix.c_str();
+            t.part = (uint8_t)part;
+            bone_arg = b;
+        }
+        else if (arg == "lowerarm_l")
         {
             t.part = 7; // Spawn Bone lowerarm_l (Dismember Function Delayed)
             prefix = STR("DM Sphere Loweararm_L "); // sic: the game's spelling; numbered 13-25
@@ -16118,7 +16144,8 @@ namespace
         t.vp1 = marker(mid - 1);
         t.vp2 = marker(mid + 2);
         t.weapon = object_property(pawn, STR("CapsuleComponent"));
-        t.bone = FName(std::wstring(arg.begin(), arg.end()).c_str(), FNAME_Add);
+        t.mesh = mesh;
+        t.bone = FName(std::wstring(bone_arg.begin(), bone_arg.end()).c_str(), FNAME_Add);
         t.pawn = pawn;
         if (t.markers.size() < 2 || !t.attach || !t.vp1 || !t.vp2 || !t.weapon)
         {
@@ -40935,6 +40962,19 @@ namespace
         if (w == "inj_arm_l" || w == "inj_arm_r") { value = g_inj.pawn == pawn ? g_inj.arm[w.back() == 'l' ? 0 : 1] : -1.0; return true; }
         if (w == "arm_health_l" || w == "arm_health_r") { value = pawn ? read_number_variable(pawn, w.back() == 'l' ? STR("Arm_L Health") : STR("Arm_R Health")) : -1.0; return true; }
         if (w == "arm_tonus_l" || w == "arm_tonus_r") { value = pawn ? read_number_variable(pawn, w.back() == 'l' ? STR("Arm L Tonus") : STR("Arm R Tonus")) : -1.0; return true; }
+        // Legs (leg-injury cases, flat and VR): the game's leg health/tonus/broken, the mod's leg state, his head and pelvis bone heights.
+        if (w == "leg_health_l" || w == "leg_health_r") { value = pawn ? read_number_variable(pawn, w.back() == 'l' ? STR("Leg_L Health") : STR("Leg_R Health")) : -1.0; return true; }
+        if (w == "leg_tonus_l" || w == "leg_tonus_r") { value = pawn ? read_number_variable(pawn, w.back() == 'l' ? STR("Leg L Tonus") : STR("Leg R Tonus")) : -1.0; return true; }
+        if (w == "leg_broken_l" || w == "leg_broken_r") { value = pawn && bool_property(pawn, w.back() == 'l' ? STR("Leg L Broken") : STR("Leg R Broken")) ? 1.0 : 0.0; return true; }
+        if (w == "inj_leg_l" || w == "inj_leg_r") { value = g_inj.pawn == pawn && g_inj.leg_out[w.back() == 'l' ? 0 : 1] ? 1.0 : 0.0; return true; }
+        if (w == "inj_down") { value = g_inj.down_now ? 1.0 : 0.0; return true; }
+        if (w == "head_z" || w == "pelvis_z")
+        {
+            UObject* m = find_pawn_mesh();
+            hsvr::Vec3 b{};
+            value = pawn && m && bone_location(m, w == "head_z" ? "head" : "pelvis", b) ? b.z - actor_location(pawn).z : -9999.0; // cm above his capsule centre
+            return true;
+        }
         if (w == "arm_broken_l" || w == "arm_broken_r") { value = pawn && bool_property(pawn, w.back() == 'l' ? STR("Arm L Broken") : STR("Arm R Broken")) ? 1.0 : 0.0; return true; }
         // Dec 8 (player_legs_no_body_hits, player_own_gear_no_hits): counters since hsvr.mark
         if (w == "scab_reach_buzzes") { value = g_scab_reach_buzzes; return true; } // pose_scabbard_reach_buzz: reach buzzes since the launch
