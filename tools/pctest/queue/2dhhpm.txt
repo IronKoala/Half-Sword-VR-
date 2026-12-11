@@ -1,0 +1,12 @@
+# Queue for thread 2dhhpm ("Stop belt buckler drifting while idle": room_moved counts his save's Weapon Slot L 2 buckler moving ~30 cm
+# while Willie stands; find why, compare with flat, fix at the source).
+# The PC session runs each ROUND once, in order, then keeps polling this file on origin claude/project-thread-2dhhpm
+# (git fetch every ~3 min; at most 4 h idle, then stop) for new rounds. A line "STOP" ends the session.
+# Every round: Half Sword (his) must be closed (check processes; SteamVR/B&S don't block); never touch his install, ini or save
+# except in an INSTALL round. Build from the branch tip named in the round in C:\dev\hsvr-2dhhpm (fetch, hard reset to that commit;
+# the deps\RE-UE4SS junction can make checkout complain: verify with git diff <commit> --stat that the tree matches).
+# Run on one free test copy (C:\HSTest\<X>, not in use by another thread's run) with run-suite.ps1 -Copy, default -Window offscreen.
+# After each round: commit results (results table + the FULL "Slot where" / "TestRoom:" / "Slot anchor" / "Slot dump" log lines of every case,
+# and any "LogPhysics"/constraint warnings) to tools/pctest/evidence/2dhhpm/round<N>.md on the branch and push.
+
+ROUND 1: build 9484eac (or later tip with only test changes), list tools/pctest/cases/belt-drift/list.txt.
