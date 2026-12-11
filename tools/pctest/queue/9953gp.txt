@@ -1,0 +1,24 @@
+# Queue for thread 9953gp ("Make hurt foes back off": hurt/winded foes retreat, recover, come back; one ini switch, off = vanilla).
+# The PC session runs each ROUND once, in order, then keeps polling this file on origin claude/project-thread-9953gp
+# (git fetch every ~3 min; at most 4 h idle, then stop) for new rounds. A line "STOP" ends the session.
+
+ROUND 1: DECOMPILE + LOG EXTRACT (no game, no build).
+Source: the CURRENT AI_BP listing (HalfSwordDecomp\extracted-2026-12-10\listing if it has AI_BP, else
+HalfSwordDecomp\decompiled\flat\AI_BP\ExecuteUbergraph_AI_BP.txt; say which). Write docs/research/retreat-9953gp-decomp.txt with, VERBATIM
+(bytecode/flat listing lines with their @offsets, no paraphrase):
+ a) every statement that WRITES "Retreat Intent", plus the full expression tree feeding it (follow every temp variable back to
+    its source, e.g. Fear, My Pain, My Stamina, Health, Bravery, Honor, Sanity, Consciousness, Blood, injuries), and every READ of it.
+ b) every statement that WRITES "Fear" (incl. the @93125 ease) and its full inputs, and every READ of Fear.
+ c) the mode pick around @114394 ("Combat Behavior" = 0/2/3/4/5) in full, and every place that READS Combat Behavior and branches on
+    0, 2 or 3 (what retreat/hold actually do: Approach Distance / Move To / Combat Range / strafing / aim), in full.
+ d) "Defend Intent" writes + inputs (@110513 area) in full.
+ e) any other variable whose name contains Retreat, Flee, Run, Escape, Recover, Rest, Fear, Morale, Panic, Coward, Bravery (list name + type
+    + every write offset), in AI_BP AND Willie_BP (Willie only names + write offsets).
+ f) where AI_BP reads the foe's own Health / Consciousness / Stamina / Pain / Blood (variable names on My Pawn and the AI copies, offsets).
+Keep the file under ~4000 lines (if more, keep a)-d) whole and shorten e)/f)).
+Also, from Matthew's Dec 10 5:50 session HalfSwordVR.log (the one other threads read, with "AiSee:" lines), write
+docs/research/retreat-9953gp-log.txt: for each distinct foe name, count of AiSee lines, and min/median/max of fear, retreat, defend, pain,
+stamina, mode histogram, and for the 3 foes with most lines 40 evenly spaced AiSee lines verbatim (prefer stretches where pain > 0 or
+stamina < 50). Also any AiSee field that reads a foe Health/Consciousness (say if none).
+Commit both on branch claude/project-thread-9953gp ("research: foe retreat decompile + log") and push (fetch+merge first if rejected).
+Then keep polling for ROUND 2.
