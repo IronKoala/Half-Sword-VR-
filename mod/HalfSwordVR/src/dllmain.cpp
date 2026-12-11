@@ -5887,6 +5887,7 @@ namespace
     // Locomotion.MoveWeighted): each hand's up-and-down speed in the room, |v.z| over pose_sprint_min..max_ms -> 0..1,
     // averaged and eased (ratio += (target - ratio) * dt * pose_sprint_smoothing), 0 while both hands hold the same
     // item; the run is added only while the stick points within acos(pose_sprint_run_dot) of straight ahead (g_stick_fwd).
+    // The left stick click's run (pose_sprint_mode 2/3) is a button like the flat CapsLock: taken at once, not eased.
     // Then "Walk Speed Rate Run" = walk + (Running Speed Rate - walk) * ratio, so the game's own run maths
     // (its combat-stance cut while running included) does the rest.
     double g_sprint_ratio = 0.0;
@@ -6046,12 +6047,22 @@ namespace
         double want = 0.0;
         if (cfg.pose_sprint_mode == 1 || cfg.pose_sprint_mode == 3) want = (ratio_of(swing[0]) + ratio_of(swing[1])) * 0.5;
         if ((cfg.pose_sprint_mode == 2 || cfg.pose_sprint_mode == 3) && g_sprint_button_on) want = 1.0;
+        // The click is the flat game's CapsLock run (a button, not an analog swing): CapsLock sets Walk Speed Rate Run
+        // to Running Speed Rate at once (Willie's event graph) and the game's own character movement
+        // speeds him up from there. So the click's run (and its end) is taken at once, not eased; only the arm swing
+        // (an analog hand speed) gets B&S's ease. Before, the click went through the swing's 2/s ease on top of the
+        // game's own speed-up: 0.50 of the run 0.35 s after the click, 0.86 only after 1 s (Dec 11 sweep).
+        bool button_run = (cfg.pose_sprint_mode == 2 || cfg.pose_sprint_mode == 3) && g_sprint_button_on;
+        static bool button_run_was = false;
         // B&S UpdateRunning eases the ratio whatever the stick does (only a two-handed hold zeroes it), so a stick passing
         // through centre does not restart the ramp.
         if (!cfg.pose_sprint || same_item)
             g_sprint_ratio = 0.0;
+        else if (button_run || button_run_was)
+            g_sprint_ratio = want; // click on: the whole run now; click off: back to what the arms ask for now
         else if (dt > 0.0 && dt < 0.2)
             g_sprint_ratio += (want - g_sprint_ratio) * (std::min)(1.0, dt * cfg.pose_sprint_smoothing);
+        button_run_was = button_run;
         // B&S adds the run only while walking forward (Clamp01(dot(body forward, move)) > runDot,
         // move = stick turned by the head; its body follows the head). Here forward = straight ahead on the stick.
         double run = g_sprint_ratio;
@@ -6539,7 +6550,8 @@ namespace
     std::unordered_map<UObject*, SheathFit> g_sheath_fit;
     bool any_draw() { return g_draw[0].active || g_draw[1].active; }
     bool cfg_scabbard_free() { return hsvr::config().pose_draw_scabbard_free; }
-    bool try_draw(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Vec3& palm, const hsvr::Config& cfg, double scab_cm = 1e9);
+    bool try_draw(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Vec3& palm, const hsvr::Config& cfg, double scab_cm = 1e9,
+                  double quiver_cm = 1e9);
     bool in_own_slot(UObject* pawn, UObject* w);
     bool try_scabbard_grab(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Config& cfg);
     double scabbard_grab_cm(int side, UObject* pawn, const hsvr::Vec3& at, const hsvr::Config& cfg);
@@ -19645,19 +19657,28 @@ namespace
 
     // A hand closing at the quiver on his hip takes a bolt. The left hand: the game's own "Grab Bolt
     // From Quiver" (it always fills the left hand). The right: the same steps, into the right hand.
-    bool xbow_quiver_grab(int side, UObject* pawn, const hsvr::Vec3& at, const hsvr::Config& cfg)
+    // How far `at` is from the quiver on his hip (cm; its collision, else its middle). 1e9 = no quiver, crossbow handling off,
+    // or out of crossbow_quiver_reach_cm.
+    double xbow_quiver_cm(UObject* pawn, const hsvr::Vec3& at, const hsvr::Config& cfg)
     {
         using namespace hsvr;
-        if (!cfg.crossbow || !pawn) return false;
+        if (!cfg.crossbow || !pawn) return 1e9;
         UObject* q = object_property(pawn, STR("Attached Bolt Quiver"));
         UObject* qb = q ? object_property(q, STR("BaseMesh")) : nullptr;
-        if (!qb) return false;
+        if (!qb) return 1e9;
         Call cp(qb, STR("GetClosestPointOnCollision"));
         cp.three(STR("Point"), at.x, at.y, at.z);
         cp.run();
         double d = cp.number();
         if (d < 0.0) d = length(at - component_location(qb));
-        if (d > cfg.crossbow_quiver_reach_cm) return false;
+        return d > cfg.crossbow_quiver_reach_cm ? 1e9 : d;
+    }
+    bool xbow_quiver_grab(int side, UObject* pawn, const hsvr::Vec3& at, const hsvr::Config& cfg)
+    {
+        using namespace hsvr;
+        double d = xbow_quiver_cm(pawn, at, cfg);
+        if (d >= 1e8) return false;
+        UObject* q = object_property(pawn, STR("Attached Bolt Quiver"));
         int32_t* count = value_ptr<int32_t>(q, STR("Projectile Count"));
         if (!count || *count <= 0)
         {
@@ -20582,7 +20603,17 @@ namespace
                 double scab_cm = scabbard_grab_cm(side, pawn, palm_drawn, cfg);
                 UObject* other = object_property(pawn, side == 0 ? STR("Weapon R") : STR("Weapon L"));
                 if (scab_cm < 1e8 && other && !is_fist(other) && own_scabbard(other)) scab_cm = -1.0;
-                if (cfg.pose_draw && try_draw(side, pawn, mesh, at, palm_drawn, cfg, scab_cm)) continue;
+                // The bolt quiver on his hip is one more thing he carries: the nearest of it, a belt scabbard and what hangs on his
+                // slots is what the hand is on. (An empty quiver gives nothing, so it never stands in the way.)
+                double quiver_cm = xbow_quiver_cm(pawn, palm_drawn, cfg);
+                if (quiver_cm < 1e8)
+                {
+                    UObject* q = object_property(pawn, STR("Attached Bolt Quiver"));
+                    int32_t* n = q ? value_ptr<int32_t>(q, STR("Projectile Count")) : nullptr;
+                    if (!n || *n <= 0) quiver_cm = 1e9;
+                }
+                if (cfg.pose_draw && try_draw(side, pawn, mesh, at, palm_drawn, cfg, scab_cm, quiver_cm)) continue;
+                if (quiver_cm < 1e8 && scab_cm >= 0.0 && quiver_cm <= scab_cm && xbow_quiver_grab(side, pawn, palm_drawn, cfg)) continue;
             }
             if (try_scabbard_grab(side, pawn, mesh, palm_drawn, cfg)) continue;
             if (xbow_quiver_grab(side, pawn, palm_drawn, cfg)) continue;
@@ -23087,6 +23118,9 @@ namespace
         int side = -1;
         double turn_strength = 1.0; // x the most turn the arm puts into its weapon (flat_item_weight)
         double turn_damp = 1.0;     // x the turn's damping alone (pose_kind_*_stop_*)
+        // pose_kind_*_lag_* / _trail_*: x the pull's stiffness alone (his hand, drawn on the grip, behind your controller) and x the
+        // turn's stiffness alone (the weapon's angle behind your controller's). Neither touches a damping or a cap.
+        double pull_k = 1.0, turn_k = 1.0;
         // N m: the turn its weight needs about this hand's grip right now, |(centre - grip) x m g| (one hand only; 0 = none).
         // The heavy-weapon cut (turn_strength) is not taken off this part: see flat_drive (pose_hold_flat_weight_at_grip).
         double hold_need = 0.0;
@@ -23266,7 +23300,8 @@ namespace
         HSVR_LOG("Kind: %ls (head %ls, grip type %.0f) is %s", weapon->GetName().c_str(), head.empty() ? STR("-") : head.c_str(), gt, names[k]);
         return kinds[weapon] = k;
     }
-    // His tuning for that kind (pose_kind_*): stiffness x K, stopping x C, turn strength x (never above 1), after the weight cut.
+    // His tuning for that kind (pose_kind_*), after the weight cut: lag x the pull's stiffness, trail x the turn's stiffness, stop x
+    // the turn's damping, turn x the turn's strength cap (never above 1).
     void flat_kind_tuning(FlatArm& f, UObject* pawn, UObject* weapon, const hsvr::Config& cfg, bool two)
     {
         if (!cfg.pose_kind_tuning || !weapon || is_fist(weapon)) return; // fists / empty hand: flat's own arm
@@ -23284,15 +23319,19 @@ namespace
             return a <= am ? std::exp(std::log(lo) + (std::log(mid) - std::log(lo)) * (a / am))
                            : std::exp(std::log(mid) + (std::log(hi) - std::log(mid)) * ((a - am) / (1.0 - am)));
         };
-        double s, d, t = 1.0;
-        if (two) s = lerp(v[6], v[7], v[13]), d = lerp(v[8], v[9], v[14]);
-        else s = lerp(v[0], v[1], v[10]), d = lerp(v[2], v[3], v[11]), t = lerp(v[4], v[5], v[12]);
-        s = (std::max)(0.01, s), d = (std::max)(0.01, d);
+        double s, r, d, t = 1.0; // s lag (pull stiffness), r trail (turn stiffness), d stop, t turn
+        if (two) s = lerp(v[6], v[7], v[13]), r = lerp(v[17], v[18], v[20]), d = lerp(v[8], v[9], v[14]);
+        else s = lerp(v[0], v[1], v[10]), r = lerp(v[15], v[16], v[19]), d = lerp(v[2], v[3], v[11]), t = lerp(v[4], v[5], v[12]);
+        s = (std::max)(0.01, s), r = (std::max)(0.01, r), d = (std::max)(0.01, d);
         // Touching a foe or his weapon: flat's own spring (f.contact eases the size gain to pose_contact_gain); so does this.
         double keep = 1.0 - (std::min)(1.0, (std::max)(0.0, f.contact));
-        s = std::exp(std::log(s) * keep), d = std::exp(std::log(d) * keep), t = std::exp(std::log((std::max)(0.01, t)) * keep);
-        if (s == 1.0 && d == 1.0 && t == 1.0) return;
-        f.K *= s; // f.gain / f.damp_gain stay the size's (stamina reads the gain)
+        s = std::exp(std::log(s) * keep), r = std::exp(std::log(r) * keep), d = std::exp(std::log(d) * keep),
+        t = std::exp(std::log((std::max)(0.01, t)) * keep);
+        if (s == 1.0 && r == 1.0 && d == 1.0 && t == 1.0) return;
+        // K itself stays the arm's (f.gain / f.damp_gain stay the size's: stamina reads the gain); the pull and the turn each take
+        // their own factor (flat_pull_k, flat_pull_axes, flat_drive).
+        f.pull_k = s;
+        f.turn_k = r;
         // Stopping on the turn only (rot_c in flat_drive): overshoot past a sudden stop is the turn's; the pull's damping keeps how
         // closely the grip follows his hand (the Dec 10 test: x0.6 on both put a min Willie's mace 66% further behind his hand).
         f.turn_damp = d;
@@ -23300,12 +23339,12 @@ namespace
         static const void* logged[2] = {nullptr, nullptr};
         static double logged_v[2] = {0.0, 0.0};
         int side = f.side;
-        double key = s * 7.0 + d * 3.0 + t;
+        double key = s * 7.0 + r * 5.0 + d * 3.0 + t;
         if (side >= 0 && side < 2 && (logged[side] != weapon || std::fabs(logged_v[side] - key) > 0.01))
         {
             logged[side] = weapon, logged_v[side] = key;
-            HSVR_LOG("Kind: %s hand, %ls (%s): stiffness x%.2f, stopping x%.2f, turn x%.2f", side == 0 ? "left" : "right", weapon->GetName().c_str(),
-                     two ? "two hands" : "one hand", s, d, t);
+            HSVR_LOG("Kind: %s hand, %ls (%s): lag (pull stiffness) x%.2f, trail (turn stiffness) x%.2f, stopping x%.2f, turn x%.2f",
+                     side == 0 ? "left" : "right", weapon->GetName().c_str(), two ? "two hands" : "one hand", s, r, d, t);
         }
     }
     void flat_item_weight(FlatArm& f, UObject* weapon, double mass, double I_c, double com_cm, const hsvr::Config& cfg, bool two_far = false)
@@ -23377,7 +23416,8 @@ namespace
         if (!f.bones || f.K <= 0.0) return cap;
         Vec3 g = grip * 0.01;
         Vec3 r[3] = {f.elbow - f.shoulder, f.wrist - f.elbow, g - f.wrist};
-        double kap[3] = {f.I_up_t * f.K, f.I_fore * f.K, (f.I_hand + f.I_fore) * f.K};
+        const double K = f.K * f.pull_k; // the pull's stiffness (pose_kind_*_lag_*)
+        double kap[3] = {f.I_up_t * K, f.I_fore * K, (f.I_hand + f.I_fore) * K};
         double c = 0.0;
         for (int i = 0; i < 3; ++i)
         {
@@ -23415,7 +23455,8 @@ namespace
         double mu_t = (f.I_fore_a + f.I_up_a) * Iw / (arms_tw + Iw);
         d.pos_max = f.a_max * f.reach_m * d.mu_m;
         double ang = length(e_w);
-        Vec3 torque = e_w * (f.K * d.mu_h);
+        const double K = f.K * f.turn_k; // the turn's stiffness (pose_kind_*_trail_*)
+        Vec3 torque = e_w * (K * d.mu_h);
         double damp = d.mu_h, cap = d.mu_h;
         double over = 0.0;
         if (ang > 1e-4)
@@ -23426,8 +23467,8 @@ namespace
             double sw = length(swv);
             double s_sw, s_tw;
             double r_sw = wrist_ramp(sw - 45.0 / 57.2958, s_sw), r_tw = has_fa ? wrist_ramp(std::fabs(tw) - 85.0 / 57.2958, s_tw) : (s_tw = 0.0, 0.0);
-            if (sw > 1e-6) torque = torque + swv * (f.K * d.mu_f * r_sw / sw);
-            if (has_fa) torque = torque + fa * (f.K * mu_t * r_tw * (tw < 0.0 ? -1.0 : 1.0));
+            if (sw > 1e-6) torque = torque + swv * (K * d.mu_f * r_sw / sw);
+            if (has_fa) torque = torque + fa * (K * mu_t * r_tw * (tw < 0.0 ? -1.0 : 1.0));
             damp += d.mu_f * s_sw + mu_t * s_tw;
             cap += d.mu_f * s_sw + mu_t * s_tw;
             d.edge = (std::max)(s_sw, s_tw);
@@ -23435,7 +23476,7 @@ namespace
             over = std::sqrt(o_sw * o_sw + o_tw * o_tw);
         }
         d.over_deg = over * 57.2958;
-        d.rot_k = ang > 1e-4 ? (std::max)(f.K * d.mu_h, dot(torque, e_w) / (ang * ang)) : f.K * d.mu_h;
+        d.rot_k = ang > 1e-4 ? (std::max)(K * d.mu_h, dot(torque, e_w) / (ang * ang)) : K * d.mu_h;
         d.rot_c = f.C * damp * f.turn_damp;
         // Where his hand is on it (Matthew 2026-12-07: "if I hold a weapon at its balance point, it's going to be a lot easier to
         // wield than if I held it far away from the balance point"). His arm's whole turn, full, first carries the weapon's
@@ -23719,7 +23760,9 @@ namespace
         Vec3 ax[3] = {Vec3{1, 0, 0}, Vec3{0, 1, 0}, Vec3{0, 0, 1}};
         for (int i = 0; i < 3; ++i) v[i] = flat_pull_k(f, grip, normalized(rot.rotate(joint_in_item.rotate(ax[i]))));
         k = Vec3{v[0], v[1], v[2]};
-        double r = f.K > 0.0 ? f.C / f.K : 0.1;
+        // The damping as it was before the lag factor: the pull's damping stays C's (k x C / K), only its stiffness changes.
+        const double K = f.K * f.pull_k;
+        double r = K > 0.0 ? f.C / K : 0.1;
         c = k * r;
     }
     // The pavise strapped on a forearm, held there as flat holds it: locked to his forearm body, which his arm's drive moves with
@@ -23776,6 +23819,39 @@ namespace
                             "arm K %.0f, mass at the hand %.2f kg, reach %.2f m; shield %.2f kg",
                        arm == 0 ? "left" : "right", m.weapon->GetName().c_str(), length((pos + rot.rotate(m.drive_at)) - (tp + tq.rotate(m.drive_at))),
                        length(err_l) * 57.2958, pk.x, pk.y, pk.z, pos_max, rot_k, rot_max, fa.K, fa.m_arm, fa.reach_m, mass);
+    }
+    // The swing cap's per-kind multiplier (pose_kind_<kind>_cap_*, Matthew 2026-12-11 "Add speed cap per weapon kind"), on the
+    // same size line as the other pose_kind_* values (small = min Willie, big = giga, _med pinned at pose_kind_med_at; log space).
+    // Two hands while both hands hold it (the cap runs on the main hand). 1 for fists, kind 0 (daggers, flails, shields) and
+    // pose_kind_tuning=0.
+    double swing_cap_kind_k(int side, UObject* pawn, UObject* weapon, const hsvr::Config& cfg)
+    {
+        if (!cfg.pose_kind_tuning || !weapon || is_fist(weapon)) return 1.0;
+        const int k = weapon_kind(weapon);
+        if (k <= 0 || k > 7) return 1.0;
+        const bool two = g_two.active && g_two.weapon == weapon && g_two.bs_valid && g_pose.hand_valid[g_two.second];
+        const double* v = cfg.pose_kind_cap[k];
+        double lo = two ? v[2] : v[0], hi = two ? v[3] : v[1], mid = two ? v[5] : v[4];
+        if (lo == 1.0 && hi == 1.0 && (mid <= 0.0 || mid == 1.0)) return 1.0;
+        const double a = (std::min)(1.0, (std::max)(0.0, (body_size_factor(pawn) - 0.58) / (1.75 - 0.58)));
+        const double am = (std::min)(0.95, (std::max)(0.05, cfg.pose_kind_med_at));
+        lo = (std::max)(0.05, lo), hi = (std::max)(0.05, hi);
+        double r;
+        if (mid <= 0.0) r = std::exp(std::log(lo) + (std::log(hi) - std::log(lo)) * a);
+        else
+        {
+            mid = (std::max)(0.05, mid);
+            r = a <= am ? std::exp(std::log(lo) + (std::log(mid) - std::log(lo)) * (a / am))
+                        : std::exp(std::log(mid) + (std::log(hi) - std::log(mid)) * ((a - am) / (1.0 - am)));
+        }
+        static const void* logged[2] = {nullptr, nullptr};
+        static double logged_v[2] = {0.0, 0.0};
+        if (side >= 0 && side < 2 && (logged[side] != weapon || std::fabs(logged_v[side] - r) > 0.01))
+        {
+            logged[side] = weapon, logged_v[side] = r;
+            HSVR_LOG("Kind: %s hand, %ls (%s): swing cap x%.2f", side == 0 ? "left" : "right", weapon->GetName().c_str(), two ? "two hands" : "one hand", r);
+        }
+        return r;
     }
     bool g_hold_load_two = false; // the hand's load came from a two-hand hold
 
@@ -23839,7 +23915,8 @@ namespace
         // is not given back. No cap (the giga Willie, or pose_swing_cap 0): x1.
         // Cold (885fjl pose_swing_cap_cold) is the cap's too: flat's shiver slows the arm yet the game's cold rule still makes
         // flat drain ~1.8x more when cold; the cap's cold slowdown cut the joint's load instead (VR cold 72 vs warm 50 after 8 s).
-        // So the give-back covers scale x cold.
+        // So the give-back covers scale x cold. Not the per-kind cap (pose_kind_*_cap_*): Matthew 2026-12-11 chose "speed only,
+        // stamina as today" (rig: mace cap 0.5 with the give-back burned ~8x per swing).
         double cap_k = 1.0;
         if (!fist && cfg.pose_swing_cap && cfg.pose_stamina_cap_power > 0.0 && has_mr && mr < cfg.pose_swing_cap_free_from_mr && cfg.pose_swing_cap_scale > 0.0)
         {
@@ -23930,7 +24007,9 @@ namespace
         // -61% / -52%, tip -42% / -52% (side / overhead); cold with Shivers 0: -0..5%. VR has no shiver (pose_no_shiver), so the
         // slowdown alone: the cap x MRC(Shivers, 0..1 -> 1..pose_swing_cap_cold).
         const double cold_k = swing_cap_cold_k(pawn, cfg);
-        const double strength = (std::max)(0.3, 1.0 + 0.11 * mr) * (std::max)(0.05, cfg.pose_swing_cap_scale) * stamina_k * cold_k;
+        // Per weapon kind (pose_kind_*_cap_*): x on both caps, so a mace can top out slower than a dagger-light sword. 1 = as before.
+        const double kind_k = swing_cap_kind_k(side, pawn, weapon, cfg);
+        const double strength = (std::max)(0.3, 1.0 + 0.11 * mr) * (std::max)(0.05, cfg.pose_swing_cap_scale) * stamina_k * cold_k * kind_k;
         const double vcap = 1880.0 * strength / (1.0 + mass / 2.73);   // cm/s
         const double wcap = 28.7 * strength / (1.0 + I_grip / 0.6);    // rad/s
         g_swing_cap_v[side] = vcap, g_swing_cap_w[side] = wcap;
@@ -23949,8 +24028,8 @@ namespace
             if (now - s.last_log >= 0.5)
             {
                 HSVR_LOG("SwingCap: %s %ls: asked %.0f cm/s grip, %.1f rad/s turn; cap %.0f cm/s, %.1f rad/s (mass %.2f kg, inertia about the grip %.3f kg m^2, "
-                         "Muscle Rate %.2f, stamina %.0f, cold x%.2f, x%.2f); %d tick(s) capped, worst x%.1f over",
-                         side == 0 ? "left" : "right", weapon->GetName().c_str(), dl / dt, ang / dt, vcap, wcap, mass, I_grip, mr, st, cold_k, strength, s.bites, s.worst);
+                         "Muscle Rate %.2f, stamina %.0f, cold x%.2f, kind x%.2f, x%.2f); %d tick(s) capped, worst x%.1f over",
+                         side == 0 ? "left" : "right", weapon->GetName().c_str(), dl / dt, ang / dt, vcap, wcap, mass, I_grip, mr, st, cold_k, kind_k, strength, s.bites, s.worst);
                 s.last_log = now, s.bites = 0, s.worst = 0.0;
             }
         }
@@ -24019,7 +24098,7 @@ namespace
             // controller's point, the same runaway the other way (posed_grip). Now bounded by the stretch limit as well.
             flat_pull_axes(fa, posed_grip(target_pivot, pivot_world, h.on_weapon), rot, m.joint_in_item, pk, pc);
             fd.pos_k = (pk.x + pk.y + pk.z) / 3.0, fd.pos_c = (pc.x + pc.y + pc.z) / 3.0;
-            g_flat_k[side] = fa.K;
+            g_flat_k[side] = fa.K * fa.pull_k;
             g_flat_m[side] = fa.m_arm;
             g_flat_gain[side] = fa.gain;
             g_flat_pull[side] = (std::min)((std::min)(pk.x, pk.y), pk.z);
@@ -24197,8 +24276,8 @@ namespace
                     }
                 }
             }
-            g_flat_k[side] = fa1.K, g_flat_m[side] = fa1.m_arm;
-            g_flat_k[s2] = fa2.K, g_flat_m[s2] = fa2.m_arm;
+            g_flat_k[side] = fa1.K * fa1.pull_k, g_flat_m[side] = fa1.m_arm;
+            g_flat_k[s2] = fa2.K * fa2.pull_k, g_flat_m[s2] = fa2.m_arm;
             g_flat_gain[side] = fa1.gain, g_flat_gain[s2] = fa2.gain;
             double sm = fa1.m_arm + fa2.m_arm, sh = fa1.I_hand + fa2.I_hand, sf = fa1.I_fore + fa2.I_fore;
             double st = fa1.I_fore_a + fa1.I_up_a + fa2.I_fore_a + fa2.I_up_a;
@@ -28717,7 +28796,8 @@ namespace
     // that is left for the scabbard (the nearest thing to the hand is taken, as B&S's touch picks the nearest holder/handle).
     bool draw_slot(int side, UObject* pawn, UObject* mesh, int best, const Handle* best_h, double best_t, double best_d, const hsvr::Vec3& at,
                    const hsvr::Vec3& palm, const hsvr::Config& cfg);
-    bool try_draw(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Vec3& palm, const hsvr::Config& cfg, double scab_cm)
+    bool try_draw(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Vec3& palm, const hsvr::Config& cfg, double scab_cm,
+                  double quiver_cm)
     {
         using namespace hsvr;
         // What can be taken off him. A scabbarded weapon is drawn by its grip (the physical draw Matthew
@@ -28774,6 +28854,15 @@ namespace
             {
                 HSVR_LOG("Draw: %s hand: %ls %.1f cm away, but %s: the scabbard", side == 0 ? "left" : "right", w->GetName().c_str(), d,
                          scab_cm < 0.0 ? "the other hand holds a sword to sheathe and a belt scabbard is in reach" : "a belt scabbard is nearer");
+                continue;
+            }
+            // So is the bolt quiver, when it is nearer (Dec 11 sweep: his free-mode character hangs a buckler in Weapon Slot L 2, 4.2 cm
+            // from the quiver; every squeeze on the quiver drew the buckler, because this draw was looked at first and takes anything
+            // within pose_draw_zone_cm of any part of what hangs there).
+            if (quiver_cm < d)
+            {
+                HSVR_LOG("Draw: %s hand: %ls %.1f cm away, but the bolt quiver is nearer (%.1f cm)", side == 0 ? "left" : "right", w->GetName().c_str(), d,
+                         quiver_cm);
                 continue;
             }
             if (i == 4 && cfg.pose_pavise_strap)
@@ -39058,12 +39147,83 @@ namespace
         return r && (*(s.buffer.data() + r->GetOffset_Internal()) & 1);
     }
 
-    // Copies of the strip's candle stand (Matthew 2026-12-10 marker m02: the left table was put up inside the map's
-    // candle stand at (840, 1451), a Blueprint (BP_Prop_Light_Candle_Stand_001_C with three BP_Candle_C candles
-    // standing on it, separate actors), which the strip clearing (StaticMeshActors only) kept; its loose candles
-    // jittered against the table and threw its weapons off). The map's own stand is moved to `xs[0]` with
-    // everything standing on it (candles, its light-detection sphere, its two spot lights if they can move), and a
-    // copy of it, with copies of its candles (same class, mesh, turn and scale), goes at each other x.
+    // The candle stand (BP_Prop_Light_Candle_Stand_001_C): DefaultSceneRoot >
+    // Holder (the stand you see: a StaticMeshComponent with bSimulatePhysics, profile PhysicsActor) > three
+    // ChildActorComponents that spawn its BP_Candle_C candles (no collision, no physics: they ride the Holder) and
+    // Light > LightDetectorCollider; a PointLight hangs off the root (the map's copy has bAffectsWorld off).
+    // A simulating component does not follow its actor, so the actor's location says nothing about where the stand is:
+    // use the Holder's.
+    UObject* room_stand_mesh(UObject* stand)
+    {
+        UObject* h = stand ? object_property(stand, STR("Holder")) : nullptr;
+        if (h) return h;
+        Call root(stand, STR("K2_GetRootComponent"));
+        return root.run() ? root.object_result() : nullptr;
+    }
+
+    struct StripStand { UObject* stand; hsvr::Vec3 mesh; int candles; double up; };
+    // Candle stands whose mesh is on the wall strip, each with the candles on it (attached to that stand, within
+    // 40 cm of its mesh's origin across, 135-170 cm above it: its three stand 147-151 cm up, 26 cm either side of
+    // the middle one) and how upright its mesh is (`up`: its up vector's z); `stray` = candles on the strip on no
+    // stand, `old` = stand meshes or candles within 40 cm of x 840 (where the map's stand stood, now the weapon book).
+    std::vector<StripStand> room_strip_stands(int* stray = nullptr, int* old = nullptr, bool log = false)
+    {
+        using hsvr::Vec3;
+        auto on_strip = [](const Vec3& p) { return p.x > 560.0 && p.x < 1520.0 && p.y > g_room.wall_face - 230.0 && p.y < g_room.wall_face + 40.0; };
+        std::vector<StripStand> out;
+        int s = 0, o = 0;
+        std::vector<UObject*> stands;
+        find_all_of(STR("BP_Prop_Light_Candle_Stand_001_C"), stands);
+        for (UObject* a : stands)
+        {
+            if (!a || !object_alive(a) || a->GetName().rfind(STR("Default__"), 0) == 0) continue;
+            UObject* m = room_stand_mesh(a);
+            Vec3 p = m ? component_location(m) : actor_location(a);
+            if (!on_strip(p)) continue;
+            double up = 1.0;
+            if (m)
+            {
+                Call u(m, STR("GetUpVector"));
+                if (u.run()) up = u.vec().z;
+            }
+            out.push_back(StripStand{a, p, 0, up});
+            if (std::fabs(p.x - 840.0) < 40.0) ++o;
+            if (log)
+                HSVR_LOG("TestRoom: candle stand %ls: mesh at (%.0f, %.0f, %.0f), up %.3f", a->GetName().c_str(), p.x, p.y, p.z, up);
+        }
+        for (const TCHAR* cls : {STR("BP_Candle_C"), STR("BP_CandleMoveable_C")})
+        {
+            std::vector<UObject*> found;
+            find_all_of(cls, found);
+            for (UObject* c : found)
+            {
+                if (!c || !object_alive(c) || c->GetName().rfind(STR("Default__"), 0) == 0) continue;
+                Vec3 p = actor_location(c);
+                if (!on_strip(p)) continue;
+                if (std::fabs(p.x - 840.0) < 40.0) ++o;
+                Call pa(c, STR("GetAttachParentActor"));
+                UObject* parent = pa.run() ? pa.object_result() : nullptr;
+                StripStand* on = nullptr;
+                for (StripStand& st : out)
+                    if (st.stand == parent && std::hypot(p.x - st.mesh.x, p.y - st.mesh.y) < 40.0 && p.z - st.mesh.z > 135.0 && p.z - st.mesh.z < 170.0) on = &st;
+                if (on) ++on->candles;
+                else ++s;
+                if (log)
+                    HSVR_LOG("TestRoom: candle %ls at (%.0f, %.0f, %.0f), attached to %ls: %s", c->GetName().c_str(), p.x, p.y, p.z,
+                             parent ? parent->GetName().c_str() : STR("nothing"), on ? "on its stand" : "NOT on a stand");
+            }
+        }
+        if (stray) *stray = s;
+        if (old) *old = o;
+        return out;
+    }
+
+    // Matthew 2026-12-10 (marker m02): three candle stands on the wall strip, the map's own (at (840, 1451), where the
+    // weapon book now stands) at `spots[0]` and a copy at each other spot. Matthew 2026-12-11: the old way moved the
+    // actor, whose root went but whose stand (the simulating Holder) stayed at 840 inside the weapon book, and it
+    // teleported the candles off the stand to the new spot; the copies got three made-up candles each on top of the
+    // three their own Blueprint makes. Now the stand's Holder is moved (its candles and light-detection sphere ride
+    // it), and a copy is only the Blueprint (with its own candles), its point light off like the map's.
     void room_wall_candles(UObject* player, const std::vector<hsvr::Vec3>& spots)
     {
         using hsvr::Vec3;
@@ -39074,7 +39234,8 @@ namespace
             if (a && object_alive(a) && a->GetName().rfind(STR("Default__"), 0) != 0 &&
                 std::find(g_room.furniture.begin(), g_room.furniture.end(), a) == g_room.furniture.end())
             {
-                Vec3 p = actor_location(a);
+                UObject* m = room_stand_mesh(a);
+                Vec3 p = m ? component_location(m) : actor_location(a);
                 if (p.x > 560.0 && p.x < 1520.0 && p.y > g_room.wall_face - 230.0) stand = a;
             }
         if (!stand || spots.empty())
@@ -39082,11 +39243,41 @@ namespace
             HSVR_LOG("TestRoom: wall layout: no candle stand on the strip (%d in the level); none put up", (int)stands.size());
             return;
         }
+        auto describe = [](const char* when, UObject* a) {
+            UObject* m = room_stand_mesh(a);
+            Vec3 r = actor_location(a);
+            Vec3 h = m ? component_location(m) : r;
+            UObject* parent = nullptr;
+            if (m)
+            {
+                Call ap(m, STR("GetAttachParent"));
+                if (ap.run()) parent = ap.object_result();
+            }
+            int candles = 0;
+            for (const StripStand& st : room_strip_stands())
+                if (st.stand == a) candles = st.candles;
+            {
+                Call bb(a, STR("GetActorBounds"));
+                bb.flag(STR("bOnlyCollidingComponents"), true);
+                if (bb.run())
+                {
+                    Vec3 o = bb.vec(STR("Origin")), e = bb.vec(STR("BoxExtent"));
+                    HSVR_LOG("TestRoom: wall layout: candle stand %ls %s: colliding bounds (%.0f, %.0f, %.0f)..(%.0f, %.0f, %.0f)", a->GetName().c_str(), when,
+                             o.x - e.x, o.y - e.y, o.z - e.z, o.x + e.x, o.y + e.y, o.z + e.z);
+                }
+            }
+            HSVR_LOG("TestRoom: wall layout: candle stand %ls %s: actor (root) at (%.0f, %.0f, %.0f), its stand mesh %ls at (%.0f, %.0f, %.0f) simulating %d, attached to %ls; %d candle(s) on it",
+                     a->GetName().c_str(), when, r.x, r.y, r.z, m ? m->GetName().c_str() : STR("(none)"), h.x, h.y, h.z, room_is_simulating(m) ? 1 : 0,
+                     parent ? parent->GetName().c_str() : STR("nothing"), candles);
+        };
+        describe("before", stand);
+        UObject* holder = room_stand_mesh(stand);
         const Vec3 s0 = actor_location(stand);
-        // What stands on it: anything within 30 cm of its axis (any height: its lights hang 2-2.5 m over it).
+        const Vec3 h0 = holder ? component_location(holder) : s0;
+        // The level's own lights over it (separate actors within 30 cm of its axis; they hang 2-2.5 m over it) go too.
         struct Part { UObject* a; Vec3 off; };
-        std::vector<Part> parts;
-        for (const TCHAR* cls : {STR("BP_Candle_C"), STR("BP_CandleMoveable_C"), STR("BP_LightDetectionCollider_Sphere_C"), STR("SpotLight"), STR("PointLight")})
+        std::vector<Part> lights;
+        for (const TCHAR* cls : {STR("SpotLight"), STR("PointLight")})
         {
             std::vector<UObject*> found;
             find_all_of(cls, found);
@@ -39094,7 +39285,7 @@ namespace
             {
                 if (!a || !object_alive(a) || a->GetName().rfind(STR("Default__"), 0) == 0) continue;
                 Vec3 p = actor_location(a);
-                if (std::hypot(p.x - s0.x, p.y - s0.y) < 30.0) parts.push_back(Part{a, p - s0});
+                if (std::hypot(p.x - h0.x, p.y - h0.y) < 30.0) lights.push_back(Part{a, p - h0});
             }
         }
         auto place = [](UObject* a, const Vec3& at) {
@@ -39105,63 +39296,98 @@ namespace
             mv.run();
             return hsvr::length(actor_location(a) - at) < 1.0;
         };
-        const Vec3 d0{spots[0].x - s0.x, spots[0].y - s0.y, 0.0};
-        place(stand, s0 + d0);
-        int moved = 0;
-        for (const Part& pt : parts)
+        // Its footprint (colliding bounds; the map's stand stood with its back feet touching the wall, 49 cm out): each
+        // stand goes 3 cm clear of the face behind it, and down on the highest ground under its feet (Matthew 2026-12-11
+        // test pictures: the cellar's floor has rock meshes; a stand put down into one, or into the pillar's plinth,
+        // was shoved out 40 cm or tipped over by the physics).
+        double rear = 50.0, half_x = 51.0, bottom = 1.0;
         {
-            bool ok = place(pt.a, s0 + d0 + pt.off);
-            moved += ok;
-            HSVR_LOG("TestRoom: wall layout: candle stand part %ls (%ls) %s", pt.a->GetName().c_str(), pt.a->GetClassPrivate()->GetName().c_str(), ok ? "moved with it" : "did NOT move (static)");
+            Call bb(stand, STR("GetActorBounds"));
+            bb.flag(STR("bOnlyCollidingComponents"), true);
+            if (bb.run())
+            {
+                Vec3 o = bb.vec(STR("Origin")), e = bb.vec(STR("BoxExtent"));
+                if (e.y > 10.0 && e.y < 100.0)
+                {
+                    rear = o.y + e.y - h0.y;
+                    half_x = (std::max)(std::fabs(o.x - e.x - h0.x), std::fabs(o.x + e.x - h0.x));
+                    bottom = h0.z - (o.z - e.z);
+                }
+            }
         }
-        HSVR_LOG("TestRoom: wall layout: map's candle stand %ls moved from (%.0f, %.0f) to (%.0f, %.0f); %d of %d parts went with it", stand->GetName().c_str(), s0.x, s0.y,
-                 spots[0].x, spots[0].y, moved, (int)parts.size());
-        // Copies.
-        auto scale_of = [](UObject* a) {
-            Call sc(a, STR("GetActorScale3D"));
-            return sc.run() ? sc.vec() : Vec3{1.0, 1.0, 1.0};
+        auto stand_at = [&](const Vec3& spot) {
+            Vec3 at{spot.x, spot.y - rear - 3.0, spot.z};
+            double hi = -1e9, lo = 1e9;
+            for (const Vec3& f : {Vec3{0.0, 0.0, 0.0}, Vec3{0.8 * half_x, 0.0, 0.0}, Vec3{-0.8 * half_x, 0.0, 0.0}, Vec3{0.0, 0.8 * rear, 0.0}, Vec3{0.0, -0.8 * rear, 0.0}})
+            {
+                Vec3 stop;
+                double z = spot.z;
+                if (world_sweep(Vec3{at.x + f.x, at.y + f.y, spot.z + 40.0}, Vec3{at.x + f.x, at.y + f.y, spot.z - 30.0}, 2.0, 0.0, false, stop) == 1) z = stop.z - 2.0;
+                hi = (std::max)(hi, z);
+                lo = (std::min)(lo, z);
+            }
+            at.z = hi + bottom + 1.0;
+            HSVR_LOG("TestRoom: wall layout: candle stand at x %.0f: (%.0f, %.0f), %.0f cm off the face behind it (y %.0f); ground under its feet %.1f to %.1f (floor %.1f)",
+                     spot.x, at.x, at.y, spot.y - at.y, spot.y, lo, hi, spot.z);
+            return at; // where its stand mesh goes
         };
-        auto rot_of = [](UObject* a) {
-            Call r(a, STR("K2_GetActorRotation"));
-            r.run();
-            return r.rot();
+        const Vec3 m0 = stand_at(spots[0]);
+        const Vec3 d0{m0.x - h0.x, m0.y - h0.y, m0.z - h0.z};
+        place(stand, s0 + d0);
+        describe("after K2_SetActorLocation", stand);
+        if (holder && hsvr::length(component_location(holder) - m0) > 0.5)
+        {
+            Call mv(holder, STR("K2_SetWorldLocation"));
+            mv.three(STR("NewLocation"), m0.x, m0.y, m0.z);
+            mv.flag(STR("bSweep"), false);
+            mv.flag(STR("bTeleport"), true);
+            mv.run();
+        }
+        // With test_room_freeze_props it holds still where it was put, upright (like the hay and barrels): the cellar
+        // floor's rock meshes rock a physics stand onto a lean (Matthew 2026-12-11 test pictures: the middle stand,
+        // one foot on a rock 5-7 cm up, leaned 13 deg and a candle hung out over its foot).
+        auto hold = [](UObject* a) {
+            UObject* m = hsvr::config().test_room_freeze_props ? room_stand_mesh(a) : nullptr;
+            if (!m || !room_is_simulating(m)) return;
+            Call sp(m, STR("SetSimulatePhysics"));
+            sp.first_flag(false);
+            sp.run();
         };
-        auto mesh_comp = [](UObject* a) -> UObject* {
-            Call root(a, STR("K2_GetRootComponent"));
-            UObject* c = root.run() ? root.object_result() : nullptr;
-            if (c && object_property(c, STR("StaticMesh"))) return c;
-            return object_property(a, STR("StaticMeshComponent"));
-        };
+        hold(stand);
+        int moved = 0;
+        for (const Part& pt : lights)
+        {
+            bool ok = place(pt.a, h0 + d0 + pt.off);
+            moved += ok;
+            HSVR_LOG("TestRoom: wall layout: light over the candle stand %ls %s", pt.a->GetName().c_str(), ok ? "moved with it" : "did NOT move (static)");
+        }
+        describe("after", stand);
+        HSVR_LOG("TestRoom: wall layout: map's candle stand %ls moved from (%.0f, %.0f) to (%.0f, %.0f); %d of %d light(s) over it went with it", stand->GetName().c_str(), h0.x, h0.y,
+                 m0.x, m0.y, moved, (int)lights.size());
+        // Copies: the Blueprint alone (it makes its own candles), turned and scaled like the map's.
+        Call rot(stand, STR("K2_GetActorRotation"));
+        rot.run();
+        Call sc(stand, STR("GetActorScale3D"));
+        const Vec3 scale = sc.run() ? sc.vec() : Vec3{1.0, 1.0, 1.0};
         for (size_t i = 1; i < spots.size(); ++i)
         {
-            const Vec3 at{spots[i].x, spots[i].y, s0.z};
-            UObject* copy = room_spawn_class(stand->GetClassPrivate(), player, at, rot_of(stand), [](UObject*) {}, scale_of(stand));
+            const Vec3 at = stand_at(spots[i]) + Vec3{0.0, 0.0, s0.z - h0.z}; // its root; the Blueprint's Holder sits on it
+            UObject* copy = room_spawn_class(stand->GetClassPrivate(), player, at, rot.rot(), [](UObject*) {}, scale);
             if (!copy)
             {
                 HSVR_LOG("TestRoom: wall layout: candle stand copy at x %.0f NOT spawned", at.x);
                 continue;
             }
             g_room.furniture.push_back(copy);
-            int candles = 0;
-            for (const Part& pt : parts)
+            if (UObject* pl = object_property(copy, STR("PointLight")))
             {
-                std::wstring cn = pt.a->GetClassPrivate()->GetName();
-                if (cn != STR("BP_Candle_C") && cn != STR("BP_CandleMoveable_C")) continue; // the lights and the light-detection sphere stay the map's own
-                UObject* c = room_spawn_class(pt.a->GetClassPrivate(), player, at + pt.off, rot_of(pt.a), [](UObject*) {}, scale_of(pt.a));
-                if (!c) continue;
-                g_room.furniture.push_back(c);
-                UObject* from = mesh_comp(pt.a);
-                UObject* to = mesh_comp(c);
-                UObject* mesh = from ? object_property(from, STR("StaticMesh")) : nullptr;
-                if (to && mesh && object_property(to, STR("StaticMesh")) != mesh)
-                {
-                    Call sm(to, STR("SetStaticMesh"));
-                    sm.object(STR("NewMesh"), mesh);
-                    sm.run();
-                }
-                ++candles;
+                Call vis(pl, STR("SetVisibility"));
+                vis.flag(STR("bNewVisibility"), false);
+                vis.flag(STR("bPropagateToChildren"), false);
+                vis.run();
             }
-            HSVR_LOG("TestRoom: wall layout: candle stand copy %ls at (%.0f, %.0f) with %d candle(s)", copy->GetName().c_str(), at.x, at.y, candles);
+            hold(copy);
+            describe("copy", copy);
         }
     }
 
@@ -39221,18 +39447,29 @@ namespace
         // Matthew 2026-12-10 (marker m02), facing the wall, left to right: candle stand, Willie book, table, candle
         // stand, table, weapon book, candle stand. Facing +y, his right is -x. The middle stand stands in front of
         // the wall pillar at x 1100, between the tables (1160-1340 and 860-1040).
-        // Each stands 49 cm out from whatever is behind it at its x (the map's stand stood 49 cm off the wall; the
-        // middle one has the pillar behind it).
+        // Each stands clear of whatever is behind it at its x (the middle one has the pillar behind it).
         {
             std::vector<Vec3> spots;
             for (double x : {1100.0, 1455.0, 745.0})
             {
-                Vec3 stop;
+                // Low down too (Matthew 2026-12-11 test pictures: at 1 m the pillar's shaft read 1482, but its plinth
+                // stands further out, and the stand's feet put down 49 cm off the shaft went into it and it tipped over).
                 double back = face;
-                if (world_sweep(Vec3{x, 1150.0, floor_z + 100.0}, Vec3{x, 1750.0, floor_z + 100.0}, 5.0, 0.0, false, stop, nullptr, nullptr) == 1 && stop.y + 5.0 > face - 120.0)
-                    back = (std::min)(face, stop.y + 5.0);
-                spots.push_back(Vec3{x, back - 49.0, floor_z});
-                HSVR_LOG("TestRoom: wall layout: candle stand at x %.0f: wall/pillar face y %.0f", x, back);
+                std::string seen;
+                for (double up : {3.0, 6.0, 12.0, 30.0, 60.0, 100.0})
+                {
+                    Vec3 stop;
+                    std::wstring name;
+                    if (world_sweep(Vec3{x, 1150.0, floor_z + up}, Vec3{x, 1750.0, floor_z + up}, 5.0, 0.0, false, stop, nullptr, &name, true) == 1 && stop.y + 5.0 > face - 120.0)
+                    {
+                        back = (std::min)(back, stop.y + 5.0);
+                        char one[160];
+                        snprintf(one, sizeof one, " %.0f up: %.0f (%ls);", up, stop.y + 5.0, name.c_str());
+                        seen += one;
+                    }
+                }
+                spots.push_back(Vec3{x, back, floor_z}); // the face behind it: room_wall_candles stands it clear of that
+                HSVR_LOG("TestRoom: wall layout: candle stand at x %.0f: wall/pillar face y %.0f (%s)", x, back, seen.c_str());
             }
             room_wall_candles(player, spots);
         }
@@ -40652,18 +40889,31 @@ namespace
         if (w == "room_books") { value = (double)g_room.books.size(); return true; }
         if (w == "room_wall") { value = g_room.wall ? 1.0 : 0.0; return true; }
         if (w == "room_tables") { value = (double)g_room.tables.size(); return true; }
-        // room_candles: candle stands on the wall strip (wall layout: 3, Matthew 2026-12-10).
-        if (w == "room_candles")
+        // room_candles: candle stands whose stand mesh (its simulating Holder, not the actor) is on the wall strip
+        // (wall layout: 3, Matthew 2026-12-10). room_candle_spots: of x 745, 1100 and 1455, how many have a stand
+        // mesh within 15 cm. room_candle_bad: stands without exactly 3 candles on them (the Blueprint's three) or leaning
+        // over 10 deg.
+        // room_candle_stray: candles on the strip more than 32 cm from every stand's axis. room_candle_old: stand
+        // meshes or candles within 40 cm of x 840, where the map's stand stood (Matthew 2026-12-11).
+        if (w == "room_candles" || w == "room_candle_spots" || w == "room_candle_bad" || w == "room_candle_stray" || w == "room_candle_old")
         {
-            std::vector<UObject*> stands;
-            find_all_of(STR("BP_Prop_Light_Candle_Stand_001_C"), stands);
-            value = 0.0;
-            for (UObject* a : stands)
-                if (a && object_alive(a) && a->GetName().rfind(STR("Default__"), 0) != 0)
-                {
-                    Vec3 p = actor_location(a);
-                    if (p.x > 560.0 && p.x < 1520.0 && p.y > g_room.wall_face - 230.0) value += 1.0;
-                }
+            int stray = 0, old = 0;
+            std::vector<StripStand> st = room_strip_stands(&stray, &old, w == "room_candle_bad");
+            if (w == "room_candles") value = (double)st.size();
+            else if (w == "room_candle_stray") value = stray;
+            else if (w == "room_candle_old") value = old;
+            else if (w == "room_candle_bad")
+            {
+                value = 0.0;
+                for (const StripStand& s : st) value += (s.candles != 3 || s.up < 0.985) ? 1.0 : 0.0; // 3 candles, within 10 deg of upright
+            }
+            else
+            {
+                value = 0.0;
+                for (double x : {745.0, 1100.0, 1455.0})
+                    for (const StripStand& s : st)
+                        if (std::fabs(s.mesh.x - x) < 15.0) { value += 1.0; break; }
+            }
             return true;
         }
         // room_jug_z: how high the newest water jug (weapon book "Water jug") stands above the floor, cm (-1 none).
@@ -41884,6 +42134,21 @@ namespace
                 hsvr::shared().photo_pitch.store(std::atan2(d.z, std::sqrt(d.x * d.x + d.y * d.y)) * 57.29577951308232);
                 hsvr::shared().photo_on.store(true);
                 HSVR_LOG("Script: hsvr.book_photo %d %.0f: camera at (%.0f, %.0f, %.0f) looking at the page", bi, cm, at.x, at.y, at.z);
+                continue;
+            }
+            // hsvr.photo_at <x> <y> <z> <look x> <look y> <look z>: the test camera at a world point, looking at another.
+            if (entry.command.rfind("hsvr.photo_at ", 0) == 0)
+            {
+                hsvr::Vec3 at, look;
+                if (sscanf(entry.command.c_str() + 14, "%lf %lf %lf %lf %lf %lf", &at.x, &at.y, &at.z, &look.x, &look.y, &look.z) != 6) continue;
+                hsvr::Vec3 d = look - at;
+                hsvr::shared().photo_x.store(at.x);
+                hsvr::shared().photo_y.store(at.y);
+                hsvr::shared().photo_z.store(at.z);
+                hsvr::shared().photo_yaw.store(std::atan2(d.y, d.x) * 57.29577951308232);
+                hsvr::shared().photo_pitch.store(std::atan2(d.z, std::sqrt(d.x * d.x + d.y * d.y)) * 57.29577951308232);
+                hsvr::shared().photo_on.store(true);
+                HSVR_LOG("Script: hsvr.photo_at: camera at (%.0f, %.0f, %.0f) looking at (%.0f, %.0f, %.0f)", at.x, at.y, at.z, look.x, look.y, look.z);
                 continue;
             }
             if (entry.command.rfind("hsvr.photo_cam ", 0) == 0)

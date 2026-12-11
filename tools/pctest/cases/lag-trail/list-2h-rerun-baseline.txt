@@ -1,0 +1,3 @@
+# 2H rerun on the installed dll (old stiff key)
+B_2h_r1|steps-min_bastard_2h-more.txt|dev_overswing=1;pose_kind_sword1h_stiff_two_small=0.7;pose_kind_sword2h_stiff_two_small=0.7
+B_2h_r2|steps-min_bastard_2h-more.txt|dev_overswing=1;pose_kind_sword1h_stiff_two_small=0.7;pose_kind_sword2h_stiff_two_small=0.7
