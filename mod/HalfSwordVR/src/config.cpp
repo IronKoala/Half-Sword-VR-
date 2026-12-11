@@ -610,6 +610,17 @@ namespace hsvr
                     num(names[k][v].c_str(), c.pose_kind[k][v]);
                 }
         }
+        {
+            static const char* kinds[8] = {"", "sword1h", "sword2h", "mace1h", "mace2h", "axe1h", "axe2h", "polearm"};
+            static const char* vals[6] = {"cap_small", "cap_big", "cap_two_small", "cap_two_big", "cap_med", "cap_two_med"};
+            static std::string names[8][6];
+            for (int k = 1; k < 8; ++k)
+                for (int v = 0; v < 6; ++v)
+                {
+                    if (names[k][v].empty()) names[k][v] = std::string("pose_kind_") + kinds[k] + "_" + vals[v];
+                    num(names[k][v].c_str(), c.pose_kind_cap[k][v]);
+                }
+        }
         num("pose_slide_ring_max_len_cm", c.pose_slide_ring_max_len_cm);
         num("pose_slide_ring_max_width_cm", c.pose_slide_ring_max_width_cm);
         num("pose_slide_gap_max_cm", c.pose_slide_gap_max_cm);
