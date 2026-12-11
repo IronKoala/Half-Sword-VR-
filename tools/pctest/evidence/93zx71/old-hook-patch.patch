@@ -1,0 +1,1433 @@
+diff --git a/mod/HalfSwordVR/src/dllmain.cpp b/mod/HalfSwordVR/src/dllmain.cpp
+index af91364e..89819894 100644
+--- a/mod/HalfSwordVR/src/dllmain.cpp
++++ b/mod/HalfSwordVR/src/dllmain.cpp
+@@ -2369,10 +2369,39 @@ namespace
+     std::atomic<bool> g_fake_rstick{false};   // test: hsvr.press_rstick 1 holds the right stick click (slow motion)
+     std::atomic<bool> g_fake_stick_click{false}; // test: hsvr.stick_click 1 holds the left stick click
+     std::atomic<double> g_fake_stick[2] = {-9.0, 0.0}; // test: hsvr.stick <x> <y> holds the left stick (x -9 = off)
+-    std::string g_park_socket;                  // test: hsvr.arm_park <socket> (arm mode 13): right hand there
++    std::string g_park_socket;                  // test: hsvr.arm_park <socket> [hand] (arm mode 13): that hand there
++    int g_park_hand = 1;                        // test: arm_park's hand (0 left, 1 right = default)
++    struct BladePath // test: hsvr.arm_blade <hand> <socket> <in|out> (arm mode 26)
++    {
++        int hand = 1;
++        bool in = true;
++        bool tilt = false;    // "tilt": in, leaning the blade toward his shoulder as a person would
++        double nearest = 1e9; // the closest its tip has come to the mouth before the sheathe began (cm)
++        double lean = 0.0;    // how far it is leaned (deg)
++        std::string socket;
++        double t0 = -1.0, len = 80.0, from = 0.0;
++        hsvr::Vec3 last{}, off{}, held_done{};
++        hsvr::Quat aim{0, 0, 0, 1};
++    };
++    BladePath g_blade_path;
++    struct HandAt // test: hsvr.hand_at <hand> <spot> [cm] [socket]: that hand's palm on a spot, in any arm mode
++    {
++        std::string spot; // empty = off
++        std::string socket;
++        double cm = 0.0;
++        hsvr::Vec3 corr{};
++    };
++    HandAt g_hand_at[2];
++    bool test_spot(int side, const HandAt& ha, hsvr::Vec3& out);
++    bool test_blade_line(int side, const std::string& spot, hsvr::Vec3& m, hsvr::Vec3& ax);
++    hsvr::Vec3 hand_grab_point(UObject* mesh, int side);
++    double g_blade_other[3] = {40.0, 15.0, -10.0}; // test: hsvr.blade_other <fwd> <out> <up>: the idle hand in mode 26, from its shoulder
+     double g_arm_floor[3] = {45.0, 15.0, 5.0};
+     bool g_arm_item_from_player = false; // set by hsvr.player_to_item: an unnamed arm_to_item keeps its pick
+     std::wstring g_arm_item_name; // hsvr.arm_to_item's optional name part: only a weapon whose name has it
++    std::wstring g_arm_foe_slot; // test (3uvj55 r3): hsvr.foe_slot_to_hand's slot var: mode 15 reaches for the item in the first foe's slot
++    UObject* g_give_to = nullptr; // test (3uvj55 r3): hsvr.foe_give_weapon's foe: script_give_weapon equips him instead of the player
++    double g_path_test[2] = {30.0, 0.0}; // test: hsvr.arm_path <cm/s> (arm mode 25): [speed, start time]
+     double g_slot_test[5] = {1.0, 4.0, 0.0, 0.0, 0.0}; // test: hsvr.arm_to_slot <hand> <slot 0-4> <along cm> <out cm> [cm/s] (arm mode 22)
+     std::atomic<double> g_fake_jitter_cm{0.0};
+     bool two_hands_hold(UObject* weapon); // both hands on this weapon (defined with g_two)
+@@ -3089,6 +3118,7 @@ namespace
+                 double up = side == 1 ? (to >= from ? (std::min)(to, from + moved) : (std::max)(to, from - moved)) : 0.0;
+                 local = Vec3{40.0, out * 15.0, -10.0 + up};
+             }
++            else if (mode == 26) local = Vec3{g_blade_other[0], out * g_blade_other[1], g_blade_other[2]};
+             else if (mode == 4) local = Vec3{15.0, out * 15.0, 45.0};
+             else if (mode == 5) local = Vec3{45.0, out * 15.0, -175.0}; // under the floor: the weapon is stopped by the ground
+             else if (mode == 6) local = Vec3{62.0 + 8.0 * std::sin(now * 1.0), out * 10.0, 5.0}; // reaching out past his arm: the shoulder reaches
+@@ -3185,7 +3215,20 @@ namespace
+                 // to the made-up circle (run 11 floor_kick: "target jumped 81 cm in 14 ms" 0.6 s after the pickup, the
+                 // crouched arm could not follow and the stretch let-go dropped it).
+                 bool in_hand = item && (object_property(g_pose.pawn, STR("Weapon R")) == item || object_property(g_pose.pawn, STR("Weapon L")) == item);
+-                if (!in_hand && (!item || now - found_at > 1.0))
++                if (!in_hand && !g_arm_foe_slot.empty())
++                {
++                    // hsvr.foe_slot_to_hand: the item in the first foe's slot, where his belt holds it (looked up every frame).
++                    item = nullptr;
++                    std::vector<UObject*> fs;
++                    UObjectGlobals::FindAllOf(STR("Willie_BP_C"), fs);
++                    for (UObject* f : fs)
++                    {
++                        if (!f || f == g_pose.pawn || !object_alive(f) || f->GetName().rfind(STR("Default__"), 0) == 0) continue;
++                        UObject* it = object_property(f, g_arm_foe_slot.c_str());
++                        if (object_alive(it)) { item = it; break; }
++                    }
++                }
++                else if (!in_hand && (!item || now - found_at > 1.0))
+                 {
+                     found_at = now;
+                     item = nullptr;
+@@ -3372,6 +3415,23 @@ namespace
+                 }
+                 if (have) grip = last;
+             }
++            if (mode == 25 && side == 1)
++            {
++                // Path test (hsvr.arm_path <cm/s>): the right hand goes from the front to his right side, behind his
++                // hip and back to the front, at this speed, then stays in front.
++                static const Vec3 pts[5] = {{40.0, 15.0, -10.0}, {10.0, 35.0, -40.0}, {-5.0, 30.0, -55.0}, {-30.0, 22.0, -55.0}, {40.0, 15.0, -10.0}};
++                if (g_path_test[1] < 0.0) g_path_test[1] = now;
++                double t = (std::max)(0.0, now - g_path_test[1]), dist = t * (std::max)(1.0, g_path_test[0]);
++                Vec3 at = pts[4];
++                for (int i = 0; i < 4; ++i)
++                {
++                    Vec3 d = pts[i + 1] - pts[i];
++                    double l = length(d);
++                    if (dist <= l) { at = pts[i] + d * (dist / l); break; }
++                    dist -= l;
++                }
++                grip = shoulder + body.rotate(at);
++            }
+             if (mode == 14 && side == 1 && g_pose.pawn)
+             {
+                 // Floor test: the right controller this far ahead of and beside his capsule, this high above
+@@ -3395,7 +3455,7 @@ namespace
+                 eased14_at = now;
+                 grip = eased14;
+             }
+-            if (mode == 13 && side == 1 && g_pose.pawn && !g_park_socket.empty())
++            if (mode == 13 && side == g_park_hand && g_pose.pawn && !g_park_socket.empty())
+             {
+                 // Holster test: the right hand's grip point parked on a named socket of his mesh.
+                 // "hsvr.arm_park <socket> <cm>": that many cm out in front of it (his facing), e.g. the
+@@ -3547,6 +3607,100 @@ namespace
+             // the controller's sideways axis, so the blade's tip whips up and down while the hand hardly moves.
+             if (mode == 25 && side == 1)
+                 grip_rot = (grip_rot * quat_axis_angle(Vec3{0, 1, 0}, 1.047 * std::sin(now * (std::max)(1.0, g_fake_two_up.load())))).normalized();
++            if (mode == 26 && side == g_blade_path.hand && g_pose.pawn)
++            {
++                // Test (hsvr.arm_blade <hand> <socket> <in|out>): the held weapon's blade turned onto that
++                // socket's +Z (as mode 10 aims), its BaseMesh run along that line. in: 2 s lining up with the
++                // tip 35 cm short of the mouth, then 3 s to 5 cm from seated. out: from where it is to 35 cm clear.
++                BladePath& bt = g_blade_path;
++                UObject* held = object_property(g_pose.pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
++                UObject* base = held ? object_property(held, STR("BaseMesh")) : nullptr;
++                UObject* mesh = object_property(g_pose.pawn, STR("Mesh"));
++                if (base && mesh)
++                {
++                    Vec3 bp = component_location(base);
++                    Vec3 m, ax;
++                    if (!test_blade_line(side, bt.socket, m, ax))
++                    {
++                        m = socket_location(mesh, bone_fname(bt.socket));
++                        ax = socket_rotation(mesh, bone_fname(bt.socket)).rotate(Vec3{0, 0, 1});
++                    }
++                    if (bt.t0 < 0.0)
++                    {
++                        bt.t0 = now;
++                        bt.len = blade_length(held);
++                        bt.from = bt.in ? bt.len + 35.0 : dot(m - bp, ax);
++                        bt.last = g_pose.raw_target[side];
++                        bt.off = bt.last - bp;
++                    }
++                    Vec3 have = component_rotation(base).rotate(Vec3{0, 0, 1});
++                    Vec3 line = ax; // the line the base runs along and the blade points down
++                    const bool engaged = sheathing_socket(side) != nullptr;
++                    bt.lean = 0.0;
++                    if (bt.tilt && !engaged)
++                    {
++                        // A person leans the blade so that the hand stays within the arm's reach with the
++                        // tip at the mouth: the least lean (at most 25 of the 30 deg the gate allows) with
++                        // |wrist target - shoulder| within the arm: |C - line * len| <= R.
++                        const ArmCalibration& ac = g_pose.arm[side];
++                        double R = ac.upper_length + ac.lower_length - 1.0;
++                        Vec3 wrist = g_pose.raw_target[side] - bt.last; // the controller grip -> wrist offset
++                        Vec3 C = m + bt.off + wrist - shoulder;
++                        double cl = length(C);
++                        if (cl > 1.0 && length(C - ax * bt.len) > R)
++                        {
++                            Vec3 cd = C * (1.0 / cl);
++                            double now_a = std::acos((std::max)(-1.0, (std::min)(1.0, dot(cd, ax))));
++                            double need = std::acos((std::max)(-1.0, (std::min)(1.0, (cl * cl + bt.len * bt.len - R * R) / (2.0 * cl * bt.len))));
++                            double a = (std::min)((std::max)(0.0, now_a - need), 25.0 / 57.2958);
++                            Vec3 k = cross(ax, cd);
++                            if (length(k) > 1e-6)
++                            {
++                                line = quat_axis_angle(k * (1.0 / length(k)), a).rotate(ax);
++                                bt.lean = a * 57.2958;
++                            }
++                        }
++                    }
++                    if (bt.in && !engaged) bt.nearest = (std::min)(bt.nearest, length(bp + have * bt.len - m));
++                    Vec3 turn = cross(have, line);
++                    double sn = length(turn), err = std::atan2(sn, dot(have, line));
++                    if (sn > 1e-6) bt.aim = (quat_axis_angle(turn * (1.0 / sn), err * 0.15) * bt.aim).normalized();
++                    double to = bt.in ? 5.0 : bt.len + 35.0;
++                    double u = (std::min)(1.0, (std::max)(0.0, (now - bt.t0 - (bt.in ? 2.0 : 0.0)) / 3.0));
++                    bt.off = bt.off + ((bt.last - bp) - bt.off) * 0.08;
++                    if (length(bt.off) > 35.0) bt.off = bt.off * (35.0 / length(bt.off)); // stopped: no wind-up
++                    grip = m - line * (bt.from + (to - bt.from) * u) + bt.off;
++                    bt.last = grip;
++                    bt.held_done = grip;
++                    HSVR_LOG_EVERY(0.5, "Test blade: %s hand %s %s: base %.1f cm from the mouth along the line, %.0f deg off; leaned %.1f deg; closest tip so far %.1f cm",
++                                   side == 0 ? "left" : "right", bt.in ? "into" : "out of", bt.socket.c_str(), dot(m - bp, ax), err * 57.2958, bt.lean, bt.nearest);
++                }
++                else if (bt.t0 >= 0.0)
++                    grip = bt.held_done; // seated and let go: the hand stays where it finished
++                grip_rot = (bt.aim * body * rot_to_quat(60.0, 0.0, 0.0)).normalized();
++            }
++            if (!g_hand_at[side].spot.empty() && g_pose.pawn)
++            {
++                // Test (hsvr.hand_at): the palm, not the controller, is brought onto the spot: what is left
++                // between them is added to the controller a little each frame (at most 35 cm).
++                HandAt& ha = g_hand_at[side];
++                Vec3 want;
++                UObject* mesh = object_property(g_pose.pawn, STR("Mesh"));
++                if (mesh && test_spot(side, ha, want))
++                {
++                    // Where the palm would be with the wrist on the controller's target, the arm's reach left
++                    // out: measured on the drawn palm it wound 35 cm past whatever was out of reach.
++                    Vec3 drawn = hand_grab_point(mesh, side);
++                    Vec3 miss = want - drawn;
++                    Vec3 wished = g_pose.raw_target[side] + (drawn - socket_location(mesh, bone_fname(side == 0 ? "hand_l" : "hand_r")));
++                    ha.corr = ha.corr + (want - wished) * 0.2;
++                    if (length(ha.corr) > 35.0) ha.corr = ha.corr * (35.0 / length(ha.corr));
++                    grip = want + ha.corr;
++                    HSVR_LOG_EVERY(0.5, "Test hand_at: %s palm %.1f cm from the %s", side == 0 ? "left" : "right", length(miss), ha.spot.c_str());
++                }
++                else
++                    HSVR_LOG_EVERY(1.0, "Test hand_at: %s hand has no %s to go to", side == 0 ? "left" : "right", ha.spot.c_str());
++            }
+             if (mode == 23 && side == 1) grip_rot = (grip_rot * quat_axis_angle(Vec3{1, 0, 0}, 0.785 * std::sin(now * 2.0 * 3.14159265358979))).normalized();
+             if (mode == 9) grip_rot = (body * quat_axis_angle(Vec3{0, 1, 0}, std::fmod(now, 6.0) / 6.0 * 2.0 * 3.14159265358979) * rot_to_quat(60.0, 0.0, 0.0)).normalized();
+             if (double roll = g_fake_roll_deg[side].load(); roll != 0.0)
+@@ -30666,6 +30820,198 @@ namespace
+         HSVR_LOG("Scabbard: %s hand lets go (%s); turning it back onto the belt", side == 0 ? "left" : "right", why);
+     }
+ 
++    // ---- test hook: hsvr.hand_at's spots
++    // strap: the rear strap of the pavise in the other hand, on the other forearm, or on his back.
++    // backstrap: where the strap of this hand's pavise would hang. forearm <cm>: that far out of the back
++    // of the other forearm's middle. scabbard <k_slots index>: the middle of the scabbard this hand holds,
++    // of the other hand's weapon, or in that slot. socket <name>: that socket.
++    bool test_spot(int side, const HandAt& ha, hsvr::Vec3& out)
++    {
++        using namespace hsvr;
++        UObject* pawn = g_pose.pawn;
++        UObject* mesh = object_property(pawn, STR("Mesh"));
++        if (!mesh) return false;
++        const int other = 1 - side;
++        if (ha.spot == "socket")
++        {
++            if (ha.socket.empty()) return false;
++            out = socket_location(mesh, bone_fname(ha.socket));
++            // socket <cm> <name>, cm != 0 (6499f79 holster tests): the palm cm from the socket on the line of
++            // the held item (palm to its farthest part), the item reaching toward the socket (cm > 0) or
++            // away from it (cm < 0).
++            if (ha.cm != 0.0)
++            {
++                UObject* w = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
++                Vec3 palm = hand_grab_point(mesh, side);
++                Vec3 best{};
++                double best_ext = 0.0;
++                const Vec3 dirs[6] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
++                for (const Vec3& k : dirs)
++                {
++                    Vec3 q;
++                    if (!w || closest_on_weapon(w, palm + k * 300.0, &q) < 0.0) continue;
++                    double ext = dot(q - palm, k);
++                    if (ext > best_ext)
++                    {
++                        best_ext = ext;
++                        best = q;
++                    }
++                }
++                Vec3 u = best - palm;
++                double l = length(u);
++                if (best_ext > 0.0 && l > 1.0)
++                {
++                    Vec3 sock = out;
++                    out = sock - u * (ha.cm / l);
++                    static double logged[2] = {-10.0, -10.0};
++                    if (now_seconds() - logged[side] >= 0.5)
++                    {
++                        logged[side] = now_seconds();
++                        HSVR_LOG("Test hand_at: %s palm %.1f cm from %s, the item %.1f cm (its far end %.0f cm from the palm)", side == 0 ? "left" : "right",
++                                 length(palm - sock), ha.socket.c_str(), w ? closest_on_weapon(w, sock) : -1.0, l);
++                    }
++                }
++            }
++            return true;
++        }
++        if (ha.spot == "front")
++        {
++            // front <cm> (d985d6b drop tests): the palm cm straight ahead of spine_05, 12 cm to this hand's side,
++            // well clear of every belt socket (logged).
++            Call fwd(pawn, STR("GetActorForwardVector"));
++            fwd.run();
++            Vec3 f = fwd.vec();
++            f.z = 0.0;
++            double fl = length(f);
++            if (fl < 0.1) return false;
++            f = f * (1.0 / fl);
++            Vec3 right{-f.y, f.x, 0.0}; // UE: right = up x forward
++            out = socket_location(mesh, bone_fname("spine_05")) + f * ha.cm + right * (side == 1 ? 12.0 : -12.0);
++            static double logged[2] = {-10.0, -10.0};
++            if (now_seconds() - logged[side] >= 0.5)
++            {
++                logged[side] = now_seconds();
++                Vec3 palm = hand_grab_point(mesh, side);
++                UObject* w = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
++                const char* socks[] = {"Sheath_Slot_R_1", "Sheath_Slot_R_2", "Sheath_Slot_L_1", "Sheath_Slot_L_2", "Sheath_Slot_R_3", "Sheath_Slot_L_3", "Sheath_Slot_Back"};
++                double pmin = 1e9, imin = 1e9;
++                for (const char* s : socks)
++                {
++                    Vec3 at = socket_location(mesh, bone_fname(s));
++                    pmin = (std::min)(pmin, length(palm - at));
++                    if (w) { double d = closest_on_weapon(w, at); if (d >= 0.0) imin = (std::min)(imin, d); }
++                }
++                HSVR_LOG("Test hand_at: %s palm %.1f cm from the front spot; nearest belt socket: palm %.1f cm, item %.1f cm", side == 0 ? "left" : "right",
++                         length(palm - out), pmin, imin < 1e8 ? imin : -1.0);
++            }
++            return true;
++        }
++        if (ha.spot == "fore_strap" || ha.spot == "from_strap")
++        {
++            // 6499f79 mount_vs_shoulder: the hung strap of this hand's (fore_strap) or the other hand's (from_strap)
++            // held shoulder shield.
++            const int owner = ha.spot == "fore_strap" ? side : other;
++            UObject* w = object_property(pawn, owner == 0 ? STR("Weapon L") : STR("Weapon R"));
++            UObject* b = w ? object_property(w, STR("BaseMesh")) : nullptr;
++            const Handle* strap = b ? pavise_strap(w, b) : nullptr;
++            if (!strap) return false;
++            Vec3 a, c;
++            hung_strap(mesh, w, *strap, a, c);
++            const Vec3 S = (a + c) * 0.5;
++            if (ha.spot == "from_strap")
++            {
++                // from_strap <cm>: this palm cm out from that strap, on the side it is now
++                Vec3 u = hand_grab_point(mesh, side) - S;
++                double l = length(u);
++                out = l > 1.0 ? S + u * (ha.cm / l) : S;
++                return true;
++            }
++            // fore_strap <a> <b>: the palm a cm from the middle of the other forearm and b cm from the hung strap,
++            // out of the forearm's back side.
++            const double want_b = atof(ha.socket.c_str());
++            Vec3 e = socket_location(mesh, bone_fname(other == 0 ? "lowerarm_l" : "lowerarm_r"));
++            Vec3 h = socket_location(mesh, bone_fname(other == 0 ? "hand_l" : "hand_r"));
++            Vec3 M = (e + h) * 0.5;
++            Vec3 u = S - M;
++            double D = length(u);
++            if (D < 0.5 || ha.cm <= 0.0) return false;
++            u = u * (1.0 / D);
++            Vec3 y = socket_rotation(mesh, bone_fname(other == 0 ? "shield_l_socket" : "shield_r_socket")).rotate(Vec3{0, 1, 0});
++            Vec3 n = y - u * dot(y, u);
++            double nl = length(n);
++            n = nl > 0.01 ? n * (1.0 / nl) : Vec3{0, 0, 1};
++            // a and b are to the forearm and strap SEGMENTS (as pavise_mount measures): solved on their
++            // middles, then a is scaled once by what the segment gives.
++            double a_mid = ha.cm;
++            for (int pass = 0; pass < 1; ++pass) // the segment rescale (pass 1) put the palm ON the forearm (0.4 cm): solved on the middles only
++            {
++                double ca = (D * D + a_mid * a_mid - want_b * want_b) / (2.0 * a_mid * D);
++                ca = (std::max)(-1.0, (std::min)(1.0, ca));
++                out = M + (u * ca + n * std::sqrt(1.0 - ca * ca)) * a_mid;
++                double seg = to_segment(out, e, h);
++                if (pass == 0 && seg > 0.5) a_mid = (std::max)(ha.cm, (std::min)(2.0 * ha.cm, a_mid * ha.cm / seg));
++            }
++            Vec3 palm = hand_grab_point(mesh, side);
++            HSVR_LOG_EVERY(0.5, "Test hand_at: %s palm %.1f cm from the other forearm, %.1f cm from the hung strap (forearm middle to strap %.1f cm; wants %.0f and %.0f)",
++                           side == 0 ? "left" : "right", to_segment(palm, e, h), to_segment(palm, a, c), D, ha.cm, want_b);
++            return true;
++        }
++        if (ha.spot == "forearm")
++        {
++            Vec3 e = socket_location(mesh, bone_fname(other == 0 ? "lowerarm_l" : "lowerarm_r"));
++            Vec3 w = socket_location(mesh, bone_fname(other == 0 ? "hand_l" : "hand_r"));
++            out = (e + w) * 0.5 + socket_rotation(mesh, bone_fname(other == 0 ? "shield_l_socket" : "shield_r_socket")).rotate(Vec3{0, ha.cm, 0});
++            return true;
++        }
++        if (ha.spot == "strap")
++        {
++            UObject* w = object_property(pawn, other == 0 ? STR("Weapon L") : STR("Weapon R"));
++            if (!pavise_spec(w)) w = g_mount[other].weapon;
++            if (!pavise_spec(w)) w = object_property(pawn, STR("Weapon Slot Back"));
++            UObject* b = w ? object_property(w, STR("BaseMesh")) : nullptr;
++            const Handle* strap = b ? pavise_strap(w, b) : nullptr;
++            if (!strap) return false;
++            out = component_location(b) + component_rotation(b).rotate(handle_middle(*strap));
++            return true;
++        }
++        if (ha.spot == "backstrap")
++        {
++            UObject* w = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
++            UObject* b = w ? object_property(w, STR("BaseMesh")) : nullptr;
++            const Handle* strap = b ? pavise_strap(w, b) : nullptr;
++            if (!strap) return false;
++            Vec3 a, c;
++            hung_strap(mesh, w, *strap, a, c);
++            out = (a + c) * 0.5;
++            return true;
++        }
++        if (ha.spot == "scabbard")
++        {
++            UObject* s = held_scabbard(side);
++            if (!s)
++                if (UObject* w = object_property(pawn, other == 0 ? STR("Weapon L") : STR("Weapon R"))) s = object_property(w, STR("Scabbard"));
++            if (!s && ha.cm >= 0.0 && ha.cm < 5.0)
++                if (UObject* w = object_property(pawn, k_slots[(int)ha.cm].var)) s = object_property(w, STR("Scabbard"));
++            double z0 = 0.0, z1 = 0.0;
++            if (!s || !scabbard_segment(s, scabbard_length(s), z0, z1)) return false;
++            // 15 cm down from its mouth: the middle of a long one is below his reach.
++            out = component_location(s) + component_rotation(s).rotate(Vec3{0, 0, (std::min)(z0 + 15.0, 0.5 * (z0 + z1))});
++            return true;
++        }
++        return false;
++    }
++    // arm_blade's "scabbard": the held weapon's own scabbard as it is turned now, not its socket.
++    bool test_blade_line(int side, const std::string& spot, hsvr::Vec3& m, hsvr::Vec3& ax)
++    {
++        if (spot != "scabbard") return false;
++        UObject* w = object_property(g_pose.pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
++        UObject* s = w ? object_property(w, STR("Scabbard")) : nullptr;
++        if (!s) return false;
++        m = component_location(s);
++        ax = component_rotation(s).rotate(hsvr::Vec3{0, 0, 1});
++        return true;
++    }
++
+     bool scabbard_held(int side) { return g_scab[side].active; }
+ 
+     // Current Scabbard R, taken from the game for one tick of his (scabbard_before_tick).
+@@ -34941,7 +35287,8 @@ namespace
+             }
+         }
+         UObject* pawn = nullptr;
+-        find_pawn_mesh(&pawn);
++        if (g_give_to) pawn = g_give_to;
++        else find_pawn_mesh(&pawn);
+         UFunction* fn = pawn ? func_chain(pawn, setup_name) : nullptr;
+         if (!fn)
+         {
+@@ -35005,7 +35352,7 @@ namespace
+                 UScriptStruct* type = struct_type(p);
+                 uint8_t* at = parameters + p->GetOffset_Internal();
+                 hsvr::Vec3 hand{0, 0, 0};
+-                if (UObject* mesh = find_pawn_mesh()) hand = socket_location(mesh, bone_fname(left ? "hand_l" : "hand_r"));
++                if (UObject* mesh = g_give_to ? object_property(g_give_to, STR("Mesh")) : find_pawn_mesh()) hand = socket_location(mesh, bone_fname(left ? "hand_l" : "hand_r"));
+                 if (FProperty* r = struct_member(type, STR("Rotation")))
+                 {
+                     UScriptStruct* qt = struct_type(r);
+@@ -35029,7 +35376,7 @@ namespace
+         pawn->ProcessEvent(fn, parameters);
+         UObject* weapon = object_property(pawn, left ? STR("Weapon L") : STR("Weapon R"));
+         HSVR_LOG("Script: hsvr.give_weapon: %s hand now holds %ls", left ? "left" : "right", weapon ? weapon->GetFullName().c_str() : STR("nothing"));
+-        g_script_in_hand[left ? 0 : 1] = loadout ? nullptr : weapon;
++        if (!g_give_to) g_script_in_hand[left ? 0 : 1] = loadout ? nullptr : weapon;
+         // A bottle given this way comes empty (drink test 3: Liquid Amount In Bottle 0, the class
+         // default 1): it gets its class default back, read from the default object.
+         if (weapon && class_name_starts(weapon, STR("BP_Weapon_Consumable_Bottle")) && read_number_variable(weapon, STR("Liquid Amount In Bottle")) < 0.1)
+@@ -35370,9 +35717,17 @@ namespace
+     }
+ 
+     // Puts the boot copy back over GameProgress.sav (only ever the copy made this launch).
++    std::wstring g_save_probe_to; // test hook: while a scripted save runs, where room_restore_save copies it first
++    bool g_save_probe_got = false;
++
+     void room_restore_save(const char* why)
+     {
+         if (g_room.backup_path.empty()) return;
++        FILETIME probe_time{};
++        if (!g_save_probe_to.empty() && file_time(g_room.save_path, probe_time) &&
++            (!g_room.save_time_known || CompareFileTime(&probe_time, &g_room.save_time) != 0) &&
++            CopyFileW(g_room.save_path.c_str(), g_save_probe_to.c_str(), FALSE))
++            g_save_probe_got = true;
+         if (!CopyFileW(g_room.backup_path.c_str(), g_room.save_path.c_str(), FALSE))
+         {
+             HSVR_LOG("TestRoom: could NOT put the save back (%s): error %lu", why, GetLastError());
+@@ -38221,6 +38576,12 @@ namespace
+         g_arm_floor[2] = 5.0;
+         const double slot_test[5] = {1.0, 4.0, 0.0, 0.0, 0.0};
+         for (int i = 0; i < 5; ++i) g_slot_test[i] = slot_test[i];
++        // the pavise test copy's own aids (hand_at, blade path, idle hand, arm_path speed)
++        g_hand_at[0] = HandAt{};
++        g_hand_at[1] = HandAt{};
++        g_blade_path = BladePath{};
++        g_blade_other[0] = 40.0; g_blade_other[1] = 15.0; g_blade_other[2] = -10.0;
++        g_path_test[0] = 30.0; g_path_test[1] = 0.0;
+         g_fake_jitter_cm.store(0.0);
+         g_script_player_immortal = false;
+         g_fake_look.store(true);
+@@ -38426,6 +38787,105 @@ namespace
+         else if (w == "fingers_tracked_l" || w == "fingers_tracked_r") value = g_fwant[w.back() == 'l' ? 0 : 1].on ? 1.0 : 0.0;
+         else if (w == "mount_beside_two_l" || w == "mount_beside_two_r")
+             value = g_two.active && g_two.weapon && g_mount[w.back() == 'l' ? 0 : 1].beside == g_two.weapon ? 1.0 : 0.0; // the two-hand weapon no-collides with that forearm's shield
++        else if (w == "knife_pose")
++        {
++            // Test (round 26): each scabbardless slot item, in his pelvis frame (x fwd of pelvis bone axes as the mesh has them):
++            // grip point, +Z axis, socket, guard (grip top), tip (Length to Top along +Z); its slot joint Pos1/Pos2.
++            UObject* pawn = nullptr;
++            UObject* mesh = find_pawn_mesh(&pawn);
++            value = 0.0;
++            for (int i = 0; i < 5 && pawn && mesh; ++i)
++            {
++                UObject* it = object_property(pawn, k_slots[i].var);
++                UObject* base = it ? object_property(it, STR("BaseMesh")) : nullptr;
++                if (!base || own_scabbard(it)) continue;
++                double guard = 0.0, top = 0.0;
++                for (const Handle& hd : item_handles(it, base))
++                    if (hd.name == "grip") guard = (std::max)(hd.a.z, hd.b.z);
++                if (FProperty* lp = prop_chain(it, STR("Length to Top R Default"))) top = number_property(it, lp);
++                const FName pel = bone_fname("pelvis");
++                const hsvr::Vec3 po = socket_location(mesh, pel);
++                const hsvr::Quat pq = socket_rotation(mesh, pel).inverse();
++                const hsvr::Quat aq = (component_rotation(mesh) * hsvr::quat_axis_angle(hsvr::Vec3{0, 0, 1}, 3.14159265358979 / 2.0)).normalized(); // his mesh frame turned so x = his forward (mesh +Y)
++                auto P = [&](hsvr::Vec3 v) { return pq.rotate(v - po); };
++                auto A = [&](hsvr::Vec3 v) { return aq.inverse().rotate(v - po); };
++                const hsvr::Vec3 b = component_location(base);
++                const hsvr::Quat r = component_rotation(base);
++                const hsvr::Vec3 z = r.rotate(hsvr::Vec3{0, 0, 1});
++                const hsvr::Vec3 so = socket_location(mesh, bone_fname(k_slots[i].socket));
++                const hsvr::Vec3 g = b + z * guard, tp = b + z * top;
++                const hsvr::Vec3 zp = pq.rotate(z), za = aq.inverse().rotate(z);
++                HSVR_LOG("Test: knife_pose: %ls on %s, pelvis frame: grip (%.1f, %.1f, %.1f), +Z (%.2f, %.2f, %.2f), socket (%.1f, %.1f, %.1f), guard (%.1f, %.1f, %.1f), tip %.1f up (%.1f, %.1f, %.1f)",
++                         it->GetName().c_str(), k_slots[i].socket, P(b).x, P(b).y, P(b).z, zp.x, zp.y, zp.z, P(so).x, P(so).y, P(so).z, P(g).x, P(g).y, P(g).z, top, P(tp).x, P(tp).y, P(tp).z);
++                HSVR_LOG("Test: knife_pose: same in his body frame (the mesh: x forward, y right, z up) from the pelvis: grip (%.1f, %.1f, %.1f), +Z (%.2f, %.2f, %.2f) [down %.2f, forward %.2f, right %.2f], socket (%.1f, %.1f, %.1f), guard (%.1f, %.1f, %.1f), tip (%.1f, %.1f, %.1f); grip-socket %.1f, guard-socket %.1f cm",
++                         A(b).x, A(b).y, A(b).z, za.x, za.y, za.z, -za.z, za.x, za.y, A(so).x, A(so).y, A(so).z, A(g).x, A(g).y, A(g).z, A(tp).x, A(tp).y, A(tp).z,
++                         hsvr::length(b - so), hsvr::length(g - so));
++                if (UObject* j = object_property(pawn, k_slots[i].constraint))
++                {
++                    auto n = [&](const TCHAR* a, const TCHAR* c) { return nested_number(j, {STR("ConstraintInstance"), a, c}); };
++                    HSVR_LOG("Test: knife_pose: joint Pos1 (%.2f, %.2f, %.2f) Pos2 (%.2f, %.2f, %.2f)", n(STR("Pos1"), STR("X")), n(STR("Pos1"), STR("Y")), n(STR("Pos1"), STR("Z")),
++                             n(STR("Pos2"), STR("X")), n(STR("Pos2"), STR("Y")), n(STR("Pos2"), STR("Z")));
++                }
++                value += 1.0;
++            }
++        }
++        else if (w == "slot_joints")
++        {
++            // Test (round 24): dump every filled slot's game joint (Pos1/Pos2, linear motions); value = how many.
++            UObject* pawn = nullptr;
++            find_pawn_mesh(&pawn);
++            value = 0.0;
++            for (int i = 0; i < 5 && pawn; ++i)
++            {
++                UObject* it = object_property(pawn, k_slots[i].var);
++                UObject* j = it ? object_property(pawn, k_slots[i].constraint) : nullptr;
++                if (!j) continue;
++                HSVR_LOG("Test: slot_joints: %ls holds %ls, joint %ls (%s)", k_slots[i].var, it->GetName().c_str(), j->GetName().c_str(), joint_settings(j).c_str());
++                dump_joint(j);
++                value += 1.0;
++            }
++        }
++        else if (w == "hang_guard_cm")
++        {
++            // Test (round 23): cm from his belt socket to the grip top (guard) of the scabbardless item hung there (-1: none).
++            UObject* pawn = nullptr;
++            UObject* mesh = find_pawn_mesh(&pawn);
++            value = -1.0;
++            for (int sd = 0; sd < 2 && pawn && mesh; ++sd)
++                for (const BeltSlot& b : k_belt[sd])
++                {
++                    UObject* it = object_property(pawn, b.var);
++                    UObject* base = it ? object_property(it, STR("BaseMesh")) : nullptr;
++                    if (!base || own_scabbard(it)) continue;
++                    double guard = 0.0;
++                    for (const Handle& hd : item_handles(it, base))
++                        if (hd.name == "grip") guard = (std::max)(hd.a.z, hd.b.z);
++                    hsvr::Vec3 g = component_location(base) + component_rotation(base).rotate(hsvr::Vec3{0, 0, guard});
++                    double d = hsvr::length(g - socket_location(mesh, bone_fname(b.socket)));
++                    HSVR_LOG("Test: hang_guard_cm: %ls on %s: guard (%.1f up its grip) %.1f cm from the socket", it->GetName().c_str(), b.socket, guard, d);
++                    if (value < 0.0 || d < value) value = d;
++                }
++        }
++        else if (w == "lamp_below_r" || w == "lamp_below_l")
++        {
++            // Test (round 23): cm the held item's centre of mass sits below that hand bone (lantern: lamp below the fist > 0).
++            UObject* pawn = nullptr;
++            UObject* mesh = find_pawn_mesh(&pawn);
++            const bool left = w.back() == 'l';
++            UObject* it = pawn ? object_property(pawn, left ? STR("Weapon L") : STR("Weapon R")) : nullptr;
++            UObject* base = it ? object_property(it, STR("BaseMesh")) : nullptr;
++            value = -999.0;
++            if (base && mesh)
++            {
++                Call cm(base, STR("GetCenterOfMass"));
++                cm.run();
++                hsvr::Vec3 com = cm.vec();
++                hsvr::Vec3 hand = socket_location(mesh, bone_fname(left ? "hand_l" : "hand_r"));
++                value = hand.z - com.z;
++                HSVR_LOG("Test: %s: %ls centre of mass (%.0f, %.0f, %.0f), hand (%.0f, %.0f, %.0f): %.1f cm below the hand", w.c_str(), it->GetName().c_str(), com.x, com.y,
++                         com.z, hand.x, hand.y, hand.z, value);
++            }
++        }
+         else return false;
+         return true;
+     }
+@@ -38590,6 +39050,23 @@ namespace
+         }
+         else if (w == "mouse_off") value = g_mouse_off_now.load() ? 1.0 : 0.0;
+         else if (w == "hand_valid_l" || w == "hand_valid_r") value = g_pose.hand_valid[w.back() == 'l' ? 0 : 1] ? 1.0 : 0.0;
++        else if (w == "strap_r" || w == "strap_l")
++        {
++            const int s = w == "strap_r" ? 1 : 0;
++            UObject* it = object_property(pawn, s == 1 ? STR("Weapon R") : STR("Weapon L"));
++            value = it && held_by_strap(s, it) ? 1.0 : 0.0;
++        }
++        else if (w == "mount_r" || w == "mount_l")
++            value = g_mount[w == "mount_r" ? 1 : 0].weapon ? 1.0 : 0.0;
++        else if (w == "mgrip_r" || w == "mgrip_l")
++            value = mount_gripped(w == "mgrip_r" ? 1 : 0) ? 1.0 : 0.0;
++        else if (w == "scab_r" || w == "scab_l")
++            value = held_scabbard(w == "scab_r" ? 1 : 0) ? 1.0 : 0.0;
++        else if (w == "item_r" || w == "item_l")
++        {
++            UObject* it = object_property(pawn, w == "item_r" ? STR("Weapon R") : STR("Weapon L"));
++            value = it && !is_fist(it) ? 1.0 : 0.0;
++        }
+         else if (w == "hand_speed_l" || w == "hand_speed_r")
+         {
+             // How fast the hand bone moves (cm/s) between two reads; for "hsvr.wait hand_speed_l < 5 3 0.2"
+@@ -38666,7 +39143,7 @@ namespace
+         else if (w == "worn") value = (double)armour_worn(pawn).size(); // your worn pieces (panties not counted)
+         else if (w == "player_health") value = read_number_variable(pawn, STR("Health"));
+         else if (w == "player_cons") value = read_number_variable(pawn, STR("Consciousness"));
+-        else if (w == "foe_worn" || w == "foe_fallen" || w == "foe_yields" || w == "foe_armed" || w == "foe_armed_r" || w == "foe_health" || w == "foe_cons" || w == "foe_dist")
++        else if (w == "foe_worn" || w == "foe_fallen" || w == "foe_yields" || w == "foe_armed" || w == "foe_armed_r" || w == "foe_health" || w == "foe_cons" || w == "foe_dist" || w == "foe_slot_r1" || w == "foe_slot_r1_scab" || w == "foe_kneel" || w == "foe_down_or_kneel")
+         {
+             // the first other Willie: his worn pieces / whether he is down / down or yielding (Fallen,
+             // Downed, Give Up, Asleep, DED) / whether his right or left hand holds a weapon (not a fist)
+@@ -38680,6 +39157,10 @@ namespace
+             else if (w == "foe_fallen") value = bool_property(foe, STR("Fallen")) ? 1.0 : 0.0;
+             else if (w == "foe_yields") value = willie_yields(foe) ? 1.0 : 0.0;
+             else if (w == "foe_health") value = read_number_variable(foe, STR("Health"));
++            else if (w == "foe_slot_r1") value = object_alive(object_property(foe, STR("Weapon Slot R 1"))) ? 1.0 : 0.0; // his right hip slot 1 names an item
++            else if (w == "foe_slot_r1_scab") { UObject* it = object_property(foe, STR("Weapon Slot R 1")); value = object_alive(it) && own_scabbard(it) ? 1.0 : 0.0; } // that item has a real scabbard of its own
++            else if (w == "foe_kneel") value = (bool_property(foe, STR("R Kneel Falling")) || bool_property(foe, STR("L Kneel Falling"))) ? 1.0 : 0.0; // the m01 state
++            else if (w == "foe_down_or_kneel") value = (bool_property(foe, STR("R Kneel Falling")) || bool_property(foe, STR("L Kneel Falling")) || bool_property(foe, STR("Fallen")) || bool_property(foe, STR("Downed"))) ? 1.0 : 0.0;
+             else if (w == "foe_cons") value = read_number_variable(foe, STR("Consciousness"));
+             else if (w == "foe_dist") value = hsvr::length(actor_location(foe) - actor_location(pawn)); // cm, actor to actor
+             else if (w == "foe_armed_r") // his right hand only (a shield or second weapon in his left counts in foe_armed)
+@@ -39056,6 +39537,161 @@ namespace
+     };
+     ScriptWait g_wait;
+ 
++    // ---- Test (3uvj55 r4): hsvr.scabbard_trace <seconds> ----------------------------------------------------------------
++    // Every tick for that long: the traced sword's own Scabbard component (world position, speed, simulating, collision
++    // enabled / profile / object type, attach parent, its child 0 pin) and its BaseMesh; plus every hit the game reports on
++    // it: a Willie mesh hit whose other component is the scabbard, and the weapon's own Collision Hit on the scabbard.
++    // The sword: the first foe's Weapon Slot R 1 item at the start, else the player's Weapon R.
++    struct ScabTrace
++    {
++        double t0 = -1.0, until = -1.0;
++        UObject* weapon = nullptr;
++        UObject* scab = nullptr;
++        UObject* base = nullptr;
++        UObject* foe = nullptr;
++        int tick = 0;
++        hsvr::Vec3 last{0, 0, 0};
++        double last_t = -1.0;
++    };
++    ScabTrace g_scab_trace;
++    bool scab_trace_on() { return g_scab_trace.scab && hsvr::now_seconds() <= g_scab_trace.until; }
++
++    void scab_trace_mesh_hit(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
++    {
++        if (!scab_trace_on()) return;
++        UFunction* fn = static_cast<UFunction*>(custom_data);
++        uint8_t* locals = context.TheStack.Locals();
++        if (!fn || !locals) return;
++        UObject* mine = nullptr; UObject* other = nullptr; UObject* other_comp = nullptr; FProperty* hit_prop = nullptr;
++        double imp[3] = {0, 0, 0};
++        for (FProperty* p : fn->ForEachProperty())
++        {
++            std::wstring n = p->GetName();
++            uint8_t* at = locals + p->GetOffset_Internal();
++            if (n == STR("HitComponent")) mine = *reinterpret_cast<UObject**>(at);
++            else if (n == STR("OtherActor")) other = *reinterpret_cast<UObject**>(at);
++            else if (n == STR("OtherComp")) other_comp = *reinterpret_cast<UObject**>(at);
++            else if (n == STR("NormalImpulse")) read_three(at, p, imp);
++            else if (n == STR("Hit")) hit_prop = p;
++        }
++        if (other_comp != g_scab_trace.scab && mine != g_scab_trace.scab) return;
++        HitInfo hit = break_hit(context, hit_prop);
++        HSVR_LOG("ScabTrace hit %.3f s: %ls's mesh bone %ls <-> %ls.%ls (bone %ls), impulse %.0f (%.0f, %.0f, %.0f), at (%.0f, %.0f, %.0f)",
++                 hsvr::now_seconds() - g_scab_trace.t0, context.Context ? context.Context->GetName().c_str() : STR("?"), hit.my_bone.ToString().c_str(),
++                 other ? other->GetName().c_str() : STR("?"), other_comp ? other_comp->GetName().c_str() : STR("?"), hit.bone.ToString().c_str(),
++                 std::sqrt(imp[0] * imp[0] + imp[1] * imp[1] + imp[2] * imp[2]), imp[0], imp[1], imp[2], hit.point.x, hit.point.y, hit.point.z);
++    }
++    void scab_trace_weapon_hit(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
++    {
++        if (!scab_trace_on() || context.Context != g_scab_trace.weapon) return;
++        UFunction* fn = static_cast<UFunction*>(custom_data);
++        uint8_t* locals = context.TheStack.Locals();
++        if (!fn || !locals) return;
++        UObject* mine = nullptr; UObject* other = nullptr; FProperty* hit_prop = nullptr;
++        double imp[3] = {0, 0, 0};
++        for (FProperty* p : fn->ForEachProperty())
++        {
++            std::wstring n = p->GetName();
++            uint8_t* at = locals + p->GetOffset_Internal();
++            if (n == STR("Hit Component")) mine = *reinterpret_cast<UObject**>(at);
++            else if (n == STR("Other Actor")) other = *reinterpret_cast<UObject**>(at);
++            else if (n == STR("Normal Impulse")) read_three(at, p, imp);
++            else if (n == STR("Hit")) hit_prop = p;
++        }
++        HitInfo hit = break_hit(context, hit_prop);
++        HSVR_LOG("ScabTrace weapon hit %.3f s: its %ls (%s) <-> %ls.%ls (bone %ls), impulse %.0f (%.0f, %.0f, %.0f), at (%.0f, %.0f, %.0f)",
++                 hsvr::now_seconds() - g_scab_trace.t0, mine ? mine->GetName().c_str() : STR("?"), mine == g_scab_trace.scab ? "THE SCABBARD" : "not the scabbard",
++                 other ? other->GetName().c_str() : STR("?"), hit.comp ? hit.comp->GetName().c_str() : STR("?"), hit.bone.ToString().c_str(),
++                 std::sqrt(imp[0] * imp[0] + imp[1] * imp[1] + imp[2] * imp[2]), imp[0], imp[1], imp[2], hit.point.x, hit.point.y, hit.point.z);
++    }
++
++    void scab_trace_start(double seconds)
++    {
++        static bool hooked[2] = {false, false};
++        const TCHAR* paths[2] = {
++            STR("/Game/Character/Blueprints/Willie_BP.Willie_BP_C:BndEvt__BP_ThirdPersonCharacter_Mesh_K2Node_ComponentBoundEvent_0_ComponentHitSignature__DelegateSignature"),
++            STR("/Game/Assets/Weapons/Blueprints/ModularWeaponBP.ModularWeaponBP_C:Collision Hit")};
++        for (int i = 0; i < 2; ++i)
++            if (!hooked[i])
++                if (UFunction* fn = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, paths[i]))
++                {
++                    hooked[i] = true;
++                    UObjectGlobals::RegisterHook(fn, i == 0 ? &scab_trace_mesh_hit : &scab_trace_weapon_hit, [](Unreal::UnrealScriptFunctionCallableContext&, void*) {}, fn);
++                }
++        g_scab_trace = ScabTrace{};
++        UObject* player = nullptr;
++        find_pawn_mesh(&player);
++        std::vector<UObject*> foes;
++        UObjectGlobals::FindAllOf(STR("Willie_BP_C"), foes);
++        for (UObject* o : foes)
++            if (o && o != player && object_alive(o) && o->GetName().rfind(STR("Default__"), 0) != 0) { g_scab_trace.foe = o; break; }
++        UObject* w = g_scab_trace.foe ? object_property(g_scab_trace.foe, STR("Weapon Slot R 1")) : nullptr;
++        const char* from = "his Weapon Slot R 1";
++        if (!object_alive(w)) { w = player ? object_property(player, STR("Weapon R")) : nullptr; from = "your Weapon R"; }
++        UObject* sc = object_alive(w) ? object_property(w, STR("Scabbard")) : nullptr;
++        if (!object_alive(sc)) sc = nullptr;
++        g_scab_trace.weapon = object_alive(w) ? w : nullptr;
++        g_scab_trace.scab = sc;
++        g_scab_trace.base = g_scab_trace.weapon ? object_property(g_scab_trace.weapon, STR("BaseMesh")) : nullptr;
++        g_scab_trace.t0 = hsvr::now_seconds();
++        g_scab_trace.until = g_scab_trace.t0 + seconds;
++        HSVR_LOG("ScabTrace: start %.1f s on %ls (%s), scabbard %ls; hit hooks: mesh %d, weapon %d", seconds, w ? w->GetName().c_str() : STR("none"), from,
++                 sc ? sc->GetName().c_str() : STR("NONE"), (int)hooked[0], (int)hooked[1]);
++    }
++
++    void scab_trace_tick()
++    {
++        ScabTrace& T = g_scab_trace;
++        if (!T.scab) return;
++        double now = hsvr::now_seconds();
++        if (now > T.until)
++        {
++            HSVR_LOG("ScabTrace: end after %d tick(s)", T.tick);
++            T.scab = nullptr;
++            return;
++        }
++        if (!object_alive(T.scab) || (T.weapon && !object_alive(T.weapon)))
++        {
++            HSVR_LOG("ScabTrace: the scabbard or its sword is gone; end");
++            T.scab = nullptr;
++            return;
++        }
++        using hsvr::Vec3;
++        static const FName none_name = FName(STR("None"), FNAME_Add);
++        Vec3 p = component_location(T.scab);
++        Vec3 v{};
++        { Call lv(T.scab, STR("GetPhysicsLinearVelocity")); lv.name(STR("BoneName"), none_name); if (lv.run()) v = lv.vec(); }
++        double moved = T.last_t >= 0.0 && now > T.last_t ? hsvr::length(p - T.last) / (now - T.last_t) : 0.0;
++        int sim = -1, ce = -1, ot = -1;
++        { Call c(T.scab, STR("IsSimulatingPhysics")); c.name(STR("BoneName"), none_name); if (c.run()) if (FProperty* r = c.param(STR("ReturnValue"))) sim = *(c.buffer.data() + r->GetOffset_Internal()); }
++        { Call c(T.scab, STR("GetCollisionEnabled")); if (c.run()) if (FProperty* r = c.param(STR("ReturnValue"))) ce = *(c.buffer.data() + r->GetOffset_Internal()); }
++        { Call c(T.scab, STR("GetCollisionObjectType")); if (c.run()) if (FProperty* r = c.param(STR("ReturnValue"))) ot = *(c.buffer.data() + r->GetOffset_Internal()); }
++        std::wstring profile = L"?";
++        { Call c(T.scab, STR("GetCollisionProfileName")); if (c.run()) if (FProperty* r = c.param(STR("ReturnValue"))) profile = reinterpret_cast<FName*>(c.buffer.data() + r->GetOffset_Internal())->ToString(); }
++        UObject* par = nullptr;
++        { Call ap(T.scab, STR("GetAttachParent")); if (ap.run()) par = ap.object_result(); }
++        UObject* c0 = child_component(T.scab, 0);
++        UObject* pin = scabbard_pin(T.scab);
++        Vec3 b = T.base ? component_location(T.base) : Vec3{};
++        Vec3 bv{};
++        if (T.base) { Call lv(T.base, STR("GetPhysicsLinearVelocity")); lv.name(STR("BoneName"), none_name); if (lv.run()) bv = lv.vec(); }
++        UObject* fm = T.foe ? object_property(T.foe, STR("Mesh")) : nullptr;
++        double to_pelvis = fm ? hsvr::length(p - socket_location(fm, bone_fname("pelvis"))) : -1.0;
++        double to_thigh = fm ? hsvr::length(p - socket_location(fm, bone_fname("thigh_r"))) : -1.0;
++        UObject* player = nullptr;
++        UObject* pm = find_pawn_mesh(&player);
++        double to_hand = pm ? hsvr::length(p - socket_location(pm, bone_fname("hand_r"))) : -1.0;
++        HSVR_LOG("ScabTrace %3d %.3f s: scab (%.1f, %.1f, %.1f) v %.0f cm/s (moved %.0f cm/s) sim %d coll %d type %d profile %ls parent %ls child0 %ls pin %d | "
++                 "BaseMesh (%.1f, %.1f, %.1f) v %.0f, %.1f cm apart | to his pelvis %.1f thigh_r %.1f, to your hand_r %.1f | in hand R %d, his slot R1 %d",
++                 T.tick, now - T.t0, p.x, p.y, p.z, hsvr::length(v), moved, sim, ce, ot, profile.c_str(), par ? par->GetName().c_str() : STR("none"),
++                 c0 ? c0->GetName().c_str() : STR("none"), (int)(pin != nullptr), b.x, b.y, b.z, hsvr::length(bv), hsvr::length(p - b), to_pelvis, to_thigh, to_hand,
++                 (int)(player && object_property(player, STR("Weapon R")) == T.weapon), (int)(T.foe && object_property(T.foe, STR("Weapon Slot R 1")) == T.weapon));
++        T.last = p;
++        T.last_t = now;
++        ++T.tick;
++    }
++
++
+     void run_dev_script(const hsvr::Config& cfg)
+     {
+         static bool parsed = false;
+@@ -39393,6 +40029,29 @@ namespace
+                 HSVR_LOG("Script: hsvr.book_photo %d %.0f: camera at (%.0f, %.0f, %.0f) looking at the page", bi, cm, at.x, at.y, at.z);
+                 continue;
+             }
++            if (entry.command.rfind("hsvr.photo_socket ", 0) == 0)
++            {
++                // Test (round 26): "hsvr.photo_socket <socket> <cm> <deg> [<up cm>]": the test camera <cm> from that socket of his mesh,
++                // around it by <deg> from his heading (0 = in front, 90 = his right), <up> above it, looking at it.
++                char sock[64] = {0};
++                double cm = 40.0, deg = 90.0, up = 0.0;
++                sscanf(entry.command.c_str() + 18, "%63s %lf %lf %lf", sock, &cm, &deg, &up);
++                UObject* player = nullptr;
++                UObject* pm = find_pawn_mesh(&player);
++                if (!player || !pm) continue;
++                hsvr::Vec3 tgt = socket_location(pm, bone_fname(sock));
++                double a = (actor_heading(player) + deg) * 3.14159265 / 180.0;
++                hsvr::Vec3 at{tgt.x + cm * std::cos(a), tgt.y + cm * std::sin(a), tgt.z + up};
++                hsvr::Vec3 d = tgt - at;
++                hsvr::shared().photo_x.store(at.x);
++                hsvr::shared().photo_y.store(at.y);
++                hsvr::shared().photo_z.store(at.z);
++                hsvr::shared().photo_yaw.store(std::atan2(d.y, d.x) * 57.29577951308232);
++                hsvr::shared().photo_pitch.store(std::atan2(d.z, std::sqrt(d.x * d.x + d.y * d.y)) * 57.29577951308232);
++                hsvr::shared().photo_on.store(true);
++                HSVR_LOG("Script: hsvr.photo_socket %s %.0f %.0f %.0f: camera at (%.0f, %.0f, %.0f) looking at (%.0f, %.0f, %.0f)", sock, cm, deg, up, at.x, at.y, at.z, tgt.x, tgt.y, tgt.z);
++                continue;
++            }
+             if (entry.command.rfind("hsvr.photo_cam ", 0) == 0)
+             {
+                 // Test pictures: "hsvr.photo_cam <side> <cm> <deg> [<up cm>]": both eyes <cm> from that
+@@ -40215,6 +40874,123 @@ namespace
+                 if (!done) HSVR_LOG("Script: hsvr.foe_weapon_at_hand: no other Willie with a weapon in his right hand");
+                 continue;
+             }
++            if (entry.command.rfind("hsvr.foe_slot_to_hand", 0) == 0)
++            {
++                // Test (3uvj55 r3): "hsvr.foe_slot_to_hand <slot var>" (e.g. Weapon Slot R 1): the player's right controller reaches
++                // for the grip of the item in the first foe's slot where his belt holds it (arm mode 15, eased, followed live); the
++                // item is not moved. If that grip is out of reach (over 55 cm from his right shoulder), the whole foe (actor, body,
++                // the item and its scabbard, all by the same offset) is first put so the grip is 40 cm in front of that shoulder.
++                // "hsvr.foe_slot_to_hand off" stops it.
++                using hsvr::Vec3;
++                std::string var = entry.command.size() > 22 ? entry.command.substr(22) : std::string();
++                while (!var.empty() && (var.back() == ' ' || var.back() == '\r')) var.pop_back();
++                if (var.empty() || var == "off") { g_arm_foe_slot.clear(); HSVR_LOG("Script: hsvr.foe_slot_to_hand off"); continue; }
++                UObject* player = nullptr;
++                UObject* pm = find_pawn_mesh(&player);
++                if (!player || !pm) continue;
++                std::wstring wvar(var.begin(), var.end());
++                std::vector<UObject*> foes;
++                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), foes);
++                bool done = false;
++                for (UObject* foe : foes)
++                {
++                    if (done || !foe || foe == player || !object_alive(foe) || foe->GetName().rfind(STR("Default__"), 0) == 0) continue;
++                    UObject* item = object_property(foe, wvar.c_str());
++                    UObject* base = object_alive(item) ? object_property(item, STR("BaseMesh")) : nullptr;
++                    UObject* fm = object_property(foe, STR("Mesh"));
++                    if (!base || !fm) continue;
++                    done = true;
++                    Vec3 shoulder = socket_location(pm, bone_fname("upperarm_r"));
++                    Vec3 grip = component_location(base);
++                    double reach = hsvr::length(grip - shoulder);
++                    double moved = 0.0;
++                    if (reach > 55.0)
++                    {
++                        double hy = actor_heading(player) * 3.14159265358979 / 180.0;
++                        Vec3 want = shoulder + Vec3{40.0 * std::cos(hy), 40.0 * std::sin(hy), -10.0};
++                        Vec3 d = want - grip;
++                        UObject* scab = own_scabbard(item);
++                        const Vec3 pelvis0 = socket_location(fm, bone_fname("pelvis"));
++                        const Vec3 scab0 = scab ? component_location(scab) : Vec3{};
++                        const Vec3 item0 = actor_location(item);
++                        auto shift = [&](UObject* target, const TCHAR* fn, const Vec3& by) {
++                            Call mv(target, fn);
++                            mv.three(STR("DeltaLocation"), by.x, by.y, by.z);
++                            mv.flag(STR("bTeleport"), true);
++                            mv.run();
++                        };
++                        shift(foe, STR("K2_AddActorWorldOffset"), d);
++                        shift(fm, STR("K2_AddWorldOffset"), (pelvis0 + d) - socket_location(fm, bone_fname("pelvis")));
++                        Call still(fm, STR("SetAllPhysicsLinearVelocity"));
++                        still.three(STR("NewVel"), 0.0, 0.0, 0.0);
++                        still.run();
++                        shift(item, STR("K2_AddActorWorldOffset"), (item0 + d) - actor_location(item));
++                        shift(base, STR("K2_AddWorldOffset"), (grip + d) - component_location(base));
++                        if (scab) shift(scab, STR("K2_AddWorldOffset"), (scab0 + d) - component_location(scab));
++                        moved = hsvr::length(d);
++                    }
++                    g_arm_foe_slot = wvar;
++                    g_fake_arm_mode.store(15);
++                    Vec3 now_grip = component_location(base);
++                    HSVR_LOG("Script: hsvr.foe_slot_to_hand %s: %ls's %ls, grip %.1f cm from your right shoulder%s (foe moved %.0f cm with it); the right hand reaches for it",
++                             var.c_str(), foe->GetName().c_str(), item->GetName().c_str(), hsvr::length(now_grip - shoulder), reach > 55.0 ? " after the move" : "", moved);
++                }
++                if (!done) HSVR_LOG("EXPECT FAIL: foe_slot_to_hand %s: no other Willie with an item in that slot", var.c_str());
++                continue;
++            }
++            if (entry.command.rfind("hsvr.foe_slot_at_hand ", 0) == 0)
++            {
++                // Foe-slot tests: "hsvr.foe_slot_at_hand <side> <slot var>": the first foe whose <slot var> (e.g. "Weapon Slot R 1")
++                // names an item is moved (not turned), with that item and its scabbard, so the item's grip (BaseMesh) is at that hand's
++                // grab point, as foe_bone_at_hand moves a bone there.
++                using hsvr::Vec3;
++                std::string rest = entry.command.substr(22);
++                int side = rest.empty() || rest[0] != '0' ? 1 : 0;
++                size_t sp = rest.find(' ');
++                std::string var = sp == std::string::npos ? std::string() : rest.substr(sp + 1);
++                while (!var.empty() && (var.back() == ' ' || var.back() == '\r')) var.pop_back();
++                UObject* player = nullptr;
++                UObject* pm = find_pawn_mesh(&player);
++                if (!player || !pm || var.empty()) continue;
++                std::wstring wvar(var.begin(), var.end());
++                Vec3 hand = hand_grab_point(pm, side);
++                std::vector<UObject*> foes;
++                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), foes);
++                bool done = false;
++                for (UObject* foe : foes)
++                {
++                    if (done || !foe || foe == player || !object_alive(foe) || foe->GetName().rfind(STR("Default__"), 0) == 0) continue;
++                    UObject* item = object_property(foe, wvar.c_str());
++                    UObject* base = object_alive(item) ? object_property(item, STR("BaseMesh")) : nullptr;
++                    UObject* fm = object_property(foe, STR("Mesh"));
++                    if (!base || !fm) continue;
++                    done = true;
++                    UObject* scab = own_scabbard(item);
++                    const Vec3 d = hand - component_location(base);
++                    const Vec3 pelvis0 = socket_location(fm, bone_fname("pelvis"));
++                    const Vec3 scab0 = scab ? component_location(scab) : Vec3{};
++                    auto shift = [&](UObject* target, const TCHAR* fn, const Vec3& by) {
++                        Call mv(target, fn);
++                        mv.three(STR("DeltaLocation"), by.x, by.y, by.z);
++                        mv.flag(STR("bTeleport"), true);
++                        mv.run();
++                    };
++                    shift(foe, STR("K2_AddActorWorldOffset"), d);
++                    shift(fm, STR("K2_AddWorldOffset"), (pelvis0 + d) - socket_location(fm, bone_fname("pelvis")));
++                    Call still(fm, STR("SetAllPhysicsLinearVelocity"));
++                    still.three(STR("NewVel"), 0.0, 0.0, 0.0);
++                    still.run();
++                    shift(item, STR("K2_AddActorWorldOffset"), hand - component_location(base));
++                    shift(base, STR("K2_AddWorldOffset"), hand - component_location(base));
++                    if (scab) shift(scab, STR("K2_AddWorldOffset"), (scab0 + d) - component_location(scab));
++                    Vec3 after = component_location(base);
++                    HSVR_LOG("Script: hsvr.foe_slot_at_hand %d %s: %ls's %ls moved %.0f cm, grip now (%.0f, %.0f, %.0f), %.1f cm from the hand at (%.0f, %.0f, %.0f)%s", side,
++                             var.c_str(), foe->GetName().c_str(), item->GetName().c_str(), hsvr::length(d), after.x, after.y, after.z, hsvr::length(after - hand),
++                             hand.x, hand.y, hand.z, scab ? " (with its scabbard)" : "");
++                }
++                if (!done) HSVR_LOG("Script: hsvr.foe_slot_at_hand %d %s: no other Willie with an item in that slot", side, var.c_str());
++                continue;
++            }
+             if (entry.command.rfind("hsvr.foe_bone_at_hand ", 0) == 0)
+             {
+                 // Wrap tests: "hsvr.foe_bone_at_hand <side> <cm> <bone> [<bone2>]": every foe moved (not
+@@ -41363,11 +42139,339 @@ namespace
+                          g_slot_test[2], g_slot_test[3]);
+                 continue;
+             }
++            if (entry.command.rfind("hsvr.arm_blade ", 0) == 0)
++            {
++                int hand = 1;
++                char sock[64] = {0}, dir[8] = {0};
++                if (sscanf(entry.command.c_str() + 15, "%d %63s %7s", &hand, sock, dir) == 3)
++                {
++                    BladePath was = g_blade_path;
++                    g_blade_path = BladePath{};
++                    g_blade_path.hand = hand == 0 ? 0 : 1;
++                    if (g_fake_arm_mode.load() == 26 && was.hand == g_blade_path.hand) g_blade_path.aim = was.aim;
++                    g_blade_path.tilt = std::string(dir) == "tilt";
++                    g_blade_path.in = g_blade_path.tilt || std::string(dir) == "in";
++                    g_blade_path.socket = sock;
++                    g_fake_arm_mode.store(26);
++                    HSVR_LOG("Script: hsvr.arm_blade %s hand %s %s", hand == 0 ? "left" : "right", g_blade_path.in ? "into" : "out of", sock);
++                }
++                else
++                    HSVR_LOG("EXPECT FAIL: could not read \"%s\"", entry.command.c_str());
++                continue;
++            }
++            if (entry.command.rfind("hsvr.hand_at ", 0) == 0)
++            {
++                int hand = 1;
++                char spot[24] = {0}, sock[64] = {0};
++                double cm = 0.0;
++                int got = sscanf(entry.command.c_str() + 13, "%d %23s %lf %63s", &hand, spot, &cm, sock);
++                if (got >= 2)
++                {
++                    HandAt& ha = g_hand_at[hand == 0 ? 0 : 1];
++                    ha = HandAt{};
++                    if (std::string(spot) != "off")
++                    {
++                        ha.spot = spot;
++                        ha.cm = cm;
++                        ha.socket = sock;
++                    }
++                    HSVR_LOG("Script: hsvr.hand_at %s hand %s %.1f %s", hand == 0 ? "left" : "right", spot, cm, sock);
++                }
++                else
++                    HSVR_LOG("EXPECT FAIL: could not read \"%s\"", entry.command.c_str());
++                continue;
++            }
++            if (entry.command.rfind("hsvr.blade_other ", 0) == 0)
++            {
++                sscanf(entry.command.c_str() + 17, "%lf %lf %lf", &g_blade_other[0], &g_blade_other[1], &g_blade_other[2]);
++                HSVR_LOG("Script: hsvr.blade_other idle hand %.0f %.0f %.0f from its shoulder", g_blade_other[0], g_blade_other[1], g_blade_other[2]);
++                continue;
++            }
++            if (entry.command == "hsvr.clear_belt")
++            {
++                // Test: the random loadout off his belt and back, and the empty scabbards pinned to it.
++                UObject* p = nullptr;
++                find_pawn_mesh(&p);
++                if (!p) continue;
++                int items = 0, pins = 0;
++                for (int i = 0; i < 5; ++i)
++                    if (UObject* w = object_property(p, k_slots[i].var))
++                    {
++                        free_slot(p, i, w, "test: clear_belt");
++                        Call(w, STR("K2_DestroyActor")).run();
++                        ++items;
++                    }
++                for (const TCHAR* v : {STR("Scabbard_L_1"), STR("Scabbard_L_2"), STR("Scabbard_R_1"), STR("Scabbard_R_2")})
++                {
++                    UObject** sc_at = numbered_object_ptr(p, v);
++                    if (!sc_at) continue;
++                    UObject* sc = *sc_at;
++                    if (UObject* pin = object_alive(sc) ? scabbard_pin(sc) : nullptr)
++                    {
++                        Call(pin, STR("BreakConstraint")).run();
++                        Call kill(pin, STR("K2_DestroyComponent"));
++                        kill.object(STR("Object"), p);
++                        kill.run();
++                        ++pins;
++                    }
++                    *sc_at = nullptr;
++                }
++                HSVR_LOG("Script: hsvr.clear_belt: %d item(s), %d empty scabbard pin(s) removed", items, pins);
++                continue;
++            }
++            if (entry.command == "hsvr.rob_probe")
++            {
++                // Test (3uvj55 r4): the trace the game's rob starts with (Strip Armor From Bone @1701-2156, right hand): a 15 cm sphere
++                // from your weapon_r socket to 15 cm along Current Control Rotation's forward, object types [6, 16], ignoring Ignore
++                // Pick Up Array; says what it hits (that is what the rob takes first).
++                static UObject* ksl = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__KismetSystemLibrary"));
++                static UObject* gps = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__GameplayStatics"));
++                UObject* player = nullptr;
++                UObject* pm = find_pawn_mesh(&player);
++                if (!ksl || !gps || !player || !pm) { HSVR_LOG("Script: hsvr.rob_probe: no library or player"); continue; }
++                hsvr::Vec3 s = socket_location(pm, bone_fname("weapon_r"));
++                double yaw = 0.0, pitch = 0.0;
++                if (FProperty* cr = prop_chain(player, STR("Current Control Rotation")))
++                {
++                    double r3[3] = {0, 0, 0};
++                    read_three(reinterpret_cast<uint8_t*>(player) + cr->GetOffset_Internal(), cr, r3); // Pitch, Yaw, Roll
++                    pitch = r3[0] * 3.14159265358979 / 180.0, yaw = r3[1] * 3.14159265358979 / 180.0;
++                }
++                hsvr::Vec3 f{std::cos(pitch) * std::cos(yaw), std::cos(pitch) * std::sin(yaw), std::sin(pitch)};
++                hsvr::Vec3 e = s + f * 15.0;
++                Call tr(ksl, STR("SphereTraceSingleForObjects"));
++                static uint8_t types[2] = {6, 16};
++                tr.object(STR("WorldContextObject"), player);
++                tr.three(STR("Start"), s.x, s.y, s.z);
++                tr.three(STR("End"), e.x, e.y, e.z);
++                tr.number(STR("Radius"), 15.0);
++                FProperty* ot = tr.param(STR("ObjectTypes"));
++                FProperty* ig = tr.param(STR("ActorsToIgnore"));
++                RawArray* list = ot ? reinterpret_cast<RawArray*>(tr.buffer.data() + ot->GetOffset_Internal()) : nullptr;
++                if (list) { list->Data = reinterpret_cast<void**>(types); list->Num = list->Max = 2; }
++                FProperty* ipa = prop_chain(player, STR("Ignore Pick Up Array"));
++                RawArray* ign = ig ? reinterpret_cast<RawArray*>(tr.buffer.data() + ig->GetOffset_Internal()) : nullptr;
++                if (ign && ipa) *ign = *reinterpret_cast<RawArray*>(reinterpret_cast<uint8_t*>(player) + ipa->GetOffset_Internal());
++                tr.flag(STR("bIgnoreSelf"), true);
++                bool hit = tr.run() && tr.param(STR("ReturnValue")) && *(tr.buffer.data() + tr.param(STR("ReturnValue"))->GetOffset_Internal()) != 0;
++                if (list) { list->Data = nullptr; list->Num = list->Max = 0; }
++                if (ign) { ign->Data = nullptr; ign->Num = ign->Max = 0; }
++                UObject* ha = nullptr; UObject* hc = nullptr;
++                if (hit)
++                    if (FProperty* oh = tr.param(STR("OutHit")))
++                    {
++                        Call bh(gps, STR("BreakHitResult"));
++                        if (FProperty* hp = bh.param(STR("Hit"))) std::memcpy(bh.buffer.data() + hp->GetOffset_Internal(), tr.buffer.data() + oh->GetOffset_Internal(), oh->GetSize());
++                        if (bh.run()) ha = bh.object_result(STR("HitActor")), hc = bh.object_result(STR("HitComponent"));
++                    }
++                UObject* ot2 = nullptr;
++                int otype = -1;
++                if (hc) { Call c(hc, STR("GetCollisionObjectType")); if (c.run()) if (FProperty* r = c.param(STR("ReturnValue"))) otype = *(c.buffer.data() + r->GetOffset_Internal()); }
++                (void)ot2;
++                HSVR_LOG("Script: hsvr.rob_probe: from weapon_r (%.0f, %.0f, %.0f) 15 cm along control yaw %.0f pitch %.0f, radius 15, types [6,16]: %s %ls.%ls (its object type %d)",
++                         s.x, s.y, s.z, yaw * 180.0 / 3.14159265358979, pitch * 180.0 / 3.14159265358979, hit ? "hits" : "hits NOTHING", ha ? ha->GetName().c_str() : STR("-"),
++                         hc ? hc->GetName().c_str() : STR("-"), otype);
++                continue;
++            }
++            if (entry.command == "hsvr.foe_clear_belt")
++            {
++                // Test (3uvj55 r4): the first foe's five belt/back slots emptied the way the mod frees a slot (free_slot), each item
++                // then dropped where it hangs, so the given sword goes into his Weapon Slot R 1.
++                UObject* player = nullptr;
++                find_pawn_mesh(&player);
++                std::vector<UObject*> all;
++                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
++                UObject* foe = nullptr;
++                for (UObject* o : all)
++                    if (o && o != player && object_alive(o) && o->GetName().rfind(STR("Default__"), 0) != 0) { foe = o; break; }
++                if (!foe) continue;
++                int freed = 0;
++                for (int i = 0; i < 5; ++i)
++                {
++                    UObject* it = object_property(foe, k_slots[i].var);
++                    if (!object_alive(it)) continue;
++                    free_slot(foe, i, it, "test: foe_clear_belt");
++                    ++freed;
++                }
++                HSVR_LOG("Script: hsvr.foe_clear_belt: %ls: %d slot item(s) freed", foe->GetName().c_str(), freed);
++                continue;
++            }
++            if (entry.command.rfind("hsvr.scabbard_trace", 0) == 0)
++            {
++                double s = entry.command.size() > 20 ? atof(entry.command.c_str() + 20) : 1.5;
++                scab_trace_start(s > 0.0 ? s : 1.5);
++                continue;
++            }
++            if (entry.command.rfind("hsvr.foe_body_grab", 0) == 0)
++            {
++                // Test (3uvj55 r4, vanilla rob): the player's right hand given the game's own grab on the first foe's body by <bone>
++                // (default thigh_r), as the mod's body grab hands it to the game's latch (Grab Component/Bone R, GrabPoint R on the
++                // nearest point of that bone's body to the hand, Grab R Target Found): no mod take, no squeeze.
++                std::string bone8 = entry.command.size() > 19 ? entry.command.substr(19) : std::string("thigh_r");
++                while (!bone8.empty() && (bone8.back() == ' ' || bone8.back() == '\r')) bone8.pop_back();
++                if (bone8.empty()) bone8 = "thigh_r";
++                UObject* player = nullptr;
++                UObject* pm = find_pawn_mesh(&player);
++                UObject* foe = nullptr;
++                std::vector<UObject*> all;
++                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
++                for (UObject* o : all)
++                    if (o && o != player && object_alive(o) && o->GetName().rfind(STR("Default__"), 0) != 0) { foe = o; break; }
++                UObject* fm = foe ? object_property(foe, STR("Mesh")) : nullptr;
++                if (!player || !pm || !fm) { HSVR_LOG("EXPECT FAIL: foe_body_grab: no player or foe"); continue; }
++                FName bone = bone_fname(bone8.c_str());
++                hsvr::Vec3 at = hand_grab_point(pm, 1);
++                hsvr::Vec3 np = socket_location(fm, bone);
++                double nd = closest_point_any(fm, bone, at, 40.0, &np);
++                set_variable(player, STR("Grab Component R"), 0, fm);
++                set_variable(player, STR("Grab Bone R"), 0, nullptr, &bone);
++                if (UObject* gp = object_property(player, STR("GrabPoint R")))
++                {
++                    Call mv(gp, STR("K2_SetWorldLocation"));
++                    mv.three(STR("NewLocation"), np.x, np.y, np.z);
++                    mv.run();
++                }
++                set_variable(player, STR("Stuck Meter R Hand"), 0.0);
++                set_variable(player, STR("Grab R Target Found"), 1.0);
++                ObjectGrab& g = g_object_grab[1];
++                g.component = fm;
++                g.bone = bone;
++                g.point = np;
++                g.character = true;
++                g.since = hsvr::now_seconds();
++                g.fallback_tried = false;
++                UObject* item = object_property(foe, STR("Weapon Slot R 1"));
++                UObject* ib = object_alive(item) ? object_property(item, STR("BaseMesh")) : nullptr;
++                double sock_to_grip = ib ? hsvr::length(socket_location(pm, bone_fname("weapon_rSocket")) - component_location(ib)) : -1.0;
++                HSVR_LOG("Script: hsvr.foe_body_grab %s: %ls's %s handed to the game's latch (point %.1f cm from your hand); your weapon_rSocket %.1f cm from his slot R1 grip",
++                         bone8.c_str(), foe->GetName().c_str(), bone8.c_str(), nd, sock_to_grip);
++                continue;
++            }
++            if (entry.command == "hsvr.scabbard_where")
++            {
++                // Test (3uvj55 r2): where each held weapon's own scabbard is: pin, whom it is pinned to, distance from the blade.
++                UObject* p = nullptr;
++                find_pawn_mesh(&p);
++                if (!p) continue;
++                for (int s = 0; s < 2; ++s)
++                {
++                    UObject* w = object_property(p, s == 0 ? STR("Weapon L") : STR("Weapon R"));
++                    UObject* b = w ? object_property(w, STR("BaseMesh")) : nullptr;
++                    UObject* sc = w ? object_property(w, STR("Scabbard")) : nullptr;
++                    if (!object_alive(sc)) sc = nullptr;
++                    UObject* pin = sc ? scabbard_pin(sc) : nullptr;
++                    UObject* to = sc ? scabbard_pinned_to(sc) : nullptr;
++                    UObject* par = nullptr;
++                    if (sc) { Call ap(sc, STR("GetAttachParent")); if (ap.run()) par = ap.object_result(); }
++                    double d = sc && b ? hsvr::length(component_location(sc) - component_location(b)) : -1.0;
++                    double z = sc && b ? component_rotation(b).inverse().rotate(component_location(sc) - component_location(b)).z : -1.0;
++                    HSVR_LOG("ScabbardWhere: %s hand %ls: scabbard %s, %.1f cm from BaseMesh (along it %.1f), pin %d (child 0 is it %d), pinned to %ls, attach parent %ls, Sheathed %d",
++                             s == 0 ? "left" : "right", w ? w->GetName().c_str() : STR("none"), sc ? "alive" : "none", d, z, (int)(pin != nullptr),
++                             (int)(sc && pin && pin == child_component(sc, 0)), to ? to->GetName().c_str() : STR("nobody"),
++                             par ? par->GetName().c_str() : STR("none"), (int)(w && bool_property(w, STR("Sheathed"))));
++                }
++                continue;
++            }
++            if (entry.command.rfind("hsvr.slot_state", 0) == 0)
++            {
++                // Test: both hands, every slot and the sheathe flags, read only.
++                UObject* p = nullptr;
++                find_pawn_mesh(&p);
++                if (!p) continue;
++                auto num = [&](const TCHAR* n) { return (int)read_number_variable(p, n); };
++                auto flag = [&](const TCHAR* n) { return (int)bool_property(p, n); };
++                for (int s = 0; s < 2; ++s)
++                {
++                    UObject* w = object_property(p, s == 0 ? STR("Weapon L") : STR("Weapon R"));
++                    HSVR_LOG("State: %s hand %ls SheathSlot %d, hand joint %d, grip %d, two-handed flag %d, hold %s", s == 0 ? "left" : "right", w ? w->GetName().c_str() : STR("none"),
++                             w ? (int)read_number_variable(w, STR("SheathSlot")) : -1, (int)object_alive(object_property(p, s == 0 ? STR("PhysicsConstraint L Hand") : STR("PhysicsConstraint R Hand"))),
++                             num(s == 0 ? STR("L_GripType_Current") : STR("R_GripType_Current")), flag(s == 0 ? STR("L Two Handed Grip") : STR("R Two Handed Grip")),
++                             w && g_hold[s].weapon == w ? "ok" : "none");
++                    int ignores = 0;
++                    for (UObject* ij : g_arm_ignore[s].joints) ignores += object_alive(ij) ? 1 : 0;
++                    hsvr::Vec3 z{};
++                    if (UObject* m = object_property(p, STR("Mesh")))
++                    {
++                        z = socket_rotation(m, bone_fname("spine_02")).inverse().rotate(socket_location(m, bone_fname(s == 0 ? "hand_l" : "hand_r")) - socket_location(m, bone_fname("spine_02")));
++                        double sc = component_scale_z(m);
++                        if (sc > 0.01) z = z * (1.0 / sc);
++                    }
++                    HSVR_LOG("State: %s ignore joints %d alive (for %s), hand in spine_02 (%.1f, %.1f, %.1f)", s == 0 ? "left" : "right", ignores,
++                             w && g_arm_ignore[s].weapon == w ? "what it holds" : "nothing held", z.x, z.y, z.z);
++                }
++                UObject* mesh = object_property(p, STR("Mesh"));
++                for (int s = 0; s < 2; ++s)
++                {
++                    const Mount& m = g_mount[s];
++                    UObject* w = object_property(p, s == 0 ? STR("Weapon L") : STR("Weapon R"));
++                    UObject* sc = held_scabbard(s);
++                    HSVR_LOG("State: %s held by strap %d, scabbard held %d (pin %d, child 0 is it %d); forearm mount %ls, joint %d, no-collide %d, gripped %d, Is Held %d, Last Parent him %d",
++                             s == 0 ? "left" : "right", (int)(w && held_by_strap(s, w)), (int)(sc != nullptr), (int)(sc && scabbard_pin(sc)),
++                             (int)(sc && scabbard_pin(sc) == child_component(sc, 0)), m.weapon ? m.weapon->GetName().c_str() : STR("none"),
++                             (int)object_alive(m.joint), (int)m.no_collide.size(), (int)m.gripped, (int)(m.weapon && bool_property(m.weapon, STR("Is Held"))),
++                             (int)(m.weapon && object_property(m.weapon, STR("Last Parent")) == p));
++                }
++                HSVR_LOG("State: Current Scabbard R %d L %d, off hand occupied %d", (int)(object_property(p, STR("Current Scabbard R")) != nullptr),
++                         (int)(object_property(p, STR("Current Scabbard L")) != nullptr), (int)bool_property(p, STR("L Hand Occupied by R Unsheath")));
++                for (const SlotDef& sd : k_slots)
++                {
++                    UObject* w = object_property(p, sd.var);
++                    UObject* b = w ? object_property(w, STR("BaseMesh")) : nullptr;
++                    UObject* j = object_property(p, sd.constraint);
++                    if (!object_alive(j)) j = nullptr;
++                    UObject* scab = w ? object_property(w, STR("Scabbard")) : nullptr;
++                    double kind = w ? read_number_variable(w, STR("SheathSlot")) : -1.0;
++                    std::string sock = sd.socket;
++                    if (kind == 1.0 && sd.slot < 2) sock = std::string("Sheath_Slot_") + (sd.side == 0 ? "L_" : "R_") + (sd.slot == 0 ? "3" : "4");
++                    if (kind == 2.0 && sd.slot == 2) sock = "Sheath_Slot_Shoulder_L";
++                    double off = b && mesh ? hsvr::length(component_location(scab ? scab : b) - socket_location(mesh, bone_fname(sock))) : -1.0;
++                    if (b && mesh)
++                    {
++                        hsvr::Vec3 so = socket_location(mesh, bone_fname(sock)), bo = component_location(scab ? scab : b), pe = socket_location(mesh, bone_fname("pelvis"));
++                        Call pv(mesh, STR("GetPhysicsLinearVelocity"));
++                        pv.name(STR("BoneName"), bone_fname("pelvis"));
++                        pv.run();
++                        HSVR_LOG("State: where: %ls item (%.0f, %.0f, %.0f), socket (%.0f, %.0f, %.0f), Mesh pelvis (%.0f, %.0f, %.0f)", sd.var, bo.x, bo.y, bo.z, so.x, so.y, so.z, pe.x, pe.y, pe.z);
++                    }
++                    HSVR_LOG("State: %ls = %ls SheathSlot %.0f, %.1f cm from %s, joint %d locked tag %d, Sheathed %d, scabbard pin %d, blade out %.1f cm", sd.var,
++                             w ? w->GetName().c_str() : STR("none"), kind, off, sock.c_str(), (int)(j != nullptr),
++                             (int)joint_locked(j), (int)(w && bool_property(w, STR("Sheathed"))),
++                             (int)(scab && scabbard_pin(scab)), scab && b ? component_rotation(b).inverse().rotate(component_location(scab) - component_location(b)).z : -1.0);
++                }
++                for (const TCHAR* v : {STR("Scabbard_L_1"), STR("Scabbard_L_2"), STR("Scabbard_R_1"), STR("Scabbard_R_2")})
++                {
++                    UObject** s_at = numbered_object_ptr(p, v);
++                    UObject* s = s_at && object_alive(*s_at) ? *s_at : nullptr;
++                    HSVR_LOG("State: %ls %s, pin %d", v, s ? "set" : "none", (int)(s && scabbard_pin(s)));
++                }
++                HSVR_LOG("State: concrete R %d L %d, Sheath Slot R %d L %d, Cross %d, UnSheathing R %d L %d, Sheathing R %d L %d, Block R %d L %d", num(STR("R Sheath Slot Concrete")),
++                         num(STR("L Sheath Slot Concrete")), num(STR("Sheath Slot R")), num(STR("Sheath Slot L")), flag(STR("Cross Unsheath")),
++                         flag(STR("Weapon UnSheathing R")), flag(STR("Weapon UnSheathing L")), flag(STR("R Weapon Sheathing")), flag(STR("L Weapon Sheathing")),
++                         flag(STR("Block R Weapon From Sheathing")), flag(STR("Block L Weapon From Sheathing")));
++                continue;
++            }
++            if (entry.command.rfind("hsvr.arm_path ", 0) == 0)
++            {
++                g_path_test[0] = atof(entry.command.c_str() + 14);
++                g_path_test[1] = -1.0; // the path starts on the next fake-hand frame
++                g_fake_arm_mode.store(25);
++                HSVR_LOG("Script: hsvr.arm_path right hand side -> behind the hip -> front at %.0f cm/s", g_path_test[0]);
++                continue;
++            }
+             if (entry.command.rfind("hsvr.arm_park ", 0) == 0)
+             {
+                 g_park_socket = entry.command.substr(14);
++                g_park_hand = 1;
++                if (size_t sp = g_park_socket.find(' '); sp != std::string::npos)
++                {
++                    // "<socket> <hand> [<cm out in front>]": the cm rides on the socket string for mode 13.
++                    std::string rest = g_park_socket.substr(sp + 1);
++                    g_park_hand = std::atoi(rest.c_str()) == 0 ? 0 : 1;
++                    g_park_socket.resize(sp);
++                    if (size_t sp2 = rest.find(' '); sp2 != std::string::npos) g_park_socket += " " + rest.substr(sp2 + 1);
++                }
+                 g_fake_arm_mode.store(13);
+-                HSVR_LOG("Script: hsvr.arm_park %s (right hand on that socket)", g_park_socket.c_str());
++                HSVR_LOG("Script: hsvr.arm_park %s (%s hand on that socket)", g_park_socket.c_str(), g_park_hand == 0 ? "left" : "right");
+                 continue;
+             }
+             if (entry.command.rfind("hsvr.press_a ", 0) == 0)
+@@ -41940,14 +43044,149 @@ namespace
+                 script_give_weapon(entry.command.substr(17));
+                 continue;
+             }
++            if (entry.command.rfind("hsvr.foe_give_weapon ", 0) == 0)
++            {
++                // Test (3uvj55 r3): as hsvr.give_weapon, but into the first foe's hand (his own Set Up Right/Left Hand Weapon,
++                // Destroy Previous on, so it replaces what he spawned with). E.g. a Knight passport with its own scabbard.
++                UObject* player = nullptr;
++                find_pawn_mesh(&player);
++                std::vector<UObject*> foes;
++                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), foes);
++                g_give_to = nullptr;
++                for (UObject* o : foes)
++                    if (o && o != player && object_alive(o) && o->GetName().rfind(STR("Default__"), 0) != 0) { g_give_to = o; break; }
++                if (!g_give_to) { HSVR_LOG("EXPECT FAIL: foe_give_weapon: no foe"); continue; }
++                HSVR_LOG("Script: hsvr.foe_give_weapon: to %ls", g_give_to->GetName().c_str());
++                script_give_weapon(entry.command.substr(21));
++                UObject* got = object_property(g_give_to, STR("Weapon R"));
++                UObject* gs = object_alive(got) && !is_fist(got) ? own_scabbard(got) : nullptr;
++                HSVR_LOG("Script: hsvr.foe_give_weapon: his right hand holds %ls, own scabbard %s", got ? got->GetName().c_str() : STR("nothing"), gs ? "YES" : "none");
++                g_give_to = nullptr;
++                continue;
++            }
+             if (entry.command.rfind("hsvr.pawn_call ", 0) == 0)
+             {
+                 script_call_pawn(entry.command.substr(15));
+                 continue;
+             }
++            if (entry.command == "hsvr.foe_sheathe_held")
++            {
++                // Foe-slot tests: the first foe puts the weapon in his right hand into his own right belt slot by the game's own
++                // path, as hang_back does for the player: Assign R Weapon Slot, then Create Sheath Constraint R with that Slot byte,
++                // then his right hand lets go of it (Set Up Right Hand Weapon(None), its scabbard reference hidden so the call
++                // leaves the new pin alone, as drop_weapon does).
++                UObject* player = nullptr;
++                find_pawn_mesh(&player);
++                std::vector<UObject*> foes;
++                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), foes);
++                UObject* foe = nullptr;
++                for (UObject* o : foes)
++                    if (o && o != player && object_alive(o) && o->GetName().rfind(STR("Default__"), 0) != 0) { foe = o; break; }
++                UObject* held = foe ? object_property(foe, STR("Weapon R")) : nullptr;
++                if (!foe || !object_alive(held) || is_fist(held)) { HSVR_LOG("EXPECT FAIL: foe_sheathe_held: no foe with a weapon in his right hand"); continue; }
++                Call(foe, STR("Assign R Weapon Slot")).run();
++                double fslot = read_number_variable(foe, STR("Sheath Slot R"));
++                set_bool_property(foe, STR("R Weapon Sheathing"), false);
++                Call fmake(foe, STR("Create Sheath Constraint R"));
++                fmake.byte(STR("Slot"), (uint8_t)fslot);
++                bool fmade = fmake.run();
++                const TCHAR* slots[] = {STR("Weapon Slot R 1"), STR("Weapon Slot R 2"), STR("Weapon Slot Back"), STR("Weapon Slot L 1"), STR("Weapon Slot L 2")};
++                std::wstring where = L"no slot";
++                for (const TCHAR* sv : slots)
++                    if (object_property(foe, sv) == held) { where = sv; break; }
++                UObject* scab = own_scabbard(held);
++                bool pinned = scab && scabbard_pin(scab);
++                bool let_go = false;
++                if (UFunction* fn = func_chain(foe, STR("Set Up Right Hand Weapon")))
++                {
++                    FProperty* scab_prop = prop_chain(held, STR("Scabbard"));
++                    UObject** scab_at = scab_prop && scab_prop->GetClass().GetName() == STR("ObjectProperty")
++                                            ? reinterpret_cast<UObject**>(reinterpret_cast<uint8_t*>(held) + scab_prop->GetOffset_Internal()) : nullptr;
++                    UObject* kept = scab_at ? *scab_at : nullptr;
++                    if (scab_at) *scab_at = nullptr;
++                    std::vector<uint8_t> block = param_block(fn);
++                    for (FProperty* p : fn->ForEachProperty())
++                    {
++                        std::wstring n = p->GetName();
++                        if (n.find(STR("Dropped")) != std::wstring::npos && p->GetClass().GetName() == STR("BoolProperty"))
++                        {
++                            auto* flag = static_cast<FBoolProperty*>(p);
++                            block[p->GetOffset_Internal() + flag->GetByteOffset()] |= flag->GetFieldMask();
++                        }
++                        if (p->GetClass().GetName() == STR("StructProperty"))
++                            if (UScriptStruct* type = struct_type(p))
++                            {
++                                uint8_t* at = block.data() + p->GetOffset_Internal();
++                                if (FProperty* r = struct_member(type, STR("Rotation")))
++                                    if (FProperty* w = struct_member(struct_type(r), STR("W")))
++                                    {
++                                        uint8_t* wat = at + r->GetOffset_Internal() + w->GetOffset_Internal();
++                                        if (w->GetClass().GetName() == STR("DoubleProperty")) *reinterpret_cast<double*>(wat) = 1.0;
++                                        else *reinterpret_cast<float*>(wat) = 1.0f;
++                                    }
++                                if (FProperty* sc = struct_member(type, STR("Scale3D"))) write_three(at + sc->GetOffset_Internal(), sc, 1.0, 1.0, 1.0);
++                            }
++                    }
++                    foe->ProcessEvent(fn, block.data());
++                    if (scab_at) *scab_at = kept;
++                    let_go = object_property(foe, STR("Weapon R")) != held;
++                }
++                HSVR_LOG("Script: hsvr.foe_sheathe_held: %ls's %ls: Assign R Weapon Slot -> Sheath Slot R %.0f, Create Sheath Constraint R made %d, now in %ls, scabbard %s, his hand %s",
++                         foe->GetName().c_str(), held->GetName().c_str(), fslot, (int)fmade, where.c_str(), !scab ? "none" : pinned ? "pinned" : (scabbard_pin(scab) ? "pinned after the let-go" : "NOT pinned"),
++                         let_go ? "let it go" : "still holds it");
++                continue;
++            }
++            if (entry.command == "hsvr.hang_back")
++            {
++                // Test hook: the right hand's item hung by the game's own Assign + Create (as holster_snap's
++                // same-side path), so the saved slot is filled too: Sheathe on Spawn never writes it.
++                UObject* rig_pawn = nullptr;
++                find_pawn_mesh(&rig_pawn);
++                UObject* rig_item = rig_pawn ? object_property(rig_pawn, STR("Weapon R")) : nullptr;
++                if (!rig_item) { HSVR_LOG("EXPECT FAIL: hang_back with an empty right hand"); continue; }
++                // A weapon spawned by class has an empty passport, so nothing of it could be saved. A career one
++                // (BP_LevelManager @2673, Generate Weapon) has its class in it: the same here.
++                if (FProperty* rig_pp = prop_chain(rig_item, STR("Weapon Passport")))
++                    if (FProperty* rig_wc = struct_member(struct_type(rig_pp), STR("WeaponClass_54_B478ECF7499977809745A3973AD678EC")))
++                    {
++                        UObject** rig_at = reinterpret_cast<UObject**>(reinterpret_cast<uint8_t*>(rig_item) + rig_pp->GetOffset_Internal() + rig_wc->GetOffset_Internal());
++                        if (!*rig_at) *rig_at = rig_item->GetClassPrivate();
++                    }
++                Call(rig_pawn, STR("Assign R Weapon Slot")).run();
++                set_bool_property(rig_pawn, STR("R Weapon Sheathing"), false);
++                set_bool_property(rig_pawn, STR("Wrist R Direct Control"), false);
++                set_bool_property(rig_pawn, STR("Grab R Target Found"), false);
++                double rig_slot = read_number_variable(rig_pawn, STR("Sheath Slot R"));
++                Call rig_make(rig_pawn, STR("Create Sheath Constraint R"));
++                rig_make.byte(STR("Slot"), (uint8_t)rig_slot);
++                bool rig_made = rig_make.run();
++                drop_weapon(1, rig_pawn, false);
++                HSVR_LOG("Script: hsvr.hang_back: slot %.0f, made %d, Weapon Slot Back %s", rig_slot, (int)rig_made,
++                         object_property(rig_pawn, STR("Weapon Slot Back")) == rig_item ? "holds it" : "does NOT hold it");
++                continue;
++            }
+             if (entry.command.rfind("hsvr.call ", 0) == 0)
+             {
++                static int probe_n = 0;
++                bool probing = entry.command.find("Override Player Character Equipment") != std::string::npos && !g_room.save_path.empty();
++                if (probing)
++                {
++                    // Test hook: what the game just saved, before the test room undoes it as the call returns.
++                    wchar_t probe_name[48];
++                    swprintf(probe_name, 48, L"test-save-%02d.sav", ++probe_n);
++                    g_save_probe_to = hsvr::mod_dir() + probe_name;
++                    g_save_probe_got = false;
++                }
+                 script_call_game_instance(entry.command.substr(10));
++                if (probing)
++                {
++                    FILETIME after{};
++                    if (!g_save_probe_got && file_time(g_room.save_path, after) && g_room.save_time_known &&
++                        CompareFileTime(&after, &g_room.save_time) != 0)
++                        g_save_probe_got = CopyFileW(g_room.save_path.c_str(), g_save_probe_to.c_str(), FALSE) != 0;
++                    HSVR_LOG("Script: save probe %d: the saved file %s", probe_n, g_save_probe_got ? "copied out" : "could NOT be copied");
++                    g_save_probe_to.clear();
++                }
+                 continue;
+             }
+             run_console_command(entry.command);
+@@ -43560,7 +44799,7 @@ namespace
+             { HSVR_SUB("tick:apply_picture_settings"); apply_picture_settings(cfg); }
+             { HSVR_SUB("tick:keep_clouds_correct"); keep_clouds_correct(cfg); }
+             { HSVR_SUB("tick:keep_light_samples"); keep_light_samples(cfg); }
+-            { HSVR_SUB("tick:run_dev_script"); run_dev_script(cfg); script_immortal_tick(); }
++            { HSVR_SUB("tick:run_dev_script"); run_dev_script(cfg); script_immortal_tick(); scab_trace_tick(); }
+             { HSVR_SUB("tick:test_room_tick"); test_room_tick(cfg); }
+         }
+         // The mod's keys count only while the game has the keyboard, so that Home or End typed in

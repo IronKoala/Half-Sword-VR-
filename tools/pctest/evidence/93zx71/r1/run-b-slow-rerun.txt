@@ -1,0 +1,14 @@
+out C:\Users\matth\Documents\Codex\HalfSwordDecomp\private\suite-93zx71-r1b
+test dll e952776843887779a9e834577cd367fff64f4b4e
+game window: offscreen
+launch 1 (fresh): test room after 18 s
+grip_twist_fist                          fresh   FAIL      pass 11 fail 2   39 s spawn 945 490 fps 70
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 2 (fresh): test room after 18 s
+two_hand_strapped                        fresh   FAIL      pass 19 fail 1   50 s spawn 482 958 fps 71.2
+  launch 2 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 2 min; results C:\Users\matth\Documents\Codex\HalfSwordDecomp\private\suite-93zx71-r1b\results.csv
