@@ -1,0 +1,617 @@
+Foe retreat research (thread 9953gp), ROUND 3 decompile check
+SOURCES: as rounds 1-2 (AI_BP = decompiled\flat\AI_BP, 11-17 extract; Willie_BP = extracted-2026-12-10\listing). Verbatim lines with @offsets.
+
+====================================================================================================
+a) Tick order: what ReceiveTick runs before the mode pick block @113703, and where each listed Combat Behavior read sits
+====================================================================================================
+ReceiveTick stub: 0: persist.K2Node_Event_DeltaSeconds = DeltaSeconds | 18: ExecuteUbergraph_AI_BP(81111) | 33: Return | 35: EndOfScript
+a1) Execution order of flow-block starts from @81111 until @113703 is reached, taking every condition as TRUE
+    (PopFlowIfNot passes, JumpIfNot falls through). 40 block starts; flow stack on arrival at @113703: [116142, 103182, 113167]
+    @81111  PushFlow 81228
+    @81228  PopFlowIfNot(self.Character Initialized)
+    @81337  PushFlow 93405
+    @81911  self.Talking = self.My Pawn.self.Talking
+    @149054  JumpIfNot 149069 (Temp_bool_IsClosed_Variable_49)
+    @82037  PushFlow 82107
+    @82107  CallFunc_GetSocketLocation_ReturnValue_8 = self.My Pawn.self.Mesh.GetSocketLocation(head)
+    @149120  JumpIfNot 149135 (Temp_bool_IsClosed_Variable_50)
+    @82720  PushFlow 82814
+    @82814  CallFunc_Not_PreBool_ReturnValue_54 = Not_PreBool(self.Talking)
+    @83085  CallFunc_RandomFloatInRange_ReturnValue_13 = RandomFloatInRange(0.1, 0.2)
+    @82951  CallFunc_RandomFloatInRange_ReturnValue_12 = RandomFloatInRange(0.45, 0.9)
+    @83820  PushFlow 83865
+    @83865  JumpIfNot 83880 (Temp_bool_IsClosed_Variable_41)
+    @83490  PushFlow 83535
+    @83535  JumpIfNot 83550 (Temp_bool_IsClosed_Variable_46)
+    @83219  CallFunc_Not_PreBool_ReturnValue_58 = Not_PreBool(self.Target Engaged)
+    @83341  JumpIfNot 83356 (Temp_bool_IsClosed_Variable_53)
+    @88106  CallFunc_BooleanNOR_ReturnValue_1 = BooleanNOR(self.Is Zombie?, self.Fearless)
+    @41788  PushFlow 41679
+    @41757  JumpIfNot 41732 (Temp_bool_Has_Been_Initd_Variable_3)
+    @41679  JumpIfNot 41694 (Temp_bool_IsClosed_Variable_4)
+    @89835  CallFunc_NotEqual_ByteByte_ReturnValue_20 = NotEqual_ByteByte(self.Behavior State, 2)
+    @42094  PushFlow 41798
+    @42079  JumpIfNot 42054 (Temp_bool_Has_Been_Initd_Variable_4)
+    @41798  JumpIfNot 41813 (Temp_bool_IsClosed_Variable_5)
+    @89934  CallFunc_Greater_DoubleDouble_ReturnValue_36 = Greater_DoubleDouble(self.Aggression, 0.5)
+    @91552  CallFunc_SelectFloat_ReturnValue_87 = SelectFloat(0.1, +0, self.AI Immediate Threat)
+    @90543  CallFunc_MapRangeClamped_ReturnValue_98 = MapRangeClamped(self.My Stamina, 50.0, +0, +0, 1.0)
+    @93405  CallFunc_Greater_DoubleDouble_ReturnValue = Greater_DoubleDouble(self.My Consciousness, 10.0)
+    @36598  PushFlow 30036
+    @30036  JumpIfNot 30051 (Temp_bool_IsClosed_Variable)
+    @93602  CallFunc_EqualEqual_ByteByte_ReturnValue_89 = EqualEqual_ByteByte(self.Behavior State, 2)
+    @93697  JumpIfNot 93712 (Temp_bool_IsClosed_Variable_27)
+    @100825  CallFunc_Not_PreBool_ReturnValue_106 = Not_PreBool(self.Is Zombie?)
+    @42214  PushFlow 42250
+    @42250  JumpIfNot 42265 (Temp_bool_IsClosed_Variable_23)
+    @101786  CallFunc_EqualEqual_ByteByte_ReturnValue_95 = EqualEqual_ByteByte(self.Combat Behavior, 1)   <-- READS Combat Behavior@101786, Looting@101817
+    @108586  PushFlow 113167   <-- READS Looting@108596, Retreat Intent@109617
+    @113703  Temp_byte_Variable_6 = 5   <-- READS Retreat Intent@113922, Looting@114055, Combat Behavior@114093, Retreat Intent@114120, Retreat Intent@114177
+
+    Statements in that walk that read Combat Behavior / Looting / Retreat Intent (verbatim):
+      101786: CallFunc_EqualEqual_ByteByte_ReturnValue_95 = EqualEqual_ByteByte(self.Combat Behavior, 1)
+      101817: CallFunc_BooleanAND_ReturnValue_158 = BooleanAND(CallFunc_EqualEqual_ByteByte_ReturnValue_95, self.Looting)
+      108596: CallFunc_Not_PreBool_ReturnValue_119 = Not_PreBool(self.Looting)
+      109617: CallFunc_Add_DoubleDouble_ReturnValue_110 = Add_DoubleDouble(self.Retreat Intent, CallFunc_Multiply_DoubleDouble_ReturnValue_147)
+
+    Conditional points passed on the way (44): 81228, 81267, 81846, 82003, 82022, 149054, 82042, 82663, 82682, 149120, 82792, 82881, 83825, 83865, 83495, 83535, 83286, 83301, 83341, 88144, 89811, 41757, 41679, 89866, 89919, 42079, 41798, 89972, 90011, 93347, 93567, 36603, 30036, 93633, 93657, 93697, 100854, 100895, 101625, 42219, 42250, 101855, 101894, 102217
+
+a2) All-paths exploration from @81111 (both outcomes of every condition, flow stack tracked, Delay resumes NOT followed),
+    stopping at @113703: 1898 statements reachable before the pick (1919 states; pick reached: True).
+    Flow stacks on arrival at @113703: [[116142, 103182, 113167]]; statements reachable from the pick to the end of the tick: 2498
+
+a3) The listed Combat Behavior reads:
+### 7356: CallFunc_NotEqual_ByteByte_ReturnValue_1 = NotEqual_ByteByte(self.Combat Behavior, 1)   (flow block @6957)
+    same tick BEFORE the pick: no;  AFTER the pick (same tick): YES
+    <= event ReceiveTick (11 hops, same frame)
+       @6957 <-jump- 128861: Jump 6957   [in block @128800]
+       @128800 <-jump- 128785: JumpIfNot 128800 (K2Node_SwitchEnum_CmpSuccess_1)   [in block @128694]
+       @128694 <-jump- 128170: JumpIfNot 128694 (K2Node_SwitchEnum_CmpSuccess)   [in block @128049]
+       @128049 <-jump- 127832: JumpIfNot 128049 (self.Run Away)   [in block @127784]
+       @127784 <-jump- 125444: JumpIfNot 127784 (self.My Fallen)   [in block @125444]
+       @125444 <-push- 120344: PushFlow 125444   [in block @120319]
+       @120319 <-push- 116147: PushFlow 120319   [in block @116142]
+       @116142 <-push- 93577: PushFlow 116142   [in block @93405]
+       @93405 <-push- 81337: PushFlow 93405   [in block @81337]
+       @81337 <-push- 81277: PushFlow 81337   [in block @81228]
+       @81228 <-push- 81111: PushFlow 81228   [in block @81111]
+
+### 25615: CallFunc_EqualEqual_ByteByte_ReturnValue_129 = EqualEqual_ByteByte(self.Combat Behavior, 1)   (flow block @25615)
+    same tick BEFORE the pick: no;  AFTER the pick (same tick): no
+    <= event ReceiveTick (10 hops, via LATENT resume)
+       @25615 <-push- 24689: PushFlow 25615   [in block @24689]
+       @24689 <-LATENT- 148641: Delay(self, CallFunc_Delay_Duration_ImplicitCast_21, {24689, 366407435, ExecuteUbergraph_AI_BP, self})   [in block @148584]
+       @148584 <-push- 144456: PushFlow 148584   [in block @144336]
+       @144336 <-push- 143786: PushFlow 144336   [in block @143786]
+       @143786 <-push- 134687: PushFlow 143786   [in block @134682]
+       @134682 <-push- 116152: PushFlow 134682   [in block @116142]
+       @116142 <-push- 93577: PushFlow 116142   [in block @93405]
+       @93405 <-push- 81337: PushFlow 93405   [in block @81337]
+       @81337 <-push- 81277: PushFlow 81337   [in block @81228]
+       @81228 <-push- 81111: PushFlow 81228   [in block @81111]
+
+### 101664: CallFunc_EqualEqual_ByteByte_ReturnValue_93 = EqualEqual_ByteByte(self.Combat Behavior, 1)   (flow block @101644)
+    same tick BEFORE the pick: YES;  AFTER the pick (same tick): no
+    <= event ReceiveTick (6 hops, same frame)
+       @101644 <-jump- 101625: JumpIfNot 101644 (CallFunc_BooleanAND_ReturnValue_170)   [in block @100825]
+       @100825 <-push- 93647: PushFlow 100825   [in block @93602]
+       @93602 <-push- 93592: PushFlow 93602   [in block @93405]
+       @93405 <-push- 81337: PushFlow 93405   [in block @81337]
+       @81337 <-push- 81277: PushFlow 81337   [in block @81228]
+       @81228 <-push- 81111: PushFlow 81228   [in block @81111]
+
+### 101786: CallFunc_EqualEqual_ByteByte_ReturnValue_95 = EqualEqual_ByteByte(self.Combat Behavior, 1)   (flow block @101786)
+    same tick BEFORE the pick: YES;  AFTER the pick (same tick): no
+    <= event ReceiveTick (6 hops, same frame)
+       @101786 <-push- 100905: PushFlow 101786   [in block @100825]
+       @100825 <-push- 93647: PushFlow 100825   [in block @93602]
+       @93602 <-push- 93592: PushFlow 93602   [in block @93405]
+       @93405 <-push- 81337: PushFlow 93405   [in block @81337]
+       @81337 <-push- 81277: PushFlow 81337   [in block @81228]
+       @81228 <-push- 81111: PushFlow 81228   [in block @81111]
+
+### 118024: CallFunc_NotEqual_ByteByte_ReturnValue_9 = NotEqual_ByteByte(self.Combat Behavior, 1)   (flow block @118024)
+    same tick BEFORE the pick: no;  AFTER the pick (same tick): YES
+    <= event ReceiveTick (7 hops, same frame)
+       @118024 <-push- 116589: PushFlow 118024   [in block @116589]
+       @116589 <-push- 116276: PushFlow 116589   [in block @116193]
+       @116193 <-push- 116177: PushFlow 116193   [in block @116142]
+       @116142 <-push- 93577: PushFlow 116142   [in block @93405]
+       @93405 <-push- 81337: PushFlow 93405   [in block @81337]
+       @81337 <-push- 81277: PushFlow 81337   [in block @81228]
+       @81228 <-push- 81111: PushFlow 81228   [in block @81111]
+
+### 118192: CallFunc_NotEqual_ByteByte_ReturnValue_6 = NotEqual_ByteByte(self.Combat Behavior, 5)   (flow block @118092)
+    same tick BEFORE the pick: no;  AFTER the pick (same tick): YES
+    <= event ReceiveTick (5 hops, same frame)
+       @118092 <-push- 116167: PushFlow 118092   [in block @116142]
+       @116142 <-push- 93577: PushFlow 116142   [in block @93405]
+       @93405 <-push- 81337: PushFlow 93405   [in block @81337]
+       @81337 <-push- 81277: PushFlow 81337   [in block @81228]
+       @81228 <-push- 81111: PushFlow 81228   [in block @81111]
+
+### 132384: CallFunc_NotEqual_ByteByte_ReturnValue_4 = NotEqual_ByteByte(self.Combat Behavior, 1)   (flow block @132310)
+    same tick BEFORE the pick: no;  AFTER the pick (same tick): YES
+    <= event ReceiveTick (6 hops, same frame)
+       @132310 <-push- 120319: PushFlow 132310   [in block @120319]
+       @120319 <-push- 116147: PushFlow 120319   [in block @116142]
+       @116142 <-push- 93577: PushFlow 116142   [in block @93405]
+       @93405 <-push- 81337: PushFlow 93405   [in block @81337]
+       @81337 <-push- 81277: PushFlow 81337   [in block @81228]
+       @81228 <-push- 81111: PushFlow 81228   [in block @81111]
+
+a4) Every AI_BP read of Combat Behavior / Looting / Retreat Intent, classified (same tick, before/after the pick @113703):
+    Combat Behavior  @6994    before=- after=Y  CallFunc_NotEqual_ByteByte_ReturnValue = NotEqual_ByteByte(self.Combat Behavior, 5)
+    Combat Behavior  @7356    before=- after=Y  CallFunc_NotEqual_ByteByte_ReturnValue_1 = NotEqual_ByteByte(self.Combat Behavior, 1)
+    Combat Behavior  @25615   before=- after=-  CallFunc_EqualEqual_ByteByte_ReturnValue_129 = EqualEqual_ByteByte(self.Combat Behavior, 1)
+    Combat Behavior  @101664  before=Y after=-  CallFunc_EqualEqual_ByteByte_ReturnValue_93 = EqualEqual_ByteByte(self.Combat Behavior, 1)
+    Combat Behavior  @101714  before=Y after=-  self.Combat Behavior = switch(Temp_bool_Variable_16; false=>self.Combat Behavior; true=>Temp_byte_Variable_22; default K2Node_Select_Default_12)
+    Combat Behavior  @101786  before=Y after=-  CallFunc_EqualEqual_ByteByte_ReturnValue_95 = EqualEqual_ByteByte(self.Combat Behavior, 1)
+    Combat Behavior  @106948  before=- after=Y  Temp_byte_Variable_33 = self.Combat Behavior
+    Combat Behavior  @114093  before=- after=Y  Temp_byte_Variable_10 = self.Combat Behavior
+    Combat Behavior  @116763  before=- after=Y  CallFunc_EqualEqual_ByteByte_ReturnValue_38 = EqualEqual_ByteByte(self.Combat Behavior, 5)
+    Combat Behavior  @118024  before=- after=Y  CallFunc_NotEqual_ByteByte_ReturnValue_9 = NotEqual_ByteByte(self.Combat Behavior, 1)
+    Combat Behavior  @118192  before=- after=Y  CallFunc_NotEqual_ByteByte_ReturnValue_6 = NotEqual_ByteByte(self.Combat Behavior, 5)
+    Combat Behavior  @120696  before=- after=Y  CallFunc_NotEqual_ByteByte_ReturnValue_2 = NotEqual_ByteByte(self.Combat Behavior, 2)
+    Combat Behavior  @120727  before=- after=Y  CallFunc_NotEqual_ByteByte_ReturnValue_3 = NotEqual_ByteByte(self.Combat Behavior, 0)
+    Combat Behavior  @121541  before=- after=Y  CallFunc_EqualEqual_ByteByte_ReturnValue_15 = EqualEqual_ByteByte(self.Combat Behavior, 5)
+    Combat Behavior  @121935  before=- after=Y  CallFunc_EqualEqual_ByteByte_ReturnValue_18 = EqualEqual_ByteByte(self.Combat Behavior, 5)
+    Combat Behavior  @132384  before=- after=Y  CallFunc_NotEqual_ByteByte_ReturnValue_4 = NotEqual_ByteByte(self.Combat Behavior, 1)
+    Combat Behavior  @134964  before=- after=Y  CallFunc_EqualEqual_ByteByte_ReturnValue_118 = EqualEqual_ByteByte(self.Combat Behavior, 4)
+    Combat Behavior  @134995  before=- after=Y  CallFunc_EqualEqual_ByteByte_ReturnValue_119 = EqualEqual_ByteByte(self.Combat Behavior, 5)
+    Combat Behavior  @138348  before=- after=Y  CallFunc_EqualEqual_ByteByte_ReturnValue_98 = EqualEqual_ByteByte(5, self.Combat Behavior)
+    Combat Behavior  @138534  before=- after=Y  CallFunc_NotEqual_ByteByte_ReturnValue_22 = NotEqual_ByteByte(self.Combat Behavior, 5)
+    Combat Behavior  @138868  before=- after=Y  CallFunc_EqualEqual_ByteByte_ReturnValue_99 = EqualEqual_ByteByte(self.Combat Behavior, 4)
+    Looting          @101817  before=Y after=-  CallFunc_BooleanAND_ReturnValue_158 = BooleanAND(CallFunc_EqualEqual_ByteByte_ReturnValue_95, self.Looting)
+    Looting          @108596  before=Y after=-  CallFunc_Not_PreBool_ReturnValue_119 = Not_PreBool(self.Looting)
+    Looting          @114055  before=- after=Y  Temp_bool_Variable_9 = self.Looting
+    Looting          @122599  before=- after=Y  CallFunc_BooleanOR_ReturnValue_34 = BooleanOR(CallFunc_BooleanOR_ReturnValue_33, self.Looting)
+    Looting          @132315  before=- after=Y  JumpIfNot 132776 (self.Looting)
+    Looting          @140997  before=- after=Y  JumpIfNot 142647 (self.Looting)
+    Retreat Intent   @109617  before=Y after=-  CallFunc_Add_DoubleDouble_ReturnValue_110 = Add_DoubleDouble(self.Retreat Intent, CallFunc_Multiply_DoubleDouble_ReturnValue_147)
+    Retreat Intent   @113922  before=- after=Y  CallFunc_Greater_DoubleDouble_ReturnValue_38 = Greater_DoubleDouble(self.Defend Intent, self.Retreat Intent)
+    Retreat Intent   @114120  before=- after=Y  CallFunc_GreaterEqual_DoubleDouble_ReturnValue_67 = GreaterEqual_DoubleDouble(self.Retreat Intent, 1.0)
+    Retreat Intent   @114177  before=- after=Y  CallFunc_Greater_DoubleDouble_ReturnValue_39 = Greater_DoubleDouble(self.Retreat Intent, self.Defend Intent)
+
+====================================================================================================
+b) Mode pick @114394 decoded
+====================================================================================================
+    113703: Temp_byte_Variable_6 = 5
+    113723: Temp_byte_Variable_7 = 5
+    113743: Temp_byte_Variable_8 = 4
+    113763: Temp_byte_Variable_9 = 3
+    113783: Temp_byte_Variable_11 = 2
+    113803: Temp_byte_Variable_12 = 5
+    113823: Temp_byte_Variable_13 = 1
+    113843: Temp_byte_Variable_14 = 2
+    113863: Temp_byte_Variable_15 = 0
+    113883: Temp_byte_Variable_21 = 5
+    113903: Temp_bool_Variable_15 = self.Is Zombie?
+    113922: CallFunc_Greater_DoubleDouble_ReturnValue_38 = Greater_DoubleDouble(self.Defend Intent, self.Retreat Intent)
+    113960: Temp_bool_Variable_7 = CallFunc_Greater_DoubleDouble_ReturnValue_38
+    113979: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_66 = GreaterEqual_DoubleDouble(self.Distance To Target, 150.0)
+    114017: CallFunc_BooleanOR_ReturnValue_145 = BooleanOR(CallFunc_GreaterEqual_DoubleDouble_ReturnValue_66, self.Target Fallen)
+    114055: Temp_bool_Variable_9 = self.Looting
+    114074: Temp_bool_Variable_10 = CallFunc_BooleanOR_ReturnValue_145
+    114093: Temp_byte_Variable_10 = self.Combat Behavior
+    114120: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_67 = GreaterEqual_DoubleDouble(self.Retreat Intent, 1.0)
+    114158: Temp_bool_Variable_11 = CallFunc_GreaterEqual_DoubleDouble_ReturnValue_67
+    114177: CallFunc_Greater_DoubleDouble_ReturnValue_39 = Greater_DoubleDouble(self.Retreat Intent, self.Defend Intent)
+    114215: Temp_bool_Variable_8 = CallFunc_Greater_DoubleDouble_ReturnValue_39
+    114234: CallFunc_Multiply_DoubleDouble_ReturnValue_133 = Multiply_DoubleDouble(self.Defend Intent, self.Fear)
+    114280: CallFunc_Greater_DoubleDouble_ReturnValue_40 = Greater_DoubleDouble(self.Attack Intent, CallFunc_Multiply_DoubleDouble_ReturnValue_133)
+    114318: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_68 = GreaterEqual_DoubleDouble(self.Attack Intent, 1.0)
+    114356: Temp_bool_Variable_6 = CallFunc_Greater_DoubleDouble_ReturnValue_40
+    114375: Temp_bool_Variable_5 = CallFunc_GreaterEqual_DoubleDouble_ReturnValue_68
+    114394: self.Combat Behavior = switch(Temp_bool_Variable_15; false=>switch(Temp_byte_Variable_10; 0=>switch(Temp_bool_Variable_5; false=>switch(Temp_bool_Variable_6; false=>switch(Temp_bool_Variable_7; false=>switch(Temp_bool_Variable_8; false=>Temp_byte_Variable_9; true=>switch(Temp_bool_Variable_11; false=>Temp_byte_Variable_14; true=>Temp_byte_Variable_15; default K2Node_Select_Default_18); default K2Node_Select_Default_19); true=>Temp_byte_Variable_8; default K2Node_Select_Default_20); true=>Temp_byte_Variable_7; default K2Node_Select_Default_21); true=>Temp_byte_Variable_6; default K2Node_Select_Default_22); 1=>switch(Temp_bool_Variable_9; false=>Temp_byte_Variable_11; true=>switch(Temp_bool_Variable_10; false=>Temp_byte_Variable_12; true=>Temp_byte_Variable_13; default K2Node_Select_Default_16); default K2Node_Select_Default_17); 2=>switch(Temp_bool_Variable_5; false=>switch(Temp_bool_Variable_6; false=>switch(Temp_bool_Variable_7; false=>switch(Temp_bool_Variable_8; false=>Temp_byte_Variable_9; true=>switch(Temp_bool_Variable_11; false=>Temp_byte_Variable_14; true=>Temp_byte_Variable_15; default K2Node_Select_Default_18); default K2Node_Select_Default_19); true=>Temp_byte_Variable_8; default K2Node_Select_Default_20); true=>Temp_byte_Variable_7; default K2Node_Select_Default_21); true=>Temp_byte_Variable_6; default K2Node_Select_Default_22); 3=>switch(Temp_bool_Variable_5; false=>switch(Temp_bool_Variable_6; false=>switch(Temp_bool_Variable_7; false=>switch(Temp_bool_Variable_8; false=>Temp_byte_Variable_9; true=>switch(Temp_bool_Variable_11; false=>Temp_byte_Variable_14; true=>Temp_byte_Variable_15; default K2Node_Select_Default_18); default K2Node_Select_Default_19); true=>Temp_byte_Variable_8; default K2Node_Select_Default_20); true=>Temp_byte_Variable_7; default K2Node_Select_Default_21); true=>Temp_byte_Variable_6; default K2Node_Select_Default_22); 4=>switch(Temp_bool_Variable_5; false=>switch(Temp_bool_Variable_6; false=>switch(Temp_bool_Variable_7; false=>switch(Temp_bool_Variable_8; false=>Temp_byte_Variable_9; true=>switch(Temp_bool_Variable_11; false=>Temp_byte_Variable_14; true=>Temp_byte_Variable_15; default K2Node_Select_Default_18); default K2Node_Select_Default_19); true=>Temp_byte_Variable_8; default K2Node_Select_Default_20); true=>Temp_byte_Variable_7; default K2Node_Select_Default_21); true=>Temp_byte_Variable_6; default K2Node_Select_Default_22); 5=>switch(Temp_bool_Variable_5; false=>switch(Temp_bool_Variable_6; false=>switch(Temp_bool_Variable_7; false=>switch(Temp_bool_Variable_8; false=>Temp_byte_Variable_9; true=>switch(Temp_bool_Variable_11; false=>Temp_byte_Variable_14; true=>Temp_byte_Variable_15; default K2Node_Select_Default_18); default K2Node_Select_Default_19); true=>Temp_byte_Variable_8; default K2Node_Select_Default_20); true=>Temp_byte_Variable_7; default K2Node_Select_Default_21); true=>Temp_byte_Variable_6; default K2Node_Select_Default_22); default K2Node_Select_Default_23); true=>Temp_byte_Variable_21; default K2Node_Select_Default_24)
+
+Decoded tree (every Temp/CallFunc replaced by its definition in block @113703; verbatim names):
+  switch on Temp_bool_Variable_15  [= self.Is Zombie?]
+    case false:
+      switch on Temp_byte_Variable_10  [= self.Combat Behavior]
+        case 0:
+          switch on Temp_bool_Variable_5  [= GreaterEqual_DoubleDouble(self.Attack Intent, 1.0)]
+            case false:
+              switch on Temp_bool_Variable_6  [= Greater_DoubleDouble(self.Attack Intent, (Multiply_DoubleDouble(self.Defend Intent, self.Fear)))]
+                case false:
+                  switch on Temp_bool_Variable_7  [= Greater_DoubleDouble(self.Defend Intent, self.Retreat Intent)]
+                    case false:
+                      switch on Temp_bool_Variable_8  [= Greater_DoubleDouble(self.Retreat Intent, self.Defend Intent)]
+                        case false:
+                          -> mode 3
+                        case true:
+                          switch on Temp_bool_Variable_11  [= GreaterEqual_DoubleDouble(self.Retreat Intent, 1.0)]
+                            case false:
+                              -> mode 2
+                            case true:
+                              -> mode 0
+                            default: K2Node_Select_Default_18  (a select's default is only used if no case matches)
+                        default: K2Node_Select_Default_19  (a select's default is only used if no case matches)
+                    case true:
+                      -> mode 4
+                    default: K2Node_Select_Default_20  (a select's default is only used if no case matches)
+                case true:
+                  -> mode 5
+                default: K2Node_Select_Default_21  (a select's default is only used if no case matches)
+            case true:
+              -> mode 5
+            default: K2Node_Select_Default_22  (a select's default is only used if no case matches)
+        case 1:
+          switch on Temp_bool_Variable_9  [= self.Looting]
+            case false:
+              -> mode 2
+            case true:
+              switch on Temp_bool_Variable_10  [= BooleanOR((GreaterEqual_DoubleDouble(self.Distance To Target, 150.0)), self.Target Fallen)]
+                case false:
+                  -> mode 5
+                case true:
+                  -> mode 1
+                default: K2Node_Select_Default_16  (a select's default is only used if no case matches)
+            default: K2Node_Select_Default_17  (a select's default is only used if no case matches)
+        case 2:
+          switch on Temp_bool_Variable_5  [= GreaterEqual_DoubleDouble(self.Attack Intent, 1.0)]
+            case false:
+              switch on Temp_bool_Variable_6  [= Greater_DoubleDouble(self.Attack Intent, (Multiply_DoubleDouble(self.Defend Intent, self.Fear)))]
+                case false:
+                  switch on Temp_bool_Variable_7  [= Greater_DoubleDouble(self.Defend Intent, self.Retreat Intent)]
+                    case false:
+                      switch on Temp_bool_Variable_8  [= Greater_DoubleDouble(self.Retreat Intent, self.Defend Intent)]
+                        case false:
+                          -> mode 3
+                        case true:
+                          switch on Temp_bool_Variable_11  [= GreaterEqual_DoubleDouble(self.Retreat Intent, 1.0)]
+                            case false:
+                              -> mode 2
+                            case true:
+                              -> mode 0
+                            default: K2Node_Select_Default_18  (a select's default is only used if no case matches)
+                        default: K2Node_Select_Default_19  (a select's default is only used if no case matches)
+                    case true:
+                      -> mode 4
+                    default: K2Node_Select_Default_20  (a select's default is only used if no case matches)
+                case true:
+                  -> mode 5
+                default: K2Node_Select_Default_21  (a select's default is only used if no case matches)
+            case true:
+              -> mode 5
+            default: K2Node_Select_Default_22  (a select's default is only used if no case matches)
+        case 3:
+          switch on Temp_bool_Variable_5  [= GreaterEqual_DoubleDouble(self.Attack Intent, 1.0)]
+            case false:
+              switch on Temp_bool_Variable_6  [= Greater_DoubleDouble(self.Attack Intent, (Multiply_DoubleDouble(self.Defend Intent, self.Fear)))]
+                case false:
+                  switch on Temp_bool_Variable_7  [= Greater_DoubleDouble(self.Defend Intent, self.Retreat Intent)]
+                    case false:
+                      switch on Temp_bool_Variable_8  [= Greater_DoubleDouble(self.Retreat Intent, self.Defend Intent)]
+                        case false:
+                          -> mode 3
+                        case true:
+                          switch on Temp_bool_Variable_11  [= GreaterEqual_DoubleDouble(self.Retreat Intent, 1.0)]
+                            case false:
+                              -> mode 2
+                            case true:
+                              -> mode 0
+                            default: K2Node_Select_Default_18  (a select's default is only used if no case matches)
+                        default: K2Node_Select_Default_19  (a select's default is only used if no case matches)
+                    case true:
+                      -> mode 4
+                    default: K2Node_Select_Default_20  (a select's default is only used if no case matches)
+                case true:
+                  -> mode 5
+                default: K2Node_Select_Default_21  (a select's default is only used if no case matches)
+            case true:
+              -> mode 5
+            default: K2Node_Select_Default_22  (a select's default is only used if no case matches)
+        case 4:
+          switch on Temp_bool_Variable_5  [= GreaterEqual_DoubleDouble(self.Attack Intent, 1.0)]
+            case false:
+              switch on Temp_bool_Variable_6  [= Greater_DoubleDouble(self.Attack Intent, (Multiply_DoubleDouble(self.Defend Intent, self.Fear)))]
+                case false:
+                  switch on Temp_bool_Variable_7  [= Greater_DoubleDouble(self.Defend Intent, self.Retreat Intent)]
+                    case false:
+                      switch on Temp_bool_Variable_8  [= Greater_DoubleDouble(self.Retreat Intent, self.Defend Intent)]
+                        case false:
+                          -> mode 3
+                        case true:
+                          switch on Temp_bool_Variable_11  [= GreaterEqual_DoubleDouble(self.Retreat Intent, 1.0)]
+                            case false:
+                              -> mode 2
+                            case true:
+                              -> mode 0
+                            default: K2Node_Select_Default_18  (a select's default is only used if no case matches)
+                        default: K2Node_Select_Default_19  (a select's default is only used if no case matches)
+                    case true:
+                      -> mode 4
+                    default: K2Node_Select_Default_20  (a select's default is only used if no case matches)
+                case true:
+                  -> mode 5
+                default: K2Node_Select_Default_21  (a select's default is only used if no case matches)
+            case true:
+              -> mode 5
+            default: K2Node_Select_Default_22  (a select's default is only used if no case matches)
+        case 5:
+          switch on Temp_bool_Variable_5  [= GreaterEqual_DoubleDouble(self.Attack Intent, 1.0)]
+            case false:
+              switch on Temp_bool_Variable_6  [= Greater_DoubleDouble(self.Attack Intent, (Multiply_DoubleDouble(self.Defend Intent, self.Fear)))]
+                case false:
+                  switch on Temp_bool_Variable_7  [= Greater_DoubleDouble(self.Defend Intent, self.Retreat Intent)]
+                    case false:
+                      switch on Temp_bool_Variable_8  [= Greater_DoubleDouble(self.Retreat Intent, self.Defend Intent)]
+                        case false:
+                          -> mode 3
+                        case true:
+                          switch on Temp_bool_Variable_11  [= GreaterEqual_DoubleDouble(self.Retreat Intent, 1.0)]
+                            case false:
+                              -> mode 2
+                            case true:
+                              -> mode 0
+                            default: K2Node_Select_Default_18  (a select's default is only used if no case matches)
+                        default: K2Node_Select_Default_19  (a select's default is only used if no case matches)
+                    case true:
+                      -> mode 4
+                    default: K2Node_Select_Default_20  (a select's default is only used if no case matches)
+                case true:
+                  -> mode 5
+                default: K2Node_Select_Default_21  (a select's default is only used if no case matches)
+            case true:
+              -> mode 5
+            default: K2Node_Select_Default_22  (a select's default is only used if no case matches)
+        default: K2Node_Select_Default_23  (a select's default is only used if no case matches)
+    case true:
+      -> mode 5
+    default: K2Node_Select_Default_24  (a select's default is only used if no case matches)
+
+Other definitions of the temps used by the pick (a temp written elsewhere too would matter only if the block did not set it first):
+  Temp_bool_Variable_10: written at [114074]
+  Temp_bool_Variable_11: written at [114158]
+  Temp_bool_Variable_15: written at [113903]
+  Temp_bool_Variable_5: written at [114375]
+  Temp_bool_Variable_6: written at [114356]
+  Temp_bool_Variable_7: written at [113960]
+  Temp_bool_Variable_8: written at [114215]
+  Temp_bool_Variable_9: written at [114055]
+  Temp_byte_Variable_10: written at [114093]
+  Temp_byte_Variable_11: written at [113783]
+  Temp_byte_Variable_12: written at [113803]
+  Temp_byte_Variable_13: written at [113823]
+  Temp_byte_Variable_14: written at [113843]
+  Temp_byte_Variable_15: written at [113863]
+  Temp_byte_Variable_21: written at [113883]
+  Temp_byte_Variable_6: written at [113703]
+  Temp_byte_Variable_7: written at [113723]
+  Temp_byte_Variable_8: written at [113743]
+  Temp_byte_Variable_9: written at [113763]
+
+====================================================================================================
+c) Willie_BP (12-10) and ABP_Willie reads of the AI's Combat Behavior / Looting
+====================================================================================================
+--- WRITE [ExecuteUbergraph_Willie_BP] @658810
+    658810: EX_Let
+    658819:   EX_Context
+    658820:     EX_LocalVariable [K2Node_DynamicCast_AsAI_BP_3]
+    658841:     EX_InstanceVariable [Combat Behavior]
+    658850:   EX_ByteConst 0
+    folded: K2Node_DynamicCast_AsAI_BP_3.Combat Behavior := 0
+--- WRITE [ExecuteUbergraph_Willie_BP] @747886
+    747886: EX_Let
+    747895:   EX_Context
+    747896:     EX_LocalVariable [K2Node_DynamicCast_AsAI_BP_2]
+    747917:     EX_InstanceVariable [Combat Behavior]
+    747926:   EX_ByteConst 2
+    folded: K2Node_DynamicCast_AsAI_BP_2.Combat Behavior := 2
+ABP_Willie (tools/abp_listing.txt, 11-17 extract; no 12-10 ABP listing exists): 0 lines mention Combat Behavior or Looting.
+ABP_Willie (tools/abp_ug.txt, 11-17 extract; no 12-10 ABP listing exists): 0 lines mention Combat Behavior or Looting.
+
+====================================================================================================
+d) AI_BP writes of Combat Behavior = 1 and of Looting (true and false), with their blocks
+====================================================================================================
+  Combat Behavior write [ExecuteUbergraph_AI_BP] 29964: self.Combat Behavior = 1   value temps: {}   <-- CAN BE 1
+  Combat Behavior write [ExecuteUbergraph_AI_BP] 99150: self.Combat Behavior = switch(Temp_bool_Variable_18; false=>Temp_byte_Variable_26; true=>Temp_byte_Variable_27; default K2Node_Select_Default_5)   value temps: {'Temp_byte_Variable_26': ['4'], 'Temp_byte_Variable_27': ['2']}
+  Combat Behavior write [ExecuteUbergraph_AI_BP] 101714: self.Combat Behavior = switch(Temp_bool_Variable_16; false=>self.Combat Behavior; true=>Temp_byte_Variable_22; default K2Node_Select_Default_12)   value temps: {'Temp_byte_Variable_22': ['2']}
+  Combat Behavior write [ExecuteUbergraph_AI_BP] 114394: self.Combat Behavior = switch(Temp_bool_Variable_15; false=>switch(Temp_byte_Variable_10; 0=>switch(Temp_bool_Variable_5; false=>switch(Temp_bool_Variable_6; false=>switch(Temp_bool_Variable_7; false=   value temps: {'Temp_byte_Variable_8': ['4'], 'Temp_byte_Variable_13': ['1'], 'Temp_byte_Variable_12': ['5'], 'Temp_byte_Variable_14': ['2'], 'Temp_byte_Variable_11': ['2'], 'Temp_byte_Variable_21': ['5'], 'Temp_byte_Variable_7': ['5'], 'Temp_byte_Variable_6': ['5'], 'Temp_byte_Variable_9': ['3'], 'Temp_byte_Variable_15': ['0']}   <-- CAN BE 1
+  Combat Behavior write [ExecuteUbergraph_AI_BP] 149268: self.Combat Behavior = 5   value temps: {}
+
+--- WRITE ExecuteUbergraph_AI_BP @29964
+    29964: self.Combat Behavior = 1
+  block starts @29854; entered from: 29808: JumpIfNot 29854 (CallFunc_Less_IntInt_ReturnValue_9)
+  block 29854..29964 verbatim:
+    29854: CallFunc_IsValid_ReturnValue_50 = IsValid(self.Weapon In Search)
+    29883: PopFlowIfNot(CallFunc_IsValid_ReturnValue_50)
+    29893: self.Weapon To Pick Up = self.Weapon In Search
+    29912: self.Inspected Object = self.Weapon To Pick Up.self.BaseMesh
+    29953: self.Looting = true
+    29964: self.Combat Behavior = 1
+  instance variables read anywhere in this expression tree: 
+
+    <= event ReceiveTick: 29808(jump) <- 30031(jump) <- 42499(jump) <- 42250(jump) <- 42214(push) <- 101639(jump) <- 93647(push) <- 93592(push) <- 81337(push) <- 81277(push) <- 81111(push)
+
+--- WRITE ExecuteUbergraph_AI_BP @99150
+    99150: self.Combat Behavior = switch(Temp_bool_Variable_18; false=>Temp_byte_Variable_26; true=>Temp_byte_Variable_27; default K2Node_Select_Default_5)
+  block starts @98064; entered from: 97166: PushFlow 98064
+  block 98064..99150 verbatim:
+    98064: CallFunc_Subtract_DoubleDouble_ReturnValue_5 = Subtract_DoubleDouble(self.Target Visibility State, 0.05)
+    98110: CallFunc_FClamp_ReturnValue_5 = FClamp(CallFunc_Subtract_DoubleDouble_ReturnValue_5, +0, 1.0)
+    98165: self.Target Visibility State = CallFunc_FClamp_ReturnValue_5
+    98192: CallFunc_LessEqual_DoubleDouble_ReturnValue_11 = LessEqual_DoubleDouble(self.Target Visibility State, +0)
+    98230: CallFunc_Less_DoubleDouble_ReturnValue_12 = Less_DoubleDouble(self.Aggression, 0.01)
+    98268: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_55 = GreaterEqual_DoubleDouble(self.Distance to Followed Character, 500.0)
+    98306: CallFunc_BooleanAND_ReturnValue_140 = BooleanAND(self.Following Someone, CallFunc_GreaterEqual_DoubleDouble_ReturnValue_55)
+    98344: CallFunc_BooleanOR_ReturnValue_121 = BooleanOR(CallFunc_LessEqual_DoubleDouble_ReturnValue_11, CallFunc_BooleanAND_ReturnValue_140)
+    98382: CallFunc_BooleanOR_ReturnValue_122 = BooleanOR(CallFunc_BooleanOR_ReturnValue_121, self.Robbing In Progress)
+    98420: CallFunc_BooleanOR_ReturnValue_123 = BooleanOR(CallFunc_BooleanOR_ReturnValue_122, CallFunc_Less_DoubleDouble_ReturnValue_12)
+    98458: CallFunc_BooleanOR_ReturnValue_124 = BooleanOR(CallFunc_BooleanOR_ReturnValue_123, self.Pacified)
+    98496: PopFlowIfNot(CallFunc_BooleanOR_ReturnValue_124)
+    98506: self.Target Engaged = false
+    98517: self.Target = None
+    98528: self.Search At This Location = self.Target Location (past)
+    98555: Temp_byte_Variable_23 = 1
+    98575: Temp_byte_Variable_25 = 0
+    98595: CallFunc_Multiply_DoubleDouble_ReturnValue_83 = Multiply_DoubleDouble(self.Honor, self.Sanity)
+    98641: CallFunc_Multiply_DoubleDouble_ReturnValue_86 = Multiply_DoubleDouble(CallFunc_Multiply_DoubleDouble_ReturnValue_83, self.Sanity)
+    98687: CallFunc_MapRangeClamped_ReturnValue_75 = MapRangeClamped(CallFunc_Multiply_DoubleDouble_ReturnValue_86, +0, 1.0, 0.01, 0.1)
+    98760: CallFunc_Less_DoubleDouble_ReturnValue_11 = Less_DoubleDouble(self.Aggression, CallFunc_MapRangeClamped_ReturnValue_75)
+    98798: Temp_bool_Variable_17 = CallFunc_Less_DoubleDouble_ReturnValue_11
+    98817: self.Behavior State = switch(Temp_bool_Variable_17; false=>Temp_byte_Variable_23; true=>Temp_byte_Variable_25; default K2Node_Select_Default_6)
+    98888: Temp_byte_Variable_26 = 4
+    98908: Temp_byte_Variable_27 = 2
+    98928: CallFunc_Multiply_DoubleDouble_ReturnValue_83 = Multiply_DoubleDouble(self.Honor, self.Sanity)
+    98974: CallFunc_Multiply_DoubleDouble_ReturnValue_86 = Multiply_DoubleDouble(CallFunc_Multiply_DoubleDouble_ReturnValue_83, self.Sanity)
+    99020: CallFunc_MapRangeClamped_ReturnValue_75 = MapRangeClamped(CallFunc_Multiply_DoubleDouble_ReturnValue_86, +0, 1.0, 0.01, 0.1)
+    99093: CallFunc_Less_DoubleDouble_ReturnValue_11 = Less_DoubleDouble(self.Aggression, CallFunc_MapRangeClamped_ReturnValue_75)
+    99131: Temp_bool_Variable_18 = CallFunc_Less_DoubleDouble_ReturnValue_11
+    99150: self.Combat Behavior = switch(Temp_bool_Variable_18; false=>Temp_byte_Variable_26; true=>Temp_byte_Variable_27; default K2Node_Select_Default_5)
+  instance variables read anywhere in this expression tree: Aggression, Honor, Sanity
+
+    <= event ReceiveTick: 97166(push) <- 97156(push) <- 93733(push) <- 93697(jump) <- 93652(push) <- 93592(push) <- 81337(push) <- 81277(push) <- 81111(push)
+
+--- WRITE ExecuteUbergraph_AI_BP @29953
+    29953: self.Looting = true
+  block starts @29854; entered from: 29808: JumpIfNot 29854 (CallFunc_Less_IntInt_ReturnValue_9)
+  block 29854..29953 verbatim:
+    29854: CallFunc_IsValid_ReturnValue_50 = IsValid(self.Weapon In Search)
+    29883: PopFlowIfNot(CallFunc_IsValid_ReturnValue_50)
+    29893: self.Weapon To Pick Up = self.Weapon In Search
+    29912: self.Inspected Object = self.Weapon To Pick Up.self.BaseMesh
+    29953: self.Looting = true
+  instance variables read anywhere in this expression tree: 
+
+    <= event ReceiveTick: 29808(jump) <- 30031(jump) <- 42499(jump) <- 42250(jump) <- 42214(push) <- 101639(jump) <- 93647(push) <- 93592(push) <- 81337(push) <- 81277(push) <- 81111(push)
+
+--- WRITE ExecuteUbergraph_AI_BP @166894
+    166894: self.Looting = true
+  block starts @166814; entered from: (event entry / fallthrough)
+  block 166814..166894 verbatim:
+    166814: CallFunc_EqualEqual_ByteByte_ReturnValue_123 = EqualEqual_ByteByte(self.Behavior State, 3)
+    166845: PopFlowIfNot(CallFunc_EqualEqual_ByteByte_ReturnValue_123)
+    166855: CallFunc_IsValid_ReturnValue_58 = IsValid(self.Inspected Object)
+    166884: PopFlowIfNot(CallFunc_IsValid_ReturnValue_58)
+    166894: self.Looting = true
+  instance variables read anywhere in this expression tree: 
+
+    <= event Event Inspect: 
+
+What leads to Looting = true @29953 inside the tick: each flow block on its chain, verbatim (up to 60 lines each, from the block start):
+  --- block @29711 (contains 29808: JumpIfNot 29854 (CallFunc_Less_IntInt_ReturnValue_9))
+      29711: CallFunc_Array_Length_ReturnValue_18 = Default__KismetArrayLibrary.Array_Length(CallFunc_SphereOverlapActors_OutActors_3)
+      29770: CallFunc_Less_IntInt_ReturnValue_9 = Less_IntInt(Temp_int_Loop_Counter_Variable, CallFunc_Array_Length_ReturnValue_18)
+      29808: JumpIfNot 29854 (CallFunc_Less_IntInt_ReturnValue_9)
+      29822: Temp_int_Array_Index_Variable = Temp_int_Loop_Counter_Variable
+      29849: Jump 26959
+  --- block @29985 (contains 30031: Jump 29711)
+      29985: Temp_int_Loop_Counter_Variable = 0
+      30008: Temp_int_Array_Index_Variable = 0
+      30031: Jump 29711
+  --- block @42265 (contains 42499: Jump 29985)
+      42265: Temp_bool_IsClosed_Variable_23 = true
+      42276: PushFlow 42504
+      42281: self.Looting = false
+      42292: self.Inspected Object = None
+      42303: self.Weapon In Search = None
+      42314: self.Weapon To Pick Up = None
+      42325: self.Weapon Pick Up Priority = +0
+      42352: CallFunc_K2_GetActorLocation_ReturnValue_16 = self.My Pawn.K2_GetActorLocation()
+      42402: K2Node_MakeArray_Array_10 = [18]
+      42415: CallFunc_SphereOverlapActors_OutActors_3 = []
+      42426: CallFunc_SphereOverlapActors_ReturnValue_3 = SphereOverlapActors(self, CallFunc_K2_GetActorLocation_ReturnValue_16, 500.0, K2Node_MakeArray_Array_10, None, Temp_object_Variable, CallFunc_SphereOverlapActors_OutActors_3)
+      42489: PopFlowIfNot(CallFunc_SphereOverlapActors_ReturnValue_3)
+      42499: Jump 29985
+  --- block @42250 (contains 42250: JumpIfNot 42265 (Temp_bool_IsClosed_Variable_23))
+      42250: JumpIfNot 42265 (Temp_bool_IsClosed_Variable_23)
+      42264: PopFlow
+  --- block @42214 (contains 42214: PushFlow 42250)
+      42214: PushFlow 42250
+      42219: JumpIfNot 42234 (Temp_bool_Has_Been_Initd_Variable_7)
+      42233: PopFlow
+  --- block @100825 (contains 101639: Jump 42214)
+      100825: CallFunc_Not_PreBool_ReturnValue_106 = Not_PreBool(self.Is Zombie?)
+      100854: PopFlowIfNot(CallFunc_Not_PreBool_ReturnValue_106)
+      100864: CallFunc_EqualEqual_ByteByte_ReturnValue_94 = EqualEqual_ByteByte(self.Behavior State, 2)
+      100895: PopFlowIfNot(CallFunc_EqualEqual_ByteByte_ReturnValue_94)
+      100905: PushFlow 101786
+      100910: CallFunc_Not_PreBool_ReturnValue_107 = Not_PreBool(self.Is Zombie?)
+      100939: CallFunc_Not_PreBool_ReturnValue_108 = Not_PreBool(self.Target Unarmed)
+      100968: CallFunc_Greater_DoubleDouble_ReturnValue_30 = Greater_DoubleDouble(self.Distance To Target, 100.0)
+      101006: CallFunc_Greater_DoubleDouble_ReturnValue_32 = Greater_DoubleDouble(self.My Consciousness, 10.0)
+      101044: CallFunc_Not_PreBool_ReturnValue_109 = Not_PreBool(self.My Give Up)
+      101073: CallFunc_Not_PreBool_ReturnValue_110 = Not_PreBool(self.My Fallen)
+      101102: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_59 = GreaterEqual_DoubleDouble(self.My Arm L Health, 10.0)
+      101140: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_60 = GreaterEqual_DoubleDouble(self.My Arm R Health, 10.0)
+      101178: CallFunc_BooleanOR_ReturnValue_132 = BooleanOR(CallFunc_GreaterEqual_DoubleDouble_ReturnValue_60, CallFunc_GreaterEqual_DoubleDouble_ReturnValue_59)
+      101216: CallFunc_Not_PreBool_ReturnValue_111 = Not_PreBool(self.No Hands)
+      101245: CallFunc_BooleanAND_ReturnValue_160 = BooleanAND(self.Unarmed, CallFunc_Not_PreBool_ReturnValue_111)
+      101283: CallFunc_BooleanAND_ReturnValue_161 = BooleanAND(CallFunc_BooleanAND_ReturnValue_160, CallFunc_BooleanOR_ReturnValue_132)
+      101321: CallFunc_BooleanAND_ReturnValue_162 = BooleanAND(CallFunc_BooleanAND_ReturnValue_161, self.Character Initialized)
+      101359: CallFunc_BooleanAND_ReturnValue_163 = BooleanAND(CallFunc_BooleanAND_ReturnValue_162, self.Not Stunned)
+      101397: CallFunc_BooleanAND_ReturnValue_164 = BooleanAND(CallFunc_BooleanAND_ReturnValue_163, CallFunc_Not_PreBool_ReturnValue_110)
+      101435: CallFunc_BooleanAND_ReturnValue_165 = BooleanAND(CallFunc_BooleanAND_ReturnValue_164, CallFunc_Not_PreBool_ReturnValue_109)
+      101473: CallFunc_BooleanAND_ReturnValue_166 = BooleanAND(CallFunc_BooleanAND_ReturnValue_165, CallFunc_Greater_DoubleDouble_ReturnValue_32)
+      101511: CallFunc_BooleanAND_ReturnValue_168 = BooleanAND(CallFunc_BooleanAND_ReturnValue_166, CallFunc_Greater_DoubleDouble_ReturnValue_30)
+      101549: CallFunc_BooleanAND_ReturnValue_169 = BooleanAND(CallFunc_BooleanAND_ReturnValue_168, CallFunc_Not_PreBool_ReturnValue_108)
+      101587: CallFunc_BooleanAND_ReturnValue_170 = BooleanAND(CallFunc_BooleanAND_ReturnValue_169, CallFunc_Not_PreBool_ReturnValue_107)
+      101625: JumpIfNot 101644 (CallFunc_BooleanAND_ReturnValue_170)
+      101639: Jump 42214
+  --- block @93602 (contains 93647: PushFlow 100825)
+      93602: CallFunc_EqualEqual_ByteByte_ReturnValue_89 = EqualEqual_ByteByte(self.Behavior State, 2)
+      93633: JumpIfNot 102284 (CallFunc_EqualEqual_ByteByte_ReturnValue_89)
+      93647: PushFlow 100825
+      93652: PushFlow 93697
+      93657: JumpIfNot 93672 (Temp_bool_Has_Been_Initd_Variable_27)
+      93671: PopFlow
+  --- block @93405 (contains 93592: PushFlow 93602)
+      93405: CallFunc_Greater_DoubleDouble_ReturnValue = Greater_DoubleDouble(self.My Consciousness, 10.0)
+      93443: CallFunc_BooleanOR_ReturnValue_1 = BooleanOR(CallFunc_Greater_DoubleDouble_ReturnValue, self.Is Zombie?)
+      93481: self.Not Stunned = CallFunc_BooleanOR_ReturnValue_1
+      93500: CallFunc_Not_PreBool_ReturnValue_15 = Not_PreBool(self.My Pawn Asleep)
+      93529: CallFunc_BooleanAND_ReturnValue_14 = BooleanAND(CallFunc_Not_PreBool_ReturnValue_15, self.Not Stunned)
+      93567: PopFlowIfNot(CallFunc_BooleanAND_ReturnValue_14)
+      93577: PushFlow 116142
+      93582: PushFlow 103182
+      93587: PushFlow 108586
+      93592: PushFlow 93602
+      93597: Jump 36598
+  --- block @81337 (contains 81337: PushFlow 93405)
+      81337: PushFlow 93405
+      81342: PushFlow 88106
+      81347: PushFlow 83219
+      81352: PushFlow 83490
+      81357: PushFlow 83820
+      81362: PushFlow 82951
+      81367: PushFlow 83085
+      81372: self.Pain Shock = self.My Pawn.self.Pain Shock
+      81413: CallFunc_K2_GetActorLocation_ReturnValue_3 = self.My Pawn.K2_GetActorLocation()
+      81463: CallFunc_K2_GetActorLocation_ReturnValue_4 = self.My Pawn.K2_GetActorLocation()
+      81513: CallFunc_Subtract_VectorVector_ReturnValue_1 = Subtract_VectorVector(CallFunc_K2_GetActorLocation_ReturnValue_4, self.My Pawn Location (past))
+      81559: CallFunc_Conv_DoubleToVector_ReturnValue_14 = Conv_DoubleToVector(25.0)
+      81596: CallFunc_Multiply_VectorVector_ReturnValue_28 = Multiply_VectorVector(CallFunc_Subtract_VectorVector_ReturnValue_1, CallFunc_Conv_DoubleToVector_ReturnValue_14)
+      81642: CallFunc_Add_VectorVector_ReturnValue_20 = Add_VectorVector(CallFunc_Multiply_VectorVector_ReturnValue_28, CallFunc_K2_GetActorLocation_ReturnValue_3)
+      81688: self.My Pawn Location Prediction = CallFunc_Add_VectorVector_ReturnValue_20
+      81715: CallFunc_K2_GetActorLocation_ReturnValue_5 = self.My Pawn.K2_GetActorLocation()
+      81765: self.My Pawn Location (past) = CallFunc_K2_GetActorLocation_ReturnValue_5
+      81792: self.My Pawn Movement Dislocation = self.My Pawn.self.Movement Dislocation
+      81841: PushFlow 81911
+      81846: PopFlowIfNot(self.Trying to Touch)
+      81856: RetriggerableDelay(self, 2.0, {9123, -798218745, ExecuteUbergraph_AI_BP, self})
+      81910: PopFlow
+  --- block @81228 (contains 81277: PushFlow 81337)
+      81228: PopFlowIfNot(self.Character Initialized)
+      81238: CallFunc_Not_PreBool_ReturnValue_10 = Not_PreBool(self.DED)
+      81267: PopFlowIfNot(CallFunc_Not_PreBool_ReturnValue_10)
+      81277: PushFlow 81337
+      81282: Delay(self, 1.0, {15, 1546016133, ExecuteUbergraph_AI_BP, self})
+      81336: PopFlow
+  --- block @81111 (contains 81111: PushFlow 81228)
+      81111: PushFlow 81228
+      81116: CallFunc_Conv_DoubleToString_ReturnValue = Conv_DoubleToString(self.Aggression)
+      81153: PrintString(self, CallFunc_Conv_DoubleToString_ReturnValue, true, true, {1.0, 0.11600200086832047, +0, 1.0}, 2.0, None)
+      81227: PopFlow
+
+Looting = false writes (verbatim, block, event):
+  [ExecuteUbergraph_AI_BP] 19571: self.Looting = false   (block @19394; event ReceiveTick)
+  [ExecuteUbergraph_AI_BP] 42281: self.Looting = false   (block @42265; event ReceiveTick)
+  [ExecuteUbergraph_AI_BP] 102239: self.Looting = false   (block @102239; event ReceiveTick)
+  [ExecuteUbergraph_AI_BP] 118065: self.Looting = false   (block @118024; event ReceiveTick)
+  [ExecuteUbergraph_AI_BP] 128643: self.Looting = false   (block @128545; event ReceiveTick)
+  [ExecuteUbergraph_AI_BP] 132463: self.Looting = false   (block @132310; event ReceiveTick)
+  [ExecuteUbergraph_AI_BP] 132527: self.Looting = false   (block @132486; event ReceiveTick)
+  [ExecuteUbergraph_AI_BP] 142306: self.Looting = false   (block @141927; event ReceiveTick)
+  [Scan For Loot] 3700: self.Looting = false   (block @3652; event Scan For Loot)
