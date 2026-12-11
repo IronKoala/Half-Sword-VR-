@@ -705,6 +705,12 @@ namespace hsvr
         // Where a medium Willie sits on that size line (0 smallest .. 1 biggest; his log: 0.46). The _med values (-1 = not set:
         // in between small and big as before) pin the value there, so min, medium and giga can each be set on their own.
         double pose_kind_med_at = 0.46;
+        // Swing speed cap per weapon kind (Matthew 2026-12-11 "Add speed cap per weapon kind"): x on the swing cap (pose_swing_cap)
+        // for that kind, grip speed and turn speed alike. [kind][value]: cap_small, cap_big, cap_two_small, cap_two_big (by his size
+        // like pose_kind_*), cap_med, cap_two_med (-1 = not set). 1 = as before; under 1 = that kind tops out slower.
+        // The giga Willie (Muscle Rate >= pose_swing_cap_free_from_mr) stays uncapped, so these never touch him.
+        double pose_kind_cap[8][6] = {{1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, -1, -1},
+                                      {1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, -1, -1}};
         // Thin bits on a haft the hand slides over: a wide stretch no longer than ring_max_len_cm along the
         // haft and reaching no more than ring_max_width_cm from its axis, or a gap between parts no longer
         // than gap_max_cm, with narrow haft past it (ring_max_len_cm 0 = every wide bit stops the hand).
