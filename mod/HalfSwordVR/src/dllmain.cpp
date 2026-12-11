@@ -23796,6 +23796,39 @@ namespace
                        arm == 0 ? "left" : "right", m.weapon->GetName().c_str(), length((pos + rot.rotate(m.drive_at)) - (tp + tq.rotate(m.drive_at))),
                        length(err_l) * 57.2958, pk.x, pk.y, pk.z, pos_max, rot_k, rot_max, fa.K, fa.m_arm, fa.reach_m, mass);
     }
+    // The swing cap's per-kind multiplier (pose_kind_<kind>_cap_*, Matthew 2026-12-11 "Add speed cap per weapon kind"), on the
+    // same size line as the other pose_kind_* values (small = min Willie, big = giga, _med pinned at pose_kind_med_at; log space).
+    // Two hands while both hands hold it (the cap runs on the main hand). 1 for fists, kind 0 (daggers, flails, shields) and
+    // pose_kind_tuning=0.
+    double swing_cap_kind_k(int side, UObject* pawn, UObject* weapon, const hsvr::Config& cfg)
+    {
+        if (!cfg.pose_kind_tuning || !weapon || is_fist(weapon)) return 1.0;
+        const int k = weapon_kind(weapon);
+        if (k <= 0 || k > 7) return 1.0;
+        const bool two = g_two.active && g_two.weapon == weapon && g_two.bs_valid && g_pose.hand_valid[g_two.second];
+        const double* v = cfg.pose_kind_cap[k];
+        double lo = two ? v[2] : v[0], hi = two ? v[3] : v[1], mid = two ? v[5] : v[4];
+        if (lo == 1.0 && hi == 1.0 && (mid <= 0.0 || mid == 1.0)) return 1.0;
+        const double a = (std::min)(1.0, (std::max)(0.0, (body_size_factor(pawn) - 0.58) / (1.75 - 0.58)));
+        const double am = (std::min)(0.95, (std::max)(0.05, cfg.pose_kind_med_at));
+        lo = (std::max)(0.05, lo), hi = (std::max)(0.05, hi);
+        double r;
+        if (mid <= 0.0) r = std::exp(std::log(lo) + (std::log(hi) - std::log(lo)) * a);
+        else
+        {
+            mid = (std::max)(0.05, mid);
+            r = a <= am ? std::exp(std::log(lo) + (std::log(mid) - std::log(lo)) * (a / am))
+                        : std::exp(std::log(mid) + (std::log(hi) - std::log(mid)) * ((a - am) / (1.0 - am)));
+        }
+        static const void* logged[2] = {nullptr, nullptr};
+        static double logged_v[2] = {0.0, 0.0};
+        if (side >= 0 && side < 2 && (logged[side] != weapon || std::fabs(logged_v[side] - r) > 0.01))
+        {
+            logged[side] = weapon, logged_v[side] = r;
+            HSVR_LOG("Kind: %s hand, %ls (%s): swing cap x%.2f", side == 0 ? "left" : "right", weapon->GetName().c_str(), two ? "two hands" : "one hand", r);
+        }
+        return r;
+    }
     bool g_hold_load_two = false; // the hand's load came from a two-hand hold
 
     // The swing cap's cold term (885fjl): x MRC(Shivers, 0..1 -> 1..pose_swing_cap_cold), Shivers from the shadow while
@@ -23858,7 +23891,8 @@ namespace
         // is not given back. No cap (the giga Willie, or pose_swing_cap 0): x1.
         // Cold (885fjl pose_swing_cap_cold) is the cap's too: flat's shiver slows the arm yet the game's cold rule still makes
         // flat drain ~1.8x more when cold; the cap's cold slowdown cut the joint's load instead (VR cold 72 vs warm 50 after 8 s).
-        // So the give-back covers scale x cold.
+        // So the give-back covers scale x cold. Not the per-kind cap (pose_kind_*_cap_*): Matthew 2026-12-11 chose "speed only,
+        // stamina as today" (rig: mace cap 0.5 with the give-back burned ~8x per swing).
         double cap_k = 1.0;
         if (!fist && cfg.pose_swing_cap && cfg.pose_stamina_cap_power > 0.0 && has_mr && mr < cfg.pose_swing_cap_free_from_mr && cfg.pose_swing_cap_scale > 0.0)
         {
@@ -23949,7 +23983,9 @@ namespace
         // -61% / -52%, tip -42% / -52% (side / overhead); cold with Shivers 0: -0..5%. VR has no shiver (pose_no_shiver), so the
         // slowdown alone: the cap x MRC(Shivers, 0..1 -> 1..pose_swing_cap_cold).
         const double cold_k = swing_cap_cold_k(pawn, cfg);
-        const double strength = (std::max)(0.3, 1.0 + 0.11 * mr) * (std::max)(0.05, cfg.pose_swing_cap_scale) * stamina_k * cold_k;
+        // Per weapon kind (pose_kind_*_cap_*): x on both caps, so a mace can top out slower than a dagger-light sword. 1 = as before.
+        const double kind_k = swing_cap_kind_k(side, pawn, weapon, cfg);
+        const double strength = (std::max)(0.3, 1.0 + 0.11 * mr) * (std::max)(0.05, cfg.pose_swing_cap_scale) * stamina_k * cold_k * kind_k;
         const double vcap = 1880.0 * strength / (1.0 + mass / 2.73);   // cm/s
         const double wcap = 28.7 * strength / (1.0 + I_grip / 0.6);    // rad/s
         g_swing_cap_v[side] = vcap, g_swing_cap_w[side] = wcap;
@@ -23968,8 +24004,8 @@ namespace
             if (now - s.last_log >= 0.5)
             {
                 HSVR_LOG("SwingCap: %s %ls: asked %.0f cm/s grip, %.1f rad/s turn; cap %.0f cm/s, %.1f rad/s (mass %.2f kg, inertia about the grip %.3f kg m^2, "
-                         "Muscle Rate %.2f, stamina %.0f, cold x%.2f, x%.2f); %d tick(s) capped, worst x%.1f over",
-                         side == 0 ? "left" : "right", weapon->GetName().c_str(), dl / dt, ang / dt, vcap, wcap, mass, I_grip, mr, st, cold_k, strength, s.bites, s.worst);
+                         "Muscle Rate %.2f, stamina %.0f, cold x%.2f, kind x%.2f, x%.2f); %d tick(s) capped, worst x%.1f over",
+                         side == 0 ? "left" : "right", weapon->GetName().c_str(), dl / dt, ang / dt, vcap, wcap, mass, I_grip, mr, st, cold_k, kind_k, strength, s.bites, s.worst);
                 s.last_log = now, s.bites = 0, s.worst = 0.0;
             }
         }
