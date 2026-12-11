@@ -10848,6 +10848,7 @@ namespace
     // here it is whichever hand came second, read with its own arm's values. The release list's posture (Upper Tilt / ground
     // distance) and Fallen terms are left to the body: his VR body is posed from the headset and a knocked-down Willie is the
     // knockout path's. Returns why the second hand can't hold, or nullptr.
+    double g_shivers_shadow = 0.0; // the game's Shivers as it would be, while pose_no_shiver holds the real one at 0
     double g_offhand_block_until = 0.0; // a release in Pain Shock: Block L OffHand Grab until then (RetriggerableDelay)
     const char* offhand_flat_reason(UObject* pawn, int side, bool regrip, double now)
     {
@@ -23739,7 +23740,18 @@ namespace
             const double low = 100.0 + (75.0 - 100.0) * ex;
             stamina_k = (low + (175.0 - low) * (st / 100.0)) / 175.0;
         }
-        const double strength = (std::max)(0.3, 1.0 + 0.11 * mr) * (std::max)(0.05, cfg.pose_swing_cap_scale) * stamina_k;
+        // Cold (Matthew 2026-12-11 "in flat the cold slows down willies joints, find out by how much"): in flat the only thing cold
+        // does to the arm is the shiver animation pulling it off its aim (no strength/tonus/aim reader of Temperature or Shivers,
+        // 885fjl round 5a). Measured on the flat med Willie's arming swings at Shivers 1, stamina held 100 (round 5c): top hand speed
+        // -61% / -52%, tip -42% / -52% (side / overhead); cold with Shivers 0: -0..5%. VR has no shiver (pose_no_shiver), so the
+        // slowdown alone: the cap x MRC(Shivers, 0..1 -> 1..pose_swing_cap_cold).
+        double cold_k = 1.0;
+        if (cfg.pose_swing_cap_cold < 1.0)
+        {
+            double sh = cfg.pose_no_shiver ? g_shivers_shadow : read_number_variable(pawn, STR("Shivers"));
+            cold_k = 1.0 + ((std::max)(0.05, cfg.pose_swing_cap_cold) - 1.0) * (std::clamp)(sh, 0.0, 1.0);
+        }
+        const double strength = (std::max)(0.3, 1.0 + 0.11 * mr) * (std::max)(0.05, cfg.pose_swing_cap_scale) * stamina_k * cold_k;
         const double vcap = 1880.0 * strength / (1.0 + mass / 2.73);   // cm/s
         const double wcap = 28.7 * strength / (1.0 + I_grip / 0.6);    // rad/s
         g_swing_cap_v[side] = vcap, g_swing_cap_w[side] = wcap;
@@ -23758,8 +23770,8 @@ namespace
             if (now - s.last_log >= 0.5)
             {
                 HSVR_LOG("SwingCap: %s %ls: asked %.0f cm/s grip, %.1f rad/s turn; cap %.0f cm/s, %.1f rad/s (mass %.2f kg, inertia about the grip %.3f kg m^2, "
-                         "Muscle Rate %.2f, stamina %.0f, x%.2f); %d tick(s) capped, worst x%.1f over",
-                         side == 0 ? "left" : "right", weapon->GetName().c_str(), dl / dt, ang / dt, vcap, wcap, mass, I_grip, mr, st, strength, s.bites, s.worst);
+                         "Muscle Rate %.2f, stamina %.0f, cold x%.2f, x%.2f); %d tick(s) capped, worst x%.1f over",
+                         side == 0 ? "left" : "right", weapon->GetName().c_str(), dl / dt, ang / dt, vcap, wcap, mass, I_grip, mr, st, cold_k, strength, s.bites, s.worst);
                 s.last_log = now, s.bites = 0, s.worst = 0.0;
             }
         }
@@ -34787,6 +34799,29 @@ namespace
             // slip threshold (playtest 2026-11-21: 99 -> 0 in 0.6 s flailing fists). Reset after each tick,
             // it never grows past one tick's step (<= x1.27).
             if (hsvr::config().pose_no_lawnmower) set_variable(context, STR("Lawnmower Rate"), 0.0, nullptr, nullptr);
+            // No cold shiver on his VR body (Matthew 2026-12-11: "No shivering, that would be really annoying in VR"). The game's
+            // Shivers (FInterpTo toward MRC(Temperature, 1..-1 -> 0..1) at 0.05/s) is read only by ABP_Willie (whole-body
+            // Anim_Shivers blend x0.5, looping shiver additive, empty idle arms -> Anim_Cold); no gameplay rule reads it, and the cold
+            // vignette reads Temperature. In VR that animation shook the held weapon's tip at ~60 cm/s (885fjl round 3). Reset after
+            // his tick, it never passes one tick's step.
+            if (hsvr::config().pose_no_shiver)
+            {
+                // The game's own Shivers, kept here (same rule) for the swing cap's cold term (pose_swing_cap_cold).
+                static double last = -1.0;
+                static UObject* shadow_pawn = nullptr;
+                static bool shadow_tracked = track_freed(&shadow_pawn);
+                if (context != shadow_pawn) shadow_pawn = context, g_shivers_shadow = 0.0, last = -1.0; // a new Willie starts warm
+                double now_s = hsvr::now_seconds(), dt = last < 0.0 ? 0.0 : (std::min)(0.1, now_s - last);
+                last = now_s;
+                // Set from outside since the last reset (a test's pawn_set): taken as it is. The game's own step from 0 is <= 0.005.
+                double set_now = read_number_variable(context, STR("Shivers"));
+                if (set_now > 0.01) g_shivers_shadow = set_now;
+                double temp = read_number_variable(context, STR("Temperature")), alc = read_number_variable(context, STR("Alcohol In Blood"));
+                double lo = -1.0 + (-10.0 + 1.0) * (std::clamp)(alc < 0.0 ? 0.0 : alc, 0.0, 10.0) / 10.0; // MRC(Alcohol, 0..10 -> -1..-10)
+                double target = (std::clamp)((1.0 - temp) / (1.0 - lo), 0.0, 1.0);                       // MRC(T, 1..lo -> 0..1)
+                g_shivers_shadow += (target - g_shivers_shadow) * (std::clamp)(dt * 0.05, 0.0, 1.0);        // FInterpTo speed 0.05
+                set_variable(context, STR("Shivers"), 0.0, nullptr, nullptr);
+            }
             { HSVR_SUB("after:body_grab_after_tick"); body_grab_after_tick(context); }
             { HSVR_SUB("after:joint_strain_log"); joint_torque_tick(context); weapon_push_tick(context); grab_shove_tick(); joint_break_tick(context); joint_strain_log(context); }
             { HSVR_SUB("after:body_hit_watch"); body_hit_watch(context); }

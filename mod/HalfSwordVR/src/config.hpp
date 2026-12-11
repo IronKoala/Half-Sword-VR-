@@ -454,6 +454,7 @@ namespace hsvr
         // 1 = the game's 'Lawnmower Rate' (mouse waggle spam penalty) kept at 0 for your player: with
         // Aim Vector always 0 in VR it read every fast real swing as spam (x10 stamina, x0.5 grip).
         bool pose_no_lawnmower = true;
+        bool pose_no_shiver = true; // VR: the game's cold Shivers (animation only) kept at 0 on his body
         // Foes read your threatening stance from your real blade (Willie_BP "Threatening Stance", which the flat game
         // sets from the attack button + centred mouse aim or a thrust; VR never set it): a held weapon, its arm not
         // broken, the blade pointed at the nearest foe within pose_vr_stance_deg, or thrust at him. A foe facing you
@@ -934,6 +935,7 @@ namespace hsvr
         double pose_swing_cap_scale = 0.8;   // x the flat game's top speeds (Matthew 2026-12-10: 20% under flat for min and medium)
         double pose_swing_cap_free_from_mr = 1.99; // Muscle Rate at or above which there is no cap (the giga Willie, 2); below it the full flat cap
         bool pose_swing_cap_stamina = true; // the cap tightens with low stamina by flat's aim-rate rule (x0.57 empty, x0.43 exhausted)
+        double pose_swing_cap_cold = 0.5;   // the cap at full cold shiver (flat's measured slowdown, 885fjl round 5); 1 = cold doesn't slow
         // Test switch: 1 = hand swing speed (slaps, the game's swing feed) is measured against his posed chest; 0 = against his
         // capsule. Off: run 16 34f9db2 showed the run-14 slaps came from the test rig's hand jump, not the capsule, and against
         // the chest his bend and twist alone made the still left hand slap (swing speed 33-67).
