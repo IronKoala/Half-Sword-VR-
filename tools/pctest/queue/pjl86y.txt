@@ -21,3 +21,16 @@ Write docs/research/pjl86y/round1.txt with, VERBATIM (whole log lines, no paraph
  f) In the sweep copies' save (the copy's user\Saved\SaveGames\GameProgress.sav or whatever the sweep copy used) and in Matthew's live
     save: is there a buckler/shield in a sheath/belt slot? (Grep the save for "Buckler" and list the surrounding readable strings.)
 Commit + push. Then keep polling for ROUND 2.
+
+ROUND 2: BUILD + TEST (do NOT install). Rules as in the session brief (own copy C:\HSTest\pjl86y, max 2 test games PC-wide, never while
+Matthew plays, /m:4). The fix: a squeeze picks the NEAREST of the bolt quiver / a belt scabbard / what hangs on his slots (the buckler in
+Weapon Slot L 2 was drawn because the draw was looked at first). The copy must have his live save (it has Shield_Buckler_3 in slot 5).
+1. Build the branch tip in C:\dev\hsvr-pjl86y as other threads build for pctest. Compile errors: paste verbatim, stop this round.
+2. run-suite.ps1 -Copy C:\HSTest\pjl86y -List tools\pctest\lists\crossbow\list.txt
+3. run-suite.ps1 -Copy C:\HSTest\pjl86y -List tools\pctest\lists\two-hand\list.txt  (only the two_crossbow line: make a temp list with
+   that one line next to the steps file, or use the runner's own case filter if it has one).
+Write docs/research/pjl86y/round2.txt: built commit + main.dll SHA1 (first 8); per case pass/fail + every FAILED expect verbatim; for
+xbow_r and xbow_l every Draw:/Crossbow:/Grab: line from the "xbow_hand ... quiver" step to "expect bolt_" verbatim. For two_crossbow
+(fresh and shared), case time 5-13 s, VERBATIM: every "Test: xbow_hand", "Pose: left arm stretched", "Pose: right arm stretched",
+"Turn: view straight ahead", "Pose: capsule velocity" (the on-screen head/chest/hips one), "Pose: actor", "Hold: left drawn hand",
+"Two hands:" and "Hold: BP_Weapon_Ranged_Weapon_Crossbow" line. Copy results to private\pjl86y\round-2\. Commit + push. Keep polling.
