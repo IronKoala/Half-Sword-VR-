@@ -799,6 +799,11 @@ namespace hsvr
         // handle in the palm: a fist on a handle as the flat game's grip pose and B&S put it (Dec 10 playtest: locked as it
         // was, the bar crossed the fist 62-65 deg off its grip line and the fingers bunched on air). 0 = locked as it was.
         bool pose_mount_hand_on_handle = true;
+        // A strapped shield is driven toward where YOUR forearm is (the controller's hand pose x the forearm's place in it), and his
+        // drawn forearm rides the shield, as his drawn hand rides a held weapon (pose_hold_hand_follows): flat locks the shield to
+        // his forearm body, so the shield never leaves the forearm and the two lag the arm's drive together. 0 = the shield is
+        // driven toward his drawn forearm and nothing rides it (x8lhgp: a 3 kg pavise sat 7-21 cm off the forearm in fast swings).
+        bool pose_mount_arm_rides = true;
         // The shield slides along the forearm to put the handle in the palm over about this long (time constant), never
         // in one jump (Matthew 2026-12-07: "it snaps into place. I don't like that"). 0 = in one step.
         double pose_mount_slide_s = 0.08;

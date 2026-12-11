@@ -651,6 +651,7 @@ namespace hsvr
         flag("pose_mount_wrist_lock", c.pose_mount_wrist_lock);
         num("pose_mount_wrist_lock_s", c.pose_mount_wrist_lock_s);
         flag("pose_mount_hand_on_handle", c.pose_mount_hand_on_handle);
+        flag("pose_mount_arm_rides", c.pose_mount_arm_rides);
         num("pose_mount_slide_s", c.pose_mount_slide_s);
         flag("pose_mount_head_ignore", c.pose_mount_head_ignore);
         flag("pose_two_hand", c.pose_two_hand);
