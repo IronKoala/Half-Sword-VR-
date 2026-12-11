@@ -195,10 +195,13 @@ function Is-Bad($xy) {
   return $false
 }
 # A case's steps: "quit" dropped (the runner ends the launch), "hsvr.case_end" after the last step.
+# "{here}" in a step = the folder of its steps file (tracks kept beside the case work from any checkout).
 function Case-Lines($c) {
   $lines = @()
   $last = 0.0
-  foreach ($l in Get-Content $c.Steps) {
+  $here = (Split-Path (Resolve-Path $c.Steps).Path -Parent) -replace "\\", "/"
+  foreach ($raw in Get-Content $c.Steps) {
+    $l = $raw.Replace("{here}", $here)
     if ($l -match "^\s*(M\+)?([0-9.]+)\s*:\s*(.*)$") {
       if ($matches[1]) { throw "$($c.Steps): M+ steps only work at launch" }
       $at = [double]$matches[2]

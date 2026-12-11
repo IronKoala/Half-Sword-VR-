@@ -45,6 +45,10 @@ tw_b1_heavy_left|steps-cross-tw_b1_heavy_left.txt
 tw_b3_light_right_arm|steps-cross-tw_b3_light_right_arm.txt|pose_hold_joint=1
 ```
 
+`{here}` in a step is the folder of its steps file, so a track kept beside the case works from any checkout:
+`4.0:hsvr.ctl_replay {here}/m20-ctl-long.csv 1.0`. Don't loop a short track across an `hsvr.mark` or `expect`:
+the wrap jumps the hand target in one tick and reads as lag.
+
 A steps file with a line `# fresh` always gets a launch of its own. Use it for a case that needs a clean
 launch, or one that uses a test aid that `case_reset_inputs` doesn't put back (a test copy's own commands:
 add their state to `case_reset_inputs` instead when you can).
