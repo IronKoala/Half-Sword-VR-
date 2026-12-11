@@ -1,0 +1,13 @@
+﻿15:05:44Z his=False others=C:\HSTest\F\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+15:07:45Z his=False others=C:\HSTest\B\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+15:09:45Z his=False others=C:\HSTest\F\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+15:11:45Z his=False others=C:\HSTest\F\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\G\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+15:13:45Z his=False others=C:\HSTest\G\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\F\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+15:15:45Z his=False others=C:\HSTest\G\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\F\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+30 min up: starting with others running
+15:15:45Z run a start, others: C:\HSTest\G\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\F\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+15:22:04Z run a end
+15:22:04Z run b start, others: C:\HSTest\E\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\G\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+15:28:11Z run b end
+done
+H ini now: 0DAFF6F9
