@@ -56,3 +56,14 @@ ROUND 3: ONE MORE DECOMPILE CHECK (no game, no build). Write docs/research/retre
     verbatim with what it drives.
  d) Every place in AI_BP that WRITES Combat Behavior = 1 or Looting = true (what starts looting), verbatim.
 Commit + push like round 1. Then keep polling.
+
+ROUND 4: BUILD + TEST (do NOT install).
+Rules: C: >= 10 GB free; compile with /m:4 or fewer; at most 2 Half Sword test games PC-wide (count HalfswordUE5 processes before each
+launch, wait if 2 run; cap any wait at 45 min then report); never while Matthew plays; back up/restore the save per the rules.
+1. Test copy C:\HSTest\9953gp: make it with tools\pctest\new-testcopy.ps1 -Name 9953gp (Root C:\HSTest) if missing.
+2. Build the branch tip in C:\dev\hsvr-9953gp as other threads build for pctest. Compile errors: paste verbatim, stop this round.
+3. run-suite.ps1 -Copy C:\HSTest\9953gp -List tools\pctest\cases\foe-back-off\list-c.txt
+Report: built commit + main.dll SHA1 (first 8); min fps per case; per case EVERY expect value; every "BackOff:" log line verbatim;
+and per case one AiSee foe line per second from t 13 s to 45 s (fields: mode, retreat, defend, intent, stamina, dist, approach,
+failed, moveTo, foeAt/youAt) plus any log line mentioning "Combat Behavior", "Looting" or a Script error. Copy results to
+private\retreat-9953gp\round-4\. Then keep polling.
