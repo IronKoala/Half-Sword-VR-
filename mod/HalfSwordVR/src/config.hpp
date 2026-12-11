@@ -1741,7 +1741,7 @@ namespace hsvr
         double knock_item_scale = 1.0;
         double knock_body_kg = 0.0;
         double knock_spring = 100.0;
-        double knock_damp = 50.0;
+        double knock_damp = 20.0;
         double knock_max_cm = 150.0;
         bool knock_stumbles = true;
         bool knock_log = true;
