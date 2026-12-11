@@ -1,0 +1,19 @@
+nopav_knight-fresh
+  static trail n=0 max apart 0.0 (Two hands line 29.5), main grip behind 0.0, pull 0 N, weapon 0 deg/s, right point held 3.4, stopped 3.4
+  slow   trail n=38 max apart 59.0 (Two hands line 58.9), main grip behind 18.8, pull 292 N, weapon 203 deg/s, right point held 17.7, stopped 18.0
+  fast   trail n=34 max apart 59.1 (Two hands line 43.9), main grip behind 25.7, pull 243 N, weapon 96 deg/s, right point held 24.7, stopped 21.1
+sm_two_hand_heavy_l-fresh
+  static trail n=0 max apart 0.0 (Two hands line 29.9), main grip behind 0.0, pull 0 N, weapon 0 deg/s, right point held 3.8, stopped 3.7
+  slow   trail n=40 max apart 59.2 (Two hands line 58.6), main grip behind 21.8, pull 183 N, weapon 234 deg/s, right point held 20.6, stopped 21.2
+  fast   trail n=34 max apart 58.9 (Two hands line 58.9), main grip behind 28.8, pull 200 N, weapon 76 deg/s, right point held 19.6, stopped 18.2
+sm_two_hand_light_l-fresh
+  static trail n=0 max apart 0.0 (Two hands line 0.0), main grip behind 0.0, pull 0 N, weapon 0 deg/s, right point held 8.0, stopped 8.0
+  slow   trail n=0 max apart 0.0 (Two hands line 0.0), main grip behind 0.0, pull 0 N, weapon 0 deg/s, right point held 26.3, stopped 26.5
+  fast   trail n=0 max apart 0.0 (Two hands line 0.0), main grip behind 0.0, pull 0 N, weapon 0 deg/s, right point held 14.8, stopped 14.2
+two_hand_strapped-fresh
+  static trail n=0 max apart 0.0 (Two hands line 0.0), main grip behind 0.0, pull 0 N, weapon 0 deg/s, right point held 5.5, stopped 5.5
+  slow   trail n=0 max apart 0.0 (Two hands line 0.0), main grip behind 0.0, pull 0 N, weapon 0 deg/s, right point held 5.6, stopped 5.5
+  fast   trail n=0 max apart 0.0 (Two hands line 0.0), main grip behind 0.0, pull 0 N, weapon 0 deg/s, right point held 5.4, stopped 4.0
+two_longsword-fresh
+  slow   trail n=37 max apart 32.7 (Two hands line 32.8), main grip behind 12.5, pull 92 N, weapon 33 deg/s, right point held 12.2, stopped 12.1
+  fast   trail n=33 max apart 34.6 (Two hands line 33.9), main grip behind 14.4, pull 74 N, weapon 51 deg/s, right point held 10.7, stopped 9.8
