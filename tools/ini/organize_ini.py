@@ -244,10 +244,6 @@ LAYOUT = [
         ('knock_max_cm', 'Foes pushing you: the most your body is pushed off your feet (cm).'),
         ('knock_stumbles', "1 = the game's own hit stagger and kick lunge (Pain Stumble, Stumble Direction) move you too."),
         ('knock_log', '1 = log each push ("Shove:" lines).'),
-        ('knock_trip', '1 = thrown hard enough you can fall over like the flat Willie (the game decides). 0 = never fall from a push.'),
-        ('knock_trip_dv', 'Trips: a foe contact giving your body more than this (cm/s) lets the game decide whether you fall.'),
-        ('knock_trip_check_s', 'Trips: not fallen within this many s, posed again.'),
-        ('knock_trip_max_s', 'Trips: the longest you stay down (s).'),
     ]),
     ('Hands on the controllers and arms', 'Where his hand sits on your controller, arm length, shoulder reach.', [
         ('pose_wrist_forward_cm', 'Hand placement on the controller: wrist forward (cm, controller frame).'),
