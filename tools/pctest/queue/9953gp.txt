@@ -116,3 +116,26 @@ ROUND 10: BUILD + TEST (do NOT install), after round 9. Back-off now reads his W
 Only ONE test game of yours at a time; before launching, if any other HalfswordUE5 test game is running, wait for it (cap 45 min) so fps stays
 normal. Run list-c as before. Report as round 8 (+ whether the test player got knocked out), pushed as docs/research/retreat-9953gp-round10.txt;
 results to private\retreat-9953gp\round-10\. Then keep polling.
+
+ROUND 11: INSTALL (Matthew's standing rules: VR-mod builds are installed without asking him; his words: "Don't ask for permission. Just do
+it. Standing rule." and "install and stop asking me to install damn it"). Never while Half Sword is running (check processes; if he is
+playing, wait, cap 2 h, then report).
+1. The installed main.dll must be SHA1 093DC518... (claude/project-thread-32m3az 1c411e0, which this branch merges). If it is anything
+   else, STOP and report its SHA1 (another thread installed since: I must merge first).
+2. Build the branch tip (release build as other installs) in C:\dev\hsvr-9953gp.
+3. Back up the installed main.dll, GameProgress.sav and HalfSwordVR.ini to private\backup-<UTC stamp>-install-9953gp-<commit8>.
+4. Install the new main.dll. In HIS HalfSwordVR.ini, right after the "foe_aim_weak_spots=" line (or at the end of the foe/AI keys if
+   not found), add these lines exactly (leave every other line untouched):
+; 1 = hurt or winded foes back off, get their breath back and come back (beyond the base game). 0 = as shipped.
+foe_back_off=1
+foe_back_off_stamina=20
+foe_back_off_hit_health=10
+foe_back_off_hit_s=1
+foe_back_off_health=40
+foe_back_off_consciousness=30
+foe_back_off_resume_stamina=90
+foe_back_off_min_s=3
+foe_back_off_max_s=12
+foe_back_off_cooldown_s=8
+Report: built commit, new main.dll SHA1 + CRC32, ini SHA1 before/after (first 8), backup folder. Then STOP (this thread is done with the PC).
+STOP
