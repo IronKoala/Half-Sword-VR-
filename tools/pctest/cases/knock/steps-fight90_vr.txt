@@ -13,8 +13,6 @@
 5.3:hsvr.mark
 96.00:hsvr.expect player_fallen_ticks >= -1 (record) fight 90 s player_fallen_ticks
 96.01:hsvr.expect player_first_fall_s >= -1 (record) fight 90 s player_first_fall_s
-96.02:hsvr.expect contact_dv_max >= -1 (record) fight 90 s contact_dv_max
 96.03:hsvr.expect player_asleep_ticks >= -1 (record) fight 90 s player_asleep_ticks
 96.04:hsvr.expect player_moved_max >= -1 (record) fight 90 s player_moved_max
-96.05:hsvr.expect trip_fell >= -1 (record) fight 90 s trip_fell
 97:quit
