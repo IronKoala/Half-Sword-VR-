@@ -2906,6 +2906,7 @@ namespace
     }
 
     void set_simulate(UObject* mesh, bool simulate, bool report);
+    void knock_reset_body();
     // Dead, or fallen with both legs out: the mod stops posing him (the game's body, physics on, as
     // in the flat game) and the view follows his head bone. Back up when a leg recovers (not dead).
     // Returns true while he is down (pose_body does nothing else then).
@@ -2935,6 +2936,7 @@ namespace
             }
             g_pose_active.store(false);
             g_hold_capsule.store(false);
+            knock_reset_body(); // the game's own body takes the pushes while he is down
             g_wall_ok_have = false; // swept from where he gets up, not from where he fell
             g_kept_have = false;
             return true;
@@ -5777,6 +5779,48 @@ namespace
     UFunction* g_receive_tick = nullptr;
     bool g_hold_have = false;
     hsvr::Vec3 g_hold_location;
+    // ---- Foes push you like the flat game (knock_on; Matthew 2026-12-11 "we'll try it", revert = knock_on=0) ----
+    // Flat: his ragdoll is pulled to the capsule by the LowerBody physics handle (pelvis) and the capsule is
+    // leashed to the ragdoll (pelvis/spine) plus the game's Pain Stumble Delayed + Stumble Direction, within
+    // Capsule Max Dislocation (capsule_movement.md 2c-2d). A foe's kick, shove or blow pushes the ragdoll and
+    // the capsule (so the player) follows. Your posed body never moves, so the mod keeps a pretend body point:
+    // pushed by what hits you (impulses below, gathered by the contact hooks), pulled back to the capsule by
+    // a spring like that handle, and runs the game's own leash on it plus the game's own stumbles.
+    hsvr::Vec3 g_knock_impulse{};        // kg cm/s, world, gathered since the last tick (into you)
+    int g_knock_hits = 0;                // contacts gathered since the last tick
+    hsvr::Vec3 g_knock_body{}, g_knock_body_v{}; // the pretend body's offset from the capsule (cm) and its speed (cm/s), flat
+    bool g_knock_skip_script = false;    // hsvr.hit_me's made-up blow: the flat game would get no push from it either
+    // Test readers (hsvr.expect player_moved / player_moved_max / knock_pushes / player_fallen_ticks), since hsvr.mark: both modes.
+    bool g_knock_mark_have = false;
+    hsvr::Vec3 g_knock_mark{};
+    double g_knock_moved_max = 0.0;
+    int g_knock_pushes = 0, g_knock_fallen_ticks = 0;
+    double g_knock_speed_max = 0.0, g_knock_stumble_max = 0.0, g_knock_tilt_max = 0.0; // capsule cm/s, |Pain Stumble Immediate| cm, pelvis->head deg
+    int g_knock_asleep_ticks = 0;
+    double g_knock_first_fall_t = -1.0, g_knock_mark_t = -1.0;                        // first Fallen tick since the mark (s after it)
+    hsvr::Vec3 vec_property(UObject* owner, const TCHAR* name);
+    void knock_add_impulse(const hsvr::Vec3& j)
+    {
+        if (g_knock_skip_script) return;
+        g_knock_impulse = g_knock_impulse + j;
+        ++g_knock_hits;
+    }
+    void knock_reset_body()
+    {
+        g_knock_impulse = g_knock_body = g_knock_body_v = hsvr::Vec3{};
+        g_knock_hits = 0;
+    }
+    void knock_marks_reset()
+    {
+        g_knock_mark_have = false;
+        g_knock_moved_max = 0.0;
+        g_knock_pushes = 0;
+        g_knock_fallen_ticks = 0;
+        g_knock_speed_max = g_knock_stumble_max = g_knock_tilt_max = 0.0;
+        g_knock_first_fall_t = -1.0;
+        g_knock_asleep_ticks = 0;
+        g_knock_mark_t = hsvr::now_seconds();
+    }
     // Step Height 2 just before his tick: the leash's height uses this value (walking_floor_loss.md).
     bool g_step_h2_have = false;
     double g_step_h2_pre = 0.0;
@@ -6908,6 +6952,60 @@ namespace
                 input_before_tick(context);
                 stamina_trace(context);
                 arm_trace(context);
+            }
+        }
+        // Test readers player_moved / player_moved_max / player_fallen_ticks (flat and VR alike): the player's capsule since hsvr.mark.
+        if (context && function && function->GetName() == STR("ReceiveTick"))
+        {
+            static UObject* player = nullptr;
+            static double player_at = -10.0;
+            double tn = hsvr::now_seconds();
+            if (tn - player_at > 1.0)
+            {
+                player_at = tn;
+                UObject* pc = find_player_controller();
+                player = pc ? object_property(pc, STR("Pawn")) : nullptr;
+            }
+            if (context == player)
+            {
+                hsvr::Vec3 at = actor_location(context);
+                if (!g_knock_mark_have) g_knock_mark = at, g_knock_mark_have = true;
+                hsvr::Vec3 d{at.x - g_knock_mark.x, at.y - g_knock_mark.y, 0.0};
+                g_knock_moved_max = (std::max)(g_knock_moved_max, hsvr::length(d));
+                bool fallen = bool_property(context, STR("Fallen"));
+                if (bool_property(context, STR("Asleep"))) ++g_knock_asleep_ticks;
+                if (fallen)
+                {
+                    ++g_knock_fallen_ticks;
+                    if (g_knock_first_fall_t < 0.0 && g_knock_mark_t >= 0.0) g_knock_first_fall_t = tn - g_knock_mark_t;
+                }
+                // How fast the capsule goes, the game's stumble, and his body's lean: test readers (a flat Willie never fell from a blow's stumble alone, txot25 r5).
+                static hsvr::Vec3 last_at{};
+                static double last_t = -1.0;
+                double speed = 0.0;
+                if (last_t > 0.0 && tn - last_t > 1e-4 && tn - last_t < 0.2)
+                    speed = hsvr::length(hsvr::Vec3{at.x - last_at.x, at.y - last_at.y, 0.0}) / (tn - last_t);
+                last_at = at;
+                last_t = tn;
+                double stumble = hsvr::length(vec_property(context, STR("Pain Stumble Immediate")));
+                double tilt = -1.0;
+                if (g_knock_mark_t >= 0.0) // only in tests (after hsvr.mark)
+                if (UObject* m = object_property(context, STR("Mesh")))
+                {
+                    hsvr::Vec3 pel{}, hd{};
+                    if (bone_location(m, "pelvis", pel) && bone_location(m, "head", hd))
+                    {
+                        hsvr::Vec3 up = hd - pel;
+                        double l = hsvr::length(up);
+                        if (l > 1.0) tilt = std::acos((std::max)(-1.0, (std::min)(1.0, up.z / l))) * 57.29578;
+                    }
+                }
+                g_knock_speed_max = (std::max)(g_knock_speed_max, speed);
+                g_knock_stumble_max = (std::max)(g_knock_stumble_max, stumble);
+                g_knock_tilt_max = (std::max)(g_knock_tilt_max, tilt);
+                if (g_knock_mark_t >= 0.0 && hsvr::config().knock_log && (speed > 150.0 || stumble > 20.0))
+                    HSVR_LOG_EVERY(0.05, "Knock sample: capsule %.0f cm/s, stumble %.0f cm, lean %.0f deg, Fallen %d, moved %.0f cm", speed, stumble, tilt, (int)fallen,
+                                   hsvr::length(d));
             }
         }
         if (!is_receive_tick(context, function)) return;
@@ -25723,6 +25821,13 @@ namespace
             hsvr::now_seconds() - g_kick_fired_at < cfg.pose_feet_kick_free_s)
             return false;
         if (him && (bool_property(him, STR("Kicking L")) || bool_property(him, STR("Kicking R")))) return false;
+        // His kick still landing as its timeline ends (Kicking already cleared): the game keeps Kick Cooldown set from the kick's
+        // start until after it (Willie's event graph, cleared by the finish delay) and Kick Rate L/R up while the leg is out.
+        // Test txot25 r1: three kick contacts (thigh 1049, calf 2730/2790) were zeroed here as walk-ons, so the flat game's blow,
+        // its pain and its stagger (Pain Stumble: a flat kick moved the player 250 cm) never came.
+        if (him && (bool_property(him, STR("Kick Cooldown")) || read_number_variable(him, STR("Kick Rate L")) > 0.01 ||
+                    read_number_variable(him, STR("Kick Rate R")) > 0.01))
+            return false;
         g_leg_bump_bone = b;
         return true;
     }
@@ -25880,6 +25985,44 @@ namespace
         if (b.size() < 2 || b[b.size() - 2] != L'_') return -1;
         return b.back() == L'l' ? 0 : b.back() == L'r' ? 1 : -1;
     }
+    void knock_body_contact(UObject* pawn, UObject* him, UObject* my_comp, FName my_bone, UObject* his_comp, FName his_bone, const hsvr::Vec3& point,
+                            const hsvr::Vec3& impulse, double raw, const hsvr::Config& cfg)
+    {
+        using namespace hsvr;
+        if (raw < 1.0 || !my_comp || !his_comp) return;
+        if (hand_or_forearm_side(pawn, my_comp, my_bone, point) >= 0) return;
+        const std::wstring mb = my_bone.ToString();
+        if (is_leg_bone_name(mb))
+        {
+            const int leg = mb.find(STR("_l")) != std::wstring::npos ? 0 : mb.find(STR("_r")) != std::wstring::npos ? 1 : -1;
+            if (leg >= 0 && g_feet[leg].kicking) return;
+        }
+        for (int s2 = 0; s2 < 2; ++s2)
+            if (g_object_grab[s2].character && g_object_grab[s2].component)
+            {
+                Call ow(g_object_grab[s2].component, STR("GetOwner"));
+                if (ow.run() && ow.object_result() == him) return;
+            }
+        double m_mine = body_part_mass(my_comp, my_bone), m_his = body_part_mass(his_comp, his_bone);
+        if (!(m_mine > 0.0)) m_mine = m_his;
+        if (!(m_mine > 0.0) || !(m_his > 0.0)) return;
+        Vec3 dir = impulse * (1.0 / raw);
+        Call cm(my_comp, STR("GetCenterOfMass"));
+        cm.name(STR("BoneName"), my_bone);
+        cm.run();
+        Vec3 to_mine = cm.vec() - point;
+        if (length(to_mine) > 0.5 && dot(dir, to_mine) < 0.0) dir = dir * -1.0; // into you
+        // His part's own speed into you (your posed part's speed is the pose, not a push back).
+        Vec3 v_his = hit_body_velocity(his_comp, his_bone, point);
+        double closing = dot(v_his, dir);
+        if (closing <= 1.0) return;
+        double mu = m_mine * m_his / (m_mine + m_his);
+        double j = (std::min)(raw, mu * closing);
+        knock_add_impulse(dir * (j * cfg.knock_body_scale));
+        if (cfg.knock_log)
+            HSVR_LOG_EVERY(0.2, "Shove: your %ls hit by %ls's %ls (%.1f kg) at %.0f cm/s: push %.0f kg cm/s (game's %.0f)", mb.c_str(), him->GetName().c_str(),
+                           his_bone.ToString().c_str(), m_his, closing, j, raw);
+    }
     void body_contact_hook(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
     {
         gc_sync();
@@ -25912,8 +26055,8 @@ namespace
         // Only your Willie against another Willie (pointer compares first: this runs for every hit).
         if (self != pawn && other != pawn) return;
         if (!self || !other || self == other) return;
-        hsvr::Config cfg = hsvr::config();
         uint8_t* imp_at = locals + cp.impulse;
+        hsvr::Config cfg = hsvr::config();
         if (self == pawn && own_body_contact(context, pawn, other, cp, imp_at, cfg)) return;
         if (!cfg.player_body_contact_speed && !cfg.player_legs_no_body_hits) return;
         if (!is_a(self == pawn ? other : self, STR("Willie_BP_C"))) return;
@@ -25938,6 +26081,12 @@ namespace
         // your foot into his lowerarm_r 1608 -> 474 got through).
         const std::wstring his_b = his_bone.ToString();
         const bool his_arm = mine_self && (his_b.find(STR("hand")) != std::wstring::npos || his_b.find(STR("arm")) != std::wstring::npos);
+        // knock_on: a foe's body part (his kick, his shove, his body) into yours pushes you, as it pushes the flat ragdoll.
+        // Counted once (your mesh's own event) at what his part brings (reduced mass x its closing speed, never more than the
+        // game's), before the damage rules below zero it for damage (his kick into your leg is still a push: test r1 kick_vr
+        // had three calf/thigh kicks zeroed). Never your hands, forearms or kicking leg (your own moves), never a man you hold.
+        if (cfg.knock_on && mine_self)
+            knock_body_contact(pawn, other, my_comp, my_bone, his_comp, his_bone, hit.point, n, raw, cfg);
         if (!his_arm && legs_walk_contact(pawn, mine_self ? other : self, my_comp, my_bone, hit.point, cfg) && (g_count_leg_contacts.fetch_add(1), cfg.player_legs_no_body_hits))
         {
             write_three(imp_at, cp.impulse_p, 0.0, 0.0, 0.0);
@@ -26156,6 +26305,9 @@ namespace
         if (scenery && m_mine > 0.0) new_impulse = (std::min)(impulse, m_mine * closing); // it doesn't give: your part's own mass
         else if (m_item > 0.0 && m_mine > 0.0) new_impulse = (std::min)(impulse, m_item * m_mine / (m_item + m_mine) * closing);
         else if (speed > 1.0) new_impulse = impulse * new_speed / speed;
+        // knock_on: a foe's weapon (or anything thrown) landing on you pushes you as it pushes the flat ragdoll: the impulse it
+        // brings, into you. Scenery never pushes (you walk into it).
+        if (cfg.knock_on && !scenery && closing > 1.0) knock_add_impulse(n_out * (-(std::min)(impulse, new_impulse)) * cfg.knock_item_scale);
         if (new_speed >= speed - 1.0 && new_impulse >= impulse - 1.0) return; // a real blow: untouched
         double kv = speed > 1e-6 ? new_speed / speed : 0.0, ki = impulse > 1e-6 ? new_impulse / impulse : 0.0;
         write_three(locals + P.vel->GetOffset_Internal(), P.vel, v_item.x * kv, v_item.y * kv, v_item.z * kv);
@@ -34760,6 +34912,92 @@ namespace
         }
     }
 
+    // knock_on: where the game's own leash would take the capsule this tick if his body were the flat ragdoll (see
+    // g_knock_impulse). from = the capsule before his tick (with your walking), keep = where it goes (x, y changed here).
+    hsvr::Vec3 vec_property(UObject* owner, const TCHAR* name)
+    {
+        FProperty* p = owner ? prop_chain(owner, name) : nullptr;
+        if (!p || p->GetClass().GetName() != STR("StructProperty")) return {};
+        double v[3] = {0, 0, 0};
+        read_three(reinterpret_cast<uint8_t*>(owner) + p->GetOffset_Internal(), p, v);
+        return {v[0], v[1], v[2]};
+    }
+    void knock_tick(UObject* context, const hsvr::Vec3& from, hsvr::Vec3& keep, double dt)
+    {
+        using namespace hsvr;
+        const Config cfg = config();
+        Vec3 j = g_knock_impulse;
+        int hits = g_knock_hits;
+        g_knock_impulse = Vec3{};
+        g_knock_hits = 0;
+        if (!cfg.knock_on)
+        {
+            g_knock_body = g_knock_body_v = Vec3{};
+            return;
+        }
+        if (!(dt > 0.0) || dt > 0.1) dt = (std::min)(0.1, (std::max)(0.001, dt));
+        // The flat body's mass: his own (the game's Body Mass), else the mod's.
+        double mass = cfg.knock_body_kg > 0.0 ? cfg.knock_body_kg : read_number_variable(context, STR("Body Mass"));
+        if (!(mass > 10.0)) mass = 70.0;
+        j.z = 0.0;
+        if (hits > 0) g_knock_body_v = g_knock_body_v + j * (1.0 / mass);
+        // The LowerBody handle's pull back to the capsule (spring/damper per second, as an acceleration).
+        Vec3 acc = g_knock_body * -cfg.knock_spring - g_knock_body_v * cfg.knock_damp;
+        g_knock_body_v = g_knock_body_v + acc * dt;
+        g_knock_body_v.z = 0.0;
+        g_knock_body = g_knock_body + g_knock_body_v * dt;
+        g_knock_body.z = 0.0;
+        double bl = length(g_knock_body);
+        if (bl > cfg.knock_max_cm && bl > 1e-6) g_knock_body = g_knock_body * (cfg.knock_max_cm / bl);
+        // The game's own stumbles (a blow's Pain Stumble, a kick's Stumble Direction), left to the game to grow and fade.
+        Vec3 st{};
+        if (cfg.knock_stumbles)
+        {
+            st = vec_property(context, STR("Pain Stumble Delayed")) + vec_property(context, STR("Stumble Direction"));
+            st.z = 0.0;
+        }
+        // The game's leash: the capsule pulled onto the circle of Capsule Max Dislocation (10 cm standing) round the target.
+        double slack = read_number_variable(context, STR("Capsule Max Dislocation"));
+        if (!(slack > 0.0) || slack > 100.0) slack = 10.0;
+        Vec3 t = from + g_knock_body + st;
+        Vec3 e{t.x - from.x, t.y - from.y, 0.0};
+        double d = length(e);
+        Vec3 move{};
+        if (d > slack) move = e * ((d - slack) / d);
+        if (length(move) < 0.01)
+        {
+            if (hits > 0 && cfg.knock_log)
+                HSVR_LOG_EVERY(0.2, "Shove: %d hit(s), %.0f kg cm/s, body %.1f cm off, %.0f cm/s: within the game's %.0f cm slack, no move", hits, length(j),
+                               length(g_knock_body), length(g_knock_body_v), slack);
+            return;
+        }
+        Vec3 want{from.x + move.x, from.y + move.y, keep.z};
+        bool blocked = false;
+        Vec3 ok = body_wall_sweep(context, Vec3{from.x, from.y, keep.z}, want, blocked);
+        Vec3 got{ok.x - from.x, ok.y - from.y, 0.0};
+        if (blocked)
+        {
+            // A wall stops him as it stops the flat ragdoll: the push into it is gone.
+            Vec3 lost = move - got;
+            double ll = length(lost);
+            if (ll > 1e-6)
+            {
+                Vec3 n = lost * (1.0 / ll);
+                double into = dot(g_knock_body_v, n);
+                if (into > 0.0) g_knock_body_v = g_knock_body_v - n * into;
+            }
+        }
+        keep.x = from.x + got.x;
+        keep.y = from.y + got.y;
+        // The body stays where it is in the world; the capsule came to it.
+        g_knock_body = g_knock_body - got;
+        g_knock_body.z = 0.0;
+        if (length(got) > 0.5) ++g_knock_pushes;
+        if (cfg.knock_log && (hits > 0 || length(got) > 1.0))
+            HSVR_LOG_EVERY(0.1, "Shove: %d hit(s) %.0f kg cm/s (%.0f kg), stumbles %.1f cm, body %.1f cm off at %.0f cm/s: moved %.1f cm%s", hits, length(j), mass,
+                           length(st), length(g_knock_body), length(g_knock_body_v), length(got), blocked ? " (a wall stopped part of it)" : "");
+    }
+
     // The capsule kept where the mod wants it after his tick (the game's sideways pull put back, his height). Run before
     // the hold (weapon_spring_after_tick) so the hold places the hands from where the capsule, and so the view, ends up
     // this frame: run after it, the hold used the game's pulled spot, up to 10-38 cm off (his Dec 7 log, p50 8.6 cm).
@@ -34796,6 +35034,12 @@ namespace
             HSVR_LOG_EVERY(1.0, "Capsule: rose %.0f cm back out of a drop (kept height %.0f): kept, not a climb", rise, g_kept_z);
         }
         Vec3 keep{g_hold_location.x, g_hold_location.y, climb ? g_hold_location.z : now_at.z};
+        {
+            static double last_t = -1.0;
+            double t_now = now_seconds();
+            knock_tick(context, g_hold_location, keep, last_t < 0.0 ? 1.0 / 72.0 : t_now - last_t);
+            last_t = t_now;
+        }
         // ---- His capsule's height, the mod's own (pose_capsule_own_height) ----
         // The game's height is his lower foot's step end + half height (+ Step Height 2) (capsule_movement.md 2d): made
         // for a ragdoll that trails its capsule, it puts the capsule on the lowest stair any step end reaches, ~30 cm
@@ -35102,8 +35346,11 @@ namespace
         }
         g_wall_ok = keep, g_wall_ok_have = true;
         g_kept_z = keep.z, g_kept_have = true;
+        const bool knock_keep = hsvr::config().knock_on && hsvr::config().knock_stumbles;
         for (const TCHAR* name : {STR("Pain Stumble Immediate"), STR("Pain Stumble Delayed"), STR("Stumble Direction"), STR("Dodge Vector")})
         {
+            // knock_on: the game's own stumbles grow and fade as in the flat game (knock_tick follows them); only the dodge goes.
+            if (knock_keep && std::wcscmp(name, STR("Dodge Vector")) != 0) continue;
             FProperty* p = prop_chain(context, name);
             if (p && p->GetClass().GetName() == STR("StructProperty"))
                 std::memset(reinterpret_cast<uint8_t*>(context) + p->GetOffset_Internal(), 0, p->GetSize());
@@ -40281,7 +40528,7 @@ namespace
         g_count_steps.store(0);
         body_stats_reset();
         g_count_kicks.store(0);
-        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0); g_count_arm_contacts.store(0); g_scab_reach_buzzes = g_scab_take_buzzes = 0;
+        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0); g_count_arm_contacts.store(0); g_scab_reach_buzzes = g_scab_take_buzzes = 0; knock_marks_reset();
         g_count_sheathe_back.store(0);
         g_count_fists_made.store(0);
         g_count_draws_free.store(0);
@@ -40638,6 +40885,21 @@ namespace
         if (w == "scab_reach_buzzes") { value = g_scab_reach_buzzes; return true; } // pose_scabbard_reach_buzz: reach buzzes since the launch
         if (w == "scab_take_buzzes") { value = g_scab_take_buzzes; return true; }   // its second buzz on a scabbard taken
         if (w == "leg_bumps") { value = g_count_leg_bumps.load(); return true; }
+        // knock_on (foes push you): the player's capsule since hsvr.mark (flat and VR), and pushes the mod made.
+        if (w == "player_moved")
+        {
+            value = 0.0;
+            if (pawn && g_knock_mark_have) { hsvr::Vec3 at = actor_location(pawn); value = hsvr::length(hsvr::Vec3{at.x - g_knock_mark.x, at.y - g_knock_mark.y, 0.0}); }
+            return true;
+        }
+        if (w == "player_moved_max") { value = g_knock_moved_max; return true; }
+        if (w == "knock_pushes") { value = g_knock_pushes; return true; }
+        if (w == "player_fallen_ticks") { value = g_knock_fallen_ticks; return true; }
+        if (w == "player_speed_max") { value = g_knock_speed_max; return true; }
+        if (w == "player_stumble_max") { value = g_knock_stumble_max; return true; }
+        if (w == "player_lean_max") { value = g_knock_tilt_max; return true; }
+        if (w == "player_first_fall_s") { value = g_knock_first_fall_t; return true; }
+        if (w == "player_asleep_ticks") { value = g_knock_asleep_ticks; return true; } // the game's Asleep (knocked out), flat and VR
         if (w == "leg_contacts") { value = g_count_leg_contacts.load(); return true; }
         if (w == "foot_hits") { value = g_count_foot_hits.load(); return true; }
         if (w == "gear_hits") { value = g_count_gear_hits.load(); return true; }
@@ -41650,7 +41912,7 @@ namespace
                 g_count_steps.store(0);
                 body_stats_reset();
                 g_count_kicks.store(0);
-        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0); g_count_arm_contacts.store(0); g_scab_reach_buzzes = g_scab_take_buzzes = 0;
+        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0); g_count_arm_contacts.store(0); g_scab_reach_buzzes = g_scab_take_buzzes = 0; knock_marks_reset();
                 g_count_sheathe_back.store(0);
                 g_count_sheathe_seated.store(0);
                 g_count_fists_made.store(0);
@@ -43847,7 +44109,9 @@ namespace
                 num(STR("Kick Power"), 1.0);
                 num(STR("Blunt Destruction Int"), 1.0);
                 double h0 = read_number_variable(pawn, STR("Health")), c0 = read_number_variable(pawn, STR("Consciousness"));
+                g_knock_skip_script = true;
                 dc.run();
+                g_knock_skip_script = false;
                 HSVR_LOG("Script: hsvr.hit_me %.0f cm/s, normal %s you, with %ls: health %.2f -> %.2f, consciousness %.2f -> %.2f", speed, sign >= 0.0 ? "out of" : "into",
                          weapon->GetName().c_str(), h0, read_number_variable(pawn, STR("Health")), c0, read_number_variable(pawn, STR("Consciousness")));
                 continue;
