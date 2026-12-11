@@ -1,3 +1,6 @@
+# The right hand takes the light pavise off his back by its strap and lays the shield itself on the left forearm (hand_at laid),
+# the strap hand wherever that puts it (16-24 cm off in his 12-07 play), then lets go: mounted because the shield lies on the forearm.
+# (Before 93zx71 it used "forearm 20": the palm 20 cm out held the shield 25.5 cm off, so nothing lay on the forearm.)
 0.5:hsvr.fake_head_drop 0
 0.7:hsvr.watch_vars all
 1:hsvr.squeeze 1 1
@@ -10,7 +13,7 @@
 7.2:hsvr.hand_at 1 strap 0
 10.7:hsvr.squeeze 1 1
 10.8:hsvr.wait strap_r = 1 2 0 in the hand by the strap
-10.9:hsvr.hand_at 1 forearm 20
+10.9:hsvr.hand_at 1 laid 0
 15:hsvr.slot_dump
 15.2:hsvr.squeeze 1 0
 16.7:hsvr.hand_at 1 off 0
