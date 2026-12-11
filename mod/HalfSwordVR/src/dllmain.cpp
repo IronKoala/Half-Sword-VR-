@@ -23609,6 +23609,15 @@ namespace
     }
     bool g_hold_load_two = false; // the hand's load came from a two-hand hold
 
+    // The swing cap's cold term (885fjl): x MRC(Shivers, 0..1 -> 1..pose_swing_cap_cold), Shivers from the shadow while
+    // pose_no_shiver holds the game's at 0. Shared by the cap and by the stamina burn's give-back for it.
+    double swing_cap_cold_k(UObject* pawn, const hsvr::Config& cfg)
+    {
+        if (!pawn || cfg.pose_swing_cap_cold >= 1.0) return 1.0;
+        double sh = cfg.pose_no_shiver ? g_shivers_shadow : read_number_variable(pawn, STR("Shivers"));
+        return 1.0 + ((std::max)(0.05, cfg.pose_swing_cap_cold) - 1.0) * (std::clamp)(sh, 0.0, 1.0);
+    }
+
     // The hand's stamina burn with the flat-arm hold: the game's own (R Hand Stamina Burn Rate), read off
     // the hold's joint as the game reads its hand joint (the item is on the mod's joint, the game's is left free):
     //   s = (|lin| + |ang| of GetConstraintForce) x (fist ? Hands Rigidity (Gauntlets) x MRC(Fisting Rate, 0.1..1 -> 0..1) : 0.01)
@@ -23658,10 +23667,15 @@ namespace
         // scale 1 the bar empties in ~6 s like flat's ~5; at 0.8 it levels off at 16-20), so while the cap holds his arm the read
         // load counts x (1 / scale)^pose_stamina_cap_power. Stamina's own slowdown of the cap (flat's aim-rate rule) is flat's and
         // is not given back. No cap (the giga Willie, or pose_swing_cap 0): x1.
+        // Cold (885fjl pose_swing_cap_cold) is the cap's too: flat's shiver slows the arm yet the game's cold rule still makes
+        // flat drain ~1.8x more when cold; the cap's cold slowdown cut the joint's load instead (VR cold 72 vs warm 50 after 8 s).
+        // So the give-back covers scale x cold.
         double cap_k = 1.0;
-        if (!fist && cfg.pose_swing_cap && cfg.pose_stamina_cap_power > 0.0 && has_mr && mr < cfg.pose_swing_cap_free_from_mr && cfg.pose_swing_cap_scale > 0.0 &&
-            cfg.pose_swing_cap_scale < 1.0)
-            cap_k = std::pow(1.0 / (std::max)(0.05, cfg.pose_swing_cap_scale), cfg.pose_stamina_cap_power);
+        if (!fist && cfg.pose_swing_cap && cfg.pose_stamina_cap_power > 0.0 && has_mr && mr < cfg.pose_swing_cap_free_from_mr && cfg.pose_swing_cap_scale > 0.0)
+        {
+            const double cap_f = (std::max)(0.05, cfg.pose_swing_cap_scale) * swing_cap_cold_k(pawn, cfg);
+            if (cap_f < 1.0) cap_k = std::pow(1.0 / cap_f, cfg.pose_stamina_cap_power);
+        }
         double burn = game >= cfg.pose_stamina_gate ? game * cap_k * cfg.pose_stamina_scale * tl.stamina : 0.0;
         const TCHAR* name = side == 0 ? STR("L Hand Stamina Burn Rate") : STR("R Hand Stamina Burn Rate");
         bool ok = set_variable(pawn, name, burn, nullptr, nullptr);
@@ -23745,12 +23759,7 @@ namespace
         // 885fjl round 5a). Measured on the flat med Willie's arming swings at Shivers 1, stamina held 100 (round 5c): top hand speed
         // -61% / -52%, tip -42% / -52% (side / overhead); cold with Shivers 0: -0..5%. VR has no shiver (pose_no_shiver), so the
         // slowdown alone: the cap x MRC(Shivers, 0..1 -> 1..pose_swing_cap_cold).
-        double cold_k = 1.0;
-        if (cfg.pose_swing_cap_cold < 1.0)
-        {
-            double sh = cfg.pose_no_shiver ? g_shivers_shadow : read_number_variable(pawn, STR("Shivers"));
-            cold_k = 1.0 + ((std::max)(0.05, cfg.pose_swing_cap_cold) - 1.0) * (std::clamp)(sh, 0.0, 1.0);
-        }
+        const double cold_k = swing_cap_cold_k(pawn, cfg);
         const double strength = (std::max)(0.3, 1.0 + 0.11 * mr) * (std::max)(0.05, cfg.pose_swing_cap_scale) * stamina_k * cold_k;
         const double vcap = 1880.0 * strength / (1.0 + mass / 2.73);   // cm/s
         const double wcap = 28.7 * strength / (1.0 + I_grip / 0.6);    // rad/s
