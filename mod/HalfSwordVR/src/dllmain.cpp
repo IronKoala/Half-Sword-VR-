@@ -40860,7 +40860,7 @@ namespace
     //   you, standing in the world), room_foes_ai (of them with AI on), room_won (the game mode's Match Won),
     //   room_on_tables (loose weapons lying on a table top), room_on_floor (loose weapons within 30 cm of the
     //   floor near the room), room_lost (weapons more than 3 m below the floor or 50 m from you),
-    //   room_moved (loose weapons that moved more than 3 cm since room_ready first read 1 / hsvr.mark_room),
+    //   room_moved (loose weapons that moved more than 6 cm since room_ready first read 1 / hsvr.mark_room; worn gear left out),
     //   room_page_z (lowest page centre above the floor, cm), room_page_up (smallest page normal z: its lean).
     std::map<UObject*, hsvr::Vec3> g_room_marks;
     bool room_value(const std::string& w, double& value)
@@ -40972,10 +40972,14 @@ namespace
         for (UObject* wp : weapons)
         {
             if (!wp || wp->GetName().rfind(STR("Default__"), 0) == 0 || is_fist(wp) || bool_property(wp, STR("Is Sheathed"))) continue;
-            bool held = false;
+            // Held, hung on a Willie's belt/back slot, or strapped to his forearm: worn gear, not a loose weapon. Gear rides on its
+            // wearer, so it moves whenever he turns: the test rig's made-up head looks about +-80 deg (fake_look), his hips follow it
+            // past 20 deg (B&S body turn), and his save's belt buckler (Weapon Slot L 2, 18 cm from the pelvis) swept ~30 cm and
+            // failed room_moved (thread 2dhhpm, 2026-12-11: buckler fixed in the pelvis frame, pelvis yaw -113 -> -32 deg).
+            bool worn = is_mounted(wp);
             for (UObject* c : willies)
-                if (c && (object_property(c, STR("Weapon R")) == wp || object_property(c, STR("Weapon L")) == wp)) held = true;
-            if (held) continue;
+                if (c && (object_property(c, STR("Weapon R")) == wp || object_property(c, STR("Weapon L")) == wp || in_own_slot(c, wp))) worn = true;
+            if (worn) continue;
             UObject* base = object_property(wp, STR("BaseMesh"));
             if (!base) continue;
             Vec3 at = component_location(base);
