@@ -1,0 +1,7 @@
+# 57ijhu r6: strapped shield stays locked while touching a foe (pose_mount_lock_in_contact=1, flat) vs eases to the arm spring (0, fc3360d).
+bash_heavy_r|../pavise-bash/steps-bash_heavy_r.txt
+bash_light_r|../pavise-bash/steps-bash_light_r.txt
+sm_two_hand_heavy_l|../shield-mount/steps-sm_two_hand_heavy_l.txt
+ease_bash_heavy_r|../pavise-bash/steps-bash_heavy_r.txt|pose_mount_lock_in_contact=0
+ease_bash_light_r|../pavise-bash/steps-bash_light_r.txt|pose_mount_lock_in_contact=0
+old_bash_heavy_r|../pavise-bash/steps-bash_heavy_r.txt|pose_mount_locked_cm=0

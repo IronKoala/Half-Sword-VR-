@@ -24032,11 +24032,12 @@ namespace
         // drawn, so the lock is a drive that reaches the arm's own push and turn caps (pos_max, rot_max) within a centimetre or two:
         // past them it gives, so a bash still has only his arm behind it (x8lhgp's finite mass, Dec 10 m07/m08). The arm's spring
         // alone (the drive below, 410-970 N/m across) let a 3 kg pavise trail the forearm 7-21 cm in a fast two-hand swing (57ijhu
-        // r2). Touching a foe or his weapon the lock eases to the arm's own spring, as a held weapon's gain does (pose_contact_flat).
+        // r2). Touching a foe it stays locked as flat's does (pose_mount_lock_in_contact; 0 = eases to the arm's own spring, as a held
+        // weapon's gain does: the heavy pavise then swung 56 cm / 103 deg off the forearm mid-bash).
         double locked = 0.0;
         if (cfg.pose_mount_locked_cm > 0.0 && cfg.pose_mount_locked_deg > 0.0)
         {
-            locked = 1.0 - fa.contact;
+            locked = cfg.pose_mount_lock_in_contact ? 1.0 : 1.0 - fa.contact;
             const double kl = pos_max / (cfg.pose_mount_locked_cm * 0.01), cl = 2.0 * std::sqrt(kl * mw);
             const double rkl = rot_max / (cfg.pose_mount_locked_deg / 57.2958), rcl = 2.0 * std::sqrt(rkl * Iw);
             auto mix = [locked](double own, double lock) { return own > 0.0 && lock > own ? std::exp(std::log(own) + (std::log(lock) - std::log(own)) * locked) : own; };
