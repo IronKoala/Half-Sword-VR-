@@ -33831,10 +33831,9 @@ namespace
     // (@90543-91524), so felt pain and Fear stay ~0 in every fight, flat Yard rig and his Dec 10 VR fight alike.
     // What the retreat mode does is all the game's own: Combat Range 0 (@107132) makes his walk-to distance at least
     // 500 cm and never closer than he is (@104390-106387), no swing (Reset Attack when the mode is not 5, @116763),
-    // the guard toward a threat (@138742). The pick's one way into it that skips the intents is leaving the looting
-    // mode: when the mode was 1 and he is not looting, the pick gives 2 (@114394). So just before a spent foe's AI tick
-    // his Combat Behavior is set to 1 (only when he is not looting) and his own tick turns that into retreat, for the
-    // whole tick. Spent = stamina under foe_back_off_stamina, or a blow took foe_back_off_hit_health within 1 s, or
+    // the guard toward a threat (@138742). So just before a spent foe's AI tick the pick's inputs are set so that his
+    // own pick gives retreat (see the end of ai_back_off_before_tick); everything after the pick in his tick is his own.
+    // (Setting the mode to 1 does not work: @101644 turns it back to 2 before the pick, round 4.) Spent = stamina under foe_back_off_stamina, or a blow took foe_back_off_hit_health within 1 s, or
     // health under foe_back_off_health, or consciousness under foe_back_off_consciousness (each 0 = off). He comes
     // back (left to his own pick again) once stamina is back to foe_back_off_resume_stamina and foe_back_off_min_s
     // have passed, or after foe_back_off_max_s; then not again for foe_back_off_cooldown_s. Undead (Fearless, Is
@@ -33924,8 +33923,17 @@ namespace
             HSVR_LOG("BackOff: %ls backs off (%s): stamina %.0f health %.0f (%.0f within %.1f s) consciousness %.0f, mode was %d, dist %.0f", who.c_str(), why,
                      stamina, health, b.ref_health - health, cfg.foe_back_off_hit_s, cons, (int)*mode, num(STR("Distance To Target")));
         }
-        // His own pick turns "was looting, not looting" into retreat (2) this tick.
-        *mode = 1;
+        // The pick reads Distance To Target from his last tick (it is written after the pick, @107561, as Active Weapon Length
+        // is, @103272): 10000 (the game's own "no one near", Start Aggressive) takes him out of reach, so Attack Intent is
+        // 0 (@112864: far end of its range; the in-reach floor @112515 off); Retreat Intent 1 over Defend Intent 0 then
+        // picks retreat (2). His tick writes the real distance right after the pick, so his walk-to and range use it.
+        auto put = [&](const TCHAR* n, double v) {
+            FProperty* p = prop_chain(context, n);
+            if (p && p->GetClass().GetName() == STR("DoubleProperty")) *reinterpret_cast<double*>(reinterpret_cast<uint8_t*>(context) + p->GetOffset_Internal()) = v;
+        };
+        put(STR("Distance To Target"), 10000.0);
+        put(STR("Retreat Intent"), 1.0);
+        put(STR("Defend Intent"), 0.0);
         g_back_off_ticks += 1.0;
     }
 

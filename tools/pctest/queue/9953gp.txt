@@ -83,3 +83,11 @@ docs/research/retreat-9953gp-decomp5.txt, verbatim with @offsets:
  d) Where "Target Visibility State", "Distance To Target" and "Active Weapon Length" are written (offset, block, event, before or
     after the pick in tick order).
 Commit + push. Then keep polling.
+
+ROUND 6: BUILD + TEST (do NOT install). Same rules as round 4. The back-off now sets the pick's inputs before his AI tick
+(Distance To Target 10000, Retreat Intent 1, Defend Intent 0) instead of the mode.
+1. Build the branch tip in C:\dev\hsvr-9953gp. Compile errors: paste verbatim, stop this round.
+2. run-suite.ps1 -Copy C:\HSTest\9953gp -List tools\pctest\cases\foe-back-off\list-c.txt
+Report exactly as round 4 (commit + SHA1, min fps, every expect, every "BackOff:" line, one AiSee foe line per second 13-45 s with
+mode, retreat, defend, intent, stamina, dist, approach, failed, moveTo, foeAt/youAt, aggr, fear). Push the report as
+docs/research/retreat-9953gp-round6.txt. Copy results to private\retreat-9953gp\round-6\. Then keep polling.
