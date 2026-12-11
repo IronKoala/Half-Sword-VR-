@@ -1,0 +1,19 @@
+# r1 failures, re-run on the Dec 10 playtest dll 52D61EFF and again on the installed 35CF4F75 (same copy, same day)
+neck-grab__two_hand_head_70|..\neck-grab\steps-two_hand_head_70.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck-grab__two_hand_head|..\neck-grab\steps-two_hand_head_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck-grab__one_hand_wrench|..\neck-grab\steps-one_hand_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck-grab__quick_weak|..\neck-grab\steps-quick_weak.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck-grab__quick_strong|..\neck-grab\steps-quick_strong.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+controls__click_sprint|..\controls\steps-click_sprint.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;pose_sprint_mode=2
+controls__click_sprint_centre|..\controls\steps-click_sprint_centre.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+pavise-bash__bash_light_r|..\pavise-bash\steps-bash_light_r.txt
+pavise-bash__grip_twist_fist|..\dec07-pavise\steps-grip_twist_fist.txt
+pavise-bash__two_hand_strapped|..\dec07-pavise\steps-two_hand_strapped.txt
+pavise-bash__sm_grip_heavy_l|..\shield-mount\steps-sm_grip_heavy_l.txt
+pavise-bash__sm_unmount_light_l|..\shield-mount\steps-sm_unmount_light_l.txt
+stairs__stairs_run_down_old|..\stairs\steps-stairs_run_down.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;body_floor_swing_at_once=0
+foe-aim__wk_armet_1|..\foe-aim\steps-armet-guard.txt|foe_aim_weak_spots=1;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+e3ufm3__room_built|..\e3ufm3\steps-room_built.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+walk-trail__trail_a|..\walk-trail\steps-walk_trail.txt|hold_blocker_log=1
+walk-trail__trail_b_no_follow|..\walk-trail\steps-walk_trail.txt|hold_blocker_log=1;pose_hold_hand_follows=0
+walk-trail__trail_c_no_self|..\walk-trail\steps-walk_trail.txt|hold_blocker_log=1;pose_hold_self_collision=0
