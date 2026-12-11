@@ -25781,6 +25781,44 @@ namespace
         if (b.size() < 2 || b[b.size() - 2] != L'_') return -1;
         return b.back() == L'l' ? 0 : b.back() == L'r' ? 1 : -1;
     }
+    void knock_body_contact(UObject* pawn, UObject* him, UObject* my_comp, FName my_bone, UObject* his_comp, FName his_bone, const hsvr::Vec3& point,
+                            const hsvr::Vec3& impulse, double raw, const hsvr::Config& cfg)
+    {
+        using namespace hsvr;
+        if (raw < 1.0 || !my_comp || !his_comp) return;
+        if (hand_or_forearm_side(pawn, my_comp, my_bone, point) >= 0) return;
+        const std::wstring mb = my_bone.ToString();
+        if (is_leg_bone_name(mb))
+        {
+            const int leg = mb.find(STR("_l")) != std::wstring::npos ? 0 : mb.find(STR("_r")) != std::wstring::npos ? 1 : -1;
+            if (leg >= 0 && g_feet[leg].kicking) return;
+        }
+        for (int s2 = 0; s2 < 2; ++s2)
+            if (g_object_grab[s2].character && g_object_grab[s2].component)
+            {
+                Call ow(g_object_grab[s2].component, STR("GetOwner"));
+                if (ow.run() && ow.object_result() == him) return;
+            }
+        double m_mine = body_part_mass(my_comp, my_bone), m_his = body_part_mass(his_comp, his_bone);
+        if (!(m_mine > 0.0)) m_mine = m_his;
+        if (!(m_mine > 0.0) || !(m_his > 0.0)) return;
+        Vec3 dir = impulse * (1.0 / raw);
+        Call cm(my_comp, STR("GetCenterOfMass"));
+        cm.name(STR("BoneName"), my_bone);
+        cm.run();
+        Vec3 to_mine = cm.vec() - point;
+        if (length(to_mine) > 0.5 && dot(dir, to_mine) < 0.0) dir = dir * -1.0; // into you
+        // His part's own speed into you (your posed part's speed is the pose, not a push back).
+        Vec3 v_his = hit_body_velocity(his_comp, his_bone, point);
+        double closing = dot(v_his, dir);
+        if (closing <= 1.0) return;
+        double mu = m_mine * m_his / (m_mine + m_his);
+        double j = (std::min)(raw, mu * closing);
+        knock_add_impulse(dir * (j * cfg.knock_body_scale));
+        if (cfg.knock_log)
+            HSVR_LOG_EVERY(0.2, "Shove: your %ls hit by %ls's %ls (%.1f kg) at %.0f cm/s: push %.0f kg cm/s (game's %.0f)", mb.c_str(), him->GetName().c_str(),
+                           his_bone.ToString().c_str(), m_his, closing, j, raw);
+    }
     void body_contact_hook(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
     {
         gc_sync();
@@ -25839,6 +25877,12 @@ namespace
         // your foot into his lowerarm_r 1608 -> 474 got through).
         const std::wstring his_b = his_bone.ToString();
         const bool his_arm = mine_self && (his_b.find(STR("hand")) != std::wstring::npos || his_b.find(STR("arm")) != std::wstring::npos);
+        // knock_on: a foe's body part (his kick, his shove, his body) into yours pushes you, as it pushes the flat ragdoll.
+        // Counted once (your mesh's own event) at what his part brings (reduced mass x its closing speed, never more than the
+        // game's), before the damage rules below zero it for damage (his kick into your leg is still a push: test r1 kick_vr
+        // had three calf/thigh kicks zeroed). Never your hands, forearms or kicking leg (your own moves), never a man you hold.
+        if (cfg.knock_on && mine_self)
+            knock_body_contact(pawn, other, my_comp, my_bone, his_comp, his_bone, hit.point, n, raw, cfg);
         if (!his_arm && legs_walk_contact(pawn, mine_self ? other : self, my_comp, my_bone, hit.point, cfg) && (g_count_leg_contacts.fetch_add(1), cfg.player_legs_no_body_hits))
         {
             write_three(imp_at, cp.impulse_p, 0.0, 0.0, 0.0);
@@ -25923,18 +25967,6 @@ namespace
         double closing = std::fabs(dot(v_mine - v_his, dir)); // cm/s along the contact normal
         double cap = mu * closing;
         if (arm_side >= 0) g_count_arm_contacts.fetch_add(1), g_last_arm_contact_impulse = (std::min)(cap, raw);
-        // knock_on: a foe's body part (his kick, his shove, his body) into yours pushes you, as it pushes the flat
-        // ragdoll; counted once (your mesh's own event), never your own hands, forearms or kicking leg (your own moves).
-        if (cfg.knock_on && mine_self && arm_side < 0 && arm_note[0] == 0 && closing > 1.0)
-        {
-            Vec3 in = dir;
-            Call cm(my_comp, STR("GetCenterOfMass"));
-            cm.name(STR("BoneName"), my_bone);
-            cm.run();
-            Vec3 to_mine = cm.vec() - hit.point;
-            if (length(to_mine) > 0.5 && dot(in, to_mine) < 0.0) in = in * -1.0;
-            knock_add_impulse(in * (std::min)(cap, raw) * cfg.knock_body_scale);
-        }
         if (cap >= raw)
         {
             if (arm_side >= 0 && cfg.player_body_contact_log && raw >= 100.0)
