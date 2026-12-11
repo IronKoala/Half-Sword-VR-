@@ -34482,6 +34482,12 @@ namespace
             // slip threshold (playtest 2026-11-21: 99 -> 0 in 0.6 s flailing fists). Reset after each tick,
             // it never grows past one tick's step (<= x1.27).
             if (hsvr::config().pose_no_lawnmower) set_variable(context, STR("Lawnmower Rate"), 0.0, nullptr, nullptr);
+            // No cold shiver on his VR body (Matthew 2026-12-11: "No shivering, that would be really annoying in VR"). The game's
+            // Shivers (FInterpTo toward MRC(Temperature, 1..-1 -> 0..1) at 0.05/s) is read only by ABP_Willie (whole-body
+            // Anim_Shivers blend x0.5, looping shiver additive, empty idle arms -> Anim_Cold); no gameplay rule reads it, and the cold
+            // vignette reads Temperature. In VR that animation shook the held weapon's tip at ~60 cm/s (885fjl round 3). Reset after
+            // his tick, it never passes one tick's step.
+            if (hsvr::config().pose_no_shiver) set_variable(context, STR("Shivers"), 0.0, nullptr, nullptr);
             { HSVR_SUB("after:body_grab_after_tick"); body_grab_after_tick(context); }
             { HSVR_SUB("after:joint_strain_log"); joint_torque_tick(context); weapon_push_tick(context); grab_shove_tick(); joint_break_tick(context); joint_strain_log(context); }
             { HSVR_SUB("after:body_hit_watch"); body_hit_watch(context); }

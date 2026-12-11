@@ -1,0 +1,9 @@
+# 885fjl: does cold slow flat Willie's swing, and by how much? FLAT game, med Willie, arming sword, round-6 swing script.
+warm_r1|steps-warm.txt|test_room_foes=0
+warm_r2|steps-warm.txt|test_room_foes=0
+cold_r1|steps-cold.txt|test_room_foes=0
+cold_r2|steps-cold.txt|test_room_foes=0
+cold_noshiver_r1|steps-cold_noshiver.txt|test_room_foes=0
+cold_noshiver_r2|steps-cold_noshiver.txt|test_room_foes=0
+cold_free_r1|steps-cold_free.txt|test_room_foes=0
+cold_free_r2|steps-cold_free.txt|test_room_foes=0

@@ -498,6 +498,7 @@ namespace hsvr
         num("pose_tier_stamina_gain", c.pose_tier_stamina_gain);
         num("pose_tier_stamina_power", c.pose_tier_stamina_power);
         flag("pose_no_lawnmower", c.pose_no_lawnmower);
+        flag("pose_no_shiver", c.pose_no_shiver);
         flag("pose_vr_stance", c.pose_vr_stance);
         num("pose_vr_stance_deg", c.pose_vr_stance_deg);
         num("pose_vr_stance_still_cms", c.pose_vr_stance_still_cms);
