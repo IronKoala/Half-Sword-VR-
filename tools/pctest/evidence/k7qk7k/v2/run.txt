@@ -1,0 +1,15 @@
+12:58:48Z test games allowed now: 1
+12:58:48Z copy A chunk 1: neck-grab__two_hand_head_70
+13:00:16Z copy A chunk 1 done: restored GameProgress.sav: True / restored Settings.sav: True / all done in 1 min; results C:\Users\matth\Documents\Codex\HSVR-Private\sweep-k7qk7k-v2-2026-12-11T125846Z\chunk-1-A\results.csv
+13:00:16Z copy A chunk 2: neck-grab__two_hand_head
+13:00:57Z copy A chunk 2 done: restored GameProgress.sav: True / restored Settings.sav: True / all done in 1 min; results C:\Users\matth\Documents\Codex\HSVR-Private\sweep-k7qk7k-v2-2026-12-11T125846Z\chunk-2-A\results.csv
+13:00:57Z copy A chunk 3: neck-grab__one_hand_wrench
+13:01:33Z copy A chunk 3 done: restored GameProgress.sav: True / restored Settings.sav: True / all done in 1 min; results C:\Users\matth\Documents\Codex\HSVR-Private\sweep-k7qk7k-v2-2026-12-11T125846Z\chunk-3-A\results.csv
+13:01:33Z copy A chunk 4: neck-grab__quick_weak
+13:02:56Z copy A chunk 4 done: restored GameProgress.sav: True / restored Settings.sav: True / all done in 1 min; results C:\Users\matth\Documents\Codex\HSVR-Private\sweep-k7qk7k-v2-2026-12-11T125846Z\chunk-4-A\results.csv
+13:02:56Z copy A chunk 5: neck-grab__quick_strong
+13:03:37Z test games allowed now: 2
+13:03:37Z copy B chunk 6: dec10__rock_slip
+13:04:18Z copy A chunk 5 done: restored GameProgress.sav: True / restored Settings.sav: True / all done in 1 min; results C:\Users\matth\Documents\Codex\HSVR-Private\sweep-k7qk7k-v2-2026-12-11T125846Z\chunk-5-A\results.csv
+13:04:19Z copy B chunk 6 done: restored GameProgress.sav: True / restored Settings.sav: True / all done in 1 min; results C:\Users\matth\Documents\Codex\HSVR-Private\sweep-k7qk7k-v2-2026-12-11T125846Z\chunk-6-B\results.csv
+13:04:24Z all done in 6 min: FAIL 6, pass 3; results C:\Users\matth\Documents\Codex\HSVR-Private\sweep-k7qk7k-v2-2026-12-11T125846Z\results.csv

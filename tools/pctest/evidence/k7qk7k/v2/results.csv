@@ -1,0 +1,10 @@
+copy,chunk,case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+A,1,neck-grab__two_hand_head_70,shared,1,1,3,1,FAIL,21,923 927,replay-2026-12-11_06-59-26.csv,72
+A,1,neck-grab__two_hand_head_70,fresh,2,1,3,1,FAIL,21,482 958,replay-2026-12-11_07-00-07.csv,72
+A,2,neck-grab__two_hand_head,shared,1,1,3,0,pass,16,945 490,,71.5
+A,3,neck-grab__one_hand_wrench,shared,1,1,4,0,pass,14,722 442,,72
+A,4,neck-grab__quick_weak,shared,1,1,3,1,FAIL,19,945 490,replay-2026-12-11_07-02-09.csv,72
+A,4,neck-grab__quick_weak,fresh,2,1,3,1,FAIL,19,433 708,replay-2026-12-11_07-02-49.csv,72
+A,5,neck-grab__quick_strong,shared,1,1,4,1,FAIL,16,722 442,replay-2026-12-11_07-03-30.csv,72
+A,5,neck-grab__quick_strong,fresh,2,1,4,2,FAIL,18,722 442,replay-2026-12-11_07-04-09.csv,71.9
+B,6,dec10__rock_slip,shared,1,1,5,0,pass,14,923 927,,72
