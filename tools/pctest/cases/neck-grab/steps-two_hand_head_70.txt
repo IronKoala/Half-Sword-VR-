@@ -22,6 +22,8 @@
 3.2:hsvr.hand_to_foe_bone 1 25 head 9 follow
 3.4:hsvr.hand_to_foe_bone 0 18 head 9 follow
 3.4:hsvr.hand_to_foe_bone 1 18 head 9 follow
+# Put his head back at the right hand (the player drifts up to 60 cm while the hands reach; Dec 11 round 5).
+3.55:hsvr.foe_bone_at_hand 1 8 head
 3.6:hsvr.hand_to_foe_bone 0 12 head 9 follow
 3.6:hsvr.hand_to_foe_bone 1 12 head 9 follow
 3.8:hsvr.hand_to_foe_bone 0 9 head 9 follow
