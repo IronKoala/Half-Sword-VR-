@@ -3,3 +3,6 @@ bevor_still_A|steps-bevor_still.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Ce
 bevor_pull_A|steps-bevor_pull.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;armor_take_ignore=0
 bevor_still_B|steps-bevor_still.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;armor_take_ignore=1
 bevor_pull_B|steps-bevor_pull.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;armor_take_ignore=1
+# Round 2: hand 9 cm in front of the neck, nearer his 7-13 cm seating gaps.
+bevor_far_A|steps-bevor_far.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;armor_take_ignore=0
+bevor_far_B|steps-bevor_far.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;armor_take_ignore=1

@@ -1,0 +1,2 @@
+bevor_far_A|steps-bevor_far.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;armor_take_ignore=0
+bevor_far_B|steps-bevor_far.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;armor_take_ignore=1
