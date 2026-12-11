@@ -1,0 +1,5 @@
+# Weak-spot aim round 1 (Yard). on = foe_aim_weak_spots=1, off = 0 (the flat game's chest aim).
+wk_on_1|steps-guard.txt|foe_aim_weak_spots=1;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+wk_off_1|steps-guard.txt|foe_aim_weak_spots=0;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+wk_on_2|steps-guard.txt|foe_aim_weak_spots=1;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+wk_off_2|steps-guard.txt|foe_aim_weak_spots=0;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
