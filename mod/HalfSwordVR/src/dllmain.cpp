@@ -2410,7 +2410,9 @@ namespace
     // of the other forearm (see hand_at_test_grip).
     struct HandAtTest
     {
-        int what = 0;           // 0 off, 1 strap, 2 the other forearm's back
+        int what = 0;           // 0 off, 1 strap, 2 the other forearm's back, 3 laid (the held pavise against the other forearm)
+        hsvr::Vec3 laid{};      // laid: where the palm was sent last
+        bool laid_have = false;
         double cm = 0.0;        // forearm: this far out of its back
         bool started = false;   // eased from where the hand was when it began
         double at = -1.0;       // last tick
@@ -13529,10 +13531,10 @@ namespace
     };
     Mount g_mount[2];
 
-    // Test aid hsvr.hand_at <side> strap|forearm|off [cm] (the pavise strap cases, dec07-pavise / shield-mount / pavise-handle).
+    // Test aid hsvr.hand_at <side> strap|forearm|laid|off [cm] (the pavise strap cases, dec07-pavise / shield-mount / pavise-handle).
     // strap: the palm to the middle of a pavise's strap: the one in the other hand, else one strapped on the other forearm, else the one
     // on his back; once this hand holds it by that strap the hand stays where it is. forearm <cm>: the palm to the middle of the
-    // other forearm, <cm> out of its back (the shield socket's +Y). off: back to the arm_move path. The hand moves at 60 cm/s (a
+    // other forearm, <cm> out of its back (the shield socket's +Y). laid: the held pavise's own body onto the other forearm. off: back to the arm_move path. The hand moves at 60 cm/s (a
     // reach, as arm_park pavise_hang), and the gap between the made-up grip point and the drawn palm is learned, so the palm,
     // not the controller's grip point, ends on the spot.
     void hand_at_test_grip(int side, hsvr::Vec3& grip)
@@ -13547,6 +13549,7 @@ namespace
         Vec3 want;
         bool have = false;
         const char* where = "";
+        double gap = -1.0; // laid: the shield's body to the forearm's middle, cm
         if (h.what == 1)
         {
             UObject* mine = object_property(g_pose.pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
@@ -13564,6 +13567,30 @@ namespace
                 want = component_location(base) + component_rotation(base).rotate(handle_middle(*strap));
                 have = true;
                 where = names[k];
+            }
+        }
+        else if (h.what == 3)
+        {
+            // laid: the pavise this hand holds moved (without turning it) until its own body meets the middle of the other
+            // forearm, wherever the strap and so the palm then are (Matthew 2026-12-07: the shield laid on the forearm with the
+            // strap hand 16-24 cm off it). Once it touches, the palm stays where it was sent.
+            UObject* mine = object_property(g_pose.pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
+            if (mine && pavise_spec(mine))
+            {
+                static const FName lower3[2] = {bone_fname("lowerarm_l"), bone_fname("lowerarm_r")};
+                static const FName wrist3[2] = {bone_fname("hand_l"), bone_fname("hand_r")};
+                Vec3 mid = (socket_location(mesh, lower3[other]) + socket_location(mesh, wrist3[other])) * 0.5;
+                Vec3 q;
+                double d = closest_on_weapon(mine, mid, &q, nullptr);
+                gap = d;
+                // In the made-up grip's own space (the shield moves with the hand, so the grip moved by the gap moves it on):
+                // no palm offset to learn here.
+                if (!h.started) h.laid_have = false;
+                if (d > 3.0) h.laid = (h.started ? h.cmd : grip) + (mid - q) * ((d - 2.0) / d), h.laid_have = true; // to 2 cm (pavise_mount counts 4 from the bone line)
+                else if (!h.laid_have) h.laid = h.started ? h.cmd : grip, h.laid_have = true;
+                want = h.laid;
+                have = true;
+                where = d > 3.0 ? "laid: the shield onto the other forearm" : "laid: the shield on the other forearm";
             }
         }
         else
@@ -13592,7 +13619,8 @@ namespace
             // The grip point that puts the palm on the spot: learned slowly from where the drawn palm is against where it was sent
             // (capped, so a hand held off by something does not wind it up).
             Vec3 err = want - palm;
-            if (length(h.cmd - (want - h.bias)) < 3.0)
+            if (h.what == 3) h.bias = Vec3{0, 0, 0}; // laid: want is already a grip point
+            else if (length(h.cmd - (want - h.bias)) < 3.0)
             {
                 h.bias = h.bias - err * (std::min)(1.0, 2.0 * dt);
                 if (length(h.bias) > 25.0) h.bias = normalized(h.bias) * 25.0;
@@ -13604,7 +13632,10 @@ namespace
             if (now - h.last_log > 1.0)
             {
                 h.last_log = now;
-                HSVR_LOG("Test: hsvr.hand_at %s hand to %s: palm %.1f cm off it", side == 0 ? "left" : "right", where, length(err));
+                if (h.what == 3)
+                    HSVR_LOG("Test: hsvr.hand_at %s hand, %s: shield %.1f cm from the forearm's middle", side == 0 ? "left" : "right", where, gap);
+                else
+                    HSVR_LOG("Test: hsvr.hand_at %s hand to %s: palm %.1f cm off it", side == 0 ? "left" : "right", where, length(err));
             }
         }
         grip = h.cmd;
@@ -43220,7 +43251,7 @@ namespace
             }
             if (entry.command.rfind("hsvr.hand_at ", 0) == 0)
             {
-                // hsvr.hand_at <side 0|1> <strap|forearm|off> [cm] (hand_at_test_grip)
+                // hsvr.hand_at <side 0|1> <strap|forearm|laid|off> [cm] (hand_at_test_grip)
                 int sd = 1;
                 char what[32] = {0};
                 double cm = 0.0;
@@ -43228,12 +43259,12 @@ namespace
                 sd = sd != 0 ? 1 : 0;
                 std::string wt = what;
                 HandAtTest& h = g_hand_at[sd];
-                int want = wt == "strap" ? 1 : wt == "forearm" ? 2 : 0;
-                if (wt != "strap" && wt != "forearm" && wt != "off") HSVR_LOG("Script: hsvr.hand_at: \"%s\" is not strap, forearm or off; off", what);
-                if (want != h.what) h.started = false;
+                int want = wt == "strap" ? 1 : wt == "forearm" ? 2 : wt == "laid" ? 3 : 0;
+                if (wt != "strap" && wt != "forearm" && wt != "laid" && wt != "off") HSVR_LOG("Script: hsvr.hand_at: \"%s\" is not strap, forearm, laid or off; off", what);
+                if (want != h.what) h.started = false, h.laid_have = false;
                 h.what = want;
                 h.cm = cm;
-                HSVR_LOG("Script: hsvr.hand_at %s hand %s %.0f cm", sd == 0 ? "left" : "right", want == 1 ? "to a pavise strap" : want == 2 ? "to the other forearm's back" : "off (arm_move path)", cm);
+                HSVR_LOG("Script: hsvr.hand_at %s hand %s %.0f cm", sd == 0 ? "left" : "right", want == 1 ? "to a pavise strap" : want == 2 ? "to the other forearm's back" : want == 3 ? "laying its pavise on the other forearm" : "off (arm_move path)", cm);
                 continue;
             }
             if (entry.command.rfind("hsvr.hand_roll ", 0) == 0)
