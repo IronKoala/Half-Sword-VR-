@@ -42,3 +42,17 @@ Also, from the FLAT Yard rig runs of thread xxiis9 (suite-yd-c / suite-yd-d / su
 write docs/research/retreat-9953gp-flatlog.txt: per live foe (DED 0 lines only) min/median/max of sanity, pain, fear, retreat, defend,
 stamina, aggr, intent and the mode histogram; then the same table for LIVE lines only (DED 0) of the Dec 10 05:51 log
 (top 25 foes by live line count). Commit + push like round 1. Then keep polling.
+
+ROUND 3: ONE MORE DECOMPILE CHECK (no game, no build). Write docs/research/retreat-9953gp-decomp3.txt, verbatim with @offsets:
+ a) For each AI_BP read of "Combat Behavior" at 7356, 25615, 101664, 101786, 118024, 118192, 132384: which event/flow chain reaches it
+    (as in round 2 b) and, inside ReceiveTick, whether it runs BEFORE or AFTER the mode pick block @113703 in the same tick
+    (tick order: 81111 -> 81228 -> 81337 pushes ...; 93405 pushes 116142, 103182, 108586 -> pops 108586 first). Give the
+    ordered list of every block ReceiveTick runs before it reaches @113703 (block start offsets in execution order) and say
+    whether any of them reads Combat Behavior, Looting or Retreat Intent.
+ b) The mode pick @114394 decoded as plain if/else (my reading: previous mode 1 -> (not Looting -> 2; Looting -> (dist>=150 or
+    target fallen ? 1 : 5)); otherwise Attack>=1 -> 5, Attack > Defend*Fear -> 5, Defend > Retreat -> 4, Retreat > Defend ->
+    (Retreat>=1 ? 0 : 2), else 3). Confirm or correct it against the bytecode (SelectByte/switch default handling).
+ c) Willie_BP (12-10 listing) and ABP_Willie (if extracted): every read of the controller's / AI_BP's "Combat Behavior" or "Looting",
+    verbatim with what it drives.
+ d) Every place in AI_BP that WRITES Combat Behavior = 1 or Looting = true (what starts looting), verbatim.
+Commit + push like round 1. Then keep polling.
