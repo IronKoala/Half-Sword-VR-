@@ -23356,8 +23356,20 @@ namespace
                      two_far ? ", two hands far apart" : "", mf);
         }
     }
+    // The grip point his posed hand holds (world, cm): flat_pull_k's levers are his arm bones as posed, so the hand's lever has to
+    // end where that pose put his hand. With the hand on the item (g_hold on_weapon 1, pose_hold_hand_follows) his hand_r sits on
+    // the item's held point, not on the hold's target. Measured to the target, the lever was hand bone -> target = the item's own
+    // lag plus the palm: the further the item fell behind, the softer the pull (pull ~ 1 / lever^2), which held it there
+    // (playtest 2026-12-11 13:27, log 1370.27: target 36 cm from hand_r, pull 44-97 N/m against arm K 3442, a 2.85 kg sword sagged
+    // 37-40 cm and stayed while he stood still; marker m20: an upright sword 25-37 cm behind, staying while still).
+    hsvr::Vec3 posed_grip(const hsvr::Vec3& target_point, const hsvr::Vec3& held_point, double on_item)
+    {
+        const double t = (std::clamp)(on_item, 0.0, 1.0);
+        return target_point + (held_point - target_point) * t;
+    }
     // The arm's spring on its grip along n (world, unit): 1 / compliance from the shoulder (N/m), at most the dynamic cap.
-    // grip: world, cm. The hand's own turn is taken at the wrist's limit (hand + forearm): a sustained load sits there.
+    // grip: world, cm, where his posed hand holds (posed_grip). The hand's own turn is taken at the wrist's limit (hand + forearm):
+    // a sustained load sits there.
     double flat_pull_k(const FlatArm& f, const hsvr::Vec3& grip, const hsvr::Vec3& n)
     {
         using namespace hsvr;
@@ -24000,11 +24012,12 @@ namespace
             }
             FlatDrive fd = flat_drive(fa, mass, item_inertia_about(I, err_l), fa.m_arm, fa.I_hand, fa.I_fore, fa.I_fore_a + fa.I_up_a, rot.rotate(err_l), forearm_axis(side));
             Vec3 pk, pc;
-            // The arm's levers run from his shoulder to his HAND (where the controller holds the grip), as flat's arm holds the item
-            // locked in its hand. Measured to the weapon's held point instead, a push that moved it away made the lever longer and the
-            // pull softer the further it went (blade-push run 1, small Willie, 300 N: 387 -> 200 -> 62 -> 4 N/m, the point 6 m away
-            // "still held"): a runaway flat's arm can't have.
-            flat_pull_axes(fa, target_pivot, rot, m.joint_in_item, pk, pc);
+            // The arm's levers run from his shoulder to his HAND as posed, as flat's arm holds the item locked in its hand: the
+            // lever ends where his posed hand_r holds (posed_grip). Measured from a hand left at the controller to the item's point,
+            // a push that moved it away made the lever longer and the pull softer the further it went (blade-push run 1, small
+            // Willie, 300 N: 387 -> 200 -> 62 -> 4 N/m, the point 6 m away "still held"); measured from a hand on the item to the
+            // controller's point, the same runaway the other way (posed_grip). Now bounded by the stretch limit as well.
+            flat_pull_axes(fa, posed_grip(target_pivot, pivot_world, h.on_weapon), rot, m.joint_in_item, pk, pc);
             fd.pos_k = (pk.x + pk.y + pk.z) / 3.0, fd.pos_c = (pc.x + pc.y + pc.z) / 3.0;
             g_flat_k[side] = fa.K;
             g_flat_m[side] = fa.m_arm;
@@ -24218,7 +24231,7 @@ namespace
                 fdm.rot_k = fdt.rot_k, fdm.rot_c = fdt.rot_c, fdm.rot_max = fdt.rot_max, fdm.over_deg = fdt.over_deg, fdm.edge = fdt.edge;
                 fdo.rot_k = 0.0, fdo.rot_c = 0.0, fdo.rot_max = 0.0, fdo.over_deg = 0.0, fdo.edge = 0.0;
             }
-            flat_pull_axes(fa1, target_pivot, rot, m.joint_in_item, pk1, pc1); // his hand, not the weapon's point (one hand, above)
+            flat_pull_axes(fa1, posed_grip(target_pivot, pos + rot.rotate(pivot), h.on_weapon), rot, m.joint_in_item, pk1, pc1); // where his posed hand holds (one hand, above)
             // B&S's two-hand pull on each hand (SetJointToTwoHanded: forceSpringDamper2HNoDomMult {2, 1.5} on both hands' x/y/z
             // drives, and the force cap x its x; Creature_HumanMale.json, Handle.cs 1798-1799 / SetJointConfig 1951-1955). The flat
             // port kept each arm's one-hand pull, so a long item's two grips were held half as hard as B&S holds them while the
@@ -24256,7 +24269,8 @@ namespace
             double slide2 = g_two.sliding && g_two.has_handle ? g_two.slide_c : -1.0;
             if (flat)
             {
-                flat_pull_axes(fa2, g_two.bs_p2, rot, o.joint_in_item, pk2, pc2); // his second hand, not the weapon's point (one hand, above)
+                // The second hand is posed on the item (two_hand_pose), so its lever ends at its spot on the item (one hand, above).
+                flat_pull_axes(fa2, posed_grip(g_two.bs_p2, at_world, 1.0), rot, o.joint_in_item, pk2, pc2);
                 pk2 = pk2 * kTwoPullK, pc2 = pc2 * kTwoPullC; // B&S's two-hand pull (above)
                 fd2.pos_max *= kTwoPullK;
                 // Along the shaft B&S pulls the second hand's spot like the rest (its x drive is the same; only a slide frees it). The
