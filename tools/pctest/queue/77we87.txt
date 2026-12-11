@@ -1,0 +1,3 @@
+# Test queue for thread 77we87 (click sprint reaches full speed). Format: <id>|<list path under tools/pctest/cases>|<what to report>
+# At most 2 Half Sword test games PC-wide. Use your own test copy (one no other thread is using).
+c1|controls/list.txt|built commit + main.dll SHA1. Every case result; for click_sprint and click_sprint_centre the failed expects verbatim, the move_sprint values, and the WAIT OK time of "walk_speed >= 370" plus the walk_speed record lines.
