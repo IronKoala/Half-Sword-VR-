@@ -14,6 +14,7 @@
 4.5:hsvr.expect held_r = 1 a sword in the right hand
 5:hsvr.foe_front 180
 5.2:hsvr.foe_wake
+5.25:hsvr.foe_set Stamina 100
 5.3:hsvr.mark
 14:hsvr.expect foe_dist >= 0 (record) distance before he is winded, cm
 14.1:hsvr.expect foe_mode >= 0 (record) his mode before (5 attack, 4 defend, 3 hold, 2/0 retreat)

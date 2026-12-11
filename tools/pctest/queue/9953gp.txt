@@ -99,3 +99,7 @@ skips foes not engaged / distance >= 9999.
 2. run-suite.ps1 -Copy C:\HSTest\9953gp -List tools\pctest\cases\foe-back-off\list-c.txt
 Report as round 6 (add the AiSee "fear" and the foe's moveTo per second), pushed as docs/research/retreat-9953gp-round7.txt; results
 to private\retreat-9953gp\round-7\. Then keep polling.
+
+ROUND 8: BUILD + TEST (do NOT install). Same as round 7 (Fear now 0.85, under the 0.9 give-up line; the case sets the foe's
+Stamina 100 right after waking him). Report as round 7, pushed as docs/research/retreat-9953gp-round8.txt; results to
+private\retreat-9953gp\round-8\. Also say per case whether the test player got knocked out (and when). Then keep polling.

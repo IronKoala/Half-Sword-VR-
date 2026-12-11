@@ -33958,13 +33958,14 @@ namespace
         //   in-reach floor of 1 (@112515) is off and its range term is 0 (@112864). His tick writes the real distance right
         //   after the pick, so his walk-to and range use it. What is left of Attack Intent (Strangle Rate floor, round 6: up
         //   to 0.44) must not beat Defend x Fear:
-        // - Fear 1 (eased only 0.01/s toward its target, @93125) and Defend Intent 0.9 (it moves at most ~3/s, @110513):
-        //   Defend x Fear ~0.9, under Retreat Intent 1 (after its own -1/s update ~0.986, @109810): retreat (2).
+        // - Fear 0.85 (eased only 0.01/s toward its target, @93125) and Defend Intent 0.9 (it moves at most ~3/s, @110513):
+        //   Defend x Fear ~0.77, under Retreat Intent 1 (after its own -1/s update ~0.986, @109810): retreat (2). Fear stays
+        //   under 0.9: at 0.9 his Give Up Meter fills in 1 s and he surrenders (Lose Match, @113167; round 7).
         //   His Fear from before is put back when he comes back.
         // - the game's Retreat flag (set only by Lose Match in the game): his walk-to is 200 cm straight away from you while
         //   the mode is not attack (@7387-7805), not the approach point, which is your own spot whenever his last move failed.
         put(STR("Distance To Target"), 10000.0);
-        put(STR("Fear"), 1.0);
+        put(STR("Fear"), 0.85);
         put(STR("Defend Intent"), 0.9);
         put(STR("Retreat Intent"), 1.0);
         set_bool_property(context, STR("Retreat"), true);
