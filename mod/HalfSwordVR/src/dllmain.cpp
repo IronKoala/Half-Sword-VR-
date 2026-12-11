@@ -37348,13 +37348,30 @@ namespace
     // before FinishSpawning, scaled by his Height; AI_BP possesses him itself (AutoPossessAI); the game
     // mode's Enemy Count +1. He is made passive at once and stands in the dead one's slot.
 
+    // Looked up again once a second and whenever the player controller changes (a new map makes both anew):
+    // it was a walk over every object twice a frame (0.27 ms a frame, Perf find all, Dec 11 2026).
     UObject* room_game_mode()
     {
+        static UObject* gm = nullptr;
+        static UObject* gm_controller = nullptr;
+        static double gm_at = -1e9;
+        static bool tracked = track_freed(&gm) && track_freed(&gm_controller);
+        (void)tracked;
+        UObject* controller = find_player_controller();
+        double now = hsvr::now_seconds();
+        if (controller == gm_controller && now - gm_at < 1.0) return gm; // none found is kept a second too (menus)
+        gm = nullptr;
+        gm_controller = controller;
+        gm_at = now;
         std::vector<UObject*> gms;
         find_all_of(STR("BP_HalfSwordGameMode_C"), gms);
         for (UObject* g : gms)
-            if (g && g->GetName().rfind(STR("Default__"), 0) != 0) return g;
-        return nullptr;
+            if (g && g->GetName().rfind(STR("Default__"), 0) != 0)
+            {
+                gm = g;
+                break;
+            }
+        return gm;
     }
 
     // The game mode's Enemy Count (a foe's death or giving up takes 1 off; at 0 the match is won:
