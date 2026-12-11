@@ -67,3 +67,19 @@ Report: built commit + main.dll SHA1 (first 8); min fps per case; per case EVERY
 and per case one AiSee foe line per second from t 13 s to 45 s (fields: mode, retreat, defend, intent, stamina, dist, approach,
 failed, moveTo, foeAt/youAt) plus any log line mentioning "Combat Behavior", "Looting" or a Script error. Copy results to
 private\retreat-9953gp\round-4\. Then keep polling.
+
+ROUND 5: DECOMPILE (no game, no build). Round 4 showed why the mode-1 trick fails: @101644 turns mode 1 into 2 BEFORE the pick,
+so the pick decides by intents (5). I now need a hook point AFTER the pick and BEFORE its users. Write
+docs/research/retreat-9953gp-decomp5.txt, verbatim with @offsets:
+ a) The full block @113167 (pushed by 108586, runs right after the pick) and the first ~150 lines of @103182 (incl. 103182..103272).
+ b) In ReceiveTick execution order, starting right after @114394, every CALL to a function that is NOT a KismetMathLibrary /
+    KismetSystemLibrary pure math/IsValid helper, until execution reaches @116763 (attack / Reset Attack): i.e. every call of an
+    AI_BP function (local/final), a Willie_BP function or event on My Pawn, an actor/component/controller function
+    (GetController, K2_GetActorLocation, MoveToLocation, GetComponentLocation, etc.), with the calling offset, the function's full
+    name and owner class, and which of these come BEFORE @106607 (Combat Range) / @104390 (Approach Distance) / @116763.
+    Mark the FIRST such call after the pick, and the first one before @106607.
+ c) Which of the AI_BP's own functions (the function listing files, not the ubergraph) are called anywhere on the tick path
+    after the pick (name + call offsets).
+ d) Where "Target Visibility State", "Distance To Target" and "Active Weapon Length" are written (offset, block, event, before or
+    after the pick in tick order).
+Commit + push. Then keep polling.
