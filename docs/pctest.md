@@ -140,8 +140,9 @@ or names a folder outside the copy.
   A case whose game logged a frame rate below `-MinFps` (65) is **SLOW**: neither pass nor fail.
 - `run-parallel.ps1 -List ... -Dll ... [-Slots 2]` hands chunks of the list (`-Chunk 8`) to copies A, B, ...
   Keyboard or mouse used in the last `-IdleMinutes` (10), or his own Half Sword open = ONE test game.
-  A test game starting moves Windows' last-input time too (measured 2026-12-11: every idle reset came 1-3 s after one of
-  our own launches), so input within `-LaunchInputS` (15) s after a test game from the copies started is not counted as him.
+  "Used" = a real key or mouse event seen by low-level hooks (`HumanInput.cs`), not Windows' last-input time: a test game
+  starting moves that time with no input at all (measured 2026-12-11, cursor still, 10/10 resets on launches). The first
+  `-IdleMinutes` after the runner starts count as at the PC (it can't know yet). `input-watch.ps1` shows both side by side.
   Otherwise up to `-Slots`. A running copy is never stopped when he comes back; its chunk is short.
   SLOW cases are queued again (up to `-SlowTries` 3). `<Out>\STOP` stops everything.
 - His install, mod ini and save are never written by any of this.

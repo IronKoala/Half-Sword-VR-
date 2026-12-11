@@ -11,7 +11,6 @@ param(
   [string]$Out = "",
   [switch]$Away,                                 # he said he is away (e.g. at work): SteamVR left open and no idle wait; only his own Half Sword limits to one
   [ValidateSet("offscreen", "min", "shown")][string]$Window = "offscreen",   # run-suite.ps1 -Window
-  [double]$LaunchInputS = 15,                    # input this soon after one of our test games started is the game's (see Human-IdleSeconds)
   [string]$GameArgs = ""                         # run-suite.ps1 -GameArgs
 )
 # Runs a case list on test copies (docs/pctest.md, "Test copies"). Matthew 2026-11-23:
@@ -30,30 +29,19 @@ New-Item -ItemType Directory -Force $Out | Out-Null
 & (Join-Path $here "prune-runs.ps1") -Private $priv -Skip $Out   # old results folders past their caps go
 function Say([string]$t) { $line = (Get-Date).ToUniversalTime().ToString("HH:mm:ss") + "Z " + $t; Add-Content "$Out\run.txt" $line -Encoding ascii; Write-Host $line }
 
-Add-Type -Namespace HsvrPc -Name Idle -MemberDefinition @'
-[StructLayout(LayoutKind.Sequential)] public struct LASTINPUTINFO { public uint cbSize; public uint dwTime; }
-[DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUTINFO p);
-public static uint LastTick() { var i = new LASTINPUTINFO(); i.cbSize = (uint)Marshal.SizeOf(i); GetLastInputInfo(ref i); return i.dwTime; }
-public static double Since(uint t) { return ((uint)Environment.TickCount - t) / 1000.0; }
-'@
+# Real keyboard/mouse events only (HumanInput.cs): a test game's start-up moves Windows' last-input time without any input.
+Add-Type -Path "$here\HumanInput.cs"
+[HsvrPc.HumanInput]::Start()
+if (-not [HsvrPc.HumanInput]::Running) { throw "input hooks did not start" }
+$script:startedAt = Get-Date
 # He is using the PC for games: his own Half Sword (not from a test copy) or SteamVR is running.
 function His-GameRuns { [bool](Get-CimInstance Win32_Process | Where-Object { $_.Name -like "vrserver*" -or $_.Name -like "vrcompositor*" -or ($_.Name -like "HalfswordUE5*" -and -not ($_.ExecutablePath -and $_.ExecutablePath -like "$Root\*")) }) }
-# Windows' last-input time also moves when a test game starts: measured 2026-12-11 (10 of 10 idle resets came 1-3 s after one
-# of our own launches, none without one), which kept this runner at one game all night while he was out. So an input that comes
-# within $LaunchInputS seconds after a test game from $Root started is the game's, not his; only the others count as him.
-$script:humanTick = [HsvrPc.Idle]::LastTick()
-$script:seenTick = $script:humanTick
+# He is at the keyboard: a real (or remote, injected) key/mouse event in the last -IdleMinutes. Until the hooks have run that
+# long we can't know, so the first -IdleMinutes after start count as "at the PC" unless -Away.
 function Human-IdleSeconds {
-  $t = [HsvrPc.Idle]::LastTick()
-  if ($t -ne $script:seenTick) {
-    $script:seenTick = $t
-    $at = (Get-Date).AddSeconds(-[HsvrPc.Idle]::Since($t))
-    $ours = @(Get-CimInstance Win32_Process | Where-Object { $_.Name -like "HalfswordUE5*" -and $_.ExecutablePath -and $_.ExecutablePath -like "$Root\*" -and
-      $_.CreationDate -and (($at - $_.CreationDate).TotalSeconds -ge -2) -and (($at - $_.CreationDate).TotalSeconds -le $LaunchInputS) })
-    if ($ours.Count) { Say ("input at " + $at.ToUniversalTime().ToString("HH:mm:ss") + "Z came with a test game starting: not counted") }
-    else { $script:humanTick = $t }
-  }
-  [HsvrPc.Idle]::Since($script:humanTick)
+  $since = [HsvrPc.HumanInput]::SinceAny()
+  $up = ((Get-Date) - $script:startedAt).TotalSeconds
+  [Math]::Min($since, $up)
 }
 function Allowed {
   if ($Away) {
