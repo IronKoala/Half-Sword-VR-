@@ -1316,6 +1316,10 @@ namespace hsvr
         // A grab the mod picked on his HEAD that the game's latch still moved to neck_02 (the hand within its aimed-hand 10 cm of
         // the throat) is put back on the head: the joint re-joined to Head, Grab Bone = Head, his My Throat Is Held cleared.
         bool pose_grab_head_keep = true;
+        // A grip the pick put on his neck_01/neck_02 with your hand above the base of his skull (his Head bone) and within
+        // pose_grab_head_above_neck_cm as close to his head's collision goes on his head (two hands on his head can wrench his neck).
+        bool pose_grab_head_above_neck = true;
+        double pose_grab_head_above_neck_cm = 3.0;
         double pose_grab_body_slip_below_t = 20.0;
         // Eating and drinking: grabbed food within pose_eat_cm of your mouth is bitten (the game's
         // Bite Event); a held bottle at your mouth with its neck below pose_drink_tip (the dot of its

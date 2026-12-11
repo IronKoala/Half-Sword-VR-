@@ -10740,6 +10740,33 @@ namespace
                 if (nd >= 0.0) best_point = np, best_d = nd;
             }
         }
+        if (character && cfg.pose_grab_head_above_neck && func_chain(best, STR("FindClosestBone_K2")))
+        {
+            // A grip above the base of his skull is on his head, not his neck. The pick takes the bone whose origin is nearest, and
+            // neck_02's sits 4.9 cm under the Head bone (the skull's base, the skull's middle ~9 cm above it), so a hand on the side
+            // of his head at ear or jaw height took neck_01/neck_02 (Dec 11 round 3: "bone neck_02 (0.0 cm from the hand)" with
+            // the hand on his head sphere), and a two-handed head hold became a neck hold that can't be wrenched.
+            std::wstring bn = best_bone.ToString();
+            for (auto& ch : bn) ch = (wchar_t)towlower(ch);
+            if (bn.rfind(STR("neck"), 0) == 0)
+            {
+                FName head = bone_fname("head");
+                Vec3 hz = socket_location(best, head), axis;
+                Vec3 nz = socket_location(best, bone_fname("neck_02"));
+                axis = normalized(hz - nz);
+                double above = (at.x - hz.x) * axis.x + (at.y - hz.y) * axis.y + (at.z - hz.z) * axis.z;
+                Vec3 hp;
+                double hd = closest_point_any(best, head, at, cfg.pose_grab_radius_cm, &hp);
+                if (above > 0.0 && hd >= 0.0 && hd <= best_d + cfg.pose_grab_head_above_neck_cm)
+                {
+                    HSVR_LOG("Grab: %s grip: %ls picked (%.1f cm) but the hand is %.1f cm above the base of his skull and %.1f cm from his head: takes his Head", hand,
+                             best_bone.ToString().c_str(), best_d, above, hd);
+                    best_bone = head;
+                    best_d = hd;
+                    best_point = hd > 0.0 ? hp : at;
+                }
+            }
+        }
         bool L = side == 0;
         std::wstring missing;
         auto need = [&](bool ok, const TCHAR* n) { if (!ok) missing += std::wstring(n) + STR(", "); };
@@ -15166,8 +15193,17 @@ namespace
                     // Willie needed 71 deg more than at the grab, so a head already turned had nothing left to give; the one
                     // knocked-out try reached strain 0.44 and let go. Both wrists must still turn the same way, and only as far as
                     // the lesser of them counts.
-                    double his_tw = (p.kind == 0 && neck_needs_head) ? normalize_axis(twist) : mine_tw;
-                    counted = his_tw * ctl_tw > 0.0 ? std::copysign((std::min)(std::fabs(his_tw), std::fabs(ctl_tw)), his_tw) : 0.0;
+                    //
+                    // Dec 11 (thread xutl10): with the twist read about the bone's own axis, his neck can't give what this asked for.
+                    // Each neck joint stops hard at 25 deg of turn (Willie_PhysicsAsset_Capsules, 75 deg for the chain) and an awake
+                    // Willie's head is held toward his look by physical animation (strength 1000 x Head Tonus), so a 70-90 deg
+                    // two-handed wrench left his neck at 26-39 deg: under the 40 deg free range, no strain, no snap, unless the
+                    // physics happened to give way (1 of 3). With both hands on his head the strain now counts your wrench (both
+                    // wrists the same way, the lesser of them), as the arms count what turned them: his neck resists the turn, and
+                    // what it resists is what strains it.
+                    double his_tw = mine_tw;
+                    if (p.kind == 0 && neck_needs_head) counted = both_on_head ? ctl_tw : 0.0;
+                    else counted = his_tw * ctl_tw > 0.0 ? std::copysign((std::min)(std::fabs(his_tw), std::fabs(ctl_tw)), his_tw) : 0.0;
                     const char* drive_bone = p.kind == 0 ? "head" : p.kind == 1 ? p.bone : nullptr;
                     if (drive_bone && cfg.joint_break_wrench_nm_per_deg > 0.0 && std::fabs(ctl_tw) >= cfg.joint_break_wrench_from_deg)
                     {

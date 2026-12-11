@@ -906,6 +906,8 @@ namespace hsvr
         flag("pose_hurt_arm_lag", c.pose_hurt_arm_lag);
         flag("pose_grab_neck_precise", c.pose_grab_neck_precise);
         flag("pose_grab_head_keep", c.pose_grab_head_keep);
+        flag("pose_grab_head_above_neck", c.pose_grab_head_above_neck);
+        num("pose_grab_head_above_neck_cm", c.pose_grab_head_above_neck_cm);
         num("pose_grab_body_slip_below_t", c.pose_grab_body_slip_below_t);
         num("pose_grab_body_let_go_cm", c.pose_grab_body_let_go_cm);
         flag("input_hand_tracking", c.input_hand_tracking);
