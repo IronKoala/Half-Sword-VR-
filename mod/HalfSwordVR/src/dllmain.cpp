@@ -33866,7 +33866,8 @@ namespace
         Vec3 chest = socket_location(mesh, spine);
         if (hsvr::length(chest - him) > 30.0) return;
         // The spots: value = how much a hit there counts (Get Damage: head x15, neck x7.5), times less the more
-        // armour is on that bone (each kg of plate halves it).
+        // armour the game put on that bone (Bone Weights, kg added to its mass: armet head 3.65, cuirass spine_05 3.25,
+        // breastplate 1.75): each kg halves it.
         struct Spot { const TCHAR* bone; double value; };
         static const Spot spots[] = {{STR("head"), 3.0}, {STR("neck_01"), 2.5}, {STR("spine_05"), 1.0}, {STR("upperarm_r"), 0.5},
                                      {STR("upperarm_l"), 0.5}, {STR("thigh_r"), 0.5}, {STR("thigh_l"), 0.5}};
@@ -33879,9 +33880,11 @@ namespace
             named = true;
         }
         double w[kSpots], armour[kSpots], total = 0.0;
+        static const FName neck_2(STR("neck_02"), FNAME_Add);
         for (int i = 0; i < kSpots; ++i)
         {
             armour[i] = armour_on_bone(target, names[i]);
+            if (i == 1 && armour[i] >= 0.0) armour[i] += std::max(0.0, armour_on_bone(target, neck_2)); // the neck is two bones (Willie Neck Bones)
             w[i] = spots[i].value * std::pow(0.5, std::max(0.0, armour[i]));
             total += w[i];
         }
