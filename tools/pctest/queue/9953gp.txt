@@ -103,3 +103,11 @@ to private\retreat-9953gp\round-7\. Then keep polling.
 ROUND 8: BUILD + TEST (do NOT install). Same as round 7 (Fear now 0.85, under the 0.9 give-up line; the case sets the foe's
 Stamina 100 right after waking him). Report as round 7, pushed as docs/research/retreat-9953gp-round8.txt; results to
 private\retreat-9953gp\round-8\. Also say per case whether the test player got knocked out (and when). Then keep polling.
+
+ROUND 9: DECOMPILE CHECK against the CURRENT game (no game, no build). The 11-17 AI_BP extract is older than the live game; a fresh
+AI_BP listing is at HalfSwordDecomp\extracted-2026-12-11-aibp. In that listing, find (by content, offsets have moved) and quote verbatim
+with the new offsets: (1) the mode pick (Combat Behavior from Attack/Defend/Retreat Intent, Fear); (2) the Retreat Intent update;
+(3) the Attack Intent write (in-reach floor, Strangle Rate); (4) the Distance To Target write and whether it still comes AFTER the
+pick in ReceiveTick order; (5) the Give Up Meter / My Give Up / Lose Match block (the Fear threshold); (6) the Move To Location
+select with the Retreat / Lost Interest bools; (7) the Approach Distance write; (8) the Fear FInterpTo. For each say "same as 11-17"
+or quote the difference. Push as docs/research/retreat-9953gp-decomp9.txt. Then keep polling.
