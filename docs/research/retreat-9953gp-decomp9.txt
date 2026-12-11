@@ -1,0 +1,455 @@
+SUMMARY (12-11 AI_BP vs the 11-17 extract; verbatim sections follow)
+(1) mode pick: SAME (12-11 @104540, block @103849; only two temp assignments swapped order, tree identical)
+(2) Retreat Intent update: SAME (@99956)
+(3) Attack Intent with in-reach floor / Strangle Rate: SAME (@103285)
+(4) Distance To Target: SAME (@97707) and still AFTER the pick in ReceiveTick order (tick entry 67240 from the 12-11 json;
+    flow stack at the pick [106288, 93328, 103313] = the 11-17 [116142, 103182, 113167] shifted)
+(5) Give Up Meter / My Give Up / Lose Match: SAME statement for statement (Fear >= 0.9 threshold unchanged; @103313..)
+(6) Move To Location select with Retreat / Lost Interest: SAME (@7602, block same)
+(7) Approach Distance: SAME (@96533)
+(8) Fear FInterpTo: DIFFERENT in one term. Speed still 0.01, clamp 0..1. The AI Threat term SelectFloat(0.1, 0, AI Threat)
+    (11-17 @91607) is now SelectFloat(MapRangeClamped(Weapon At Throat Distance, 200 -> 0 cm, 0.1 -> Bravery-scaled 0.5..1,
+    x10 if My Fallen), 0, AI Threat) (12-11 @77738/77866): a blade near his throat raises his fear target. "Weapon At Throat
+    Distance" is a new variable (writes @35837 = 1000 reset, @37931 = distance My Head Location -> Closest Threat Location).
+Most offsets moved by -9854 (Move To Location select by -203).
+
+Foe retreat research (thread 9953gp), ROUND 9: decompile check against the current game
+11-17 = decompiled\flat\AI_BP\ExecuteUbergraph_AI_BP.txt; 12-11 = extracted-2026-12-11-aibp\ug.txt (same flat format).
+Sizes: 11-17 5659 statements, EndOfScript @168070; 12-11 5662 statements, EndOfScript @168348.
+Method: each item is found in 12-11 by content (the write of the same variable), then its whole expression tree (every temp
+replaced by its definition, recursively) is compared with 11-17 after renaming temps (CallFunc_X_69 -> CallFunc_X). Equal tree =
+'same as 11-17'. Blocks are compared statement by statement the same way.
+
+==============================================================================================================
+(1) The mode pick: Combat Behavior from Attack/Defend/Retreat Intent, Fear
+==============================================================================================================
+11-17 write: 114394: self.Combat Behavior = switch(Temp_bool_Variable_15; false=>switch(Temp_byte_Variable_10; 0=>switch(Temp_bool_Variable_5; false=>switch(Temp_bool_Variable_6; false=>switch(Temp_bool_Variable_7; false=>switch(Temp_bool_Variable_8; false=>Temp_byte_Variable_9; true=>switch(Temp_bool_Variable_1
+12-11 writes of self.Combat Behavior: [104540]
+RESULT: SAME AS 11-17 (12-11 @104540; whole expression tree identical after renaming temps; old @114394 -> new @104540, shift -9854)
+12-11 verbatim (the write and every statement feeding it):
+     103849: Temp_byte_Variable_6 = 5
+     103869: Temp_byte_Variable_7 = 5
+     103889: Temp_byte_Variable_8 = 4
+     103909: Temp_byte_Variable_9 = 3
+     103929: Temp_byte_Variable_11 = 2
+     103949: Temp_byte_Variable_12 = 5
+     103969: Temp_byte_Variable_13 = 1
+     103989: Temp_byte_Variable_14 = 2
+     104009: Temp_byte_Variable_15 = 0
+     104029: Temp_byte_Variable_21 = 5
+     104049: Temp_bool_Variable_14 = self.Is Zombie?
+     104068: CallFunc_Greater_DoubleDouble_ReturnValue_38 = Greater_DoubleDouble(self.Defend Intent, self.Retreat Intent)
+     104106: Temp_bool_Variable_7 = CallFunc_Greater_DoubleDouble_ReturnValue_38
+     104125: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_69 = GreaterEqual_DoubleDouble(self.Distance To Target, 150.0)
+     104163: CallFunc_BooleanOR_ReturnValue_146 = BooleanOR(CallFunc_GreaterEqual_DoubleDouble_ReturnValue_69, self.Target Fallen)
+     104201: Temp_bool_Variable_10 = CallFunc_BooleanOR_ReturnValue_146
+     104220: Temp_bool_Variable_9 = self.Looting
+     104239: Temp_byte_Variable_10 = self.Combat Behavior
+     104266: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_70 = GreaterEqual_DoubleDouble(self.Retreat Intent, 1.0)
+     104304: Temp_bool_Variable_11 = CallFunc_GreaterEqual_DoubleDouble_ReturnValue_70
+     104323: CallFunc_Greater_DoubleDouble_ReturnValue_39 = Greater_DoubleDouble(self.Retreat Intent, self.Defend Intent)
+     104361: Temp_bool_Variable_8 = CallFunc_Greater_DoubleDouble_ReturnValue_39
+     104380: CallFunc_Multiply_DoubleDouble_ReturnValue_134 = Multiply_DoubleDouble(self.Defend Intent, self.Fear)
+     104426: CallFunc_Greater_DoubleDouble_ReturnValue_40 = Greater_DoubleDouble(self.Attack Intent, CallFunc_Multiply_DoubleDouble_ReturnValue_134)
+     104464: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_71 = GreaterEqual_DoubleDouble(self.Attack Intent, 1.0)
+     104502: Temp_bool_Variable_6 = CallFunc_Greater_DoubleDouble_ReturnValue_40
+     104521: Temp_bool_Variable_5 = CallFunc_GreaterEqual_DoubleDouble_ReturnValue_71
+     104540: self.Combat Behavior = switch(Temp_bool_Variable_14; false=>switch(Temp_byte_Variable_10; 0=>switch(Temp_bool_Variable_5; false=>switch(Temp_bool_Variable_6; false=>switch(Temp_bool_Variable_7; false=>switch(Temp_bool_Variable_8; false=>Temp_byte_Variable_9; true=>switch(Temp_bool_Variable_11; false=>Temp_byte_Variable_14; true=>Temp_byte_Variable_15; default K2Node_Select_Default_18); def
+
+==============================================================================================================
+(1b) The whole pick block (temps the select reads)
+==============================================================================================================
+11-17 @113703..@114394 (28 statements); 12-11 @103849..@104540 (28 statements)
+RESULT: DIFFERENT:
+   --- 11-17
+   +++ 12-11
+   @@ -15,4 +15,4 @@
+    CallFunc_BooleanOR_ReturnValue = BooleanOR(CallFunc_GreaterEqual_DoubleDouble_ReturnValue, self.Target Fallen)
+   +Temp_bool_Variable = CallFunc_BooleanOR_ReturnValue
+    Temp_bool_Variable = self.Looting
+   -Temp_bool_Variable = CallFunc_BooleanOR_ReturnValue
+    Temp_byte_Variable = self.Combat Behavior
+12-11 verbatim:
+    103849: Temp_byte_Variable_6 = 5
+    103869: Temp_byte_Variable_7 = 5
+    103889: Temp_byte_Variable_8 = 4
+    103909: Temp_byte_Variable_9 = 3
+    103929: Temp_byte_Variable_11 = 2
+    103949: Temp_byte_Variable_12 = 5
+    103969: Temp_byte_Variable_13 = 1
+    103989: Temp_byte_Variable_14 = 2
+    104009: Temp_byte_Variable_15 = 0
+    104029: Temp_byte_Variable_21 = 5
+    104049: Temp_bool_Variable_14 = self.Is Zombie?
+    104068: CallFunc_Greater_DoubleDouble_ReturnValue_38 = Greater_DoubleDouble(self.Defend Intent, self.Retreat Intent)
+    104106: Temp_bool_Variable_7 = CallFunc_Greater_DoubleDouble_ReturnValue_38
+    104125: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_69 = GreaterEqual_DoubleDouble(self.Distance To Target, 150.0)
+    104163: CallFunc_BooleanOR_ReturnValue_146 = BooleanOR(CallFunc_GreaterEqual_DoubleDouble_ReturnValue_69, self.Target Fallen)
+    104201: Temp_bool_Variable_10 = CallFunc_BooleanOR_ReturnValue_146
+    104220: Temp_bool_Variable_9 = self.Looting
+    104239: Temp_byte_Variable_10 = self.Combat Behavior
+    104266: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_70 = GreaterEqual_DoubleDouble(self.Retreat Intent, 1.0)
+    104304: Temp_bool_Variable_11 = CallFunc_GreaterEqual_DoubleDouble_ReturnValue_70
+    104323: CallFunc_Greater_DoubleDouble_ReturnValue_39 = Greater_DoubleDouble(self.Retreat Intent, self.Defend Intent)
+    104361: Temp_bool_Variable_8 = CallFunc_Greater_DoubleDouble_ReturnValue_39
+    104380: CallFunc_Multiply_DoubleDouble_ReturnValue_134 = Multiply_DoubleDouble(self.Defend Intent, self.Fear)
+    104426: CallFunc_Greater_DoubleDouble_ReturnValue_40 = Greater_DoubleDouble(self.Attack Intent, CallFunc_Multiply_DoubleDouble_ReturnValue_134)
+    104464: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_71 = GreaterEqual_DoubleDouble(self.Attack Intent, 1.0)
+    104502: Temp_bool_Variable_6 = CallFunc_Greater_DoubleDouble_ReturnValue_40
+    104521: Temp_bool_Variable_5 = CallFunc_GreaterEqual_DoubleDouble_ReturnValue_71
+    104540: self.Combat Behavior = switch(Temp_bool_Variable_14; false=>switch(Temp_byte_Variable_10; 0=>switch(Temp_bool_Variable_5; false=>switch(Temp_bool_Variable_6; false=>switch(Temp_bool_Variable_7; false=>switch(Temp_bool_Variable_8; false=>Temp_byte_Variable_9; true=>switch(Temp_bool_Variable_11; false=>Temp_byte_Variable_14; true=>Temp_byte_Variable_15; default K2Node_Select_Default_18); def
+
+==============================================================================================================
+(2) The Retreat Intent update
+==============================================================================================================
+11-17 write: 109810: self.Retreat Intent = CallFunc_FClamp_ReturnValue_39
+12-11 writes of self.Retreat Intent: [99956]
+RESULT: SAME AS 11-17 (12-11 @99956; whole expression tree identical after renaming temps; old @109810 -> new @99956, shift -9854)
+12-11 verbatim (the write and every statement feeding it):
+     98742: CallFunc_Not_PreBool_ReturnValue_124 = Not_PreBool(self.Looting)
+     98771: CallFunc_MapRangeClamped_ReturnValue_112 = MapRangeClamped(self.Sanity, +0, 1.0, 0.1, 1.0)
+     98844: CallFunc_MapRangeClamped_ReturnValue_113 = MapRangeClamped(self.Fear, +0, 1.0, +0, self.Sanity)
+     98917: CallFunc_Less_DoubleDouble_ReturnValue_20 = Less_DoubleDouble(self.Bravery, CallFunc_MapRangeClamped_ReturnValue_113)
+     98955: CallFunc_Multiply_DoubleDouble_ReturnValue_143 = Multiply_DoubleDouble(self.Aggression, 0.25)
+     99001: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_73 = GreaterEqual_DoubleDouble(self.Fear, 1.0)
+     99039: CallFunc_Multiply_DoubleDouble_ReturnValue_144 = Multiply_DoubleDouble(self.Fear, CallFunc_MapRangeClamped_ReturnValue_112)
+     99085: CallFunc_Subtract_DoubleDouble_ReturnValue_22 = Subtract_DoubleDouble(CallFunc_Multiply_DoubleDouble_ReturnValue_144, CallFunc_Multiply_DoubleDouble_ReturnValue_143)
+     99131: CallFunc_SelectFloat_ReturnValue_105 = SelectFloat(+0, 1.0, self.Fearless)
+     99186: CallFunc_FClamp_ReturnValue_37 = FClamp(CallFunc_Subtract_DoubleDouble_ReturnValue_22, +0, 1.0)
+     99241: CallFunc_Multiply_DoubleDouble_ReturnValue_145 = Multiply_DoubleDouble(CallFunc_FClamp_ReturnValue_37, 0.025)
+     99287: CallFunc_MapRangeClamped_ReturnValue_114 = MapRangeClamped(self.My Pain, +0, 10.0, -1.0, +0)
+     99360: CallFunc_Multiply_DoubleDouble_ReturnValue_146 = Multiply_DoubleDouble(self.My Pain, 0.05)
+     99406: CallFunc_GetWorldDeltaSeconds_ReturnValue_26 = GetWorldDeltaSeconds(self)
+     99435: CallFunc_Multiply_DoubleDouble_ReturnValue_147 = Multiply_DoubleDouble(CallFunc_Multiply_DoubleDouble_ReturnValue_146, CallFunc_GetWorldDeltaSeconds_ReturnValue_26)
+     99481: CallFunc_Not_PreBool_ReturnValue_125 = Not_PreBool(self.Target Unarmed)
+     99510: CallFunc_BooleanAND_ReturnValue_186 = BooleanAND(self.Unarmed, CallFunc_Not_PreBool_ReturnValue_125)
+     99548: CallFunc_BooleanAND_ReturnValue_187 = BooleanAND(CallFunc_BooleanAND_ReturnValue_186, CallFunc_Not_PreBool_ReturnValue_124)
+     99586: CallFunc_BooleanAND_ReturnValue_188 = BooleanAND(CallFunc_BooleanAND_ReturnValue_187, CallFunc_Less_DoubleDouble_ReturnValue_20)
+     99624: CallFunc_BooleanOR_ReturnValue_147 = BooleanOR(CallFunc_BooleanAND_ReturnValue_188, CallFunc_GreaterEqual_DoubleDouble_ReturnValue_73)
+     99662: CallFunc_SelectFloat_ReturnValue_107 = SelectFloat(1.0, CallFunc_MapRangeClamped_ReturnValue_114, CallFunc_BooleanOR_ReturnValue_147)
+     99717: CallFunc_Multiply_DoubleDouble_ReturnValue_155 = Multiply_DoubleDouble(CallFunc_SelectFloat_ReturnValue_107, CallFunc_GetWorldDeltaSeconds_ReturnValue_26)
+     99763: CallFunc_Add_DoubleDouble_ReturnValue_110 = Add_DoubleDouble(self.Retreat Intent, CallFunc_Multiply_DoubleDouble_ReturnValue_155)
+     99809: CallFunc_Add_DoubleDouble_ReturnValue_111 = Add_DoubleDouble(CallFunc_Add_DoubleDouble_ReturnValue_110, CallFunc_Multiply_DoubleDouble_ReturnValue_147)
+     99855: CallFunc_Add_DoubleDouble_ReturnValue_112 = Add_DoubleDouble(CallFunc_Add_DoubleDouble_ReturnValue_111, CallFunc_Multiply_DoubleDouble_ReturnValue_145)
+     99901: CallFunc_FClamp_ReturnValue_39 = FClamp(CallFunc_Add_DoubleDouble_ReturnValue_112, +0, CallFunc_SelectFloat_ReturnValue_105)
+     99956: self.Retreat Intent = CallFunc_FClamp_ReturnValue_39
+
+Note: 11-17 Attack Intent writes: @48676, @49626, @58705, @113139; the in-reach floor / Strangle Rate one:
+   11-17 writes whose tree reads Strangle Rate: [113139]
+==============================================================================================================
+(3) Attack Intent write (in-reach floor, Strangle Rate), 11-17 @113139
+==============================================================================================================
+11-17 write: 113139: self.Attack Intent = CallFunc_SelectFloat_ReturnValue_103
+12-11 writes of self.Attack Intent: [47386, 48336, 57529, 103285]
+RESULT: SAME AS 11-17 (12-11 @103285; whole expression tree identical after renaming temps; old @113139 -> new @103285, shift -9854)
+12-11 verbatim (the write and every statement feeding it):
+     101440: CallFunc_MakeTransform_ReturnValue_1 = MakeTransform(self.My Pawn Spine_05 Loc, self.Control Rotation, V(1.0,1.0,1.0))
+     101511: CallFunc_SelectFloat_ReturnValue_97 = SelectFloat(1000.0, +0, self.Uses Ranged Weapon)
+     101566: CallFunc_Multiply_DoubleDouble_ReturnValue_121 = Multiply_DoubleDouble(self.Honor, self.Sanity)
+     101612: CallFunc_MapRangeClamped_ReturnValue_103 = MapRangeClamped(CallFunc_Multiply_DoubleDouble_ReturnValue_121, +0, 1.0, 1.0, +0)
+     101685: CallFunc_BooleanOR_ReturnValue_144 = BooleanOR(self.Target Give Up, self.Target Downed)
+     101723: CallFunc_SelectFloat_ReturnValue_98 = SelectFloat(CallFunc_MapRangeClamped_ReturnValue_103, 1.0, CallFunc_BooleanOR_ReturnValue_144)
+     101778: CallFunc_Add_DoubleDouble_ReturnValue_101 = Add_DoubleDouble(self.My Longest Available Weapon, CallFunc_SelectFloat_ReturnValue_97)
+     101824: CallFunc_Subtract_DoubleDouble_ReturnValue_20 = Subtract_DoubleDouble(1.0, self.Sanity)
+     101870: CallFunc_Multiply_DoubleDouble_ReturnValue_125 = Multiply_DoubleDouble(self.Aggression, CallFunc_Subtract_DoubleDouble_ReturnValue_20)
+     101916: CallFunc_MapRangeClamped_ReturnValue_105 = MapRangeClamped(CallFunc_Multiply_DoubleDouble_ReturnValue_125, +0, 1.0, 1.0, 3.0)
+     101989: CallFunc_MapRangeClamped_ReturnValue_106 = MapRangeClamped(self.Aggression, +0, 1.0, 0.5, 2.0)
+     102062: CallFunc_MapRangeClamped_ReturnValue_107 = MapRangeClamped(self.Sanity, 1.0, +0, 0.5, 2.0)
+     102135: CallFunc_Multiply_DoubleDouble_ReturnValue_126 = Multiply_DoubleDouble(CallFunc_MapRangeClamped_ReturnValue_107, CallFunc_MapRangeClamped_ReturnValue_106)
+     102181: CallFunc_Multiply_DoubleDouble_ReturnValue_127 = Multiply_DoubleDouble(CallFunc_Multiply_DoubleDouble_ReturnValue_126, 10.0)
+     102227: CallFunc_Less_DoubleDouble_ReturnValue_19 = Less_DoubleDouble(self.Distance To Target, self.Active Weapon Length)
+     102265: CallFunc_BooleanOR_ReturnValue_145 = BooleanOR(CallFunc_Less_DoubleDouble_ReturnValue_19, self.Target Fallen)
+     102303: CallFunc_InverseTransformLocation_ReturnValue_4 = InverseTransformLocation(CallFunc_MakeTransform_ReturnValue_1, self.Closest Threat Location)
+     102349: CallFunc_Multiply_DoubleDouble_ReturnValue_131 = Multiply_DoubleDouble(self.My Stamina, 0.01)
+     102395: BreakVector(CallFunc_InverseTransformLocation_ReturnValue_4, CallFunc_BreakVector_X_19, CallFunc_BreakVector_Y_19, CallFunc_BreakVector_Z_19)
+     102441: CallFunc_Multiply_DoubleDouble_ReturnValue_132 = Multiply_DoubleDouble(CallFunc_BreakVector_Z_19, -1.0)
+     102487: CallFunc_MakeVector_ReturnValue_6 = MakeVector(CallFunc_BreakVector_Y_19, CallFunc_Multiply_DoubleDouble_ReturnValue_132, +0)
+     102542: CallFunc_Dot_VectorVector_ReturnValue_8 = Dot_VectorVector(self.Aim Vector AI, CallFunc_MakeVector_ReturnValue_6)
+     102588: CallFunc_MapRangeClamped_ReturnValue_109 = MapRangeClamped(CallFunc_Dot_VectorVector_ReturnValue_8, 1.0, -1.0, 1.0, CallFunc_Multiply_DoubleDouble_ReturnValue_127)
+     102661: CallFunc_SelectFloat_ReturnValue_103 = SelectFloat(1.0, self.Strangle Rate, CallFunc_BooleanOR_ReturnValue_145)
+     102716: CallFunc_Add_DoubleDouble_ReturnValue_109 = Add_DoubleDouble(CallFunc_Add_DoubleDouble_ReturnValue_101, self.Enemy Longest Weapon Length)
+     102762: CallFunc_FClamp_ReturnValue_34 = FClamp(CallFunc_Add_DoubleDouble_ReturnValue_109, 50.0, CallFunc_Add_DoubleDouble_ReturnValue_109)
+     102817: CallFunc_FClamp_ReturnValue_35 = FClamp(CallFunc_Add_DoubleDouble_ReturnValue_109, 200.0, CallFunc_Add_DoubleDouble_ReturnValue_109)
+     102872: CallFunc_Multiply_DoubleDouble_ReturnValue_138 = Multiply_DoubleDouble(CallFunc_FClamp_ReturnValue_35, CallFunc_MapRangeClamped_ReturnValue_105)
+     102918: CallFunc_Multiply_DoubleDouble_ReturnValue_139 = Multiply_DoubleDouble(self.Aggression, CallFunc_Multiply_DoubleDouble_ReturnValue_131)
+     102964: CallFunc_Multiply_DoubleDouble_ReturnValue_140 = Multiply_DoubleDouble(CallFunc_Multiply_DoubleDouble_ReturnValue_139, CallFunc_MapRangeClamped_ReturnValue_109)
+     103010: CallFunc_MapRangeClamped_ReturnValue_111 = MapRangeClamped(self.Distance To Target, CallFunc_Multiply_DoubleDouble_ReturnValue_138, CallFunc_FClamp_ReturnValue_34, +0, CallFunc_Multiply_DoubleDouble_ReturnValue_140)
+     103083: CallFunc_FClamp_ReturnValue_36 = FClamp(CallFunc_MapRangeClamped_ReturnValue_111, CallFunc_SelectFloat_ReturnValue_103, 1.0)
+     103138: CallFunc_Multiply_DoubleDouble_ReturnValue_141 = Multiply_DoubleDouble(CallFunc_FClamp_ReturnValue_36, CallFunc_SelectFloat_ReturnValue_98)
+     103184: CallFunc_Multiply_DoubleDouble_ReturnValue_142 = Multiply_DoubleDouble(CallFunc_Multiply_DoubleDouble_ReturnValue_141, self.Target Visibility State)
+     103230: CallFunc_SelectFloat_ReturnValue_104 = SelectFloat(1.0, CallFunc_Multiply_DoubleDouble_ReturnValue_142, self.Is Zombie?)
+     103285: self.Attack Intent = CallFunc_SelectFloat_ReturnValue_104
+
+==============================================================================================================
+(4) The Distance To Target write
+==============================================================================================================
+11-17 write: 107561: self.Distance To Target = CallFunc_Vector_Distance_ReturnValue_23
+12-11 writes of self.Distance To Target: [97707]
+RESULT: SAME AS 11-17 (12-11 @97707; whole expression tree identical after renaming temps; old @107561 -> new @97707, shift -9854)
+12-11 verbatim (the write and every statement feeding it):
+     97661: CallFunc_Vector_Distance_ReturnValue_23 = Vector_Distance(self.My Pawn Location (past), self.Target Location (past))
+     97707: self.Distance To Target = CallFunc_Vector_Distance_ReturnValue_23
+
+Give Up Meter writes: 11-17 [113480, 113675]; 12-11 [103626, 103821]
+==============================================================================================================
+(5) Give Up Meter / My Give Up / Lose Match block
+==============================================================================================================
+11-17 @113167..@113702 (19 statements); 12-11 @103313..@103848 (19 statements)
+RESULT: SAME AS 11-17 (statement for statement, after renaming temps / jump targets)
+12-11 verbatim:
+    103313: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_72 = GreaterEqual_DoubleDouble(self.Fear, 0.9)
+    103351: CallFunc_Not_PreBool_ReturnValue_123 = Not_PreBool(self.My Give Up)
+    103380: CallFunc_BooleanAND_ReturnValue_185 = BooleanAND(CallFunc_Not_PreBool_ReturnValue_123, CallFunc_GreaterEqual_DoubleDouble_ReturnValue_72)
+    103418: JumpIfNot 103821 (CallFunc_BooleanAND_ReturnValue_185)
+    103432: CallFunc_MapRangeClamped_ReturnValue_110 = MapRangeClamped(self.Drunkness, +0, 0.5, 1.0, +0)
+    103505: CallFunc_GetWorldDeltaSeconds_ReturnValue_25 = GetWorldDeltaSeconds(self)
+    103534: CallFunc_Multiply_DoubleDouble_ReturnValue_137 = Multiply_DoubleDouble(CallFunc_GetWorldDeltaSeconds_ReturnValue_25, CallFunc_MapRangeClamped_ReturnValue_110)
+    103580: CallFunc_Add_DoubleDouble_ReturnValue_108 = Add_DoubleDouble(self.Give Up Meter, CallFunc_Multiply_DoubleDouble_ReturnValue_137)
+    103626: self.Give Up Meter = CallFunc_Add_DoubleDouble_ReturnValue_108
+    103653: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_8 = GreaterEqual_DoubleDouble(self.Give Up Meter, 1.0)
+    103691: PopFlowIfNot(CallFunc_GreaterEqual_DoubleDouble_ReturnValue_8)
+    103701: CallFunc_Not_PreBool_ReturnValue_21 = Not_PreBool(self.My Give Up)
+    103730: PopFlowIfNot(CallFunc_Not_PreBool_ReturnValue_21)
+    103740: self.My Pawn.self.Give Up = true
+    103773: self.My Give Up = true
+    103784: self.My Pawn.Event Lose Match()
+    103820: PopFlow
+    103821: self.Give Up Meter = +0
+    103848: PopFlow
+
+==============================================================================================================
+(6) Move To Location select with the Retreat / Lost Interest bools (11-17 @7805)
+==============================================================================================================
+11-17 write: 7805: self.Move To Location = CallFunc_SelectVector_ReturnValue_1
+12-11 writes of self.Move To Location: [7602, 118222, 118487, 120070, 120615, 120877, 121298, 160740, 161253, 166172]
+RESULT: SAME AS 11-17 (12-11 @7602; whole expression tree identical after renaming temps; old @7805 -> new @7602, shift -203)
+12-11 verbatim (the write and every statement feeding it):
+     6754: CallFunc_Conv_DoubleToVector_ReturnValue = Conv_DoubleToVector(-200.0)
+     6791: CallFunc_NotEqual_ByteByte_ReturnValue = NotEqual_ByteByte(self.Combat Behavior, 5)
+     6822: BreakVector(self.My Pawn Location (past), CallFunc_BreakVector_X, CallFunc_BreakVector_Y, CallFunc_BreakVector_Z)
+     6868: CallFunc_GetDirectionUnitVector_ReturnValue_7 = GetDirectionUnitVector(self.My Pawn Location (past), self.Target Location (past))
+     6914: BreakVector(self.Target Location (past), CallFunc_BreakVector_X_1, CallFunc_BreakVector_Y_1, CallFunc_BreakVector_Z_1)
+     6960: CallFunc_Multiply_VectorVector_ReturnValue_6 = Multiply_VectorVector(CallFunc_GetDirectionUnitVector_ReturnValue_7, CallFunc_Conv_DoubleToVector_ReturnValue)
+     7006: CallFunc_MakeVector_ReturnValue = MakeVector(CallFunc_BreakVector_X, CallFunc_BreakVector_Y, CallFunc_BreakVector_Z_1)
+     7061: CallFunc_Add_VectorVector_ReturnValue_4 = Add_VectorVector(self.My Pawn Location (past), CallFunc_Multiply_VectorVector_ReturnValue_6)
+     7107: CallFunc_GetDirectionUnitVector_ReturnValue_8 = GetDirectionUnitVector(self.Target Location (past), CallFunc_MakeVector_ReturnValue)
+     7153: CallFunc_NotEqual_ByteByte_ReturnValue_1 = NotEqual_ByteByte(self.Combat Behavior, 1)
+     7184: CallFunc_BooleanOR_ReturnValue_26 = BooleanOR(self.Retreat, self.Lost Interest)
+     7222: CallFunc_BooleanOR_ReturnValue_27 = BooleanOR(CallFunc_BooleanOR_ReturnValue_26, false)
+     7252: CallFunc_BooleanAND_ReturnValue_40 = BooleanAND(CallFunc_BooleanOR_ReturnValue_27, CallFunc_NotEqual_ByteByte_ReturnValue)
+     7290: Temp_byte_Variable_3 = self.Strafe_Enum
+     7317: CallFunc_Conv_DoubleToVector_ReturnValue_7 = Conv_DoubleToVector(self.Approach Distance)
+     7354: CallFunc_Multiply_VectorVector_ReturnValue_8 = Multiply_VectorVector(CallFunc_GetDirectionUnitVector_ReturnValue_8, CallFunc_Conv_DoubleToVector_ReturnValue_7)
+     7400: CallFunc_Add_VectorVector_ReturnValue_6 = Add_VectorVector(self.Target Location (past), CallFunc_Multiply_VectorVector_ReturnValue_8)
+     7446: CallFunc_SelectVector_ReturnValue_1 = SelectVector(CallFunc_Add_VectorVector_ReturnValue_4, switch(Temp_byte_Variable_3; 0=>CallFunc_Add_VectorVector_ReturnValue_6; 1=>self.Strafe Position; default K2Node_Select_Default), CallFunc_BooleanAND_ReturnValue_40)
+     7547: CallFunc_SelectVector_ReturnValue_2 = SelectVector(CallFunc_SelectVector_ReturnValue_1, self.Search At This Location, CallFunc_NotEqual_ByteByte_ReturnValue_1)
+     7602: self.Move To Location = CallFunc_SelectVector_ReturnValue_2
+
+==============================================================================================================
+(6b) its flow block from the start to the write
+==============================================================================================================
+11-17 @6957..@7805 (20 statements); 12-11 @6754..@7602 (20 statements)
+RESULT: SAME AS 11-17 (statement for statement, after renaming temps / jump targets)
+12-11 verbatim:
+    6754: CallFunc_Conv_DoubleToVector_ReturnValue = Conv_DoubleToVector(-200.0)
+    6791: CallFunc_NotEqual_ByteByte_ReturnValue = NotEqual_ByteByte(self.Combat Behavior, 5)
+    6822: BreakVector(self.My Pawn Location (past), CallFunc_BreakVector_X, CallFunc_BreakVector_Y, CallFunc_BreakVector_Z)
+    6868: CallFunc_GetDirectionUnitVector_ReturnValue_7 = GetDirectionUnitVector(self.My Pawn Location (past), self.Target Location (past))
+    6914: BreakVector(self.Target Location (past), CallFunc_BreakVector_X_1, CallFunc_BreakVector_Y_1, CallFunc_BreakVector_Z_1)
+    6960: CallFunc_Multiply_VectorVector_ReturnValue_6 = Multiply_VectorVector(CallFunc_GetDirectionUnitVector_ReturnValue_7, CallFunc_Conv_DoubleToVector_ReturnValue)
+    7006: CallFunc_MakeVector_ReturnValue = MakeVector(CallFunc_BreakVector_X, CallFunc_BreakVector_Y, CallFunc_BreakVector_Z_1)
+    7061: CallFunc_Add_VectorVector_ReturnValue_4 = Add_VectorVector(self.My Pawn Location (past), CallFunc_Multiply_VectorVector_ReturnValue_6)
+    7107: CallFunc_GetDirectionUnitVector_ReturnValue_8 = GetDirectionUnitVector(self.Target Location (past), CallFunc_MakeVector_ReturnValue)
+    7153: CallFunc_NotEqual_ByteByte_ReturnValue_1 = NotEqual_ByteByte(self.Combat Behavior, 1)
+    7184: CallFunc_BooleanOR_ReturnValue_26 = BooleanOR(self.Retreat, self.Lost Interest)
+    7222: CallFunc_BooleanOR_ReturnValue_27 = BooleanOR(CallFunc_BooleanOR_ReturnValue_26, false)
+    7252: CallFunc_BooleanAND_ReturnValue_40 = BooleanAND(CallFunc_BooleanOR_ReturnValue_27, CallFunc_NotEqual_ByteByte_ReturnValue)
+    7290: Temp_byte_Variable_3 = self.Strafe_Enum
+    7317: CallFunc_Conv_DoubleToVector_ReturnValue_7 = Conv_DoubleToVector(self.Approach Distance)
+    7354: CallFunc_Multiply_VectorVector_ReturnValue_8 = Multiply_VectorVector(CallFunc_GetDirectionUnitVector_ReturnValue_8, CallFunc_Conv_DoubleToVector_ReturnValue_7)
+    7400: CallFunc_Add_VectorVector_ReturnValue_6 = Add_VectorVector(self.Target Location (past), CallFunc_Multiply_VectorVector_ReturnValue_8)
+    7446: CallFunc_SelectVector_ReturnValue_1 = SelectVector(CallFunc_Add_VectorVector_ReturnValue_4, switch(Temp_byte_Variable_3; 0=>CallFunc_Add_VectorVector_ReturnValue_6; 1=>self.Strafe Position; default K2Node_Select_Default), CallFunc_BooleanAND_ReturnValue_40)
+    7547: CallFunc_SelectVector_ReturnValue_2 = SelectVector(CallFunc_SelectVector_ReturnValue_1, self.Search At This Location, CallFunc_NotEqual_ByteByte_ReturnValue_1)
+    7602: self.Move To Location = CallFunc_SelectVector_ReturnValue_2
+
+==============================================================================================================
+(7) The Approach Distance write
+==============================================================================================================
+11-17 write: 106387: self.Approach Distance = CallFunc_SelectFloat_ReturnValue_61
+12-11 writes of self.Approach Distance: [96533]
+RESULT: SAME AS 11-17 (12-11 @96533; whole expression tree identical after renaming temps; old @106387 -> new @96533, shift -9854)
+12-11 verbatim (the write and every statement feeding it):
+     94536: CallFunc_SelectFloat_ReturnValue_36 = SelectFloat(25.0, +0, self.Target Fallen)
+     94591: CallFunc_MapRangeClamped_ReturnValue_51 = MapRangeClamped(self.Fear, +0, 1.0, 100.0, 1000.0)
+     94664: CallFunc_Add_DoubleDouble_ReturnValue_35 = Add_DoubleDouble(self.Enemy Longest Weapon Length, CallFunc_MapRangeClamped_ReturnValue_51)
+     94710: CallFunc_Multiply_DoubleDouble_ReturnValue_53 = Multiply_DoubleDouble(self.Threat Level, CallFunc_Add_DoubleDouble_ReturnValue_35)
+     94756: CallFunc_Add_DoubleDouble_ReturnValue_36 = Add_DoubleDouble(self.Enemy Longest Weapon Length, 100.0)
+     94802: CallFunc_Multiply_DoubleDouble_ReturnValue_54 = Multiply_DoubleDouble(CallFunc_Add_DoubleDouble_ReturnValue_36, self.Threat Level)
+     94848: CallFunc_Multiply_DoubleDouble_ReturnValue_55 = Multiply_DoubleDouble(self.Enemy Longest Weapon Length, self.Threat Level)
+     94894: CallFunc_MapRangeClamped_ReturnValue_52 = MapRangeClamped(self.Fear, +0, 1.0, 500.0, 1000.0)
+     94967: CallFunc_Add_DoubleDouble_ReturnValue_37 = Add_DoubleDouble(self.Active Weapon Length, CallFunc_SelectFloat_ReturnValue_36)
+     95013: CallFunc_MapRangeClamped_ReturnValue_53 = MapRangeClamped(self.Aggression, +0, 1.0, 600.0, 300.0)
+     95086: CallFunc_MapRangeClamped_ReturnValue_54 = MapRangeClamped(self.Bravery, +0, 1.0, 600.0, CallFunc_MapRangeClamped_ReturnValue_53)
+     95159: CallFunc_MapRangeClamped_ReturnValue_55 = MapRangeClamped(self.Bravery, +0, 1.0, CallFunc_MapRangeClamped_ReturnValue_52, +0)
+     95232: CallFunc_MapRangeClamped_ReturnValue_56 = MapRangeClamped(self.Aggression, +0, 1.0, CallFunc_MapRangeClamped_ReturnValue_55, +0)
+     95305: CallFunc_GreaterEqual_DoubleDouble_ReturnValue_43 = GreaterEqual_DoubleDouble(self.Target Visibility State, 0.9)
+     95343: CallFunc_BooleanOR_ReturnValue_102 = BooleanOR(self.Eyes On Target, CallFunc_GreaterEqual_DoubleDouble_ReturnValue_43)
+     95381: CallFunc_LessEqual_DoubleDouble_ReturnValue_15 = LessEqual_DoubleDouble(self.Aggression, 0.1)
+     95419: CallFunc_BooleanOR_ReturnValue_103 = BooleanOR(self.Target Fallen, self.My Fallen)
+     95457: CallFunc_SelectFloat_ReturnValue_37 = SelectFloat(25.0, 50.0, CallFunc_BooleanOR_ReturnValue_103)
+     95512: CallFunc_BooleanOR_ReturnValue_104 = BooleanOR(self.Is Zombie?, self.Movement Failed)
+     95550: CallFunc_EqualEqual_ByteByte_ReturnValue_92 = EqualEqual_ByteByte(self.R Grip Type Current, 15)
+     95581: CallFunc_SelectFloat_ReturnValue_38 = SelectFloat(+0, CallFunc_Add_DoubleDouble_ReturnValue_37, CallFunc_EqualEqual_ByteByte_ReturnValue_92)
+     95636: CallFunc_SelectFloat_ReturnValue_39 = SelectFloat(CallFunc_SelectFloat_ReturnValue_37, CallFunc_SelectFloat_ReturnValue_38, self.Unarmed)
+     95691: CallFunc_SelectFloat_ReturnValue_40 = SelectFloat(+0, CallFunc_SelectFloat_ReturnValue_39, self.My Fallen)
+     95746: CallFunc_BooleanAND_ReturnValue_122 = BooleanAND(self.Right Hand Empty, self.Left Hand Empty)
+     95784: CallFunc_Add_DoubleDouble_ReturnValue_38 = Add_DoubleDouble(CallFunc_SelectFloat_ReturnValue_40, CallFunc_Multiply_DoubleDouble_ReturnValue_55)
+     95830: CallFunc_SelectFloat_ReturnValue_41 = SelectFloat(CallFunc_MapRangeClamped_ReturnValue_54, self.My Longest Available Weapon, CallFunc_BooleanAND_ReturnValue_122)
+     95885: CallFunc_Add_DoubleDouble_ReturnValue_39 = Add_DoubleDouble(self.My Longest Available Weapon, CallFunc_MapRangeClamped_ReturnValue_56)
+     95931: CallFunc_Add_DoubleDouble_ReturnValue_40 = Add_DoubleDouble(CallFunc_Add_DoubleDouble_ReturnValue_39, CallFunc_Multiply_DoubleDouble_ReturnValue_54)
+     95977: CallFunc_Add_DoubleDouble_ReturnValue_41 = Add_DoubleDouble(self.Enemy Longest Weapon Length, CallFunc_SelectFloat_ReturnValue_41)
+     96023: CallFunc_Add_DoubleDouble_ReturnValue_42 = Add_DoubleDouble(CallFunc_Add_DoubleDouble_ReturnValue_41, CallFunc_MapRangeClamped_ReturnValue_54)
+     96069: CallFunc_FClamp_ReturnValue_13 = FClamp(CallFunc_Add_DoubleDouble_ReturnValue_42, 500.0, CallFunc_Add_DoubleDouble_ReturnValue_42)
+     96124: CallFunc_FClamp_ReturnValue_14 = FClamp(CallFunc_FClamp_ReturnValue_13, self.Distance To Target, CallFunc_FClamp_ReturnValue_13)
+     96179: Temp_byte_Variable_29 = self.Combat Range
+     96206: CallFunc_SelectFloat_ReturnValue_58 = SelectFloat(1000.0, switch(Temp_byte_Variable_29; 0=>CallFunc_FClamp_ReturnValue_14; 1=>CallFunc_Add_DoubleDouble_ReturnValue_40; 2=>CallFunc_Add_DoubleDouble_ReturnValue_38; default K2Node_Select_Default_5), self.Uses Ranged Weapon)
+     96322: CallFunc_SelectFloat_ReturnValue_59 = SelectFloat(CallFunc_SelectFloat_ReturnValue_58, +0, CallFunc_BooleanOR_ReturnValue_102)
+     96377: CallFunc_SelectFloat_ReturnValue_60 = SelectFloat(CallFunc_FClamp_ReturnValue_14, CallFunc_SelectFloat_ReturnValue_59, CallFunc_LessEqual_DoubleDouble_ReturnValue_15)
+     96432: CallFunc_Add_DoubleDouble_ReturnValue_57 = Add_DoubleDouble(CallFunc_SelectFloat_ReturnValue_60, CallFunc_Multiply_DoubleDouble_ReturnValue_53)
+     96478: CallFunc_SelectFloat_ReturnValue_61 = SelectFloat(+0, CallFunc_Add_DoubleDouble_ReturnValue_57, CallFunc_BooleanOR_ReturnValue_104)
+     96533: self.Approach Distance = CallFunc_SelectFloat_ReturnValue_61
+
+11-17 Fear writes: [41574, 93244, 150033, 150998, 151654]; those whose tree uses FInterpTo: [93244]
+==============================================================================================================
+(8) The Fear FInterpTo (11-17 @93244)
+==============================================================================================================
+11-17 write: 93244: self.Fear = CallFunc_FClamp_ReturnValue_29
+12-11 writes of self.Fear: [42354, 79503, 140963, 141928, 142584]
+RESULT: DIFFERENT. Closest 12-11 write @79503. Expression trees:
+   11-17: (FClamp((FInterpTo(self.Fear, (Multiply_DoubleDouble((Add_DoubleDouble((Add_DoubleDouble((Add_DoubleDouble((Add_DoubleDouble((Add_DoubleDouble((Multiply_DoubleDouble(self.My Pain, (SelectFloat(1.0, 0.5, self.Was Just Touched)))), (SelectFloat((Add_DoubleDouble((Add_DoubleDouble((MapRangeClamped(self.Distance To Target, (MapRangeClamped((Multiply_DoubleDouble(self.Honor, self.Sanity)), +0, 1.0, 500.0, 250.0)), +0, +0, (SelectFloat(1.0, +0, (Not_PreBool((BooleanOR(CallFunc_BooleanOR_ReturnValue, self.Target Fallen)))))))), (SelectFloat(0.1, +0, self.Target is Undead)))), (MapRangeClamped((Divide_DoubleDouble((Add_DoubleDouble(self.Allied Forces Rating, 0.1)), (Add_DoubleDouble(self.Enemy Forces Rating, 0.1)))), 0.5, +0, +0, 1.0)))), +0, self.Target Engaged)))), (MapRangeClamped(self.In Light Meter (Pre Armor), 0.5, +0, +0, 0.1)))), (MapRangeClamped(self.My Health, 100.0, +0, +0, 1.0)))), (SelectFloat(0.1, +0, self.AI Threat)))), (SelectFloat(0.1, +0, self.AI Immediate Threat)))), (MapRangeClamped(self.Bravery, 1.0, +0, 0.1, (MapRangeClamped(self.Sanity, +0, 1.0, 0.1, 1.0)))))), (GetWorldDeltaSeconds(self)), 0.01)), +0, 1.0))
+   12-11: (FClamp((FInterpTo(self.Fear, (Multiply_DoubleDouble((Add_DoubleDouble((Add_DoubleDouble((Add_DoubleDouble((Add_DoubleDouble((Add_DoubleDouble((Multiply_DoubleDouble(self.My Pain, (SelectFloat(1.0, 0.5, self.Was Just Touched)))), (SelectFloat((Add_DoubleDouble((Add_DoubleDouble((MapRangeClamped(self.Distance To Target, (MapRangeClamped((Multiply_DoubleDouble(self.Honor, self.Sanity)), +0, 1.0, 500.0, 250.0)), +0, +0, (SelectFloat(1.0, +0, (Not_PreBool((BooleanOR(CallFunc_BooleanOR_ReturnValue, self.Target Fallen)))))))), (SelectFloat(0.1, +0, self.Target is Undead)))), (MapRangeClamped((Divide_DoubleDouble((Add_DoubleDouble(self.Allied Forces Rating, 0.1)), (Add_DoubleDouble(self.Enemy Forces Rating, 0.1)))), 0.5, +0, +0, 1.0)))), +0, self.Target Engaged)))), (MapRangeClamped(self.In Light Meter (Pre Armor), 0.5, +0, +0, 0.1)))), (MapRangeClamped(self.My Health, 100.0, +0, +0, 1.0)))), (SelectFloat((MapRangeClamped(self.Weapon At Throat Distance, 200.0, +0, 0.1, (Multiply_DoubleDouble((MapRangeClamped(self.Bravery, 1.0, +0, 0.5, 1.0)), (SelectFloat(10.0, 1.0, self.My Fallen)))))), +0, self.AI Threat)))), (SelectFloat(0.1, +0, self.AI Immediate Threat)))), (MapRangeClamped(self.Bravery, 1.0, +0, 0.1, (MapRangeClamped(self.Sanity, +0, 1.0, 0.1, 1.0)))))), (GetWorldDeltaSeconds(self)), 0.01)), +0, 1.0))
+   diff replace: 11-17 '0.1' -> 12-11 '(MapRangeClamped(self.Weapon At Throat Distance, 200.0, +0, 0.1, (Multiply_DoubleDouble((MapRangeClamped(self.Bravery, 1.0, +0, 0.5, 1.0)), (SelectFloat(10.0, 1.0, self.My Fallen))))))'
+12-11 verbatim (the write and every statement feeding it):
+     77564: CallFunc_SelectFloat_ReturnValue_88 = SelectFloat(10.0, 1.0, self.My Fallen)
+     77619: CallFunc_MapRangeClamped_ReturnValue_88 = MapRangeClamped(self.Bravery, 1.0, +0, 0.5, 1.0)
+     77692: CallFunc_Multiply_DoubleDouble_ReturnValue_108 = Multiply_DoubleDouble(CallFunc_MapRangeClamped_ReturnValue_88, CallFunc_SelectFloat_ReturnValue_88)
+     77738: CallFunc_MapRangeClamped_ReturnValue_89 = MapRangeClamped(self.Weapon At Throat Distance, 200.0, +0, 0.1, CallFunc_Multiply_DoubleDouble_ReturnValue_108)
+     77811: CallFunc_SelectFloat_ReturnValue_89 = SelectFloat(0.1, +0, self.AI Immediate Threat)
+     77866: CallFunc_SelectFloat_ReturnValue_90 = SelectFloat(CallFunc_MapRangeClamped_ReturnValue_89, +0, self.AI Threat)
+     77921: CallFunc_MapRangeClamped_ReturnValue_90 = MapRangeClamped(self.My Health, 100.0, +0, +0, 1.0)
+     77994: CallFunc_Add_DoubleDouble_ReturnValue_87 = Add_DoubleDouble(self.Enemy Forces Rating, 0.1)
+     78040: CallFunc_Add_DoubleDouble_ReturnValue_88 = Add_DoubleDouble(self.Allied Forces Rating, 0.1)
+     78086: CallFunc_Divide_DoubleDouble_ReturnValue_8 = Divide_DoubleDouble(CallFunc_Add_DoubleDouble_ReturnValue_88, CallFunc_Add_DoubleDouble_ReturnValue_87)
+     78132: CallFunc_MapRangeClamped_ReturnValue_91 = MapRangeClamped(self.In Light Meter (Pre Armor), 0.5, +0, +0, 0.1)
+     78205: CallFunc_MapRangeClamped_ReturnValue_92 = MapRangeClamped(CallFunc_Divide_DoubleDouble_ReturnValue_8, 0.5, +0, +0, 1.0)
+     78278: CallFunc_SelectFloat_ReturnValue_91 = SelectFloat(0.1, +0, self.Target is Undead)
+     78333: CallFunc_MapRangeClamped_ReturnValue_93 = MapRangeClamped(self.Sanity, +0, 1.0, 0.1, 1.0)
+     78406: CallFunc_MapRangeClamped_ReturnValue_94 = MapRangeClamped(self.Bravery, 1.0, +0, 0.1, CallFunc_MapRangeClamped_ReturnValue_93)
+     78479: CallFunc_Multiply_DoubleDouble_ReturnValue_110 = Multiply_DoubleDouble(self.Honor, self.Sanity)
+     78525: CallFunc_MapRangeClamped_ReturnValue_95 = MapRangeClamped(CallFunc_Multiply_DoubleDouble_ReturnValue_110, +0, 1.0, 500.0, 250.0)
+     78598: CallFunc_BooleanOR_ReturnValue_142 = BooleanOR(self.Target Downed, self.Target Give Up)
+     78636: CallFunc_BooleanOR_ReturnValue_143 = BooleanOR(CallFunc_BooleanOR_ReturnValue_142, self.Target Fallen)
+     78674: CallFunc_SelectFloat_ReturnValue_92 = SelectFloat(1.0, 0.5, self.Was Just Touched)
+     78729: CallFunc_Not_PreBool_ReturnValue_120 = Not_PreBool(CallFunc_BooleanOR_ReturnValue_143)
+     78758: CallFunc_Multiply_DoubleDouble_ReturnValue_111 = Multiply_DoubleDouble(self.My Pain, CallFunc_SelectFloat_ReturnValue_92)
+     78804: CallFunc_SelectFloat_ReturnValue_93 = SelectFloat(1.0, +0, CallFunc_Not_PreBool_ReturnValue_120)
+     78859: CallFunc_MapRangeClamped_ReturnValue_96 = MapRangeClamped(self.Distance To Target, CallFunc_MapRangeClamped_ReturnValue_95, +0, +0, CallFunc_SelectFloat_ReturnValue_93)
+     78932: CallFunc_Add_DoubleDouble_ReturnValue_89 = Add_DoubleDouble(CallFunc_MapRangeClamped_ReturnValue_96, CallFunc_SelectFloat_ReturnValue_91)
+     78978: CallFunc_Add_DoubleDouble_ReturnValue_90 = Add_DoubleDouble(CallFunc_Add_DoubleDouble_ReturnValue_89, CallFunc_MapRangeClamped_ReturnValue_92)
+     79024: CallFunc_SelectFloat_ReturnValue_94 = SelectFloat(CallFunc_Add_DoubleDouble_ReturnValue_90, +0, self.Target Engaged)
+     79079: CallFunc_Add_DoubleDouble_ReturnValue_91 = Add_DoubleDouble(CallFunc_Multiply_DoubleDouble_ReturnValue_111, CallFunc_SelectFloat_ReturnValue_94)
+     79125: CallFunc_Add_DoubleDouble_ReturnValue_92 = Add_DoubleDouble(CallFunc_Add_DoubleDouble_ReturnValue_91, CallFunc_MapRangeClamped_ReturnValue_91)
+     79171: CallFunc_Add_DoubleDouble_ReturnValue_93 = Add_DoubleDouble(CallFunc_Add_DoubleDouble_ReturnValue_92, CallFunc_MapRangeClamped_ReturnValue_90)
+     79217: CallFunc_Add_DoubleDouble_ReturnValue_94 = Add_DoubleDouble(CallFunc_Add_DoubleDouble_ReturnValue_93, CallFunc_SelectFloat_ReturnValue_90)
+     79263: CallFunc_Add_DoubleDouble_ReturnValue_95 = Add_DoubleDouble(CallFunc_Add_DoubleDouble_ReturnValue_94, CallFunc_SelectFloat_ReturnValue_89)
+     79309: CallFunc_Multiply_DoubleDouble_ReturnValue_112 = Multiply_DoubleDouble(CallFunc_Add_DoubleDouble_ReturnValue_95, CallFunc_MapRangeClamped_ReturnValue_94)
+     79355: CallFunc_GetWorldDeltaSeconds_ReturnValue_17 = GetWorldDeltaSeconds(self)
+     79384: CallFunc_FInterpTo_ReturnValue_4 = FInterpTo(self.Fear, CallFunc_Multiply_DoubleDouble_ReturnValue_112, CallFunc_GetWorldDeltaSeconds_ReturnValue_17, 0.01)
+     79448: CallFunc_FClamp_ReturnValue_29 = FClamp(CallFunc_FInterpTo_ReturnValue_4, +0, 1.0)
+     79503: self.Fear = CallFunc_FClamp_ReturnValue_29
+
+==============================================================================================================
+(4b) ReceiveTick order in 12-11
+==============================================================================================================
+11-17 ReceiveTick enters the ubergraph at @81111 (ReceiveTick.txt: ExecuteUbergraph_AI_BP(81111)). 12-11 has no ReceiveTick listing;
+its entry is read from the 12-11 AI_BP.json ReceiveTick bytecode: ExecuteUbergraph_AI_BP(67240) (11-17 json gives 81111, matching).
+   67240: PopFlowIfNot(self.Character Initialized) | 67250: CallFunc_Not_PreBool_ReturnValue_10 = Not_PreBool(self.DED)
+   11-17: pick block @113703; flow stacks on arrival [[116142, 103182, 113167]]; Distance To Target write @107561: same tick BEFORE the pick: no; AFTER the pick: YES
+   12-11: pick block @103849; flow stacks on arrival [[106288, 93328, 103313]]; Distance To Target write @97707: same tick BEFORE the pick: no; AFTER the pick: YES
+==============================================================================================================
+(8b) The new input of the Fear target: 'Weapon At Throat Distance' (not in the 11-17 listing at all). Its 12-11 writes,
+     each with the statements feeding it and its flow block start:
+==============================================================================================================
+--- write @35837 (block @35588; block entries: 35573: JumpIfNot 35588 (Temp_bool_IsClosed_Variable))
+    35837: self.Weapon At Throat Distance = 1000.0
+    block @35588 from its start:
+      35588: Temp_bool_IsClosed_Variable = true
+      35599: PushFlow 42168
+      35604: PushFlow 39947
+      35609: PushFlow 40272
+      35614: PushFlow 38345
+      35619: Default__KismetArrayLibrary.Array_Clear(self.My Box Collisions)
+      35660: Default__KismetArrayLibrary.Array_Clear(self.Threat Box Collisions)
+      35701: Default__BlueprintMapLibrary.Map_Clear(self.My Box Collisions Locations)
+      35742: Default__BlueprintMapLibrary.Map_Clear(self.Threat Box Collisions Locations)
+      35783: self.Dist My Closest Weapon To Target = 1000.0
+      35810: self.Dist Target Closest Weapon To Me = 1000.0
+      35837: self.Weapon At Throat Distance = 1000.0
+      35864: Temp_int_Loop_Counter_Variable_4 = 0
+      35887: Temp_int_Array_Index_Variable_5 = 0
+      35910: CallFunc_Array_Length_ReturnValue_21 = Default__KismetArrayLibrary.Array_Length(self.Weapon Box Collisions)
+      35969: CallFunc_Less_IntInt_ReturnValue_12 = Less_IntInt(Temp_int_Loop_Counter_Variable_4, CallFunc_Array_Length_ReturnValue_21)
+      36007: PopFlowIfNot(CallFunc_Less_IntInt_ReturnValue_12)
+      36017: Temp_int_Array_Index_Variable_5 = Temp_int_Loop_Counter_Variable_4
+      36044: PushFlow 38271
+      36049: CallFunc_GetObjectName_ReturnValue = GetObjectName(self.My Pawn)
+      36086: CallFunc_Conv_StringToName_ReturnValue = Conv_StringToName(CallFunc_GetObjectName_ReturnValue)
+      36123: Default__KismetArrayLibrary.Array_Get(self.Weapon Box Collisions, Temp_int_Array_Index_Variable_5, CallFunc_Array_Get_Item_12)
+      36182: CallFunc_ComponentHasTag_ReturnValue_2 = CallFunc_Array_Get_Item_12.ComponentHasTag(CallFunc_Conv_StringToName_ReturnValue)
+      36233: JumpIfNot 37064 (CallFunc_ComponentHasTag_ReturnValue_2)
+      36247: Default__KismetArrayLibrary.Array_Get(self.Weapon Box Collisions, Temp_int_Array_Index_Variable_5, CallFunc_Array_Get_Item_12)
+      36306: CallFunc_Array_AddUnique_ReturnValue_15 = Default__KismetArrayLibrary.Array_AddUnique(self.My Box Collisions, CallFunc_Array_Get_Item_12)
+      36374: Default__KismetArrayLibrary.Array_Get(self.Weapon Box Collisions, Temp_int_Array_Index_Variable_5, CallFunc_Array_Get_Item_12)
+      36433: CallFunc_K2_GetComponentLocation_ReturnValue_8 = CallFunc_Array_Get_Item_12.K2_GetComponentLocation()
+      36483: Default__BlueprintMapLibrary.Map_Add(self.My Box Collisions Locations, CallFunc_Array_Get_Item_12, CallFunc_K2_GetComponentLocation_ReturnValue_8)
+      36542: Default__KismetArrayLibrary.Array_Get(self.Weapon Box Collisions, Temp_int_Array_Index_Variable_5, CallFunc_Array_Get_Item_12)
+      36601: CallFunc_K2_GetComponentLocation_ReturnValue_8 = CallFunc_Array_Get_Item_12.K2_GetComponentLocation()
+      36651: CallFunc_Vector_Distance_ReturnValue_39 = Vector_Distance(self.Target Spine_05 Loc, CallFunc_K2_GetComponentLocation_ReturnValue_8)
+      36697: CallFunc_Less_DoubleDouble_ReturnValue_16 = Less_DoubleDouble(CallFunc_Vector_Distance_ReturnValue_39, self.Dist My Closest Weapon To Target)
+      36735: PopFlowIfNot(CallFunc_Less_DoubleDouble_ReturnValue_16)
+      36745: Default__KismetArrayLibrary.Array_Get(self.Weapon Box Collisions, Temp_int_Array_Index_Variable_5, CallFunc_Array_Get_Item_12)
+      36804: CallFunc_K2_GetComponentLocation_ReturnValue_8 = CallFunc_Array_Get_Item_12.K2_GetComponentLocation()
+      36854: CallFunc_Vector_Distance_ReturnValue_39 = Vector_Distance(self.Target Spine_05 Loc, CallFunc_K2_GetComponentLocation_ReturnValue_8)
+      36900: self.Dist My Closest Weapon To Target = CallFunc_Vector_Distance_ReturnValue_39
+      36927: Default__KismetArrayLibrary.Array_Get(self.Weapon Box Collisions, Temp_int_Array_Index_Variable_5, CallFunc_Array_Get_Item_12)
+      36986: CallFunc_K2_GetComponentLocation_ReturnValue_8 = CallFunc_Array_Get_Item_12.K2_GetComponentLocation()
+--- write @37931 (block @37064; block entries: 36233: JumpIfNot 37064 (CallFunc_ComponentHasTag_ReturnValue_2))
+    37885: CallFunc_Vector_Distance_ReturnValue_35 = Vector_Distance(self.My Head Location, self.Closest Threat Location)
+    37931: self.Weapon At Throat Distance = CallFunc_Vector_Distance_ReturnValue_35
+    block @37064 from its start:
+      37064: Default__KismetArrayLibrary.Array_Get(self.Weapon Box Collisions, Temp_int_Array_Index_Variable_5, CallFunc_Array_Get_Item_12)
+      37123: CallFunc_Array_AddUnique_ReturnValue_14 = Default__KismetArrayLibrary.Array_AddUnique(self.Threat Box Collisions, CallFunc_Array_Get_Item_12)
+      37191: Default__KismetArrayLibrary.Array_Get(self.Weapon Box Collisions, Temp_int_Array_Index_Variable_5, CallFunc_Array_Get_Item_12)
+      37250: CallFunc_K2_GetComponentLocation_ReturnValue_7 = CallFunc_Array_Get_Item_12.K2_GetComponentLocation()
+      37300: Default__BlueprintMapLibrary.Map_Add(self.Threat Box Collisions Locations, CallFunc_Array_Get_Item_12, CallFunc_K2_GetComponentLocation_ReturnValue_7)
+      37359: PushFlow 37959
+      37364: Default__KismetArrayLibrary.Array_Get(self.Weapon Box Collisions, Temp_int_Array_Index_Variable_5, CallFunc_Array_Get_Item_12)
+      37423: CallFunc_K2_GetComponentLocation_ReturnValue_7 = CallFunc_Array_Get_Item_12.K2_GetComponentLocation()
+      37473: CallFunc_Vector_Distance_ReturnValue_40 = Vector_Distance(self.My Pawn Spine_05 Loc, CallFunc_K2_GetComponentLocation_ReturnValue_7)
+      37519: CallFunc_Less_DoubleDouble_ReturnValue_17 = Less_DoubleDouble(CallFunc_Vector_Distance_ReturnValue_40, self.Dist Target Closest Weapon To Me)
+      37557: PopFlowIfNot(CallFunc_Less_DoubleDouble_ReturnValue_17)
+      37567: Default__KismetArrayLibrary.Array_Get(self.Weapon Box Collisions, Temp_int_Array_Index_Variable_5, CallFunc_Array_Get_Item_12)
+      37626: CallFunc_K2_GetComponentLocation_ReturnValue_7 = CallFunc_Array_Get_Item_12.K2_GetComponentLocation()
+      37676: CallFunc_Vector_Distance_ReturnValue_40 = Vector_Distance(self.My Pawn Spine_05 Loc, CallFunc_K2_GetComponentLocation_ReturnValue_7)
+      37722: self.Dist Target Closest Weapon To Me = CallFunc_Vector_Distance_ReturnValue_40
+      37749: Default__KismetArrayLibrary.Array_Get(self.Weapon Box Collisions, Temp_int_Array_Index_Variable_5, CallFunc_Array_Get_Item_12)
+      37808: CallFunc_K2_GetComponentLocation_ReturnValue_7 = CallFunc_Array_Get_Item_12.K2_GetComponentLocation()
+      37858: self.Closest Threat Location = CallFunc_K2_GetComponentLocation_ReturnValue_7
+      37885: CallFunc_Vector_Distance_ReturnValue_35 = Vector_Distance(self.My Head Location, self.Closest Threat Location)
+      37931: self.Weapon At Throat Distance = CallFunc_Vector_Distance_ReturnValue_35
+      37958: PopFlow
+11-17 line the new term replaces: 91607: CallFunc_SelectFloat_ReturnValue_89 = SelectFloat(0.1, +0, self.AI Threat)
+12-11: 77866: CallFunc_SelectFloat_ReturnValue_90 = SelectFloat(CallFunc_MapRangeClamped_ReturnValue_89, +0, self.AI Threat), with
+       77738: MapRangeClamped(self.Weapon At Throat Distance, 200.0, +0, 0.1, Bravery-map(1->0.5, 0->1) x (10 if My Fallen else 1)).
+       I.e. while AI Threat, the Fear target term grows from 0.1 (blade 200 cm+ from his throat) to up to 1.0 (10 if he is down) as
+       a blade nears his throat. The FInterpTo speed is still 0.01.
