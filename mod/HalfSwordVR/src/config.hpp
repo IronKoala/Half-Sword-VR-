@@ -697,12 +697,16 @@ namespace hsvr
         double pose_hold_flat_weight_ref_I = 471.0;  // its inertia about its centre (kg cm^2, crosswise),
         double pose_hold_flat_weight_ref_com = 11.4; // its centre of mass from the grip (cm)
         // Per weapon kind (the game's own 7: sword 1H/2H, mace 1H/2H, axe-hammer 1H/2H, polearm; Matthew 2026-12-10 "Can we do
-        // per weapon type tweaking?"): x on the hold's stiffness (trail), stopping (overshoot) and turn strength (lag, <= 1).
-        // [kind][value]: one hand stiff_small, stiff_big, stop_small, stop_big, turn_small, turn_big; two hands stiff_two_small,
-        // stiff_two_big, stop_two_small, stop_two_big (by his size like pose_hold_flat_gain_*); then stiff_med, stop_med, turn_med,
-        // stiff_two_med, stop_two_med. 1 = as before. Kinds 1..7, 0 unused. stop = the turn's damping only (overshoot), not the pull.
+        // per weapon type tweaking?"). Lag and trail are separate (Matthew 2026-12-11): lag x the arm's PULL stiffness (how far his
+        // hand, drawn on the grip, falls behind your controller), trail x the hand's TURN stiffness (how far the weapon's angle,
+        // and so its head or tip, falls behind your controller's), stop x the turn's damping (overshoot), turn x the turn's
+        // strength cap (<= 1). [kind][value]: one hand lag_small, lag_big, stop_small, stop_big, turn_small, turn_big; two hands
+        // lag_two_small, lag_two_big, stop_two_small, stop_two_big (by his size like pose_hold_flat_gain_*); then lag_med, stop_med,
+        // turn_med, lag_two_med, stop_two_med; then trail_small, trail_big, trail_two_small, trail_two_big, trail_med,
+        // trail_two_med. 1 = as before (-1 on a _med = not set). Kinds 1..7, 0 unused. (lag + trail replace the old stiff, which
+        // scaled both at once: lag = trail = the old stiff value is exactly the old hold.)
         bool pose_kind_tuning = true;
-        double pose_kind[8][15] = {{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1}};
+        double pose_kind[8][21] = {{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, 1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, 1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, 1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, 1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, 1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, 1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, 1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, 1, 1, 1, 1, -1, -1}};
         // Where a medium Willie sits on that size line (0 smallest .. 1 biggest; his log: 0.46). The _med values (-1 = not set:
         // in between small and big as before) pin the value there, so min, medium and giga can each be set on their own.
         double pose_kind_med_at = 0.46;

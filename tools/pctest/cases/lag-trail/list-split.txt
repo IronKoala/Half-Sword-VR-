@@ -1,0 +1,14 @@
+# lag/trail split on the new dll. *_same must match the baseline; *_lag moves only one_gap (cm); *_trail moves only one_turn (deg).
+# Two hands: two_hold_lag_mean (cm) and two_turn_mean (deg). 2 runs each.
+N_1h_lag_r1|steps-min_arming_1h.txt|dev_overswing=1;pose_kind_sword1h_lag_small=0.4;pose_kind_sword1h_trail_small=1.25;pose_kind_sword2h_lag_small=0.4;pose_kind_sword2h_trail_small=1.25
+N_1h_lag_r2|steps-min_arming_1h.txt|dev_overswing=1;pose_kind_sword1h_lag_small=0.4;pose_kind_sword1h_trail_small=1.25;pose_kind_sword2h_lag_small=0.4;pose_kind_sword2h_trail_small=1.25
+N_1h_trail_r1|steps-min_arming_1h.txt|dev_overswing=1;pose_kind_sword1h_lag_small=1.25;pose_kind_sword1h_trail_small=0.4;pose_kind_sword2h_lag_small=1.25;pose_kind_sword2h_trail_small=0.4
+N_1h_trail_r2|steps-min_arming_1h.txt|dev_overswing=1;pose_kind_sword1h_lag_small=1.25;pose_kind_sword1h_trail_small=0.4;pose_kind_sword2h_lag_small=1.25;pose_kind_sword2h_trail_small=0.4
+N_1h_same_r1|steps-min_arming_1h.txt|dev_overswing=1;pose_kind_sword1h_lag_small=1.25;pose_kind_sword1h_trail_small=1.25;pose_kind_sword2h_lag_small=1.25;pose_kind_sword2h_trail_small=1.25
+N_1h_same_r2|steps-min_arming_1h.txt|dev_overswing=1;pose_kind_sword1h_lag_small=1.25;pose_kind_sword1h_trail_small=1.25;pose_kind_sword2h_lag_small=1.25;pose_kind_sword2h_trail_small=1.25
+N_2h_lag_r1|steps-min_bastard_2h.txt|dev_overswing=1;pose_kind_sword1h_lag_two_small=0.3;pose_kind_sword1h_trail_two_small=0.7;pose_kind_sword2h_lag_two_small=0.3;pose_kind_sword2h_trail_two_small=0.7
+N_2h_lag_r2|steps-min_bastard_2h.txt|dev_overswing=1;pose_kind_sword1h_lag_two_small=0.3;pose_kind_sword1h_trail_two_small=0.7;pose_kind_sword2h_lag_two_small=0.3;pose_kind_sword2h_trail_two_small=0.7
+N_2h_trail_r1|steps-min_bastard_2h.txt|dev_overswing=1;pose_kind_sword1h_lag_two_small=0.7;pose_kind_sword1h_trail_two_small=0.3;pose_kind_sword2h_lag_two_small=0.7;pose_kind_sword2h_trail_two_small=0.3
+N_2h_trail_r2|steps-min_bastard_2h.txt|dev_overswing=1;pose_kind_sword1h_lag_two_small=0.7;pose_kind_sword1h_trail_two_small=0.3;pose_kind_sword2h_lag_two_small=0.7;pose_kind_sword2h_trail_two_small=0.3
+N_2h_same_r1|steps-min_bastard_2h.txt|dev_overswing=1;pose_kind_sword1h_lag_two_small=0.7;pose_kind_sword1h_trail_two_small=0.7;pose_kind_sword2h_lag_two_small=0.7;pose_kind_sword2h_trail_two_small=0.7
+N_2h_same_r2|steps-min_bastard_2h.txt|dev_overswing=1;pose_kind_sword1h_lag_two_small=0.7;pose_kind_sword1h_trail_two_small=0.7;pose_kind_sword2h_lag_two_small=0.7;pose_kind_sword2h_trail_two_small=0.7
