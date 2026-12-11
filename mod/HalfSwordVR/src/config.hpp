@@ -458,6 +458,13 @@ namespace hsvr
         // broken, the blade pointed at the nearest foe within pose_vr_stance_deg, or thrust at him. A foe facing you
         // in reach then stops committing to an attack regardless (AI_BP Being Threatened -> Attack Anyway off).
         bool pose_vr_stance = true;
+        // Foes aim their swings at weak spots (Matthew 2026-12-11, beyond vanilla; 0 = exactly the flat game). The game aims
+        // every swing at the target's spine_05 (AI_BP UG @52151-52846: the swing's direction in aim space comes from where
+        // his chest is in the foe's spine/view frame). With this on, each swing picks one spot instead: head, neck, chest,
+        // an upper arm or a thigh, likelier the more damage a hit there does (head x15, neck x7.5) and the less armour is on
+        // that bone (Willie_BP Armor Bones Weights Floats). Thrusts and polearm/half-sword swings are untouched (the game
+        // aims those straight ahead or sideways, not at a bone). Works on every foe, against him or another Willie.
+        bool foe_aim_weak_spots = true;
         double pose_vr_stance_deg = 30.0;
         // Round 7 (2026-12-10): flat's stance is the attack button held with the aim centred, i.e. the weapon held still
         // out in front, wherever its point is; the blade-at-his-chest rule above gave 4% of a VR guard vs flat's 100%.
