@@ -14656,6 +14656,37 @@ namespace
         return since >= ease ? 0.0 : 1.0 - since / ease;
     }
 
+    // A blade of his lodged in a foe (Matthew's Dec 11 playtest: 1016 of 1254 foe health went through the game's stuck joint's
+    // per-tick wound, Constraint_Weapon_Stuck_BP: |its constraint force| x 25 (brain 1000, heart 500) x 10000 / density / distance,
+    // and a force over 150 locks it in bone). That force is what his arm feeds the joint. Flat's arm is the game's own spring; ours
+    // carries the size gain (x4-17) and the kind tuning, and its target is the controller, which keeps going through the foe, so a
+    // lodged blade was pulled 150-300 N where flat's hand gives 30-110 (rig r1). While the game's joint holds it, the gain is
+    // pose_stuck_gain (1 = flat's own arm), eased back over pose_stuck_ease_s once it is out. The game's rule is left as it is.
+    std::unordered_map<UObject*, double> g_stuck_last; // weapon -> when it was last seen lodged
+    bool g_stuck_last_tracked = on_freed([] { erase_gone_keys(g_stuck_last); });
+    bool weapon_lodged(UObject* weapon)
+    {
+        RawArray* joints = weapon ? value_ptr<RawArray>(weapon, STR("Stuck Constraints Array")) : nullptr;
+        return joints && joints->Data && joints->Num > 0 && joints->Data[0];
+    }
+    double stuck_weight(UObject* weapon, const hsvr::Config& cfg)
+    {
+        if (!cfg.pose_stuck_flat || !weapon) return 0.0;
+        double t = hsvr::now_seconds();
+        auto it = g_stuck_last.find(weapon);
+        if (weapon_lodged(weapon))
+        {
+            if (it == g_stuck_last.end() || t - it->second > (std::max)(1e-3, cfg.pose_stuck_ease_s))
+                HSVR_LOG("Stuck: %ls is lodged in a body: his arm holds it with flat's own spring (gain %.2f) until it is out (pose_stuck_flat)",
+                         weapon->GetName().c_str(), cfg.pose_stuck_gain);
+            g_stuck_last[weapon] = t;
+            return 1.0;
+        }
+        if (it == g_stuck_last.end()) return 0.0;
+        double since = t - it->second, ease = (std::max)(1e-3, cfg.pose_stuck_ease_s);
+        return since >= ease ? 0.0 : 1.0 - since / ease;
+    }
+
     // Test (dev_script "hsvr.weapon_push <me|foe> <side 0|1> <N> <cm from the grip> <seconds>"): a steady push of <N> newtons on
     // a held weapon, sideways to its holder (his right, square to the blade), at <cm> along it from his hand toward its centre of
     // mass, every tick for <seconds>. Blade-on-blade research (Matthew 2026-12-09: who wins when two blades meet): the same push on
@@ -23103,6 +23134,7 @@ namespace
         double gain = 1.0;                             // pose_hold_flat_gain_* for his size (already in K)
         double damp_gain = 1.0;                        // pose_hold_flat_damp_* for his size (already in C; = gain when those are -1)
         double contact = 0.0;                          // 0..1: how much of that gain is off for blade-on-blade contact (foe_contact_weight)
+        double stuck = 0.0;                            // 0..1: how much of it is off while the blade is lodged in a body (stuck_weight)
         double K_cap = 3000.0;                         // K before the gain: the pull's cap is K_cap x m_arm (flat's own)
         double I_hand = 17e-4;                         // kg m^2, the hand about its centre (mean of its principal values)
         double I_up_t = 0.0099, I_up_a = 0.0017;       // upper arm: crosswise, lengthwise (kg m^2)
@@ -23206,6 +23238,13 @@ namespace
             {
                 f.gain = std::exp(std::log(f.gain) * (1.0 - f.contact) + std::log((std::max)(0.01, cfg.pose_contact_gain)) * f.contact);
                 f.damp_gain = std::exp(std::log(f.damp_gain) * (1.0 - f.contact) + std::log((std::max)(0.01, cfg.pose_contact_gain)) * f.contact);
+            }
+            // Lodged in a foe: flat's own spring (pose_stuck_gain), over the contact's when both are on (see stuck_weight).
+            f.stuck = tuned ? stuck_weight(weapon, cfg) : 0.0;
+            if (f.stuck > 0.0)
+            {
+                f.gain = std::exp(std::log(f.gain) * (1.0 - f.stuck) + std::log((std::max)(0.01, cfg.pose_stuck_gain)) * f.stuck);
+                f.damp_gain = std::exp(std::log(f.damp_gain) * (1.0 - f.stuck) + std::log((std::max)(0.01, cfg.pose_stuck_gain)) * f.stuck);
             }
             // Stiffness and damping only: the limits stay flat's own (a_max, and the pull's cap K x arm mass, kept at K_cap), so
             // the gain makes him follow your hand closely without giving his wrist superhuman torque (Matthew 2026-11-28 5:16 PM:
@@ -23320,7 +23359,7 @@ namespace
         else s = lerp(v[0], v[1], v[10]), d = lerp(v[2], v[3], v[11]), t = lerp(v[4], v[5], v[12]);
         s = (std::max)(0.01, s), d = (std::max)(0.01, d);
         // Touching a foe or his weapon: flat's own spring (f.contact eases the size gain to pose_contact_gain); so does this.
-        double keep = 1.0 - (std::min)(1.0, (std::max)(0.0, f.contact));
+        double keep = 1.0 - (std::min)(1.0, (std::max)(0.0, (std::max)(f.contact, f.stuck)));
         s = std::exp(std::log(s) * keep), d = std::exp(std::log(d) * keep), t = std::exp(std::log((std::max)(0.01, t)) * keep);
         if (s == 1.0 && d == 1.0 && t == 1.0) return;
         f.K *= s; // f.gain / f.damp_gain stay the size's (stamina reads the gain)
@@ -41396,6 +41435,7 @@ namespace
         else if (w == "push_end_deg") value = g_push_end_deg.load();
         else if (w == "push_grip_cm") value = g_push_grip_cm.load(); // how far his hand bone moved, cm
         else if (w == "contact_r" || w == "contact_l") value = foe_contact_weight(object_property(pawn, w.back() == 'l' ? STR("Weapon L") : STR("Weapon R")), hsvr::config()); // 0..1 blade-contact share
+        else if (w == "stuck_r" || w == "stuck_l") value = stuck_weight(object_property(pawn, w.back() == 'l' ? STR("Weapon L") : STR("Weapon R")), hsvr::config()); // 0..1 lodged-blade share
         else if (w == "hud_dark_center") value = g_hud_dark[0];
         else if (w == "hud_dark_half") value = g_hud_dark[1];
         else if (w == "hud_dark_edge") value = g_hud_dark[2];
