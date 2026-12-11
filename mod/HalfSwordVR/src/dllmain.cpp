@@ -34071,7 +34071,10 @@ namespace
         const double now = hsvr::now_seconds();
         BackOff& b = g_back_off[context];
         auto num = [&](const TCHAR* n) { double v = diag_value(context, n); return std::isnan(v) ? -1.0 : v; };
-        const double stamina = num(STR("My Stamina")), health = num(STR("My Health")), cons = num(STR("My Consciousness"));
+        // His own Willie's values, not the AI's copies (My Stamina etc., refreshed every 0.1-0.2 s by a Delay): the
+        // copy reads 0 when he has just been woken (round 8: a back-off at stamina 0 before the fight).
+        auto pnum = [&](const TCHAR* n) { double v = diag_value(pawn, n); return std::isnan(v) ? -1.0 : v; };
+        const double stamina = pnum(STR("Stamina")), health = pnum(STR("Health")), cons = pnum(STR("Consciousness"));
         const double dist = num(STR("Distance To Target"));
         // Who is left alone: dead, undead, looting, yielding, not in a fight with anyone yet (round 6: before the fight his
         // distance is the game's 10000 and he is not engaged), or his target is down (he finishes you, as the game has it).
