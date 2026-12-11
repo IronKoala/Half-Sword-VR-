@@ -1129,6 +1129,15 @@ namespace hsvr
         // Dec 9 playtest).
         bool pose_wrap_mount_handle = true;
         double pose_wrap_mount_handle_r_cm = 1.6;
+        // ...solved once the fist has settled on it (wrist locked, shield slid into the palm) against that bar held still in the
+        // hand, then kept for the whole grip. The shield on its arm drive lags the forearm 0-3 cm, and re-solving each finger
+        // in turn against where it was that moment made the fingers change while he held still (Dec 10 5:50 AM playtest:
+        // "the fingers move around they change positions"). 0 = re-solved against the shield's live place all grip long.
+        bool pose_wrap_mount_handle_in_hand = true;
+        // ...a thumb that meets nothing on that bar closes to this curl (the framework's thumb on a full squeeze, pressed),
+        // not your sensed thumb: lifted off the controller's face it went to a thumbs-up and back (Dec 10: "thumb is off doing
+        // its own thing"). -1 = your thumb, at most pose_wrap_untouched_curl.
+        double pose_wrap_mount_thumb_curl = 0.85;
         // ...measured on its bar only: its collision out along the blade past this many cm from the grip line is left out
         // (the blade lies along the straight fingers the wrap starts from). 0 = the whole part.
         double pose_wrap_fist_blade_cut_cm = 2.5;
