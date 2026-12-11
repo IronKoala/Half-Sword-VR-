@@ -23,3 +23,9 @@ Mods\HalfSwordVR\dlls\main.dll must have SHA1 starting AD5FA86A (= claude/projec
 if it is anything else, another thread installed since: do NOT install, report the SHA1 and stop. (3) Back up the installed dll, his
 HalfSwordVR.ini and current save to HSVR-Private\backup-<UTC time>-install-2dhhpm-<commit>. (4) Copy the round-2 dll in; do not
 edit his ini. (5) Report new dll SHA1 + CRC32, backup folder, and append a line to round2.md; push.
+
+ROUND 4 (rebuild on the new install + INSTALL): another thread installed 6C770616 = claude/project-thread-tk00rr 3a1adfcd at 15:26Z.
+Build the branch tip (merge of 3a1adfcd; merge commit 3a72ae44 or later). Re-run tools/pctest/cases/belt-drift/list-r2.txt and the
+test-room list's room_built case only (tools/pctest/lists/test-room/list.txt, room_built line). If both pass (room_moved 0 everywhere):
+install exactly as ROUND 3, except step (2) expects installed SHA1 starting 6C770616 (if anything else: do not install, report, stop).
+Write tools/pctest/evidence/2dhhpm/round4.md (results, new dll SHA1 + CRC32, backup folder), push.
