@@ -2,38 +2,38 @@
 0.7:hsvr.watch_vars all
 1:hsvr.squeeze 1 1
 1.5:hsvr.squeeze 1 0
-2.5:hsvr.clear_belt
+2.5:hsvr.pawn_call Event Clear Sheathed Weapon Slots
 3:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C
 4.5:hsvr.sheathe_spawn 2
 6:hsvr.arm_move 1
-7:hsvr.slot_state
+7:hsvr.slot_dump
 7.2:hsvr.hand_at 1 strap 0
 10.7:hsvr.squeeze 1 1
 10.8:hsvr.wait strap_r = 1 2 0 in the hand by the strap
 10.9:hsvr.expect strap_r = 1 B1: in the hand by the strap
-10.9:hsvr.expect mount_r = 0 B1: not on the forearm
+10.9:hsvr.expect mount_off_r < 0 B1: not on the forearm
 10.9:hsvr.hand_at 1 off 0
-13.4:hsvr.slot_state
+13.4:hsvr.slot_dump
 13.6:hsvr.hand_at 1 forearm 6
-17.6:hsvr.slot_state
+17.6:hsvr.slot_dump
 17.8:hsvr.squeeze 1 0
 19.3:hsvr.hand_at 1 off 0
-21.3:hsvr.expect mount_l = 1 B3: on the other forearm
-21.3:hsvr.expect item_r = 0 B3: let go
-21.3:hsvr.expect item_l = 0 B3: Weapon of that side stays None
-21.8:hsvr.slot_state
-22.8:hsvr.slot_state
+21.3:hsvr.expect mount_off_l >= 0 B3: on the other forearm
+21.3:hsvr.expect held_r = 0 B3: let go
+21.3:hsvr.expect held_l = 0 B3: Weapon of that side stays None
+21.8:hsvr.slot_dump
+22.8:hsvr.slot_dump
 25:hsvr.arm_move 1
-26:hsvr.slot_state
+26:hsvr.slot_dump
 26.1:hsvr.hand_roll 0 40
 26.8:hsvr.squeeze 0 1
 27.8:hsvr.expect mount_handle_l = 1 grip: fist on a handle, strapped on
 27.8:hsvr.expect fingers_tracked_l = 0 grip: fingers show the grip round the handle, not your curls (Matthew 12-07: "bend unnaturally")
 27.8:hsvr.expect mount_twist_l < 4 grip: closing the hand (wrist turned 40 deg) does not turn the forearm and shield (Matthew 12-07: "a little twist")
 27.8:hsvr.expect mount_twist_l >= 0 grip: measured
-28.0:hsvr.slot_state
+28.0:hsvr.slot_dump
 28.5:hsvr.squeeze 0 0
-29.5:hsvr.expect mount_l = 1 open: still strapped
+29.5:hsvr.expect mount_off_l >= 0 open: still strapped
 29.6:hsvr.hand_roll 0 0
 29.7:hsvr.hand_at 0 off 0
 30:hsvr.squeeze 0 1
@@ -41,7 +41,7 @@
 # A strapped hand always sits by the handle (round 3: hand_at off left the palm 3.3 cm from it), so grip + trigger closes on the handle, which is the punch.
 31.5:hsvr.expect mount_handle_l = 1 fist: grip + trigger closes on the handle, strapped on (12-07: 159 "waits ... inside loose Shield_Pavise_Light")
 31.5:hsvr.expect fingers_tracked_l = 0 fist: fingers round the handle
-31.5:hsvr.expect mount_l = 1 fist: still strapped
+31.5:hsvr.expect mount_off_l >= 0 fist: still strapped
 32:hsvr.trigger 0 0
 32:hsvr.squeeze 0 0
 33:quit

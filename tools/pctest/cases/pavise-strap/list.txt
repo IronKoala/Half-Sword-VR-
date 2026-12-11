@@ -1,0 +1,18 @@
+# Pavise strap pick-up (thread 93zx71, Dec 11): every case that moves a hand with hsvr.hand_at. They never ran as written:
+# hand_at / slot_state / clear_belt and the mount_l / item_l measures came from a test hook patch that was never committed, so
+# the hand never went to the strap (sweep k7qk7k: strap_r/strap_l 0 on every dll). hand_at is now in the mod; the other words
+# are in-repo ones (pawn_call Event Clear Sheathed Weapon Slots, slot_dump, mount_off_<s> >= 0, held_<s> = 0).
+# The five the sweep flagged first.
+grip_twist_fist|../dec07-pavise/steps-grip_twist_fist.txt
+two_hand_strapped|../dec07-pavise/steps-two_hand_strapped.txt
+sm_grip_heavy_l|../shield-mount/steps-sm_grip_heavy_l.txt
+sm_unmount_light_l|../shield-mount/steps-sm_unmount_light_l.txt
+back_hang|../dec07-pavise/steps-back_hang.txt
+# The rest that use hand_at.
+remount_far_palm|../dec07-pavise/steps-remount_far_palm.txt
+sm_grip_light_l|../shield-mount/steps-sm_grip_light_l.txt
+sm_grip_targe_l|../shield-mount/steps-sm_grip_targe_l.txt
+sm_unmount_heavy_l|../shield-mount/steps-sm_unmount_heavy_l.txt
+sm_two_hand_light_l|../shield-mount/steps-sm_two_hand_light_l.txt
+sm_two_hand_heavy_l|../shield-mount/steps-sm_two_hand_heavy_l.txt
+top_light_l|../pavise-handle/steps-top_light_l.txt

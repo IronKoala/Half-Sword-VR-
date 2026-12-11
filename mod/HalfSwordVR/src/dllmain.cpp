@@ -2406,6 +2406,21 @@ namespace
     bool is_second_hand(int side);
     hsvr::Vec3 hand_grab_point(UObject* mesh, int side);
     bool pavise_hang_point(UObject* mesh, UObject* w, hsvr::Vec3& p);
+    // Test aid hsvr.hand_at <side> <strap|forearm|off> [cm]: that made-up hand's palm goes to a pavise's strap or to the back
+    // of the other forearm (see hand_at_test_grip).
+    struct HandAtTest
+    {
+        int what = 0;           // 0 off, 1 strap, 2 the other forearm's back
+        double cm = 0.0;        // forearm: this far out of its back
+        bool started = false;   // eased from where the hand was when it began
+        double at = -1.0;       // last tick
+        hsvr::Vec3 cmd{};       // the made-up grip it is eased along
+        hsvr::Vec3 bias{};      // grip to palm, learned (the palm sits off the controller's grip point)
+        bool frozen = false;    // strap: this hand has it now, so it stays put
+        double last_log = -1e9;
+    };
+    HandAtTest g_hand_at[2];
+    void hand_at_test_grip(int side, hsvr::Vec3& grip);
     void visor_test_grip(int side, hsvr::Vec3& grip, const hsvr::Quat& grip_rot, const hsvr::Config& cfg, double out);
     hsvr::Vec3 g_free_palm_unstopped[2]; // the free hand's palm middle where you put it, before the stops on a held weapon (for taking it)
     bool g_free_palm_valid[2] = {false, false};
@@ -3754,6 +3769,7 @@ namespace
             }
             grip = grip + Vec3{g_fake_hand_shift[side][0].load(), g_fake_hand_shift[side][1].load(), g_fake_hand_shift[side][2].load()};
             visor_test_grip(side, grip, grip_rot, cfg, out); // test: hsvr.arm_move 31 <deg> (the right hand raises your visor)
+            hand_at_test_grip(side, grip); // test: hsvr.hand_at (a pavise's strap, the other forearm's back)
             xbow_test_grip(side, grip, grip_rot); // test: hsvr.xbow_hand / xbow_wrist / keep, arm_move switches eased
             ctl_track_grip(side, grip, grip_rot);  // test: hsvr.ctl_replay (his own recorded controllers)
         }
@@ -13512,6 +13528,87 @@ namespace
         double last_log = -1e9;
     };
     Mount g_mount[2];
+
+    // Test aid hsvr.hand_at <side> strap|forearm|off [cm] (the pavise strap cases, dec07-pavise / shield-mount / pavise-handle).
+    // strap: the palm to the middle of a pavise's strap: the one in the other hand, else one strapped on the other forearm, else the one
+    // on his back; once this hand holds it by that strap the hand stays where it is. forearm <cm>: the palm to the middle of the
+    // other forearm, <cm> out of its back (the shield socket's +Y). off: back to the arm_move path. The hand moves at 60 cm/s (a
+    // reach, as arm_park pavise_hang), and the gap between the made-up grip point and the drawn palm is learned, so the palm,
+    // not the controller's grip point, ends on the spot.
+    void hand_at_test_grip(int side, hsvr::Vec3& grip)
+    {
+        using namespace hsvr;
+        HandAtTest& h = g_hand_at[side];
+        if (h.what == 0 || !g_pose.pawn) { h.started = false; return; }
+        UObject* mesh = object_property(g_pose.pawn, STR("Mesh"));
+        if (!mesh) return;
+        const double now = now_seconds();
+        const int other = 1 - side;
+        Vec3 want;
+        bool have = false;
+        const char* where = "";
+        if (h.what == 1)
+        {
+            UObject* mine = object_property(g_pose.pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
+            if (mine && held_by_strap(side, mine)) h.frozen = true;
+            UObject* cands[3] = {object_property(g_pose.pawn, other == 0 ? STR("Weapon L") : STR("Weapon R")), g_mount[other].weapon,
+                                 object_property(g_pose.pawn, STR("Weapon Slot Back"))};
+            const char* names[3] = {"in the other hand", "on the other forearm", "on his back"};
+            for (int k = 0; k < 3 && !have; ++k)
+            {
+                UObject* w = cands[k];
+                if (!w || !object_alive(w) || !pavise_spec(w)) continue;
+                UObject* base = object_property(w, STR("BaseMesh"));
+                const Handle* strap = base ? pavise_strap(w, base) : nullptr;
+                if (!strap) continue;
+                want = component_location(base) + component_rotation(base).rotate(handle_middle(*strap));
+                have = true;
+                where = names[k];
+            }
+        }
+        else
+        {
+            static const FName lower[2] = {bone_fname("lowerarm_l"), bone_fname("lowerarm_r")};
+            static const FName wrist[2] = {bone_fname("hand_l"), bone_fname("hand_r")};
+            static const FName sockets[2] = {bone_fname("shield_l_socket"), bone_fname("shield_r_socket")};
+            Vec3 mid = (socket_location(mesh, lower[other]) + socket_location(mesh, wrist[other])) * 0.5;
+            want = mid + normalized(socket_rotation(mesh, sockets[other]).rotate(Vec3{0, 1, 0})) * h.cm;
+            have = true;
+            where = "the other forearm's back";
+        }
+        const Vec3 palm = hand_grab_point(mesh, side);
+        if (!h.started)
+        {
+            h.started = true;
+            h.cmd = grip;
+            h.bias = Vec3{0, 0, 0};
+            h.at = now;
+            h.frozen = false;
+        }
+        const double dt = (std::min)(0.1, (std::max)(0.0, now - h.at));
+        h.at = now;
+        if (have && !h.frozen)
+        {
+            // The grip point that puts the palm on the spot: learned slowly from where the drawn palm is against where it was sent
+            // (capped, so a hand held off by something does not wind it up).
+            Vec3 err = want - palm;
+            if (length(h.cmd - (want - h.bias)) < 3.0)
+            {
+                h.bias = h.bias - err * (std::min)(1.0, 2.0 * dt);
+                if (length(h.bias) > 25.0) h.bias = normalized(h.bias) * 25.0;
+            }
+            Vec3 goal = want - h.bias;
+            Vec3 d = goal - h.cmd;
+            double dl = length(d), step = 60.0 * dt;
+            h.cmd = dl <= step ? goal : h.cmd + d * (step / dl);
+            if (now - h.last_log > 1.0)
+            {
+                h.last_log = now;
+                HSVR_LOG("Test: hsvr.hand_at %s hand to %s: palm %.1f cm off it", side == 0 ? "left" : "right", where, length(err));
+            }
+        }
+        grip = h.cmd;
+    }
     bool worn_on_forearm(UObject* w) { return w && (w == g_mount[0].weapon || w == g_mount[1].weapon); }
     bool forearm_has_mount(int arm) { return g_mount[arm].weapon != nullptr; }
     bool g_mount_tracked = on_freed([] {
@@ -40580,6 +40677,8 @@ namespace
         g_fake_stick[0].store(-9.0);
         g_fake_stick[1].store(0.0);
         g_park_socket.clear();
+        g_hand_at[0] = HandAtTest{};
+        g_hand_at[1] = HandAtTest{};
         g_arm_floor[0] = 45.0;
         g_arm_floor[1] = 15.0;
         g_arm_floor[2] = 5.0;
@@ -43117,6 +43216,24 @@ namespace
                     HSVR_LOG("Script: hsvr.hand_to_foe_bone %d %.1f %s: hand moved (%.1f, %.1f, %.1f) cm", sd, cm, bc, d.x, d.y, d.z);
                     break;
                 }
+                continue;
+            }
+            if (entry.command.rfind("hsvr.hand_at ", 0) == 0)
+            {
+                // hsvr.hand_at <side 0|1> <strap|forearm|off> [cm] (hand_at_test_grip)
+                int sd = 1;
+                char what[32] = {0};
+                double cm = 0.0;
+                sscanf(entry.command.c_str() + 13, "%d %31s %lf", &sd, what, &cm);
+                sd = sd != 0 ? 1 : 0;
+                std::string wt = what;
+                HandAtTest& h = g_hand_at[sd];
+                int want = wt == "strap" ? 1 : wt == "forearm" ? 2 : 0;
+                if (wt != "strap" && wt != "forearm" && wt != "off") HSVR_LOG("Script: hsvr.hand_at: \"%s\" is not strap, forearm or off; off", what);
+                if (want != h.what) h.started = false;
+                h.what = want;
+                h.cm = cm;
+                HSVR_LOG("Script: hsvr.hand_at %s hand %s %.0f cm", sd == 0 ? "left" : "right", want == 1 ? "to a pavise strap" : want == 2 ? "to the other forearm's back" : "off (arm_move path)", cm);
                 continue;
             }
             if (entry.command.rfind("hsvr.hand_roll ", 0) == 0)
