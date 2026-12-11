@@ -515,6 +515,18 @@ namespace hsvr
         // How fast a parrying foe's aim moves onto the parry point (aim units a second; flat caps the player aim at 175/s, his own rate not measured); 0 = his own.
         double pose_vr_parry_aim_rate = 600.0;
         double pose_vr_riposte_chance = 1.0;
+        // Hurt or winded foes back off, recover and come back (Matthew 2026-12-11; beyond vanilla). 0 = the game as shipped.
+        // Each trigger: 0 = off. See ai_back_off_before_tick.
+        bool foe_back_off = true;
+        double foe_back_off_stamina = 20.0;       // his stamina (0-100) under this: winded
+        double foe_back_off_hit_health = 10.0;    // a blow that takes this much health within foe_back_off_hit_s
+        double foe_back_off_hit_s = 1.0;
+        double foe_back_off_health = 40.0;        // his health (0-100) under this: badly hurt
+        double foe_back_off_consciousness = 30.0; // his consciousness (0-100) under this: dazed
+        double foe_back_off_resume_stamina = 90.0; // comes back once stamina is back to this ...
+        double foe_back_off_min_s = 3.0;          // ... and at least this long has passed
+        double foe_back_off_max_s = 12.0;         // comes back after this long whatever
+        double foe_back_off_cooldown_s = 8.0;     // then not again for this long
         double pose_stamina_force_cap_n = 250.0;  // playtest 2026-11-21: clean holds p90 60 N, real swings 36-216 N, snags up to 1019 N
         double pose_stamina_torque_cap_nm = 30.0; // clean holds p90 26.5 N m, swings 8-32, snags up to 290
         // (A blade in a wound is held by the same joint as ever, B&S. This switch only keeps the wound bookkeeping.)

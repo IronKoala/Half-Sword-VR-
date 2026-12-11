@@ -34023,6 +34023,160 @@ namespace
     // AI, its Past, and his pawn's Aim Vector_0 as the AI writes it) - the swing his attack mode wound up is
     // taken over by the guard, as switching to defend would. It lapses 0.1 s after the blade leaves; his own aim then
     // eases back from the guard (VInterpTo).
+    // ---- Hurt or winded foes back off, recover and come back (foe_back_off) -------------------------------------
+    // Beyond vanilla (Matthew chose it 2026-12-11 04:10Z, "Sounds good"; foe_back_off=0 = the game exactly as shipped).
+    // The game has a retreat mode but a fight never reaches it: his AI
+    // picks its mode each tick: attack (5) when Attack Intent >= 1 or > Defend Intent x Fear, else
+    // defend (4) when Defend > Retreat Intent, else retreat (2, or 0 at Retreat Intent 1). Attack Intent is floored at 1
+    // inside his weapon's reach, and Retreat Intent only grows when felt pain (My Pain = Pain x Sanity) is
+    // above ~6.7 or Fear reaches 1; Sanity drains to 0 while he is aggressive or under 50 stamina
+    // , so felt pain and Fear stay ~0 in every fight, flat Yard rig and his Dec 10 VR fight alike.
+    // What the retreat mode does is all the game's own: Combat Range 0 makes his walk-to distance at least
+    // 500 cm and never closer than he is, no swing (Reset Attack when the mode is not 5),
+    // the guard toward a threat. So just before a spent foe's AI tick the pick's inputs are set so that his
+    // own pick gives retreat (see the end of ai_back_off_before_tick); everything after the pick in his tick is his own.
+    // (Setting the mode to 1 does not work: turns it back to 2 before the pick, round 4; Defend 0 lets any
+    // Attack Intent win, round 6.) Spent = stamina under foe_back_off_stamina, or a blow took foe_back_off_hit_health within 1 s, or
+    // health under foe_back_off_health, or consciousness under foe_back_off_consciousness (each 0 = off). He comes
+    // back (left to his own pick again) once stamina is back to foe_back_off_resume_stamina and foe_back_off_min_s
+    // have passed, or after foe_back_off_max_s; then not again for foe_back_off_cooldown_s. Undead (Fearless, Is
+    // Zombie?), dead (DED), looting or giving-up foes and a fallen target (he finishes you) are left alone.
+    struct BackOff
+    {
+        bool on = false;
+        double since = 0.0, until_free = 0.0;
+        double ref_health = -1.0, ref_t = 0.0;
+        double fear = 0.0; // his Fear when it began, put back when he comes back
+        const char* why = "";
+    };
+    std::unordered_map<UObject*, BackOff> g_back_off; // by his AI controller
+    double g_back_off_ticks = 0.0; // test: AI ticks a foe spent backing off (expect foe_back_off_ticks)
+    double g_back_off_count = 0.0; // test: back-offs started (expect foe_back_offs)
+    void ai_back_off_before_tick(Hook::TCallbackIterationData<void>&, UObject* context, UFunction* function, void*)
+    {
+        if (!context || !function) return;
+        static const FName tick_name(STR("ReceiveTick"), FNAME_Add);
+        if (function->GetNamePrivate().GetComparisonIndex() != tick_name.GetComparisonIndex()) return;
+        static UClass* ai_class = nullptr;
+        UClass* cls = context->GetClassPrivate();
+        if (!cls) return;
+        if (cls != ai_class)
+        {
+            if (ai_class || cls->GetName() != STR("AI_BP_C")) return;
+            ai_class = cls;
+        }
+        gc_sync();
+        static bool tracked = on_freed([] { erase_gone_keys(g_back_off); });
+        (void)tracked;
+        const hsvr::Config& cfg = hsvr::config();
+        auto put = [&](const TCHAR* n, double v) {
+            FProperty* p = prop_chain(context, n);
+            if (p && p->GetClass().GetName() == STR("DoubleProperty")) *reinterpret_cast<double*>(reinterpret_cast<uint8_t*>(context) + p->GetOffset_Internal()) = v;
+        };
+        auto it = g_back_off.find(context);
+        // Coming back: his Fear as it was and the game's Retreat flag off (Retreat Intent falls by itself, 1 a second).
+        auto release = [&](BackOff& b) {
+            if (!b.on) return;
+            b.on = false;
+            put(STR("Fear"), b.fear);
+            set_bool_property(context, STR("Retreat"), false);
+        };
+        if (!cfg.foe_back_off)
+        {
+            if (it != g_back_off.end())
+            {
+                release(it->second);
+                g_back_off.erase(it);
+            }
+            return;
+        }
+        UObject* pawn = object_property(context, STR("My Pawn"));
+        // A controller with no live pawn (round 4: spare AI_BP_C controllers before the room is up, stamina 0, dist 0) is no foe.
+        if (!pawn || !object_alive(pawn))
+        {
+            if (it != g_back_off.end()) g_back_off.erase(it);
+            return;
+        }
+        uint8_t* mode = value_ptr<uint8_t>(context, STR("Combat Behavior"));
+        if (!mode) return;
+        const double now = hsvr::now_seconds();
+        BackOff& b = g_back_off[context];
+        auto num = [&](const TCHAR* n) { double v = diag_value(context, n); return std::isnan(v) ? -1.0 : v; };
+        // His own Willie's values, not the AI's copies (My Stamina etc., refreshed every 0.1-0.2 s by a Delay): the
+        // copy reads 0 when he has just been woken (round 8: a back-off at stamina 0 before the fight).
+        auto pnum = [&](const TCHAR* n) { double v = diag_value(pawn, n); return std::isnan(v) ? -1.0 : v; };
+        const double stamina = pnum(STR("Stamina")), health = pnum(STR("Health")), cons = pnum(STR("Consciousness"));
+        const double dist = num(STR("Distance To Target"));
+        // Who is left alone: dead, undead, looting, yielding, not in a fight with anyone yet (round 6: before the fight his
+        // distance is the game's 10000 and he is not engaged), or his target is down (he finishes you, as the game has it).
+        const char* skip = bool_property(context, STR("DED")) ? "dead"
+                           : (bool_property(context, STR("Is Zombie?")) || bool_property(context, STR("Fearless"))) ? "undead"
+                           : bool_property(context, STR("Looting")) ? "looting"
+                           : bool_property(context, STR("My Give Up")) ? "he gave up"
+                           : (bool_property(context, STR("Target Fallen")) || bool_property(context, STR("Target Give Up"))) ? "his target is down"
+                           : (!bool_property(context, STR("Target Engaged")) || dist < 0.0 || dist >= 9999.0) ? "not fighting"
+                           : stamina < 0.0 ? "no stamina value"
+                           : nullptr;
+        // The blow check: health now against health up to foe_back_off_hit_s ago.
+        bool hit = false;
+        if (health >= 0.0)
+        {
+            if (b.ref_health < 0.0 || health > b.ref_health || now - b.ref_t > cfg.foe_back_off_hit_s) b.ref_health = health, b.ref_t = now;
+            hit = cfg.foe_back_off_hit_health > 0.0 && b.ref_health - health >= cfg.foe_back_off_hit_health;
+        }
+        const std::wstring who = pawn->GetName();
+        if (b.on)
+        {
+            const double t = now - b.since;
+            const char* end = skip ? skip
+                              : (t >= cfg.foe_back_off_min_s && stamina >= cfg.foe_back_off_resume_stamina) ? "recovered"
+                              : t >= cfg.foe_back_off_max_s ? "time up" : nullptr;
+            if (end)
+            {
+                release(b);
+                b.until_free = now + cfg.foe_back_off_cooldown_s;
+                b.ref_health = health, b.ref_t = now;
+                HSVR_LOG("BackOff: %ls comes back after %.1f s (%s): stamina %.0f health %.0f consciousness %.0f dist %.0f, Fear back to %.3f", who.c_str(), t, end,
+                         stamina, health, cons, dist, b.fear);
+                return;
+            }
+        }
+        else
+        {
+            if (skip || now < b.until_free) return;
+            const char* why = (cfg.foe_back_off_stamina > 0.0 && stamina < cfg.foe_back_off_stamina) ? "winded"
+                              : hit ? "took a blow"
+                              : (cfg.foe_back_off_health > 0.0 && health >= 0.0 && health < cfg.foe_back_off_health) ? "badly hurt"
+                              : (cfg.foe_back_off_consciousness > 0.0 && cons >= 0.0 && cons < cfg.foe_back_off_consciousness) ? "dazed"
+                              : nullptr;
+            if (!why) return;
+            b.on = true, b.since = now, b.why = why;
+            b.fear = std::max(0.0, num(STR("Fear")));
+            g_back_off_count += 1.0;
+            HSVR_LOG("BackOff: %ls backs off (%s): stamina %.0f health %.0f (%.0f within %.1f s) consciousness %.0f, mode was %d, dist %.0f, Fear %.3f", who.c_str(),
+                     why, stamina, health, b.ref_health - health, cfg.foe_back_off_hit_s, cons, (int)*mode, dist, b.fear);
+        }
+        // The pick, in order: Attack Intent >= 1 -> attack; Attack > Defend x Fear -> attack; Defend > Retreat ->
+        // defend; Retreat > Defend -> retreat. Its inputs are set just before his tick:
+        // - Distance To Target 10000 (the game's own "no one near", Start Aggressive): the pick reads his last tick's (it is
+        //   written after the pick, like Active Weapon Length), so he is out of reach: Attack Intent's
+        //   in-reach floor of 1 is off and its range term is 0. His tick writes the real distance right
+        //   after the pick, so his walk-to and range use it. What is left of Attack Intent (Strangle Rate floor, round 6: up
+        //   to 0.44) must not beat Defend x Fear:
+        // - Fear 0.85 (eased only 0.01/s toward its target) and Defend Intent 0.9 (it moves at most ~3/s):
+        //   Defend x Fear ~0.77, under Retreat Intent 1 (after its own -1/s update ~0.986): retreat (2). Fear stays
+        //   under 0.9: at 0.9 his Give Up Meter fills in 1 s and he surrenders (Lose Match; round 7).
+        //   His Fear from before is put back when he comes back.
+        // - the game's Retreat flag (set only by Lose Match in the game): his walk-to is 200 cm straight away from you while
+        //   the mode is not attack, not the approach point, which is your own spot whenever his last move failed.
+        put(STR("Distance To Target"), 10000.0);
+        put(STR("Fear"), 0.85);
+        put(STR("Defend Intent"), 0.9);
+        put(STR("Retreat Intent"), 1.0);
+        set_bool_property(context, STR("Retreat"), true);
+        g_back_off_ticks += 1.0;
+    }
+
     struct Defend { double gx = 0.0, gy = 0.0, until = 0.0, aim_t = 0.0; bool parry = false; };
     std::unordered_map<UObject*, Defend> g_defend; // by his AI controller
     double g_defend_ticks = 0.0; // test: his AI ticks whose aim the guard took over (expect foe_defend_ticks)
@@ -40452,6 +40606,20 @@ namespace
         if (w == "foe_ripostes") { value = g_ripostes; return true; }
         if (w == "foe_parry_max") { value = g_parry_max; return true; } // pose_vr_parry: highest foe Parry Rate since the case began
         if (w == "foe_defend_ticks") { value = g_defend_ticks; return true; } // pose_vr_blade_defend: AI ticks guarded
+        if (w == "foe_back_offs") { value = g_back_off_count; return true; }     // foe_back_off: back-offs started
+        if (w == "foe_back_off_ticks") { value = g_back_off_ticks; return true; } // foe_back_off: AI ticks spent backing off
+        if (w == "foe_mode" || w == "foe_stamina" || w == "foe_retreat")
+        {
+            // The first other Willie's AI: Combat Behavior (0/2 retreat, 3 hold, 4 defend, 5 attack), My Stamina, Retreat Intent.
+            std::vector<UObject*> all;
+            UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
+            UObject* ai = nullptr;
+            for (UObject* o : all)
+                if (o && o != pawn && object_alive(o) && o->GetName().rfind(STR("Default__"), 0) != 0 && (ai = object_property(o, STR("Controller")))) break;
+            if (!ai) return false;
+            value = diag_value(ai, w == "foe_mode" ? STR("Combat Behavior") : w == "foe_stamina" ? STR("My Stamina") : STR("Retreat Intent"));
+            return !std::isnan(value);
+        }
         if (w == "foe_space_level") { value = g_space_max; return true; } // pose_vr_blade_space_cm: highest Threat Level a held blade gave
         if (w == "stance" || w == "foe_threatened" || w == "foe_ai_threat")
         {
@@ -45900,6 +46068,7 @@ class HalfSwordVR : public CppUserModBase
         Hook::RegisterProcessEventPostCallback(&ev_post, {false, false, STR("HalfSwordVR"), STR("CostProbePost")});
         Hook::RegisterProcessEventPostCallback(&capsule_after_tick, {false, false, STR("HalfSwordVR"), STR("CapsuleAfter")});
         Hook::RegisterProcessEventPostCallback(&ai_defend_after_tick, {false, false, STR("HalfSwordVR"), STR("AiDefendAfter")});
+        Hook::RegisterProcessEventPreCallback(&ai_back_off_before_tick, {false, false, STR("HalfSwordVR"), STR("AiBackOffBefore")});
         Hook::RegisterProcessEventPostCallback(&pose_after_anim_update, {false, false, STR("HalfSwordVR"), STR("PoseAfterAnim")});
         Hook::RegisterProcessEventPostCallback(&feet_after_anim_update, {false, false, STR("HalfSwordVR"), STR("FeetAfterAnim")});
         Hook::RegisterProcessEventPostCallback(&fingers_after_anim_update, {false, false, STR("HalfSwordVR"), STR("FingersAfterAnim")});
