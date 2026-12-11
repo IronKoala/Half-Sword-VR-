@@ -33755,13 +33755,17 @@ namespace
     // wind-up is done): frame = MakeTransform(My Pawn Spine_05 Loc, Control Rotation, 1); local =
     // InverseTransformLocation(frame, Target Spine_05 Loc); its right/up (Y, -Z) is lerped to Threat Direction by
     // Threat Level and sets the direction the aim moves (x135, clamped 75-90) = Attack Aim Point. That
-    // InverseTransformLocation (the only one in the graph given Target Spine_05 Loc; the next statement is) is
+    // InverseTransformLocation (the only one in the graph given Target Spine_05 Loc; offsets by build below) is
     // the one place the target's body enters a swing. Its result is moved here by the chosen spot's offset from his
     // spine_05, in the same frame, so the rest of the game's rule (threat lerp, size clamp, overhead override for a
     // fallen target) runs as written. Thrusts (aim 0) and polearm/half-sword swings have no target
     // point and are not touched.
-    constexpr long long kFoeAimNext = 52268;    // the statement after the call (Stack.Code after it returns)
-    constexpr int32_t kFoeAimScriptSize = 168071; // ExecuteUbergraph_AI_BP's bytecode size in the build
+    // The statement after that call (Stack.Code after it returns), by ExecuteUbergraph_AI_BP's bytecode size: the
+    // Nov 17 build (168071: call, next) and the current game (build of Nov 22, 168349: the same block
+    // shifted, call, next; re-read 2026-12-11). Any other size = a game build not checked: left alone.
+    struct FoeAimBuild { int32_t size; long long next; };
+    constexpr FoeAimBuild kFoeAimBuilds[] = {{168349, 50978}, {168071, 52268}};
+    long long g_foe_aim_next = -1;
     UFunction* g_foe_aim_ug = nullptr;           // ExecuteUbergraph_AI_BP once seen
     UFunction* g_foe_aim_not[64] = {};           // other callers already ruled out (cheap reject)
     int g_foe_aim_not_n = 0;
@@ -33804,11 +33808,16 @@ namespace
             for (int i = 0; i < g_foe_aim_not_n; ++i)
                 if (g_foe_aim_not[i] == caller) return;
             bool ug = caller->GetName() == STR("ExecuteUbergraph_AI_BP");
-            if (ug && caller->GetScript().Num() != kFoeAimScriptSize)
+            if (ug)
             {
-                HSVR_LOG("FoeAim: AI_BP's graph is %d bytes, not the %d this was made for (game updated?): weak-spot aim OFF",
-                         (int)caller->GetScript().Num(), (int)kFoeAimScriptSize);
-                ug = false;
+                for (const FoeAimBuild& b : kFoeAimBuilds)
+                    if (caller->GetScript().Num() == b.size) g_foe_aim_next = b.next;
+                if (g_foe_aim_next < 0)
+                {
+                    HSVR_LOG("FoeAim: AI_BP's graph is %d bytes, not a build this was checked against (game updated?): weak-spot aim OFF",
+                             (int)caller->GetScript().Num());
+                    ug = false;
+                }
             }
             if (!ug)
             {
@@ -33816,14 +33825,14 @@ namespace
                 return;
             }
             g_foe_aim_ug = caller;
-            HSVR_LOG("FoeAim: found the foes' swing aim (ExecuteUbergraph_AI_BP)");
+            HSVR_LOG("FoeAim: found the foes' swing aim (ExecuteUbergraph_AI_BP, %d bytes, next statement @%lld)", (int)caller->GetScript().Num(), g_foe_aim_next);
         }
         long long at = (long long)(code - caller->GetScript().GetData());
         {
             static int shown = 0; // the first few graph calls, to confirm the offset rule
             if (shown < 12) ++shown, HSVR_LOG("FoeAim: graph call at @%lld by %ls", at, up->Object() ? up->Object()->GetName().c_str() : STR("?"));
         }
-        if (at != kFoeAimNext) return;
+        if (at != g_foe_aim_next) return;
         using hsvr::Vec3;
         UObject* ai = up->Object();
         UObject* target = ai ? object_property(ai, STR("Target")) : nullptr;
