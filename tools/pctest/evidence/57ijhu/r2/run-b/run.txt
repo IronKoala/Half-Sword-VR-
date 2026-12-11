@@ -1,0 +1,23 @@
+out C:\Users\matth\Documents\Codex\HalfSwordDecomp\private\suite-57ijhu-r2b
+test dll 790ab4114872e60e7cad6673151e4b28c32bee91
+game window: offscreen
+launch 1 (fresh): test room after 17 s
+nopav_knight                             fresh   pass      pass 7 fail 0   33 s spawn 433 708 fps 66.8
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 2 (fresh): test room after 18 s
+sm_two_hand_heavy_l                      fresh   FAIL      pass 21 fail 1   58 s spawn 1010 708 fps 69.8
+  launch 2 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 3 (fresh): test room after 18 s
+sm_two_hand_light_l                      fresh   pass      pass 19 fail 0   50 s spawn 433 708 fps 69.4
+  launch 3 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 4 (fresh): test room after 17 s
+two_hand_strapped                        fresh   pass      pass 20 fail 0   50 s spawn 722 442 fps 71.2
+  launch 4 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 5 (fresh): test room after 17 s
+two_polehammer                           fresh   pass      pass 20 fail 0   34 s spawn 945 490 fps 72
+  launch 5 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 6 min; results C:\Users\matth\Documents\Codex\HalfSwordDecomp\private\suite-57ijhu-r2b\results.csv
