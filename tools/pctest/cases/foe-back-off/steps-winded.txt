@@ -1,0 +1,35 @@
+# Foe back-off (thread 9953gp, 2026-12-11), VR in the Yard: a free foe 180 cm in front, arming sword held still in a guard.
+# 14.5 s: his Stamina is set to 3 (winded). With foe_back_off=1 he must back off (retreat mode 2, walk-to distance >= 500 cm),
+# get his stamina back, and come back. With foe_back_off=0 the game is as shipped: no back-off. Distances/modes recorded.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.7:hsvr.fake_look 0
+0.75:hsvr.fake_look_foe 1
+0.8:hsvr.player_immortal
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2.5:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+3:hsvr.squeeze 1 1
+3.5:hsvr.arm_move 1
+4.5:hsvr.expect held_r = 1 a sword in the right hand
+5:hsvr.foe_front 180
+5.2:hsvr.foe_wake
+5.3:hsvr.mark
+14:hsvr.expect foe_dist >= 0 (record) distance before he is winded, cm
+14.1:hsvr.expect foe_mode >= 0 (record) his mode before (5 attack, 4 defend, 3 hold, 2/0 retreat)
+14.2:hsvr.expect foe_stamina >= 0 (record) his stamina before
+14.5:hsvr.foe_set Stamina 3
+16:hsvr.expect foe_stamina >= 0 (record) his stamina just after
+16.5:hsvr.expect foe_mode >= 0 (record) his mode 2 s after (expect 2 with back-off on)
+18:hsvr.expect foe_back_offs >= 0 (record) back-offs started
+20:hsvr.expect foe_dist >= 0 (record) distance 5.5 s after, cm
+20.1:hsvr.expect foe_mode >= 0 (record) his mode 5.5 s after
+24:hsvr.expect foe_dist >= 0 (record) distance 9.5 s after, cm
+24.1:hsvr.expect foe_stamina >= 0 (record) his stamina 9.5 s after
+24.2:hsvr.expect foe_back_off_ticks >= 0 (record) AI ticks spent backing off
+34:hsvr.expect foe_dist >= 0 (record) distance 19.5 s after (back?), cm
+34.1:hsvr.expect foe_mode >= 0 (record) his mode 19.5 s after
+34.2:hsvr.expect foe_stamina >= 0 (record) his stamina 19.5 s after
+44:hsvr.expect foe_dist >= 0 (record) distance 29.5 s after, cm
+44.1:hsvr.expect foe_back_offs >= 0 (record) back-offs started by the end
+45:quit
