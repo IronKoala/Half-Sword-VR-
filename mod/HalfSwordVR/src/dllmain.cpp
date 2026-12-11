@@ -416,6 +416,9 @@ namespace
     };
 #define HSVR_SUB_CAT2(a, b) a##b
 #define HSVR_SUB_CAT(a, b) HSVR_SUB_CAT2(a, b)
+// A timer over a stretch that is not one block: HSVR_SUB_BEGIN(v, "label") ... HSVR_SUB_END(v) (an early return in between drops it).
+#define HSVR_SUB_BEGIN(var, label) static SubAcc* var##_acc = sub_register(label); uint64_t var##_at = perf_now()
+#define HSVR_SUB_END(var) (var##_acc->ticks.fetch_add(perf_now() - var##_at, std::memory_order_relaxed), var##_acc->calls.fetch_add(1, std::memory_order_relaxed))
 #define HSVR_SUB(label) static SubAcc* HSVR_SUB_CAT(sub_acc_, __LINE__) = sub_register(label); SubScope HSVR_SUB_CAT(sub_scope_, __LINE__)(HSVR_SUB_CAT(sub_acc_, __LINE__))
 
     // Still a live object: not destroyed and not waiting for clean-up (below, after Call). Only for
@@ -431,6 +434,21 @@ namespace
         if (!players || players->Num < 1 || !players->Data) return nullptr;
         UObject* local_player = static_cast<UObject*>(players->Data[0]);
         return object_property(local_player, STR("PlayerController"));
+    }
+
+    // A Willie (his full name has "Willie_BP"), asked once per class: GetFullName builds the whole outer path,
+    // and this is asked every frame.
+    bool is_willie_pawn(UObject* pawn)
+    {
+        if (!pawn) return false;
+        static UStruct* asked_cls = nullptr;
+        static bool asked_willie = false;
+        if (pawn->GetClassPrivate() != asked_cls)
+        {
+            asked_cls = pawn->GetClassPrivate();
+            asked_willie = pawn->GetFullName().find(STR("Willie_BP")) != std::wstring::npos;
+        }
+        return asked_willie;
     }
 
     UObject* find_pawn_mesh(UObject** out_pawn = nullptr)
@@ -756,7 +774,7 @@ namespace
         if (!cfg.log_body) return;
         UObject* pawn = nullptr;
         UObject* mesh = find_pawn_mesh(&pawn);
-        if (mesh && pawn && pawn->GetFullName().find(STR("Willie_BP")) != std::wstring::npos) log_body(pawn, mesh, cfg);
+        if (mesh && is_willie_pawn(pawn)) log_body(pawn, mesh, cfg);
     }
 
     // ---- Phase 3 probe: posing bones through ABP_Willie's Modify Bone nodes ----------------------
@@ -5364,7 +5382,7 @@ namespace
         if (pawn && pawn == g_pose.pawn) late_restore(); // the head pieces back on his body (pose_helmet_late)
         else g_late_moved.clear();
         g_head_used.valid = false;
-        bool willie = pawn && pawn->GetFullName().find(STR("Willie_BP")) != std::wstring::npos;
+        bool willie = is_willie_pawn(pawn);
         UObject* driver = willie ? object_property(pawn, STR("DriverSkeleton")) : nullptr;
         UObject* instance = object_property(driver, STR("AnimScriptInstance"));
         bool abp = instance && instance->GetClassPrivate()->GetName().find(STR("ABP_Willie")) != std::wstring::npos;
@@ -5411,6 +5429,7 @@ namespace
         }
         // Dead, or both legs out: he falls (physics on) and nothing below poses him.
         if (g_pose.calibrated && injury_down_tick(cfg, pawn, mesh)) return;
+        HSVR_SUB_BEGIN(start_sub, "pose:start_to_room");
         // Keep physics off: the game turns it on again after a spawn and when it rescales the body.
         double now = now_seconds();
         // For a moment after a strength gain the check runs every tick: the game's rescale switches his
@@ -5520,6 +5539,7 @@ namespace
                 }
             }
         }
+        HSVR_SUB_END(start_sub);
         // His mesh stands on the capsule; the body solver puts his pelvis (and so his crouch and lean) itself.
         // The capsule's height, smoothed once a frame (see g_actor_z_smooth); the view uses the same value.
         {
@@ -5554,11 +5574,11 @@ namespace
             g_button_crouch = 0.0, g_button_crouch_on = false;
         g_crouch_want_cm = g_crouch_drop; // (last frame's body solve)
         if (g_crouch_drop > 10.0) crouch_push_log(pawn, mesh);
-        item_watch_tick(pawn);
-        leg_guard_tick(pawn, object_property(pawn, STR("Mesh")), cfg);
-        shoulder_slot_tick(pawn, object_property(pawn, STR("Mesh")), cfg);
-        lamp_probe_tick(pawn);
-        chain_watch_tick(pawn);
+        { HSVR_SUB("pose:item_watch"); item_watch_tick(pawn); }
+        { HSVR_SUB("pose:leg_guard"); leg_guard_tick(pawn, object_property(pawn, STR("Mesh")), cfg); }
+        { HSVR_SUB("pose:shoulder_slot"); shoulder_slot_tick(pawn, object_property(pawn, STR("Mesh")), cfg); }
+        { HSVR_SUB("pose:lamp_probe"); lamp_probe_tick(pawn); }
+        { HSVR_SUB("pose:chain_watch"); chain_watch_tick(pawn); }
         {
             // pose_capsule_no_push: the engine's character physics interaction off (touch impulses and repulsion on loose
             // things by the capsule); the game's own push factors are already 0. Set once per pawn, and back when switched off.
@@ -5594,6 +5614,7 @@ namespace
             have_last = true;
         }
 
+        HSVR_SUB_BEGIN(head_sub, "pose:head");
         Quat component_inv = component_rotation(driver).inverse();
         bool have_look = false;
         Quat look_rot;
@@ -5662,15 +5683,17 @@ namespace
             have_look = have;
             look_rot = head_rot;
         }
-        armour_scan(cfg, pawn, mesh);
+        HSVR_SUB_END(head_sub);
+        { HSVR_SUB("pose:armour_scan"); armour_scan(cfg, pawn, mesh); }
         // His hips, spine, neck, head and legs (the body solver); the arms after, from the chest it put.
-        if (!cfg.body_solver || !body_tick(cfg, pawn, driver, state, heading, actor)) body_release();
+        { HSVR_SUB("pose:body_solver"); if (!cfg.body_solver || !body_tick(cfg, pawn, driver, state, heading, actor)) body_release(); }
         // The elbow solver's frame: where the chest the body solver just put faces. The capsule heading can be 50-90 deg off
         // it (playtest 2026-12-09 evening markers 03/05/14: chest turned 90/75/50 deg from the heading; the hand then read as
         // 29 cm across the body, so "down and out" put the elbow 19.7 cm into his chest or up by his face). Re-run offline on
         // those frames with the chest's yaw: elbow out 15 / down 9.5 cm (m03), down 13.6 (m05), down 7.8 forward 7 (m14).
         Quat arm_frame = body;
         if (cfg.pose_arm_chest_frame && g_body_active.load() && g_body.last.valid) arm_frame = quat_from_yaw_deg(g_body.last.torso_yaw_deg);
+        HSVR_SUB("pose:arms_and_log");
         for (int side = 0; side < 2; ++side)
         {
             if (cfg.pose_arms)
@@ -32987,9 +33010,10 @@ namespace
             v3(g_solved_S[side]), v3(g_solved_E[side]), v3(g_solved_H[side]);
             v3(socket_location(g_pose.driver, bone_fname(side == 0 ? "upperarm_l" : "upperarm_r")));
         }
-        for (FName bn : g_frame_bones) v3(socket_location(mesh, bn));
+        { HSVR_SUB("frames:bones"); for (FName bn : g_frame_bones) v3(socket_location(mesh, bn)); }
         row += "\n";
         fputs(row.c_str(), g_frames);
+        HSVR_SUB("frames:state_and_foes");
         // His every variable, his movement and his held weapons, as they change; then the fighters near him.
         state_delta(pawn, "player", now);
         state_delta(object_property(pawn, STR("CharacterMovement")), "player movement", now);
@@ -35560,7 +35584,7 @@ namespace
         last = now;
         UObject* pawn = nullptr;
         find_pawn_mesh(&pawn);
-        bool willie = pawn && pawn->GetFullName().find(STR("Willie_BP")) != std::wstring::npos;
+        bool willie = is_willie_pawn(pawn);
         bool want = cfg.hide_own_head && willie && cfg.anchor == "head" && !hsvr::shared().third_person.load() && hsvr::shared().stereo_installed.load();
         see_fp = willie && pawn == g_helmet_pawn && cfg.anchor == "head" && !hsvr::shared().third_person.load() && hsvr::shared().stereo_installed.load();
         helmet_view_update(cfg, see_fp);
@@ -39518,7 +39542,7 @@ namespace
 
     void test_room_tick(const hsvr::Config& cfg)
     {
-        train_button_tick(cfg);
+        { HSVR_SUB("room:train_button"); train_button_tick(cfg); }
         if (!g_room.booted || g_room.failed || g_room.done) return;
         double now = hsvr::now_seconds();
         // Any save the game writes while the room is up is undone.
@@ -39528,10 +39552,30 @@ namespace
             FILETIME t{};
             if (file_time(g_room.save_path, t) && (!g_room.save_time_known || CompareFileTime(&t, &g_room.save_time) != 0)) room_restore_save("the game saved");
         }
-        room_blackout_tick(); // fades in once the room is up; never black more than 20 s
+        { HSVR_SUB("room:blackout"); room_blackout_tick(); } // fades in once the room is up; never black more than 20 s
         UObject* controller = find_player_controller();
         if (!controller) return;
-        bool in_room = controller->GetFullName().find(g_room.map_key) != std::wstring::npos;
+        bool in_room;
+        {
+            // Asked once per controller (a new map makes a new one; a freed one is forgotten by the GC hook) and
+            // whenever the room's map changes: GetFullName builds the whole outer path every frame otherwise.
+            HSVR_SUB("room:in_room");
+            static UObject* asked = nullptr;
+            static std::wstring asked_key;
+            static bool asked_in = false;
+            static double asked_at = -1e9;
+            static bool tracked = track_freed(&asked);
+            (void)tracked;
+            // Also once a second: a new controller could take a freed one's address before the GC hook runs.
+            if (controller != asked || asked_key != g_room.map_key || now - asked_at >= 1.0)
+            {
+                asked = controller;
+                asked_at = now;
+                asked_key = g_room.map_key;
+                asked_in = controller->GetFullName().find(g_room.map_key) != std::wstring::npos;
+            }
+            in_room = asked_in;
+        }
         if (!in_room)
         {
             if (g_room.entered) room_leave();
@@ -39582,9 +39626,9 @@ namespace
             if (g_room.black_since >= 0.0) g_room.reveal_at = now;
             HSVR_LOG("TestRoom: the room is ready");
         }
-        room_settle_foes();
-        if (g_room.stage >= 1) room_respawn_tick(player);
-        if (g_room.stage >= 2) room_books_tick(player);
+        { HSVR_SUB("room:settle_foes"); room_settle_foes(); }
+        if (g_room.stage >= 1) { HSVR_SUB("room:respawn"); room_respawn_tick(player); }
+        if (g_room.stage >= 2) { HSVR_SUB("room:books"); room_books_tick(player); }
         // Diagnostics: for 5 s from the room going up, every table or loose weapon near the
         // tables that moves more than 3 cm between samples (20 a second).
         if (g_room.watch_from > 0.0 && now - g_room.watch_from < 5.0 && now >= g_room.next_watch)
@@ -39617,6 +39661,7 @@ namespace
         // fighting before the room is set up), and again if it comes back on (zombie revive).
         if (now >= g_room.next_sweep)
         {
+            HSVR_SUB("room:ai_sweep");
             g_room.next_sweep = now + 0.25;
             std::vector<UObject*> ais;
             UObjectGlobals::FindAllOf(STR("AI_BP_C"), ais);
@@ -45474,34 +45519,50 @@ namespace
             }
             if (!inside.empty()) HSVR_LOG("Perf inside (ms a frame, calls a frame): %s", inside.c_str());
         }
-        // What the game has, to tell a pile-up (bodies, decals, actors) from the mod's own time.
-        uint64_t census_start = perf_now();
-        auto count = [](const TCHAR* cls) {
-            std::vector<UObject*> v;
-            UObjectGlobals::FindAllOf(cls, v);
-            return (int)v.size();
-        };
-        int actors = count(STR("Actor")), willies = count(STR("Willie_BP_C")), weapons = count(STR("ModularWeaponBP_C")), ais = count(STR("AI_BP_C"));
-        int decals = count(STR("DecalComponent"));
-        std::vector<UObject*> prims;
-        UObjectGlobals::FindAllOf(STR("PrimitiveComponent"), prims);
-        int simulating = 0, sim_skel = 0;
-        for (UObject* p : prims)
+        // Settings reads and log writes (all threads) over the stretch, a frame.
+        static uint64_t last_cfg_reads = 0, last_log_lines = 0, last_log_ticks = 0;
+        uint64_t cfg_reads_now = hsvr::config_reads(), log_lines_now = 0, log_ticks_now = 0;
+        hsvr::log_stats(log_lines_now, log_ticks_now);
+        double config_reads = (double)(cfg_reads_now - last_cfg_reads), log_lines = (double)(log_lines_now - last_log_lines),
+               log_ms = (log_ticks_now - last_log_ticks) * ms_per_tick;
+        last_cfg_reads = cfg_reads_now, last_log_lines = log_lines_now, last_log_ticks = log_ticks_now;
+        // What the game has, to tell a pile-up (bodies, decals, actors) from the mod's own time. Counted at most
+        // once a minute: the count walks every object and asks each of ~3000 primitives whether it simulates
+        // (4-6 ms on the game thread, a dropped headset frame on every Perf line; Dec 10 playtest log).
+        static double census_at = -1e9;
+        if (now - census_at >= 60.0)
         {
-            if (!p || p->GetName().rfind(STR("Default__"), 0) == 0) continue;
-            UFunction* fn = func_chain(p, STR("IsSimulatingPhysics"));
-            if (!fn) continue;
-            IsSimulatingParams q{};
-            p->ProcessEvent(fn, &q);
-            if (!q.ReturnValue) continue;
-            ++simulating;
-            if (is_a(p, STR("SkeletalMeshComponent"))) ++sim_skel;
+            census_at = now;
+            uint64_t census_start = perf_now();
+            auto count = [](const TCHAR* cls) {
+                std::vector<UObject*> v;
+                UObjectGlobals::FindAllOf(cls, v);
+                return (int)v.size();
+            };
+            int actors = count(STR("Actor")), willies = count(STR("Willie_BP_C")), weapons = count(STR("ModularWeaponBP_C")), ais = count(STR("AI_BP_C"));
+            int decals = count(STR("DecalComponent"));
+            std::vector<UObject*> prims;
+            UObjectGlobals::FindAllOf(STR("PrimitiveComponent"), prims);
+            int simulating = 0, sim_skel = 0;
+            for (UObject* p : prims)
+            {
+                if (!p || p->GetName().rfind(STR("Default__"), 0) == 0) continue;
+                UFunction* fn = func_chain(p, STR("IsSimulatingPhysics"));
+                if (!fn) continue;
+                IsSimulatingParams q{};
+                p->ProcessEvent(fn, &q);
+                if (!q.ReturnValue) continue;
+                ++simulating;
+                if (is_a(p, STR("SkeletalMeshComponent"))) ++sim_skel;
+            }
+            double census_ms = (perf_now() - census_start) * ms_per_tick;
+            HSVR_LOG("Perf: game has %d objects, %d actors, %d Willies, %d weapons, %d AIs, %d decals, %d primitives (%d simulating, %d of them skeletal); "
+                     "counted in %.1f ms (once a minute)",
+                     Unreal::UObjectArray::GetNumElements(), actors, willies, weapons, ais, decals, (int)prims.size(), simulating, sim_skel, census_ms);
         }
-        double census_ms = (perf_now() - census_start) * ms_per_tick;
-        HSVR_LOG("Perf: %.1f fps (frame %.1f ms mean, %.0f worst) over %.0f s; mod %.2f ms a frame%s; game has %d objects, %d actors, %d Willies, %d weapons, %d AIs, "
-                 "%d decals, %d primitives (%d simulating, %d of them skeletal); counted in %.1f ms",
-                 frames / (now - since), 1000.0 * dt_sum / frames, 1000.0 * dt_max, now - since, total, parts.c_str(), Unreal::UObjectArray::GetNumElements(), actors,
-                 willies, weapons, ais, decals, (int)prims.size(), simulating, sim_skel, census_ms);
+        HSVR_LOG("Perf: %.1f fps (frame %.1f ms mean, %.0f worst) over %.0f s; mod %.2f ms a frame%s; config reads %.0f a frame; log %.0f lines a frame, %.3f ms",
+                 frames / (now - since), 1000.0 * dt_sum / frames, 1000.0 * dt_max, now - since, total, parts.c_str(), config_reads / frames,
+                 log_lines / frames, log_ms / frames);
         probes_report(frames, ms_per_tick, now - since);
         segments_report(frames, ms_per_tick);
         since = now;
