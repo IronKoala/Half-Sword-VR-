@@ -16571,7 +16571,11 @@ namespace
                 continue;
             }
             hsvr::Vec3 d;
-            fake_hand_to_foe_bone(sd, f.bone, f.cm, f.up, 0.35, d); // eased: the hand reaches its target a frame or two late
+            // Eased (the hand reaches its target a frame or two late), and only while the hand is near its aim: a hand held back by
+            // its reach would otherwise wind the shift up without end (round 4: 1,370-6,600 cm).
+            double keep[3] = {g_fake_hand_shift[sd][0].load(), g_fake_hand_shift[sd][1].load(), g_fake_hand_shift[sd][2].load()};
+            if (fake_hand_to_foe_bone(sd, f.bone, f.cm, f.up, 0.35, d) && hsvr::length(d) > 0.35 * 20.0)
+                for (int k = 0; k < 3; ++k) g_fake_hand_shift[sd][k].store(keep[k]);
         }
     }
 

@@ -11,10 +11,11 @@
 1.9:hsvr.expect held_l = 0 left hand empty
 2.0:hsvr.arm_move 1
 2.6:hsvr.foe_bone_at_hand 1 8 head
+2.65:hsvr.foe_freeze 1
 2.7:hsvr.foe_bone_at_hand 1 8 head
-# Both hands put on his head (each from 25 cm off along its palm, 9 cm above his head bone = mid-skull); "follow" keeps them there
-# every tick until they hold, then both close in the same tick. He is not frozen (Dec 11: a frozen foe sagged 5-22 cm, read as
-# Fallen, which let quick_strong snap an unhurt foe, and shoved the player 7-57 cm).
+# Both hands put on his head while he is frozen (each from 25 cm off along its palm, 9 cm above his head bone = mid-skull; "follow" keeps
+# them there every tick until they hold, since a "frozen" foe still sags and shoves), then he is
+# unfrozen and both close in the same tick (a frozen foe's bones don't simulate and the game won't latch them).
 2.8:hsvr.hand_to_foe_bone 0 25 head 9 follow
 2.8:hsvr.hand_to_foe_bone 1 25 head 9 follow
 3.2:hsvr.hand_to_foe_bone 0 25 head 9 follow
@@ -27,6 +28,7 @@
 3.8:hsvr.hand_to_foe_bone 1 9 head 9 follow
 4.0:hsvr.hand_to_foe_bone 0 9 head 9 follow
 4.0:hsvr.hand_to_foe_bone 1 9 head 9 follow
+4.15:hsvr.foe_freeze 0
 4.15:hsvr.squeeze 1 1
 4.15:hsvr.squeeze 0 1
 4.3:hsvr.wait grabbed_r = 1 2 0 his head is held (right)
