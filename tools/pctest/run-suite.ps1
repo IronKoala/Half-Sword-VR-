@@ -127,8 +127,11 @@ function Assert-Alone {
     $n = $p.Name -replace '\.exe$', ''
     if ($script:mine.ContainsKey([int]$p.ProcessId)) { continue }
     if ($Copy) {
-      # Only a game from THIS copy that this run did not start is in the way; his game and other copies are not.
+      # A game from THIS copy that this run did not start is in the way; other test copies are not.
       if ($p.ExecutablePath -and $p.ExecutablePath.StartsWith($game + "\", [StringComparison]::OrdinalIgnoreCase)) { throw "FOREIGN GAME in $game mid-run: pid $($p.ProcessId)" }
+      # His own Half Sword (not from a test copy) stops the run before its next launch: while he plays, nothing runs (install/test
+      # rule 1). 2026-12-11 13:27Z his game started during 57ijhu r4 and this kept launching test games for 12 more minutes.
+      if ($p.Name -like "HalfSwordUE5*" -and -not ($p.ExecutablePath -and $p.ExecutablePath -like "C:\HSTest\*")) { throw "HIS GAME started mid-run: $($p.Name) pid $($p.ProcessId) ($($p.ExecutablePath)); stopping" }
       continue
     }
     foreach ($g in $vrGames) { if ($n -like $g) { throw "FOREIGN GAME mid-run: $($p.Name) pid $($p.ProcessId) started $($p.CreationDate)" } }
