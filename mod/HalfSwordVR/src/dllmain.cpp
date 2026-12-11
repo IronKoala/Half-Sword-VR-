@@ -35505,7 +35505,8 @@ namespace
             // Mouse and keyboard (the plain game): only the read-only AI log, for flat reference runs.
             // (Posing is off there, so his pawn is looked up once a second; the check order keeps other calls cheap.)
             // (hsvr.weapon_push runs here too: flat Half Sword's own hold is the blade-on-blade reference.)
-            if ((hsvr::config().dev_ai_threat_log > 0.0 || g_push.on) && context && function &&
+            // (hsvr.player_dismember too: its Dismember Function Delayed call is 0.1 s after Initiate.)
+            if ((hsvr::config().dev_ai_threat_log > 0.0 || g_push.on || g_dismember_test.pending) && context && function &&
                 (g_receive_tick ? function == g_receive_tick : function->GetName() == STR("ReceiveTick")))
             {
                 static UObject* me = nullptr;
@@ -35516,6 +35517,7 @@ namespace
                 {
                     if (hsvr::config().dev_ai_threat_log > 0.0) ai_threat_log(context);
                     weapon_push_tick(context);
+                    player_dismember_tick(context);
                 }
             }
             return;
