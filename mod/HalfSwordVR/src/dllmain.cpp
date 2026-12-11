@@ -5749,6 +5749,10 @@ namespace
     hsvr::Vec3 g_knock_mark{};
     double g_knock_moved_max = 0.0;
     int g_knock_pushes = 0, g_knock_fallen_ticks = 0;
+    double g_knock_speed_max = 0.0, g_knock_stumble_max = 0.0, g_knock_tilt_max = 0.0; // capsule cm/s, |Pain Stumble Immediate| cm, pelvis->head deg
+    int g_knock_asleep_ticks = 0;
+    double g_knock_first_fall_t = -1.0, g_knock_mark_t = -1.0;                        // first Fallen tick since the mark (s after it)
+    hsvr::Vec3 vec_property(UObject* owner, const TCHAR* name);
     void knock_add_impulse(const hsvr::Vec3& j)
     {
         if (g_knock_skip_script) return;
@@ -5761,6 +5765,10 @@ namespace
         g_knock_moved_max = 0.0;
         g_knock_pushes = 0;
         g_knock_fallen_ticks = 0;
+        g_knock_speed_max = g_knock_stumble_max = g_knock_tilt_max = 0.0;
+        g_knock_first_fall_t = -1.0;
+        g_knock_asleep_ticks = 0;
+        g_knock_mark_t = hsvr::now_seconds();
     }
     // Step Height 2 just before his tick: the leash's height uses this value (walking_floor_loss.md).
     bool g_step_h2_have = false;
@@ -6913,7 +6921,39 @@ namespace
                 if (!g_knock_mark_have) g_knock_mark = at, g_knock_mark_have = true;
                 hsvr::Vec3 d{at.x - g_knock_mark.x, at.y - g_knock_mark.y, 0.0};
                 g_knock_moved_max = (std::max)(g_knock_moved_max, hsvr::length(d));
-                if (bool_property(context, STR("Fallen"))) ++g_knock_fallen_ticks;
+                bool fallen = bool_property(context, STR("Fallen"));
+                if (bool_property(context, STR("Asleep"))) ++g_knock_asleep_ticks;
+                if (fallen)
+                {
+                    ++g_knock_fallen_ticks;
+                    if (g_knock_first_fall_t < 0.0 && g_knock_mark_t >= 0.0) g_knock_first_fall_t = tn - g_knock_mark_t;
+                }
+                // How fast the capsule goes, the game's stumble, and his body's lean: what tips the flat Willie over (knock_trip).
+                static hsvr::Vec3 last_at{};
+                static double last_t = -1.0;
+                double speed = 0.0;
+                if (last_t > 0.0 && tn - last_t > 1e-4 && tn - last_t < 0.2)
+                    speed = hsvr::length(hsvr::Vec3{at.x - last_at.x, at.y - last_at.y, 0.0}) / (tn - last_t);
+                last_at = at;
+                last_t = tn;
+                double stumble = hsvr::length(vec_property(context, STR("Pain Stumble Immediate")));
+                double tilt = -1.0;
+                if (UObject* m = object_property(context, STR("Mesh")))
+                {
+                    hsvr::Vec3 pel{}, hd{};
+                    if (bone_location(m, "pelvis", pel) && bone_location(m, "head", hd))
+                    {
+                        hsvr::Vec3 up = hd - pel;
+                        double l = hsvr::length(up);
+                        if (l > 1.0) tilt = std::acos((std::max)(-1.0, (std::min)(1.0, up.z / l))) * 57.29578;
+                    }
+                }
+                g_knock_speed_max = (std::max)(g_knock_speed_max, speed);
+                g_knock_stumble_max = (std::max)(g_knock_stumble_max, stumble);
+                g_knock_tilt_max = (std::max)(g_knock_tilt_max, tilt);
+                if (config().knock_log && (speed > 150.0 || stumble > 20.0 || fallen))
+                    HSVR_LOG_EVERY(0.05, "Knock sample: capsule %.0f cm/s, stumble %.0f cm, lean %.0f deg, Fallen %d, moved %.0f cm", speed, stumble, tilt, (int)fallen,
+                                   hsvr::length(d));
             }
         }
         if (!is_receive_tick(context, function)) return;
@@ -40312,6 +40352,11 @@ namespace
         if (w == "player_moved_max") { value = g_knock_moved_max; return true; }
         if (w == "knock_pushes") { value = g_knock_pushes; return true; }
         if (w == "player_fallen_ticks") { value = g_knock_fallen_ticks; return true; }
+        if (w == "player_speed_max") { value = g_knock_speed_max; return true; }
+        if (w == "player_stumble_max") { value = g_knock_stumble_max; return true; }
+        if (w == "player_lean_max") { value = g_knock_tilt_max; return true; }
+        if (w == "player_first_fall_s") { value = g_knock_first_fall_t; return true; }
+        if (w == "player_asleep_ticks") { value = g_knock_asleep_ticks; return true; } // the game's Asleep (knocked out), flat and VR
         if (w == "leg_contacts") { value = g_count_leg_contacts.load(); return true; }
         if (w == "foot_hits") { value = g_count_foot_hits.load(); return true; }
         if (w == "gear_hits") { value = g_count_gear_hits.load(); return true; }
