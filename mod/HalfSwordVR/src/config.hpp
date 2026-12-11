@@ -1330,6 +1330,14 @@ namespace hsvr
         double armor_strip_cm = 25.0;
         // Taking your own piece off: the count restarts whenever the hand moves faster than this (cm/s).
         double armor_take_still_cms = 25.0;
+        // A piece taken off a body (yours, or a held foe's) comes out of the place it was worn, inside that body's
+        // collision: it ignores that body (bones, capsule, CM_* armour proxies, the other pieces worn) until it is
+        // pose_drop_ignore_clear_cm clear of all of it or armor_take_ignore_s passed, as a B&S item leaving its
+        // holder ignores the ragdoll until it is out. 0 = off (the bevor hopped out of the hand, Dec 10 m16).
+        bool armor_take_ignore = true;
+        double armor_take_ignore_s = 3.0;
+        // Logs, for the first 2.5 s after a take-off, what of that body the piece touches and how far it is from the palm.
+        bool armor_take_log = true;
         // The ghost hand: while his hand stays on a stopped weapon more than pose_ghost_from_cm from
         // your real hand, a see-through glove shows where your hand is. Mesh and material are object
         // paths in the cooked game; offset (cm) and turn (deg) from the hand bone, and scale, for fitting.
