@@ -229,7 +229,10 @@ function Run-Launch($group, [string]$run) {
     $set["mirror_window_res"] = "1280x720"
     $set["screen_percentage"] = "50"
     $set["perf_log_seconds"] = "2"
-    if ($MaxFps -gt 0) { $set["extra_commands"] = ((@($had, "t.MaxFPS $MaxFps") | Where-Object { $_ }) -join ";") }
+    # The copy's own ini may already carry a cap (an earlier run wrote it): drop every t.MaxFPS and add this run's.
+    $keep = @($had -split ";" | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -notmatch "^t\.MaxFPS\b" })
+    if ($MaxFps -gt 0) { $keep += "t.MaxFPS $MaxFps" } else { $keep += "t.MaxFPS 0" }
+    $set["extra_commands"] = ($keep -join ";")
   }
   foreach ($kv in ($extra -split ";")) { if ($kv -match "^([^=]+)=(.*)$") { $set[$matches[1].Trim()] = $matches[2] } }
   $ini = @(Get-Content $files[1].bak | Where-Object { $k = ($_ -split '=', 2)[0]; -not $set.ContainsKey($k) })
