@@ -12242,6 +12242,7 @@ namespace
     // Takes your own worn piece off into that hand: Remove Armor (spawned where the game spawns it), then
     // the hand's grab given the piece, as Strip Armor From Bone does for another's (@19066, @20519).
     // `owner` another Willie (a held foe): his piece, Remove Armor called on him (as Strip does, @19044).
+    void take_off_start(int side, UObject* pawn, UObject* owner, UObject* piece, UObject* comp);
     bool armour_take_own(UObject* pawn, UObject* mesh, int side, int slot, const hsvr::Vec3& hand, UObject* owner = nullptr)
     {
         bool L = side == 0;
@@ -12321,14 +12322,207 @@ namespace
         og.component = comp;
         og.point = hand;
         og.since = hsvr::now_seconds();
+        if (comp) take_off_start(side, pawn, owner, spawned, comp);
         HSVR_LOG("Armour: %s hand took off %ls %ls (%ls): %ls (%ls), Grabbed %d", L ? "left" : "right", whose, armour_slot_name(slot), owner->GetName().c_str(), spawned->GetName().c_str(),
                  comp ? comp->GetName().c_str() : STR("no mesh"), (int)bool_property(pawn, L ? STR("Grabbed L") : STR("Grabbed R")));
         return true;
     }
 
+    // ---- A taken-off piece leaving the body it was worn on (Dec 10 playtest m16: the bevor hops out of the hand) ----
+    // Remove Armor spawns the piece where it was worn (at the slot's socket, inside the wearer's neck/chest), and the
+    // grab reels it from there into the palm (Timeline_35 shortens the hand joint's limit to 0, @668288). Nothing in
+    // the take-off excludes the wearer's collision: the Grab Specific Object path skips the grab's armour branch
+    // (@488313 DisableCollision_SkeletalVsSkeletal) and Remove Armor has none, so the piece starts inside his capsule,
+    // his CM_* armour proxies (kinematic) and the pieces still worn, and is pushed out of them against the joint
+    // (log 4232.468: anchors 40.5 cm apart on a locked, unbroken joint). It ignores that body until it is clear of
+    // it, as a B&S item ignores the ragdoll it is unsnapped from until it has left it.
+    struct TakeOff
+    {
+        UObject* piece = nullptr;          // the spawned armour actor
+        UObject* owner = nullptr;          // the Willie it came off
+        UObject* comp = nullptr;           // its mesh the hand holds
+        std::vector<UObject*> parts;       // its collision parts
+        struct Other { UObject* comp; FName bone; const char* what; };
+        std::vector<Other> others;         // the wearer's collision it starts in
+        std::vector<UObject*> joints;      // no-collide pairs
+        double since = -1.0, last_log = -1.0;
+    };
+    TakeOff g_take_off[2];
+    std::atomic<double> g_take_far[2] = {0.0, 0.0}; // test: worst palm-to-piece gap 0.5-2.5 s after a take-off (cm)
+    std::atomic<int> g_take_touch[2] = {0, 0};      // test: samples in that time with the piece touching the wearer
+    bool g_take_off_tracked = on_freed([] {
+        for (TakeOff& t : g_take_off)
+        {
+            t.joints.erase(std::remove_if(t.joints.begin(), t.joints.end(), [](UObject* o) { return gone(o); }), t.joints.end());
+            if (gone(t.piece) || gone(t.owner) || gone(t.comp)) t.piece = t.owner = t.comp = nullptr;
+            t.parts.erase(std::remove_if(t.parts.begin(), t.parts.end(), [](UObject* o) { return gone(o); }), t.parts.end());
+            t.others.erase(std::remove_if(t.others.begin(), t.others.end(), [](const TakeOff::Other& o) { return gone(o.comp); }), t.others.end());
+        }
+    });
+    void take_off_end(int side, const char* why)
+    {
+        TakeOff& t = g_take_off[side];
+        for (UObject* j : t.joints)
+            if (j && !gone(j) && object_alive(j))
+            {
+                Call d(j, STR("K2_DestroyComponent"));
+                d.object(STR("Object"), j);
+                d.run();
+            }
+        if (!t.joints.empty() || t.piece)
+            HSVR_LOG("Armour: %s hand's taken-off piece collides with its wearer again (%s; %zu pair(s) removed, %.2f s after)", side == 0 ? "left" : "right", why,
+                     t.joints.size(), t.since >= 0.0 ? hsvr::now_seconds() - t.since : 0.0);
+        t = TakeOff{};
+    }
+    // The gap between one part of the piece and one body of the wearer: closest points in turn, three times. 0 = touching or inside.
+    double take_off_gap(UObject* part, UObject* comp, FName bone, hsvr::Vec3 p)
+    {
+        double gap = -1.0;
+        for (int k = 0; k < 3; ++k)
+        {
+            Call a(part, STR("GetClosestPointOnCollision"));
+            a.three(STR("Point"), p.x, p.y, p.z);
+            a.name(STR("BoneName"), FName());
+            a.run();
+            double da = a.number();
+            if (da < 0.0) return gap;
+            if (da == 0.0) return 0.0;
+            hsvr::Vec3 q = a.vec(STR("OutPointOnBody"));
+            Call b(comp, STR("GetClosestPointOnCollision"));
+            b.three(STR("Point"), q.x, q.y, q.z);
+            b.name(STR("BoneName"), bone);
+            b.run();
+            double db = b.number();
+            if (db < 0.0) return gap;
+            if (db == 0.0) return 0.0;
+            gap = db;
+            p = b.vec(STR("OutPointOnBody"));
+        }
+        return gap;
+    }
+    void take_off_start(int side, UObject* pawn, UObject* owner, UObject* piece, UObject* comp)
+    {
+        const hsvr::Config& cfg = hsvr::config();
+        take_off_end(side, "a new take-off");
+        g_take_far[side].store(0.0);
+        g_take_touch[side].store(0);
+        if (!cfg.armor_take_ignore && !cfg.armor_take_log) return;
+        TakeOff& t = g_take_off[side];
+        t.piece = piece;
+        t.owner = owner;
+        t.comp = comp;
+        t.since = hsvr::now_seconds();
+        attached_meshes(comp, nullptr, t.parts, 0);
+        for (UObject* c : static_parts_of(piece))
+            if (std::find(t.parts.begin(), t.parts.end(), c) == t.parts.end()) t.parts.push_back(c);
+        t.parts.erase(std::remove_if(t.parts.begin(), t.parts.end(), [](UObject* c) { return !physics_collides(c); }), t.parts.end());
+        // The wearer's collision: his bones' bodies, capsule, armour proxies, and every piece still on him (worn
+        // skeletal pieces and the static meshes added to him) that collides.
+        UObject* omesh = object_property(owner, STR("Mesh"));
+        if (omesh)
+            for (const FName& b : physics_body_bones(omesh)) t.others.push_back({omesh, b, "bone"});
+        if (UObject* cap = object_property(owner, STR("CapsuleComponent"))) t.others.push_back({cap, FName(), "capsule"});
+        for (const TCHAR* name : k_cm_proxies)
+            if (UObject* cm = object_property(owner, name)) t.others.push_back({cm, FName(), "armour proxy"});
+        std::vector<UObject*> worn;
+        if (RawArray* w = value_ptr<RawArray>(owner, STR("Worn Armor")); w && w->Data)
+            for (int32_t i = 0; i < w->Num; ++i)
+                if (UObject* c = reinterpret_cast<UObject**>(w->Data)[i]; c && object_alive(c)) attached_meshes(c, nullptr, worn, 0);
+        for (UObject* c : static_parts_of(owner)) worn.push_back(c);
+        for (UObject* c : worn)
+        {
+            if (c == omesh || std::find(t.parts.begin(), t.parts.end(), c) != t.parts.end() || !physics_collides(c)) continue;
+            bool dup = false;
+            for (const TakeOff::Other& o : t.others) dup = dup || o.comp == c;
+            if (!dup) t.others.push_back({c, FName(), "worn piece"});
+        }
+        int n = 0;
+        if (cfg.armor_take_ignore)
+            if (UClass* cls = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, STR("/Script/Engine.PhysicsConstraintComponent")))
+                for (UObject* p : t.parts)
+                    for (const TakeOff::Other& o : t.others)
+                        if (UObject* j = no_collision_pair(pawn, cls, p, o.comp, o.bone)) t.joints.push_back(j), ++n;
+        HSVR_LOG("Armour: %s hand's taken-off %ls: %zu part(s) of it, %zu of the wearer's bodies/pieces; %d no-collide pair(s) until it is clear (armor_take_ignore %d)",
+                 side == 0 ? "left" : "right", piece->GetName().c_str(), t.parts.size(), t.others.size(), n, (int)cfg.armor_take_ignore);
+    }
+    void take_off_tick(int side, UObject* pawn, const hsvr::Config& cfg)
+    {
+        TakeOff& t = g_take_off[side];
+        if (!t.piece || !pawn) return;
+        double now = hsvr::now_seconds(), age = now - t.since;
+        if (!object_alive(t.piece) || !object_alive(t.owner) || !t.comp || !object_alive(t.comp))
+        {
+            take_off_end(side, "the piece is gone (worn again or destroyed)");
+            return;
+        }
+        bool logging = cfg.armor_take_log && age <= 2.5;
+        if (t.joints.empty() && !logging)
+        {
+            take_off_end(side, "log window over");
+            return;
+        }
+        if (now - t.last_log < 0.1) return;
+        t.last_log = now;
+        // Nearest of the wearer's collision to the piece, and what it touches.
+        double nearest = 1e9;
+        std::wstring nearest_what, touching;
+        for (const TakeOff::Other& o : t.others)
+        {
+            if (!o.comp || !object_alive(o.comp)) continue;
+            hsvr::Vec3 from = o.bone == FName() ? component_location(o.comp) : socket_location(o.comp, o.bone);
+            for (UObject* p : t.parts)
+            {
+                double d = take_off_gap(p, o.comp, o.bone, from);
+                if (d < 0.0) continue;
+                std::wstring nm = o.comp->GetName() + (o.bone == FName() ? std::wstring() : STR(":") + o.bone.ToString());
+                if (d < nearest) nearest = d, nearest_what = nm;
+                if (d <= 0.5) touching += (touching.empty() ? STR("") : STR(", ")) + nm;
+            }
+        }
+        // The piece from his palm (as the wrap measures it).
+        double palm_gap = -1.0;
+        if (pawn == g_pose.pawn && g_pose.mesh)
+        {
+            std::string sx = side == 0 ? "_l" : "_r";
+            hsvr::Vec3 hp = socket_location(g_pose.mesh, bone_fname("hand" + sx));
+            hsvr::Quat hq = socket_rotation(g_pose.mesh, bone_fname("hand" + sx));
+            hsvr::Vec3 kn = socket_location(g_pose.mesh, bone_fname("middle_01" + sx));
+            hsvr::Vec3 palm = hp + (kn - hp) * cfg.pose_grab_palm_along + hsvr::normalized(hq.rotate(hsvr::Vec3{0, 0, -1})) * cfg.pose_grab_palm_cm;
+            for (UObject* p : t.parts)
+            {
+                Call cp(p, STR("GetClosestPointOnCollision"));
+                cp.three(STR("Point"), palm.x, palm.y, palm.z);
+                cp.name(STR("BoneName"), FName());
+                cp.run();
+                double d = cp.number();
+                if (d >= 0.0 && (palm_gap < 0.0 || d < palm_gap)) palm_gap = d;
+            }
+        }
+        bool held = bool_property(pawn, side == 0 ? STR("Grabbed L") : STR("Grabbed R")) && object_property(pawn, side == 0 ? STR("Grab Component L") : STR("Grab Component R")) == t.comp;
+        if (age >= 0.5 && age <= 2.5 && held)
+        {
+            if (palm_gap > g_take_far[side].load()) g_take_far[side].store(palm_gap);
+            if (!touching.empty()) g_take_touch[side].fetch_add(1);
+        }
+        if (logging)
+            HSVR_LOG("Armour: %s hand's taken-off %ls %.1f s on: %.1f cm from the palm (held %d); nearest of the wearer %ls %.1f cm; touching: %ls", side == 0 ? "left" : "right",
+                     t.piece->GetName().c_str(), age, palm_gap, (int)held, nearest_what.c_str(), nearest < 1e8 ? nearest : -1.0, touching.empty() ? STR("nothing") : touching.c_str());
+        if (!t.joints.empty())
+        {
+            if (nearest > cfg.pose_drop_ignore_clear_cm)
+            {
+                char buf[96];
+                snprintf(buf, sizeof buf, "%.0f cm clear of it", nearest);
+                take_off_end(side, buf);
+            }
+            else if (age > cfg.armor_take_ignore_s) take_off_end(side, "time");
+        }
+    }
+
     void armour_tick(UObject* pawn, UObject* mesh, const hsvr::ControllerState& state, const hsvr::Config& cfg)
     {
         using namespace hsvr;
+        for (int side = 0; side < 2; ++side) take_off_tick(side, pawn, cfg);
         if (!cfg.armor_hands || !pawn || !mesh || g_kbm.load()) return;
         double now = now_seconds();
         for (int side = 0; side < 2; ++side)
@@ -40067,6 +40261,8 @@ namespace
         else if (w == "visor_deg") value = g_visor.comp ? g_visor.deg : -1.0; // your visor raised (deg), -1 none raisable worn
         else if (w == "visor_held") value = (double)g_visor.side; // the hand holding your visor, -1 none
         else if (w == "visor_proxy_deg") value = g_visor.proxy ? g_visor.proxy_deg : -1.0; // its hit collision turned (deg), -1 not found
+        else if (w == "take_far_l" || w == "take_far_r") value = g_take_far[w.back() == 'l' ? 0 : 1].load(); // worst palm gap of a taken-off piece, 0.5-2.5 s on (cm)
+        else if (w == "take_touch_l" || w == "take_touch_r") value = (double)g_take_touch[w.back() == 'l' ? 0 : 1].load(); // samples it touched its wearer then
         else if (w == "worn") value = (double)armour_worn(pawn).size(); // your worn pieces (panties not counted)
         else if (w == "player_health") value = read_number_variable(pawn, STR("Health"));
         else if (w == "player_cons") value = read_number_variable(pawn, STR("Consciousness"));
