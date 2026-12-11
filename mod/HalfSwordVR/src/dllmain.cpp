@@ -3299,6 +3299,24 @@ namespace
                 double t = now * w + side * 0.3, st = std::sin(t);
                 local = Vec3{45.0, out * 10.0 + 55.0 * st, 5.0 - 30.0 * st * st};
             }
+            else if (mode == 27)
+            {
+                // Single cuts (parry tests), hsvr.arm_move 27 <cut ms>: the right hand waits wound up high on its side, cuts
+                // across and down in <cut ms> (default 250) speeding up all the way (distance ~ t^2, as a real swing does:
+                // Dec 11 playtest blades sped up ~3x in their last 0.1 s), holds 0.2 s, comes back over 1 s, rests; every
+                // 2.2 s, so each cut is its own blow. The left hand stays still.
+                local = Vec3{40.0, out * 15.0, -10.0};
+                if (side == 1)
+                {
+                    double cut = (std::max)(80.0, g_fake_two_up.load()) / 1000.0;
+                    double t = std::fmod(now, 2.2), p;
+                    if (t < cut) p = (t / cut) * (t / cut);
+                    else if (t < cut + 0.2) p = 1.0;
+                    else if (t < cut + 1.2) p = 1.0 - (t - cut - 0.2);
+                    else p = 0.0;
+                    local = Vec3{45.0 + 10.0 * std::sin(p * 3.14159265358979), 60.0 - 110.0 * p, 35.0 - 50.0 * p};
+                }
+            }
             else if (mode == 22)
             {
                 // Grab-slip test: hsvr.arm_move 22 <up cm> <cm/s>: as mode 1, the right hand rising <up> cm
@@ -14825,6 +14843,37 @@ namespace
         return since >= ease ? 0.0 : 1.0 - since / ease;
     }
 
+    // A blade of his lodged in a foe (Matthew's Dec 11 playtest: 1016 of 1254 foe health went through the game's stuck joint's
+    // per-tick wound, Constraint_Weapon_Stuck_BP: |its constraint force| x 25 (brain 1000, heart 500) x 10000 / density / distance,
+    // and a force over 150 locks it in bone). That force is what his arm feeds the joint. Flat's arm is the game's own spring; ours
+    // carries the size gain (x4-17) and the kind tuning, and its target is the controller, which keeps going through the foe, so a
+    // lodged blade was pulled 150-300 N where flat's hand gives 30-110 (rig r1). While the game's joint holds it, the gain is
+    // pose_stuck_gain (1 = flat's own arm), eased back over pose_stuck_ease_s once it is out. The game's rule is left as it is.
+    std::unordered_map<UObject*, double> g_stuck_last; // weapon -> when it was last seen lodged
+    bool g_stuck_last_tracked = on_freed([] { erase_gone_keys(g_stuck_last); });
+    bool weapon_lodged(UObject* weapon)
+    {
+        RawArray* joints = weapon ? value_ptr<RawArray>(weapon, STR("Stuck Constraints Array")) : nullptr;
+        return joints && joints->Data && joints->Num > 0 && joints->Data[0];
+    }
+    double stuck_weight(UObject* weapon, const hsvr::Config& cfg)
+    {
+        if (!cfg.pose_stuck_flat || !weapon) return 0.0;
+        double t = hsvr::now_seconds();
+        auto it = g_stuck_last.find(weapon);
+        if (weapon_lodged(weapon))
+        {
+            if (it == g_stuck_last.end() || t - it->second > (std::max)(1e-3, cfg.pose_stuck_ease_s))
+                HSVR_LOG("Stuck: %ls is lodged in a body: his arm holds it with flat's own spring (gain %.2f) until it is out (pose_stuck_flat)",
+                         weapon->GetName().c_str(), cfg.pose_stuck_gain);
+            g_stuck_last[weapon] = t;
+            return 1.0;
+        }
+        if (it == g_stuck_last.end()) return 0.0;
+        double since = t - it->second, ease = (std::max)(1e-3, cfg.pose_stuck_ease_s);
+        return since >= ease ? 0.0 : 1.0 - since / ease;
+    }
+
     // Test (dev_script "hsvr.weapon_push <me|foe> <side 0|1> <N> <cm from the grip> <seconds>"): a steady push of <N> newtons on
     // a held weapon, sideways to its holder (his right, square to the blade), at <cm> along it from his hand toward its centre of
     // mass, every tick for <seconds>. Blade-on-blade research (Matthew 2026-12-09: who wins when two blades meet): the same push on
@@ -22674,6 +22723,8 @@ namespace
         int drives = -1; // which angular drives are on: bit 0 twist, bit 1 swing (-1 = not set yet)
         int limit = -1;  // its stretch limit as set: -1 not yet, 0 none, 1 all three axes, 2 across only (X sliding)
         double limit_cm = -1.0;
+        double stretch_cm = -1.0;  // the point held off its target now (cm), set by the caller before bs_drive_joint (-1 = not known)
+        bool stuck_free = false;   // its stretch limit is off because the item is lodged in a body (pose_stuck_flat), until back inside it
         hsvr::Quat joint_in_item;  // the joint's frame in the item's (its X along the handle)
         bool has_frame = false;
         int missed = 0;  // ticks in a row the hold skipped it while its weapon stayed in the hand
@@ -23144,7 +23195,26 @@ namespace
         // item went metres off a hand that stayed at the controller, still held (runs 1-3: 2-12 m). A sliding hand keeps its X
         // (along the handle) free.
         {
-            double lim = hsvr::config().pose_hold_stretch_max_cm;
+            const hsvr::Config& lc = hsvr::config();
+            double lim = lc.pose_hold_stretch_max_cm;
+            // Lodged in a body (pose_stuck_flat): no end stop. The limit is measured from the controller, and the controller goes on
+            // through the foe, so past it the joint became a rigid rod from a point that never yields: rig r1 at flat spring x1, the
+            // hold read 333-764 N with the item 43-50 cm off (joint at its 40 cm stop) and the game's stuck joint 540-1271, where flat's
+            // stays 23-38 (median). Flat's hard stops are his arm's own joints, about his shoulder, never about where his hand is sent.
+            // The blade is held by the foe's joint meanwhile, so it can't run off; the limit comes back only once the item is inside it
+            // again (turning it on past its end would snap the item in).
+            if (lc.pose_stuck_flat && weapon_lodged(j.weapon))
+            {
+                if (!j.stuck_free && lim > 0.0)
+                    HSVR_LOG("Stuck: %ls lodged: its hold's %.0f cm stretch stop is off until it is out and back inside it", j.weapon->GetName().c_str(), lim);
+                j.stuck_free = true;
+            }
+            else if (j.stuck_free && (j.stretch_cm < 0.0 || j.stretch_cm <= lim))
+            {
+                j.stuck_free = false;
+                HSVR_LOG("Stuck: %ls out: its hold's stretch stop is back (item %.1f cm off)", j.weapon ? j.weapon->GetName().c_str() : STR("?"), j.stretch_cm);
+            }
+            if (j.stuck_free) lim = 0.0;
             int lw = lim > 0.0 ? (slide_c >= 0.0 ? 2 : 1) : 0;
             if (lw != j.limit || std::fabs(lim - j.limit_cm) > 0.01)
             {
@@ -23381,6 +23451,7 @@ namespace
         double gain = 1.0;                             // pose_hold_flat_gain_* for his size (already in K)
         double damp_gain = 1.0;                        // pose_hold_flat_damp_* for his size (already in C; = gain when those are -1)
         double contact = 0.0;                          // 0..1: how much of that gain is off for blade-on-blade contact (foe_contact_weight)
+        double stuck = 0.0;                            // 0..1: how much of it is off while the blade is lodged in a body (stuck_weight)
         double K_cap = 3000.0;                         // K before the gain: the pull's cap is K_cap x m_arm (flat's own)
         double I_hand = 17e-4;                         // kg m^2, the hand about its centre (mean of its principal values)
         double I_up_t = 0.0099, I_up_a = 0.0017;       // upper arm: crosswise, lengthwise (kg m^2)
@@ -23487,6 +23558,13 @@ namespace
             {
                 f.gain = std::exp(std::log(f.gain) * (1.0 - f.contact) + std::log((std::max)(0.01, cfg.pose_contact_gain)) * f.contact);
                 f.damp_gain = std::exp(std::log(f.damp_gain) * (1.0 - f.contact) + std::log((std::max)(0.01, cfg.pose_contact_gain)) * f.contact);
+            }
+            // Lodged in a foe: flat's own spring (pose_stuck_gain), over the contact's when both are on (see stuck_weight).
+            f.stuck = tuned ? stuck_weight(weapon, cfg) : 0.0;
+            if (f.stuck > 0.0)
+            {
+                f.gain = std::exp(std::log(f.gain) * (1.0 - f.stuck) + std::log((std::max)(0.01, cfg.pose_stuck_gain)) * f.stuck);
+                f.damp_gain = std::exp(std::log(f.damp_gain) * (1.0 - f.stuck) + std::log((std::max)(0.01, cfg.pose_stuck_gain)) * f.stuck);
             }
             // Stiffness and damping only: the limits stay flat's own (a_max, and the pull's cap K x arm mass, kept at K_cap), so
             // the gain makes him follow your hand closely without giving his wrist superhuman torque (Matthew 2026-11-28 5:16 PM:
@@ -23602,7 +23680,7 @@ namespace
         else s = lerp(v[0], v[1], v[10]), r = lerp(v[15], v[16], v[19]), d = lerp(v[2], v[3], v[11]), t = lerp(v[4], v[5], v[12]);
         s = (std::max)(0.01, s), r = (std::max)(0.01, r), d = (std::max)(0.01, d);
         // Touching a foe or his weapon: flat's own spring (f.contact eases the size gain to pose_contact_gain); so does this.
-        double keep = 1.0 - (std::min)(1.0, (std::max)(0.0, f.contact));
+        double keep = 1.0 - (std::min)(1.0, (std::max)(0.0, (std::max)(f.contact, f.stuck)));
         s = std::exp(std::log(s) * keep), r = std::exp(std::log(r) * keep), d = std::exp(std::log(d) * keep),
         t = std::exp(std::log((std::max)(0.01, t)) * keep);
         if (s == 1.0 && r == 1.0 && d == 1.0 && t == 1.0) return;
@@ -24368,6 +24446,7 @@ namespace
             g_flat_gain[side] = fa.gain;
             g_flat_pull[side] = (std::min)((std::min)(pk.x, pk.y), pk.z);
             g_turn_cap[side] = fd.rot_max, g_turn_full[side] = fd.rot_full, g_turn_need[side] = fa.hold_need;
+            m.stretch_cm = length(stretch);
             bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, slide_c, err_l, &pk, &pc);
             JointLoad jl = joint_load(m.con, h.dt);
             {
@@ -24584,6 +24663,7 @@ namespace
             fd1.pos_max *= kTwoPullK;
             fd1.pos_k = (pk1.x + pk1.y + pk1.z) / 3.0, fd1.pos_c = (pc1.x + pc1.y + pc1.z) / 3.0;
             g_flat_pull[side] = (std::min)((std::min)(pk1.x, pk1.y), pk1.z);
+            m.stretch_cm = length(stretch);
             bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, fd1.pos_k, fd1.pos_c, fd1.pos_max, fd1.rot_k, fd1.rot_c, fd1.rot_max, slide_c, err_l, &pk1, &pc1);
         }
         else
@@ -24622,6 +24702,7 @@ namespace
                 if (shaft_roll) pk2.x = 0.0;
                 fd2.pos_k = (pk2.x + pk2.y + pk2.z) / 3.0, fd2.pos_c = (pc2.x + pc2.y + pc2.z) / 3.0;
                 g_flat_pull[s2] = (std::min)((std::min)(pk2.x, pk2.y), pk2.z);
+                o.stretch_cm = length(p2 - at_world);
                 bs_drive_joint(o, mass, I, com_l, o.made_at, o.joint_in_item, fd2.pos_k, fd2.pos_c, fd2.pos_max, fd2.rot_k, fd2.rot_c, fd2.rot_max, slide2, err2_l, &pk2, &pc2);
             }
             else
@@ -25923,6 +26004,8 @@ namespace
 
     // ModularWeaponBP "Collision Hit" (before it runs): a weapon hits something. Ours hitting
     // anything, or anyone's hitting an item we hold.
+    void foe_blow_touch(UObject* weapon, UObject* other_actor, UObject* pawn);
+    void foe_blow_bone(UObject* foe, const std::wstring& bone);
     void hit_haptics_weapon(Unreal::UnrealScriptFunctionCallableContext& context, UFunction* fn)
     {
         using namespace hsvr;
@@ -25944,6 +26027,7 @@ namespace
             if (other_actor != pawn)
                 for (int s = 0; s < 2; ++s)
                     if (g_hold[s].weapon == weapon) g_hold[s].last_contact = now_seconds();
+            if (other_actor && other_actor != pawn && other_actor != weapon) foe_blow_touch(weapon, other_actor, pawn);
             // Blade on blade: his held weapon against another Willie or a weapon in another Willie's hands (either side of the
             // hit can be his: this hook runs for his weapon's hits and for any weapon hitting his).
             if (cfg.pose_contact_flat && other_actor && other_actor != pawn && other_actor != weapon)
@@ -26750,6 +26834,39 @@ namespace
         return number_property(owner, p);
     }
 
+
+    // The stuck joint's own per-tick internal wound (Constraint_Weapon_Stuck_BP):
+    // the game reads GetConstraintForce on its [Constraint] variable into 'Out Linear Force', then
+    // Raw = |F x (in bone or spikes ? 1 : brain 1000 / heart 500 / else 25) x 10000 / Density / Distance| x (thrust ? 1 :
+    // MRC(Draw Cut, 0..1 -> 1..1000)), applied through Get Damage when > 100. The joint our "force lin" reads
+    // (GetComponentByClass) is not that variable, so this reads the game's own copy plus the victim's pools.
+    std::string stuck_wound_text(UObject* cs)
+    {
+        if (!cs) return "";
+        hsvr::Vec3 f = vec_property(cs, STR("Out Linear Force"));
+        double fl = hsvr::length(f);
+        double dist = stab_var(cs, STR("Distance"));
+        double dens = stab_var(cs, STR("Material Density"));
+        double draw = stab_var(cs, STR("Draw Cut"));
+        bool brain = bool_property(cs, STR("Piercing Brain"));
+        bool heart = bool_property(cs, STR("Piercing Heart"));
+        bool in_bone = bool_property(cs, STR("Stuck In Bone")) || bool_property(cs, STR("Spikes (temp)"));
+        bool thrust = bool_property(cs, STR("Thrust?"));
+        double mult = in_bone ? 1.0 : (heart ? 500.0 : (brain ? 1000.0 : 25.0));
+        double dm = draw <= 0.0 ? 1.0 : (draw >= 1.0 ? 1000.0 : 1.0 + draw * 999.0);
+        double raw = (dens > 0.0 && std::fabs(dist) > 1e-6) ? fl * mult * 10000.0 / dens / std::fabs(dist) * (thrust ? 1.0 : dm) : -1.0;
+        double hp = -1.0, con = -1.0;
+        if (UObject* victim = object_property(cs, STR("Hit Actor")))
+        {
+            hp = read_number_variable(victim, STR("Health"));
+            con = read_number_variable(victim, STR("Consciousness"));
+        }
+        char b[400];
+        snprintf(b, sizeof b, "; game F %.0f (%.0f, %.0f, %.0f), density %.0f, draw %.2f, brain %d heart %d in bone %d, raw %.0f; victim health %.1f consciousness %.0f",
+                 fl, f.x, f.y, f.z, dens, draw, brain ? 1 : 0, heart ? 1 : 0, in_bone ? 1 : 0, raw, hp, con);
+        return b;
+    }
+
     int stab_array_num(UObject* owner, const TCHAR* name)
     {
         if (!owner) return -1;
@@ -26967,6 +27084,7 @@ namespace
                 impact = b.vec(STR("ImpactPoint"));
             }
         }
+        foe_blow_bone(other, bone_s);
 
         // The tip nearest the impact (the game's own "Tip" markers, the weapon's Tips list) and its
         // forward, the direction a thrust goes in.
@@ -28034,9 +28152,9 @@ namespace
             }
             double bm = stab_var(cs, STR("Bone Mass"));
             HSVR_LOG("Stab: flat stuck tick: %s joint %ls age %.2f s: hitting body %.0f, activate %.0f, distance %.1f, force lin %.0f + ang %.0f vs keep limit %.0f "
-                     "(bone mass %.2f), stuck in body %.0f, joints %d",
+                     "(bone mass %.2f), stuck in body %.0f, joints %d%s",
                      side ? "right" : "left", cs->GetName().c_str(), now - joint_since[side], stab_var(cs, STR("Hitting Body")), stab_var(cs, STR("Activate Constraint")),
-                     stab_var(cs, STR("Distance")), lin, ang, 100000.0 * bm, bm, stab_var(held, STR("Stuck In Body")), num);
+                     stab_var(cs, STR("Distance")), lin, ang, 100000.0 * bm, bm, stab_var(held, STR("Stuck In Body")), num, stuck_wound_text(cs).c_str());
         }
         {
             static double after_until = -1.0;
@@ -28181,9 +28299,9 @@ namespace
                     }
                     const HoldState& h = g_hold[side];
                     HSVR_LOG("Stab: stuck tick: joint %ls hitting body %.0f, activate %.0f, distance %.1f, force lin %.0f + ang %.0f vs keep limit %.0f "
-                             "(bone mass %.2f); hold lag %.1f cm, force %.0f N, torque %.1f N m; thrust %d",
+                             "(bone mass %.2f); hold lag %.1f cm, force %.0f N, torque %.1f N m; thrust %d%s",
                              cs->GetName().c_str(), stab_var(cs, STR("Hitting Body")), stab_var(cs, STR("Activate Constraint")), stab_var(cs, STR("Distance")), lin,
-                             ang, 100000.0 * bm, bm, h.lag, h.force_n, h.torque_nm, bool_property(cs, STR("Thrust?")) ? 1 : 0);
+                             ang, 100000.0 * bm, bm, h.lag, h.force_n, h.torque_nm, bool_property(cs, STR("Thrust?")) ? 1 : 0, stuck_wound_text(cs).c_str());
                 }
             }
             StabWatch& w = g_stab_watch[side];
@@ -34823,9 +34941,50 @@ namespace
         int act = 0; // 0 nothing, 1 parry, 2 slip, 3 lean + parry
         bool lean_only = false; // the slip on now is the body lean alone (act 3)
         bool slipping = false;
+        // What the blow did (foe_blow_touch/_bone): when your blade first met his weapon or his hands/forearms behind it, and
+        // first touched the rest of his body (s after the blow was seen coming, -1 = not), that bone, and his health then.
+        bool open = false;
+        double start = 0.0, meet_t = -1.0, body_t = -1.0, health0 = -1.0;
+        std::wstring body_bone;
     };
     std::unordered_map<UObject*, FoeGuard> g_guard; // by foe pawn
     double g_slips = 0.0, g_parries = 0.0, g_parried = 0.0, g_ripostes = 0.0; // tests: foe_slips, foe_parries, foe_parried, foe_ripostes
+    double g_blow_blocked = 0.0, g_blow_through = 0.0, g_blow_hurt = 0.0; // tests: foe_blows_blocked, foe_blows_through, foe_blows_hurt
+
+    // Your held weapon touched something (hit hook): if a foe is facing a blow from you, note when it first met his weapon
+    // (one in his hands, not sheathed) and when it first touched his body.
+    void foe_blow_touch(UObject* weapon, UObject* other_actor, UObject* pawn)
+    {
+        if (g_guard.empty()) return;
+        UObject* mine = hit_is_his_item(weapon) ? weapon : hit_is_his_item(other_actor) ? other_actor : nullptr;
+        if (!mine) return;
+        UObject* other = mine == weapon ? other_actor : weapon;
+        if (!other || other == pawn || hit_is_his_item(other)) return;
+        if (class_name_starts(other, STR("Willie_BP"))) return; // his body: foe_blow_bone, which knows the bone
+        UObject* foe = object_property(other, STR("Last Parent"));
+        if (!foe || foe == pawn || bool_property(other, STR("Sheathed"))) return;
+        auto it = g_guard.find(foe);
+        if (it == g_guard.end() || !it->second.open) return;
+        FoeGuard& g = it->second;
+        if (g.meet_t < 0.0) g.meet_t = hsvr::now_seconds() - g.start;
+    }
+    // Your blade touched his body (the stab hit hook, which reads the hit's bone). His hands and forearms are what a
+    // block puts in front of your blade (rig r1: most "body" touches were hand_r/hand_l/lowerarm on a met blade), so they
+    // count with his weapon; any other bone is the blow getting through.
+    void foe_blow_bone(UObject* foe, const std::wstring& bone)
+    {
+        auto it = g_guard.find(foe);
+        if (it == g_guard.end() || !it->second.open) return;
+        FoeGuard& g = it->second;
+        double t = hsvr::now_seconds() - g.start;
+        bool guard_limb = bone.rfind(STR("hand_"), 0) == 0 || bone.rfind(STR("lowerarm_"), 0) == 0;
+        if (guard_limb)
+        {
+            if (g.meet_t < 0.0) g.meet_t = t;
+            return;
+        }
+        if (g.body_t < 0.0) g.body_t = t, g.body_bone = bone;
+    }
     double roll01() { return (std::rand() + 0.5) / (RAND_MAX + 1.0); }
 
     void set_slip(UObject* foe, bool on, bool lean_only = false)
@@ -34862,6 +35021,8 @@ namespace
                 g_slips += 1.0;
             }
             if (g.act == 1 || g.act == 3) g_parries += 1.0;
+            g.open = true, g.start = now, g.meet_t = -1.0, g.body_t = -1.0, g.body_bone.clear();
+            g.health0 = read_number_variable(foe, STR("Health"));
             HSVR_LOG("Guard: blow at %ls (%s, skill %.2f, his attack step %.0f): %s", foe->GetName().c_str(), high ? "high" : "low", skill, seq,
                      g.act == 3 ? "he leans and parries it" : g.act == 2 ? "he slips it (bob and weave)" : g.act == 1 ? "he parries it" : "no answer this time");
         }
@@ -34916,6 +35077,24 @@ namespace
             }
             if (g.act == 1 || g.act == 3)
                 g.rate_peak = (std::max)({g.rate_peak, read_number_variable(foe, STR("R Parry Rate")), read_number_variable(foe, STR("L Parry Rate"))});
+            if (g.open && now - g.last_blow > 0.4) // the blow has passed: what it did, whatever he did about it
+            {
+                g.open = false;
+                double h = read_number_variable(foe, STR("Health"));
+                double lost = g.health0 >= 0.0 && h >= 0.0 ? g.health0 - h : 0.0;
+                const char* what = g.body_t >= 0.0 && (g.meet_t < 0.0 || g.body_t < g.meet_t) ? "got through: touched his body first"
+                                   : g.body_t >= 0.0 ? "met his guard, then got through to his body"
+                                   : g.meet_t >= 0.0 ? "blocked: met his weapon or hands, never his body" : "missed: touched neither";
+                if (g.body_t >= 0.0) g_blow_through += 1.0;
+                else if (g.meet_t >= 0.0) g_blow_blocked += 1.0;
+                if (lost >= 1.0) g_blow_hurt += 1.0;
+                char mt[32] = "-", bt[32] = "-";
+                if (g.meet_t >= 0.0) snprintf(mt, sizeof mt, "+%.2f s", g.meet_t);
+                if (g.body_t >= 0.0) snprintf(bt, sizeof bt, "+%.2f s", g.body_t);
+                HSVR_LOG("Guard: blow at %ls %s (%s): met his weapon/hands %s, his body %s%s%ls; health %.1f -> %.1f", foe->GetName().c_str(), what,
+                         g.act == 3 ? "lean + parry" : g.act == 2 ? "slip" : g.act == 1 ? "parry" : "no answer", mt, bt, g.body_bone.empty() ? "" : " at ",
+                         g.body_bone.c_str(), g.health0, h);
+            }
             if (g.act != 0 && now - g.last_blow > 0.4) // the blow has passed
             {
                 if (g.act == 1 || g.act == 3)
@@ -41014,6 +41193,8 @@ namespace
         g_parry_max = 0.0;
         g_space_max = 0.0;
         g_defend_ticks = 0.0;
+        g_slips = g_parries = g_parried = g_ripostes = 0.0;
+        g_blow_blocked = g_blow_through = g_blow_hurt = 0.0;
         g_fake_tilt_pitch.store(0.0);
         g_fake_tilt_roll.store(0.0);
         g_fake_tilt_drop.store(0.0);
@@ -41492,6 +41673,9 @@ namespace
         if (w == "foe_slips") { value = g_slips; return true; }
         if (w == "foe_parries") { value = g_parries; return true; }
         if (w == "foe_parried") { value = g_parried; return true; }
+        if (w == "foe_blows_blocked") { value = g_blow_blocked; return true; }
+        if (w == "foe_blows_through") { value = g_blow_through; return true; }
+        if (w == "foe_blows_hurt") { value = g_blow_hurt; return true; }
         if (w == "foe_ripostes") { value = g_ripostes; return true; }
         if (w == "foe_parry_max") { value = g_parry_max; return true; } // pose_vr_parry: highest foe Parry Rate since the case began
         if (w == "foe_defend_ticks") { value = g_defend_ticks; return true; } // pose_vr_blade_defend: AI ticks guarded
@@ -41860,6 +42044,7 @@ namespace
         else if (w == "push_end_deg") value = g_push_end_deg.load();
         else if (w == "push_grip_cm") value = g_push_grip_cm.load(); // how far his hand bone moved, cm
         else if (w == "contact_r" || w == "contact_l") value = foe_contact_weight(object_property(pawn, w.back() == 'l' ? STR("Weapon L") : STR("Weapon R")), hsvr::config()); // 0..1 blade-contact share
+        else if (w == "stuck_r" || w == "stuck_l") value = stuck_weight(object_property(pawn, w.back() == 'l' ? STR("Weapon L") : STR("Weapon R")), hsvr::config()); // 0..1 lodged-blade share
         else if (w == "hud_dark_center") value = g_hud_dark[0];
         else if (w == "hud_dark_half") value = g_hud_dark[1];
         else if (w == "hud_dark_edge") value = g_hud_dark[2];

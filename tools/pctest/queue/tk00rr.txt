@@ -1,0 +1,1 @@
+run tools/pctest/cases/stuck-wound/list-r2.txt tk00rr-r2

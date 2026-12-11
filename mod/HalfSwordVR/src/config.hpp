@@ -669,6 +669,13 @@ namespace hsvr
         double pose_contact_ease_s = 0.3;
         double pose_hold_stretch_max_cm = 40.0; // most a held item can be pushed off his hand (flat: his arm's joints stop it); 0 = no limit (before)
         double pose_contact_gain = 4.0; // the gain during contact: 4 matched flat Half Sword's measured give (blade-push round 3: median x1.10 of flat; 1 gave x6.6, 2 x2.5)
+        // A blade lodged in a foe (the game's Constraint_Weapon_Stuck_BP holds it: its Stuck Constraints Array is not empty): while it is
+        // in, his arm drives it with flat Half Sword's own spring (the size gain and the per-kind tuning off, gain pose_stuck_gain), so
+        // what his hand feeds the game's per-tick stuck wound is what a flat hand feeds it (Dec 11: 81% of his damage came through
+        // that wound; flat's joint force 30-110 per tick against VR 178-282). Eased back over _ease_s once it is out. 0 = before.
+        bool pose_stuck_flat = true;
+        double pose_stuck_gain = 1.0;
+        double pose_stuck_ease_s = 0.3;
         // A heavy weapon is hard to turn (flat_item_weight): its share of the arm + weapon swing against the arming sword's, w;
         // past _from his turn strength is (w / from) ^ _power, at least _floor. Tuned on his own 12-06 swings: a medium Willie's
         // knight swords (w 0.84-0.98) keep x0.9-1, a 2.8 kg short sword or 100 cm longsword (0.65) x0.35, the 3.75 kg 110 cm
