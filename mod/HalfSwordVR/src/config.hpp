@@ -1773,11 +1773,11 @@ namespace hsvr
         double knock_max_cm = 150.0;
         bool knock_stumbles = true;
         bool knock_log = true;
-        // knock_trip: when the capsule is thrown faster than the flat Willie stays up at (knock_trip_cms, measured in flat), the mod
-        // lets go of your body (physics on, as a knockout) with your pelvis given that speed; the game's own body then falls or
+        // knock_trip: when a foe contact gives your pushed body more than knock_trip_dv cm/s (a push flat falls from, measured), the mod
+        // lets go of your body (physics on, as a knockout) with your pelvis given that push; the game's own body then falls or
         // not. Not Fallen within knock_trip_check_s: posed again. Fallen: down until the game has him up (Fallen 0), at most knock_trip_max_s.
         bool knock_trip = true;
-        double knock_trip_cms = 400.0;
+        double knock_trip_dv = 150.0;
         double knock_trip_check_s = 1.0;
         double knock_trip_max_s = 20.0;
     };

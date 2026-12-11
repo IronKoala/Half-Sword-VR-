@@ -245,7 +245,7 @@ LAYOUT = [
         ('knock_stumbles', "1 = the game's own hit stagger and kick lunge (Pain Stumble, Stumble Direction) move you too."),
         ('knock_log', '1 = log each push ("Shove:" lines).'),
         ('knock_trip', '1 = thrown hard enough you can fall over like the flat Willie (the game decides). 0 = never fall from a push.'),
-        ('knock_trip_cms', 'Trips: capsule speed (cm/s) past which the mod lets the game decide whether you fall.'),
+        ('knock_trip_dv', 'Trips: a foe contact giving your body more than this (cm/s) lets the game decide whether you fall.'),
         ('knock_trip_check_s', 'Trips: not fallen within this many s, posed again.'),
         ('knock_trip_max_s', 'Trips: the longest you stay down (s).'),
     ]),

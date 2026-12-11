@@ -2634,6 +2634,10 @@ namespace
     //   and walk speed has x MapRange(Leg R Tonus + Leg L Tonus, 0..2 -> Crawl Rate + 1..2) (UG @567651).
     // So: a leg is badly hurt at health < injury_limb_health (25), broken, dislocated or cut off; an arm only broken,
     // dislocated or cut off (flat's tonus 0), a low-health arm is only weaker (flat_arm reads its tonus).
+    hsvr::Vec3 g_knock_tick_dv{}; // knock_tick: the velocity change this tick's foe contacts gave your pretend body, and when
+    double g_knock_tick_dv_t = -10.0;
+    double g_knock_speed_now = 0.0; // the player's capsule this tick (cm/s), and its velocity
+    hsvr::Vec3 g_knock_vel_now{};
     struct InjuryState
     {
         UObject* pawn = nullptr; // compared only, never read through
@@ -2772,12 +2776,13 @@ namespace
                 g_inj.tripped = false;
             else if (!g_inj.tripped)
             {
-                if (now >= g_inj.trip_ready && g_knock_speed_now > cfg.knock_trip_cms)
+                if (now >= g_inj.trip_ready && now - g_knock_tick_dv_t < 0.1 && hsvr::length(g_knock_tick_dv) > cfg.knock_trip_dv)
                 {
                     g_inj.tripped = true;
                     g_inj.trip_fell = false;
                     g_inj.trip_since = now;
-                    g_inj.trip_v = g_knock_vel_now;
+                    g_inj.trip_v = g_knock_tick_dv;
+                    g_knock_tick_dv_t = -10.0;
                 }
             }
             else
@@ -2791,8 +2796,8 @@ namespace
             if (trip_was != g_inj.tripped)
             {
                 if (!g_inj.tripped) g_inj.trip_ready = now + 1.0;
-                HSVR_LOG("Trip: %s (capsule %.0f cm/s, limit %.0f; Fallen %d, %.1f s)", g_inj.tripped ? "thrown hard: the game's body takes over" :
-                         (g_inj.trip_fell ? "back up" : "he kept his feet: posed again"), g_knock_speed_now, cfg.knock_trip_cms,
+                HSVR_LOG("Trip: %s (contact push %.0f cm/s, limit %.0f; Fallen %d, %.1f s)", g_inj.tripped ? "hit hard: the game's body takes over" :
+                         (g_inj.trip_fell ? "back up" : "he kept his feet: posed again"), hsvr::length(g_inj.trip_v), cfg.knock_trip_dv,
                          (int)bool_property(pawn, STR("Fallen")), g_inj.trip_since >= 0.0 ? now - g_inj.trip_since : -1.0);
             }
         }
@@ -2930,7 +2935,7 @@ namespace
                 g_inj.out_at = actor_location(pawn);
                 if (g_inj.tripped && !g_inj.knocked_out && !g_inj.dead)
                 {
-                    // The flat Willie's pelvis is dragged with his capsule (the LowerBody handle) while his chest lags: give the pelvis that speed.
+                    // The push the flat ragdoll would have taken from that contact, given to his pelvis; the game's body does the rest.
                     Call slv(mesh, STR("SetPhysicsLinearVelocity"));
                     slv.three(STR("NewVel"), g_inj.trip_v.x, g_inj.trip_v.y, 0.0);
                     slv.flag(STR("bAddToCurrent"), false);
@@ -5799,8 +5804,19 @@ namespace
     int g_knock_pushes = 0, g_knock_fallen_ticks = 0;
     double g_knock_speed_max = 0.0, g_knock_stumble_max = 0.0, g_knock_tilt_max = 0.0; // capsule cm/s, |Pain Stumble Immediate| cm, pelvis->head deg
     int g_knock_asleep_ticks = 0;
-    double g_knock_speed_now = 0.0; // the player's capsule this tick (cm/s), and its velocity
-    hsvr::Vec3 g_knock_vel_now{};
+    // Contact probe (flat and VR): the velocity change a foe contact gives the player's body (impulse / Body Mass, cm/s),
+    // to find what knocks the flat Willie over. Flat: the game's own impulse on his ragdoll; VR: the mod's push (knock_tick).
+    UObject* g_knock_flat_player = nullptr; // the player's pawn while nothing poses him (flat game), else null
+    double g_knock_mass = 70.0;
+    double g_knock_dv_max = 0.0, g_knock_dv_last = 0.0, g_knock_dv_last_t = -10.0; // since the mark; the latest big one
+    void knock_probe(double dv, const char* what)
+    {
+        if (!(dv > 0.0)) return;
+        g_knock_dv_max = (std::max)(g_knock_dv_max, dv);
+        double now = hsvr::now_seconds();
+        if (dv >= 20.0 && (dv >= g_knock_dv_last || now - g_knock_dv_last_t > 0.5)) g_knock_dv_last = dv, g_knock_dv_last_t = now;
+        if (dv >= 20.0 && hsvr::config().knock_log) HSVR_LOG_EVERY(0.05, "Knock probe: %s gives your body %.0f cm/s", what, dv);
+    }
     double g_knock_first_fall_t = -1.0, g_knock_mark_t = -1.0;                        // first Fallen tick since the mark (s after it)
     hsvr::Vec3 vec_property(UObject* owner, const TCHAR* name);
     void knock_add_impulse(const hsvr::Vec3& j)
@@ -5823,6 +5839,7 @@ namespace
         g_knock_speed_max = g_knock_stumble_max = g_knock_tilt_max = 0.0;
         g_knock_first_fall_t = -1.0;
         g_knock_asleep_ticks = 0;
+        g_knock_dv_max = 0.0;
         g_knock_mark_t = hsvr::now_seconds();
     }
     // Step Height 2 just before his tick: the leash's height uses this value (walking_floor_loss.md).
@@ -6970,14 +6987,24 @@ namespace
                 UObject* pc = find_player_controller();
                 player = pc ? object_property(pc, STR("Pawn")) : nullptr;
             }
+            g_knock_flat_player = player && !g_pose_active.load() ? player : nullptr;
             if (context == player)
             {
                 hsvr::Vec3 at = actor_location(context);
+                {
+                    double m = read_number_variable(context, STR("Body Mass"));
+                    g_knock_mass = m > 10.0 ? m : 70.0;
+                }
                 if (!g_knock_mark_have) g_knock_mark = at, g_knock_mark_have = true;
                 hsvr::Vec3 d{at.x - g_knock_mark.x, at.y - g_knock_mark.y, 0.0};
                 g_knock_moved_max = (std::max)(g_knock_moved_max, hsvr::length(d));
                 bool fallen = bool_property(context, STR("Fallen"));
                 if (bool_property(context, STR("Asleep"))) ++g_knock_asleep_ticks;
+                static bool fallen_was = false;
+                if (fallen && !fallen_was)
+                    HSVR_LOG("Knock fall: Fallen; the last foe contact gave your body %.0f cm/s %.2f s ago; stumble %.0f cm, Asleep %d", g_knock_dv_last,
+                             tn - g_knock_dv_last_t, hsvr::length(vec_property(context, STR("Pain Stumble Immediate"))), (int)bool_property(context, STR("Asleep")));
+                fallen_was = fallen;
                 if (fallen)
                 {
                     ++g_knock_fallen_ticks;
@@ -26004,6 +26031,8 @@ namespace
         gc_sync();
         HSVR_PROF(PerfHitBody);
         UObject* pawn = g_hitf.pawn;
+        const bool flat_probe = !pawn && g_knock_flat_player;
+        if (flat_probe) pawn = g_knock_flat_player;
         if (!pawn) return;
         UFunction* fn = static_cast<UFunction*>(custom_data);
         uint8_t* locals = context.TheStack.Locals();
@@ -26031,8 +26060,17 @@ namespace
         // Only your Willie against another Willie (pointer compares first: this runs for every hit).
         if (self != pawn && other != pawn) return;
         if (!self || !other || self == other) return;
-        hsvr::Config cfg = hsvr::config();
         uint8_t* imp_at = locals + cp.impulse;
+        if (flat_probe)
+        {
+            // Flat game: only measured (his own ragdoll takes the impulse), never changed.
+            if (self != pawn || !is_a(other, STR("Willie_BP_C"))) return;
+            double fi[3];
+            read_three(imp_at, cp.impulse_p, fi);
+            knock_probe(std::sqrt(fi[0] * fi[0] + fi[1] * fi[1]) / g_knock_mass, "a foe's body (flat)");
+            return;
+        }
+        hsvr::Config cfg = hsvr::config();
         if (self == pawn && own_body_contact(context, pawn, other, cp, imp_at, cfg)) return;
         if (!cfg.player_body_contact_speed && !cfg.player_legs_no_body_hits) return;
         if (!is_a(self == pawn ? other : self, STR("Willie_BP_C"))) return;
@@ -26186,6 +26224,8 @@ namespace
         gc_sync();
         HSVR_PROF(PerfPunchPre);
         UObject* pawn = g_hitf.pawn;
+        const bool flat_probe = !pawn && g_knock_flat_player;
+        if (flat_probe) pawn = g_knock_flat_player;
         if (!pawn || context.Context != pawn) return; // only damage to you
         if (g_elbow_calling.load()) return;
         UFunction* fn = static_cast<UFunction*>(custom_data);
@@ -26210,6 +26250,13 @@ namespace
                      P.collided != nullptr, P.bone != nullptr, P.loc != nullptr, P.normal != nullptr, P.vel != nullptr, P.imp != nullptr);
         }
         if (!P.collided || !P.vel || !P.imp || !P.normal) return;
+        if (flat_probe)
+        {
+            if (g_knock_skip_script) return;
+            hsvr::Vec3 fi = read_param_vec(locals, P.imp);
+            knock_probe(std::sqrt(fi.x * fi.x + fi.y * fi.y) / g_knock_mass, "a weapon or thing (flat)");
+            return;
+        }
         hsvr::Config cfg = hsvr::config();
         if (!cfg.player_item_contact_speed) return;
         UObject* item_comp = *reinterpret_cast<UObject**>(locals + P.collided->GetOffset_Internal());
@@ -34915,6 +34962,8 @@ namespace
         double mass = cfg.knock_body_kg > 0.0 ? cfg.knock_body_kg : read_number_variable(context, STR("Body Mass"));
         if (!(mass > 10.0)) mass = 70.0;
         j.z = 0.0;
+        if (hits > 0) knock_probe(length(j) / mass, "foe contacts (VR push)");
+        if (hits > 0) g_knock_tick_dv = j * (1.0 / mass), g_knock_tick_dv_t = now_seconds();
         if (hits > 0) g_knock_body_v = g_knock_body_v + j * (1.0 / mass);
         // The LowerBody handle's pull back to the capsule (spring/damper per second, as an acceleration).
         Vec3 acc = g_knock_body * -cfg.knock_spring - g_knock_body_v * cfg.knock_damp;
@@ -40813,6 +40862,7 @@ namespace
         if (w == "player_stumble_max") { value = g_knock_stumble_max; return true; }
         if (w == "player_lean_max") { value = g_knock_tilt_max; return true; }
         if (w == "player_first_fall_s") { value = g_knock_first_fall_t; return true; }
+        if (w == "contact_dv_max") { value = g_knock_dv_max; return true; } // the biggest velocity change a foe contact gave your body since the mark
         if (w == "trip_out") { value = g_inj.tripped ? 1.0 : 0.0; return true; }      // knock_trip: the game's body has him now
         if (w == "trip_fell") { value = g_inj.trip_fell ? 1.0 : 0.0; return true; }   // ... and he fell (since the last trip)
         if (w == "player_asleep_ticks") { value = g_knock_asleep_ticks; return true; } // the game's Asleep (knocked out), flat and VR
