@@ -5887,6 +5887,7 @@ namespace
     // Locomotion.MoveWeighted): each hand's up-and-down speed in the room, |v.z| over pose_sprint_min..max_ms -> 0..1,
     // averaged and eased (ratio += (target - ratio) * dt * pose_sprint_smoothing), 0 while both hands hold the same
     // item; the run is added only while the stick points within acos(pose_sprint_run_dot) of straight ahead (g_stick_fwd).
+    // The left stick click's run (pose_sprint_mode 2/3) is a button like the flat CapsLock: taken at once, not eased.
     // Then "Walk Speed Rate Run" = walk + (Running Speed Rate - walk) * ratio, so the game's own run maths
     // (its combat-stance cut while running included) does the rest.
     double g_sprint_ratio = 0.0;
@@ -6046,12 +6047,22 @@ namespace
         double want = 0.0;
         if (cfg.pose_sprint_mode == 1 || cfg.pose_sprint_mode == 3) want = (ratio_of(swing[0]) + ratio_of(swing[1])) * 0.5;
         if ((cfg.pose_sprint_mode == 2 || cfg.pose_sprint_mode == 3) && g_sprint_button_on) want = 1.0;
+        // The click is the flat game's CapsLock run (a button, not an analog swing): CapsLock sets Walk Speed Rate Run
+        // to Running Speed Rate at once (Willie UG @231649/@231711/@231735) and the game's own character movement
+        // speeds him up from there. So the click's run (and its end) is taken at once, not eased; only the arm swing
+        // (an analog hand speed) gets B&S's ease. Before, the click went through the swing's 2/s ease on top of the
+        // game's own speed-up: 0.50 of the run 0.35 s after the click, 0.86 only after 1 s (Dec 11 sweep).
+        bool button_run = (cfg.pose_sprint_mode == 2 || cfg.pose_sprint_mode == 3) && g_sprint_button_on;
+        static bool button_run_was = false;
         // B&S UpdateRunning eases the ratio whatever the stick does (only a two-handed hold zeroes it), so a stick passing
         // through centre does not restart the ramp.
         if (!cfg.pose_sprint || same_item)
             g_sprint_ratio = 0.0;
+        else if (button_run || button_run_was)
+            g_sprint_ratio = want; // click on: the whole run now; click off: back to what the arms ask for now
         else if (dt > 0.0 && dt < 0.2)
             g_sprint_ratio += (want - g_sprint_ratio) * (std::min)(1.0, dt * cfg.pose_sprint_smoothing);
+        button_run_was = button_run;
         // B&S adds the run only while walking forward (Locomotion.cs:627-636: Clamp01(dot(body forward, move)) > runDot,
         // move = stick turned by the head; its body follows the head). Here forward = straight ahead on the stick.
         double run = g_sprint_ratio;
