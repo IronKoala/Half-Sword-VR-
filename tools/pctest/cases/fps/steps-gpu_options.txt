@@ -1,0 +1,21 @@
+# fresh
+# Dec 11 frame-rate options (thread "Improve VR frame rate"): the same room and view, 20 s per picture setting, no frame cap,
+# perf_log_seconds=2. Read the Perf lines between the "Script:" lines. Nothing here is a pass/fail check.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+1.0:r.ScreenPercentage 60
+21.0:r.NGX.DLSS.Enable 1
+41.0:r.ScreenPercentage 50
+61.0:r.NGX.DLSS.Enable 0
+81.0:r.ScreenPercentage 60
+81.1:r.Lumen.HardwareRayTracing 0
+101.0:r.Lumen.HardwareRayTracing 1
+101.1:r.VRS.Enable 1
+101.2:r.VRS.HMDFixedFoveationLevel 3
+121.0:r.VRS.HMDFixedFoveationLevel 0
+121.1:r.FidelityFX.FSR3.Enabled 1
+141.0:r.FidelityFX.FSR3.Enabled 0
+141.1:r.ScreenPercentage 60
+161.0:r.ScreenPercentage 25
+181.0:r.ScreenPercentage 60
+183.0:hsvr.expect room_ready = 1 end of the sweep

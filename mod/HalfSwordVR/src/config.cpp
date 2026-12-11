@@ -8,7 +8,9 @@
 #include <cstdlib>
 #include <cstddef>
 #include <cstring>
+#include <atomic>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -16,7 +18,17 @@
 namespace hsvr
 {
     static std::mutex g_cfg_mutex;
-    static Config g_cfg;
+    // The settings as last loaded, never changed in place: a reload makes a new copy and points at it,
+    // and every earlier copy is kept (a few KB each, one per edit of the ini), so a reference a caller
+    // took stays good. config() was a locked copy of all ~900 settings on every call, and the mod called
+    // it hundreds of times a frame (one per hsvr::config().x read in the hooks) - measured Dec 11 2026.
+    static std::vector<std::unique_ptr<const Config>> g_cfg_kept;
+    static std::atomic<const Config*> g_cfg_now{nullptr};
+    static const Config& cfg_default()
+    {
+        static const Config d;
+        return d;
+    }
     static FILETIME g_cfg_time{};
     static double g_last_check = -100.0;
 
@@ -231,10 +243,13 @@ namespace hsvr
         HSVR_LOG("Settings: %s set to %s", key.c_str(), value.c_str());
     }
 
-    Config config()
+    static std::atomic<uint64_t> g_cfg_reads{0};
+    uint64_t config_reads() { return g_cfg_reads.load(std::memory_order_relaxed); }
+    const Config& config()
     {
-        std::lock_guard<std::mutex> lock(g_cfg_mutex);
-        return g_cfg;
+        g_cfg_reads.fetch_add(1, std::memory_order_relaxed);
+        const Config* c = g_cfg_now.load(std::memory_order_acquire);
+        return c ? *c : cfg_default();
     }
 
     bool config_reload_if_changed(bool force)
@@ -1104,7 +1119,8 @@ namespace hsvr
         if (c.near_clip_cm < 0.5) c.near_clip_cm = 0.5;
         {
             std::lock_guard<std::mutex> lock(g_cfg_mutex);
-            g_cfg = c;
+            g_cfg_kept.push_back(std::make_unique<const Config>(c));
+            g_cfg_now.store(g_cfg_kept.back().get(), std::memory_order_release);
         }
         if (!missing.empty()) add_missing_settings(missing);
         HSVR_LOG("Settings loaded: render_scale=%.2f world_scale=%.2f anchor=%s head_bone=%s eye_fwd=%.1f eye_up=%.1f smoothing=%.3f "
