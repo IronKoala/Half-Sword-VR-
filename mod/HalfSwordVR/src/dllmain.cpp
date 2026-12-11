@@ -23916,13 +23916,32 @@ namespace
         const Vec3 e_w = rot.rotate(err_l), ax = forearm_axis(arm);
         if (length(e_w) > 1e-4 && length(ax) > 0.5) tw = dot(normalized(e_w), ax), tw *= tw;
         const double mu = mu_h + mu_f * (1.0 - tw) + mu_t * tw;
-        const double rot_k = fa.K * mu, rot_c = fa.C * mu, rot_max = fa.a_max * mu;
+        double rot_k = fa.K * mu, rot_c = fa.C * mu;
+        const double rot_max = fa.a_max * mu;
+        // Locked as flat locks it (pose_mount_locked_cm/_deg): flat's shield is constrained to his forearm body with swing, twist and
+        // place locked (Set Up Left Hand Weapon, template NODE_AddPhysicsConstraintComponent-79: ACM_Locked x3, linear
+        // limited 0), so in a swing it never leaves the forearm; it gives only as his simulated arm gives. Here the arm is
+        // drawn, so the lock is a drive that reaches the arm's own push and turn caps (pos_max, rot_max) within a centimetre or two:
+        // past them it gives, so a bash still has only his arm behind it (x8lhgp's finite mass, Dec 10 m07/m08). The arm's spring
+        // alone (the drive below, 410-970 N/m across) let a 3 kg pavise trail the forearm 7-21 cm in a fast two-hand swing (57ijhu
+        // r2). Touching a foe or his weapon the lock eases to the arm's own spring, as a held weapon's gain does (pose_contact_flat).
+        double locked = 0.0;
+        if (cfg.pose_mount_locked_cm > 0.0 && cfg.pose_mount_locked_deg > 0.0)
+        {
+            locked = 1.0 - fa.contact;
+            const double kl = pos_max / (cfg.pose_mount_locked_cm * 0.01), cl = 2.0 * std::sqrt(kl * mw);
+            const double rkl = rot_max / (cfg.pose_mount_locked_deg / 57.2958), rcl = 2.0 * std::sqrt(rkl * Iw);
+            auto mix = [locked](double own, double lock) { return own > 0.0 && lock > own ? std::exp(std::log(own) + (std::log(lock) - std::log(own)) * locked) : own; };
+            pk = Vec3{mix(pk.x, kl), mix(pk.y, kl), mix(pk.z, kl)};
+            pc = Vec3{mix(pc.x, cl), mix(pc.y, cl), mix(pc.z, cl)};
+            rot_k = mix(rot_k, rkl), rot_c = mix(rot_c, rcl);
+        }
         bs_drive_joint(j, mass, I, com_l, m.drive_at, m.drive_frame, (pk.x + pk.y + pk.z) / 3.0, (pc.x + pc.y + pc.z) / 3.0, pos_max, rot_k, rot_c, rot_max, -1.0,
                        err_l, &pk, &pc);
         HSVR_LOG_EVERY(1.0, "Pavise: %s forearm's %ls on his arm's drive: %.1f cm / %.0f deg off; pull %.0f/%.0f/%.0f N/m (cap %.0f N), turn %.1f N m/rad (cap %.1f N m); "
-                            "arm K %.0f, mass at the hand %.2f kg, reach %.2f m; shield %.2f kg",
+                            "arm K %.0f, mass at the hand %.2f kg, reach %.2f m; shield %.2f kg; locked %.2f",
                        arm == 0 ? "left" : "right", m.weapon->GetName().c_str(), length((pos + rot.rotate(m.drive_at)) - (tp + tq.rotate(m.drive_at))),
-                       length(err_l) * 57.2958, pk.x, pk.y, pk.z, pos_max, rot_k, rot_max, fa.K, fa.m_arm, fa.reach_m, mass);
+                       length(err_l) * 57.2958, pk.x, pk.y, pk.z, pos_max, rot_k, rot_max, fa.K, fa.m_arm, fa.reach_m, mass, locked);
     }
     bool g_hold_load_two = false; // the hand's load came from a two-hand hold
 
