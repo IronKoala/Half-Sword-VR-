@@ -1,0 +1,35 @@
+# 27ijkn round 3 B: VR thrusts into the passive foe (tier 0, not woken), more of them than xy9eao stuck_pull (one thrust).
+# Set-up as stuck_pull (medium Willie, Knight sword). arm_move 10 at 300 cm/s thrusts every 2.5 s (in, holds 0.4 s,
+# draws back over 0.8 s); the foe is put back at the tip before each thrust. Five thrusts, then the stuck_pull side pull.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+0.7:hsvr.pawn_set Muscle Rate 0.5
+0.9:hsvr.player_immortal
+1.1:hsvr.squeeze 0 1
+1.1:hsvr.squeeze 1 1
+1.6:hsvr.squeeze 0 0
+1.6:hsvr.squeeze 1 0
+2.5:hsvr.arm_move 1
+2.6:hsvr.pawn_call Event Clear Sheathed Weapon Slots
+3.0:hsvr.squeeze 1 1
+3.5:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+4.0:hsvr.wait held_r = 1 3 0 sword in the right hand
+4.5:hsvr.arm_move 10 0 0 -5
+4.6:hsvr.foe_set Health 100
+5.0:hsvr.foe_front tip 10
+5.5:hsvr.arm_move 10 300 0 -5
+7.6:hsvr.foe_set Health 100
+7.65:hsvr.foe_set Consciousness 100
+7.7:hsvr.foe_front tip 10
+10.2:hsvr.foe_set Health 100
+10.25:hsvr.foe_front tip 10
+12.7:hsvr.foe_set Health 100
+12.75:hsvr.foe_set Consciousness 100
+12.8:hsvr.foe_front tip 10
+15.2:hsvr.foe_set Health 100
+15.3:hsvr.foe_front tip 10
+16.9:hsvr.arm_move 22 60 250 -5
+19.5:hsvr.expect held_r = 1 (record) still holding the sword
+19.6:hsvr.expect foe_dist >= 0 (record) the foe from him, cm
+20.0:quit

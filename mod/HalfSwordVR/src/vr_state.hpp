@@ -64,6 +64,8 @@ namespace hsvr
         std::atomic<bool> menu_up{true};
         // The game has asked for a mouse pointer (it does in menus, not in a fight).
         std::atomic<bool> game_wants_pointer{false};
+        // One of the game's full-screen after-fight / death screens (ui_panel_widgets) is on screen: it goes on the panel.
+        std::atomic<bool> screen_widget_up{false};
         // View from the game's own (third-person) camera instead of the character's head.
         std::atomic<bool> third_person{false};
         // Test pictures (hsvr.photo_cam): both eyes put at this world point looking at this yaw/pitch.
@@ -80,6 +82,9 @@ namespace hsvr
         // The flat game's blackout for the headset (set by the game thread each tick; -1 = not known): the alpha UI_HUD gives
         // its BLACK layer (0..1), read from the widget. The layer itself is hidden in the headset and drawn as a vignette.
         std::atomic<float> hud_black{-1.0f};
+        // The knocked-out vignette, 0..1 (set by the game thread; knockout_collapse): blends the blackout vignette toward
+        // knockout_vignette_max / knockout_clear_deg / knockout_ramp_deg and darkens it to that much.
+        std::atomic<float> knockout{0.0f};
         // Diagnostics.
         std::atomic<uint64_t> frames_submitted{0};
         std::atomic<uint64_t> frames_without_image{0};
