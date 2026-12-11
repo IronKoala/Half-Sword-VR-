@@ -24,3 +24,17 @@ set up. It is the same in every case and is left out above.
 
 Installed 2026-12-11 14:25 UTC over 0235478C. Backup:
 `ue4ss\Mods\HalfSwordVR\private\backup-2026-12-11T142555Z-install-b96ejq-8131efa` (dll, ini, GameProgress.sav, Settings.sav).
+
+## Round 2: 09e864a, speed only (Matthew picked "Speed only, stamina as today")
+
+Build 09e864a, main.dll SHA1 341DF95533476A13BEB9E27F42C0550920D65E9E, CRC32 9B7D750D. Ran `list-kind-stamina.txt`
+(min_mace1h + min_mace1h_k05) on C:\HSTest\E, offscreen, focus 0.0 s. Both cases pass 6/0. They count as SLOW (26 / 15 fps
+while another copy was running).
+
+| case | Kind / SwingCap | stamina "x swing cap" | right-hand burn | top hand / tip cm/s |
+|---|---|---|---|---|
+| min_mace1h | kind x1.00, cap 829 cm/s, 12.2 rad/s | 1.95 | 6-19 per line, peak 156 | 1147 / 1439 |
+| min_mace1h_k05 | `swing cap x0.50`, cap 415 cm/s, 6.1 rad/s | 1.95 (was 15.63 in 8131efa) | 6-33 per line, peak 67 | 721 / 721 |
+
+The kind cap now only slows the swing. Stamina uses the same factor as with no kind cap.
+Installed 2026-12-11 14:33 UTC over 3F70D69B. Backup: `private\backup-2026-12-11T143311Z-install-b96ejq-09e864a`.
