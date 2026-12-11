@@ -26424,6 +26424,39 @@ namespace
         return number_property(owner, p);
     }
 
+
+    // The stuck joint's own per-tick internal wound (Constraint_Weapon_Stuck_BP):
+    // the game reads GetConstraintForce on its [Constraint] variable into 'Out Linear Force', then
+    // Raw = |F x (in bone or spikes ? 1 : brain 1000 / heart 500 / else 25) x 10000 / Density / Distance| x (thrust ? 1 :
+    // MRC(Draw Cut, 0..1 -> 1..1000)), applied through Get Damage when > 100. The joint our "force lin" reads
+    // (GetComponentByClass) is not that variable, so this reads the game's own copy plus the victim's pools.
+    std::string stuck_wound_text(UObject* cs)
+    {
+        if (!cs) return "";
+        hsvr::Vec3 f = vec_property(cs, STR("Out Linear Force"));
+        double fl = hsvr::length(f);
+        double dist = stab_var(cs, STR("Distance"));
+        double dens = stab_var(cs, STR("Material Density"));
+        double draw = stab_var(cs, STR("Draw Cut"));
+        bool brain = bool_property(cs, STR("Piercing Brain"));
+        bool heart = bool_property(cs, STR("Piercing Heart"));
+        bool in_bone = bool_property(cs, STR("Stuck In Bone")) || bool_property(cs, STR("Spikes (temp)"));
+        bool thrust = bool_property(cs, STR("Thrust?"));
+        double mult = in_bone ? 1.0 : (heart ? 500.0 : (brain ? 1000.0 : 25.0));
+        double dm = draw <= 0.0 ? 1.0 : (draw >= 1.0 ? 1000.0 : 1.0 + draw * 999.0);
+        double raw = (dens > 0.0 && std::fabs(dist) > 1e-6) ? fl * mult * 10000.0 / dens / std::fabs(dist) * (thrust ? 1.0 : dm) : -1.0;
+        double hp = -1.0, con = -1.0;
+        if (UObject* victim = object_property(cs, STR("Hit Actor")))
+        {
+            hp = read_number_variable(victim, STR("Health"));
+            con = read_number_variable(victim, STR("Consciousness"));
+        }
+        char b[400];
+        snprintf(b, sizeof b, "; game F %.0f (%.0f, %.0f, %.0f), density %.0f, draw %.2f, brain %d heart %d in bone %d, raw %.0f; victim health %.1f consciousness %.0f",
+                 fl, f.x, f.y, f.z, dens, draw, brain ? 1 : 0, heart ? 1 : 0, in_bone ? 1 : 0, raw, hp, con);
+        return b;
+    }
+
     int stab_array_num(UObject* owner, const TCHAR* name)
     {
         if (!owner) return -1;
@@ -27708,9 +27741,9 @@ namespace
             }
             double bm = stab_var(cs, STR("Bone Mass"));
             HSVR_LOG("Stab: flat stuck tick: %s joint %ls age %.2f s: hitting body %.0f, activate %.0f, distance %.1f, force lin %.0f + ang %.0f vs keep limit %.0f "
-                     "(bone mass %.2f), stuck in body %.0f, joints %d",
+                     "(bone mass %.2f), stuck in body %.0f, joints %d%s",
                      side ? "right" : "left", cs->GetName().c_str(), now - joint_since[side], stab_var(cs, STR("Hitting Body")), stab_var(cs, STR("Activate Constraint")),
-                     stab_var(cs, STR("Distance")), lin, ang, 100000.0 * bm, bm, stab_var(held, STR("Stuck In Body")), num);
+                     stab_var(cs, STR("Distance")), lin, ang, 100000.0 * bm, bm, stab_var(held, STR("Stuck In Body")), num, stuck_wound_text(cs).c_str());
         }
         {
             static double after_until = -1.0;
@@ -27855,9 +27888,9 @@ namespace
                     }
                     const HoldState& h = g_hold[side];
                     HSVR_LOG("Stab: stuck tick: joint %ls hitting body %.0f, activate %.0f, distance %.1f, force lin %.0f + ang %.0f vs keep limit %.0f "
-                             "(bone mass %.2f); hold lag %.1f cm, force %.0f N, torque %.1f N m; thrust %d",
+                             "(bone mass %.2f); hold lag %.1f cm, force %.0f N, torque %.1f N m; thrust %d%s",
                              cs->GetName().c_str(), stab_var(cs, STR("Hitting Body")), stab_var(cs, STR("Activate Constraint")), stab_var(cs, STR("Distance")), lin,
-                             ang, 100000.0 * bm, bm, h.lag, h.force_n, h.torque_nm, bool_property(cs, STR("Thrust?")) ? 1 : 0);
+                             ang, 100000.0 * bm, bm, h.lag, h.force_n, h.torque_nm, bool_property(cs, STR("Thrust?")) ? 1 : 0, stuck_wound_text(cs).c_str());
                 }
             }
             StabWatch& w = g_stab_watch[side];
