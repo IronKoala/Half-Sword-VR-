@@ -11,6 +11,7 @@ param(
   [string]$Out = "",
   [switch]$Away,                                 # he said he is away (e.g. at work): SteamVR left open and no idle wait; only his own Half Sword limits to one
   [ValidateSet("offscreen", "min", "shown")][string]$Window = "offscreen",   # run-suite.ps1 -Window
+  [int]$PcCap = 2,                               # test games PC-wide, other threads' copies included
   [string]$GameArgs = ""                         # run-suite.ps1 -GameArgs
 )
 # Runs a case list on test copies (docs/pctest.md, "Test copies"). Matthew 2026-11-23:
@@ -35,7 +36,10 @@ Add-Type -Path "$here\HumanInput.cs"
 if (-not [HsvrPc.HumanInput]::Running) { throw "input hooks did not start" }
 $script:startedAt = Get-Date
 # He is using the PC for games: his own Half Sword (not from a test copy) or SteamVR is running.
-function His-GameRuns { [bool](Get-CimInstance Win32_Process | Where-Object { $_.Name -like "vrserver*" -or $_.Name -like "vrcompositor*" -or ($_.Name -like "HalfswordUE5*" -and -not ($_.ExecutablePath -and $_.ExecutablePath -like "$Root\*")) }) }
+# His own Half Sword = a game from his install (or one whose path we can't read). Test games from ANY copy (this -Root or
+# another thread's, e.g. C:\HSTest\X) are not his: 2026-12-11 a copy under C:\HSTest\X counted as his game for -Root C:\HSTest\sweep.
+function Is-HisGame($p) { $p.Name -like "HalfswordUE5*" -and -not ($p.ExecutablePath -and ($p.ExecutablePath -like "$Root\*" -or $p.ExecutablePath -like "C:\HSTest\*")) }
+function His-GameRuns { [bool](Get-CimInstance Win32_Process | Where-Object { $_.Name -like "vrserver*" -or $_.Name -like "vrcompositor*" -or (Is-HisGame $_) }) }
 # He is at the keyboard: a real (or remote, injected) key/mouse event in the last -IdleMinutes. Until the hooks have run that
 # long we can't know, so the first -IdleMinutes after start count as "at the PC" unless -Away.
 function Human-IdleSeconds {
@@ -45,7 +49,7 @@ function Human-IdleSeconds {
 }
 function Allowed {
   if ($Away) {
-    if (Get-CimInstance Win32_Process | Where-Object { $_.Name -like "HalfswordUE5*" -and -not ($_.ExecutablePath -and $_.ExecutablePath -like "$Root\*") }) { return 1 }
+    if (Get-CimInstance Win32_Process | Where-Object { Is-HisGame $_ }) { return 1 }
     return $Slots
   }
   if (His-GameRuns) { return 1 }
@@ -113,6 +117,9 @@ try {
     # Hand out chunks up to what is allowed right now (a running copy is never stopped for this:
     # chunks are short, so a second game ends within a few minutes after he comes back).
     $allowed = Allowed
+    # PC-wide cap (coordinator rule 2026-12-10): at most -PcCap test games, other threads' copies included.
+    $others = @(Get-CimInstance Win32_Process | Where-Object { $_.Name -like "HalfswordUE5*" -and $_.ExecutablePath -and $_.ExecutablePath -like "C:\HSTest\*" -and -not ($_.ExecutablePath -like "$Root\*") }).Count
+    $allowed = [Math]::Max(0, [Math]::Min($allowed, $PcCap - $others))
     if ($allowed -ne $lastAllowed) { Say "test games allowed now: $allowed"; $lastAllowed = $allowed }
     foreach ($n in $names) {
       if (-not $queue.Count -or $running.Count -ge $allowed) { break }
