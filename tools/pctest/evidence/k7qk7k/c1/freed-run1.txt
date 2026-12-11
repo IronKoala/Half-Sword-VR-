@@ -1,0 +1,38 @@
+[   22.314] [t34532] Case: begin two_hand_head_70 (#1) in the room as it is
+[   38.870] [t34532] Case: end two_hand_head_70 (#1): 3 check(s) passed, 2 failed; replay marked at the first failure
+[   40.315] [t34532] Case: begin two_hand_head (#2); inputs as at launch, the test room opens again
+[   40.488] [t34532] Freed: slot anchor: its object was freed by the game; dropped
+[   40.488] [t34532] Freed: the posed character: its object was freed by the game; dropped
+[   40.488] [t34532] Freed: the left hand's grab: its object was freed by the game; dropped
+[   40.488] [t34532] Freed: the left hand's body grab: its object was freed by the game; dropped
+[   40.488] [t34532] Freed: 4 holder(s) cleared after the game freed 12053 object(s)
+[   40.488] [t34532] Freed: the left hand's held thing was freed by the game; the hand lets go
+[   50.335] [t34532] Case: begin two_hand_head (#2) in the room as it is
+[   64.890] [t34532] Case: end two_hand_head (#2): 3 check(s) passed, 1 failed; replay marked at the first failure
+[   66.335] [t34532] Case: begin one_hand_wrench (#3); inputs as at launch, the test room opens again
+[   66.509] [t34532] Freed: slot anchor: its object was freed by the game; dropped
+[   66.509] [t34532] Freed: the posed character: its object was freed by the game; dropped
+[   66.509] [t34532] Freed: the left hand's grab: its object was freed by the game; dropped
+[   66.509] [t34532] Freed: the left hand's body grab: its object was freed by the game; dropped
+[   66.509] [t34532] Freed: the right hand's grab: its object was freed by the game; dropped
+[   66.509] [t34532] Freed: the right hand's body grab: its object was freed by the game; dropped
+[   66.509] [t34532] Freed: 6 holder(s) cleared after the game freed 6387 object(s)
+[   66.509] [t34532] Freed: the left hand's held thing was freed by the game; the hand lets go
+[   66.509] [t34532] Freed: the right hand's held thing was freed by the game; the hand lets go
+[   76.358] [t34532] Case: begin one_hand_wrench (#3) in the room as it is
+[   85.010] [t34532] Case: end one_hand_wrench (#3): 4 check(s) passed, 0 failed
+[   86.358] [t34532] Case: begin quick_weak (#4); inputs as at launch, the test room opens again
+[   86.516] [t34532] Freed: slot anchor: its object was freed by the game; dropped
+[   86.516] [t34532] Freed: the posed character: its object was freed by the game; dropped
+[   86.516] [t34532] Freed: the right hand's grab: its object was freed by the game; dropped
+[   86.516] [t34532] Freed: the right hand's body grab: its object was freed by the game; dropped
+[   86.516] [t34532] Freed: 4 holder(s) cleared after the game freed 6517 object(s)
+[   86.516] [t34532] Freed: the right hand's held thing was freed by the game; the hand lets go
+[   96.402] [t34532] Case: begin quick_weak (#4) in the room as it is
+[  107.944] [t34532] Case: end quick_weak (#4): 3 check(s) passed, 1 failed; replay marked at the first failure
+[  111.390] [t34532] Case: begin quick_strong (#5); inputs as at launch, the test room opens again
+[  111.555] [t34532] Freed: slot anchor: its object was freed by the game; dropped
+[  111.555] [t34532] Freed: the posed character: its object was freed by the game; dropped
+[  111.555] [t34532] Freed: 2 holder(s) cleared after the game freed 6557 object(s)
+[  121.395] [t34532] Case: begin quick_strong (#5) in the room as it is
+[  129.961] [t34532] Case: end quick_strong (#5): 4 check(s) passed, 0 failed

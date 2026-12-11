@@ -1,0 +1,6 @@
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+two_hand_head_70,shared,1,1,3,2,FAIL,22,722 442,replay-2026-12-11_07-05-44.csv,71
+two_hand_head,shared,1,2,3,1,FAIL,26,460 477,replay-2026-12-11_07-06-15.csv,72
+one_hand_wrench,shared,1,3,4,0,pass,20,945 490,,72
+quick_weak,shared,1,4,3,1,FAIL,25,1010 708,replay-2026-12-11_07-07-00.csv,72
+quick_strong,shared,1,5,4,0,pass,20,945 490,,69.5
