@@ -1,13 +1,9 @@
-# Queue for thread 885fjl (flat penalties). Rounds 1-4 done (Dec 10).
-ROUND 5 (Dec 11): COLD. Matthew 2026-12-11 03:49Z: "No shivering, that would be really annoying in VR, i think that in flat the cold slows down willies joints, find out by how much."
-Rules: C: >= 10 GB free; compile /m:4 or fewer; at most 2 Half Sword test games PC-wide (count HalfswordUE5 processes before each launch, wait if 2);
-never while Matthew plays (check processes, never ask). Do NOT install.
-a. READ-ONLY first: grep EVERY listing in HalfSwordDecomp (extracted-2026-12-10\listing and the 11-17 extract incl. ABP_Willie, CPA, all BPs/AnimBPs/UI)
-   for "Temperature", "Shivers", "Cold", "Freez", "Heat Retention", "Wetness". List every READER (not writer) with file + offset + what it feeds.
-   Question: does ANY of them change muscle/joint strength, physical-animation strength, aim speed, walk speed or tonus? Quote the lines.
-b. Build the branch tip (test build) in C:\dev\hsvr-885fjl. Compile errors: paste verbatim, stop.
-c. run-suite.ps1 -Copy C:\HSTest\885fjl -List tools\pctest\cases\cold-speed\list.txt  (FLAT game, med Willie arming swings: warm / cold+shiver / cold no shiver / cold stamina free)
-d. run-suite.ps1 -Copy C:\HSTest\885fjl -List tools\pctest\cases\shiver\list-fix.txt (VR: pose_no_shiver=1 default vs =0)
-Report: built commit + dll SHA1(8); the table from (a); for (c) per case every recorded value side by side (Left_Mouse and Down_Mouse top hand/tip speeds, bar,
-Aim Swing Speed, Shivers, Temperature, PA multiplier, Arm R Tonus) and the % change of each cold variant vs warm (mean of r1/r2);
-for (d) per case Shivers, Temperature, top tip speed, hand cm/deg. Results to private\penalties-885fjl\round-5\. Then STOP (no more polling).
+# Queue for thread 885fjl (flat penalties). Rounds 1-5 done.
+ROUND 6 (Dec 11): COLD SLOWS THE VR SWING. Rules as round 5 (C: >= 10 GB, /m:4, at most 2 Half Sword test games PC-wide: count HalfswordUE5
+processes before each launch and wait while 2 run; never while Matthew plays; do NOT install; his game folder untouched).
+1. Fetch + build the branch tip (test build) in C:\dev\hsvr-885fjl. Compile errors: paste verbatim, stop.
+2. run-suite.ps1 -Copy C:\HSTest\885fjl -List tools\pctest\cases\swing-cap\list-cold.txt
+   If any run is below 65 fps because another copy runs, re-run that case once when nothing else runs.
+Report: built commit + dll SHA1(8); per case top hand / tip / tip_world speeds, Temperature, fps; every "SwingCap:" line from one cold run and one warm
+run (verbatim, first 10 each). Results to private\penalties-885fjl\round-6\. Then copy the PLAIN (no test hooks) dll of the same commit to
+private\main.dll.885fjl-<commit> as the install candidate and STOP.
