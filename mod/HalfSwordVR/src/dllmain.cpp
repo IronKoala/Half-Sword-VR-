@@ -25624,6 +25624,13 @@ namespace
             hsvr::now_seconds() - g_kick_fired_at < cfg.pose_feet_kick_free_s)
             return false;
         if (him && (bool_property(him, STR("Kicking L")) || bool_property(him, STR("Kicking R")))) return false;
+        // His kick still landing as its timeline ends (Kicking already cleared): the game keeps Kick Cooldown set from the kick's
+        // start until after it (Willie UG @742783, cleared by the finish delay @117982) and Kick Rate L/R up while the leg is out.
+        // Test txot25 r1: three kick contacts (thigh 1049, calf 2730/2790) were zeroed here as walk-ons, so the flat game's blow,
+        // its pain and its stagger (Pain Stumble: a flat kick moved the player 250 cm) never came.
+        if (him && (bool_property(him, STR("Kick Cooldown")) || read_number_variable(him, STR("Kick Rate L")) > 0.01 ||
+                    read_number_variable(him, STR("Kick Rate R")) > 0.01))
+            return false;
         g_leg_bump_bone = b;
         return true;
     }
