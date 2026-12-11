@@ -15227,7 +15227,11 @@ namespace
                 double excess = (std::max)(0.0, std::fabs(counted) - free);
                 // Your wrist must also have turned past joint_break_wrist_free_deg (not shrunk by his weakness):
                 // an out-cold man's free range is only 16 deg, and a hand turns that much by itself.
-                if (gated) excess = (std::min)(excess, (std::max)(0.0, std::fabs(ctl_tw) - cfg.joint_break_wrist_free_deg));
+                // Two hands on his head: past joint_break_neck_wrist_free_deg, since the strain counts your wrench there (round 4: at
+                // 35 a held 50 deg twist on an awake foe drained his Neck Health in 0.2 s, and the game's strangle at Neck Health 0
+                // knocked him out; a deliberate 70-90 deg wrench still snaps).
+                double wrist_free = (p.kind == 0 && neck_needs_head) ? cfg.joint_break_neck_wrist_free_deg : cfg.joint_break_wrist_free_deg;
+                if (gated) excess = (std::min)(excess, (std::max)(0.0, std::fabs(ctl_tw) - wrist_free));
                 // Quick snap (joint_break_neck_quick, Matthew 2026-12-10): a Willie who is down, yielding, out cold or badly hurt,
                 // both your hands on his head, a quick twist of both wrists the same way snaps his neck at once.
                 if (p.kind == 0)

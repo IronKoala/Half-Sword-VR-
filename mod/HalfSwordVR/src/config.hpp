@@ -1248,6 +1248,7 @@ namespace hsvr
         // With that on, your wrist must have turned at least this far past where it was (degrees) before the
         // twist strains him, however weak he is (his own free range shrinks to 16 deg out cold).
         double joint_break_wrist_free_deg = 35.0;
+        double joint_break_neck_wrist_free_deg = 45.0; // the same for the two-hands-on-head neck wrench
         // Your wrist turns him: once your controller has turned past joint_break_wrench_from_deg about his
         // neck (or upper arm), a torque on his head (upper arm) toward your wrist's turn, this many N m per
         // degree he lags, at most joint_break_wrench_max_nm x your grip strength (T/121). 0 = off.
