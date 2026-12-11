@@ -118,7 +118,7 @@ try {
     # chunks are short, so a second game ends within a few minutes after he comes back).
     $allowed = Allowed
     # PC-wide cap (coordinator rule 2026-12-10): at most -PcCap test games, other threads' copies included.
-    $others = @(Get-CimInstance Win32_Process | Where-Object { $_.Name -like "HalfswordUE5*" -and $_.ExecutablePath -and $_.ExecutablePath -like "C:\HSTest\*" -and -not ($_.ExecutablePath -like "$Root\*") }).Count
+    $others = @(Get-CimInstance Win32_Process | Where-Object { $_.Name -like "HalfswordUE5*" -and $_.ExecutablePath -and $_.ExecutablePath -like "C:\HSTest\*" -and -not ($_.ExecutablePath -like "$Root\*") } | ForEach-Object { ($_.ExecutablePath -split "\\")[2] } | Sort-Object -Unique).Count   # one game per copy (a bootstrap exe and its shipping exe are one game)
     $allowed = [Math]::Max(0, [Math]::Min($allowed, $PcCap - $others))
     if ($allowed -ne $lastAllowed) { Say "test games allowed now: $allowed"; $lastAllowed = $allowed }
     foreach ($n in $names) {
