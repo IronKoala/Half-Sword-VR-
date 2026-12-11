@@ -23182,6 +23182,7 @@ namespace
         hsvr::Vec3 shoulder, elbow, wrist;
         bool bones = false;
         double reach_m = 0.55;
+        double upper_m = 0.28, fore_m = 0.27; // his arm's own segment lengths (m), for the pull's levers
         double k = 1.0, M = 2.0;
         double tonus = -1.0, upper = -1.0, extra = -1.0, all = -1.0, stamina = -1.0; // -1 = not found (then 1 / 100)
         bool dislocated = false;
@@ -23303,6 +23304,7 @@ namespace
         double R = L1 + L2;
         double I_sh = mu * L1 * L1 / 3.0 + mf * (L1 * L1 + L1 * L2 + L2 * L2 / 3.0) + mh * R * R;
         f.reach_m = R;
+        f.upper_m = L1, f.fore_m = L2;
         f.m_arm = I_sh / (R * R);
         // Default shapes (capsules of radius 5.5 / 4.5 cm x scale, the 15 x 7.5 x 5 cm hand box) until his bodies answer.
         double r1 = 0.055 * sc / 0.9375, r2 = 0.045 * sc / 0.9375;
@@ -23493,7 +23495,11 @@ namespace
         double cap = f.K_cap * f.m_arm;
         if (!f.bones || f.K <= 0.0) return cap;
         Vec3 g = grip * 0.01;
-        Vec3 r[3] = {f.elbow - f.shoulder, f.wrist - f.elbow, g - f.wrist};
+        // Upper arm and forearm at his arm's own lengths, along the bones as posed. The pose stretches them (B&S's arm stretch,
+        // up to x2) when his hand is posed on an item past his reach, and flat's arm never stretches: at the playtest 2026-12-11
+        // log 1370.27 they were 31-32 cm against 25-27 at rest (pull ~1 / lever^2, so 1.4x softer while the item hung off).
+        auto seg = [](const Vec3& v, double len) { double l = length(v); return l > 1e-6 ? v * (len / l) : v; };
+        Vec3 r[3] = {seg(f.elbow - f.shoulder, f.upper_m), seg(f.wrist - f.elbow, f.fore_m), g - f.wrist};
         const double K = f.K * f.pull_k; // the pull's stiffness (pose_kind_*_lag_*)
         double kap[3] = {f.I_up_t * K, f.I_fore * K, (f.I_hand + f.I_fore) * K};
         double c = 0.0;
