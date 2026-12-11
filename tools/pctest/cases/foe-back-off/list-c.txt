@@ -1,0 +1,5 @@
+# Foe back-off (thread 9953gp): winded foe in the Yard, back-off on vs off (vanilla). Copy C:\HSTest\9953gp.
+bo_on_1|steps-winded.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;foe_back_off=1
+bo_off_1|steps-winded.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;foe_back_off=0
+bo_on_2|steps-winded.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;foe_back_off=1
+bo_off_2|steps-winded.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;foe_back_off=0
