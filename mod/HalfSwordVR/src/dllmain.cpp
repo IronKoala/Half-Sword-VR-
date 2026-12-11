@@ -17411,6 +17411,20 @@ namespace
     // weapon's own collision instead, as a grabbed thing's (pose_wrap_fist_blade). Kept apart from g_wrap: the grab code
     // (seating, drive, slip, let-go) never sees it; only the fingers do.
     WrapGrab g_wrap_item[2];
+    // A held thing freed by the game (level change, round end, restart while a hand holds a foe) leaves the hand: the new
+    // level's first pose tick read the old level's freed foe mesh through g_wrap[side].comp (grab_load_kg's GetMass, crashes
+    // 2026-12-11 07:45Z and 08:56Z, regression sweep k7qk7k). The wrap only refreshes in wrap_tick, after the pose.
+    bool g_wrap_tracked = on_freed([] {
+        for (int side = 0; side < 2; ++side)
+        {
+            if (gone(g_wrap[side].comp))
+            {
+                HSVR_LOG("Freed: the %s hand's held thing was freed by the game; the hand lets go", side == 0 ? "left" : "right");
+                g_wrap[side] = WrapGrab{};
+            }
+            if (gone(g_wrap_item[side].comp)) g_wrap_item[side] = WrapGrab{};
+        }
+    });
     bool item_wrap_active(int side)
     {
         const WrapGrab& g = g_wrap_item[side];
