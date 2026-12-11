@@ -453,6 +453,7 @@ namespace hsvr
         // 1 = the game's 'Lawnmower Rate' (mouse waggle spam penalty) kept at 0 for your player: with
         // Aim Vector always 0 in VR it read every fast real swing as spam (x10 stamina, x0.5 grip).
         bool pose_no_lawnmower = true;
+        bool pose_no_shiver = true; // VR: the game's cold Shivers (animation only) kept at 0 on his body
         // Foes read your threatening stance from your real blade (Willie_BP "Threatening Stance", which the flat game
         // sets from the attack button + centred mouse aim or a thrust; VR never set it): a held weapon, its arm not
         // broken, the blade pointed at the nearest foe within pose_vr_stance_deg, or thrust at him. A foe facing you
