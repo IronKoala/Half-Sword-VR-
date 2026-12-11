@@ -17,7 +17,8 @@ def old(k, v):
     o = v.replace('lag', 'stiff').replace('trail', 'stiff')
     d = '-1' if 'med' in v else '1'
     return kv.get(f'pose_kind_{k}_{o}', d)
-kind_re = re.compile(r'^\s*pose_kind_(%s)_' % '|'.join(kinds))
+# only the hold keys this script writes (and the old stiff ones); other per-kind keys (e.g. _cap_) are left where they are
+kind_re = re.compile(r'^\s*pose_kind_(%s)_(stiff|lag|trail|stop|turn)_' % '|'.join(kinds))
 out = [l for l in lines if not kind_re.match(l)]
 # the explanation from the default ini (comment lines just above pose_kind_tuning)
 d = open(dflt, encoding='utf-8').read().splitlines(keepends=True)
