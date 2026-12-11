@@ -2,3 +2,4 @@
 w2_min|steps-stamina_min.txt|test_room_foes=0;pose_stamina_cap_power=2;pose_no_shiver=1;pose_swing_cap_cold=0.5
 c2_min|steps-stamina_min_cold.txt|test_room_foes=0;pose_stamina_cap_power=2;pose_no_shiver=1;pose_swing_cap_cold=0.5
 smoke_min_bastard_2h|steps-smoke_min_bastard_2h.txt|
+blow_vr_d20|../knock/steps-blow_vr.txt|
