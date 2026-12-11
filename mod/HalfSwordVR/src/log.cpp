@@ -7,12 +7,15 @@
 #include <algorithm>
 #include <map>
 #include <vector>
+#include <atomic>
 #include <mutex>
+#include <unordered_map>
 #include <string>
 
 namespace hsvr
 {
     static std::mutex g_log_mutex;
+    static std::atomic<uint64_t> g_log_lines{0}, g_log_ticks{0}; // lines written and time spent writing them (all threads)
     static FILE* g_log_file = nullptr;
     static LARGE_INTEGER g_qpc_freq{};
     static LARGE_INTEGER g_qpc_start{};
@@ -247,15 +250,29 @@ namespace hsvr
         vsnprintf(buf, sizeof(buf), fmt, args);
         va_end(args);
         double t = now_seconds();
+        LARGE_INTEGER a;
+        QueryPerformanceCounter(&a);
         std::lock_guard<std::mutex> lock(g_log_mutex);
         if (!g_log_file) return;
         fprintf(g_log_file, "[%9.3f] [t%05lu] %s\n", t, (unsigned long)GetCurrentThreadId(), buf);
         fflush(g_log_file);
+        LARGE_INTEGER b;
+        QueryPerformanceCounter(&b);
+        g_log_lines.fetch_add(1, std::memory_order_relaxed);
+        g_log_ticks.fetch_add((uint64_t)(b.QuadPart - a.QuadPart), std::memory_order_relaxed);
+    }
+
+    void log_stats(uint64_t& lines, uint64_t& qpc_ticks)
+    {
+        lines = g_log_lines.load(std::memory_order_relaxed);
+        qpc_ticks = g_log_ticks.load(std::memory_order_relaxed);
     }
 
     bool log_throttle(const char* key, double seconds)
     {
-        static std::map<std::string, double> last;
+        // Keyed by the call site's own string (one literal per HSVR_LOG_EVERY line, the same pointer every time):
+        // the old std::map<std::string> built a string and searched by text on every call, throttled or not.
+        static std::unordered_map<const char*, double> last;
         double t = now_seconds();
         std::lock_guard<std::mutex> lock(g_log_mutex);
         auto it = last.find(key);

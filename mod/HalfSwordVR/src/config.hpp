@@ -1762,8 +1762,12 @@ namespace hsvr
         return b;
     }
 
-    // Current settings (copy). Cheap enough to call once per frame.
-    Config config();
+    // The current settings: a reference to a copy that is never changed or freed (a reload makes a new
+    // one), so reading a field is free and a reference stays good. Copy it (Config c = config()) only
+    // to change values locally.
+    const Config& config();
+    // How many times config() was called since the start (Perf: lines).
+    uint64_t config_reads();
     // Loads the file, writing a default one if it is missing. Returns true if values changed.
     bool config_reload_if_changed(bool force = false);
     void config_set(const std::string& key, const std::string& value);

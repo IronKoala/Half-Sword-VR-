@@ -1,5 +1,7 @@
 // Thread-safe log file for the VR mod: <game>\...\ue4ss\Mods\HalfSwordVR\HalfSwordVR.log
 #pragma once
+
+#include <cstdint>
 #include <string>
 
 namespace hsvr
@@ -11,6 +13,8 @@ namespace hsvr
     // copies past the caps (keep_logs_gb / keep_logs_count / keep_replays_gb / keep_save_backups).
     void prune_old_files(double logs_gb, int logs_count, double replays_gb, int save_backups);
     void logf(const char* fmt, ...);
+    // Lines written and QueryPerformanceCounter ticks spent writing them since the start (Perf: lines).
+    void log_stats(uint64_t& lines, uint64_t& qpc_ticks);
     // Logs at most once every `seconds` per call site key.
     bool log_throttle(const char* key, double seconds);
     double now_seconds();
