@@ -23356,7 +23356,17 @@ namespace
         double gain = fist || cfg.pose_stamina_game_rule ? 1.0 : (std::max)(1.0, g_flat_gain[side]);
         double game = (l.lin + l.ang) / gain * sel * strength * tw;
         TierLoad tl = fist || cfg.pose_stamina_game_rule ? TierLoad{} : tier_load(pawn, weapon, cfg); // (old rule: a weapon above his tier tires him faster)
-        double burn = game >= cfg.pose_stamina_gate ? game * cfg.pose_stamina_scale * tl.stamina : 0.0;
+        // The swing cap's own slowdown (pose_swing_cap_scale under 1, Matthew 2026-12-10 "20% under flat") is a feel choice, not a
+        // weaker arm: a swing at it should cost what flat's arm pays at flat's speed (Matthew 2026-12-11: "The stamina system should
+        // accommodate the new swing cap system"). The joint carries less on a slower path (rig, min Willie, 20 s hard cuts: at
+        // scale 1 the bar empties in ~6 s like flat's ~5; at 0.8 it levels off at 16-20), so while the cap holds his arm the read
+        // load counts x (1 / scale)^pose_stamina_cap_power. Stamina's own slowdown of the cap (flat's aim-rate rule) is flat's and
+        // is not given back. No cap (the giga Willie, or pose_swing_cap 0): x1.
+        double cap_k = 1.0;
+        if (!fist && cfg.pose_swing_cap && cfg.pose_stamina_cap_power > 0.0 && has_mr && mr < cfg.pose_swing_cap_free_from_mr && cfg.pose_swing_cap_scale > 0.0 &&
+            cfg.pose_swing_cap_scale < 1.0)
+            cap_k = std::pow(1.0 / (std::max)(0.05, cfg.pose_swing_cap_scale), cfg.pose_stamina_cap_power);
+        double burn = game >= cfg.pose_stamina_gate ? game * cap_k * cfg.pose_stamina_scale * tl.stamina : 0.0;
         const TCHAR* name = side == 0 ? STR("L Hand Stamina Burn Rate") : STR("R Hand Stamina Burn Rate");
         bool ok = set_variable(pawn, name, burn, nullptr, nullptr);
         static double last_line[2] = {0.0, 0.0};
@@ -23367,11 +23377,11 @@ namespace
             bool has_swing = false;
             double swing = number_var(pawn, side == 0 ? STR("Stamina Burn Swing L") : STR("Stamina Burn Swing R"), has_swing);
             HSVR_LOG("Stamina: %s hand (flat arm%s%s): bar %.1f, burn %.2f%s = joint %.0f + %.0f (%s; %.0f N, %.1f N m) x %.3g%s x Muscle Rate %s%.2f -> %.2f x twist %.2f%s "
-                     "(gate %.0f) x %.1f x weapon tier %.2f, joint read / tuning gain %.2f; game's swing burn %.2f a second, Stamina Burn %.2f, Aim Swing Speed %.0f",
+                     "(gate %.0f) x %.1f x weapon tier %.2f x swing cap %.2f, joint read / tuning gain %.2f; game's swing burn %.2f a second, Stamina Burn %.2f, Aim Swing Speed %.0f",
                      side == 0 ? "left" : "right", fist ? ", fist" : "", g_hold_load_two ? ", two hands" : "", read_number_variable(pawn, STR("Stamina")), burn,
                      ok ? "" : " (NOT WRITTEN: variable not found)", l.lin, l.ang, l.ok ? "read" : "NOT READ", l.force_n, l.torque_nm, sel,
                      fist ? (rigidity < 0.0 ? " (Hands Rigidity (Gauntlets) NOT FOUND)" : " (rigidity x fisting)") : "", has_mr ? "" : "(not found) ", mr, strength, tw,
-                     has_tw ? "" : " (twist dots not found)", cfg.pose_stamina_gate, cfg.pose_stamina_scale, tl.stamina, gain, has_swing ? swing : -1.0,
+                     has_tw ? "" : " (twist dots not found)", cfg.pose_stamina_gate, cfg.pose_stamina_scale, tl.stamina, cap_k, gain, has_swing ? swing : -1.0,
                      read_number_variable(pawn, STR("Stamina Burn")), read_number_variable(pawn, STR("Aim Swing Speed")));
         }
     }

@@ -434,6 +434,7 @@ namespace hsvr
         // speed, fat, temperature and armour factors and regenerates as usual.
         bool pose_stamina_game_rule = true; // hold burn = the game's own factors x pose_stamina_scale (no size-gain discount, no tier x)
         bool pose_stamina_arm_cap = true; // hold burn reads at most what the arm's drive may apply (its pull / turn caps)
+        double pose_stamina_cap_power = 2.0; // while the swing cap holds a weaker Willie: hold burn x (1 / pose_swing_cap_scale)^this (0 = off)
         double pose_stamina_scale = 4.0; // Matthew 2026-11-21: 12 was far too much in play (one swing emptied the bar), back to 4
         // The game keeps a hand burn only from 10 up. Its hand joint is spiky (flat runs 2026-11-21: 30%
         // of fast-swing ticks over 10), the mod's spring hold smooth (never over 10 at the same
