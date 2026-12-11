@@ -1,8 +1,8 @@
 # fresh
-# VR: Cut off his left thigh as in the Dec 11 playtest (log 439: Spawn Bone thigh_l). PART/PREFIX from the game's rules (round r1).
+# VR: Cut off his left thigh as in the Dec 11 playtest (log 439: Spawn Bone thigh_l). Part 12, spheres "DM Sphere Thigh_L 1..16" (round 1 c); + = space).
 0.5:hsvr.wait room_ready = 1 20 0 room revealed
 0.8:hsvr.player_immortal
-2.5:hsvr.player_dismember custom thigh_l THIGH_L_PART THIGH_L_PREFIX THIGH_L_FIRST THIGH_L_COUNT
+2.5:hsvr.player_dismember custom thigh_l 12 DM+Sphere+Thigh_L+ 1 16
 3.00:hsvr.expect var:Fallen >= -100000 record t+0 s: var:Fallen
 3.01:hsvr.expect var:Downed >= -100000 record t+0 s: var:Downed
 3.02:hsvr.expect leg_health_l >= -100000 record t+0 s: leg_health_l

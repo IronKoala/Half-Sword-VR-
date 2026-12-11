@@ -16098,8 +16098,11 @@ namespace
                 HSVR_LOG("Script: hsvr.player_dismember custom: bad arguments '%s'", arg.c_str());
                 return;
             }
+            // '+' stands for a space when the prefix has one: the game's sphere names keep an underscore inside the
+            // part name ("DM Sphere Thigh_L 1" = DM+Sphere+Thigh_L+). Without a '+', every '_' is a space.
+            const char space_mark = pre.find('+') != std::string::npos ? '+' : '_';
             for (auto& ch : pre)
-                if (ch == '_') ch = ' ';
+                if (ch == space_mark) ch = ' ';
             custom_prefix.assign(pre.begin(), pre.end());
             prefix = custom_prefix.c_str();
             t.part = (uint8_t)part;

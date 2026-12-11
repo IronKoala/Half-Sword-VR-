@@ -1,9 +1,9 @@
 # fresh
-# FLAT: Break his left leg through the game's own event (name from round r1).
+# FLAT: Break his left leg through the game's own event (Break Leg L, round 1 e).
 0.5:hsvr.wait room_ready = 1 20 0 room revealed
 0.8:hsvr.player_immortal
 0.9:hsvr.input_mode keyboard
-2.5:hsvr.player_event BREAK_LEG_L_EVENT
+2.5:hsvr.player_event Break Leg L
 3.00:hsvr.expect var:Fallen >= -100000 record t+0 s: var:Fallen
 3.01:hsvr.expect var:Downed >= -100000 record t+0 s: var:Downed
 3.02:hsvr.expect leg_health_l >= -100000 record t+0 s: leg_health_l
