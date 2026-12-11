@@ -1,0 +1,32 @@
+neck_wrench_left-sanity: wrench start 167.24 (last cmd 169 s: hsvr.hand_yaw 1 0); snap none; first strain None
+    -0.20s s0.00/h100, +0.00s s0.00/h100, +0.21s s0.00/h100, +0.46s s0.00/h100, +0.68s s0.00/h100, +0.91s s0.00/h100, +1.11s s0.00/h100, +1.33s s0.00/h100, +1.53s s0.00/h100, +1.75s s0.00/h100, +1.95s s0.00/h100, +2.15s s0.00/h100, +2.37s s0.00/h100, +2.60s s0.00/h100
+neck_wrench_right-sanity: wrench start 123.66 (last cmd 125 s: hsvr.hand_yaw 1 0); snap none; first strain None
+    -0.09s s0.00/h100
+one_hand_wrench-1: wrench start 71.13 (last cmd 67 s: hsvr.hand_yaw 1 0); snap none; first strain None
+    -0.07s s0.00/h100, +0.14s s0.00/h100, +0.35s s0.00/h100, +0.56s s0.00/h100, +0.77s s0.00/h100, +0.97s s0.00/h100, +1.18s s0.00/h100, +1.39s s0.00/h100, +1.60s s0.00/h100, +1.81s s0.00/h100, +2.02s s0.00/h100, +2.22s s0.00/h100, +2.43s s0.00/h100, +2.64s s0.00/h100
+one_hand_wrench-2: wrench start 85.17 (last cmd 82 s: hsvr.hand_yaw 1 0); snap none; first strain None
+    -0.08s s0.00/h100, +0.13s s0.00/h100, +0.33s s0.00/h100, +0.54s s0.00/h100, +0.75s s0.00/h100, +0.96s s0.00/h100, +1.17s s0.00/h100, +1.38s s0.00/h100, +1.59s s0.00/h100, +1.79s s0.00/h100, +2.00s s0.00/h100, +2.21s s0.00/h100, +2.42s s0.00/h100, +2.63s s0.00/h100
+one_hand_wrench_old-sanity: wrench start 32.10 (last cmd 23 s: hsvr.hand_yaw 1 0); snap 1.20 s after start; first strain -0.05s s0.01/h100
+    -0.05s s0.01/h100, +0.16s s0.01/h100, +0.36s s0.01/h100, +0.57s s1.00/h51, +0.78s s1.00/h0, +0.99s s1.00/h0, +1.20s s0.39/h0, +1.41s s0.13/h0, +1.62s s0.04/h0, +1.83s s0.01/h0, +2.04s s0.01/h0, +2.24s s0.00/h0, +2.45s s0.00/h0, +2.66s s0.00/h0
+quick_strong-1: wrench start 115.78 (last cmd 107 s: hsvr.hand_yaw 0 50 neck); snap none; first strain None
+    -0.19s s0.00/h100, +0.02s s0.00/h100, +0.22s s0.00/h100, +0.43s s0.00/h100, +0.64s s0.00/h100, +0.85s s0.00/h100, +1.06s s0.00/h100, +1.27s s0.00/h100, +1.47s s0.00/h100, +1.68s s0.00/h100, +1.89s s0.00/h100, +2.10s s0.00/h100, +2.31s s0.00/h100, +2.52s s0.00/h100
+quick_strong-2: wrench start 133.78 (last cmd 126 s: hsvr.hand_yaw 0 50 neck); snap none; first strain None
+    
+quick_weak-1: wrench start 92.77 (last cmd 84 s: hsvr.hand_yaw 0 50 neck); snap none; first strain None
+    -0.23s s0.00/h100, -0.03s s0.00/h100, +0.18s s0.00/h100, +0.39s s0.00/h100, +0.60s s0.00/h100, +0.81s s0.00/h100, +1.02s s0.00/h100, +1.22s s0.00/h100, +1.43s s0.00/h100, +1.64s s0.00/h100, +1.85s s0.00/h100, +2.06s s0.00/h100, +2.27s s0.00/h100, +2.47s s0.00/h100
+quick_weak-2: wrench start 106.78 (last cmd 99 s: hsvr.hand_yaw 0 50 neck); snap none; first strain None
+    -0.16s s0.00/h100, +0.04s s0.00/h100, +0.25s s0.00/h100, +0.46s s0.00/h100, +0.67s s0.00/h100, +0.88s s0.00/h100, +1.09s s0.00/h100, +1.29s s0.00/h100, +1.50s s0.00/h100, +1.71s s0.00/h100, +1.92s s0.00/h100, +2.13s s0.00/h100, +2.34s s0.00/h100, +2.54s s0.00/h100
+two_hand_head-1: wrench start 50.78 (last cmd 43 s: hsvr.hand_yaw 0 90 neck); snap 0.99 s after start; first strain +0.57s s0.06/h100
+    -0.05s s0.00/h100, +0.15s s0.00/h100, +0.36s s0.00/h100, +0.57s s0.06/h100, +0.78s s1.00/h0, +0.99s s0.70/h0, +1.20s s0.24/h0, +1.40s s0.08/h0, +1.61s s0.03/h0, +1.82s s0.01/h0, +2.02s s0.00/h0, +2.23s s0.00/h0, +2.44s s0.00/h0, +2.65s s0.00/h0
+two_hand_head-2: wrench start 61.74 (last cmd 55 s: hsvr.hand_yaw 0 90 neck); snap none; first strain None
+    
+two_hand_head_70-1: wrench start 27.75 (last cmd 19 s: hsvr.hand_yaw 0 70 neck); snap 1.24 s after start; first strain +0.61s s0.63/h96
+    -0.22s s0.00/h100, -0.01s s0.00/h100, +0.20s s0.00/h100, +0.40s s0.00/h100, +0.61s s0.63/h96, +0.82s s1.00/h0, +1.03s s1.00/h0, +1.24s s0.52/h0, +1.44s s0.21/h0, +1.64s s0.06/h0, +1.85s s0.02/h0, +2.06s s0.01/h0, +2.27s s0.00/h0, +2.48s s0.00/h0
+two_hand_head_70-2: wrench start 30.51 (last cmd 23 s: hsvr.hand_yaw 0 70 neck); snap none; first strain None
+    
+two_hand_head_b-sanity: wrench start 98.09 (last cmd 91 s: hsvr.hand_yaw 0 90 neck); snap none; first strain None
+    -0.07s s0.00/h100, +0.13s s0.00/h100, +0.34s s0.00/h100, +0.55s s0.00/h100, +0.76s s0.00/h100, +0.97s s0.00/h100, +1.17s s0.00/h100, +1.38s s0.00/h100, +1.59s s0.00/h100, +1.80s s0.00/h100, +2.00s s0.00/h100, +2.21s s0.00/h100, +2.42s s0.00/h100, +2.62s s0.00/h100
+two_hand_head_nofb-sanity: wrench start 27.47 (last cmd 20 s: hsvr.hand_yaw 0 90 neck); snap 1.02 s after start; first strain +0.60s s0.08/h100
+    -0.23s s0.00/h100, -0.03s s0.00/h100, +0.18s s0.00/h100, +0.39s s0.00/h100, +0.60s s0.08/h100, +0.81s s1.00/h0, +1.02s s0.60/h0, +1.22s s0.21/h0, +1.45s s0.07/h0, +1.66s s0.02/h0, +1.87s s0.01/h0, +2.08s s0.00/h0, +2.28s s0.00/h0, +2.49s s0.00/h0
+two_hand_head_old-sanity: wrench start 61.53 (last cmd 48 s: hsvr.hand_yaw 0 90 neck); snap none; first strain None
+    
