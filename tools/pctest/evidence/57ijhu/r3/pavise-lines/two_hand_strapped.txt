@@ -1,0 +1,163 @@
+[   22.391] [t31600] Script: 14 s: hsvr.case_here two_hand_strapped (13:10:56.370 UTC)
+[   22.891] [t31600] Script: 14 s: hsvr.fake_head_drop 0 (13:10:56.870 UTC)
+[   23.100] [t31600] Script: 15 s: hsvr.watch_vars all (13:10:57.078 UTC)
+[   23.391] [t31600] Script: 15 s: hsvr.squeeze 1 1 (13:10:57.370 UTC)
+[   23.891] [t31600] Script: 16 s: hsvr.squeeze 1 0 (13:10:57.870 UTC)
+[   24.891] [t31600] Script: 16 s: hsvr.pawn_call Event Clear Sheathed Weapon Slots (13:10:58.870 UTC)
+[   25.391] [t31600] Script: 17 s: hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C (13:10:59.370 UTC)
+[   26.891] [t31600] Script: 18 s: hsvr.sheathe_spawn 2 (13:11:00.870 UTC)
+[   28.391] [t31600] Script: 20 s: hsvr.arm_move 1 (13:11:02.370 UTC)
+[   29.391] [t31600] Script: 21 s: hsvr.slot_dump (13:11:03.370 UTC)
+[   29.600] [t31600] Script: 21 s: hsvr.hand_at 1 strap 0 (13:11:03.578 UTC)
+[   33.100] [t31600] Script: 25 s: hsvr.squeeze 1 1 (13:11:07.078 UTC)
+[   33.211] [t31600] Script: 25 s: hsvr.wait strap_r = 1 2 0 in the hand by the strap (13:11:07.190 UTC)
+[   33.336] [t31600] Script: 25 s: hsvr.expect strap_r = 1 B1: in the hand by the strap (13:11:07.314 UTC)
+[   33.336] [t31600] EXPECT PASS: strap_r = 1 (is 1) - B1: in the hand by the strap
+[   33.336] [t31600] Script: 25 s: hsvr.expect mount_off_r < 0 B1: not on the forearm (13:11:07.314 UTC)
+[   33.336] [t31600] EXPECT PASS: mount_off_r < 0 (is -1) - B1: not on the forearm
+[   33.336] [t31600] Script: 25 s: hsvr.hand_at 1 off 0 (13:11:07.314 UTC)
+[   35.836] [t31600] Script: 27 s: hsvr.slot_dump (13:11:09.814 UTC)
+[   36.031] [t31600] Script: 28 s: hsvr.hand_at 1 forearm 6 (13:11:10.010 UTC)
+[   40.030] [t31600] Script: 32 s: hsvr.slot_dump (13:11:14.009 UTC)
+[   40.225] [t31600] Script: 32 s: hsvr.squeeze 1 0 (13:11:14.203 UTC)
+[   40.239] [t31600] Pavise: right hand let go of the strap by the other forearm: palm 6.0 cm, the shield 14.0 cm from it
+[   40.239] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 0.0 cm / 0 deg off; pull 1332/640/1033 N/m (cap 4190 N), turn 83.3 N m/rad (cap 79.4 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   40.240] [t31600] Pavise: right hand let go of the lower strap 6.0 cm from the left forearm: Shield_Pavise_Light_C_2147481715 mounted there, that hand free
+[   40.242] [t31600] Pavise: Shield_Pavise_Light_C_2147481715 added to his Ignore Pick Up Array (2 of 4): his own traces look through it
+[   40.242] [t31600] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   40.245] [t31600] Pavise: left forearm rides Shield_Pavise_Light_C_2147481715: drawn hand moved 0.2 cm from your controller onto it
+[   40.254] [t31600] Pavise: Shield_Pavise_Light_C_2147481715 on the left forearm marked Is Held (no one else takes it)
+[   41.241] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 1.4 cm / 11 deg off; pull 1317/639/1042 N/m (cap 4190 N), turn 79.0 N m/rad (cap 75.3 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   41.254] [t31600] Pavise: on the left forearm: 2.8 cm, 19.1 deg off its place
+[   41.256] [t31600] Pavise: left forearm rides Shield_Pavise_Light_C_2147481715: drawn hand moved 1.9 cm from your controller onto it
+[   41.725] [t31600] Script: 33 s: hsvr.hand_at 1 off 0 (13:11:15.703 UTC)
+[   42.254] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 3.2 cm / 91 deg off; pull 667/933/1301 N/m (cap 4190 N), turn 61.3 N m/rad (cap 58.4 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   42.254] [t31600] Pavise: on the left forearm: 10.6 cm, 111.7 deg off its place
+[   42.270] [t31600] Pavise: left forearm rides Shield_Pavise_Light_C_2147481715: drawn hand moved 7.8 cm from your controller onto it
+[   43.268] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 6.0 cm / 135 deg off; pull 1011/816/898 N/m (cap 4190 N), turn 79.5 N m/rad (cap 75.8 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   43.268] [t31600] Pavise: on the left forearm: 14.8 cm, 128.2 deg off its place
+[   43.270] [t31600] Pavise: left forearm rides Shield_Pavise_Light_C_2147481715: drawn hand moved 4.2 cm from your controller onto it
+[   43.725] [t31600] Script: 35 s: hsvr.expect mount_off_l >= 0 B3: on the other forearm (13:11:17.703 UTC)
+[   43.725] [t31600] EXPECT PASS: mount_off_l >= 0 (is 4.02035) - B3: on the other forearm
+[   43.725] [t31600] Script: 35 s: hsvr.expect held_r = 0 B3: let go (13:11:17.703 UTC)
+[   43.725] [t31600] EXPECT PASS: held_r = 0 (is 0) - B3: let go
+[   43.725] [t31600] Script: 35 s: hsvr.expect held_l = 0 B3: Weapon of that side stays None (13:11:17.703 UTC)
+[   43.725] [t31600] EXPECT PASS: held_l = 0 (is 0) - B3: Weapon of that side stays None
+[   44.225] [t31600] Script: 36 s: hsvr.slot_dump (13:11:18.203 UTC)
+[   44.270] [t31600] Pavise: left forearm rides Shield_Pavise_Light_C_2147481715: drawn hand moved 4.6 cm from your controller onto it
+[   44.282] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 6.1 cm / 143 deg off; pull 828/997/893 N/m (cap 4190 N), turn 66.6 N m/rad (cap 63.5 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   44.282] [t31600] Pavise: on the left forearm: 15.9 cm, 156.4 deg off its place
+[   45.225] [t31600] Script: 37 s: hsvr.slot_dump (13:11:19.203 UTC)
+[   45.270] [t31600] Pavise: left forearm rides Shield_Pavise_Light_C_2147481715: drawn hand moved 5.0 cm from your controller onto it
+[   45.282] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 5.1 cm / 122 deg off; pull 978/1117/710 N/m (cap 4190 N), turn 61.8 N m/rad (cap 58.9 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   45.282] [t31600] Pavise: on the left forearm: 4.7 cm, 32.4 deg off its place
+[   45.629] [t31600] Pavise: Shield_Pavise_Light_C_2147481715 on the left forearm marked Is Held (no one else takes it)
+[   46.284] [t31600] Pavise: left forearm rides Shield_Pavise_Light_C_2147481715: drawn hand moved 3.6 cm from your controller onto it
+[   46.296] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 3.9 cm / 146 deg off; pull 648/1126/1159 N/m (cap 4190 N), turn 75.6 N m/rad (cap 72.0 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   46.296] [t31600] Pavise: on the left forearm: 12.4 cm, 177.4 deg off its place
+[   47.225] [t31600] Script: 39 s: hsvr.slot_dump (13:11:21.203 UTC)
+[   47.284] [t31600] Pavise: left forearm rides Shield_Pavise_Light_C_2147481715: drawn hand moved 7.3 cm from your controller onto it
+[   47.296] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 3.5 cm / 158 deg off; pull 1348/655/960 N/m (cap 4190 N), turn 58.0 N m/rad (cap 55.3 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   47.296] [t31600] Pavise: on the left forearm: 8.6 cm, 61.9 deg off its place
+[   47.434] [t31600] Script: 39 s: hsvr.arm_move 1 (13:11:21.413 UTC)
+[   47.933] [t31600] Script: 40 s: hsvr.squeeze 1 1 (13:11:21.912 UTC)
+[   48.298] [t31600] Pavise: left forearm rides Shield_Pavise_Light_C_2147481715: drawn hand moved 7.9 cm from your controller onto it
+[   48.310] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 7.8 cm / 135 deg off; pull 766/662/1662 N/m (cap 4190 N), turn 56.2 N m/rad (cap 53.6 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   48.310] [t31600] Pavise: on the left forearm: 10.2 cm, 75.1 deg off its place
+[   48.419] [t31600] Script: 40 s: hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 0 (13:11:22.398 UTC)
+[   49.298] [t31600] Pavise: left forearm rides Shield_Pavise_Light_C_2147481715: drawn hand moved 4.8 cm from your controller onto it
+[   49.310] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 7.0 cm / 149 deg off; pull 768/741/1428 N/m (cap 4190 N), turn 49.8 N m/rad (cap 47.5 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   49.310] [t31600] Pavise: on the left forearm: 13.7 cm, 123.5 deg off its place
+[   49.933] [t31600] Script: 42 s: hsvr.expect held_r = 1 weapon in the right hand (13:11:23.912 UTC)
+[   49.933] [t31600] EXPECT PASS: held_r = 1 (is 1) - weapon in the right hand
+[   50.030] [t31600] Script: 42 s: hsvr.expect mount_off_l >= 0 still strapped on the left forearm (13:11:24.009 UTC)
+[   50.030] [t31600] EXPECT PASS: mount_off_l >= 0 (is 9.62277) - still strapped on the left forearm
+[   50.298] [t31600] Pavise: left forearm rides Shield_Pavise_Light_C_2147481715: drawn hand moved 3.8 cm from your controller onto it
+[   50.324] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 7.0 cm / 112 deg off; pull 1135/757/862 N/m (cap 4190 N), turn 82.3 N m/rad (cap 78.4 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   50.324] [t31600] Pavise: on the left forearm: 3.7 cm, 29.4 deg off its place
+[   50.433] [t31600] Script: 42 s: hsvr.arm_move 7 30 (13:11:24.412 UTC)
+[   51.101] [t31600] Pavise: Shield_Pavise_Light_C_2147481715 on the left forearm marked Is Held (no one else takes it)
+[   51.312] [t31600] Pavise: left forearm rides Shield_Pavise_Light_C_2147481715: drawn hand moved 16.9 cm from your controller onto it
+[   51.338] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 7.1 cm / 53 deg off; pull 803/1075/831 N/m (cap 4190 N), turn 69.7 N m/rad (cap 66.4 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   51.338] [t31600] Pavise: on the left forearm: 14.5 cm, 131.0 deg off its place
+[   52.313] [t31600] Pavise: left forearm rides Shield_Pavise_Light_C_2147481715: drawn hand moved 17.2 cm from your controller onto it
+[   52.351] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 18.3 cm / 169 deg off; pull 792/722/685 N/m (cap 4190 N), turn 53.6 N m/rad (cap 51.1 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   52.351] [t31600] Pavise: on the left forearm: 15.3 cm, 130.0 deg off its place
+[   52.419] [t31600] Script: 44 s: hsvr.squeeze 0 1 (13:11:26.398 UTC)
+[   52.433] [t31600] Two hands: left grip squeezed 13.5 cm from ModularWeaponBP_C_2147481634 by your hand (36.2 by his drawn hand, held off it)
+[   52.433] [t31600] Two hands: left grip squeezed 13 cm from ModularWeaponBP_C_2147481634 (needs 10), not on it
+[   52.434] [t31600] Pavise: left hand closes by Shield_Pavise_Light_C_2147481715 on its own forearm: palm at (-2.0, 0.3, 15.1) on it; to each fitting: upright handle 9.5 cm, top handle 3.4 cm, lower strap 25.1 cm; nearest handle: top handle
+[   52.434] [t31600] Pavise: left hand closes on the top handle of Shield_Pavise_Light_C_2147481715 on its own forearm: was 3.4 cm from the palm, the shield slides 3.4 cm along the arm to put it in the hand (eased, pose_mount_slide_s); it stays strapped on
+[   53.225] [t31600] Script: 45 s: hsvr.if_free 0 hsvr.squeeze 0 0 (13:11:27.203 UTC)
+[   53.239] [t31600] Pavise: left hand lets go of the top handle; it stays mounted
+[   53.313] [t31600] Pavise: left forearm rides Shield_Pavise_Light_C_2147481715: drawn hand moved 13.9 cm from your controller onto it
+[   53.352] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 15.5 cm / 8 deg off; pull 934/643/730 N/m (cap 4190 N), turn 57.1 N m/rad (cap 54.4 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   53.352] [t31600] Pavise: on the left forearm: 0.9 cm, 9.9 deg off its place
+[   53.433] [t31600] Script: 45 s: hsvr.if_free 0 hsvr.arm_move 7 30 (13:11:27.412 UTC)
+[   53.725] [t31600] Script: 45 s: hsvr.if_free 0 hsvr.squeeze 0 1 (13:11:27.703 UTC)
+[   53.739] [t31600] Two hands: left grip squeezed 4.5 cm from ModularWeaponBP_C_2147481634 by your hand (18.6 by his drawn hand, held off it)
+[   53.739] [t31600] Two hands: left hand takes ModularWeaponBP_C_2147481634 by its grip (6.7 cm from the handle, touched at 4.5 cm), at (6.5, 1.6, 64.2) on it, fingers 2
+[   53.739] [t31600] Pavise: the left forearm's pavise and ModularWeaponBP_C_2147481634 in that hand no longer collide
+[   54.352] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 0.9 cm / 0 deg off; pull 1584/669/847 N/m (cap 4190 N), turn 50.6 N m/rad (cap 48.2 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   54.352] [t31600] Pavise: on the left forearm: 2.8 cm, 3.9 deg off its place
+[   54.433] [t31600] Script: 46 s: hsvr.expect two_hand = 1 left hand took it as the second hand (13:11:28.412 UTC)
+[   54.433] [t31600] EXPECT PASS: two_hand = 1 (is 1) - left hand took it as the second hand
+[   54.433] [t31600] Script: 46 s: hsvr.expect mount_off_l >= 0 two hands: pavise still strapped (13:11:28.412 UTC)
+[   54.433] [t31600] EXPECT PASS: mount_off_l >= 0 (is 2.7693) - two hands: pavise still strapped
+[   54.433] [t31600] Script: 46 s: hsvr.expect mount_beside_two_l = 1 two hands: the sword and the strapped pavise do not collide (13:11:28.412 UTC)
+[   54.433] [t31600] EXPECT PASS: mount_beside_two_l = 1 (is 1) - two hands: the sword and the strapped pavise do not collide
+[   54.475] [t31600] Script: 46 s: hsvr.xbow_hand 0 keep (13:11:28.453 UTC)
+[   54.530] [t31600] Script: 46 s: hsvr.two_reset (13:11:28.509 UTC)
+[   55.365] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 0.9 cm / 0 deg off; pull 1533/671/866 N/m (cap 4190 N), turn 47.6 N m/rad (cap 45.4 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   55.365] [t31600] Pavise: on the left forearm: 2.5 cm, 4.1 deg off its place
+[   56.379] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 0.9 cm / 0 deg off; pull 1601/668/851 N/m (cap 4190 N), turn 50.6 N m/rad (cap 48.2 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   56.379] [t31600] Pavise: on the left forearm: 2.5 cm, 4.3 deg off its place
+[   56.433] [t31600] Script: 48 s: hsvr.expect two_line_max < 44 static: weapon on the hands line (no shield knocks) (13:11:30.412 UTC)
+[   56.433] [t31600] EXPECT PASS: two_line_max < 44 (is 5.64122) - static: weapon on the hands line (no shield knocks)
+[   56.433] [t31600] Script: 48 s: hsvr.expect mount_off_l < 5 static: pavise on its place (13:11:30.412 UTC)
+[   56.433] [t31600] EXPECT PASS: mount_off_l < 5 (is 2.55239) - static: pavise on its place
+[   56.530] [t31600] Script: 48 s: hsvr.arm_move 2 (13:11:30.509 UTC)
+[   56.615] [t31600] Pavise: Shield_Pavise_Light_C_2147481715 on the left forearm marked Is Held (no one else takes it)
+[   56.628] [t31600] Script: 48 s: hsvr.two_reset (13:11:30.606 UTC)
+[   57.393] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 0.9 cm / 5 deg off; pull 2084/625/824 N/m (cap 4190 N), turn 63.5 N m/rad (cap 60.6 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   57.393] [t31600] Pavise: on the left forearm: 3.5 cm, 13.4 deg off its place
+[   58.407] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 2.0 cm / 0 deg off; pull 5716/349/362 N/m (cap 4190 N), turn 66.6 N m/rad (cap 63.5 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   58.407] [t31600] Pavise: on the left forearm: 2.9 cm, 5.5 deg off its place
+[   59.407] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 2.4 cm / 1 deg off; pull 5716/467/480 N/m (cap 4190 N), turn 66.3 N m/rad (cap 63.2 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   59.407] [t31600] Pavise: on the left forearm: 3.0 cm, 3.6 deg off its place
+[   60.408] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 1.2 cm / 7 deg off; pull 1271/766/813 N/m (cap 4190 N), turn 63.6 N m/rad (cap 60.6 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   60.408] [t31600] Pavise: on the left forearm: 4.1 cm, 12.1 deg off its place
+[   60.920] [t31600] Script: 53 s: hsvr.expect two_hand = 1 slow swing: still held (13:11:34.899 UTC)
+[   60.920] [t31600] EXPECT PASS: two_hand = 1 (is 1) - slow swing: still held
+[   60.920] [t31600] Script: 53 s: hsvr.expect two_line_max < 68 slow swing: weapon on the hands line (round 6: 44-62 on both dlls) (13:11:34.899 UTC)
+[   60.920] [t31600] EXPECT PASS: two_line_max < 68 (is 8.92352) - slow swing: weapon on the hands line (round 6: 44-62 on both dlls)
+[   60.920] [t31600] Script: 53 s: hsvr.expect mount_off_l >= 0 slow swing: pavise still strapped (13:11:34.899 UTC)
+[   60.920] [t31600] EXPECT PASS: mount_off_l >= 0 (is 2.201) - slow swing: pavise still strapped
+[   60.920] [t31600] Script: 53 s: hsvr.expect mount_off_l < 6 slow swing: pavise on its place (13:11:34.899 UTC)
+[   60.920] [t31600] EXPECT PASS: mount_off_l < 6 (is 2.201) - slow swing: pavise on its place
+[   61.031] [t31600] Script: 53 s: hsvr.arm_move 3 (13:11:35.009 UTC)
+[   61.128] [t31600] Script: 53 s: hsvr.two_reset (13:11:35.107 UTC)
+[   61.421] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 2.2 cm / 4 deg off; pull 1612/680/823 N/m (cap 4190 N), turn 75.9 N m/rad (cap 72.3 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   61.422] [t31600] Pavise: on the left forearm: 3.9 cm, 10.5 deg off its place
+[   62.352] [t31600] Pavise: Shield_Pavise_Light_C_2147481715 on the left forearm marked Is Held (no one else takes it)
+[   62.436] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 2.0 cm / 7 deg off; pull 1162/665/758 N/m (cap 4190 N), turn 61.2 N m/rad (cap 58.4 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   62.436] [t31600] Pavise: on the left forearm: 11.2 cm, 19.1 deg off its place
+[   63.450] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 3.1 cm / 9 deg off; pull 1124/701/882 N/m (cap 4190 N), turn 58.7 N m/rad (cap 55.9 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   63.450] [t31600] Pavise: on the left forearm: 5.4 cm, 23.4 deg off its place
+[   64.450] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 4.1 cm / 8 deg off; pull 1579/551/611 N/m (cap 4190 N), turn 53.0 N m/rad (cap 50.6 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   64.450] [t31600] Pavise: on the left forearm: 13.2 cm, 18.7 deg off its place
+[   64.920] [t31600] Script: 57 s: hsvr.expect two_hand = 1 fast swing: still held (13:11:38.899 UTC)
+[   64.920] [t31600] EXPECT PASS: two_hand = 1 (is 1) - fast swing: still held
+[   64.920] [t31600] Script: 57 s: hsvr.expect two_line_max < 72 fast swing: weapon on the hands line (round 6 A/B: 61-67 on the 395d084 and bbac14e dlls alike (13:11:38.899 UTC)
+[   64.920] [t31600] EXPECT PASS: two_line_max < 72 (is 11.6811) - fast swing: weapon on the hands line (round 6 A/B: 61-67 on the 395d084 and bbac14e dlls alike
+[   64.920] [t31600] Script: 57 s: hsvr.expect mount_off_l >= 0 fast swing: pavise still strapped (13:11:38.899 UTC)
+[   64.920] [t31600] EXPECT PASS: mount_off_l >= 0 (is 11.7785) - fast swing: pavise still strapped
+[   64.920] [t31600] Script: 57 s: hsvr.expect mount_off_l < 8 fast swing: pavise on its place (13:11:38.899 UTC)
+[   64.920] [t31600] EXPECT FAIL: mount_off_l < 8 (is 11.7785) - fast swing: pavise on its place
+[   65.031] [t31600] Script: 57 s: hsvr.arm_move 1 (13:11:39.010 UTC)
+[   65.450] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 1.0 cm / 1 deg off; pull 1435/683/869 N/m (cap 4190 N), turn 67.0 N m/rad (cap 63.8 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   65.450] [t31600] Pavise: on the left forearm: 2.7 cm, 7.6 deg off its place
+[   66.463] [t31600] Pavise: left forearm's Shield_Pavise_Light_C_2147481715 on his arm's drive: 2.8 cm / 9 deg off; pull 1489/682/840 N/m (cap 4190 N), turn 54.5 N m/rad (cap 51.9 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg
+[   66.463] [t31600] Pavise: on the left forearm: 3.4 cm, 22.4 deg off its place
+[   66.920] [t31600] Script: 59 s: hsvr.case_end (13:11:40.899 UTC)
+[   66.920] [t31600] Case: end two_hand_strapped (#1): 19 check(s) passed, 1 failed; replay marked at the first failure
