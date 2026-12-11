@@ -41190,7 +41190,7 @@ namespace
     //   you, standing in the world), room_foes_ai (of them with AI on), room_won (the game mode's Match Won),
     //   room_on_tables (loose weapons lying on a table top), room_on_floor (loose weapons within 30 cm of the
     //   floor near the room), room_lost (weapons more than 3 m below the floor or 50 m from you),
-    //   room_moved (loose weapons that moved more than 3 cm since room_ready first read 1 / hsvr.mark_room),
+    //   room_moved (loose weapons that moved more than 6 cm since room_ready first read 1 / hsvr.mark_room; worn gear left out),
     //   room_page_z (lowest page centre above the floor, cm), room_page_up (smallest page normal z: its lean).
     std::map<UObject*, hsvr::Vec3> g_room_marks;
     bool room_value(const std::string& w, double& value)
@@ -41302,10 +41302,14 @@ namespace
         for (UObject* wp : weapons)
         {
             if (!wp || wp->GetName().rfind(STR("Default__"), 0) == 0 || is_fist(wp) || bool_property(wp, STR("Is Sheathed"))) continue;
-            bool held = false;
+            // Held, hung on a Willie's belt/back slot, or strapped to his forearm: worn gear, not a loose weapon. Gear rides on its
+            // wearer, so it moves whenever he turns: the test rig's made-up head looks about +-80 deg (fake_look), his hips follow it
+            // past 20 deg (B&S body turn), and his save's belt buckler (Weapon Slot L 2, 18 cm from the pelvis) swept ~30 cm and
+            // failed room_moved (thread 2dhhpm, 2026-12-11: buckler fixed in the pelvis frame, pelvis yaw -113 -> -32 deg).
+            bool worn = is_mounted(wp);
             for (UObject* c : willies)
-                if (c && (object_property(c, STR("Weapon R")) == wp || object_property(c, STR("Weapon L")) == wp)) held = true;
-            if (held) continue;
+                if (c && (object_property(c, STR("Weapon R")) == wp || object_property(c, STR("Weapon L")) == wp || in_own_slot(c, wp))) worn = true;
+            if (worn) continue;
             UObject* base = object_property(wp, STR("BaseMesh"));
             if (!base) continue;
             Vec3 at = component_location(base);
@@ -45164,6 +45168,62 @@ namespace
                     Call sc(mesh, STR("K2_GetComponentScale"));
                     Vec3 scale = sc.run() ? sc.vec() : Vec3{1, 1, 1};
                     HSVR_LOG("Arm rest: his Mesh scale (%.3f, %.3f, %.3f)", scale.x, scale.y, scale.z);
+                }
+                continue;
+            }
+            if (entry.command == "hsvr.slot_where")
+            {
+                // Dec 11 (thread 2dhhpm): where each slot item is against his pelvis, what its slot joint joins, and the pawn's place,
+                // to tell an item drifting on its joint from his body moving (room_moved counted the belt buckler moving ~30 cm).
+                using namespace hsvr;
+                UObject* pawn = nullptr;
+                UObject* mesh = find_pawn_mesh(&pawn);
+                if (!pawn || !mesh) continue;
+                static const FName pelvis_bone(STR("pelvis"), FNAME_Add);
+                const Vec3 pp = socket_location(mesh, pelvis_bone);
+                const Quat pq = socket_rotation(mesh, pelvis_bone);
+                const Vec3 ap = actor_location(pawn);
+                Call pv(pawn, STR("GetVelocity"));
+                const Vec3 vel = pv.run() ? pv.vec() : Vec3{};
+                HSVR_LOG("Slot where: pawn at (%.1f, %.1f, %.1f) speed %.1f, pelvis at (%.1f, %.1f, %.1f) rot (%.3f, %.3f, %.3f, %.3f)", ap.x, ap.y, ap.z, length(vel), pp.x,
+                         pp.y, pp.z, pq.x, pq.y, pq.z, pq.w);
+                for (const SlotDef& sd : k_slots)
+                {
+                    UObject* item = object_property(pawn, sd.var);
+                    UObject* base = item ? object_property(item, STR("BaseMesh")) : nullptr;
+                    if (!base) continue;
+                    const Vec3 at = component_location(base);
+                    const Vec3 loc = pq.inverse().rotate(at - pp);
+                    Call sim(base, STR("IsSimulatingPhysics"));
+                    sim.name(STR("BoneName"), FName(STR("None"), FNAME_Add));
+                    bool simulating = false;
+                    if (sim.run())
+                        if (FProperty* r = sim.param(STR("ReturnValue"))) simulating = *(sim.buffer.data() + r->GetOffset_Internal()) != 0;
+                    Call lv(base, STR("GetPhysicsLinearVelocity"));
+                    lv.name(STR("BoneName"), FName(STR("None"), FNAME_Add));
+                    const Vec3 v = lv.run() ? lv.vec() : Vec3{};
+                    std::wstring c1n = L"-", c2n = L"-", b1n = L"-", b2n = L"-";
+                    UObject* j = object_property(pawn, sd.constraint);
+                    if (j)
+                    {
+                        Call who(j, STR("GetConstrainedComponents"));
+                        FProperty* c1p = who.param(STR("OutComponent1"));
+                        FProperty* b1p = who.param(STR("OutBoneName1"));
+                        FProperty* c2p = who.param(STR("OutComponent2"));
+                        FProperty* b2p = who.param(STR("OutBoneName2"));
+                        if (c1p && b1p && c2p && b2p && who.run())
+                        {
+                            UObject* c1 = *reinterpret_cast<UObject**>(who.buffer.data() + c1p->GetOffset_Internal());
+                            UObject* c2 = *reinterpret_cast<UObject**>(who.buffer.data() + c2p->GetOffset_Internal());
+                            c1n = c1 ? (c1->GetOuterPrivate() ? c1->GetOuterPrivate()->GetName() + L"." : L"") + c1->GetName() : L"null";
+                            c2n = c2 ? (c2->GetOuterPrivate() ? c2->GetOuterPrivate()->GetName() + L"." : L"") + c2->GetName() : L"null";
+                            b1n = reinterpret_cast<FName*>(who.buffer.data() + b1p->GetOffset_Internal())->ToString();
+                            b2n = reinterpret_cast<FName*>(who.buffer.data() + b2p->GetOffset_Internal())->ToString();
+                        }
+                    }
+                    HSVR_LOG("Slot where %s: %ls at (%.1f, %.1f, %.1f), in pelvis frame (%.1f, %.1f, %.1f) %.1f cm, sim %d speed %.1f, sheathed %d; joint %ls: %ls[%ls] - %ls[%ls]",
+                             sd.socket, item->GetName().c_str(), at.x, at.y, at.z, loc.x, loc.y, loc.z, length(loc), (int)simulating, length(v),
+                             (int)bool_property(item, STR("Is Sheathed")), j ? j->GetName().c_str() : L"none", c1n.c_str(), b1n.c_str(), c2n.c_str(), b2n.c_str());
                 }
                 continue;
             }

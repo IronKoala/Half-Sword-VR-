@@ -1,0 +1,33 @@
+# Queue for thread 2dhhpm ("Stop belt buckler drifting while idle": room_moved counts his save's Weapon Slot L 2 buckler moving ~30 cm
+# while Willie stands; find why, compare with flat, fix at the source).
+# The PC session runs each ROUND once, in order, then keeps polling this file on origin claude/project-thread-2dhhpm
+# (git fetch every ~3 min; at most 4 h idle, then stop) for new rounds. A line "STOP" ends the session.
+# Every round: Half Sword (his) must be closed (check processes; SteamVR/B&S don't block); never touch his install, ini or save
+# except in an INSTALL round. Build from the branch tip named in the round in C:\dev\hsvr-2dhhpm (fetch, hard reset to that commit;
+# the deps\RE-UE4SS junction can make checkout complain: verify with git diff <commit> --stat that the tree matches).
+# Run on one free test copy (C:\HSTest\<X>, not in use by another thread's run) with run-suite.ps1 -Copy, default -Window offscreen.
+# After each round: commit results (results table + the FULL "Slot where" / "TestRoom:" / "Slot anchor" / "Slot dump" log lines of every case,
+# and any "LogPhysics"/constraint warnings) to tools/pctest/evidence/2dhhpm/round<N>.md on the branch and push.
+
+ROUND 1: build 9484eac (or later tip with only test changes), list tools/pctest/cases/belt-drift/list.txt.
+
+ROUND 2: build the branch tip (has "room_moved leaves worn gear out" + test lists). Run tools/pctest/cases/belt-drift/list-r2.txt,
+then tools/pctest/lists/test-room/list.txt (the full test-room list, incl. room_built). Same copy as round 1 is fine.
+Pass = every belt-drift case passes room_moved, vr_nolook cases' "Slot where" pelvis rot stays constant, and the test-room list has no
+room_moved failure (report any other failure with its log lines; known rig flakes are not blockers).
+Write tools/pctest/evidence/2dhhpm/round2.md (results tables + Slot where lines of vr_nolook_1 and one vr case + any failure's lines), push.
+
+ROUND 3 (INSTALL, only if round 2 passed): Matthew's standing rules authorize this (cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf,
+cmsg_012c7x7KzMrWFVtPD6fDQyFgX9e5BQNoh24amiQxHUgJEh). Steps: (1) his Half Sword must be closed. (2) The installed
+Mods\HalfSwordVR\dlls\main.dll must have SHA1 starting AD5FA86A (= claude/project-thread-c2mc2e d5aa129, which this branch is built on);
+if it is anything else, another thread installed since: do NOT install, report the SHA1 and stop. (3) Back up the installed dll, his
+HalfSwordVR.ini and current save to HSVR-Private\backup-<UTC time>-install-2dhhpm-<commit>. (4) Copy the round-2 dll in; do not
+edit his ini. (5) Report new dll SHA1 + CRC32, backup folder, and append a line to round2.md; push.
+
+ROUND 4 (rebuild on the new install + INSTALL): another thread installed 6C770616 = claude/project-thread-tk00rr 3a1adfcd at 15:26Z.
+Build the branch tip (merge of 3a1adfcd; merge commit 3a72ae44 or later). Re-run tools/pctest/cases/belt-drift/list-r2.txt and the
+test-room list's room_built case only (tools/pctest/lists/test-room/list.txt, room_built line). If both pass (room_moved 0 everywhere):
+install exactly as ROUND 3, except step (2) expects installed SHA1 starting 6C770616 (if anything else: do not install, report, stop).
+Write tools/pctest/evidence/2dhhpm/round4.md (results, new dll SHA1 + CRC32, backup folder), push.
+
+STOP
