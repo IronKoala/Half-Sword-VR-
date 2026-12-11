@@ -669,6 +669,13 @@ namespace hsvr
         double pose_contact_ease_s = 0.3;
         double pose_hold_stretch_max_cm = 40.0; // most a held item can be pushed off his hand (flat: his arm's joints stop it); 0 = no limit (before)
         double pose_contact_gain = 4.0; // the gain during contact: 4 matched flat Half Sword's measured give (blade-push round 3: median x1.10 of flat; 1 gave x6.6, 2 x2.5)
+        // A blade lodged in a foe (the game's Constraint_Weapon_Stuck_BP holds it: its Stuck Constraints Array is not empty): while it is
+        // in, his arm drives it with flat Half Sword's own spring (the size gain and the per-kind tuning off, gain pose_stuck_gain), so
+        // what his hand feeds the game's per-tick stuck wound is what a flat hand feeds it (Dec 11: 81% of his damage came through
+        // that wound; flat's joint force 30-110 per tick against VR 178-282). Eased back over _ease_s once it is out. 0 = before.
+        bool pose_stuck_flat = true;
+        double pose_stuck_gain = 1.0;
+        double pose_stuck_ease_s = 0.3;
         // A heavy weapon is hard to turn (flat_item_weight): its share of the arm + weapon swing against the arming sword's, w;
         // past _from his turn strength is (w / from) ^ _power, at least _floor. Tuned on his own 12-06 swings: a medium Willie's
         // knight swords (w 0.84-0.98) keep x0.9-1, a 2.8 kg short sword or 100 cm longsword (0.65) x0.35, the 3.75 kg 110 cm
@@ -689,15 +696,25 @@ namespace hsvr
         double pose_hold_flat_weight_ref_I = 471.0;  // its inertia about its centre (kg cm^2, crosswise),
         double pose_hold_flat_weight_ref_com = 11.4; // its centre of mass from the grip (cm)
         // Per weapon kind (the game's own 7: sword 1H/2H, mace 1H/2H, axe-hammer 1H/2H, polearm; Matthew 2026-12-10 "Can we do
-        // per weapon type tweaking?"): x on the hold's stiffness (trail), stopping (overshoot) and turn strength (lag, <= 1).
-        // [kind][value]: one hand stiff_small, stiff_big, stop_small, stop_big, turn_small, turn_big; two hands stiff_two_small,
-        // stiff_two_big, stop_two_small, stop_two_big (by his size like pose_hold_flat_gain_*); then stiff_med, stop_med, turn_med,
-        // stiff_two_med, stop_two_med. 1 = as before. Kinds 1..7, 0 unused. stop = the turn's damping only (overshoot), not the pull.
+        // per weapon type tweaking?"). Lag and trail are separate (Matthew 2026-12-11): lag x the arm's PULL stiffness (how far his
+        // hand, drawn on the grip, falls behind your controller), trail x the hand's TURN stiffness (how far the weapon's angle,
+        // and so its head or tip, falls behind your controller's), stop x the turn's damping (overshoot), turn x the turn's
+        // strength cap (<= 1). [kind][value]: one hand lag_small, lag_big, stop_small, stop_big, turn_small, turn_big; two hands
+        // lag_two_small, lag_two_big, stop_two_small, stop_two_big (by his size like pose_hold_flat_gain_*); then lag_med, stop_med,
+        // turn_med, lag_two_med, stop_two_med; then trail_small, trail_big, trail_two_small, trail_two_big, trail_med,
+        // trail_two_med. 1 = as before (-1 on a _med = not set). Kinds 1..7, 0 unused. (lag + trail replace the old stiff, which
+        // scaled both at once: lag = trail = the old stiff value is exactly the old hold.)
         bool pose_kind_tuning = true;
-        double pose_kind[8][15] = {{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1}};
+        double pose_kind[8][21] = {{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, 1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, 1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, 1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, 1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, 1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, 1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, 1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, 1, 1, 1, 1, -1, -1}};
         // Where a medium Willie sits on that size line (0 smallest .. 1 biggest; his log: 0.46). The _med values (-1 = not set:
         // in between small and big as before) pin the value there, so min, medium and giga can each be set on their own.
         double pose_kind_med_at = 0.46;
+        // Swing speed cap per weapon kind (Matthew 2026-12-11 "Add speed cap per weapon kind"): x on the swing cap (pose_swing_cap)
+        // for that kind, grip speed and turn speed alike. [kind][value]: cap_small, cap_big, cap_two_small, cap_two_big (by his size
+        // like pose_kind_*), cap_med, cap_two_med (-1 = not set). 1 = as before; under 1 = that kind tops out slower.
+        // The giga Willie (Muscle Rate >= pose_swing_cap_free_from_mr) stays uncapped, so these never touch him.
+        double pose_kind_cap[8][6] = {{1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, -1, -1},
+                                      {1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, -1, -1}, {1, 1, 1, 1, -1, -1}};
         // Thin bits on a haft the hand slides over: a wide stretch no longer than ring_max_len_cm along the
         // haft and reaching no more than ring_max_width_cm from its axis, or a gap between parts no longer
         // than gap_max_cm, with narrow haft past it (ring_max_len_cm 0 = every wide bit stops the hand).

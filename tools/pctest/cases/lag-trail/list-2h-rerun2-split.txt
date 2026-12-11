@@ -1,0 +1,4 @@
+# 2H cases that ran SLOW, again
+N_2h_lag_r1|steps-min_bastard_2h-more.txt|dev_overswing=1;pose_kind_sword1h_lag_two_small=0.3;pose_kind_sword1h_trail_two_small=0.7;pose_kind_sword2h_lag_two_small=0.3;pose_kind_sword2h_trail_two_small=0.7
+N_2h_lag_r2|steps-min_bastard_2h-more.txt|dev_overswing=1;pose_kind_sword1h_lag_two_small=0.3;pose_kind_sword1h_trail_two_small=0.7;pose_kind_sword2h_lag_two_small=0.3;pose_kind_sword2h_trail_two_small=0.7
+N_2h_trail_r1|steps-min_bastard_2h-more.txt|dev_overswing=1;pose_kind_sword1h_lag_two_small=0.7;pose_kind_sword1h_trail_two_small=0.3;pose_kind_sword2h_lag_two_small=0.7;pose_kind_sword2h_trail_two_small=0.3

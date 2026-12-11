@@ -583,6 +583,9 @@ namespace hsvr
         num("pose_contact_hold_s", c.pose_contact_hold_s);
         num("pose_contact_ease_s", c.pose_contact_ease_s);
         num("pose_contact_gain", c.pose_contact_gain);
+        flag("pose_stuck_flat", c.pose_stuck_flat);
+        num("pose_stuck_gain", c.pose_stuck_gain);
+        num("pose_stuck_ease_s", c.pose_stuck_ease_s);
         num("pose_hold_stretch_max_cm", c.pose_hold_stretch_max_cm);
         num("pose_hold_flat_weight_max_power", c.pose_hold_flat_weight_max_power);
         num("pose_hold_flat_weight_max_from", c.pose_hold_flat_weight_max_from);
@@ -599,13 +602,26 @@ namespace hsvr
         num("pose_kind_med_at", c.pose_kind_med_at);
         {
             static const char* kinds[8] = {"", "sword1h", "sword2h", "mace1h", "mace2h", "axe1h", "axe2h", "polearm"};
-            static const char* vals[15] = {"stiff_small", "stiff_big", "stop_small", "stop_big", "turn_small", "turn_big", "stiff_two_small", "stiff_two_big", "stop_two_small", "stop_two_big", "stiff_med", "stop_med", "turn_med", "stiff_two_med", "stop_two_med"};
-            static std::string names[8][15];
+            static const char* vals[21] = {"lag_small", "lag_big", "stop_small", "stop_big", "turn_small", "turn_big", "lag_two_small", "lag_two_big",
+                                           "stop_two_small", "stop_two_big", "lag_med", "stop_med", "turn_med", "lag_two_med", "stop_two_med",
+                                           "trail_small", "trail_big", "trail_two_small", "trail_two_big", "trail_med", "trail_two_med"};
+            static std::string names[8][21];
             for (int k = 1; k < 8; ++k)
-                for (int v = 0; v < 15; ++v)
+                for (int v = 0; v < 21; ++v)
                 {
                     if (names[k][v].empty()) names[k][v] = std::string("pose_kind_") + kinds[k] + "_" + vals[v];
                     num(names[k][v].c_str(), c.pose_kind[k][v]);
+                }
+        }
+        {
+            static const char* kinds[8] = {"", "sword1h", "sword2h", "mace1h", "mace2h", "axe1h", "axe2h", "polearm"};
+            static const char* vals[6] = {"cap_small", "cap_big", "cap_two_small", "cap_two_big", "cap_med", "cap_two_med"};
+            static std::string names[8][6];
+            for (int k = 1; k < 8; ++k)
+                for (int v = 0; v < 6; ++v)
+                {
+                    if (names[k][v].empty()) names[k][v] = std::string("pose_kind_") + kinds[k] + "_" + vals[v];
+                    num(names[k][v].c_str(), c.pose_kind_cap[k][v]);
                 }
         }
         num("pose_slide_ring_max_len_cm", c.pose_slide_ring_max_len_cm);
