@@ -2646,6 +2646,9 @@ namespace
         hsvr::Vec3 out_at;        // his capsule when he went out (log)
         bool down_was_out = false; // down because knocked out (log)
         double out_head_z = 0.0;   // his head bone's height when he went down (test ko_head_drop)
+        bool tripped = false, trip_fell = false; // knock_trip: let go after a hard push; the game's body fell
+        double trip_since = -1.0, trip_ready = 0.0;
+        hsvr::Vec3 trip_v;         // the capsule's speed when he was let go (given to his pelvis)
         double leg_speed = 1.0;  // share of the stick's walk speed
         hsvr::Vec3 p[2], v[2];   // the hanging/flopping wrist point
         bool p_valid[2] = {false, false};
@@ -2761,10 +2764,42 @@ namespace
             g_inj.back_broken = bool_property(pawn, STR("Back Broken"));
         }
         bool legs_gone = cfg.injury_limbs && ((g_inj.leg_out[0] && g_inj.leg_out[1]) || (cfg.injury_back_broken_falls && g_inj.back_broken));
-        g_inj.down = g_inj.dead || g_inj.knocked_out || (cfg.injury_two_legs_fall && legs_gone);
+        // knock_trip: thrown faster than the flat Willie stays up at, the mod lets go of his body and the game decides.
+        {
+            double now = hsvr::now_seconds();
+            bool trip_was = g_inj.tripped;
+            if (!cfg.knock_on || !cfg.knock_trip || g_inj.dead || g_inj.knocked_out || legs_gone)
+                g_inj.tripped = false;
+            else if (!g_inj.tripped)
+            {
+                if (now >= g_inj.trip_ready && g_knock_speed_now > cfg.knock_trip_cms)
+                {
+                    g_inj.tripped = true;
+                    g_inj.trip_fell = false;
+                    g_inj.trip_since = now;
+                    g_inj.trip_v = g_knock_vel_now;
+                }
+            }
+            else
+            {
+                bool fallen = bool_property(pawn, STR("Fallen"));
+                if (fallen) g_inj.trip_fell = true;
+                double age = now - g_inj.trip_since;
+                if ((!g_inj.trip_fell && age > cfg.knock_trip_check_s) || (g_inj.trip_fell && !fallen) || age > cfg.knock_trip_max_s)
+                    g_inj.tripped = false;
+            }
+            if (trip_was != g_inj.tripped)
+            {
+                if (!g_inj.tripped) g_inj.trip_ready = now + 1.0;
+                HSVR_LOG("Trip: %s (capsule %.0f cm/s, limit %.0f; Fallen %d, %.1f s)", g_inj.tripped ? "thrown hard: the game's body takes over" :
+                         (g_inj.trip_fell ? "back up" : "he kept his feet: posed again"), g_knock_speed_now, cfg.knock_trip_cms,
+                         (int)bool_property(pawn, STR("Fallen")), g_inj.trip_since >= 0.0 ? now - g_inj.trip_since : -1.0);
+            }
+        }
+        g_inj.down = g_inj.dead || g_inj.knocked_out || g_inj.tripped || (cfg.injury_two_legs_fall && legs_gone);
         g_inj.leg_speed = 1.0;
         double tl = -1.0, tr = -1.0;
-        if (legs_gone || g_inj.knocked_out)
+        if (legs_gone || g_inj.knocked_out || g_inj.tripped)
             g_inj.leg_speed = 0.0;
         else if (cfg.injury_limbs && g_inj.leg_out[0] != g_inj.leg_out[1])
         {
@@ -2892,8 +2927,18 @@ namespace
                     g_inj.out_head_z = bone_location(mesh, "head", h) ? h.z : 0.0;
                 }
                 g_inj.out_at = actor_location(pawn);
+                if (g_inj.tripped && !g_inj.knocked_out && !g_inj.dead)
+                {
+                    // The flat Willie's pelvis is dragged with his capsule (the LowerBody handle) while his chest lags: give the pelvis that speed.
+                    Call slv(mesh, STR("SetPhysicsLinearVelocity"));
+                    slv.three(STR("NewVel"), g_inj.trip_v.x, g_inj.trip_v.y, 0.0);
+                    slv.flag(STR("bAddToCurrent"), false);
+                    slv.name(STR("BoneName"), bone_fname("pelvis"));
+                    slv.run();
+                }
                 HSVR_LOG("Injury: %s: physics on, the mod stops posing you; the view stays on his head",
-                         g_inj.dead ? "you died, he ragdolls" : (g_inj.knocked_out ? "knocked out, he goes limp and falls" : "both legs out, he falls over"));
+                         g_inj.dead ? "you died, he ragdolls" : (g_inj.knocked_out ? "knocked out, he goes limp and falls" :
+                         (g_inj.tripped ? "thrown hard, his body is the game's" : "both legs out, he falls over")));
             }
             g_pose_active.store(false);
             g_hold_capsule.store(false);
@@ -5752,6 +5797,8 @@ namespace
     int g_knock_pushes = 0, g_knock_fallen_ticks = 0;
     double g_knock_speed_max = 0.0, g_knock_stumble_max = 0.0, g_knock_tilt_max = 0.0; // capsule cm/s, |Pain Stumble Immediate| cm, pelvis->head deg
     int g_knock_asleep_ticks = 0;
+    double g_knock_speed_now = 0.0; // the player's capsule this tick (cm/s), and its velocity
+    hsvr::Vec3 g_knock_vel_now{};
     double g_knock_first_fall_t = -1.0, g_knock_mark_t = -1.0;                        // first Fallen tick since the mark (s after it)
     hsvr::Vec3 vec_property(UObject* owner, const TCHAR* name);
     void knock_add_impulse(const hsvr::Vec3& j)
@@ -6934,7 +6981,11 @@ namespace
                 static double last_t = -1.0;
                 double speed = 0.0;
                 if (last_t > 0.0 && tn - last_t > 1e-4 && tn - last_t < 0.2)
-                    speed = hsvr::length(hsvr::Vec3{at.x - last_at.x, at.y - last_at.y, 0.0}) / (tn - last_t);
+                {
+                    g_knock_vel_now = hsvr::Vec3{at.x - last_at.x, at.y - last_at.y, 0.0} * (1.0 / (tn - last_t));
+                    speed = hsvr::length(g_knock_vel_now);
+                }
+                g_knock_speed_now = speed;
                 last_at = at;
                 last_t = tn;
                 double stumble = hsvr::length(vec_property(context, STR("Pain Stumble Immediate")));
@@ -6952,7 +7003,7 @@ namespace
                 g_knock_speed_max = (std::max)(g_knock_speed_max, speed);
                 g_knock_stumble_max = (std::max)(g_knock_stumble_max, stumble);
                 g_knock_tilt_max = (std::max)(g_knock_tilt_max, tilt);
-                if (config().knock_log && (speed > 150.0 || stumble > 20.0 || fallen))
+                if (hsvr::config().knock_log && (speed > 150.0 || stumble > 20.0 || fallen))
                     HSVR_LOG_EVERY(0.05, "Knock sample: capsule %.0f cm/s, stumble %.0f cm, lean %.0f deg, Fallen %d, moved %.0f cm", speed, stumble, tilt, (int)fallen,
                                    hsvr::length(d));
             }
@@ -40755,6 +40806,8 @@ namespace
         if (w == "player_stumble_max") { value = g_knock_stumble_max; return true; }
         if (w == "player_lean_max") { value = g_knock_tilt_max; return true; }
         if (w == "player_first_fall_s") { value = g_knock_first_fall_t; return true; }
+        if (w == "trip_out") { value = g_inj.tripped ? 1.0 : 0.0; return true; }      // knock_trip: the game's body has him now
+        if (w == "trip_fell") { value = g_inj.trip_fell ? 1.0 : 0.0; return true; }   // ... and he fell (since the last trip)
         if (w == "player_asleep_ticks") { value = g_knock_asleep_ticks; return true; } // the game's Asleep (knocked out), flat and VR
         if (w == "leg_contacts") { value = g_count_leg_contacts.load(); return true; }
         if (w == "foot_hits") { value = g_count_foot_hits.load(); return true; }

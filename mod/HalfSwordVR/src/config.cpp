@@ -1104,6 +1104,10 @@ namespace hsvr
         num("knock_max_cm", c.knock_max_cm);
         flag("knock_stumbles", c.knock_stumbles);
         flag("knock_log", c.knock_log);
+        flag("knock_trip", c.knock_trip);
+        num("knock_trip_cms", c.knock_trip_cms);
+        num("knock_trip_check_s", c.knock_trip_check_s);
+        num("knock_trip_max_s", c.knock_trip_max_s);
         if (c.render_scale < 0.2) c.render_scale = 0.2;
         if (c.render_scale > 2.0) c.render_scale = 2.0;
         if (c.world_scale < 0.1) c.world_scale = 0.1;
