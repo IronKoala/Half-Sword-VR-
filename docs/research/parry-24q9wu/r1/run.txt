@@ -1,0 +1,36 @@
+out C:\Users\matth\Documents\Codex\HSVR-Private\suite-list-2026-12-11T144144Z
+test dll 5e4abfbbafd3baee78adac4a9e5da9e1d7c251d8
+game window: offscreen
+launch 1 (shared): test room after 19 s
+new_1                                    shared  pass      pass 7 fail 0   33 s spawn -299 327 fps 70.1
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 2 (shared): test room after 27 s
+old_1                                    shared  SLOW      pass 7 fail 0   33 s spawn 315 292 fps 58.9
+  launch 2 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 3 (shared): test room after 21 s
+  new_2: bad spawn point 468, 1; room again
+new_2                                    shared  pass      pass 7 fail 0   43 s spawn -435 3 fps 68.6
+  launch 3 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 4 (shared): test room after 19 s
+old_2                                    shared  pass      pass 7 fail 0   33 s spawn -324 -315 fps 69.1
+  launch 4 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 5 (shared): test room after 19 s
+new_3                                    shared  SLOW      pass 7 fail 0   32 s spawn 315 292 fps 63.1
+  launch 5 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 6 (shared): test room after 18 s
+old_3                                    shared  pass      pass 7 fail 0   32 s spawn -435 3 fps 68.4
+  launch 6 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 7 (shared): test room after 19 s
+  new_4: bad spawn point 468, 1; room again
+  new_4: bad spawn point 468, 1; room again
+new_4                                    shared  pass      pass 7 fail 0   52 s spawn 329 -324 fps 70.6
+  launch 7 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 8 (shared): test room after 19 s
+old_4                                    shared  pass      pass 7 fail 0   32 s spawn 1 438 fps 71.6
+  launch 8 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+SLOW (game below 65 fps, not counted): old_1, new_3
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 8 min; results C:\Users\matth\Documents\Codex\HSVR-Private\suite-list-2026-12-11T144144Z\results.csv
