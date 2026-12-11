@@ -3270,6 +3270,24 @@ namespace
                 double t = now * w + side * 0.3, st = std::sin(t);
                 local = Vec3{45.0, out * 10.0 + 55.0 * st, 5.0 - 30.0 * st * st};
             }
+            else if (mode == 27)
+            {
+                // Single cuts (parry tests), hsvr.arm_move 27 <cut ms>: the right hand waits wound up high on its side, cuts
+                // across and down in <cut ms> (default 250) speeding up all the way (distance ~ t^2, as a real swing does:
+                // Dec 11 playtest blades sped up ~3x in their last 0.1 s), holds 0.2 s, comes back over 1 s, rests; every
+                // 2.2 s, so each cut is its own blow. The left hand stays still.
+                local = Vec3{40.0, out * 15.0, -10.0};
+                if (side == 1)
+                {
+                    double cut = (std::max)(80.0, g_fake_two_up.load()) / 1000.0;
+                    double t = std::fmod(now, 2.2), p;
+                    if (t < cut) p = (t / cut) * (t / cut);
+                    else if (t < cut + 0.2) p = 1.0;
+                    else if (t < cut + 1.2) p = 1.0 - (t - cut - 0.2);
+                    else p = 0.0;
+                    local = Vec3{45.0 + 10.0 * std::sin(p * 3.14159265358979), 60.0 - 110.0 * p, 35.0 - 50.0 * p};
+                }
+            }
             else if (mode == 22)
             {
                 // Grab-slip test: hsvr.arm_move 22 <up cm> <cm/s>: as mode 1, the right hand rising <up> cm
@@ -25708,6 +25726,8 @@ namespace
 
     // ModularWeaponBP "Collision Hit" (before it runs): a weapon hits something. Ours hitting
     // anything, or anyone's hitting an item we hold.
+    void foe_blow_touch(UObject* weapon, UObject* other_actor, UObject* pawn);
+    void foe_blow_bone(UObject* foe, const std::wstring& bone);
     void hit_haptics_weapon(Unreal::UnrealScriptFunctionCallableContext& context, UFunction* fn)
     {
         using namespace hsvr;
@@ -25729,6 +25749,7 @@ namespace
             if (other_actor != pawn)
                 for (int s = 0; s < 2; ++s)
                     if (g_hold[s].weapon == weapon) g_hold[s].last_contact = now_seconds();
+            if (other_actor && other_actor != pawn && other_actor != weapon) foe_blow_touch(weapon, other_actor, pawn);
             // Blade on blade: his held weapon against another Willie or a weapon in another Willie's hands (either side of the
             // hit can be his: this hook runs for his weapon's hits and for any weapon hitting his).
             if (cfg.pose_contact_flat && other_actor && other_actor != pawn && other_actor != weapon)
@@ -26785,6 +26806,7 @@ namespace
                 impact = b.vec(STR("ImpactPoint"));
             }
         }
+        foe_blow_bone(other, bone_s);
 
         // The tip nearest the impact (the game's own "Tip" markers, the weapon's Tips list) and its
         // forward, the direction a thrust goes in.
@@ -34641,9 +34663,50 @@ namespace
         int act = 0; // 0 nothing, 1 parry, 2 slip, 3 lean + parry
         bool lean_only = false; // the slip on now is the body lean alone (act 3)
         bool slipping = false;
+        // What the blow did (foe_blow_touch/_bone): when your blade first met his weapon or his hands/forearms behind it, and
+        // first touched the rest of his body (s after the blow was seen coming, -1 = not), that bone, and his health then.
+        bool open = false;
+        double start = 0.0, meet_t = -1.0, body_t = -1.0, health0 = -1.0;
+        std::wstring body_bone;
     };
     std::unordered_map<UObject*, FoeGuard> g_guard; // by foe pawn
     double g_slips = 0.0, g_parries = 0.0, g_parried = 0.0, g_ripostes = 0.0; // tests: foe_slips, foe_parries, foe_parried, foe_ripostes
+    double g_blow_blocked = 0.0, g_blow_through = 0.0, g_blow_hurt = 0.0; // tests: foe_blows_blocked, foe_blows_through, foe_blows_hurt
+
+    // Your held weapon touched something (hit hook): if a foe is facing a blow from you, note when it first met his weapon
+    // (one in his hands, not sheathed) and when it first touched his body.
+    void foe_blow_touch(UObject* weapon, UObject* other_actor, UObject* pawn)
+    {
+        if (g_guard.empty()) return;
+        UObject* mine = hit_is_his_item(weapon) ? weapon : hit_is_his_item(other_actor) ? other_actor : nullptr;
+        if (!mine) return;
+        UObject* other = mine == weapon ? other_actor : weapon;
+        if (!other || other == pawn || hit_is_his_item(other)) return;
+        if (class_name_starts(other, STR("Willie_BP"))) return; // his body: foe_blow_bone, which knows the bone
+        UObject* foe = object_property(other, STR("Last Parent"));
+        if (!foe || foe == pawn || bool_property(other, STR("Sheathed"))) return;
+        auto it = g_guard.find(foe);
+        if (it == g_guard.end() || !it->second.open) return;
+        FoeGuard& g = it->second;
+        if (g.meet_t < 0.0) g.meet_t = hsvr::now_seconds() - g.start;
+    }
+    // Your blade touched his body (the stab hit hook, which reads the hit's bone). His hands and forearms are what a
+    // block puts in front of your blade (rig r1: most "body" touches were hand_r/hand_l/lowerarm on a met blade), so they
+    // count with his weapon; any other bone is the blow getting through.
+    void foe_blow_bone(UObject* foe, const std::wstring& bone)
+    {
+        auto it = g_guard.find(foe);
+        if (it == g_guard.end() || !it->second.open) return;
+        FoeGuard& g = it->second;
+        double t = hsvr::now_seconds() - g.start;
+        bool guard_limb = bone.rfind(STR("hand_"), 0) == 0 || bone.rfind(STR("lowerarm_"), 0) == 0;
+        if (guard_limb)
+        {
+            if (g.meet_t < 0.0) g.meet_t = t;
+            return;
+        }
+        if (g.body_t < 0.0) g.body_t = t, g.body_bone = bone;
+    }
     double roll01() { return (std::rand() + 0.5) / (RAND_MAX + 1.0); }
 
     void set_slip(UObject* foe, bool on, bool lean_only = false)
@@ -34680,6 +34743,8 @@ namespace
                 g_slips += 1.0;
             }
             if (g.act == 1 || g.act == 3) g_parries += 1.0;
+            g.open = true, g.start = now, g.meet_t = -1.0, g.body_t = -1.0, g.body_bone.clear();
+            g.health0 = read_number_variable(foe, STR("Health"));
             HSVR_LOG("Guard: blow at %ls (%s, skill %.2f, his attack step %.0f): %s", foe->GetName().c_str(), high ? "high" : "low", skill, seq,
                      g.act == 3 ? "he leans and parries it" : g.act == 2 ? "he slips it (bob and weave)" : g.act == 1 ? "he parries it" : "no answer this time");
         }
@@ -34734,6 +34799,24 @@ namespace
             }
             if (g.act == 1 || g.act == 3)
                 g.rate_peak = (std::max)({g.rate_peak, read_number_variable(foe, STR("R Parry Rate")), read_number_variable(foe, STR("L Parry Rate"))});
+            if (g.open && now - g.last_blow > 0.4) // the blow has passed: what it did, whatever he did about it
+            {
+                g.open = false;
+                double h = read_number_variable(foe, STR("Health"));
+                double lost = g.health0 >= 0.0 && h >= 0.0 ? g.health0 - h : 0.0;
+                const char* what = g.body_t >= 0.0 && (g.meet_t < 0.0 || g.body_t < g.meet_t) ? "got through: touched his body first"
+                                   : g.body_t >= 0.0 ? "met his guard, then got through to his body"
+                                   : g.meet_t >= 0.0 ? "blocked: met his weapon or hands, never his body" : "missed: touched neither";
+                if (g.body_t >= 0.0) g_blow_through += 1.0;
+                else if (g.meet_t >= 0.0) g_blow_blocked += 1.0;
+                if (lost >= 1.0) g_blow_hurt += 1.0;
+                char mt[32] = "-", bt[32] = "-";
+                if (g.meet_t >= 0.0) snprintf(mt, sizeof mt, "+%.2f s", g.meet_t);
+                if (g.body_t >= 0.0) snprintf(bt, sizeof bt, "+%.2f s", g.body_t);
+                HSVR_LOG("Guard: blow at %ls %s (%s): met his weapon/hands %s, his body %s%s%ls; health %.1f -> %.1f", foe->GetName().c_str(), what,
+                         g.act == 3 ? "lean + parry" : g.act == 2 ? "slip" : g.act == 1 ? "parry" : "no answer", mt, bt, g.body_bone.empty() ? "" : " at ",
+                         g.body_bone.c_str(), g.health0, h);
+            }
             if (g.act != 0 && now - g.last_blow > 0.4) // the blow has passed
             {
                 if (g.act == 1 || g.act == 3)
@@ -40832,6 +40915,8 @@ namespace
         g_parry_max = 0.0;
         g_space_max = 0.0;
         g_defend_ticks = 0.0;
+        g_slips = g_parries = g_parried = g_ripostes = 0.0;
+        g_blow_blocked = g_blow_through = g_blow_hurt = 0.0;
         g_fake_tilt_pitch.store(0.0);
         g_fake_tilt_roll.store(0.0);
         g_fake_tilt_drop.store(0.0);
@@ -41307,6 +41392,9 @@ namespace
         if (w == "foe_slips") { value = g_slips; return true; }
         if (w == "foe_parries") { value = g_parries; return true; }
         if (w == "foe_parried") { value = g_parried; return true; }
+        if (w == "foe_blows_blocked") { value = g_blow_blocked; return true; }
+        if (w == "foe_blows_through") { value = g_blow_through; return true; }
+        if (w == "foe_blows_hurt") { value = g_blow_hurt; return true; }
         if (w == "foe_ripostes") { value = g_ripostes; return true; }
         if (w == "foe_parry_max") { value = g_parry_max; return true; } // pose_vr_parry: highest foe Parry Rate since the case began
         if (w == "foe_defend_ticks") { value = g_defend_ticks; return true; } // pose_vr_blade_defend: AI ticks guarded
