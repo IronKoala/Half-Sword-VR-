@@ -13894,7 +13894,23 @@ namespace
                 char b[96];
                 snprintf(b, sizeof b, "%s%s %.1f cm", seen.empty() ? "" : ", ", hs[i].name.c_str(), dd);
                 seen += b;
-                if (hs[i].name.find("strap") != std::string::npos) continue;
+                // Straps are the arm's, not the hand's: the one it is strapped on by (m.spec->strap) and any the game's own grip
+                // for this hand doesn't put the fist on. The targe has no handle, only straps: its hand strap (left: upright
+                // strap; right: narrow and upright, the game's own grip) is its handle. Every strap left out (130305d) let the
+                // targe's hand close on nothing, an open hand on the shield (test 2026-12-11: no handle, fingertips 17.3 cm).
+                if (hs[i].name.find("strap") != std::string::npos)
+                {
+                    bool hand_strap = !(m.spec && m.spec->strap && hs[i].name == m.spec->strap);
+                    if (hand_strap)
+                    {
+                        const std::wstring cls = shield_class(w);
+                        bool game = false;
+                        for (const ShieldFitting& f : k_shield_fittings)
+                            if (cls == f.shield && hs[i].name == f.name) game = side == 1 ? f.game_r : f.game_l;
+                        hand_strap = game;
+                    }
+                    if (!hand_strap) continue;
+                }
                 if (hi < 0 || dd < d) hi = i, t = tt, d = dd;
             }
             HSVR_LOG("Pavise: %s hand closes by %ls on its own forearm: palm at (%.1f, %.1f, %.1f) on it; to each fitting: %s; nearest handle: %s", hand,
