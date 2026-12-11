@@ -23798,7 +23798,7 @@ namespace
     }
     // The swing cap's per-kind multiplier (pose_kind_<kind>_cap_*, Matthew 2026-12-11 "Add speed cap per weapon kind"), on the
     // same size line as the other pose_kind_* values (small = min Willie, big = giga, _med pinned at pose_kind_med_at; log space).
-    // Two hands while both hands hold it (the cap runs on the main hand; stamina reads it for either). 1 for fists, kind 0 (daggers, flails, shields) and
+    // Two hands while both hands hold it (the cap runs on the main hand). 1 for fists, kind 0 (daggers, flails, shields) and
     // pose_kind_tuning=0.
     double swing_cap_kind_k(int side, UObject* pawn, UObject* weapon, const hsvr::Config& cfg)
     {
@@ -23891,11 +23891,12 @@ namespace
         // is not given back. No cap (the giga Willie, or pose_swing_cap 0): x1.
         // Cold (885fjl pose_swing_cap_cold) is the cap's too: flat's shiver slows the arm yet the game's cold rule still makes
         // flat drain ~1.8x more when cold; the cap's cold slowdown cut the joint's load instead (VR cold 72 vs warm 50 after 8 s).
-        // So the give-back covers scale x cold, and the per-kind cap (pose_kind_*_cap_*, a feel choice like the scale).
+        // So the give-back covers scale x cold. Not the per-kind cap (pose_kind_*_cap_*): Matthew 2026-12-11 chose "speed only,
+        // stamina as today" (rig: mace cap 0.5 with the give-back burned ~8x per swing).
         double cap_k = 1.0;
         if (!fist && cfg.pose_swing_cap && cfg.pose_stamina_cap_power > 0.0 && has_mr && mr < cfg.pose_swing_cap_free_from_mr && cfg.pose_swing_cap_scale > 0.0)
         {
-            const double cap_f = (std::max)(0.05, cfg.pose_swing_cap_scale) * swing_cap_cold_k(pawn, cfg) * swing_cap_kind_k(side, pawn, weapon, cfg);
+            const double cap_f = (std::max)(0.05, cfg.pose_swing_cap_scale) * swing_cap_cold_k(pawn, cfg);
             if (cap_f < 1.0) cap_k = std::pow(1.0 / cap_f, cfg.pose_stamina_cap_power);
         }
         double burn = game >= cfg.pose_stamina_gate ? game * cap_k * cfg.pose_stamina_scale * tl.stamina : 0.0;
