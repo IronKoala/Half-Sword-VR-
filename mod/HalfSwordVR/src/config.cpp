@@ -1082,6 +1082,15 @@ namespace hsvr
         num("knockout_ramp_deg", c.knockout_ramp_deg);
         num("knockout_fade_in_s", c.knockout_fade_in_s);
         num("knockout_fade_out_s", c.knockout_fade_out_s);
+        flag("knock_on", c.knock_on);
+        num("knock_body_scale", c.knock_body_scale);
+        num("knock_item_scale", c.knock_item_scale);
+        num("knock_body_kg", c.knock_body_kg);
+        num("knock_spring", c.knock_spring);
+        num("knock_damp", c.knock_damp);
+        num("knock_max_cm", c.knock_max_cm);
+        flag("knock_stumbles", c.knock_stumbles);
+        flag("knock_log", c.knock_log);
         if (c.render_scale < 0.2) c.render_scale = 0.2;
         if (c.render_scale > 2.0) c.render_scale = 2.0;
         if (c.world_scale < 0.1) c.world_scale = 0.1;

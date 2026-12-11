@@ -1730,6 +1730,21 @@ namespace hsvr
         double knockout_ramp_deg = 10.0;
         double knockout_fade_in_s = 0.2;
         double knockout_fade_out_s = 1.5;
+        // Foes push you like the flat game (Matthew 2026-12-11; 0 = the old way: only your walking moves you). A foe's
+        // kick, shove or blow pushes a pretend flat body (his Body Mass, else knock_body_kg) by the impulse it brings
+        // (x knock_body_scale for bodies, x knock_item_scale for weapons and thrown things); the LowerBody handle's
+        // spring (knock_spring per s^2, knock_damp per s) pulls it back, and the game's own leash (Capsule Max
+        // Dislocation round body + the game's Pain Stumble and Stumble Direction when knock_stumbles) moves your
+        // capsule, so your view, after it. knock_max_cm caps the body's lag; knock_log writes "Shove:" lines.
+        bool knock_on = true;
+        double knock_body_scale = 1.0;
+        double knock_item_scale = 1.0;
+        double knock_body_kg = 0.0;
+        double knock_spring = 100.0;
+        double knock_damp = 50.0;
+        double knock_max_cm = 150.0;
+        bool knock_stumbles = true;
+        bool knock_log = true;
     };
 
     // The headset's blackout vignette: how dark (black, 0..1, capped at max) and between which angles from straight ahead
