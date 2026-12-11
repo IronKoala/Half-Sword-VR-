@@ -111,3 +111,8 @@ with the new offsets: (1) the mode pick (Combat Behavior from Attack/Defend/Retr
 pick in ReceiveTick order; (5) the Give Up Meter / My Give Up / Lose Match block (the Fear threshold); (6) the Move To Location
 select with the Retreat / Lost Interest bools; (7) the Approach Distance write; (8) the Fear FInterpTo. For each say "same as 11-17"
 or quote the difference. Push as docs/research/retreat-9953gp-decomp9.txt. Then keep polling.
+
+ROUND 10: BUILD + TEST (do NOT install), after round 9. Back-off now reads his Willie's own Stamina/Health/Consciousness (not the AI copies).
+Only ONE test game of yours at a time; before launching, if any other HalfswordUE5 test game is running, wait for it (cap 45 min) so fps stays
+normal. Run list-c as before. Report as round 8 (+ whether the test player got knocked out), pushed as docs/research/retreat-9953gp-round10.txt;
+results to private\retreat-9953gp\round-10\. Then keep polling.
