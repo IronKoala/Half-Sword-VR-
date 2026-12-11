@@ -34777,16 +34777,12 @@ namespace
         HSVR_LOG_EVERY(0.5, "Threat: blade held %.0f cm from %ls's body line: Threat Level %.2f (Attack Intent %.2f, AI Threat %s)",
                        d, foe->GetName().c_str(), level, intent, threat ? "on" : "off");
     }
-    // Each blade's closing speed on each foe last tick (for its speeding up).
-    struct Closing { double c = 0.0, t = 0.0, acc = 0.0; };
-    std::map<std::pair<UObject*, int>, Closing> g_closing;
     void vr_parry_after_tick(UObject* pawn)
     {
         using hsvr::Vec3;
         const hsvr::Config& cfg = hsvr::config();
         if (!cfg.pose_vr_parry || !pawn) return;
         foe_guard_tick();
-        if (g_closing.size() > 64) g_closing.clear();
         double now = hsvr::now_seconds();
         // Each held blade's grip and tip now and their speeds (from the last tick).
         struct Blade { Vec3 grip, tip, v_grip, v_tip; double t = 0.0; bool moving = false; };
@@ -34876,24 +34872,12 @@ namespace
                 }
                 if (d < 1.0 || d > cfg.pose_vr_parry_cm) continue;
                 double c = (v.x * to.x + v.y * to.y + v.z * to.z) / d; // cm/s toward his body line
-                // Its speeding up toward him (cm/s^2, from the last tick; only speeding up counts).
-                double acc = 0.0;
-                {
-                    Closing& cl = g_closing[{foe, (int)(&b - blade)}];
-                    if (cl.t > 0.0 && now - cl.t > 1e-4 && now - cl.t < 0.1) acc = std::clamp((c - cl.c) / (now - cl.t), 0.0, 30000.0);
-                    cl.acc = cl.t > 0.0 && now - cl.t < 0.1 ? 0.5 * cl.acc + 0.5 * acc : acc;
-                    cl.c = c, cl.t = now;
-                    acc = cfg.pose_vr_parry_accel ? cl.acc : 0.0;
-                }
                 // Coming at him, or sweeping fast through the space right in front of him (a rising or falling cut
                 // moves along his body line, not toward it: run 7-8 gave it no cue at all).
                 double sp = hsvr::length(v);
                 bool sweeping = d <= 60.0 && sp >= 3.0 * cfg.pose_vr_parry_cms && c > -0.25 * sp;
                 if (c < cfg.pose_vr_parry_cms && !sweeping) continue;
-                // Time to reach his body: to its surface, not his spine line, and speeding up as it is.
-                double ds = (std::max)(0.0, d - (std::max)(0.0, cfg.pose_vr_parry_body_cm));
-                double vc = c >= cfg.pose_vr_parry_cms ? c : sp;
-                double t = acc > 1.0 ? (-vc + std::sqrt(vc * vc + 2.0 * acc * ds)) / acc : ds / vc;
+                double t = c >= cfg.pose_vr_parry_cms ? d / c : d / sp;
                 if (t >= best_t) continue;
                 best_t = t, best_d = d, best_c = c;
                 best_at = q + v * (std::min)(0.15, t);
@@ -34904,7 +34888,7 @@ namespace
             if (in_space && cfg.pose_vr_blade_space_guard_off && hsvr::now_seconds() - g_guard_stance_t < 0.1) in_space = false;
             if (in_space) blade_in_space(foe, chest, space_at, space_d, best_t < 0.35);
             if (best_t >= 1e9) continue;
-            bool immediate = best_t < cfg.pose_vr_parry_lead_s;
+            bool immediate = best_t < 0.35;
             Call cue(foe, STR("Send Threat Location R"));
             if (!cue.fn)
             {

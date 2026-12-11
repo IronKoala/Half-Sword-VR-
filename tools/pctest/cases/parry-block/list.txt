@@ -1,4 +1,4 @@
-# Parry block check r2 (thread 24q9wu): single accelerating cuts; new blow warning vs the old rule (body_cm 0, accel 0)
+# Parry block check (thread 24q9wu). The new-warning keys these rounds used were removed after r3 (no gain); old_* = current code.
 new_1|steps-cuts.txt|dev_ai_threat_log=0;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
 old_1|steps-cuts.txt|dev_ai_threat_log=0;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_parry_body_cm=0;pose_vr_parry_accel=0
 new_2|steps-cuts.txt|dev_ai_threat_log=0;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
