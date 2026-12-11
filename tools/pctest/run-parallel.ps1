@@ -11,6 +11,7 @@ param(
   [string]$Out = "",
   [switch]$Away,                                 # he said he is away (e.g. at work): SteamVR left open and no idle wait; only his own Half Sword limits to one
   [ValidateSet("offscreen", "min", "shown")][string]$Window = "offscreen",   # run-suite.ps1 -Window
+  [double]$LaunchInputS = 15,                    # input this soon after one of our test games started is the game's (see Human-IdleSeconds)
   [string]$GameArgs = ""                         # run-suite.ps1 -GameArgs
 )
 # Runs a case list on test copies (docs/pctest.md, "Test copies"). Matthew 2026-11-23:
@@ -32,17 +33,35 @@ function Say([string]$t) { $line = (Get-Date).ToUniversalTime().ToString("HH:mm:
 Add-Type -Namespace HsvrPc -Name Idle -MemberDefinition @'
 [StructLayout(LayoutKind.Sequential)] public struct LASTINPUTINFO { public uint cbSize; public uint dwTime; }
 [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUTINFO p);
-public static double Seconds() { var i = new LASTINPUTINFO(); i.cbSize = (uint)Marshal.SizeOf(i); GetLastInputInfo(ref i); return ((uint)Environment.TickCount - i.dwTime) / 1000.0; }
+public static uint LastTick() { var i = new LASTINPUTINFO(); i.cbSize = (uint)Marshal.SizeOf(i); GetLastInputInfo(ref i); return i.dwTime; }
+public static double Since(uint t) { return ((uint)Environment.TickCount - t) / 1000.0; }
 '@
 # He is using the PC for games: his own Half Sword (not from a test copy) or SteamVR is running.
 function His-GameRuns { [bool](Get-CimInstance Win32_Process | Where-Object { $_.Name -like "vrserver*" -or $_.Name -like "vrcompositor*" -or ($_.Name -like "HalfswordUE5*" -and -not ($_.ExecutablePath -and $_.ExecutablePath -like "$Root\*")) }) }
+# Windows' last-input time also moves when a test game starts: measured 2026-12-11 (10 of 10 idle resets came 1-3 s after one
+# of our own launches, none without one), which kept this runner at one game all night while he was out. So an input that comes
+# within $LaunchInputS seconds after a test game from $Root started is the game's, not his; only the others count as him.
+$script:humanTick = [HsvrPc.Idle]::LastTick()
+$script:seenTick = $script:humanTick
+function Human-IdleSeconds {
+  $t = [HsvrPc.Idle]::LastTick()
+  if ($t -ne $script:seenTick) {
+    $script:seenTick = $t
+    $at = (Get-Date).AddSeconds(-[HsvrPc.Idle]::Since($t))
+    $ours = @(Get-CimInstance Win32_Process | Where-Object { $_.Name -like "HalfswordUE5*" -and $_.ExecutablePath -and $_.ExecutablePath -like "$Root\*" -and
+      $_.CreationDate -and (($at - $_.CreationDate).TotalSeconds -ge -2) -and (($at - $_.CreationDate).TotalSeconds -le $LaunchInputS) })
+    if ($ours.Count) { Say ("input at " + $at.ToUniversalTime().ToString("HH:mm:ss") + "Z came with a test game starting: not counted") }
+    else { $script:humanTick = $t }
+  }
+  [HsvrPc.Idle]::Since($script:humanTick)
+}
 function Allowed {
   if ($Away) {
     if (Get-CimInstance Win32_Process | Where-Object { $_.Name -like "HalfswordUE5*" -and -not ($_.ExecutablePath -and $_.ExecutablePath -like "$Root\*") }) { return 1 }
     return $Slots
   }
   if (His-GameRuns) { return 1 }
-  if ([HsvrPc.Idle]::Seconds() -lt $IdleMinutes * 60) { return 1 }
+  if ((Human-IdleSeconds) -lt $IdleMinutes * 60) { return 1 }
   return $Slots
 }
 
