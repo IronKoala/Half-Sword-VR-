@@ -386,6 +386,26 @@ namespace
     };
 #define HSVR_PROF(id) PerfScope perf_scope_(id)
 
+    // Every object of a class (UE4SS FindAllOf walks the whole object array, ~85k objects in a fight), timed per
+    // class for the Perf: line's "find all" part, to see which per-frame lookups cost the game thread.
+    struct FindStat
+    {
+        uint64_t ticks = 0, calls = 0;
+    };
+    std::mutex g_find_mutex;
+    std::unordered_map<std::wstring, FindStat> g_find_stats;
+    template <typename V> void find_all_of(const TCHAR* cls, V& out)
+    {
+        uint64_t a = perf_now();
+        UObjectGlobals::FindAllOf(cls, out);
+        uint64_t b = perf_now();
+        std::lock_guard<std::mutex> lock(g_find_mutex);
+        FindStat& st = g_find_stats[cls];
+        st.ticks += b - a;
+        ++st.calls;
+    }
+    template <typename V> void find_all_of(const std::wstring& cls, V& out) { find_all_of(cls.c_str(), out); }
+
     // Finer timers inside the big entry points (Perf: line's "inside:" part), to find which step of
     // the player's tick or the game tick costs the time. They do not change the totals above.
     struct SubAcc
@@ -3363,7 +3383,7 @@ namespace
                     found_at = now;
                     item = nullptr;
                     std::vector<UObject*> ws;
-                    UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), ws);
+                    find_all_of(STR("ModularWeaponBP_C"), ws);
                     Vec3 ap = actor_location(g_pose.pawn);
                     double best = 1e9;
                     for (UObject* w : ws)
@@ -3421,7 +3441,7 @@ namespace
                 double reach = 18.0, height = 12.0;
                 {
                     std::vector<UObject*> ws;
-                    UObjectGlobals::FindAllOf(STR("Willie_BP_C"), ws);
+                    find_all_of(STR("Willie_BP_C"), ws);
                     UObject* foe = nullptr;
                     double best = 1e9;
                     for (UObject* w : ws)
@@ -3466,7 +3486,7 @@ namespace
                     found_at = now;
                     foe = nullptr;
                     std::vector<UObject*> ws;
-                    UObjectGlobals::FindAllOf(STR("Willie_BP_C"), ws);
+                    find_all_of(STR("Willie_BP_C"), ws);
                     Vec3 ap = actor_location(g_pose.pawn);
                     double best = 1e9;
                     for (UObject* w : ws)
@@ -8891,7 +8911,7 @@ namespace
                     HSVR_LOG("Dump:   var %ls = %.2f", n.c_str(), number_property(weapon, p));
             }
         std::vector<UObject*> comps;
-        UObjectGlobals::FindAllOf(STR("SceneComponent"), comps);
+        find_all_of(STR("SceneComponent"), comps);
         for (UObject* c : comps)
         {
             if (!c || c->GetOuterPrivate() != weapon) continue;
@@ -9133,7 +9153,7 @@ namespace
         {
             found_t = now;
             std::vector<UObject*> ws;
-            UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), ws);
+            find_all_of(STR("ModularWeaponBP_C"), ws);
             for (UObject* w : ws)
                 if (w && w->GetName().rfind(STR("Default__"), 0) != 0 && w->GetName().find(g_watch_name) != std::wstring::npos) { item = w; break; }
             if (item) HSVR_LOG("Watch: %ls", item->GetName().c_str());
@@ -9429,7 +9449,7 @@ namespace
         {
             listed = now;
             willies.clear();
-            UObjectGlobals::FindAllOf(STR("Willie_BP_C"), willies);
+            find_all_of(STR("Willie_BP_C"), willies);
         }
         bool kicking = g_feet[0].kicking || g_feet[1].kicking;
         double within = cfg.pose_legs_pass_loose_cm;
@@ -10111,7 +10131,7 @@ namespace
                 HSVR_LOG("Chain: %ls handle (BaseMesh weld): mass %.3f kg, inertia %.1f/%.1f/%.1f kg cm^2, damping lin %.2f ang %.2f", w->GetName().c_str(), bm.number(), BI.x, BI.y,
                          BI.z, blin, bang);
                 std::vector<UObject*> cons;
-                UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
+                find_all_of(STR("PhysicsConstraintComponent"), cons);
                 for (UObject* j : cons)
                     if (j && j->GetOuterPrivate() == w) dump_joint(j);
                 log_chaos_cvars();
@@ -10182,7 +10202,7 @@ namespace
                     ang_j[side].clear();
                     ang_prev[side].clear();
                     std::vector<UObject*> cons;
-                    UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
+                    find_all_of(STR("PhysicsConstraintComponent"), cons);
                     for (UObject* j : cons)
                         if (j && j->GetOuterPrivate() == w) ang_j[side].push_back(j);
                 }
@@ -11462,7 +11482,7 @@ namespace
         {
             // Already loaded by the game: any Blueprint class of that name.
             std::vector<UObject*> classes;
-            UObjectGlobals::FindAllOf(STR("BlueprintGeneratedClass"), classes);
+            find_all_of(STR("BlueprintGeneratedClass"), classes);
             for (UObject* c : classes)
                 if (c && c->GetName() == STR("Weapon_Fists_C"))
                 {
@@ -11591,7 +11611,7 @@ namespace
     {
         double best = 1e9;
         std::vector<UObject*> all;
-        UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
+        find_all_of(STR("Willie_BP_C"), all);
         for (UObject* w : all)
         {
             if (!w || w == pawn || w->GetName().rfind(STR("Default__"), 0) == 0 || !object_alive(w)) continue;
@@ -11673,7 +11693,7 @@ namespace
                 {
                     listed = tn;
                     loose.clear();
-                    UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), loose);
+                    find_all_of(STR("ModularWeaponBP_C"), loose);
                 }
                 hsvr::Vec3 at = hand_grab_point(mesh, side);
                 double need = g_fist_radius_cm + (std::max)(0.0, cfg.pose_fist_clear_margin_cm);
@@ -12828,7 +12848,7 @@ namespace
             g_weapon_parts_time = now;
             g_weapon_parts.clear();
             std::vector<UObject*> comps;
-            UObjectGlobals::FindAllOf(STR("StaticMeshComponent"), comps);
+            find_all_of(STR("StaticMeshComponent"), comps);
             for (UObject* c : comps)
                 if (c && c->GetOuterPrivate()) g_weapon_parts[c->GetOuterPrivate()].push_back(c);
         }
@@ -14472,7 +14492,7 @@ namespace
     UObject* joint_torque_foe(UObject* pawn)
     {
         std::vector<UObject*> foes;
-        UObjectGlobals::FindAllOf(STR("Willie_BP_C"), foes);
+        find_all_of(STR("Willie_BP_C"), foes);
         for (UObject* foe : foes)
             if (foe && foe != pawn && foe->GetName().rfind(STR("Default__"), 0) != 0 && object_alive(foe) && !bool_property(foe, STR("Neck Snapped")) &&
                 read_number_variable(foe, STR("Health")) > 0.0)
@@ -15166,7 +15186,7 @@ namespace
             epoch = g_gc_epoch;
             foes.clear();
             std::vector<UObject*> all;
-            UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
+            find_all_of(STR("Willie_BP_C"), all);
             for (UObject* w : all)
                 if (w && w != pawn && w->GetName().rfind(STR("Default__"), 0) != 0 && object_alive(w)) foes.push_back(w);
             std::map<UObject*, Seen> keep;
@@ -16047,7 +16067,7 @@ namespace
             epoch = g_gc_epoch;
             foes.clear();
             std::vector<UObject*> all;
-            UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
+            find_all_of(STR("Willie_BP_C"), all);
             int skipped = 0;
             for (UObject* w : all)
                 if (w && w != pawn && w->GetName().rfind(STR("Default__"), 0) != 0)
@@ -16602,7 +16622,7 @@ namespace
             for (const TCHAR* cls : {STR("Blood_BP_P4_C"), STR("RunningBlood_BP_C")})
             {
                 std::vector<UObject*> all;
-                UObjectGlobals::FindAllOf(cls, all);
+                find_all_of(cls, all);
                 for (UObject* a : all)
                 {
                     if (!a || gone(a) || a->GetName().rfind(STR("Default__"), 0) == 0) continue;
@@ -16643,7 +16663,7 @@ namespace
         release_at = -1.0;
         if (!limb || gone(limb)) return;
         std::vector<UObject*> cons;
-        UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
+        find_all_of(STR("PhysicsConstraintComponent"), cons);
         for (UObject* c : cons)
         {
             if (!c || gone(c) || c->GetOuterPrivate() != pawn || c->GetName().find(STR("PhysicsConstraintComponent-61")) == std::wstring::npos) continue;
@@ -16733,7 +16753,7 @@ namespace
         }
         HSVR_LOG("Cut watch: his bones (hidden, world scale): %ls", bones.c_str());
         std::vector<UObject*> cons;
-        UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
+        find_all_of(STR("PhysicsConstraintComponent"), cons);
         for (UObject* c : cons)
         {
             if (!c || c->GetOuterPrivate() != pawn || c->GetName().find(STR("PhysicsConstraintComponent-61")) == std::wstring::npos) continue;
@@ -16750,7 +16770,7 @@ namespace
         for (const TCHAR* cls : {STR("Blood_BP_P4_C"), STR("RunningBlood_BP_C")})
         {
             std::vector<UObject*> all;
-            UObjectGlobals::FindAllOf(cls, all);
+            find_all_of(cls, all);
             for (UObject* a : all)
             {
                 if (!a || gone(a) || a->GetName().rfind(STR("Default__"), 0) == 0) continue;
@@ -20454,8 +20474,8 @@ namespace
             if (try_scabbard_grab(side, pawn, mesh, palm_drawn, cfg)) continue;
             if (xbow_quiver_grab(side, pawn, palm_drawn, cfg)) continue;
             std::vector<UObject*> weapons, willies;
-            UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), weapons);
-            UObjectGlobals::FindAllOf(STR("Willie_BP_C"), willies);
+            find_all_of(STR("ModularWeaponBP_C"), weapons);
+            find_all_of(STR("Willie_BP_C"), willies);
             UObject* best = nullptr;
             double best_d = cfg.pose_grab_handles ? cfg.pose_grab_touch_cm : cfg.pose_grab_radius_cm;
             UObject* nearest = nullptr;
@@ -21507,7 +21527,7 @@ namespace
         if (stop > 1e8)
         {
             std::vector<UObject*> comps;
-            UObjectGlobals::FindAllOf(STR("SceneComponent"), comps);
+            find_all_of(STR("SceneComponent"), comps);
             for (UObject* c : comps)
             {
                 if (!c || c->GetOuterPrivate() != weapon) continue;
@@ -21884,7 +21904,7 @@ namespace
         Vec3 e = ext.vec();
         HSVR_LOG("Altar: %s: scan box centre (%.1f, %.1f, %.1f) half size (%.1f, %.1f, %.1f) on world axes", why, c.x, c.y, c.z, e.x, e.y, e.z);
         std::vector<UObject*> ws;
-        UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), ws);
+        find_all_of(STR("ModularWeaponBP_C"), ws);
         int n = 0;
         for (UObject* w : ws)
         {
@@ -21928,7 +21948,7 @@ namespace
         {
             last_find = now;
             std::vector<UObject*> found;
-            UObjectGlobals::FindAllOf(STR("BP_Altar_Chest_C"), found);
+            find_all_of(STR("BP_Altar_Chest_C"), found);
             std::vector<Watch> next;
             for (UObject* ch : found)
             {
@@ -24689,7 +24709,7 @@ namespace
                 TrailParts tp;
                 tp.parts = hanging_bodies_of(weapon, base);
                 std::vector<UObject*> cons;
-                UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
+                find_all_of(STR("PhysicsConstraintComponent"), cons);
                 for (UObject* j : cons)
                     if (j && j->GetOuterPrivate() == weapon) tp.joints.push_back(j);
                 for (UObject* c : tp.parts)
@@ -27357,7 +27377,7 @@ namespace
     {
         using namespace hsvr;
         std::vector<UObject*> all;
-        UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
+        find_all_of(STR("Willie_BP_C"), all);
         UObject* pm = object_property(pawn, STR("Mesh"));
         if (!pm) return;
         FName pelvis(STR("pelvis"), FNAME_Add);
@@ -28301,7 +28321,7 @@ namespace
     {
         if (!pawn || !w || !hsvr::config().pose_take_from_foe) return false;
         std::vector<UObject*> willies;
-        UObjectGlobals::FindAllOf(STR("Willie_BP_C"), willies);
+        find_all_of(STR("Willie_BP_C"), willies);
         for (UObject* foe : willies)
         {
             if (!foe || foe == pawn || !object_alive(foe)) continue;
@@ -32840,7 +32860,7 @@ namespace
         if (t - last < 0.1) return;
         last = t;
         std::vector<UObject*> willies;
-        UObjectGlobals::FindAllOf(STR("Willie_BP_C"), willies);
+        find_all_of(STR("Willie_BP_C"), willies);
         hsvr::Vec3 me = actor_location(pawn);
         for (UObject* w : willies)
         {
@@ -33669,7 +33689,7 @@ namespace
         me += tb;
         HSVR_LOG("AiSee: %.2f you:%s", now, me.c_str());
         std::vector<UObject*> all;
-        UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
+        find_all_of(STR("Willie_BP_C"), all);
         Vec3 my_at = actor_location(player);
         static const FName chest_bone(STR("spine_05"), FNAME_Add);
         int logged = 0;
@@ -33955,7 +33975,7 @@ namespace
         {
             list_at = now + 0.5;
             willies.clear();
-            UObjectGlobals::FindAllOf(STR("Willie_BP_C"), willies);
+            find_all_of(STR("Willie_BP_C"), willies);
         }
         return willies;
     }
@@ -37229,7 +37249,7 @@ namespace
     {
         using hsvr::Vec3;
         std::vector<UObject*> ais;
-        UObjectGlobals::FindAllOf(STR("AI_BP_C"), ais);
+        find_all_of(STR("AI_BP_C"), ais);
         std::vector<UObject*> foes;
         for (UObject* ai : ais)
         {
@@ -37331,7 +37351,7 @@ namespace
     UObject* room_game_mode()
     {
         std::vector<UObject*> gms;
-        UObjectGlobals::FindAllOf(STR("BP_HalfSwordGameMode_C"), gms);
+        find_all_of(STR("BP_HalfSwordGameMode_C"), gms);
         for (UObject* g : gms)
             if (g && g->GetName().rfind(STR("Default__"), 0) != 0) return g;
         return nullptr;
@@ -37607,7 +37627,7 @@ namespace
         if (now < g_room.next_respawn_check) return;
         g_room.next_respawn_check = now + 0.25;
         std::vector<UObject*> willies;
-        UObjectGlobals::FindAllOf(STR("Willie_BP_C"), willies);
+        find_all_of(STR("Willie_BP_C"), willies);
         // Never all out at once: when no foe is left standing, the one out longest comes back now.
         {
             int alive = 0;
@@ -38170,7 +38190,7 @@ namespace
             int tier = i == 0 ? first : (i % 2 ? first - d : first + d);
             if (tier < 0 || tier > 8) continue;
             std::vector<UObject*> before;
-            UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), before);
+            find_all_of(STR("ModularWeaponBP_C"), before);
             std::unordered_set<UObject*> had(before.begin(), before.end());
             UObject* loot = room_spawn(STR("/Game/Blueprints/Procedural/LootPoints/BP_Loot_Weapon.BP_Loot_Weapon_C"), player, at, q, [&](UObject* a) {
                 set_variable(a, STR("Spawn Chance"), 1.0);
@@ -38199,7 +38219,7 @@ namespace
             }
             // The weapon it made: the one ModularWeaponBP that was not there before.
             std::vector<UObject*> after;
-            UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), after);
+            find_all_of(STR("ModularWeaponBP_C"), after);
             UObject* weapon = nullptr;
             for (UObject* w : after)
                 if (w && !had.count(w) && w->GetName().rfind(STR("Default__"), 0) != 0 && hsvr::length(actor_location(w) - at) < 150.0) weapon = w;
@@ -38548,7 +38568,7 @@ namespace
     {
         using hsvr::Vec3;
         std::vector<UObject*> stands;
-        UObjectGlobals::FindAllOf(STR("BP_Prop_Light_Candle_Stand_001_C"), stands);
+        find_all_of(STR("BP_Prop_Light_Candle_Stand_001_C"), stands);
         UObject* stand = nullptr;
         for (UObject* a : stands)
             if (a && object_alive(a) && a->GetName().rfind(STR("Default__"), 0) != 0 &&
@@ -38569,7 +38589,7 @@ namespace
         for (const TCHAR* cls : {STR("BP_Candle_C"), STR("BP_CandleMoveable_C"), STR("BP_LightDetectionCollider_Sphere_C"), STR("SpotLight"), STR("PointLight")})
         {
             std::vector<UObject*> found;
-            UObjectGlobals::FindAllOf(cls, found);
+            find_all_of(cls, found);
             for (UObject* a : found)
             {
                 if (!a || !object_alive(a) || a->GetName().rfind(STR("Default__"), 0) == 0) continue;
@@ -38667,7 +38687,7 @@ namespace
         int removed = 0;
         auto on_strip = [&](const Vec3& p) { return p.x > 560.0 && p.x < 1520.0 && p.y > face - 230.0 && p.y < face + 40.0; };
         std::vector<UObject*> actors;
-        UObjectGlobals::FindAllOf(STR("StaticMeshActor"), actors);
+        find_all_of(STR("StaticMeshActor"), actors);
         for (UObject* a : actors)
         {
             if (!a || !object_alive(a) || a->GetName().rfind(STR("Default__"), 0) == 0) continue;
@@ -38686,7 +38706,7 @@ namespace
             ++removed;
         }
         std::vector<UObject*> weapons;
-        UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), weapons);
+        find_all_of(STR("ModularWeaponBP_C"), weapons);
         for (UObject* w : weapons)
         {
             if (!w || !object_alive(w) || w->GetName().rfind(STR("Default__"), 0) == 0 || is_fist(w) || hit_is_his_item(w) || bool_property(w, STR("Is Sheathed"))) continue;
@@ -38734,7 +38754,7 @@ namespace
     {
         if (!hsvr::config().test_room_freeze_props || !room_is_cellar()) return;
         std::vector<UObject*> actors;
-        UObjectGlobals::FindAllOf(STR("StaticMeshActor"), actors);
+        find_all_of(STR("StaticMeshActor"), actors);
         int frozen = 0;
         for (UObject* a : actors)
         {
@@ -38786,7 +38806,7 @@ namespace
         using hsvr::Vec3;
         double floor_z = room_floor_z(player);
         std::vector<UObject*> willies;
-        UObjectGlobals::FindAllOf(STR("Willie_BP_C"), willies);
+        find_all_of(STR("Willie_BP_C"), willies);
         static const FName pelvis_bone(STR("pelvis"), FNAME_Add);
         std::vector<Vec3> taken;
         for (UObject* w : willies)
@@ -38832,7 +38852,7 @@ namespace
         if (cfg.test_room_fight_x == 0.0 && cfg.test_room_fight_y == 0.0) return false;
         double floor_z = room_floor_z(player);
         std::vector<UObject*> willies;
-        UObjectGlobals::FindAllOf(STR("Willie_BP_C"), willies);
+        find_all_of(STR("Willie_BP_C"), willies);
         static const FName pelvis_bone(STR("pelvis"), FNAME_Add);
         std::vector<Vec3> taken;
         for (UObject* w : willies)
@@ -38868,7 +38888,7 @@ namespace
     void room_remove_all_willies(UObject* player)
     {
         std::vector<UObject*> willies;
-        UObjectGlobals::FindAllOf(STR("Willie_BP_C"), willies);
+        find_all_of(STR("Willie_BP_C"), willies);
         int removed = 0, kept = 0, gear = 0;
         auto remove = [&](UObject* w, std::vector<UObject*>& his_gear) {
             if (!w || w == player || std::find(willies.begin(), willies.end(), w) == willies.end()) return;
@@ -38897,8 +38917,8 @@ namespace
     void room_clear_items(UObject* player)
     {
         std::vector<UObject*> weapons, willies;
-        UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), weapons);
-        UObjectGlobals::FindAllOf(STR("Willie_BP_C"), willies);
+        find_all_of(STR("ModularWeaponBP_C"), weapons);
+        find_all_of(STR("Willie_BP_C"), willies);
         int cleared = 0, kept = 0;
         for (UObject* w : weapons)
         {
@@ -38951,7 +38971,7 @@ namespace
             if (!jug && (k < 0 || k >= kRoomKindCount)) return;
             // The first free spot on the tables; else on the floor in front of the book.
             std::vector<UObject*> weapons;
-            UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), weapons);
+            find_all_of(STR("ModularWeaponBP_C"), weapons);
             std::vector<RoomFoot> boxes;
             for (UObject* w : weapons)
             {
@@ -39225,7 +39245,7 @@ namespace
                 UObject* was = g_hud_widget;
                 UObject* found = nullptr;
                 std::vector<UObject*> all;
-                UObjectGlobals::FindAllOf(STR("UI_HUD_C"), all);
+                find_all_of(STR("UI_HUD_C"), all);
                 for (UObject* w : all)
                     if (is_his(w, true)) { found = w; break; }
                 if (!found)
@@ -39566,7 +39586,7 @@ namespace
     void close_widgets_of(const TCHAR* class_name)
     {
         std::vector<UObject*> ws;
-        UObjectGlobals::FindAllOf(class_name, ws);
+        find_all_of(class_name, ws);
         for (UObject* w : ws)
             if (w && w->GetName().rfind(STR("Default__"), 0) != 0)
             {
@@ -39673,7 +39693,7 @@ namespace
             g_train.next_look = now + 0.25;
             if (g_train.dialog && !object_alive(g_train.dialog)) g_train = TrainButton{};
             std::vector<UObject*> ds;
-            UObjectGlobals::FindAllOf(STR("UI_Dialog_Widget_Fencer_FreeMode_C"), ds);
+            find_all_of(STR("UI_Dialog_Widget_Fencer_FreeMode_C"), ds);
             for (UObject* d : ds)
             {
                 if (!d || d == g_train.dialog || d->GetName().rfind(STR("Default__"), 0) == 0 || !object_alive(d)) continue;
@@ -39808,9 +39828,9 @@ namespace
         {
             g_room.next_watch = now + 0.05;
             std::vector<UObject*> items;
-            UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), items);
+            find_all_of(STR("ModularWeaponBP_C"), items);
             std::vector<UObject*> tables;
-            UObjectGlobals::FindAllOf(STR("BP_Container_Master_C"), tables);
+            find_all_of(STR("BP_Container_Master_C"), tables);
             for (UObject* t : tables) items.push_back(t);
             for (UObject* o : items)
             {
@@ -39837,7 +39857,7 @@ namespace
             HSVR_SUB("room:ai_sweep");
             g_room.next_sweep = now + 0.25;
             std::vector<UObject*> ais;
-            UObjectGlobals::FindAllOf(STR("AI_BP_C"), ais);
+            find_all_of(STR("AI_BP_C"), ais);
             for (UObject* ai : ais)
             {
                 if (!ai || ai->GetName().rfind(STR("Default__"), 0) == 0 || bool_property(ai, STR("DED"))) continue;
@@ -39871,7 +39891,7 @@ namespace
         struct Table { Vec3 at; hsvr::Quat q; };
         std::vector<Table> tables;
         std::vector<UObject*> containers;
-        UObjectGlobals::FindAllOf(STR("BP_Container_Master_C"), containers);
+        find_all_of(STR("BP_Container_Master_C"), containers);
         for (UObject* c : containers)
         {
             if (!c || c->GetName().rfind(STR("Default__"), 0) == 0) continue;
@@ -39894,8 +39914,8 @@ namespace
             HSVR_LOG("TestRoom: check: %s book, page at (%.0f, %.0f, %.0f), %d lines, tier %ls%s", b.kind == 0 ? "weapon" : "Willie", b.centre.x, b.centre.y, b.centre.z,
                      (int)b.rows.size(), room_tier_text(b.tier).c_str(), b.kind == 1 ? (b.fights ? ", fighting" : ", passive") : "");
         std::vector<UObject*> weapons, willies;
-        UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), weapons);
-        UObjectGlobals::FindAllOf(STR("Willie_BP_C"), willies);
+        find_all_of(STR("ModularWeaponBP_C"), weapons);
+        find_all_of(STR("Willie_BP_C"), willies);
         int loose = 0, on_table = 0;
         for (UObject* w : weapons)
         {
@@ -40136,7 +40156,7 @@ namespace
         if (w == "room_candles")
         {
             std::vector<UObject*> stands;
-            UObjectGlobals::FindAllOf(STR("BP_Prop_Light_Candle_Stand_001_C"), stands);
+            find_all_of(STR("BP_Prop_Light_Candle_Stand_001_C"), stands);
             value = 0.0;
             for (UObject* a : stands)
                 if (a && object_alive(a) && a->GetName().rfind(STR("Default__"), 0) != 0)
@@ -40150,7 +40170,7 @@ namespace
         if (w == "room_jug_z")
         {
             std::vector<UObject*> jugs;
-            UObjectGlobals::FindAllOf(STR("BP_Weapon_Consumable_Bottle_Water_C"), jugs);
+            find_all_of(STR("BP_Weapon_Consumable_Bottle_Water_C"), jugs);
             value = -1.0;
             for (UObject* j : jugs)
                 if (j && object_alive(j) && j->GetName().rfind(STR("Default__"), 0) != 0) value = actor_location(j).z - floor_z;
@@ -40193,7 +40213,7 @@ namespace
             return true;
         }
         std::vector<UObject*> willies;
-        UObjectGlobals::FindAllOf(STR("Willie_BP_C"), willies);
+        find_all_of(STR("Willie_BP_C"), willies);
         if (w == "room_foes" || w == "room_foes_ai")
         {
             int n = 0, ai = 0;
@@ -40210,7 +40230,7 @@ namespace
             return true;
         }
         std::vector<UObject*> weapons;
-        UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), weapons);
+        find_all_of(STR("ModularWeaponBP_C"), weapons);
         int on_tables = 0, on_floor = 0, lost = 0, moved = 0;
         bool mark = w == "room_mark";
         for (UObject* wp : weapons)
@@ -40452,7 +40472,7 @@ namespace
                 // The first other Willie's AI: Being Threatened (your stance read) / AI Threat (your weapon seen coming).
                 known = false;
                 std::vector<UObject*> all;
-                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
+                find_all_of(STR("Willie_BP_C"), all);
                 for (UObject* o : all)
                     if (o && o != pawn && object_alive(o) && o->GetName().rfind(STR("Default__"), 0) != 0)
                         if (UObject* ai = object_property(o, STR("Controller")))
@@ -40606,7 +40626,7 @@ namespace
             // Downed, Give Up, Asleep, DED) / whether his right or left hand holds a weapon (not a fist)
             UObject* foe = nullptr;
             std::vector<UObject*> all;
-            UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
+            find_all_of(STR("Willie_BP_C"), all);
             for (UObject* o : all)
                 if (o && o != pawn && object_alive(o) && o->GetName().rfind(STR("Default__"), 0) != 0) { foe = o; break; }
             if (!foe) known = false;
@@ -41069,7 +41089,7 @@ namespace
             menu_checked = now;
             int shown = 0;
             std::vector<UObject*> widgets;
-            UObjectGlobals::FindAllOf(STR("UserWidget"), widgets);
+            find_all_of(STR("UserWidget"), widgets);
             for (UObject* widget : widgets)
             {
                 UFunction* in_viewport_fn = widget ? func_chain(widget, STR("IsInViewport")) : nullptr;
@@ -41163,7 +41183,7 @@ namespace
                 if (sp == std::string::npos) continue;
                 std::wstring cls(rest.begin(), rest.begin() + sp), fn(rest.begin() + sp + 1, rest.end());
                 std::vector<UObject*> ws;
-                UObjectGlobals::FindAllOf(cls.c_str(), ws);
+                find_all_of(cls.c_str(), ws);
                 int n = 0;
                 for (UObject* w : ws)
                 {
@@ -41209,7 +41229,7 @@ namespace
                 // DED, AI_BP DED, Minus Enemy). "hsvr.test_room_kill <slot>" or the first alive.
                 int want = entry.command.size() > 20 ? atoi(entry.command.c_str() + 20) : -1;
                 std::vector<UObject*> willies;
-                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), willies);
+                find_all_of(STR("Willie_BP_C"), willies);
                 bool killed = false;
                 for (size_t i = 0; i < g_room.slots.size() && !killed; ++i)
                 {
@@ -41479,7 +41499,7 @@ namespace
                 UObject* player = nullptr;
                 find_pawn_mesh(&player);
                 std::vector<UObject*> ais;
-                UObjectGlobals::FindAllOf(STR("AI_BP_C"), ais);
+                find_all_of(STR("AI_BP_C"), ais);
                 int woken = 0;
                 for (UObject* ai : ais)
                 {
@@ -41517,7 +41537,7 @@ namespace
                 find_pawn_mesh(&pawn);
                 UObject* foe = nullptr;
                 std::vector<UObject*> all;
-                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
+                find_all_of(STR("Willie_BP_C"), all);
                 for (UObject* o : all)
                     if (o && o != pawn && object_alive(o) && o->GetName().rfind(STR("Default__"), 0) != 0) { foe = o; break; }
                 if (sp == std::string::npos || !foe) continue;
@@ -41704,7 +41724,7 @@ namespace
                 UObject* player = nullptr;
                 find_pawn_mesh(&player);
                 std::vector<UObject*> ais;
-                UObjectGlobals::FindAllOf(STR("AI_BP_C"), ais);
+                find_all_of(STR("AI_BP_C"), ais);
                 int stopped = 0;
                 for (UObject* ai : ais)
                 {
@@ -41726,7 +41746,7 @@ namespace
                 UObject* player = nullptr;
                 find_pawn_mesh(&player);
                 std::vector<UObject*> foes;
-                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), foes);
+                find_all_of(STR("Willie_BP_C"), foes);
                 static const FName pelvis_bone(STR("pelvis"), FNAME_Add);
                 for (UObject* foe : foes)
                 {
@@ -41908,7 +41928,7 @@ namespace
                 f = f * (1.0 / fl);
                 double yaw = std::atan2(-f.y, -f.x) * 57.29577951308232;
                 std::vector<UObject*> foes;
-                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), foes);
+                find_all_of(STR("Willie_BP_C"), foes);
                 static const FName pelvis_bone2(STR("pelvis"), FNAME_Add);
                 for (UObject* foe : foes)
                 {
@@ -41954,7 +41974,7 @@ namespace
                 UObject* pm = find_pawn_mesh(&player);
                 if (!player || !pm) continue;
                 std::vector<UObject*> actors;
-                UObjectGlobals::FindAllOf(STR("StaticMeshActor"), actors);
+                find_all_of(STR("StaticMeshActor"), actors);
                 std::wstring want(nm, nm + strlen(nm));
                 UObject* comp = nullptr;
                 Vec3 hand0 = hand_grab_point(pm, side);
@@ -42100,9 +42120,9 @@ namespace
                 UObject* pm = find_pawn_mesh(&player);
                 if (!player || !pm) continue;
                 std::vector<UObject*> ws;
-                UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), ws);
+                find_all_of(STR("ModularWeaponBP_C"), ws);
                 std::vector<UObject*> chars;
-                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), chars);
+                find_all_of(STR("Willie_BP_C"), chars);
                 const Vec3 ap = actor_location(player);
                 const double feet = ap.z - 90.0 * component_scale_z(pm);
                 UObject* best_w = nullptr;
@@ -42157,7 +42177,7 @@ namespace
                 if (!player || !pm) continue;
                 Vec3 hand = hand_grab_point(pm, side);
                 std::vector<UObject*> foes;
-                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), foes);
+                find_all_of(STR("Willie_BP_C"), foes);
                 bool done = false;
                 for (UObject* foe : foes)
                 {
@@ -42219,7 +42239,7 @@ namespace
                     hand = hand + hsvr::normalized(hq.rotate(Vec3{0, 0, -1})) * cm;
                 }
                 std::vector<UObject*> foes;
-                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), foes);
+                find_all_of(STR("Willie_BP_C"), foes);
                 for (UObject* foe : foes)
                 {
                     if (!foe || foe == player || foe->GetName().rfind(STR("Default__"), 0) == 0) continue;
@@ -42264,7 +42284,7 @@ namespace
                 if (!pommel || !tip) continue;
                 Vec3 a = component_location(pommel), to = a + (component_location(tip) - a) * along;
                 std::vector<UObject*> all;
-                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
+                find_all_of(STR("Willie_BP_C"), all);
                 for (UObject* foe : all)
                 {
                     if (!foe || foe == player || foe->GetName().rfind(STR("Default__"), 0) == 0 || !object_alive(foe)) continue;
@@ -42328,7 +42348,7 @@ namespace
                 Vec3 at = base_at + f * ahead;
                 double yaw = std::atan2(-f.y, -f.x) * 57.29577951308232;
                 std::vector<UObject*> foes;
-                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), foes);
+                find_all_of(STR("Willie_BP_C"), foes);
                 int moved = 0;
                 static const FName pelvis_bone(STR("pelvis"), FNAME_Add);
                 // A foe out of the fight (a body waiting to be removed) stays where it lies when a live one is
@@ -42479,7 +42499,7 @@ namespace
                              fwd.x, fwd.y, fwd.z);
                 }
                 std::vector<UObject*> comps;
-                UObjectGlobals::FindAllOf(STR("SceneComponent"), comps);
+                find_all_of(STR("SceneComponent"), comps);
                 int matched = 0;
                 for (UObject* c : comps)
                 {
@@ -42566,7 +42586,7 @@ namespace
                 UObject* pm = find_pawn_mesh(&player);
                 if (!player || !pm) continue;
                 std::vector<UObject*> foes;
-                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), foes);
+                find_all_of(STR("Willie_BP_C"), foes);
                 for (UObject* foe : foes)
                 {
                     if (!foe || foe == player || foe->GetName().rfind(STR("Default__"), 0) == 0) continue;
@@ -42720,7 +42740,7 @@ namespace
                     pawn = nullptr;
                     mesh = nullptr;
                     std::vector<UObject*> all;
-                    UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
+                    find_all_of(STR("Willie_BP_C"), all);
                     for (UObject* w : all)
                     {
                         if (!w || w == player || w->GetName().rfind(STR("Default__"), 0) == 0 || !object_alive(w)) continue;
@@ -43208,7 +43228,7 @@ namespace
                 bool want_held_kind = want_shield || want_weapon;
                 hsvr::Vec3 hand = hand_grab_point(mesh, bring_side);
                 std::vector<UObject*> comps;
-                UObjectGlobals::FindAllOf(STR("StaticMeshComponent"), comps);
+                find_all_of(STR("StaticMeshComponent"), comps);
                 UObject* best = nullptr;
                 double best_d = 3000.0;
                 int loose = 0;
@@ -43545,7 +43565,7 @@ namespace
                 UObject* me = pawn ? object_property(pawn, STR("Mesh")) : nullptr;
                 UObject* weapon = nullptr;
                 std::vector<UObject*> ws;
-                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), ws);
+                find_all_of(STR("Willie_BP_C"), ws);
                 for (UObject* w : ws)
                 {
                     if (!w || w == pawn || w->GetName().rfind(STR("Default__"), 0) == 0 || !object_alive(w)) continue;
@@ -43555,7 +43575,7 @@ namespace
                 if (!weapon)
                 {
                     std::vector<UObject*> mw;
-                    UObjectGlobals::FindAllOf(STR("ModularWeaponBP_C"), mw);
+                    find_all_of(STR("ModularWeaponBP_C"), mw);
                     for (UObject* w : mw)
                         if (w && w->GetName().rfind(STR("Default__"), 0) != 0 && object_alive(w) && !is_fist(w) && !own_or_taking(pawn, w)) { weapon = w; break; }
                 }
@@ -43608,7 +43628,7 @@ namespace
                 if (pawn)
                 {
                     std::vector<UObject*> ws;
-                    UObjectGlobals::FindAllOf(STR("Willie_BP_C"), ws);
+                    find_all_of(STR("Willie_BP_C"), ws);
                     hsvr::Vec3 ap = actor_location(pawn);
                     double best = 1e9;
                     for (UObject* w : ws)
@@ -44114,7 +44134,7 @@ namespace
                 UObject* pawn = nullptr;
                 find_pawn_mesh(&pawn);
                 std::vector<UObject*> all;
-                UObjectGlobals::FindAllOf(STR("Willie_BP_C"), all);
+                find_all_of(STR("Willie_BP_C"), all);
                 UObject* foe = nullptr;
                 double best = 1e18;
                 for (UObject* o : all)
@@ -44256,7 +44276,7 @@ namespace
     int walk_screen_widgets(Visit&& visit)
     {
         std::vector<UObject*> widgets;
-        UObjectGlobals::FindAllOf(STR("UserWidget"), widgets);
+        find_all_of(STR("UserWidget"), widgets);
         int budget = 400;
         for (UObject* widget : widgets)
         {
@@ -44398,7 +44418,7 @@ namespace
             while (!name.empty() && name.back() == ' ') name.pop_back();
             if (name.empty()) continue;
             std::vector<UObject*> all;
-            UObjectGlobals::FindAllOf(std::wstring(name.begin(), name.end()).c_str(), all);
+            find_all_of(std::wstring(name.begin(), name.end()).c_str(), all);
             for (UObject* w : all)
                 if (w && object_alive(w) && w->GetName().rfind(STR("Default__"), 0) != 0 && widget_bool(w, STR("IsInViewport")))
                 {
@@ -45692,6 +45712,24 @@ namespace
             }
             if (!inside.empty()) HSVR_LOG("Perf inside (ms a frame, calls a frame): %s", inside.c_str());
         }
+        {
+            std::lock_guard<std::mutex> lock(g_find_mutex);
+            std::vector<std::pair<std::wstring, FindStat>> v(g_find_stats.begin(), g_find_stats.end());
+            g_find_stats.clear();
+            std::sort(v.begin(), v.end(), [](const auto& a, const auto& b) { return a.second.ticks > b.second.ticks; });
+            std::string line;
+            double all_ms = 0.0, all_calls = 0.0;
+            for (auto& kv : v)
+            {
+                double ms = kv.second.ticks * ms_per_tick / frames, calls = (double)kv.second.calls / frames;
+                all_ms += ms, all_calls += calls;
+                if (line.size() > 600) continue;
+                char b[160];
+                snprintf(b, sizeof b, "%s%s %.3f (%.2f)", line.empty() ? "" : ", ", narrow(kv.first).c_str(), ms, calls);
+                line += b;
+            }
+            if (!line.empty()) HSVR_LOG("Perf find all (ms a frame, calls a frame): %.3f ms, %.2f calls in all: %s", all_ms, all_calls, line.c_str());
+        }
         // Settings reads and log writes (all threads) over the stretch, a frame.
         static uint64_t last_cfg_reads = 0, last_log_lines = 0, last_log_ticks = 0;
         uint64_t cfg_reads_now = hsvr::config_reads(), log_lines_now = 0, log_ticks_now = 0;
@@ -45709,13 +45747,13 @@ namespace
             uint64_t census_start = perf_now();
             auto count = [](const TCHAR* cls) {
                 std::vector<UObject*> v;
-                UObjectGlobals::FindAllOf(cls, v);
+                find_all_of(cls, v);
                 return (int)v.size();
             };
             int actors = count(STR("Actor")), willies = count(STR("Willie_BP_C")), weapons = count(STR("ModularWeaponBP_C")), ais = count(STR("AI_BP_C"));
             int decals = count(STR("DecalComponent"));
             std::vector<UObject*> prims;
-            UObjectGlobals::FindAllOf(STR("PrimitiveComponent"), prims);
+            find_all_of(STR("PrimitiveComponent"), prims);
             int simulating = 0, sim_skel = 0;
             for (UObject* p : prims)
             {
