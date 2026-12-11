@@ -44815,6 +44815,61 @@ namespace
                 }
                 continue;
             }
+            if (entry.command == "hsvr.slot_where")
+            {
+                // Dec 11 (thread 2dhhpm): where each slot item is against his pelvis, what its slot joint joins, and the pawn's place,
+                // to tell an item drifting on its joint from his body moving (room_moved counted the belt buckler moving ~30 cm).
+                UObject* pawn = nullptr;
+                UObject* mesh = find_pawn_mesh(&pawn);
+                if (!pawn || !mesh) continue;
+                static const FName pelvis_bone(STR("pelvis"), FNAME_Add);
+                const Vec3 pp = socket_location(mesh, pelvis_bone);
+                const Quat pq = socket_rotation(mesh, pelvis_bone);
+                const Vec3 ap = actor_location(pawn);
+                Call pv(pawn, STR("GetVelocity"));
+                const Vec3 vel = pv.run() ? pv.vec() : Vec3{};
+                HSVR_LOG("Slot where: pawn at (%.1f, %.1f, %.1f) speed %.1f, pelvis at (%.1f, %.1f, %.1f) rot (%.3f, %.3f, %.3f, %.3f)", ap.x, ap.y, ap.z, length(vel), pp.x,
+                         pp.y, pp.z, pq.x, pq.y, pq.z, pq.w);
+                for (const SlotDef& sd : k_slots)
+                {
+                    UObject* item = object_property(pawn, sd.var);
+                    UObject* base = item ? object_property(item, STR("BaseMesh")) : nullptr;
+                    if (!base) continue;
+                    const Vec3 at = component_location(base);
+                    const Vec3 loc = pq.inverse().rotate(at - pp);
+                    Call sim(base, STR("IsSimulatingPhysics"));
+                    sim.name(STR("BoneName"), FName(STR("None"), FNAME_Add));
+                    bool simulating = false;
+                    if (sim.run())
+                        if (FProperty* r = sim.param(STR("ReturnValue"))) simulating = *(sim.buffer.data() + r->GetOffset_Internal()) != 0;
+                    Call lv(base, STR("GetPhysicsLinearVelocity"));
+                    lv.name(STR("BoneName"), FName(STR("None"), FNAME_Add));
+                    const Vec3 v = lv.run() ? lv.vec() : Vec3{};
+                    std::wstring c1n = L"-", c2n = L"-", b1n = L"-", b2n = L"-";
+                    UObject* j = object_property(pawn, sd.constraint);
+                    if (j)
+                    {
+                        Call who(j, STR("GetConstrainedComponents"));
+                        FProperty* c1p = who.param(STR("OutComponent1"));
+                        FProperty* b1p = who.param(STR("OutBoneName1"));
+                        FProperty* c2p = who.param(STR("OutComponent2"));
+                        FProperty* b2p = who.param(STR("OutBoneName2"));
+                        if (c1p && b1p && c2p && b2p && who.run())
+                        {
+                            UObject* c1 = *reinterpret_cast<UObject**>(who.buffer.data() + c1p->GetOffset_Internal());
+                            UObject* c2 = *reinterpret_cast<UObject**>(who.buffer.data() + c2p->GetOffset_Internal());
+                            c1n = c1 ? (c1->GetOuterPrivate() ? c1->GetOuterPrivate()->GetName() + L"." : L"") + c1->GetName() : L"null";
+                            c2n = c2 ? (c2->GetOuterPrivate() ? c2->GetOuterPrivate()->GetName() + L"." : L"") + c2->GetName() : L"null";
+                            b1n = reinterpret_cast<FName*>(who.buffer.data() + b1p->GetOffset_Internal())->ToString();
+                            b2n = reinterpret_cast<FName*>(who.buffer.data() + b2p->GetOffset_Internal())->ToString();
+                        }
+                    }
+                    HSVR_LOG("Slot where %s: %ls at (%.1f, %.1f, %.1f), in pelvis frame (%.1f, %.1f, %.1f) %.1f cm, sim %d speed %.1f, sheathed %d; joint %ls: %ls[%ls] - %ls[%ls]",
+                             sd.socket, item->GetName().c_str(), at.x, at.y, at.z, loc.x, loc.y, loc.z, length(loc), (int)simulating, length(v),
+                             (int)bool_property(item, STR("Is Sheathed")), j ? j->GetName().c_str() : L"none", c1n.c_str(), b1n.c_str(), c2n.c_str(), b2n.c_str());
+                }
+                continue;
+            }
             if (entry.command == "hsvr.slot_dump")
             {
                 UObject* pawn = nullptr;

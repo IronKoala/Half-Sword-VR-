@@ -1,0 +1,7 @@
+# Dec 11 belt buckler drift (thread 2dhhpm). vr = installed defaults; vr_noanchor = belt slot joints left on his body (pose_slot_anchor_belt=0); flat = keyboard flat game.
+vr_1|steps-vr.txt
+flat_1|steps-flat.txt
+noanc_1|steps-vr.txt|pose_slot_anchor_belt=0
+vr_2|steps-vr.txt
+flat_2|steps-flat.txt
+noanc_2|steps-vr.txt|pose_slot_anchor_belt=0
