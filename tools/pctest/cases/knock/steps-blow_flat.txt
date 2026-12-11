@@ -1,0 +1,22 @@
+# A made-up foe blow on your head (hsvr.hit_me, no physical push: only the game's Pain Stumble), FLAT reference
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.input_mode keyboard
+4:hsvr.foe_front 120
+5.5:hsvr.mark
+6:hsvr.hit_me 1500 1
+9.8:hsvr.expect player_moved_max >= 0 (record) after blow 1 player_moved_max
+9.81:hsvr.expect player_moved >= 0 (record) after blow 1 player_moved
+9.82:hsvr.expect knock_pushes >= 0 (record) after blow 1 knock_pushes
+9.83:hsvr.expect player_fallen_ticks >= 0 (record) after blow 1 player_fallen_ticks
+10:hsvr.hit_me 1500 1
+13.8:hsvr.expect player_moved_max >= 0 (record) after blow 2 player_moved_max
+13.81:hsvr.expect player_moved >= 0 (record) after blow 2 player_moved
+13.82:hsvr.expect knock_pushes >= 0 (record) after blow 2 knock_pushes
+13.83:hsvr.expect player_fallen_ticks >= 0 (record) after blow 2 player_fallen_ticks
+14:hsvr.hit_me 2500 1
+17.8:hsvr.expect player_moved_max >= 0 (record) after blow 3 player_moved_max
+17.81:hsvr.expect player_moved >= 0 (record) after blow 3 player_moved
+17.82:hsvr.expect knock_pushes >= 0 (record) after blow 3 knock_pushes
+17.83:hsvr.expect player_fallen_ticks >= 0 (record) after blow 3 player_fallen_ticks
+18:quit
