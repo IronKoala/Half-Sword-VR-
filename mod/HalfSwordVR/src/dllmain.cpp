@@ -3270,6 +3270,24 @@ namespace
                 double t = now * w + side * 0.3, st = std::sin(t);
                 local = Vec3{45.0, out * 10.0 + 55.0 * st, 5.0 - 30.0 * st * st};
             }
+            else if (mode == 27)
+            {
+                // Single cuts (parry tests), hsvr.arm_move 27 <cut ms>: the right hand waits wound up high on its side, cuts
+                // across and down in <cut ms> (default 250) speeding up all the way (distance ~ t^2, as a real swing does:
+                // Dec 11 playtest blades sped up ~3x in their last 0.1 s), holds 0.2 s, comes back over 1 s, rests; every
+                // 2.2 s, so each cut is its own blow. The left hand stays still.
+                local = Vec3{40.0, out * 15.0, -10.0};
+                if (side == 1)
+                {
+                    double cut = (std::max)(80.0, g_fake_two_up.load()) / 1000.0;
+                    double t = std::fmod(now, 2.2), p;
+                    if (t < cut) p = (t / cut) * (t / cut);
+                    else if (t < cut + 0.2) p = 1.0;
+                    else if (t < cut + 1.2) p = 1.0 - (t - cut - 0.2);
+                    else p = 0.0;
+                    local = Vec3{45.0 + 10.0 * std::sin(p * 3.14159265358979), 60.0 - 110.0 * p, 35.0 - 50.0 * p};
+                }
+            }
             else if (mode == 22)
             {
                 // Grab-slip test: hsvr.arm_move 22 <up cm> <cm/s>: as mode 1, the right hand rising <up> cm

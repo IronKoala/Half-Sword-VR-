@@ -1,5 +1,6 @@
 # Do foe parries block? (thread 24q9wu, 2026-12-11) VR cuts at a woken Knight-tier foe in the Yard, foe re-placed every 4 s.
-# 6-16 s mode 21 cuts at 12 rad/s (hand peak 6.6 m/s), 16-26 s smooth cuts (mode 26) at 18 rad/s (hand peak ~10 m/s).
+# Single cuts (mode 27, one every 2.2 s, speeding up all the way like a real swing): 6-21 s in 250 ms (hand peak ~9.7 m/s),
+# 21-36 s in 170 ms (~14 m/s).
 # Records, per blow the foe saw coming: blocked (met his weapon, never his body), got through (touched his body), hurt (>= 1 health).
 0.5:hsvr.wait room_ready = 1 6 0 room revealed
 0.6:hsvr.fake_head_drop 0
@@ -15,18 +16,20 @@
 5:hsvr.foe_front 110
 5.2:hsvr.foe_wake
 5.3:hsvr.mark
-6:hsvr.arm_move 21 12
-16:hsvr.arm_move 26 18
-26:hsvr.arm_move 1
+6:hsvr.arm_move 27 250
+21:hsvr.arm_move 27 170
+36:hsvr.arm_move 1
 9.05:hsvr.foe_front 110
 13.05:hsvr.foe_front 110
 17.05:hsvr.foe_front 110
 21.05:hsvr.foe_front 110
 25.05:hsvr.foe_front 110
-26.5:hsvr.expect foe_health >= -1000 (record) his health at the end
-26.6:hsvr.expect foe_parries >= 0 (record) blows he tried to parry
-26.65:hsvr.expect foe_parried >= 0 (record) parries that reached Parry Rate 0.25
-26.7:hsvr.expect foe_blows_blocked >= 0 (record) blows that met his weapon and never his body
-26.75:hsvr.expect foe_blows_through >= 0 (record) blows that touched his body
-26.8:hsvr.expect foe_blows_hurt >= 0 (record) blows that took >= 1 health
-27:quit
+29.05:hsvr.foe_front 110
+33.05:hsvr.foe_front 110
+37.5:hsvr.expect foe_health >= -1000 (record) his health at the end
+37.6:hsvr.expect foe_parries >= 0 (record) blows he tried to parry
+37.65:hsvr.expect foe_parried >= 0 (record) parries that reached Parry Rate 0.25
+37.7:hsvr.expect foe_blows_blocked >= 0 (record) blows that met his weapon and never his body
+37.75:hsvr.expect foe_blows_through >= 0 (record) blows that touched his body
+37.8:hsvr.expect foe_blows_hurt >= 0 (record) blows that took >= 1 health
+38:quit
