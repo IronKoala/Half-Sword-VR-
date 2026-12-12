@@ -11,3 +11,17 @@ components, ours included).
    of the first 30 ticks (dt, reported |v| vs moved cm/s per bone, sim flag); does the body jump back and forth inside a frame (moved
    small, reported big) or move for real; every "Cut call" line on CharacterMesh0 / the capsule for ~10 ticks verbatim (who moves his
    mesh or capsule each tick, with teleport or not?). Flat vs VR. Commit + push. Then STOP polling.
+
+ROUND 24: POSED BODIES START FROM REST + TEST + INSTALL. Round 23: his posed (kinematic) bodies report a steady speed they never move at
+(pelvis ~100, forearm ~650 cm/s, mostly down), flat's match their motion. Likely: a body keeps its ragdoll speed when the mod turns it
+kinematic, and the pose then places it without changing that speed. Fix: whenever the mod turns his physics off (posed), every body's
+linear and angular speed is set to 0. Test switch "hsvr.posed_rest 0" = old behaviour (control r24_vr_body_trace_old).
+1. Installed check: expect 0B4119A8 (57ijhu 55013898, merged into the tip); else test only. Half Sword not running. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc: tools\pctest\cases\leg-injury\list-r24.txt and tools\pctest\cases\arm-injury\list-r24.txt.
+3. docs/research/fyu1tc/round24.md (plain words; check_private.py passes): body trace reported vs moved per bone (new vs control); per cut
+   case: copy distance from his stump at 0 / 0.5 / 1.5 / 2 s, the hold force before and after the game makes it breakable (~0.22 s),
+   broken?; min pelvis_abs_z; compare with flat (round 19-21: forearm 21-23 cm, foot 32-35 cm).
+4. INSTALL if every case except the control passes, no pelvis_abs_z below -5, reported speed now matches real motion (within ~20 cm/s
+   standing), AND the cut-off forearm and foot stay within ~45 cm of the stump through 1.5 s: back up to the private folder
+   (backup-<UTC>-install-fyu1tc-<commit8>), copy main.dll, ini unchanged, standing authorization as before. If the speed is fixed but the
+   copies still drop, do NOT install; report. Commit + push. Then STOP polling.

@@ -769,6 +769,7 @@ namespace
     // Kinematic (decoded 2026-11-17), and the game makes them simulate itself, so SetSimulatePhysics
     // leaves them alone (the pelvis and hand_r still simulated in the same tick). SetAllBodiesSimulatePhysics changes every
     // body regardless, so it is called after it. Each step is logged with what the pelvis reads after.
+    void posed_bodies_at_rest(UObject* mesh);
     void set_simulate(UObject* mesh, bool simulate, bool report = false)
     {
         UFunction* whole = func_chain(mesh, STR("SetSimulatePhysics"));
@@ -784,6 +785,7 @@ namespace
             SimulatePhysicsParams p{simulate};
             mesh->ProcessEvent(every_body, &p);
         }
+        if (!simulate) posed_bodies_at_rest(mesh);
         if (report)
             HSVR_LOG("Physics test: set %d: SetSimulatePhysics %s, pelvis then %d; SetAllBodiesSimulatePhysics %s, pelvis then %d", (int)simulate,
                      whole ? "called" : "not found", after_whole, every_body ? "called" : "not found", is_simulating(mesh, "pelvis"));
@@ -7954,6 +7956,24 @@ namespace
     // channel (0 ignore, 1 overlap, 2 block). Changing responses only updates the physics filter,
     // unlike switching collision off, which rebuilt the body and orphaned the hand joint (test 21).
     std::atomic<int> g_weapon_channel_cmd{-1}, g_weapon_channel_resp{2};
+
+    std::atomic<bool> g_posed_rest{true}; // test switch "hsvr.posed_rest 0": old behaviour, for comparison
+    void posed_bodies_at_rest(UObject* mesh)
+    {
+        if (!g_posed_rest.load()) return;
+        // Posed again: a body keeps the speed it had as a ragdoll when it turns kinematic, and the pose then places it without
+        // changing that speed (fyu1tc round 23: standing still, his pelvis read ~100 cm/s and forearm ~650 cm/s, mostly downward,
+        // without moving; flat's bodies read their real 2-4 cm/s). Joints and contacts on a posed body used that speed: the game's
+        // hold on a cut-off forearm/foot was dragged at it and snapped (rounds 20-22). A posed body starts from rest.
+        Call l(mesh, STR("SetAllPhysicsLinearVelocity"));
+        l.three(STR("NewVel"), 0.0, 0.0, 0.0);
+        l.flag(STR("bAddToCurrent"), false);
+        l.run();
+        Call a(mesh, STR("SetAllPhysicsAngularVelocityInDegrees"));
+        a.three(STR("NewAngVel"), 0.0, 0.0, 0.0);
+        a.flag(STR("bAddToCurrent"), false);
+        a.run();
+    }
 
     int byte_result(Call& c)
     {
@@ -43593,6 +43613,12 @@ namespace
                 // second, also across respawns), so an unattended fight stays a fight.
                 g_script_player_immortal = true;
                 HSVR_LOG("Script: hsvr.player_immortal: on");
+                continue;
+            }
+            if (entry.command.rfind("hsvr.posed_rest ", 0) == 0)
+            {
+                g_posed_rest.store(entry.command.back() != '0');
+                HSVR_LOG("Script: hsvr.posed_rest %d", (int)g_posed_rest.load());
                 continue;
             }
             if (entry.command.rfind("hsvr.body_trace ", 0) == 0)
