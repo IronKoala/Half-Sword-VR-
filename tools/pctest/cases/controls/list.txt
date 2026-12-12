@@ -7,6 +7,7 @@ bad_leg_walk|steps-bad_leg_walk.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Ce
 slomo_a_tap|steps-slomo_a_tap.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
 click_sprint|steps-click_sprint.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;pose_sprint_mode=2
 click_sprint_centre|steps-click_sprint_centre.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
-# Surrender (Dec 12 playtest: VR had no way to give up): left D-pad Right = the game's G.
+# Surrender (Dec 12 playtest: VR had no way to give up): right A held = the game's G, as accepting a win (Matthew).
 surrender_hold|steps-surrender_hold.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
 surrender_tap|steps-surrender_tap.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+continue_won|steps-continue_won.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;test_room_respawn=0

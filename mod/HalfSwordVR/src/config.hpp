@@ -100,11 +100,9 @@ namespace hsvr
         // While a menu is up, point a controller at the panel to move the mouse pointer there; the
         // trigger clicks (held drags).
         bool ui_pointer = true;
-        // Menu buttons on the controllers: left menu button = Escape (pause / close the pause menu,
-        // held while held); right A held menu_continue_hold_s after a won fight = the game's "Hold G
-        // to continue" (only then, so it can never surrender or bite).
+        // Menu button on the controllers: left menu button = Escape (pause / close the pause menu, held while held).
+        // (Continue after a won fight is right A held, the game's own G: surrender_input.)
         bool menu_buttons = true;
-        double menu_continue_hold_s = 1.0;
         // Also use the coverage the game's UI pass leaves in the window's alpha channel. Off by
         // default: the window only has four levels of alpha, which shows as rings on soft overlays,
         // and the dark sheet behind menus already keeps dark menu parts visible.
@@ -1510,11 +1508,13 @@ namespace hsvr
         // Body Skill, stamina drains faster, it ends by itself at stamina 0.5 or consciousness 50). Control: 0 = off, 1 = a short tap (under kick_tap_s) of right A (since the
         // kick took the right stick click, 2026-12-07), 2 = right stick click (the old way).
         int slowmo_input = 1;
-        // Surrender: the game's G key (held about 2 s at full health, less when hurt: surrender while the fight is on, or
-        // continue after a won one; a quick tap: an insult; pressed twice: bite; pressed after giving up: takes it back). surrender_input 1 = left D-pad Right on the Steam Frame controllers (the only free button; other
-        // controllers have none), 0 = off. The button calls the game's own G pressed/released events, so the game decides
-        // everything exactly as with G (Matthew 2026-12-12 playtest: VR had no way to surrender). A press that comes with
-        // the bug marker (D-pad Left, same thumb) within jump_marker_guard_s is dropped.
+        // Surrender: the game's G key, the same button as continuing after a won fight, as in flat (Matthew 2026-12-12).
+        // G held: continue after a won fight; during the fight, held long enough (about 2 s at full health, less when hurt,
+        // sooner when down) he gives up; pressed after giving up: takes it back. The button calls the character's own G
+        // pressed/released events, so the game decides everything as with the key.
+        // surrender_input 1 = right A held past kick_tap_s (a shorter tap stays slow motion), 2 = Steam Frame left D-pad
+        // Right (whole presses as the key: a tap insults, two quick presses bite; dropped when the bug marker, D-pad Left,
+        // comes with it within jump_marker_guard_s), 0 = off.
         int surrender_input = 1;
         // Crouching keeps his legs on the leg IK: the animation's kneel and falling leg poses are kept
         // off (they sank the whole body 50-100 cm at a deep crouch). And the capsule is never put more

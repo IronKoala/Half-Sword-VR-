@@ -55,7 +55,7 @@ Steam Frame names first; the Touch/Index button is in brackets where it differs.
 | Weapon wheel | Left D-pad Down (left X) |
 | Flip grip | Left D-pad Up (tap left Y) |
 | Bug marker | Hold left D-pad Left (hold left Y; left B on Index) |
-| Surrender (the game's G: hold to give up, or to continue after a win; press twice to bite) | Left D-pad Right (Steam Frame only) |
+| Surrender / continue after a win (the game's G) | Hold right A |
 | Game menu | View (left menu) |
 
 Every control can be changed in the ini (section 8, "Crouch, kick, jump, slow motion").

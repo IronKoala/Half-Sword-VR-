@@ -2636,7 +2636,7 @@ namespace
     std::atomic<double> g_spin_kick[2] = {0.0, 0.0};     // test: hsvr.spin_kick <side> <deg/s> sets the held weapon spinning end over end once
     std::atomic<double> g_two_spot_now{0.0}; // cm the second hand's spot on the weapon is from his second hand (test measure, B&S two hands)
     std::atomic<double> g_hand_spread[2] = {0.0, 0.0};
-    std::atomic<bool> g_fake_continue{false}; // test: hsvr.press_a 1 holds right A for menu_buttons
+    std::atomic<bool> g_fake_continue{false}; // test: hsvr.press_a 1 holds right A (tap: slow motion; held: the game's G, surrender_button)
     double g_jump_until = -1.0;               // a jump released by left X: until then the capsule's rise is the game's jump, not a climb
     std::atomic<bool> g_fake_x{false};        // test: hsvr.press_x 1 holds left X (jump)
     std::atomic<int> g_kbm_force{-1};         // test: hsvr.input_mode auto|controllers|keyboard (-1 = the ini)
@@ -47219,17 +47219,12 @@ namespace
     // menus_and_prompts.md). Called only while the game window is in front.
     //  - Left menu button = Escape, down while held: opens the pause menu, and holding it closes the
     //    pause menu (UI_Pause_Eng's Tick closes itself while Escape is held).
-    //  - Right A held menu_continue_hold_s = "Hold G to continue": calls the player's VO Deescalate
-    //    (what the game's held Talk calls after a win: UI_WIN, then UI_NextFIght), only while the
-    //    GameMode's "Match Won" is set and his "Player Match End" is not. G itself also surrenders
-    //    (held when not won) and bites (double press), so the key is never sent.
+    // (Right A, the game's G, is surrender_button.)
     void menu_buttons(const hsvr::Config& cfg, HWND game_window)
     {
         using namespace hsvr;
         static bool escape_down = false;
         static HWND escape_window = nullptr;
-        static double continue_since = -1.0;
-        static bool continue_done = false;
         ControllerState state = controllers_state();
         bool live = cfg.menu_buttons && state.active && state.focused && game_window;
         const LPARAM escape_scan = (LPARAM)MapVirtualKeyW(VK_ESCAPE, MAPVK_VK_TO_VSC) << 16;
@@ -47248,49 +47243,6 @@ namespace
             PostMessageW(escape_window, WM_KEYUP, VK_ESCAPE, escape_scan | 1 | (LPARAM)0xC0000000);
             HSVR_LOG("Menu: left menu button up");
         }
-
-        bool a = (live && state.hand[1].primary) || g_fake_continue.load();
-        if (!a)
-        {
-            // A short tap of right A: slow motion (slowmo_input 1; run in jump_slowmo_buttons) or the kick (kick_input 2).
-            if (continue_since >= 0.0 && !continue_done && now_seconds() - continue_since < cfg.kick_tap_s)
-            {
-                if (cfg.slowmo_input == 1) g_slomo_tap.store(true);
-                if (cfg.kick_input == 2)
-                {
-                    UObject* pawn = nullptr;
-                    find_pawn_mesh(&pawn);
-                    fire_kick(pawn, cfg, "right A tapped");
-                }
-            }
-            continue_since = -1.0;
-            continue_done = false;
-            return;
-        }
-        double now = now_seconds();
-        if (continue_since < 0.0) continue_since = now;
-        if (continue_done || now - continue_since < cfg.menu_continue_hold_s) return;
-        continue_done = true; // once per hold
-        UObject* pawn = nullptr;
-        find_pawn_mesh(&pawn);
-        UObject* viewport = object_property(g_engine, STR("GameViewport"));
-        UObject* world = object_property(viewport, STR("World"));
-        UObject* game_mode = object_property(world, STR("AuthorityGameMode"));
-        bool won = bool_property(game_mode, STR("Match Won"));
-        bool ended = bool_property(pawn, STR("Player Match End"));
-        UFunction* fn = pawn ? func_chain(pawn, STR("VO Deescalate")) : nullptr;
-        if (!pawn || !game_mode || !fn || !won || ended)
-        {
-            HSVR_LOG("Menu: A held, not continuing (character %s, game mode %s, VO Deescalate %s, Match Won %d, Player Match End %d)",
-                     pawn ? "found" : "missing", game_mode ? "found" : "missing", fn ? "found" : "missing", (int)won, (int)ended);
-            return;
-        }
-        std::vector<uint8_t> block = param_block(fn);
-        uint8_t* parameters = block.data();
-        pawn->ProcessEvent(fn, parameters);
-        controllers_buzz(1, 0.6f);
-        HSVR_LOG("Menu: A held %.1f s after a won fight: VO Deescalate called (Player Match End now %d)", cfg.menu_continue_hold_s,
-                 (int)bool_property(pawn, STR("Player Match End")));
     }
 
     // Jump and slow motion on the controllers: the game's own input events, called the way a key
@@ -47601,28 +47553,51 @@ namespace
         }
     }
 
-    // Surrender (surrender_input 1, Steam Frame left D-pad Right): the game's G key. The button calls the character's
-    // own input-action events for G, pressed when it goes down and released when it comes up, the way the key itself
-    // does, so the game alone decides what the hold or the double press does (surrender while the fight is on, continue
-    // after a won fight, bite). Nothing is sent while a menu is up or the game is paused (the key reaches no character
-    // then either). The bug marker (D-pad Left) sits under the same thumb, so a press waits jump_marker_guard_s and is
-    // dropped when the marker comes with it; a marker during the hold lets go of G.
+    // Right A is the game's G key (Matthew 2026-12-12: surrender on "the same button as accepting victory like it is in
+    // flat screen"). A short tap of right A (under kick_tap_s) stays slow motion (slowmo_input 1) or the kick (kick_input 2);
+    // held past kick_tap_s (surrender_input 1) it presses G, and letting go releases G: the character's own G pressed /
+    // released input events, the way the key itself calls them, so the game alone decides what the hold does: after a won
+    // fight it continues (its check 0.2 s into the hold sees the win), during the fight a long enough hold (about 2 s at full
+    // health, less when hurt, sooner when down) gives up, and a press after giving up takes it back. A's tap never reaches
+    // G, so A never insults or bites. surrender_input 2 puts G on Steam Frame left D-pad Right instead (whole presses, taps
+    // and double presses as the key; a press that comes with the bug marker, D-pad Left under the same thumb, within
+    // jump_marker_guard_s is dropped). Nothing is sent while a menu is up or the game is paused (the key reaches no
+    // character then either).
     constexpr const TCHAR* kSurrenderAction = STR("Talk");
     void surrender_button(const hsvr::Config& cfg, bool menu_up)
     {
         using namespace hsvr;
         static bool down = false, spent = false;
-        static double wait = -1.0, since = -1.0, marker_at = -1e9;
+        static double wait = -1.0, since = -1.0, marker_at = -1e9, a_since = -1.0;
         static UObject* down_pawn = nullptr;
         ControllerState state = controllers_state();
         const bool live = state.active && state.focused && !g_kbm.load();
-        const bool fake = g_fake_surrender.load();
-        bool b = fake || (cfg.surrender_input == 1 && live && state.hand[0].surrender);
-        const bool marker = live && state.hand[0].marker;
         const double now = now_seconds();
-        if (marker) marker_at = now;
         UObject* pawn = nullptr;
         find_pawn_mesh(&pawn);
+
+        // Right A: tap = slow motion / kick; held = G (surrender_input 1).
+        const bool a = (live && state.hand[1].primary) || g_fake_continue.load();
+        if (a && a_since < 0.0) a_since = now;
+        const bool a_held = a && now - a_since >= cfg.kick_tap_s;
+        if (!a && a_since >= 0.0)
+        {
+            if (now - a_since < cfg.kick_tap_s)
+            {
+                if (cfg.slowmo_input == 1) g_slomo_tap.store(true);
+                if (cfg.kick_input == 2) fire_kick(pawn, cfg, "right A tapped");
+            }
+            a_since = -1.0;
+        }
+
+        // Left D-pad Right (surrender_input 2).
+        const bool fake = g_fake_surrender.load();
+        const bool dpad = cfg.surrender_input == 2 && live && state.hand[0].surrender;
+        const bool marker = live && state.hand[0].marker;
+        if (marker) marker_at = now;
+        const char* what = cfg.surrender_input == 2 ? "left D-pad Right" : "right A held";
+        bool b = fake || (cfg.surrender_input == 1 && a_held) || dpad;
+
         auto call = [&](UObject* who, int key_event) -> bool {
             UFunction* fn = who ? input_action_event(who->GetClassPrivate(), kSurrenderAction, key_event) : nullptr;
             if (!fn) return false;
@@ -47644,7 +47619,7 @@ namespace
         else if (!down && !spent)
         {
             if (wait < 0.0) wait = now;
-            if (!fake && (marker || now - marker_at < cfg.jump_marker_guard_s))
+            if (dpad && !fake && (marker || now - marker_at < cfg.jump_marker_guard_s))
             {
                 spent = true;
                 HSVR_LOG("Surrender: left D-pad Right came with the bug marker (D-pad Left): not sent");
@@ -47652,13 +47627,13 @@ namespace
             else if (menu_up)
             {
                 spent = true;
-                HSVR_LOG("Surrender: left D-pad Right pressed with a menu up or the game paused: not sent (G reaches no character then)");
+                HSVR_LOG("Surrender: %s with a menu up or the game paused: not sent (G reaches no character then)", what);
             }
-            else if (!fake && now - wait < cfg.jump_marker_guard_s)
+            else if (dpad && !fake && now - wait < cfg.jump_marker_guard_s)
                 b = false; // not yet
         }
         if (spent && !down) b = false;
-        if (down && (marker && !fake))
+        if (down && dpad && marker && !fake)
         {
             b = false;
             spent = true;
@@ -47672,7 +47647,7 @@ namespace
             down_pawn = pawn;
             bool ok = call(pawn, 0);
             g_count_surrender_presses.fetch_add(ok ? 1 : 0);
-            HSVR_LOG("Surrender: left D-pad Right down%s: game's G (%ls) press %s [%s]", fake ? " (test)" : "", kSurrenderAction,
+            HSVR_LOG("Surrender: %s%s: game's G (%ls) press %s [%s]", what, fake ? " (test)" : "", kSurrenderAction,
                      ok ? "called" : (pawn ? "NOT FOUND on the character" : "skipped (no character)"), pawn ? state_line(pawn) : "-");
         }
         else if (!b && down)
@@ -47681,7 +47656,7 @@ namespace
             UObject* who = down_pawn == pawn ? pawn : nullptr; // the old character may be gone: nothing is called on it
             down_pawn = nullptr;
             bool ok = call(who, 1);
-            HSVR_LOG("Surrender: left D-pad Right let go after %.2f s: game's G (%ls) release %s [%s]", now - since, kSurrenderAction,
+            HSVR_LOG("Surrender: %s let go after %.2f s: game's G (%ls) release %s [%s]", what, now - since, kSurrenderAction,
                      ok ? "called" : (who ? "NOT FOUND on the character" : "skipped (character changed)"), who ? state_line(who) : "-");
         }
     }
