@@ -1380,6 +1380,7 @@ namespace hsvr
         double pose_grab_flat_k = 869.0;
         double pose_grab_flat_damping = 0.8;
         double pose_grab_flat_let_go_cm = 150.0;
+        double pose_grab_flat_slack_cm = 10.0;  // the joint's limit round his hand: holds the body at his straight arm's end past his reach
         // The flat game's grip slip, on that load: once his grip T (tonus x body tonus x 5 x consciousness x pain x muscle) is under
         // 500 (hurt, tired), a load needing more force than T slips out in 1 / (10 (1 - T/500)) s. A fresh Willie never slips.
         bool pose_grab_body_flat_slip = true;

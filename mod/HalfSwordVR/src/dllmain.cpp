@@ -2535,6 +2535,7 @@ namespace
     bool mount_arm_ride(int side, const hsvr::Config& cfg, bool posed, bool hand_taken, hsvr::Vec3& target, hsvr::Quat& hand_rot);
     bool hand_on_grab(int side, const hsvr::Config& cfg, hsvr::Vec3& target, hsvr::Quat& hand_rot);
     bool hand_rides_grab(int side);
+    bool hand_on_flat_spring_body(int side); // a hand holding a body on flat's arm spring (pose_grab_body_hold 2)
     bool hand_on_scenery(int side); // the hand is pinned on fixed scenery (a world grab)
     bool hand_has_weapon(int side); // the game's hold has a weapon in this hand (his fist doesn't count)
     UObject* held_weapon_of(int side);
@@ -4447,6 +4448,9 @@ namespace
             double d = length(to);
             if (d < 1e-3) { arm_stretch_release(side); return; }
             dir = to * (1.0 / d);
+            // A hand on a body hanging on flat's arm spring: his arm does not stretch after it (flat's arm can't); past his reach the
+            // joint's limit holds the body at his straight arm's end (body_flat_spring).
+            if (hand_on_flat_spring_body(side)) stretch_max = 1.0;
             stretch = d > hi ? (std::min)(d, hi * stretch_max) / hi : 1.0;
             D = (std::min)((std::max)(d, lo), hi * stretch);
         }
@@ -19572,6 +19576,7 @@ namespace
         return (quat_axis_angle(sa * (1.0 / ang), ang * u) * a).normalized();
     }
     bool disarm_active(int side); // a hand on another Willie's held weapon (the tug)
+    bool hand_on_flat_spring_body(int side) { return g_wrap[side].on && g_wrap[side].body && body_flat_spring_on(side); }
     bool hand_rides_grab(int side)
     {
         const WrapGrab& g = g_wrap[side];
@@ -25248,6 +25253,7 @@ namespace
     // in acceleration mode (each bone pushes its own mass), so a heavier, bigger arm sags less: `strength` = his arm mass at the
     // hand against that Willie's.
     double g_grab_lag_cm[2] = {0.0, 0.0}, g_grab_lag_max_cm[2] = {0.0, 0.0}, g_grab_load_n[2] = {0.0, 0.0}, g_grab_load_kg[2] = {0.0, 0.0}; // test measures
+    double g_flat_spring_k[2] = {0.0, 0.0}, g_flat_spring_off[2] = {0.0, 0.0}; // test measures: N/m, cm his hand's joint point is off your controller's
     // Test measures by name (one branch in the expect chain: MSVC's block nesting limit, C1061).
     bool grab_measure(const std::string& w, int sd, double& value)
     {
@@ -25439,7 +25445,6 @@ namespace
         int hold = g_body_hold_test.load() != -99 ? g_body_hold_test.load() : hsvr::config().pose_grab_body_hold;
         return hold == 2 && g_body_grab[side].on && g_body_grab[side].softened;
     }
-    double g_flat_spring_k[2] = {0.0, 0.0}, g_flat_spring_off[2] = {0.0, 0.0}; // test measures: N/m, cm the held spot hangs off your controller's
     void body_flat_spring(int side, UObject* pawn, const hsvr::Config& cfg)
     {
         using namespace hsvr;
@@ -25489,11 +25494,15 @@ namespace
         double m_bone = (std::max)(0.2, grab_part_mass(b.comp, [&] { std::wstring w = b.bone.ToString(); return std::string(w.begin(), w.end()); }().c_str()));
         // Engine units: cm, acceleration mode (per kg of the held bone): N/m -> (1/s^2), N s/m -> (1/s).
         double ks = k / m_bone, cs = c / m_bone;
+        // The joint's own limit stays, pose_grab_flat_slack_cm round the hand: while his hand rides the body the two points sit together
+        // and only the spring works; once the body hangs past his arm's reach (the arm IK stops the hand) the limit holds it at his
+        // straight arm's end, as flat's locked joint and straight arm do (lift round 6: a fainted foe held by the neck sank 1.4 m off
+        // your controller on the spring alone, joined to the hand by nothing).
         for (const TCHAR* fn : {STR("SetLinearXLimit"), STR("SetLinearYLimit"), STR("SetLinearZLimit")})
         {
             Call c1(joint, fn);
-            c1.byte(STR("ConstraintType"), 0);
-            c1.number(STR("LimitSize"), 0.0);
+            c1.byte(STR("ConstraintType"), 1);
+            c1.number(STR("LimitSize"), (std::max)(0.5, cfg.pose_grab_flat_slack_cm));
             c1.run();
         }
         Call pos(joint, STR("SetLinearPositionDrive"));
