@@ -1,0 +1,5 @@
+# Round 2: per-slot seen baseline and the pass-through experiment.
+rig_still|steps-rig_still.txt
+rig_still_pass|steps-rig_still.txt|dev_hung_pass_body=1
+rig_still_pass_all|steps-rig_still.txt|dev_hung_pass_body=2
+his_still_pass_all|steps-his_still.txt|dev_hung_pass_body=2

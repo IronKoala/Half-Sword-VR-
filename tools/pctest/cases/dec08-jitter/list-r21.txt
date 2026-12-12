@@ -1,0 +1,6 @@
+# Round 21 (VR still rig): r19 world-held = dead still; r20 his chest body never moves against its bone, yet hung on it the pavise
+# buzzes. Held instead by a kinematic 1 cm sphere put on his drawn chest every frame (moved, not teleported), like the hand hold (5).
+sphere_1|steps-rig_still_dump.txt|dev_back_joint=5
+sphere_2|steps-rig_still_dump.txt|dev_back_joint=5
+sphere_3|steps-rig_still_dump.txt|dev_back_joint=5
+sphere_4|steps-rig_still_dump.txt|dev_back_joint=5
