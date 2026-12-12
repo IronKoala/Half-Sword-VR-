@@ -1,0 +1,7 @@
+# Round 3: is the ankle lift (sole measurement, pose_foot_sole_clear_cm) what keeps a still body shaking?
+# Three still runs with it on, two with it off (-1); each traces the lift frame by frame.
+sole_on_1|steps-rig_still_sole.txt
+sole_on_2|steps-rig_still_sole.txt
+sole_on_3|steps-rig_still_sole.txt
+sole_off_1|steps-rig_still_sole.txt|pose_foot_sole_clear_cm=-1
+sole_off_2|steps-rig_still_sole.txt|pose_foot_sole_clear_cm=-1

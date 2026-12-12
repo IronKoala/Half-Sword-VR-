@@ -1,0 +1,16 @@
+# xy9eao (c): the heavy pavise strapped on the left forearm as the start loadout does: "Pavise: ... marked Is Held" must appear,
+# then a woken foe is stood at arm's length for 15 s: the pavise must stay strapped (no "the pavise ... was taken").
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.8:hsvr.player_immortal
+1:hsvr.squeeze 0 1
+1.5:hsvr.squeeze 0 0
+3:hsvr.give_weapon loadout left /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Heavy.Shield_Pavise_Heavy_C
+3.5:hsvr.arm_move 1
+4.5:hsvr.wait mount_off_l >= 0 3 0 strapped on the left forearm
+6:hsvr.foe_front 70
+6.2:hsvr.foe_wake
+12:hsvr.foe_front 70
+18:hsvr.foe_front 70
+22:hsvr.expect mount_off_l >= 0 still strapped on the left forearm after 16 s next to a foe
+22.5:quit

@@ -1,0 +1,5 @@
+# Round 19b: same floors on the flat arm (pose_hold_chain_fixed=0), plus the flat baseline once more
+swing_flail_a_flat_if20|steps-swing_flail_a_if20.txt|pose_hold_chain_fixed=0
+swing_flail_a_flat_if100|steps-swing_flail_a_if100.txt|pose_hold_chain_fixed=0
+swing_flail_a_flat_3|steps-swing_flail_a.txt|pose_hold_chain_fixed=0
+swing_flail_a_flat_if100_2|steps-swing_flail_a_if100.txt|pose_hold_chain_fixed=0

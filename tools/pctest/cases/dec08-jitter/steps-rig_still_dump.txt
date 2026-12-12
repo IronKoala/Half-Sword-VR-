@@ -1,0 +1,43 @@
+# Round 6/8: the still rig with each hung item's slot joint and parts dumped (hsvr.slot_dump) at 20 s and 26 s.
+# Dec 8 YouTube playtest 66:24 (log 4144-4150): "I'm standing still, look at all this jitter, everything's bouncing".
+# His belt then: water bottle R1, sword in its scabbard R2, lantern L1. Still rig head and hands (baseline).
+# Records how much the hung items turn against his drawn pelvis (slot_seen_*). His play there: mean 0.56-1.8 rad/s; the rig's still head: 0.00015.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.fake_look 0
+0.7:hsvr.player_immortal
+0.8:hsvr.fake_head_pose 1
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2:hsvr.clear_belt
+2.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Improvized/BP_Weapon_Improv_Lantern.BP_Weapon_Improv_Lantern_C
+4.5:hsvr.sheathe_spawn 3
+5:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Consumable/BP_Weapon_Consumable_Bottle_Water.BP_Weapon_Consumable_Bottle_Water_C
+7.5:hsvr.sheathe_spawn 0
+8:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+10.5:hsvr.sheathe_spawn 1
+11:hsvr.arm_move 1
+11.5:hsvr.slot_state
+14:hsvr.slot_jitter_reset
+14.1:hsvr.sole_trace 40
+20:hsvr.slot_dump
+24:hsvr.sole_trace 40
+26:hsvr.expect slot_spin_mean >= 0 (record) hung items' physics spin, mean (rad/s): the pavise's buzz
+26:hsvr.expect slot_spin_max >= 0 (record) worst physics spin (rad/s)
+26:hsvr.expect slot_seen_mean >= 0 (record) slotted items SEEN turning on him, mean (rad/s)
+26:hsvr.expect slot_seen_max >= 0 (record) worst seen (rad/s)
+26:hsvr.expect slot_rel_max >= 0 (record) worst speed off the drawn pelvis (m/s)
+26:hsvr.expect pelvis_drawn_v_mean >= 0 (record) the drawn pelvis frame to frame, mean (m/s)
+26:hsvr.expect pelvis_drawn_w_mean >= 0 (record) its turn, mean (rad/s)
+26:hsvr.expect pelvis_drawn_w_max >= 0 (record) worst turn (rad/s)
+26:hsvr.expect sole_lift_change >= 0 (record) ankle lift change a frame, mean over both feet (cm)
+26:hsvr.expect chest_w_mean >= 0 (record) his drawn chest (spine_05) turning against his drawn pelvis, mean (rad/s)
+26:hsvr.expect chest_w_max >= 0 (record) worst (rad/s)
+26:hsvr.expect back_chest_mean >= 0 (record) the back item turning against his drawn chest, mean (rad/s)
+26:hsvr.expect back_chest_max >= 0 (record) worst (rad/s)
+26:hsvr.expect chest_body_chg_mean >= 0 (record) his chest physics body against its drawn bone, change a frame (cm)
+26:hsvr.expect chest_body_chg_max >= 0 (record) worst (cm)
+26:hsvr.expect pelvis_body_chg_mean >= 0 (record) his pelvis physics body against its drawn bone, change a frame (cm)
+26:hsvr.expect pelvis_body_chg_max >= 0 (record) worst (cm)
+26.1:hsvr.replay_mark
+26.5:hsvr.slot_dump
+32:quit

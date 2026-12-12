@@ -1,0 +1,14 @@
+# Round 2: pose_contact_flat (his arm on flat's own spring while touching a foe or his weapon). "mec" pushes = the same push as
+# run 1 with the weapon counted as touching a foe. Compare with run 1's flat_* rows (summary blade-push-be2975c).
+c_vr_small_knife|steps-c_vr_small_knife.txt
+c_vr_med_knife|steps-c_vr_med_knife.txt
+c_vr_big_knife|steps-c_vr_big_knife.txt
+c_vr_small_sword|steps-c_vr_small_sword.txt
+c_vr_med_sword|steps-c_vr_med_sword.txt
+c_vr_big_sword|steps-c_vr_big_sword.txt
+c_vr_med_pollaxe|steps-c_vr_med_pollaxe.txt
+c_vr_big_pollaxe|steps-c_vr_big_pollaxe.txt
+# detection: a foe's held sword put against his blade -> contact_r > 0 and a "Contact:" line
+c_detect|steps-c_detect.txt
+# no contact: free hold unchanged (gain kept)
+c_vr_med_sword_free|steps-vr_med_sword.txt
