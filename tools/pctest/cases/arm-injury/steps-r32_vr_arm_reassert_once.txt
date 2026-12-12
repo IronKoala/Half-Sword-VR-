@@ -1,0 +1,10 @@
+# fresh
+# Cut-off left forearm after his posed bodies were told kinematic once (round 32) + force watch
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+0.9:hsvr.force_watch 1
+1.9:hsvr.posed_reassert_once
+2.0:hsvr.player_dismember lowerarm_l
+2.05:hsvr.body_trace 1.5
+4.0:hsvr.expect arm_health_l <= 0.5 the game holds a cut-off arm at 0
+4.1:hsvr.expect inj_arm_l = 2 a cut-off arm hangs
