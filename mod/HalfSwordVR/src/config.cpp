@@ -347,6 +347,11 @@ namespace hsvr
             auto it = kv.find("require_steamvr_running");
             if (it != kv.end() && !it->second.empty()) c.require_steamvr_running = strtol(it->second.c_str(), nullptr, 0) != 0;
         }
+        flag("game_build_check", c.game_build_check);
+        num("game_build_warning_s", c.game_build_warning_s);
+        num("game_build_note_cm", c.game_build_note_cm);
+        num("game_build_note_down_deg", c.game_build_note_down_deg);
+        text("game_builds_known", c.game_builds_known);
         num("render_scale", c.render_scale);
         num("world_scale", c.world_scale);
         text("anchor", c.anchor);
@@ -409,6 +414,8 @@ namespace hsvr
         integer("stereo_slot_offset", c.stereo_slot_offset);
         flag("dev_fake_headset", c.dev_fake_headset);
         flag("dev_fake_still", c.dev_fake_still);
+        flag("dev_build_forget_builtin", c.dev_build_forget_builtin);
+        text("dev_build_game_root", c.dev_build_game_root);
         flag("dev_cap_diag", c.dev_cap_diag);
         flag("dev_overswing", c.dev_overswing);
         num("dev_fake_yaw", c.dev_fake_yaw);
@@ -900,6 +907,7 @@ namespace hsvr
         flag("joint_break_twist_needs_wrist", c.joint_break_twist_needs_wrist);
         flag("joint_break_neck_two_hands_head", c.joint_break_neck_two_hands_head);
         num("joint_break_wrist_free_deg", c.joint_break_wrist_free_deg);
+        num("joint_break_neck_wrist_free_deg", c.joint_break_neck_wrist_free_deg);
         num("joint_break_wrench_nm_per_deg", c.joint_break_wrench_nm_per_deg);
         num("joint_break_wrench_from_deg", c.joint_break_wrench_from_deg);
         num("joint_break_wrench_max_nm", c.joint_break_wrench_max_nm);
@@ -924,6 +932,8 @@ namespace hsvr
         flag("pose_hurt_arm_lag", c.pose_hurt_arm_lag);
         flag("pose_grab_neck_precise", c.pose_grab_neck_precise);
         flag("pose_grab_head_keep", c.pose_grab_head_keep);
+        flag("pose_grab_head_above_neck", c.pose_grab_head_above_neck);
+        num("pose_grab_head_above_neck_cm", c.pose_grab_head_above_neck_cm);
         num("pose_grab_body_slip_below_t", c.pose_grab_body_slip_below_t);
         num("pose_grab_body_let_go_cm", c.pose_grab_body_let_go_cm);
         flag("input_hand_tracking", c.input_hand_tracking);

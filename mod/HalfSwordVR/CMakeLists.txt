@@ -6,6 +6,7 @@ add_library(${TARGET} SHARED
     src/config.cpp
     src/controllers.cpp
     src/engine_slot.cpp src/engine_texture.cpp
+    src/game_build.cpp
     src/input_watch.cpp
     src/log.cpp
     src/stereo_device.cpp

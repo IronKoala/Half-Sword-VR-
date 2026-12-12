@@ -1,0 +1,16 @@
+# xutl10 round 2 (2026-12-11): head-grab sanity cases from list.txt..list5.txt that are not in list-dec10, plus arm/neck joint-break cases,
+# to check the axis fix (94c5745) changed nothing else. One run each.
+neck_deep|steps-grab_neck_deep.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck10|../grab-flip/steps-grab_neck10.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+chest10|../grab-flip/steps-grab_chest10.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck_drag|../ground-neck/steps-neck_drag.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+two_hand_head_b|steps-two_hand_head_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck_wrench_right|../ground-neck/steps-neck_wrench_right.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck_wrench_left|../ground-neck/steps-neck_wrench_left.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck_deep_old|steps-grab_neck_deep.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;pose_grab_body_no_sink=0
+one_hand_wrench_old|steps-one_hand_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;joint_break_neck_two_hands_head=0
+two_hand_head_old|steps-two_hand_head_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;joint_break_neck_two_hands_head=0
+two_hand_head_nofb|steps-two_hand_head_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;pose_grab_body_fallback=0
+arm_low_health|../arm-injury/steps-arm_low_health.txt
+arm_broken_swing|../arm-injury/steps-arm_broken_swing.txt
+arm_cut|../arm-injury/steps-arm_cut.txt

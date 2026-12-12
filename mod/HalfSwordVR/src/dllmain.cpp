@@ -16,6 +16,7 @@
 #include <cstring>
 #include <cwchar>
 #include <cwctype>
+#include <cctype>
 #include <functional>
 #include <map>
 #include <memory>
@@ -51,6 +52,7 @@
 #include "controllers.hpp"
 #include "wheel.hpp"
 #include "engine_slot.hpp"
+#include "game_build.hpp"
 #include "input_watch.hpp"
 #include "log.hpp"
 #include "stereo_device.hpp"
@@ -60,6 +62,7 @@
 #include <windows.h>
 
 #include <cwctype>
+#include <cctype>
 
 using namespace RC;
 using namespace RC::Unreal;
@@ -314,6 +317,22 @@ namespace
     {
         v.erase(std::remove_if(v.begin(), v.end(), [](UObject* o) { return gone(o); }), v.end());
     }
+    struct BuildNote
+    {
+        bool asked_engine = false;
+        UObject* actor = nullptr;
+        UObject* root = nullptr;
+        double shown_s = 0.0;   // seconds it has been in front of you
+        double last_t = -1.0;
+        bool finished = false;
+        bool visible = false;   // shown this frame (test value build_note)
+        hsvr::Vec3 at;          // where it was put last (test values)
+        double off_deg = 0.0;   // its centre from your view's straight ahead
+        double dist_cm = 0.0;
+    };
+    BuildNote g_build_note;
+    bool g_build_note_tracked = track_freed(&g_build_note.actor) && track_freed(&g_build_note.root);
+
     void prune_freed(); // after every global holder
     void gc_sync()
     {
@@ -2485,7 +2504,17 @@ namespace
     std::atomic<double> g_fake_hand_shift[2][3]{}; // test aid hsvr.hand_to_foe_bone: the fake hand moved this far (world cm)
     std::atomic<double> g_fake_yaw_deg[2]{0.0, 0.0}; // test aid hsvr.hand_yaw: the fake hand turned about the vertical (a neck wrench)
     std::atomic<bool> g_fake_yaw_neck[2]{false, false}; // ... or about the axis of the neck that hand holds ("hsvr.hand_yaw <side> <deg> neck")
-    bool held_neck_axis(int side, hsvr::Vec3& axis); // that axis (his neck_01's parent X), while the hand holds a body
+    // Test aid "hsvr.hand_to_foe_bone <side> <cm> <bone> <up> follow": the fake hand keeps that spot of the foe <cm> off its palm every
+    // tick until it holds something (a "frozen" foe still sags 5-22 cm and pushes the player 7-57 cm, so a one-off aim missed the
+    // head in 11 of 16 two-hand launches, Dec 11 round 1).
+    struct FakeHandFollow
+    {
+        bool on = false;
+        std::string bone;
+        double cm = 0.0, up = 0.0;
+    };
+    FakeHandFollow g_fake_follow[2];
+    bool held_neck_axis(int side, hsvr::Vec3& axis); // that axis (his neck's along-bone axis), while the hand holds a body
     std::atomic<double> g_carry_log_until{0.0};       // test aid hsvr.carry_log <s>: every-tick carry lines until then
     double blade_length(UObject* w);
     bool scabbard_segment(UObject* scab, double len, double& z0, double& z1);
@@ -10980,6 +11009,33 @@ namespace
                 if (nd >= 0.0) best_point = np, best_d = nd;
             }
         }
+        if (character && cfg.pose_grab_head_above_neck && func_chain(best, STR("FindClosestBone_K2")))
+        {
+            // A grip above the base of his skull is on his head, not his neck. The pick takes the bone whose origin is nearest, and
+            // neck_02's sits 4.9 cm under the Head bone (the skull's base, the skull's middle ~9 cm above it), so a hand on the side
+            // of his head at ear or jaw height took neck_01/neck_02 (Dec 11 round 3: "bone neck_02 (0.0 cm from the hand)" with
+            // the hand on his head sphere), and a two-handed head hold became a neck hold that can't be wrenched.
+            std::wstring bn = best_bone.ToString();
+            for (auto& ch : bn) ch = (wchar_t)towlower(ch);
+            if (bn.rfind(STR("neck"), 0) == 0)
+            {
+                FName head = bone_fname("head");
+                Vec3 hz = socket_location(best, head), axis;
+                Vec3 nz = socket_location(best, bone_fname("neck_02"));
+                axis = normalized(hz - nz);
+                double above = (at.x - hz.x) * axis.x + (at.y - hz.y) * axis.y + (at.z - hz.z) * axis.z;
+                Vec3 hp;
+                double hd = closest_point_any(best, head, at, cfg.pose_grab_radius_cm, &hp);
+                if (above > 0.0 && hd >= 0.0 && hd <= best_d + cfg.pose_grab_head_above_neck_cm)
+                {
+                    HSVR_LOG("Grab: %s grip: %ls picked (%.1f cm) but the hand is %.1f cm above the base of his skull and %.1f cm from his head: takes his Head", hand,
+                             best_bone.ToString().c_str(), best_d, above, hd);
+                    best_bone = head;
+                    best_d = hd;
+                    best_point = hd > 0.0 ? hp : at;
+                }
+            }
+        }
         bool L = side == 0;
         std::wstring missing;
         auto need = [&](bool ok, const TCHAR* n) { if (!ok) missing += std::wstring(n) + STR(", "); };
@@ -14888,6 +14944,8 @@ namespace
     };
     BodyGrab g_body_grab[2];
     bool bone_parent_axis(UObject* mesh, const char* bone_text, hsvr::Vec3& axis);
+    bool bone_parent_name(UObject* mesh, FName bone, FName& parent);
+    bool bone_bend_twist(UObject* mesh, const char* bone_text, double& dot_x, double& twist_deg);
     bool held_neck_axis(int side, hsvr::Vec3& axis)
     {
         const BodyGrab& b = g_body_grab[side];
@@ -15190,23 +15248,12 @@ namespace
             std::string line;
             for (const Part& p : parts)
             {
-                FName bone = bone_fname(p.bone);
-                Call pb(mesh, STR("GetParentBone"));
-                pb.name(STR("BoneName"), bone);
-                pb.run();
-                FProperty* rp = pb.param(STR("ReturnValue"));
-                if (!rp) continue;
-                FName parent = *reinterpret_cast<FName*>(pb.buffer.data() + rp->GetOffset_Internal());
-                Quat qb = socket_rotation(mesh, bone), qp = socket_rotation(mesh, parent);
-                Quat rel = (qp.inverse() * qb).normalized();
-                Vec3 f = rel.rotate({1.0, 0.0, 0.0});
-                // Twist about X: the X part of the relative rotation.
-                double tw = 2.0 * std::atan2(rel.x, rel.w) * 57.2958;
-                if (tw > 180.0) tw -= 360.0;
-                if (tw < -180.0) tw += 360.0;
+                FName parent;
+                double dot = 1.0, tw = 0.0;
+                if (!bone_parent_name(mesh, bone_fname(p.bone), parent) || !bone_bend_twist(mesh, p.bone, dot, tw)) continue;
                 char buf[256];
                 std::snprintf(buf, sizeof(buf), " %s(of %ls): bend %.0f deg (dot %.2f) twist %.0f", p.bone, parent.ToString().c_str(),
-                              std::acos((std::max)(-1.0, (std::min)(1.0, f.x))) * 57.2958, f.x, tw);
+                              std::acos((std::max)(-1.0, (std::min)(1.0, dot))) * 57.2958, dot, tw);
                 line += buf;
                 if (p.strain)
                 {
@@ -15300,42 +15347,96 @@ namespace
         return g_joint_victims.back();
     }
 
-    // A bone's forward . X and its twist about X (degrees), both in its parent bone's space.
-    bool bone_bend_twist(UObject* mesh, const char* bone_text, double& dot_x, double& twist_deg)
-    {
-        using namespace hsvr;
-        FName bone = bone_fname(bone_text);
-        Call pb(mesh, STR("GetParentBone"));
-        pb.name(STR("BoneName"), bone);
-        pb.run();
-        FProperty* rp = pb.param(STR("ReturnValue"));
-        if (!rp) return false;
-        FName parent = *reinterpret_cast<FName*>(pb.buffer.data() + rp->GetOffset_Internal());
-        Quat rel = (socket_rotation(mesh, parent).inverse() * socket_rotation(mesh, bone)).normalized();
-        dot_x = rel.rotate({1.0, 0.0, 0.0}).x;
-        twist_deg = normalize_axis(2.0 * std::atan2(rel.x, rel.w) * 57.29577951308232);
-        return true;
-    }
-
-    // The world X axis of a bone's parent (the axis bone_bend_twist measures its twist about).
-    bool bone_parent_axis(UObject* mesh, const char* bone_text, hsvr::Vec3& axis)
-    {
-        using namespace hsvr;
-        Call pb(mesh, STR("GetParentBone"));
-        pb.name(STR("BoneName"), bone_fname(bone_text));
-        pb.run();
-        FProperty* rp = pb.param(STR("ReturnValue"));
-        if (!rp) return false;
-        FName parent = *reinterpret_cast<FName*>(pb.buffer.data() + rp->GetOffset_Internal());
-        axis = normalized(socket_rotation(mesh, parent).rotate({1.0, 0.0, 0.0}));
-        return length(axis) > 0.5;
-    }
-
     // A rotation's turn about a unit axis (swing-twist split), degrees, -180..180.
     double quat_twist_deg(const hsvr::Quat& q, const hsvr::Vec3& axis)
     {
         double d = q.x * axis.x + q.y * axis.y + q.z * axis.z;
         return hsvr::normalize_axis(2.0 * std::atan2(d, q.w) * 57.29577951308232);
+    }
+
+    // A bone's along-bone axis in its own frame: towards its child (its parent's direction if it has none we use).
+    // Willie's spine/neck bones point along local +Z, with +X his left side and +Y his face (reference pose, evidence
+    // tools/pctest/evidence/xutl10/neck_refpose.txt); the old code took local X as the bone's axis everywhere, so on the
+    // neck and back it measured a NOD as the twist, and the neck wrench turned his head about his ear-to-ear axis.
+    const char* joint_axis_child(const char* bone)
+    {
+        static const char* const pairs[][2] = {{"neck_01", "neck_02"}, {"neck_02", "head"}, {"spine_03", "spine_04"}, {"spine_04", "spine_05"},
+                                               {"spine_05", "neck_01"}, {"upperarm_r", "lowerarm_r"}, {"upperarm_l", "lowerarm_l"},
+                                               {"calf_r", "foot_r"}, {"calf_l", "foot_l"}};
+        for (const auto& pr : pairs)
+            if (std::strcmp(pr[0], bone) == 0) return pr[1];
+        return nullptr;
+    }
+
+    bool bone_parent_name(UObject* mesh, FName bone, FName& parent)
+    {
+        Call pb(mesh, STR("GetParentBone"));
+        pb.name(STR("BoneName"), bone);
+        pb.run();
+        FProperty* rp = pb.param(STR("ReturnValue"));
+        if (!rp) return false;
+        parent = *reinterpret_cast<FName*>(pb.buffer.data() + rp->GetOffset_Internal());
+        return true;
+    }
+
+    bool bone_along_axis(UObject* mesh, const char* bone_text, hsvr::Vec3& local_axis)
+    {
+        using namespace hsvr;
+        // Both are fixed offsets, so the axis doesn't move with the pose: the child's offset in this bone's frame, or (no child we
+        // use, his head: its only child visor_bone sits at the mesh origin) this bone's own offset in its parent's frame. Round 2 took
+        // the head's offset in the head's own frame, which swung with his head (up to 27 deg off +Z).
+        FName bone = bone_fname(bone_text);
+        Vec3 at = socket_location(mesh, bone), dir;
+        Quat frame;
+        if (const char* child = joint_axis_child(bone_text))
+        {
+            dir = socket_location(mesh, bone_fname(child)) - at;
+            frame = socket_rotation(mesh, bone);
+        }
+        else
+        {
+            FName parent;
+            if (!bone_parent_name(mesh, bone, parent)) return false;
+            dir = at - socket_location(mesh, parent);
+            frame = socket_rotation(mesh, parent);
+        }
+        if (length(dir) < 0.5) return false;
+        local_axis = normalized(frame.inverse().rotate(dir));
+        static std::unordered_set<std::string> logged;
+        std::string key = bone_text;
+        for (auto& ch : key) ch = (char)std::tolower((unsigned char)ch);
+        if (logged.insert(key).second)
+        {
+            HSVR_LOG("Joints: %s's along-bone axis in its own frame (%.2f, %.2f, %.2f) (twists are measured about it)", bone_text, local_axis.x,
+                     local_axis.y, local_axis.z);
+        }
+        return true;
+    }
+
+    // A bone's bend (its along-bone axis . the same axis of its parent frame) and its twist about that axis (degrees), in its
+    // parent bone's space. Willie's reference pose has identity local rotations, so the bone's own axis is its rest axis.
+    bool bone_bend_twist(UObject* mesh, const char* bone_text, double& dot_x, double& twist_deg)
+    {
+        using namespace hsvr;
+        FName bone = bone_fname(bone_text), parent;
+        Vec3 a;
+        if (!bone_parent_name(mesh, bone, parent) || !bone_along_axis(mesh, bone_text, a)) return false;
+        Quat rel = (socket_rotation(mesh, parent).inverse() * socket_rotation(mesh, bone)).normalized();
+        Vec3 ra = rel.rotate(a);
+        dot_x = ra.x * a.x + ra.y * a.y + ra.z * a.z;
+        twist_deg = quat_twist_deg(rel, a);
+        return true;
+    }
+
+    // The world axis bone_bend_twist measures a bone's twist about: its along-bone axis carried by its parent's frame.
+    bool bone_parent_axis(UObject* mesh, const char* bone_text, hsvr::Vec3& axis)
+    {
+        using namespace hsvr;
+        FName parent;
+        Vec3 a;
+        if (!bone_parent_name(mesh, bone_fname(bone_text), parent) || !bone_along_axis(mesh, bone_text, a)) return false;
+        axis = normalized(socket_rotation(mesh, parent).rotate(a));
+        return length(axis) > 0.5;
     }
 
     double map_range_clamped(double v, double in_a, double in_b, double out_a, double out_b)
@@ -15502,8 +15603,17 @@ namespace
                     // Willie needed 71 deg more than at the grab, so a head already turned had nothing left to give; the one
                     // knocked-out try reached strain 0.44 and let go. Both wrists must still turn the same way, and only as far as
                     // the lesser of them counts.
-                    double his_tw = (p.kind == 0 && neck_needs_head) ? normalize_axis(twist) : mine_tw;
-                    counted = his_tw * ctl_tw > 0.0 ? std::copysign((std::min)(std::fabs(his_tw), std::fabs(ctl_tw)), his_tw) : 0.0;
+                    //
+                    // Dec 11 (thread xutl10): with the twist read about the bone's own axis, his neck can't give what this asked for.
+                    // Each neck joint stops hard at 25 deg of turn (Willie_PhysicsAsset_Capsules, 75 deg for the chain) and an awake
+                    // Willie's head is held toward his look by physical animation (strength 1000 x Head Tonus), so a 70-90 deg
+                    // two-handed wrench left his neck at 26-39 deg: under the 40 deg free range, no strain, no snap, unless the
+                    // physics happened to give way (1 of 3). With both hands on his head the strain now counts your wrench (both
+                    // wrists the same way, the lesser of them), as the arms count what turned them: his neck resists the turn, and
+                    // what it resists is what strains it.
+                    double his_tw = mine_tw;
+                    if (p.kind == 0 && neck_needs_head) counted = both_on_head ? ctl_tw : 0.0;
+                    else counted = his_tw * ctl_tw > 0.0 ? std::copysign((std::min)(std::fabs(his_tw), std::fabs(ctl_tw)), his_tw) : 0.0;
                     const char* drive_bone = p.kind == 0 ? "head" : p.kind == 1 ? p.bone : nullptr;
                     if (drive_bone && cfg.joint_break_wrench_nm_per_deg > 0.0 && std::fabs(ctl_tw) >= cfg.joint_break_wrench_from_deg)
                     {
@@ -15527,7 +15637,11 @@ namespace
                 double excess = (std::max)(0.0, std::fabs(counted) - free);
                 // Your wrist must also have turned past joint_break_wrist_free_deg (not shrunk by his weakness):
                 // an out-cold man's free range is only 16 deg, and a hand turns that much by itself.
-                if (gated) excess = (std::min)(excess, (std::max)(0.0, std::fabs(ctl_tw) - cfg.joint_break_wrist_free_deg));
+                // Two hands on his head: past joint_break_neck_wrist_free_deg, since the strain counts your wrench there (round 4: at
+                // 35 a held 50 deg twist on an awake foe drained his Neck Health in 0.2 s, and the game's strangle at Neck Health 0
+                // knocked him out; a deliberate 70-90 deg wrench still snaps).
+                double wrist_free = (p.kind == 0 && neck_needs_head) ? cfg.joint_break_neck_wrist_free_deg : cfg.joint_break_wrist_free_deg;
+                if (gated) excess = (std::min)(excess, (std::max)(0.0, std::fabs(ctl_tw) - wrist_free));
                 // Quick snap (joint_break_neck_quick, Matthew 2026-12-10): a Willie who is down, yielding, out cold or badly hurt,
                 // both your hands on his head, a quick twist of both wrists the same way snaps his neck at once.
                 if (p.kind == 0)
@@ -16853,6 +16967,58 @@ namespace
             if (bool_property(pawn, L ? STR("Grabbed L") : STR("Grabbed R")))
                 HSVR_LOG("Grab: %s hand: the game latched bone %ls (the mod picked %ls; neck only within the aimed-hand 10 cm)", L ? "left" : "right",
                          now_bone.ToString().c_str(), g_object_grab[side].bone.ToString().c_str());
+        }
+    }
+
+    // Test aid: move fake hand <sd> (gain 1 = at once) so the foe's <bone> (+up cm) sits <cm> out along its palm normal.
+    bool fake_hand_to_foe_bone(int sd, const std::string& bone, double cm, double up, double gain, hsvr::Vec3& d)
+    {
+        using hsvr::Vec3;
+        UObject* player = nullptr;
+        UObject* pm = find_pawn_mesh(&player);
+        if (!player || !pm) return false;
+        std::vector<UObject*> foes;
+        find_all_of(STR("Willie_BP_C"), foes);
+        for (UObject* foe : foes)
+        {
+            if (!foe || foe == player || foe->GetName().rfind(STR("Default__"), 0) == 0) continue;
+            UObject* fm = object_property(foe, STR("Mesh"));
+            if (!fm) continue;
+            Vec3 hand = hand_grab_point(pm, sd);
+            hsvr::Quat hq = socket_rotation(pm, bone_fname(sd == 0 ? "hand_l" : "hand_r"));
+            Vec3 want = socket_location(fm, bone_fname(bone.c_str())) + Vec3{0, 0, up} - hsvr::normalized(hq.rotate(Vec3{0, 0, -1})) * cm;
+            d = (want - hand) * gain;
+            static double flog[2] = {-10.0, -10.0};
+            if (gain < 1.0 && hsvr::now_seconds() - flog[sd] >= 0.1 && (flog[sd] = hsvr::now_seconds(), true))
+                HSVR_LOG("Script: fake hand %d to the foe's %s: grab point %.1f cm from where it should be, shift (%.0f, %.0f, %.0f) cm, player at (%.0f, %.0f), foe bone at (%.0f, %.0f, %.0f)",
+                           sd, bone.c_str(), length(want - hand), g_fake_hand_shift[sd][0].load(), g_fake_hand_shift[sd][1].load(), g_fake_hand_shift[sd][2].load(),
+                           socket_location(pm, bone_fname("pelvis")).x, socket_location(pm, bone_fname("pelvis")).y, want.x, want.y, want.z);
+            g_fake_hand_shift[sd][0].store(g_fake_hand_shift[sd][0].load() + d.x);
+            g_fake_hand_shift[sd][1].store(g_fake_hand_shift[sd][1].load() + d.y);
+            g_fake_hand_shift[sd][2].store(g_fake_hand_shift[sd][2].load() + d.z);
+            return true;
+        }
+        return false;
+    }
+
+    void fake_hand_follow_tick(UObject* pawn)
+    {
+        for (int sd = 0; sd < 2; ++sd)
+        {
+            FakeHandFollow& f = g_fake_follow[sd];
+            if (!f.on) continue;
+            if (bool_property(pawn, sd == 0 ? STR("Grabbed L") : STR("Grabbed R")))
+            {
+                f.on = false;
+                HSVR_LOG("Script: fake hand %d holds something: stops following the foe's %s", sd, f.bone.c_str());
+                continue;
+            }
+            hsvr::Vec3 d;
+            // Eased (the hand reaches its target a frame or two late), and only while the hand is near its aim: a hand held back by
+            // its reach would otherwise wind the shift up without end (round 4: 1,370-6,600 cm).
+            double keep[3] = {g_fake_hand_shift[sd][0].load(), g_fake_hand_shift[sd][1].load(), g_fake_hand_shift[sd][2].load()};
+            if (fake_hand_to_foe_bone(sd, f.bone, f.cm, f.up, 0.35, d) && hsvr::length(d) > 0.35 * 20.0)
+                for (int k = 0; k < 3; ++k) g_fake_hand_shift[sd][k].store(keep[k]);
         }
     }
 
@@ -20859,6 +21025,7 @@ namespace
         keep_brought_object(pawn, mesh);
         fist_trace(pawn);
         drop_trace(pawn);
+        fake_hand_follow_tick(pawn);
         body_grab_tick(pawn, cfg);
         for (int side = 0; side < 2; ++side) check_object_grab(side, pawn);
         if (cfg.disarm) disarm_tick(pawn, cfg);
@@ -41356,6 +41523,7 @@ namespace
             g_fake_roll_deg[i].store(0.0);
             g_fake_yaw_deg[i].store(0.0); for (auto& v : g_fake_hand_shift[i]) v.store(0.0);
             g_fake_yaw_neck[i].store(false);
+            g_fake_follow[i] = FakeHandFollow{};
             g_fake_trigger[i].store(-1.0f);
             g_fake_squeeze[i].store(-1.0f);
             g_fake_thumb[i].store(-1.0f);
@@ -42040,6 +42208,13 @@ namespace
         else if (w == "disarm_l" || w == "disarm_r") value = g_disarm[w.back() == 'l' ? 0 : 1].weapon ? 1.0 : 0.0; // a hand on his held weapon, the tug going on
         else if (w == "grabbed_r") value = bool_property(pawn, STR("Grabbed R")) ? 1.0 : 0.0;
         else if (w == "grabbed_l") value = bool_property(pawn, STR("Grabbed L")) ? 1.0 : 0.0;
+        else if (w == "grab_head_r" || w == "grab_head_l")
+        {
+            // That hand holds a foe's head: the game's latch bone (Grab Bone) is Head, not only "something" (grabbed_r passes on a shoulder).
+            bool L = w == "grab_head_l";
+            FName* gb = value_ptr<FName>(pawn, L ? STR("Grab Bone L") : STR("Grab Bone R"));
+            value = bool_property(pawn, L ? STR("Grabbed L") : STR("Grabbed R")) && gb && head_bone(*gb) ? 1.0 : 0.0;
+        }
         else if (w == "letgo") value = g_count_letgo.load();
         else if (w == "neck_snaps") value = g_count_neck_snaps.load();
         else if (w == "grab_yank_l" || w == "grab_yank_r") value = g_grab_yank[w.back() == 'l' ? 0 : 1].load();
@@ -42115,6 +42290,12 @@ namespace
         }
         else if (w == "kicks") value = g_count_kicks.load();
         else if (w == "wheel_open") value = g_wheel.open ? 1.0 : 0.0;          // the weapon wheel is up
+        else if (w == "build_known") value = hsvr::game_build_poll().known;      // 1 tested build, 0 not, -1 not decided yet
+        else if (w == "build_source") value = hsvr::game_build_poll().source;    // 2 Steam build id, 1 exe hash, 0 nothing read
+        else if (w == "build_note") value = g_build_note.visible ? 1.0 : 0.0;    // the unknown-build note is in front of you now
+        else if (w == "build_note_s") value = g_build_note.shown_s;              // seconds it has been shown
+        else if (w == "build_note_deg") value = g_build_note.visible ? g_build_note.off_deg : -1.0; // its centre from straight ahead
+        else if (w == "build_note_cm") value = g_build_note.visible ? g_build_note.dist_cm : -1.0;  // its distance from your eyes
         else if (w == "wheel_opens") value = (double)g_count_wheel_opens.load(); // times it opened
         else if (w == "wheel_takes") value = (double)g_count_wheel_takes.load(); // items taken with it
         else if (w == "wheel_take_cm") value = g_wheel_take_cm;                 // the last take: item to the hand's grip point 0.3 s after (-1 not held)
@@ -43972,29 +44153,16 @@ namespace
                 double cm = 0.0;
                 char bc[64] = {0};
                 double up = 0.0; // optional: the point this far above the bone (cm; his head bone sits at the skull's base)
-                int got = sscanf(entry.command.c_str() + 22, "%d %lf %63s %lf", &sd, &cm, bc, &up);
+                char mode[16] = {0};
+                int got = sscanf(entry.command.c_str() + 22, "%d %lf %63s %lf %15s", &sd, &cm, bc, &up, mode);
                 sd = sd != 0 ? 1 : 0;
+                g_fake_follow[sd] = FakeHandFollow{};
                 if (got < 3) { for (auto& v : g_fake_hand_shift[sd]) v.store(0.0); continue; }
-                UObject* player = nullptr;
-                UObject* pm = find_pawn_mesh(&player);
-                if (!player || !pm) continue;
-                std::vector<UObject*> foes;
-                find_all_of(STR("Willie_BP_C"), foes);
-                for (UObject* foe : foes)
-                {
-                    if (!foe || foe == player || foe->GetName().rfind(STR("Default__"), 0) == 0) continue;
-                    UObject* fm = object_property(foe, STR("Mesh"));
-                    if (!fm) continue;
-                    Vec3 hand = hand_grab_point(pm, sd);
-                    hsvr::Quat hq = socket_rotation(pm, bone_fname(sd == 0 ? "hand_l" : "hand_r"));
-                    Vec3 want = socket_location(fm, bone_fname(bc)) + Vec3{0, 0, up} - hsvr::normalized(hq.rotate(Vec3{0, 0, -1})) * cm;
-                    Vec3 d = want - hand;
-                    g_fake_hand_shift[sd][0].store(g_fake_hand_shift[sd][0].load() + d.x);
-                    g_fake_hand_shift[sd][1].store(g_fake_hand_shift[sd][1].load() + d.y);
-                    g_fake_hand_shift[sd][2].store(g_fake_hand_shift[sd][2].load() + d.z);
-                    HSVR_LOG("Script: hsvr.hand_to_foe_bone %d %.1f %s: hand moved (%.1f, %.1f, %.1f) cm", sd, cm, bc, d.x, d.y, d.z);
-                    break;
-                }
+                if (std::string(mode) == "follow") g_fake_follow[sd] = FakeHandFollow{true, bc, cm, up};
+                hsvr::Vec3 d;
+                if (fake_hand_to_foe_bone(sd, bc, cm, up, 1.0, d))
+                    HSVR_LOG("Script: hsvr.hand_to_foe_bone %d %.1f %s%s: hand moved (%.1f, %.1f, %.1f) cm", sd, cm, bc, g_fake_follow[sd].on ? " (follows until it holds)" : "",
+                             d.x, d.y, d.z);
                 continue;
             }
             if (entry.command.rfind("hsvr.hand_at ", 0) == 0)
@@ -47251,6 +47419,126 @@ namespace
         frames = 0, dt_sum = 0.0, dt_max = 0.0;
     }
 
+    // ---- Unknown game build note (game_build.cpp; roadmap "Warning on an unknown game build") ----------------------------
+    // On a Half Sword build the mod was not tested on, a note floats in front of you for game_build_warning_s seconds (once a
+    // launch), game_build_note_down_deg below where you look so it clears the menu panel, and the log says so. Nothing in the
+    // game changes: it is a TextRender actor of the mod's own, removed when its time is up. The mod runs on either way.
+    std::string fstring_result(Call& c)
+    {
+        FProperty* p = c.param(STR("ReturnValue"));
+        if (!c.fn || !p) return {};
+        struct RawString { wchar_t* data; int32_t num, max; };
+        auto* raw = reinterpret_cast<RawString*>(c.buffer.data() + p->GetOffset_Internal());
+        std::string out;
+        if (raw->data)
+            for (int32_t i = 0; i < raw->num && raw->data[i]; ++i) out.push_back(raw->data[i] < 128 ? (char)raw->data[i] : '?');
+        p->DestroyValue(c.buffer.data() + p->GetOffset_Internal());
+        return out;
+    }
+
+    void build_note_remove(const char* why)
+    {
+        if (g_build_note.actor && object_alive(g_build_note.actor))
+        {
+            Call kill(g_build_note.actor, STR("K2_DestroyActor"));
+            kill.run();
+        }
+        g_build_note.actor = g_build_note.root = nullptr;
+        g_build_note.visible = false;
+        HSVR_LOG("Game build: note removed (%s) after %.1f s shown", why, g_build_note.shown_s);
+    }
+
+    void build_note_tick(const hsvr::Config& cfg)
+    {
+        BuildNote& n = g_build_note;
+        n.visible = false;
+        if (!cfg.game_build_check) return;
+        if (!n.asked_engine)
+        {
+            n.asked_engine = true;
+            static UObject* ksl = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__KismetSystemLibrary"));
+            Call ev(ksl, STR("GetEngineVersion"));
+            Call bv(ksl, STR("GetBuildVersion"));
+            ev.run(), bv.run();
+            hsvr::game_build_set_engine_strings(ksl && ev.fn ? fstring_result(ev) : "(GetEngineVersion missing)", ksl && bv.fn ? fstring_result(bv) : "(GetBuildVersion missing)");
+        }
+        if (n.finished) return;
+        const hsvr::GameBuildInfo info = hsvr::game_build_poll();
+        if (info.known != 0) return; // tested, or not decided yet
+        if (cfg.game_build_warning_s <= 0.0 || n.shown_s >= cfg.game_build_warning_s)
+        {
+            n.finished = true;
+            if (n.actor) build_note_remove("its time is up");
+            return;
+        }
+        const double now = hsvr::now_seconds();
+        const double dt = n.last_t < 0.0 ? 0.0 : (std::min)(now - n.last_t, 0.1);
+        n.last_t = now;
+        hsvr::Vec3 head;
+        hsvr::Quat head_rot;
+        if (!head_pose_world(cfg, hsvr::controllers_state(), head, head_rot)) return;
+        hsvr::Vec3 fwd = head_rot.rotate({1, 0, 0});
+        const double yaw = std::atan2(fwd.y, fwd.x) * hsvr::kRadToDeg;
+        const double view_pitch = std::asin((std::max)(-1.0, (std::min)(1.0, fwd.z))) * hsvr::kRadToDeg;
+        const double pitch = (std::max)(-80.0, view_pitch - cfg.game_build_note_down_deg);
+        const double yr = yaw * hsvr::kDegToRad, pr = pitch * hsvr::kDegToRad;
+        const hsvr::Vec3 dir{std::cos(pr) * std::cos(yr), std::cos(pr) * std::sin(yr), std::sin(pr)};
+        const hsvr::Vec3 at = head + dir * cfg.game_build_note_cm;
+        // A TextRender reads from its +X side: +X back at your eyes.
+        const hsvr::Quat q = hsvr::rot_to_quat(-pitch, yaw + 180.0, 0.0);
+        if (!n.actor || !object_alive(n.actor))
+        {
+            UObject* pc = find_player_controller();
+            if (!pc) return;
+            n.actor = room_spawn(STR("/Script/Engine.TextRenderActor"), pc, at, hsvr::Quat{}, [](UObject*) {});
+            n.root = n.actor ? object_property(n.actor, STR("TextRender")) : nullptr;
+            if (!n.root)
+            {
+                HSVR_LOG_EVERY(10.0, "Game build: could not put the note up (TextRenderActor %s)", n.actor ? "has no TextRender" : "not spawned");
+                return;
+            }
+            std::string id = info.why;
+            if (!info.build_version.empty()) id += ", " + info.build_version;
+            const std::wstring idw(id.begin(), id.end());
+            // Lines top to bottom: height cm, gap below the line above, text. Rows are separate TextRenders, attached to the first.
+            const std::wstring rows[5] = {
+                L"Half Sword VR: untested game version",
+                info.source == 0 ? std::wstring(L"The mod could not tell which Half Sword build this is") : std::wstring(L"This Half Sword build is not one the mod was tested on"),
+                L"(" + idw + L")",
+                L"The mod still runs, but things may break.",
+                L"Check for a Half Sword VR update."};
+            const double heights[5] = {3.0, 1.8, 1.5, 1.8, 1.8};
+            room_no_collision(n.root);
+            Call ws(n.root, STR("SetWorldSize"));
+            ws.number(STR("Value"), heights[0]);
+            ws.run();
+            Call ha(n.root, STR("SetHorizontalAlignment"));
+            ha.byte(STR("Value"), 1); // EHTA_Center
+            ha.run();
+            Call va(n.root, STR("SetVerticalAlignment"));
+            va.byte(STR("Value"), 1); // EVRTA_TextCenter
+            va.run();
+            room_text(n.root, rows[0]);
+            room_text_colour(n.root, 255, 200, 40);
+            double down = 0.0;
+            for (int i = 1; i < 5; ++i)
+            {
+                down += 0.6 * heights[i - 1] + 0.6 * heights[i] + 0.4;
+                UObject* tr = room_text_line(n.actor, at - hsvr::Vec3{0.0, 0.0, down}, hsvr::Quat{}, heights[i], rows[i]);
+                if (tr) room_text_colour(tr, 240, 240, 240);
+            }
+            HSVR_LOG("Game build: note up %.0f cm ahead, %.0f deg under your view, for %.0f s: %s", cfg.game_build_note_cm, cfg.game_build_note_down_deg,
+                     cfg.game_build_warning_s, id.c_str());
+        }
+        // The rows were laid out under the first while it was unturned; moving the first carries them.
+        set_component_transform(n.root, at, q);
+        n.at = at;
+        n.dist_cm = hsvr::length(at - head);
+        n.off_deg = std::acos((std::max)(-1.0, (std::min)(1.0, hsvr::dot(hsvr::normalized(at - head), fwd)))) * hsvr::kRadToDeg;
+        n.visible = true;
+        n.shown_s += dt;
+    }
+
     void game_tick(UObject* engine, float delta_seconds)
     {
         gc_sync();
@@ -47317,6 +47605,7 @@ namespace
             { HSVR_SUB("tick:keep_light_samples"); keep_light_samples(cfg); }
             { HSVR_SUB("tick:run_dev_script"); run_dev_script(cfg); script_immortal_tick(); }
             { HSVR_SUB("tick:test_room_tick"); test_room_tick(cfg); }
+            { HSVR_SUB("tick:build_note"); build_note_tick(cfg); }
         }
         // The mod's keys count only while the game has the keyboard, so that Home or End typed in
         // another program does not move the view or hide the panel.
@@ -47383,6 +47672,8 @@ class HalfSwordVR : public CppUserModBase
         {
             hsvr::Config c = hsvr::config();
             hsvr::prune_old_files(c.keep_logs_gb, c.keep_logs_count, c.keep_replays_gb, c.keep_save_backups);
+            // Read-only checks of the game's build (also when VR stays off: then only the log says it).
+            if (c.game_build_check) hsvr::game_build_start(c.dev_build_game_root, c.game_builds_known, c.dev_build_forget_builtin);
         }
     }
 
