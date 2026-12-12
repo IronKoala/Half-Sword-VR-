@@ -1,0 +1,15 @@
+# Round 41: stopped dead after the hand-over (hsvr.chain_still x3 at 5-6 s), then 10 s hand still: kin vs handarm_d10, 6 runs each, plus flat. Odd runs on C, even on D.
+still_kin_1|steps-flail_a_still_kin.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+still_handarm_d10_1|steps-flail_a_still_handarm_d10.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+still_kin_2|steps-flail_a_still_kin.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+still_handarm_d10_2|steps-flail_a_still_handarm_d10.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+still_kin_3|steps-flail_a_still_kin.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+still_handarm_d10_3|steps-flail_a_still_handarm_d10.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+still_kin_4|steps-flail_a_still_kin.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+still_handarm_d10_4|steps-flail_a_still_handarm_d10.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+still_kin_5|steps-flail_a_still_kin.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+still_handarm_d10_5|steps-flail_a_still_handarm_d10.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+still_kin_6|steps-flail_a_still_kin.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+still_handarm_d10_6|steps-flail_a_still_handarm_d10.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+still_flat_1|steps-flat_flail_a_still.txt
+still_flat_2|steps-flat_flail_a_still.txt
