@@ -1,0 +1,4 @@
+# Weapon tiers read live from the game's data assets (thread 725g8b). The log's "Tier table:" lines say whether each
+# data asset was already loaded and how long reading it took; "Tier table entry:" lines are the whole table, to compare
+# with the compiled table it replaced (that comparison is done on the PC only: the old table is game data).
+tier_table|steps-tier_table.txt

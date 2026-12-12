@@ -600,6 +600,9 @@ LAYOUT = [
         ('pose_feed_swing_speed', "1 = the game's swing speed is fed from your controllers."),
         ('pose_swing_speed_lo', 'Hand speed that counts as no swing (m/s).'),
         ('pose_swing_speed_hi', 'Hand speed that counts as a full swing (m/s).'),
+        ('pose_rest_twist_deg', 'Flat\'s fighting is never rest: each flat mouse cut twists his pelvis against his facing, and the game cuts '
+                                'its Rest Rate (resting regrowth, food and water use, heat) by that twist. In VR his hips stay on his '
+                                'facing, so the swinging hand\'s aim gives that twist: this many degrees at the aim\'s edge (flat ~7). 0 = off.'),
         ('pose_swing_from_chest', '1 = hand swing speed is measured against his chest (0 = against his capsule).'),
         ('pose_swing_speed_fall_s', 'How fast the swing speed falls off (s).'),
     ]),

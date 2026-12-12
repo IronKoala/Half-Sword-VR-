@@ -1,0 +1,7 @@
+# temp-food round 2 (thread 0m92i2): VR hard cuts (arm_move 21 20, as stamina-aim) vs flat swings, plus idle cold with Rest Rate inputs.
+swing_flat_r3|steps-swing_flat.txt|test_room_foes=0
+swing_vrhard_r1|steps-swing_vr_hard.txt|test_room_foes=0
+swing_flat_r4|steps-swing_flat.txt|test_room_foes=0
+swing_vrhard_r2|steps-swing_vr_hard.txt|test_room_foes=0
+cold_flat_r3|steps-cold_flat.txt|test_room_foes=0
+cold_vr_r3|steps-cold_vr.txt|test_room_foes=0
