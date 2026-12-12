@@ -39643,7 +39643,12 @@ namespace
             set_variable(gm, STR("All Enemies Dead"), 0.0);
             if (int32_t* count = value_ptr<int32_t>(gm, STR("Enemy Count"))) *count = 100;
         }
-        HSVR_LOG("TestRoom: respawn: the game put up its win screen; taken down (time, Rounds Won, Match Won and Enemy Count put back)");
+        // The win also sets his own Match Won (Player); left on, the game's G hold reads it as "won"
+        // and continues instead of surrendering (d8ibvz surrender_hold failed so 2026-12-12).
+        UObject* pawn = nullptr;
+        find_pawn_mesh(&pawn);
+        if (pawn) set_bool_property(pawn, STR("Match Won (Player)"), false);
+        HSVR_LOG("TestRoom: respawn: the game put up its win screen; taken down (time, Rounds Won, Match Won, Match Won (Player) and Enemy Count put back)");
     }
 
     void room_watch_winscreen()
