@@ -17840,6 +17840,8 @@ namespace
          {{-5.6523, -0.1168, 0.0444}, {-5.2377, -1.4348, 0.3300}, {-2.3807, -1.7362, 0.3971}},
          {{-4.8346, -0.6900, 0.4773}, {-4.1104, -1.3272, 0.5208}, {-2.0856, -1.6524, 0.6421}}}};
     std::atomic<bool> g_finger_pivot_on{true};
+    // Each finger laid straight before its spread and curl are posed (pose_hand_fingers); test hsvr.finger_plane 0 = as before.
+    std::atomic<bool> g_finger_plane_on{true};
     const double g_finger_spread[5] = {0.35, 0.21, 0.03, -0.14, -0.31};
     const char* kFingerNames[5] = {"thumb", "index", "middle", "ring", "pinky"};
 
@@ -18504,6 +18506,24 @@ namespace
             auto seg = [&](int j) { return normalized(xf_rot(B[ch[f][j]]).rotate(ul[j])); };
 
             Vec3 tip_before = P(b2) + xf_rot(B[b2]).rotate(u) * 2.5;
+            // The finger laid straight along the hand first (each segment turned the least onto the one before it, the first
+            // onto the hand's line), so the spread and the curl below start from a straight finger and the finger ends in
+            // its own bending plane. Posed from the game's curled grip instead, the base's spread was read and turned on a
+            // finger already bent ~80 deg (the turn about the palm's normal then rolls it), and only each joint's bend IN
+            // the new plane was replaced: the grip pose's sideways lean stayed in the middle and end segments. Test
+            // 2026-12-12 (Dec 12 playtest marker 6, heavy pavise side bar): knuckles 5.8 cm across, fingertips 2.4 cm,
+            // pinky tip 4.2 cm and ring 4.5 cm toward the index: "all the fingers bunch up to one point".
+            // Only where this pose replaces the grip's whole (blend 1); a part-way blend keeps the pose's own shape.
+            const bool straight_first = !thumb && blend >= 1.0 && g_finger_plane_on.load();
+            if (straight_first)
+                for (int j = 0; j < 3; ++j)
+                {
+                    Vec3 from = seg(j), to = j == 0 ? along : seg(j - 1);
+                    Vec3 n = cross(from, to);
+                    double sn = length(n);
+                    if (sn < 1e-6) continue;
+                    turn_subtree(B, R.subtree[side][f][j], P(ch[f][j]), quat_axis_angle(n * (1.0 / sn), std::atan2(sn, dot(from, to))));
+                }
             // Per-joint curls (the wrap's, joint_curl) or one curl for the whole finger.
             const double* jc = joint_curl ? joint_curl[f] : nullptr;
             double c0 = (std::max)(-g_finger_lift[f], (std::min)(1.0, jc ? jc[0] : curl[f]));
@@ -36215,6 +36235,7 @@ namespace
     struct Defend { double gx = 0.0, gy = 0.0, until = 0.0, aim_t = 0.0; bool parry = false; };
     std::unordered_map<UObject*, Defend> g_defend; // by his AI controller
     double g_defend_ticks = 0.0; // test: his AI ticks whose aim the guard took over (expect foe_defend_ticks)
+    double g_defend_free_ticks = 0.0; // test: ticks a blade in his space left to his own attack (expect foe_defend_free_ticks)
     void ai_defend_after_tick(Hook::TCallbackIterationData<void>&, UObject* context, UFunction* function, void*)
     {
         if (g_defend.empty() || !context || !function) return;
@@ -36228,6 +36249,20 @@ namespace
             g_defend.erase(it);
             return;
         }
+        // A blade held in his space (not a parried blow) while he is in attack mode: his own tick has it. The game's
+        // answer to an enemy blade within 50-100 cm of his chest is to strike at once (its pick-the-moment meter is
+        // floored to full there) and, before he commits, to lean his guard toward the threat by Threat Level. Taking
+        // his aim and dropping his swing here left a foe standing in a guard that cannot move your point while you
+        // walked it into him (Matthew 2026-12-12 playtest: 19 of 21 kills a held point walked in, 19 of them right
+        // after this took over; rig round 1: 1-32 foe swings per advance vs 9-290 without it).
+        if (!it->second.parry && hsvr::config().pose_vr_blade_defend_attack_free)
+            if (uint8_t* mode = value_ptr<uint8_t>(context, STR("Combat Behavior")); mode && *mode == 5)
+            {
+                g_defend_free_ticks += 1.0;
+                HSVR_LOG_EVERY(0.5, "Threat: %ls in attack mode with your blade in his space: left to his own tick (strikes first, guard by Threat Level)",
+                               context->GetName().c_str());
+                return;
+            }
         const double gx = it->second.gx, gy = it->second.gy;
         for (const TCHAR* name : {STR("Aim Vector AI"), STR("Aim Vector AI Past")})
             if (FProperty* p = prop_chain(context, name)) write_three(reinterpret_cast<uint8_t*>(context) + p->GetOffset_Internal(), p, gx, gy, 0.0);
@@ -36278,7 +36313,11 @@ namespace
     struct FoeGuard
     {
         double last_blow = 0.0, slip_until = 0.0, rate_peak = 0.0, gx = 0.0, gy = 0.0, acc = 0.0, acc_t = 0.0;
-        int act = 0; // 0 nothing, 1 parry, 2 slip, 3 lean + parry
+        int act = 0; // 0 nothing, 1 parry, 2 slip, 3 lean + parry, 4 answers to your point (point_mask)
+        int point_mask = 0; // act 4: 1 beat it aside, 2 step off its line, 4 bob and weave
+        double beat_side = 1.0, beat_s = 0.3; // the side his sweep starts from (+1 his right of the point), its length
+        bool riposte_done = false;
+        bool last_point = false; // the last roll was for your point
         bool lean_only = false; // the slip on now is the body lean alone (act 3)
         bool slipping = false;
         // What the blow did (foe_blow_touch/_bone): when your blade first met his weapon or his hands/forearms behind it, and
@@ -36289,6 +36328,7 @@ namespace
     };
     std::unordered_map<UObject*, FoeGuard> g_guard; // by foe pawn
     double g_slips = 0.0, g_parries = 0.0, g_parried = 0.0, g_ripostes = 0.0; // tests: foe_slips, foe_parries, foe_parried, foe_ripostes
+    double g_point_beats = 0.0, g_point_sides = 0.0, g_point_weaves = 0.0; // tests: foe_point_beats, foe_point_sides, foe_point_weaves
     double g_blow_blocked = 0.0, g_blow_through = 0.0, g_blow_hurt = 0.0; // tests: foe_blows_blocked, foe_blows_through, foe_blows_hurt
 
     // Your held weapon touched something (hit hook): if a foe is facing a blow from you, note when it first met his weapon
@@ -36334,15 +36374,26 @@ namespace
         set_bool_property(foe, STR("BobnWeave"), on);
     }
 
+    const char* point_answer_text(int mask)
+    {
+        static const char* k[8] = {"no answer", "he beats your point aside", "he steps off your point's line", "he beats your point aside and steps off its line",
+                                   "he bobs and weaves off your point", "he beats your point aside and weaves", "he steps off your point's line and weaves",
+                                   "he beats your point aside, steps off its line and weaves"};
+        return k[mask & 7];
+    }
     // A blow coming at him (immediate cue) with its parry guard point (gx, gy).
-    void foe_guard_blow(UObject* foe, UObject* ai, bool high, double gx, double gy)
+    void foe_guard_blow(UObject* foe, UObject* ai, bool high, double gx, double gy, bool point = false)
     {
         const hsvr::Config& cfg = hsvr::config();
         static bool tracked = on_freed([] { erase_gone_keys(g_guard); });
         (void)tracked;
         double now = hsvr::now_seconds();
         FoeGuard& g = g_guard[foe];
-        if (now - g.last_blow > 0.4)
+        // A point that stays on him is answered again once his last answer to it has played out (round 3: one roll per
+        // approach left him standing on the point after it), or at once when his last roll was for a cut.
+        double answer_s = (std::max)({g.beat_s, cfg.foe_point_side_s, cfg.pose_vr_slip_s});
+        bool again = point && cfg.foe_point_answers && (g.last_point ? now - g.start > answer_s : now - g.start > 0.3);
+        if (now - g.last_blow > 0.4 || again)
         {
             double skill = std::clamp(read_number_variable(foe, STR("Weapon Skill (Temp)")), 0.0, 1.0);
             bool fallen = bool_property(foe, STR("Fallen")) || bool_property(foe, STR("Downed"));
@@ -36350,7 +36401,26 @@ namespace
             double r = roll01();
             g.act = 0, g.rate_peak = 0.0, g.acc = 0.0, g.acc_t = 0.0;
             bool can_lean = !fallen && high && seq != 3.0;
-            if (can_lean && roll01() < skill * cfg.pose_vr_lean_parry_chance) g.act = 3;
+            g.riposte_done = false;
+            g.last_point = point;
+            // Your point held at him and coming in (a thrust, or the point walked into him; Matthew 2026-12-12: "strike
+            // first, beat the point to the side, sidestep, and bob and weave"; "a knight tier foe would beat it to the side,
+            // sidestep, and weave ... the lowest tier of foe should still have an answer for this and always attempt to
+            // answer"): every foe on his feet answers it. How many answers at once goes by his Weapon Skill, the game's own
+            // measure of his fighting: 1 below foe_point_two_skill, 2 from it, all 3 from foe_point_three_skill; which
+            // ones is random. A clumsy foe's beat is also slower (foe_point_beat_s / (0.5 + 0.5 x skill)). Striking first
+            // is his own attack (pose_vr_blade_defend_attack_free), and a beat ends in a riposte.
+            if (point && !fallen && cfg.foe_point_answers)
+            {
+                int n = 1 + (skill >= cfg.foe_point_two_skill ? 1 : 0) + (skill >= cfg.foe_point_three_skill ? 1 : 0);
+                int order[3] = {1, 2, 4};
+                for (int i = 2; i > 0; --i) std::swap(order[i], order[(std::min)(i, (int)(roll01() * (i + 1)))]);
+                g.act = 4, g.point_mask = 0;
+                for (int i = 0; i < n; ++i) g.point_mask |= order[i];
+                g.beat_side = gx >= 0.0 ? 1.0 : -1.0;
+                g.beat_s = cfg.foe_point_beat_s / (0.5 + 0.5 * skill);
+            }
+            else if (can_lean && roll01() < skill * cfg.pose_vr_lean_parry_chance) g.act = 3;
             else if (can_lean && r < skill * cfg.pose_vr_slip_chance) g.act = 2; // not mid-strike (the game's own rule for bobbing while attacking)
             else if (!fallen && roll01() < skill * cfg.pose_vr_parry_chance) g.act = 1;
             if (g.act == 2 || g.act == 3)
@@ -36361,10 +36431,32 @@ namespace
                 g_slips += 1.0;
             }
             if (g.act == 1 || g.act == 3) g_parries += 1.0;
+            if (g.act == 4 && (g.point_mask & 4))
+            {
+                // Bob and weave: the slip as for any high blow, body lean and his Dodge Bob together.
+                if (g.slipping && g.lean_only) set_slip(foe, false, true);
+                g.slip_until = now + cfg.pose_vr_slip_s;
+                g.lean_only = false;
+                g_slips += 1.0, g_point_weaves += 1.0;
+            }
+            if (g.act == 4 && (g.point_mask & 1)) g_point_beats += 1.0;
+            if (g.act == 4 && (g.point_mask & 2))
+            {
+                g_point_sides += 1.0;
+                // The game's own ways off a line: Strafing Intent 1 turns his walk into the circle strafe, its side from
+                // where the threat is (away from it); its Dash Event (sets Dodging for 0.1-0.2 s, needs his stamina) is
+                // never called in the shipped game.
+                if (ai)
+                {
+                    set_variable(ai, STR("Strafing Intent"), 1.0);
+                    Call dash(ai, STR("Dash Event"));
+                    if (dash.fn) dash.run();
+                }
+            }
             g.open = true, g.start = now, g.meet_t = -1.0, g.body_t = -1.0, g.body_bone.clear();
             g.health0 = read_number_variable(foe, STR("Health"));
-            HSVR_LOG("Guard: blow at %ls (%s, skill %.2f, his attack step %.0f): %s", foe->GetName().c_str(), high ? "high" : "low", skill, seq,
-                     g.act == 3 ? "he leans and parries it" : g.act == 2 ? "he slips it (bob and weave)" : g.act == 1 ? "he parries it" : "no answer this time");
+            HSVR_LOG("Guard: blow at %ls (%s%s, skill %.2f, his attack step %.0f): %s", foe->GetName().c_str(), high ? "high" : "low", point ? ", your point" : "", skill, seq,
+                     g.act == 4 ? point_answer_text(g.point_mask) : g.act == 3 ? "he leans and parries it" : g.act == 2 ? "he slips it (bob and weave)" : g.act == 1 ? "he parries it" : "no answer this time");
         }
         g.last_blow = now;
         g.gx = gx, g.gy = gy;
@@ -36392,6 +36484,31 @@ namespace
                 it = g_guard.erase(it);
                 continue;
             }
+            // Beating your point aside (act 4): his aim sweeps across your blade's line, from his side of it to the other,
+            // over foe_point_beat_s, through the parry takeover (fast aim, his half-built swing dropped); his own weapon
+            // and arm then hit your blade, and while they touch your hold is flat's spring (pose_contact_flat), so the
+            // push it takes is the game's physics. Then he strikes at once (his attack countdown filled), as a riposte.
+            if (g.act == 4 && (g.point_mask & 1))
+            {
+                double ph = g.beat_s > 0.0 ? (now - g.start) / g.beat_s : 1.0;
+                UObject* ai = object_property(foe, STR("Controller"));
+                if (ph < 1.0 && ai)
+                {
+                    static bool tracked_df = on_freed([] { erase_gone_keys(g_defend); });
+                    (void)tracked_df;
+                    Defend& df = g_defend[ai];
+                    df.gx = g.gx + g.beat_side * 45.0 * (1.0 - 2.0 * ph), df.gy = g.gy, df.until = now + 0.1, df.parry = true;
+                }
+                else if (!g.riposte_done && ai)
+                {
+                    g.riposte_done = true;
+                    if (read_number_variable(ai, STR("Attack Sequence")) == 0.0) set_variable(ai, STR("Change Attack Rate"), 1.0), g_ripostes += 1.0;
+                    HSVR_LOG("Guard: %ls's beat done (%.2f s): he strikes", foe->GetName().c_str(), now - g.start);
+                }
+            }
+            // Stepping off your point's line: his circle strafe held for foe_point_side_s.
+            if (g.act == 4 && (g.point_mask & 2) && now - g.start < cfg.foe_point_side_s)
+                if (UObject* ai = object_property(foe, STR("Controller"))) set_variable(ai, STR("Strafing Intent"), 1.0);
             bool slip = now < g.slip_until;
             if (slip) set_slip(foe, true, g.lean_only); // his AI's latch would only write it again on a change of its own gate
             else if (g.slipping) set_slip(foe, false, g.lean_only);
@@ -36542,7 +36659,14 @@ namespace
             Vec3 pelvis = socket_location(fm, pelvis_bone), head = socket_location(fm, head_bone);
             // The most threatening blade point: nearest his body line, moving at it.
             double best_t = 1e9, best_d = 0.0, best_c = 0.0;
+            bool best_point = false; // that blade is a point coming at him: aimed at his body line and its tip closing on it
             Vec3 best_at;
+            // A point held at him (aimed at his body line within pose_vr_stance_deg, its tip within foe_point_reach_cm of
+            // it), closing or not: walked in, it reaches him at walking speed with no blow for the cue (round 3: a
+            // Beggar took 210 point touches on the head and was never cued).
+            bool held_point = false;
+            Vec3 held_tip;
+            double held_td = 1e9;
             // The blade point nearest his body line, moving or held still (pose_vr_blade_space_cm, below).
             double space_d = cfg.pose_vr_blade_space_cm;
             Vec3 space_at;
@@ -36568,6 +36692,17 @@ namespace
                 // a weapon at them, they don't seem to understand that that means I'm primed to thrust"): within
                 // pose_vr_thrust_space_cm of his body line and aimed at it within pose_vr_stance_deg, the tip counts as in
                 // his space, scaled so that cm out there weighs as pose_vr_blade_space_cm does for a blade beside him.
+                if (cfg.foe_point_answers && cfg.foe_point_reach_cm > 0.0)
+                {
+                    double bl = std::sqrt(l2);
+                    Vec3 along = seg * (1.0 / bl);
+                    Vec3 tb = ll > 1.0 ? pelvis + line * std::clamp(((b.tip - pelvis).x * line.x + (b.tip - pelvis).y * line.y + (b.tip - pelvis).z * line.z) / ll, 0.0, 1.0) : chest;
+                    Vec3 tt = tb - b.tip;
+                    double td = hsvr::length(tt);
+                    double aim = td > 1.0 ? (along.x * tt.x + along.y * tt.y + along.z * tt.z) / td : 1.0;
+                    if (td <= cfg.foe_point_reach_cm && td < held_td && aim >= std::cos(cfg.pose_vr_stance_deg * 3.14159265358979 / 180.0))
+                        held_point = true, held_tip = b.tip, held_td = td;
+                }
                 if (cfg.pose_vr_thrust_space_cm > cfg.pose_vr_blade_space_cm && cfg.pose_vr_blade_space_cm > 20.0)
                 {
                     double bl = std::sqrt(l2);
@@ -36594,6 +36729,17 @@ namespace
                 double t = c >= cfg.pose_vr_parry_cms ? d / c : d / sp;
                 if (t >= best_t) continue;
                 best_t = t, best_d = d, best_c = c;
+                {
+                    // A point: the blade aimed at his body line (within pose_vr_stance_deg) from its tip, the tip closing on it.
+                    double bl = std::sqrt(l2);
+                    Vec3 along = seg * (1.0 / bl);
+                    Vec3 tb = ll > 1.0 ? pelvis + line * std::clamp(((b.tip - pelvis).x * line.x + (b.tip - pelvis).y * line.y + (b.tip - pelvis).z * line.z) / ll, 0.0, 1.0) : chest;
+                    Vec3 tt = tb - b.tip;
+                    double td = hsvr::length(tt);
+                    double aim = td > 1.0 ? (along.x * tt.x + along.y * tt.y + along.z * tt.z) / td : 1.0;
+                    double tc = td > 1.0 ? (b.v_tip.x * tt.x + b.v_tip.y * tt.y + b.v_tip.z * tt.z) / td : 0.0;
+                    best_point = aim >= std::cos(cfg.pose_vr_stance_deg * 3.14159265358979 / 180.0) && tc >= cfg.pose_vr_parry_cms;
+                }
                 best_at = q + v * (std::min)(0.15, t);
             }
             // A blade held still in a guard is flat's attack-held stance: the game's own Being Threatened answers it
@@ -36601,6 +36747,13 @@ namespace
             // (foe spacing runs 2026-12-10, 4 runs each: guard Threatened 20% -> 53%, distance 1.5 -> 1.75 m without it).
             if (in_space && cfg.pose_vr_blade_space_guard_off && hsvr::now_seconds() - g_guard_stance_t < 0.1) in_space = false;
             if (in_space) blade_in_space(foe, chest, space_at, space_d, best_t < 0.35);
+            if (held_point && !(best_t < 0.35))
+            {
+                double ly, lz, gx, gy;
+                guard_point(foe, chest, held_tip, ly, lz, gx, gy);
+                foe_guard_blow(foe, object_property(foe, STR("Controller")), held_tip.z > chest.z, gx, gy, true);
+                HSVR_LOG_EVERY(0.5, "Threat: your point held %.0f cm from %ls's body line, aimed at it: he answers it", held_td, foe->GetName().c_str());
+            }
             if (best_t >= 1e9) continue;
             bool immediate = best_t < 0.35;
             Call cue(foe, STR("Send Threat Location R"));
@@ -36622,7 +36775,7 @@ namespace
             if (immediate && cfg.pose_vr_blade_defend)
                 if (UObject* ai = object_property(foe, STR("Controller")))
                     if (auto df = g_defend.find(ai); df != g_defend.end()) df->second.gx = gx, df->second.gy = gy;
-            if (immediate) foe_guard_blow(foe, object_property(foe, STR("Controller")), best_at.z > chest.z, gx, gy);
+            if (immediate) foe_guard_blow(foe, object_property(foe, STR("Controller")), best_at.z > chest.z, gx, gy, best_point);
             if (immediate)
                 if (UObject* ai = object_property(foe, STR("Controller")))
                 {
@@ -42550,7 +42703,9 @@ namespace
         g_parry_max = 0.0;
         g_space_max = 0.0;
         g_defend_ticks = 0.0;
+        g_defend_free_ticks = 0.0;
         g_slips = g_parries = g_parried = g_ripostes = 0.0;
+        g_point_beats = g_point_sides = g_point_weaves = 0.0;
         g_blow_blocked = g_blow_through = g_blow_hurt = 0.0;
         g_fake_tilt_pitch.store(0.0);
         g_fake_tilt_roll.store(0.0);
@@ -43076,6 +43231,10 @@ namespace
         if (w == "foe_blows_hurt") { value = g_blow_hurt; return true; }
         if (w == "foe_ripostes") { value = g_ripostes; return true; }
         if (w == "foe_parry_max") { value = g_parry_max; return true; } // pose_vr_parry: highest foe Parry Rate since the case began
+        if (w == "foe_point_beats") { value = g_point_beats; return true; } // foe_point_answers
+        if (w == "foe_point_sides") { value = g_point_sides; return true; } // foe_point_answers
+        if (w == "foe_point_weaves") { value = g_point_weaves; return true; } // foe_point_answers
+        if (w == "foe_defend_free_ticks") { value = g_defend_free_ticks; return true; } // pose_vr_blade_defend_attack_free
         if (w == "foe_defend_ticks") { value = g_defend_ticks; return true; } // pose_vr_blade_defend: AI ticks guarded
         if (w == "foe_back_offs") { value = g_back_off_count; return true; }     // foe_back_off: back-offs started
         if (w == "foe_back_off_ticks") { value = g_back_off_ticks; return true; } // foe_back_off: AI ticks spent backing off
@@ -46206,6 +46365,65 @@ namespace
                 }
                 g_finger_log_now.store(true);
                 HSVR_LOG("Script: hsvr.fingers %d %.2f %.2f %.2f %.2f %.2f", side, v[0], v[1], v[2], v[3], v[4]);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.finger_plane ", 0) == 0)
+            {
+                // hsvr.finger_plane 0|1: 1 (default) lays each finger straight before posing its spread and curl; 0 = as before.
+                g_finger_plane_on.store(atoi(entry.command.c_str() + 18) != 0);
+                HSVR_LOG("Script: hsvr.finger_plane %d", g_finger_plane_on.load() ? 1 : 0);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.finger_dump ", 0) == 0)
+            {
+                // hsvr.finger_dump <side>: every finger bone of that hand as drawn, in the hand bone's frame (cm; x along the
+                // fingers' side of the bone, y thumbward, z back of the hand), each _03's tip 2.5 cm on along its bone, and the
+                // strapped shield's gripped handle line in the same frame: the hand's shape as numbers, to be drawn off line.
+                using namespace hsvr;
+                const int side = atoi(entry.command.c_str() + 17) != 0 ? 1 : 0;
+                if (!g_pose.mesh) { HSVR_LOG("Script: hsvr.finger_dump: no mesh"); continue; }
+                const std::string sx = side == 0 ? "_l" : "_r";
+                const Vec3 hp = socket_location(g_pose.mesh, bone_fname("hand" + sx));
+                const Quat hq = socket_rotation(g_pose.mesh, bone_fname("hand" + sx));
+                const Quat hi = hq.inverse();
+                std::string out;
+                char b[160];
+                for (int f = 0; f < 5; ++f)
+                {
+                    Vec3 prev;
+                    for (int j = 1; j <= 3; ++j)
+                    {
+                        const std::string bn = std::string(kFingerNames[f]) + "_0" + std::to_string(j) + sx;
+                        const Vec3 p = socket_location(g_pose.mesh, bone_fname(bn));
+                        const Vec3 l = hi.rotate(p - hp);
+                        snprintf(b, sizeof b, " %s (%.2f %.2f %.2f)", bn.c_str(), l.x, l.y, l.z);
+                        out += b;
+                        if (j == 3)
+                        {
+                            const Vec3 t = hi.rotate(p + normalized(p - prev) * 2.5 - hp);
+                            snprintf(b, sizeof b, " %s_tip (%.2f %.2f %.2f);", kFingerNames[f], t.x, t.y, t.z);
+                            out += b;
+                        }
+                        prev = p;
+                    }
+                }
+                const Vec3 palm = hi.rotate(hand_grab_point(g_pose.mesh, side) - hp);
+                snprintf(b, sizeof b, " palm point (%.2f %.2f %.2f);", palm.x, palm.y, palm.z);
+                out += b;
+                Vec3 ha, hb;
+                if (mount_handle_line(side, ha, hb))
+                {
+                    const Vec3 la = hi.rotate(ha - hp), lb = hi.rotate(hb - hp);
+                    snprintf(b, sizeof b, " handle %s (%.2f %.2f %.2f)-(%.2f %.2f %.2f)", g_mount[side].handle.c_str(), la.x, la.y, la.z, lb.x, lb.y, lb.z);
+                    out += b;
+                }
+                const WrapGrab& wg = g_wrap_item[side];
+                if (wg.on && wg.capsule && wg.hand_frame)
+                {
+                    snprintf(b, sizeof b, "; wrap bar r %.2f (%.2f %.2f %.2f)-(%.2f %.2f %.2f)", wg.cap_r, wg.cap_a.x, wg.cap_a.y, wg.cap_a.z, wg.cap_b.x, wg.cap_b.y, wg.cap_b.z);
+                    out += b;
+                }
+                HSVR_LOG("Script: hsvr.finger_dump %s:%s", side == 0 ? "left" : "right", out.c_str());
                 continue;
             }
             if (entry.command.rfind("hsvr.fist_shape ", 0) == 0)
