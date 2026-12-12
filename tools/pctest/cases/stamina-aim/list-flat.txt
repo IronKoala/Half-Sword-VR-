@@ -1,0 +1,2 @@
+# stamina-aim flat probe: how fast the flat game's own swing speed proxy rises per tick under mouse cuts
+flat_min_arming|steps-flat_min_arming.txt|test_room_foes=0

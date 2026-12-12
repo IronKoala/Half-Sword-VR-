@@ -1,6 +1,7 @@
 #include "controllers.hpp"
 
 #include "config.hpp"
+#include "ctl_jump_filter.hpp"
 #include "log.hpp"
 
 #include <algorithm>
@@ -51,6 +52,7 @@ namespace hsvr
         std::mutex g_state_mutex;
         ControllerState g_state;
         bool g_trigger_was_down[2] = {false, false};
+        CtlJumpFilter g_jump[2]; // tracking jumps held out at the source (ctl_jump_filter.hpp)
         std::atomic<float> g_buzz[2] = {0.0f, 0.0f};
         // Hit envelopes playing on each hand (controllers_hit).
         struct HitEnvelope
@@ -199,11 +201,13 @@ namespace hsvr
             y = state.currentState.y;
         }
 
-        bool locate(const XrApi& xr, XrSpace hand_space, XrSpace base, XrTime time, XrPoseRaw& out)
+        bool locate(const XrApi& xr, XrSpace hand_space, XrSpace base, XrTime time, XrPoseRaw& out, uint32_t* flags_out = nullptr)
         {
+            if (flags_out) *flags_out = 0;
             if (hand_space == XR_NULL_HANDLE) return false;
             XrSpaceLocation location{XR_TYPE_SPACE_LOCATION};
             if (XR_FAILED(xr.LocateSpace(hand_space, base, time, &location))) return false;
+            if (flags_out) *flags_out = (uint32_t)location.locationFlags;
             const XrSpaceLocationFlags needed = XR_SPACE_LOCATION_POSITION_VALID_BIT | XR_SPACE_LOCATION_ORIENTATION_VALID_BIT;
             if ((location.locationFlags & needed) != needed) return false;
             out.px = location.pose.position.x;
@@ -484,8 +488,48 @@ namespace hsvr
         for (int h = 0; h < 2; ++h)
         {
             HandState& hand = s.hand[h];
-            hand.grip_valid = locate(xr, g_grip_space[h], space, (XrTime)time, hand.grip);
+            hand.grip_valid = locate(xr, g_grip_space[h], space, (XrTime)time, hand.grip, &hand.grip_flags);
             hand.aim_valid = locate(xr, g_aim_space[h], space, (XrTime)time, hand.aim);
+            if (!hand.grip_valid)
+                g_jump[h].reset();
+            else
+            {
+                const Config& cfg = config();
+                CtlJumpSettings js;
+                js.on = cfg.input_jump_filter;
+                js.jump_cms = cfg.input_jump_cms;
+                js.slack_cm = cfg.input_jump_slack_cm;
+                js.calm_ticks = cfg.input_jump_calm_ticks;
+                js.hold_max_s = cfg.input_jump_hold_max_s;
+                js.ease_s = cfg.input_jump_ease_s;
+                const float head_p[3] = {head ? head->px : 0.0f, head ? head->py : 0.0f, head ? head->pz : 0.0f};
+                CtlJumpFilter& jf = g_jump[h];
+                const XrPoseRaw live = hand.grip;
+                CtlJumpEvent ev = jf.update(js, hand.grip, hand.aim, hand.aim_valid, head ? head_p : nullptr, time);
+                hand.jump_held = jf.holding || jf.ease_left_s > 0.0;
+                const char* side = kHandName[h];
+                switch (ev)
+                {
+                case CtlJumpEvent::started:
+                    HSVR_LOG("Controllers: %s controller tracking jumped %.1f cm in %.1f ms (%.0f cm/s vs the head, limit %.0f) to (%.1f %.1f %.1f) cm, flags 0x%x: holding its last pose",
+                             side, jf.last_step_cm, jf.last_dt_ms, jf.last_step_cms, js.jump_cms, live.px * 100.0f, live.py * 100.0f, live.pz * 100.0f,
+                             (unsigned)hand.grip_flags);
+                    break;
+                case CtlJumpEvent::jumped_back:
+                    HSVR_LOG("Controllers: %s controller tracking jumped again %.1f cm in %.1f ms after %.2f s held (%.1f cm from the held pose), flags 0x%x",
+                             side, jf.last_step_cm, jf.last_dt_ms, jf.held_s, CtlJumpFilter::dist_cm(live, jf.held_grip), (unsigned)hand.grip_flags);
+                    break;
+                case CtlJumpEvent::ended_near:
+                case CtlJumpEvent::ended_calm:
+                case CtlJumpEvent::ended_timeout:
+                    HSVR_LOG("Controllers: %s controller trusted again after %.2f s held (%s), live %.1f cm from the held pose, easing over %.2f s, flags 0x%x", side,
+                             jf.held_s, ev == CtlJumpEvent::ended_near ? "came back to it" : (ev == CtlJumpEvent::ended_calm ? "jumped back, then moved like a hand" : "held the longest allowed"),
+                             CtlJumpFilter::dist_cm(live, jf.held_grip), ev == CtlJumpEvent::ended_near ? 0.0 : js.ease_s, (unsigned)hand.grip_flags);
+                    break;
+                default:
+                    break;
+                }
+            }
             hand.trigger = read_float(xr, session, g_trigger, h);
             hand.squeeze = read_float(xr, session, g_squeeze, h);
             read_vec2(xr, session, g_stick, h, hand.stick_x, hand.stick_y);
