@@ -1545,6 +1545,9 @@ namespace
         double swivel_time[2] = {0.0, 0.0};
     };
     PoseState g_pose;
+    void frame_probe(const char* tag); // round 27 test trace
+    bool g_mount_slide_placed = true;   // hsvr.mount_slide_live 1: test, the strapped shield's handle slide measured on the live shield (old, winds up)
+    bool g_posed_lock = true;           // hsvr.posed_lock 0: test, his bodies not told every frame (fyu1tc round 31)
 
     // ---- Test aids for the pretend headset, and the pose's shared state ----------------------------
     // Test: hsvr.fake_head_tilt <pitch down> <roll right> <drop cm> nods the TRACKED headset about the
@@ -1574,7 +1577,6 @@ namespace
     // Posed and calibrated this frame (crouch and body turning run around his tick).
     std::atomic<bool> g_pose_active{false};
     // Until when (now_seconds) the pose checks physics every tick after a strength gain (muscle_gain_post).
-    double g_physics_watch_until = -1.0;
     bool g_body_turning = false;
     // Crouch: how far your headset is below where you stood at recentering (cm, 0 standing).
     std::atomic<int> g_count_steps{0}; // foot steps since hsvr.mark (hsvr.expect steps)
@@ -2635,7 +2637,7 @@ namespace
     std::atomic<double> g_spin_kick[2] = {0.0, 0.0};     // test: hsvr.spin_kick <side> <deg/s> sets the held weapon spinning end over end once
     std::atomic<double> g_two_spot_now{0.0}; // cm the second hand's spot on the weapon is from his second hand (test measure, B&S two hands)
     std::atomic<double> g_hand_spread[2] = {0.0, 0.0};
-    std::atomic<bool> g_fake_continue{false}; // test: hsvr.press_a 1 holds right A for menu_buttons
+    std::atomic<bool> g_fake_continue{false}; // test: hsvr.press_a 1 holds right A (tap: slow motion; held: the game's G, surrender_button)
     double g_jump_until = -1.0;               // a jump released by left X: until then the capsule's rise is the game's jump, not a climb
     std::atomic<bool> g_fake_x{false};        // test: hsvr.press_x 1 holds left X (jump)
     std::atomic<int> g_kbm_force{-1};         // test: hsvr.input_mode auto|controllers|keyboard (-1 = the ini)
@@ -2645,6 +2647,8 @@ namespace
     std::atomic<bool> g_mouse_off_now{false};  // turn_body: the mouse is ignored this tick (hsvr.expect mouse_off)
     double g_floor_miss_until = -1.0;         // test: hsvr.floor_miss <s>: the capsule's floor traces (middle and feet) find nothing until then
     std::atomic<bool> g_fake_rstick{false};   // test: hsvr.press_rstick 1 holds the right stick click (slow motion)
+    std::atomic<bool> g_fake_surrender{false}; // test: hsvr.press_surrender 1 holds the surrender button (left D-pad Right, the game's G)
+    std::atomic<int> g_count_surrender_presses{0}; // G presses the surrender button sent to the character (hsvr.expect surrender_presses)
     std::atomic<bool> g_fake_stick_click{false}; // test: hsvr.stick_click 1 holds the left stick click
     std::atomic<double> g_fake_stick[2] = {-9.0, 0.0}; // test: hsvr.stick <x> <y> holds the left stick (x -9 = off)
     std::string g_park_socket;                  // test: hsvr.arm_park <socket> (arm mode 13): right hand there
@@ -5859,6 +5863,7 @@ namespace
         using namespace hsvr;
         UObject* pawn = nullptr;
         UObject* mesh = find_pawn_mesh(&pawn);
+        frame_probe("pose start");
         // A new map or a new life: everything kept about the old pawn's weapons and holds goes.
         if (g_pose.pawn && pawn != g_pose.pawn) forget_level_objects();
         if (pawn && pawn == g_pose.pawn) late_restore(); // the head pieces back on his body (pose_helmet_late)
@@ -5912,26 +5917,32 @@ namespace
         // Dead, or both legs out: he falls (physics on) and nothing below poses him.
         if (g_pose.calibrated && injury_down_tick(cfg, pawn, mesh)) return;
         HSVR_SUB_BEGIN(start_sub, "pose:start_to_room");
-        // Keep physics off: the game turns it on again after a spawn and when it rescales the body.
+        // Keep his posed bodies posed, every frame. The game turns his physics on again after a spawn and when it rescales the
+        // body, and that the game-side flag shows. But the bodies also end up simulating in the physics scene while the
+        // game-side flag reads off (fyu1tc rounds 23-32): told once, they simulate again by the next frame, with no script call
+        // doing it. Simulating, they fell for a physics step each frame and were put back on the pose keeping that speed
+        // (pelvis ~100 cm/s down, forearm ~600, flat 2-4), and the stuck speed overloaded the game's hold on a cut-off forearm or
+        // foot, so it dropped to the floor instead of hanging from the stump as in flat. So every frame every body is told it
+        // doesn't simulate (the engine only acts on a body that does, and zeroes its speed). Test: hsvr.posed_lock 0 = the old
+        // half-second check of the game-side flag only.
         double now = now_seconds();
-        // For a moment after a strength gain the check runs every tick: the game's rescale switches his
-        // ragdoll on ~70 ms after Gain Muscle returns (test eb248e7), past the hook.
-        if (now < g_physics_watch_until && now - g_pose.last_check < 0.5 && is_simulating(mesh, "pelvis") == 1)
+        const bool game_on = is_simulating(mesh, "pelvis") == 1;
+        if (game_on)
         {
-            set_simulate(mesh, false);
-            HSVR_LOG("Strength: the game switched his physics on %.0f ms after the gain; switched off this tick",
-                     (now - (g_physics_watch_until - 1.5)) * 1000.0);
+            HSVR_LOG_EVERY(5.0, "Pose: the game switched physics on again; switching it off");
+            if (g_joint_trace.load()) HSVR_LOG("Joint: physics found on at the pelvis and switched off again (this tick)");
+        }
+        if (game_on) set_simulate(mesh, false);
+        else if (g_posed_lock)
+        {
+            Call k(mesh, STR("SetAllBodiesSimulatePhysics"));
+            k.flag(STR("bNewSimulate"), false);
+            k.run();
         }
         if (now - g_pose.last_check >= 0.5)
         {
             g_pose.last_check = now;
             pose_tick_group(cfg, driver, mesh);
-            if (is_simulating(mesh, "pelvis") == 1)
-            {
-                HSVR_LOG_EVERY(5.0, "Pose: the game switched physics on again; switching it off");
-                if (g_joint_trace.load()) HSVR_LOG("Joint: physics found on at the pelvis and switched off again (this tick)");
-                apply_arm_physics(cfg);
-            }
         }
 
         ControllerState state = controllers_state();
@@ -6092,6 +6103,7 @@ namespace
             if (g_pose.calib_snap) jump = true; // turned onto the control yaw: not a swing of the bodies
             g_pose.calib_snap = false;
             set_component_transform(mesh, place, (body * g_pose.mesh_rotation_local).normalized(), jump || !cfg.pose_move_bodies);
+            frame_probe(jump || !cfg.pose_move_bodies ? "mesh placed (teleport)" : "mesh placed (move)");
             last_place = place;
             have_last = true;
         }
@@ -7533,6 +7545,7 @@ namespace
             }
         }
         if (!is_receive_tick(context, function)) return;
+        frame_probe("before his tick");
         g_hold_location = actor_location(context);
         // The character movement (your stick) has moved him since the last tick: not into a wall.
         if (context != g_wall_pawn) g_wall_pawn = context, g_wall_ok_have = false, g_kept_have = false;
@@ -14197,10 +14210,14 @@ namespace
     double g_mount_step[2] = {0.0, 0.0};
     hsvr::Vec3 g_mount_prev_place[2], g_mount_prev_socket[2];
     bool mount_on_handle(int side) { return g_mount[side].weapon && g_mount[side].gripped && !g_mount[side].handle.empty(); }
+    void mount_target_pose(int arm, const Mount& m, hsvr::Vec3& p, hsvr::Quat& q);
+    // The handle's line where the shield is PLACED on his forearm (its drive's target, strap place + slide), not where the
+    // physics has it this step. The live shield lags its place (a step behind; held off by a foe or his own swing), and
+    // measuring the palm against the live handle fed that lag into the slide every tick (see the mount tick).
     bool mount_handle_line(int side, hsvr::Vec3& a, hsvr::Vec3& b)
     {
         const Mount& m = g_mount[side];
-        if (!mount_on_handle(side) || !object_alive(m.weapon)) return false;
+        if (!mount_on_handle(side) || !object_alive(m.weapon) || !m.spec || !m.mesh) return false;
         UObject* bm = m.base ? m.base : object_property(m.weapon, STR("BaseMesh"));
         if (!bm) return false;
         for (const Handle& h : item_handles(m.weapon, bm))
@@ -14208,6 +14225,7 @@ namespace
             {
                 hsvr::Vec3 bp = component_location(bm);
                 hsvr::Quat bq = component_rotation(bm);
+                if (g_mount_slide_placed) mount_target_pose(side, m, bp, bq);
                 a = bp + bq.rotate(h.a), b = bp + bq.rotate(h.b);
                 return true;
             }
@@ -14223,6 +14241,21 @@ namespace
         mount_pose(side, m, p, q);
         return hsvr::length(component_location(m.base) - p);
     }
+    void mount_pose_on(int arm, const Mount& m, const hsvr::Vec3& sp, const hsvr::Quat& sq, hsvr::Vec3& p, hsvr::Quat& q);
+    // cm off the strap's own place on his drawn forearm, no slide: the gap from his forearm you see (-1 = none).
+    double mount_strap_off_cm(int side)
+    {
+        const Mount& m = g_mount[side];
+        if (!m.weapon || !m.base || !m.spec || !m.mesh || !object_alive(m.weapon)) return -1.0;
+        static const FName sockets[2] = {bone_fname("shield_l_socket"), bone_fname("shield_r_socket")};
+        Mount bare = m;
+        bare.shift = bare.slide = hsvr::Vec3{0.0, 0.0, 0.0};
+        hsvr::Vec3 p;
+        hsvr::Quat q;
+        mount_pose_on(side, bare, socket_location(m.mesh, sockets[side]), socket_rotation(m.mesh, sockets[side]), p, q);
+        return hsvr::length(component_location(m.base) - p);
+    }
+    double mount_slide_cm(int side) { return g_mount[side].weapon ? hsvr::length(g_mount[side].shift + g_mount[side].slide) : -1.0; }
     bool is_mounted(UObject* w) { return w && (w == g_mount[0].weapon || w == g_mount[1].weapon); }
 
     // His "Ignore Pick Up Array" (TArray<AActor*>): the actors his own traces look through. The game puts
@@ -14816,7 +14849,13 @@ namespace
             Vec3 palm = hand_grab_point(m.mesh, side);
             const std::vector<Handle>& hs = item_handles(w, m.base);
             double t = 0.0, d = 1e9;
-            Vec3 local_palm = bq.inverse().rotate(palm - bp);
+            // The palm in the frame of the shield's PLACE on the forearm (what the slide moves), not of the live shield: a shield
+            // held off its place at the grip (a foe's push, a swing) put that lag into the slide for good. Mode 3 takes it into
+            // the hand where it is (bp, bq).
+            Vec3 pp = bp;
+            Quat pq = bq;
+            if (g_mount_slide_placed && cfg.pose_mount_fist_grip == 1 && m.spec && m.mesh) mount_target_pose(side, m, pp, pq);
+            Vec3 local_palm = pq.inverse().rotate(palm - pp);
             // The handle by the hand: the nearest handle that is not a strap (Matthew 2026-12-06, light pavise on the left
             // forearm: "grab ... the handle that's right next to the player character's hand. It's like half a centimeter
             // away"; and 11-23 19:00Z: "grab main handle, the one that's right by my hand"). b4e74d6 (11-24) took the
@@ -15125,9 +15164,18 @@ namespace
                         hsvr::Vec3 ab = hb - ha;
                         double tt = hsvr::dot(ab, ab) > 1e-6 ? std::clamp(hsvr::dot(palm - ha, ab) / hsvr::dot(ab, ab), 0.0, 1.0) : 0.0;
                         hsvr::Vec3 off = palm - (ha + ab * tt);
-                        UObject* bm = m.base;
-                        if (bm && hsvr::length(off) > 0.3 && hsvr::length(off) < hsvr::config().pose_mount_forward_cm)
-                            m.slide_goal = m.slide + component_rotation(bm).inverse().rotate(off);
+                        // In the frame of its place (as the line): the slide moves that place. Against the LIVE shield
+                        // this was an integral of the drive's lag: every tick the shield sat off its place (a foe pushing it, a
+                        // swing's lag) the slide took that much more, up to 16 cm a tick, without end. Pushed in a fight it wound
+                        // up, and when the push ended the shield went to its wound-up place, off his forearm, and stayed there
+                        // (the palm now past pose_mount_forward_cm, so nothing pulled it back) until the hand let go (let go = back
+                        // to the strap's place). Matthew, playtest 2026-12-12 marker 7: "My shield is no longer on my forearm, but
+                        // I still have control over it ... I let go of it, and it went back into position".
+                        hsvr::Vec3 pp;
+                        hsvr::Quat pq = m.base ? component_rotation(m.base) : hsvr::Quat{};
+                        if (g_mount_slide_placed) mount_target_pose(arm, m, pp, pq);
+                        if (hsvr::length(off) > 0.3 && hsvr::length(off) < hsvr::config().pose_mount_forward_cm)
+                            m.slide_goal = m.slide + pq.inverse().rotate(off);
                     }
                 }
                 m.slide = m.slide + (m.slide_goal - m.slide) * ks;
@@ -15173,8 +15221,10 @@ namespace
                 hsvr::Vec3 p;
                 hsvr::Quat q;
                 mount_pose(arm, m, p, q);
-                HSVR_LOG("Pavise: on the %s forearm: %.1f cm, %.1f deg off its place%s", arm == 0 ? "left" : "right", hsvr::length(component_location(m.base) - p),
-                         hsvr::length(scaled_axis((component_rotation(m.base) * q.inverse()).normalized())) * 57.2958, m.gripped ? " (gripped)" : "");
+                HSVR_LOG("Pavise: on the %s forearm: %.1f cm, %.1f deg off its place%s; its place slid %.1f cm from the strap's own (goal %.1f), shield %.1f cm off the strap's own place",
+                         arm == 0 ? "left" : "right", hsvr::length(component_location(m.base) - p),
+                         hsvr::length(scaled_axis((component_rotation(m.base) * q.inverse()).normalized())) * 57.2958, m.gripped ? " (gripped)" : "",
+                         hsvr::length(m.shift + m.slide), hsvr::length(m.shift + m.slide_goal), mount_strap_off_cm(arm));
             }
         }
     }
@@ -16796,7 +16846,6 @@ namespace
         if (!context.Context || context.Context != g_pose.pawn || !g_pose.mesh || !g_pose_active.load()) return;
         int was = is_simulating(g_pose.mesh, "pelvis");
         if (was == 1) set_simulate(g_pose.mesh, false);
-        g_physics_watch_until = hsvr::now_seconds() + 1.5;
         HSVR_LOG("Strength: %s ran on him: Muscle Rate now %.4f, Mass Scale %.4f, physics %s", static_cast<const char*>(which),
                  read_number_variable(g_pose.pawn, STR("Muscle Rate")), read_number_variable(g_pose.pawn, STR("Mass Scale (Set in BP)")),
                  was == 1 ? "was switched on; switched off again" : "stayed off");
@@ -17026,6 +17075,9 @@ namespace
         }
     }
 
+    void install_cut_call_watch();
+    extern double g_cut_call_until;
+    extern UObject* g_cut_call_limb;
     void dismember_call(const TCHAR* function, bool initiate)
     {
         DismemberTest& t = g_dismember_test;
@@ -17044,9 +17096,11 @@ namespace
         c.object(STR("Dismember Weapon"), t.weapon);
         if (initiate) c.name(STR("Dismember Bone Name"), t.bone);
         if (t.mesh) injury_body_report(t.mesh, initiate ? "before the cut (Initiate)" : "before the cut (Delayed)");
+        if (!initiate) install_cut_call_watch(), g_cut_call_until = hsvr::now_seconds() + 0.6, g_cut_call_limb = nullptr;
         c.run();
         if (t.mesh) injury_body_report(t.mesh, initiate ? "right after Initiate" : "right after Delayed");
-        if (!initiate) injury_copy_report(t.pawn, "right after Delayed"), g_cut_trace_until = hsvr::now_seconds() + 6.0;
+        if (!initiate) injury_copy_report(t.pawn, "right after Delayed"), g_cut_trace_until = hsvr::now_seconds() + 6.0,
+                       g_cut_call_limb = object_property(t.pawn, STR("Dismembered Limb"));
         // The array points at our own storage: take it back out of the buffer.
         put_object_array(c, STR("Overlapped Markers"), nullptr);
         UObject* cut = object_property(t.pawn, STR("Currently Dismembered Mesh"));
@@ -17768,6 +17822,189 @@ namespace
     // (Removed fyu1tc round 18: player_cut_release_tick broke his -61 hold to the cut-off copy and moved the copy's blood onto his
     // stump, because the copy had no bodies in VR and hung frozen. The copy now keeps its bodies (player_dismember_pre), hangs
     // from his stump and falls as in flat: vanilla.)
+    // Round 21 test switch (dev_script "hsvr.cut_hold_unbreakable 1"): the game's -61 hold to a new cut-off copy is made unbreakable
+    // (SetLinearBreakable/SetAngularBreakable false), to see whether the VR copy falls because the hold breaks (round 20: force spikes
+    // to lin ~800 / ang 2000-8000, then freezes like flat's broken hold, IsBroken 0) - flat broke at lin 759 / ang 3364.
+    std::atomic<bool> g_cut_hold_unbreakable{false};
+    double g_cut_hold_early = -1.0; // round 30 test: hsvr.cut_hold_early_breakable <threshold> (-1 off)
+    // Round 22: what takes the game's hold out of the physics 0.23 s after a VR cut (force frozen, IsBroken 0, unbreakable too)?
+    // For 0.6 s after a cut, every call of these engine functions on his mesh, the cut-off copy, the hold or anything else owned by
+    // his pawn is logged, ours (through ProcessEvent) included, with the calling Blueprint function and bytecode offset.
+    double g_cut_call_until = -1.0;
+    UObject* g_cut_call_limb = nullptr;
+    UObject* live_posed_pawn();
+    void cut_call_hook(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
+    {
+        if (hsvr::now_seconds() > g_cut_call_until) return;
+        UObject* target = context.Context;
+        if (!target) return;
+        UFunction* hooked = static_cast<UFunction*>(custom_data);
+        UObject* pawn = g_pose.pawn;
+        if (!pawn) { UObject* p = nullptr; find_pawn_mesh(&p); pawn = p; }
+        if (!pawn) return;
+        UObject* outer = target->GetOuterPrivate();
+        if (!(target == pawn || outer == pawn || target == g_cut_call_limb)) return;
+        UFunction* caller = context.TheStack.Node();
+        long long offset = -1;
+        if (caller && caller != hooked)
+        {
+            const auto& script = caller->GetScript();
+            if (context.TheStack.Code() && script.GetData()) offset = (long long)(context.TheStack.Code() - script.GetData());
+        }
+        // The call's arguments (the hook's frame is the hooked function's own: its Locals are the parameters).
+        std::wstring args;
+        if (uint8_t* locals = context.TheStack.Locals(); locals && caller == hooked)
+            for (FProperty* p : hooked->ForEachProperty())
+            {
+                std::wstring kind = p->GetClass().GetName();
+                uint8_t* at = locals + p->GetOffset_Internal();
+                wchar_t buf[128];
+                if (kind == STR("BoolProperty")) swprintf(buf, 128, L"%ls=%d ", p->GetName().c_str(), (int)(*at != 0));
+                else if (kind == STR("StructProperty") && p->GetSize() == 24)
+                {
+                    double v[3];
+                    std::memcpy(v, at, sizeof(v));
+                    swprintf(buf, 128, L"%ls=(%.2f %.2f %.2f) ", p->GetName().c_str(), v[0], v[1], v[2]);
+                }
+                else continue;
+                args += buf;
+            }
+        HSVR_LOG("Cut call t+%.3f: %ls on %ls from %ls @%lld %ls", hsvr::now_seconds() - (g_cut_call_until - 0.6), hooked->GetName().c_str(), target->GetName().c_str(),
+                 !caller ? STR("?") : (caller == hooked ? STR("ProcessEvent (C++ or the mod)") : caller->GetName().c_str()), offset, args.c_str());
+    }
+    void install_cut_call_watch()
+    {
+        static bool installed = false;
+        if (installed) return;
+        installed = true;
+        int n = 0;
+        for (const TCHAR* path :
+             {STR("/Script/Engine.SkinnedMeshComponent:HideBoneByName"), STR("/Script/Engine.SkinnedMeshComponent:UnHideBoneByName"),
+              STR("/Script/Engine.SkinnedMeshComponent:SetLeaderPoseComponent"), STR("/Script/Engine.SkinnedMeshComponent:SetPhysicsAsset"),
+              STR("/Script/Engine.SkeletalMeshComponent:SetSkeletalMeshAsset"), STR("/Script/Engine.SkinnedMeshComponent:SetSkinnedAssetAndUpdate"),
+              STR("/Script/Engine.SkeletalMeshComponent:SetPhysicsAsset"), STR("/Script/Engine.SkeletalMeshComponent:SetAllBodiesBelowPhysicsDisabled"),
+              STR("/Script/Engine.SkeletalMeshComponent:SetAllBodiesBelowSimulatePhysics"), STR("/Script/Engine.SkeletalMeshComponent:SetAllBodiesSimulatePhysics"),
+              STR("/Script/Engine.SkeletalMeshComponent:SetConstraintProfile"), STR("/Script/Engine.SkeletalMeshComponent:SetConstraintProfileForAll"),
+              STR("/Script/Engine.SkeletalMeshComponent:BreakConstraint"), STR("/Script/Engine.SkeletalMeshComponent:SetAllMassScale"),
+              STR("/Script/Engine.SkeletalMeshComponent:SetAllBodiesPhysicsBlendWeight"), STR("/Script/Engine.SkeletalMeshComponent:ResetAllBodiesSimulatePhysics"),
+              STR("/Script/Engine.SkeletalMeshComponent:SetEnablePhysicsBlending"), STR("/Script/Engine.SkeletalMeshComponent:SetUpdateAnimationInEditor"),
+              STR("/Script/Engine.PrimitiveComponent:SetSimulatePhysics"), STR("/Script/Engine.PrimitiveComponent:SetCollisionEnabled"),
+              STR("/Script/Engine.PrimitiveComponent:SetCollisionProfileName"), STR("/Script/Engine.PrimitiveComponent:SetCollisionObjectType"),
+              STR("/Script/Engine.PrimitiveComponent:SetMassOverrideInKg"), STR("/Script/Engine.PrimitiveComponent:SetMassScale"),
+              STR("/Script/Engine.PrimitiveComponent:SetEnableGravity"), STR("/Script/Engine.PrimitiveComponent:PutRigidBodyToSleep"),
+              STR("/Script/Engine.PrimitiveComponent:SetCollisionResponseToAllChannels"), STR("/Script/Engine.PrimitiveComponent:IgnoreComponentWhenMoving"),
+              STR("/Script/Engine.ActorComponent:K2_DestroyComponent"), STR("/Script/Engine.ActorComponent:SetActive"),
+              STR("/Script/Engine.SceneComponent:K2_AttachToComponent"), STR("/Script/Engine.SceneComponent:K2_DetachFromComponent"),
+              STR("/Script/Engine.SceneComponent:SetWorldScale3D"), STR("/Script/Engine.SceneComponent:SetRelativeScale3D"),
+              STR("/Script/Engine.SceneComponent:K2_SetWorldTransform"), STR("/Script/Engine.SceneComponent:K2_SetWorldLocation"),
+              STR("/Script/Engine.SceneComponent:K2_SetRelativeLocation"), STR("/Script/Engine.SceneComponent:K2_AddRelativeLocation"),
+              STR("/Script/Engine.SceneComponent:SetVisibility"), STR("/Script/Engine.SceneComponent:SetHiddenInGame"),
+              STR("/Script/Engine.PhysicsConstraintComponent:SetConstrainedComponents"), STR("/Script/Engine.PhysicsConstraintComponent:BreakConstraint"),
+              STR("/Script/Engine.PhysicsConstraintComponent:SetDisableCollision"), STR("/Script/Engine.PhysicsConstraintComponent:SetConstraintReferenceFrame"),
+              STR("/Script/Engine.PhysicsConstraintComponent:SetConstraintReferencePosition"), STR("/Script/Engine.PhysicsConstraintComponent:SetLinearXLimit"),
+              STR("/Script/Engine.PhysicsConstraintComponent:SetLinearBreakable"), STR("/Script/Engine.PhysicsConstraintComponent:SetAngularBreakable"),
+              STR("/Script/Engine.PhysicsConstraintComponent:SetConstraintMode"),
+              STR("/Script/Engine.SceneComponent:K2_SetWorldLocationAndRotation"), STR("/Script/Engine.SceneComponent:K2_SetRelativeLocationAndRotation"),
+              STR("/Script/Engine.SceneComponent:K2_SetWorldRotation"), STR("/Script/Engine.SceneComponent:K2_SetRelativeRotation"),
+              STR("/Script/Engine.SceneComponent:K2_SetRelativeTransform"), STR("/Script/Engine.SceneComponent:K2_AddWorldOffset"),
+              STR("/Script/Engine.SceneComponent:K2_AddLocalOffset"), STR("/Script/Engine.SkeletalMeshComponent:SetAllBodiesBelowPhysicsBlendWeight"),
+              STR("/Script/Engine.Actor:K2_SetActorLocation"), STR("/Script/Engine.Actor:K2_SetActorLocationAndRotation"),
+              STR("/Script/Engine.Actor:K2_SetActorTransform"), STR("/Script/Engine.Actor:K2_SetActorRotation"), STR("/Script/Engine.Actor:K2_TeleportTo")})
+        {
+            UFunction* fn = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, path);
+            if (!fn) continue;
+            UObjectGlobals::RegisterHook(fn, &cut_call_hook, [](Unreal::UnrealScriptFunctionCallableContext&, void*) {}, fn);
+            ++n;
+        }
+        HSVR_LOG("Cut call: watching %d engine functions for 0.6 s after each cut of his", n);
+    }
+    UObject* cut_hold_of(UObject* pawn, UObject* mesh, UObject* limb)
+    {
+        if (!pawn || !mesh || !limb) return nullptr;
+        std::vector<UObject*> cons;
+        find_all_of(STR("PhysicsConstraintComponent"), cons);
+        for (UObject* c : cons)
+        {
+            if (!c || gone(c) || c->GetOuterPrivate() != pawn || c->GetName().find(STR("PhysicsConstraintComponent-61")) == std::wstring::npos) continue;
+            Call cc(c, STR("GetConstrainedComponents"));
+            if (!cc.run()) continue;
+            UObject* c1 = cc.object_result(STR("OutComponent1"));
+            UObject* c2 = cc.object_result(STR("OutComponent2"));
+            if ((c1 == limb && c2 == mesh) || (c1 == mesh && c2 == limb)) return c;
+        }
+        return nullptr;
+    }
+    // Round 23 test (dev_script "hsvr.body_trace <seconds>"): every tick, for his pelvis / lowerarm_l / hand_r / foot_r: the bone, the
+    // physics body (centre of mass) to 0.1 cm, the speed the physics reports and the speed from the body's own move since the last
+    // tick. Round 21: his posed (kinematic) forearm read 350-890 cm/s while moving ~50 cm/s, a standing foot 44-67 cm/s (flat 0-4):
+    // where does that speed come from? (Also turns on the "Cut call" watch for the same time.)
+    double g_body_trace_until = -1.0;
+    // Round 27 (during hsvr.body_trace): where his pelvis and left forearm bodies are, and the speed they report, at several points
+    // inside one frame, in order (seq): the mod's pose (start, after it places his mesh), before and after his tick, the mod's tick.
+    // A body found at two places inside a frame shows what gives it the speed it never moves at.
+    void frame_probe(const char* tag)
+    {
+        if (hsvr::now_seconds() > g_body_trace_until) return;
+        UObject* mesh = g_pose.mesh;
+        if (!mesh) return;
+        static long long seq = 0;
+        std::string line;
+        for (const char* b : {"pelvis", "lowerarm_l"})
+        {
+            hsvr::Vec3 bl{};
+            bone_location(mesh, b, bl);
+            Call cm(mesh, STR("GetCenterOfMass"));
+            cm.name(STR("BoneName"), bone_fname(b));
+            hsvr::Vec3 com = cm.run() ? cm.vec() : hsvr::Vec3{};
+            Call v(mesh, STR("GetPhysicsLinearVelocity"));
+            v.name(STR("BoneName"), bone_fname(b));
+            hsvr::Vec3 vel = v.run() ? v.vec() : hsvr::Vec3{};
+            char buf[200];
+            snprintf(buf, sizeof(buf), "%s bone (%.2f %.2f %.2f) body (%.2f %.2f %.2f) v (%.0f %.0f %.0f); ", b, bl.x, bl.y, bl.z, com.x, com.y, com.z, vel.x, vel.y, vel.z);
+            line += buf;
+        }
+        Call ml(mesh, STR("K2_GetComponentLocation"));
+        hsvr::Vec3 m = ml.run() ? ml.vec() : hsvr::Vec3{};
+        HSVR_LOG("Frame probe %lld %s: mesh (%.2f %.2f %.2f); %s", ++seq, tag, m.x, m.y, m.z, line.c_str());
+    }
+    void body_trace_tick(UObject* pawn, UObject* mesh)
+    {
+        double now = hsvr::now_seconds();
+        if (now > g_body_trace_until || !pawn || !mesh) return;
+        static double last_t = -1.0;
+        static hsvr::Vec3 last_com[4];
+        static const char* bones[4] = {"pelvis", "lowerarm_l", "hand_r", "foot_r"};
+        double dt = last_t < 0.0 ? 0.0 : now - last_t;
+        std::string line;
+        for (int i = 0; i < 4; ++i)
+        {
+            hsvr::Vec3 bl{};
+            bone_location(mesh, bones[i], bl);
+            Call cm(mesh, STR("GetCenterOfMass"));
+            cm.name(STR("BoneName"), bone_fname(bones[i]));
+            hsvr::Vec3 com = cm.run() ? cm.vec() : hsvr::Vec3{};
+            Call v(mesh, STR("GetPhysicsLinearVelocity"));
+            v.name(STR("BoneName"), bone_fname(bones[i]));
+            hsvr::Vec3 vel = v.run() ? v.vec() : hsvr::Vec3{};
+            double moved = dt > 0.0 ? hsvr::length(com - last_com[i]) / dt : -1.0;
+            last_com[i] = com;
+            char buf[220];
+            snprintf(buf, sizeof(buf), "%s sim %d bone (%.1f %.1f %.1f) body (%.1f %.1f %.1f) v (%.0f %.0f %.0f) |v| %.0f, moved %.0f cm/s; ", bones[i],
+                     is_simulating(mesh, bones[i]), bl.x, bl.y, bl.z, com.x, com.y, com.z, vel.x, vel.y, vel.z, hsvr::length(vel), moved);
+            line += buf;
+        }
+        last_t = now;
+        hsvr::Vec3 cap = actor_location(pawn);
+        Call ml(mesh, STR("K2_GetComponentLocation"));
+        hsvr::Vec3 mloc = ml.run() ? ml.vec() : hsvr::Vec3{};
+        Call mr(mesh, STR("K2_GetComponentRotation"));
+        hsvr::Vec3 mrot = mr.run() ? mr.vec() : hsvr::Vec3{};
+        Call cv(pawn, STR("GetVelocity"));
+        hsvr::Vec3 capv = cv.run() ? cv.vec() : hsvr::Vec3{};
+        HSVR_LOG("Body trace dt %.4f: capsule (%.2f %.2f %.2f) v (%.0f %.0f %.0f), mesh (%.2f %.2f %.2f) rot (%.2f %.2f %.2f); %s", dt, cap.x, cap.y, cap.z, capv.x, capv.y,
+                 capv.z, mloc.x, mloc.y, mloc.z, mrot.x, mrot.y, mrot.z, line.c_str());
+    }
+
     void dismember_watch_tick(UObject* pawn)
     {
         using namespace hsvr;
@@ -17776,6 +18013,7 @@ namespace
         UObject* mesh = g_pose.mesh;
         if (!mesh && pawn) mesh = object_property(pawn, STR("Mesh")); // flat runs
         if (!pawn || !mesh) return;
+        body_trace_tick(pawn, mesh);
         UObject* limb = object_property(pawn, STR("Dismembered Limb"));
         double now = now_seconds();
         if (limb && limb != last_limb)
@@ -17794,6 +18032,67 @@ namespace
             snprintf(tag, sizeof(tag), "cut t+%.3f", now - cut_at);
             injury_body_report(mesh, tag);
             injury_copy_report(pawn, tag);
+        }
+        // Round 21 (round 35: 2 s): the hold every tick: force, broken, distance of the copy's Spawn Bone from his.
+        if (cut_at >= 0.0 && now - cut_at < 2.0 && limb && !gone(limb))
+        {
+            static UObject* hold = nullptr;
+            static UObject* hold_limb = nullptr;
+            if (hold_limb != limb)
+            {
+                hold_limb = limb;
+                hold = cut_hold_of(pawn, mesh, limb);
+                if (hold && g_cut_hold_unbreakable.load())
+                {
+                    Call lb(hold, STR("SetLinearBreakable"));
+                    lb.flag(STR("bLinearBreakable"), false);
+                    lb.number(STR("LinearBreakThreshold"), 0.0);
+                    lb.run();
+                    Call ab(hold, STR("SetAngularBreakable"));
+                    ab.flag(STR("bAngularBreakable"), false);
+                    ab.number(STR("AngularBreakThreshold"), 0.0);
+                    ab.run();
+                    HSVR_LOG("Cut hold: %ls made unbreakable (test)", hold->GetName().c_str());
+                }
+            }
+            // Round 30 test (hsvr.cut_hold_early_breakable <threshold>): the mod makes the hold breakable itself at t+0.05, before the
+            // game does (t+0.22), with that threshold. Does the hold stop at once (the call), or only when overloaded?
+            static UObject* early_done = nullptr;
+            if (hold && !gone(hold) && g_cut_hold_early >= 0.0 && early_done != hold && now - cut_at >= 0.05)
+            {
+                early_done = hold;
+                Call lb(hold, STR("SetLinearBreakable"));
+                lb.flag(STR("bLinearBreakable"), true);
+                lb.number(STR("LinearBreakThreshold"), g_cut_hold_early);
+                lb.run();
+                HSVR_LOG("Cut hold t+%.3f: %ls made linear-breakable at %.0f by the mod (test)", now - cut_at, hold->GetName().c_str(), g_cut_hold_early);
+            }
+            if (hold && !gone(hold))
+            {
+                FName sb = FName(STR("None"), FNAME_Add);
+                if (FProperty* p = prop_chain(pawn, STR("Spawn Bone")); p && p->GetClass().GetName() == STR("NameProperty"))
+                    sb = *reinterpret_cast<FName*>(reinterpret_cast<uint8_t*>(pawn) + p->GetOffset_Internal());
+                Call f(hold, STR("GetConstraintForce"));
+                bool fr = f.run();
+                Call br(hold, STR("IsBroken"));
+                br.run();
+                FProperty* r = br.param(STR("ReturnValue"));
+                Call cmh(mesh, STR("GetCenterOfMass"));
+                cmh.name(STR("BoneName"), sb);
+                Vec3 his = cmh.run() ? cmh.vec() : Vec3{};
+                Call cmc(limb, STR("GetCenterOfMass"));
+                cmc.name(STR("BoneName"), sb);
+                Vec3 cp = cmc.run() ? cmc.vec() : Vec3{};
+                Call vc(limb, STR("GetPhysicsLinearVelocity"));
+                vc.name(STR("BoneName"), sb);
+                Vec3 cv = vc.run() ? vc.vec() : Vec3{};
+                Call vh(mesh, STR("GetPhysicsLinearVelocity"));
+                vh.name(STR("BoneName"), sb);
+                Vec3 hv = vh.run() ? vh.vec() : Vec3{};
+                HSVR_LOG("Cut hold t+%.3f: force lin %.0f ang %.0f, broken %d, %ls bodies his (%.0f %.0f %.0f) %.0f cm/s copy (%.0f %.0f %.0f) %.0f cm/s, %.1f cm apart",
+                         now - cut_at, fr ? length(f.vec(STR("OutLinearForce"))) : -1.0, fr ? length(f.vec(STR("OutAngularForce"))) : -1.0,
+                         r ? (int)read_param_bool(br.buffer.data(), r) : -1, sb.ToString().c_str(), his.x, his.y, his.z, length(hv), cp.x, cp.y, cp.z, length(cv), length(cp - his));
+            }
         }
         if (now > until || now < next) return;
         next = now + 0.5;
@@ -21411,7 +21710,21 @@ namespace
                 HSVR_LOG("Grab: new character with the %s grip still closed from the last one: not a squeeze until let go", stale[0] && stale[1] ? "both" : stale[0] ? "left" : "right");
         }
         for (int side = 0; side < 2; ++side)
-            if (stale[side] && (g_fake_squeeze[side].load() >= 0.0f ? g_fake_squeeze[side].load() : state.hand[side].squeeze) <= 0.35f) stale[side] = false;
+            if (stale[side] && (g_fake_squeeze[side].load() >= 0.0f ? g_fake_squeeze[side].load() : state.hand[side].squeeze) <= 0.35f)
+            {
+                stale[side] = false;
+                // The game put this round's weapon in the hand while that grip was closed: the grip has been holding it,
+                // so opening the grip lets go of it like any other release. Counted as held here, the release below drops
+                // it this tick. Left open, the weapon stayed in the hand and took a second squeeze and release to drop, so
+                // grab read as a toggle (playtest 2026-12-12 38:25, 4 rounds). A forearm-strapped pavise is not held by the
+                // grip and stays strapped.
+                UObject* w = pawn ? object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R")) : nullptr;
+                if (w && !is_fist(w) && !is_mounted(w))
+                {
+                    held[side] = true;
+                    HSVR_LOG("Grab: %s grip closed since the round began opened: lets go of %ls", side == 0 ? "left" : "right", w->GetName().c_str());
+                }
+            }
         // Not marked as the game's fist (pose_fist_mark_spawned 0: its one-shot removal fired at once,
         // "R Hand Active" being 0 in VR, fist test 6), so its other reasons are the mod's: knocked
         // out or falling, the fist opens.
@@ -21463,6 +21776,26 @@ namespace
         }
         if (!cfg.pose_grab_button || !pawn || !mesh || (!faked && (!state.active || !state.focused)) || !g_pose_active.load())
         {
+            // The game's body has him (a leg cut, Fallen) while he is awake and the controllers are live: a grip he opens
+            // lets go of the weapon in that hand now, through the game's own drop, as it does when he is up. Before, the
+            // release waited until the body was posed again, so the sword stayed in his hand while he lay there
+            // (playtest 2026-12-12 49:13: let go after the leg cut, never got up, the sword never fell). A strapped pavise
+            // stays strapped; objects and scabbards keep waiting for the posed body.
+            if (cfg.pose_grab_button && pawn && mesh && (faked || (state.active && state.focused)) && !g_pose_active.load())
+            {
+                double conscious = read_number_variable(pawn, STR("Consciousness"));
+                for (int side = 0; side < 2 && conscious != 0.0; ++side)
+                {
+                    float sq = g_fake_squeeze[side].load() >= 0.0f ? g_fake_squeeze[side].load() : state.hand[side].squeeze;
+                    if (!held[side] || stale[side] || sq > 0.35f) continue;
+                    UObject* w = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
+                    if (!w || is_fist(w) || is_mounted(w)) continue;
+                    held[side] = false;
+                    if (g_two.active && (side == g_two.second || side == g_two.main)) end_two_hand("grip released while down");
+                    drop_weapon(side, pawn, false, true);
+                    HSVR_LOG("Grab: %s grip let go while the game's body has him: dropped %ls", side == 0 ? "left" : "right", w->GetName().c_str());
+                }
+            }
             if (held[0] || held[1])
                 HSVR_LOG_EVERY(2.0, "Grab: skipped a tick with a grip held (pawn %d, mesh %d, faked %d, controllers active %d focused %d, body posed %d)", pawn != nullptr,
                                mesh != nullptr, (int)faked, (int)state.active, (int)state.focused, (int)g_pose_active.load());
@@ -26490,7 +26823,14 @@ namespace
         }
         UObject* posed = target ? live_posed_pawn() : nullptr;
         if (!target || !posed) return;
-        if (!caller || caller == hooked) return; // ours, through ProcessEvent
+        if (!caller) return;
+        if (caller == hooked)
+        {
+            // Through ProcessEvent (the mod, or C++): logged only for his own mesh (round 32: who wakes his posed bodies).
+            if (target != g_pose.mesh) return;
+            HSVR_LOG_EVERY(0.2, "Force: %ls on his mesh through ProcessEvent (the mod or C++)", hooked->GetName().c_str());
+            return;
+        }
         UObject* outer = target->GetOuterPrivate();
         if (outer && !is_a(outer, STR("Actor")))
         {
@@ -36890,6 +37230,7 @@ namespace
             return;
         }
         if (!is_receive_tick(context, function)) return;
+        frame_probe("after his tick");
         scabbard_restore(context); // first, posed or not: it was hidden for his tick only
         burn_watch_tick(context);
         for (auto& pin : g_pawn_pins) set_variable(context, pin.first.c_str(), pin.second, nullptr, nullptr);
@@ -39374,7 +39715,12 @@ namespace
             set_variable(gm, STR("All Enemies Dead"), 0.0);
             if (int32_t* count = value_ptr<int32_t>(gm, STR("Enemy Count"))) *count = 100;
         }
-        HSVR_LOG("TestRoom: respawn: the game put up its win screen; taken down (time, Rounds Won, Match Won and Enemy Count put back)");
+        // The win also sets his own Match Won (Player); left on, the game's G hold reads it as "won"
+        // and continues instead of surrendering (d8ibvz surrender_hold failed so 2026-12-12).
+        UObject* pawn = nullptr;
+        find_pawn_mesh(&pawn);
+        if (pawn) set_bool_property(pawn, STR("Match Won (Player)"), false);
+        HSVR_LOG("TestRoom: respawn: the game put up its win screen; taken down (time, Rounds Won, Match Won, Match Won (Player) and Enemy Count put back)");
     }
 
     void room_watch_winscreen()
@@ -42183,6 +42529,8 @@ namespace
         g_floor_miss_until = -1.0;
         g_fake_rstick.store(false);
         g_fake_stick_click.store(false);
+        g_fake_surrender.store(false);
+        g_count_surrender_presses.store(0);
         g_fake_rstick_y.store(-9.0);
         g_fake_wheel_button.store(false);
         g_fake_wheel_hover[0].store(-2);
@@ -42932,6 +43280,7 @@ namespace
             else known = false;
         }
         else if (w == "kicks") value = g_count_kicks.load();
+        else if (w == "surrender_presses") value = g_count_surrender_presses.load();
         else if (w == "wheel_open") value = g_wheel.open ? 1.0 : 0.0;          // the weapon wheel is up
         else if (w == "build_known") value = hsvr::game_build_poll().known;      // 1 tested build, 0 not, -1 not decided yet
         else if (w == "build_source") value = hsvr::game_build_poll().source;    // 2 Steam build id, 1 exe hash, 0 nothing read
@@ -43119,6 +43468,8 @@ namespace
         else if (w == "mount_pick_cm_l" || w == "mount_pick_cm_r") value = g_mount_pick[w.back() == 'l' ? 0 : 1].cm; // palm to the chosen handle at the take, -1 = none
         else if (w == "mount_handle_l" || w == "mount_handle_r") value = mount_on_handle(w.back() == 'l' ? 0 : 1) ? 1.0 : 0.0; // fist on its handle, strapped on
         else if (w == "mount_off_l" || w == "mount_off_r") value = mount_off_cm(w.back() == 'l' ? 0 : 1); // cm off its place on the forearm, -1 = none
+        else if (w == "mount_strap_off_l" || w == "mount_strap_off_r") value = mount_strap_off_cm(w.back() == 'l' ? 0 : 1); // cm off the strap's own place (no slide), -1 = none
+        else if (w == "mount_slide_l" || w == "mount_slide_r") value = mount_slide_cm(w.back() == 'l' ? 0 : 1); // cm its place slid from the strap's own, -1 = none
         else if (w == "mount_lag_l" || w == "mount_lag_r") value = mount_lag_cm(w.back() == 'l' ? 0 : 1); // cm off where your forearm puts it, -1 = none
         else if (w == "mount_rides_l" || w == "mount_rides_r") value = g_mount_ride[w.back() == 'l' ? 0 : 1].t; // drawn forearm on it, 0..1
         else if (w == "food") value = read_number_variable(pawn, STR("Nutrients Due"));
@@ -43416,6 +43767,62 @@ namespace
                 // second, also across respawns), so an unattended fight stays a fight.
                 g_script_player_immortal = true;
                 HSVR_LOG("Script: hsvr.player_immortal: on");
+                continue;
+            }
+            if (entry.command.rfind("hsvr.body_trace ", 0) == 0)
+            {
+                double secs = atof(entry.command.c_str() + 16);
+                install_cut_call_watch();
+                g_body_trace_until = hsvr::now_seconds() + secs;
+                g_cut_call_until = g_body_trace_until;
+                g_cut_trace_until = (std::max)(g_cut_trace_until, g_body_trace_until); // flat runs: keeps the watch tick going
+                HSVR_LOG("Script: hsvr.body_trace %.1f s", secs);
+                if (UObject* m = g_pose.mesh)
+                {
+                    std::string props;
+                    for (const TCHAR* name : {STR("KinematicBonesUpdateType"), STR("PhysicsTransformUpdateMode"), STR("bUpdateJointsFromAnimation"),
+                                              STR("bUpdateMeshWhenKinematic"), STR("bEnablePhysicsOnDedicatedServer"), STR("bDeferKinematicBoneUpdate"),
+                                              STR("bLocalSpaceSimulation"), STR("bBlendPhysics"), STR("PrimaryComponentTick")})
+                    {
+                        FProperty* p = prop_chain(m, name);
+                        char part[96];
+                        if (!p) snprintf(part, sizeof(part), "%ls ?, ", name);
+                        else
+                        {
+                            const uint8_t* at = reinterpret_cast<uint8_t*>(m) + p->GetOffset_Internal();
+                            std::wstring kind = p->GetClass().GetName();
+                            if (kind == STR("BoolProperty")) snprintf(part, sizeof(part), "%ls %d, ", name, (int)number_property(m, p));
+                            else if (kind == STR("StructProperty")) snprintf(part, sizeof(part), "%ls tick group %d, ", name, (int)at[0x8]);
+                            else snprintf(part, sizeof(part), "%ls %d, ", name, (int)at[0]);
+                        }
+                        props += part;
+                    }
+                    HSVR_LOG("Body trace: his mesh %s", props.c_str());
+                }
+                continue;
+            }
+            if (entry.command.rfind("hsvr.mount_slide_live ", 0) == 0)
+            {
+                g_mount_slide_placed = entry.command.back() == '0';
+                HSVR_LOG("Script: hsvr.mount_slide_live %d", (int)!g_mount_slide_placed);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.posed_lock ", 0) == 0)
+            {
+                g_posed_lock = entry.command.back() != '0';
+                HSVR_LOG("Script: hsvr.posed_lock %d", (int)g_posed_lock);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.cut_hold_early_breakable ", 0) == 0)
+            {
+                g_cut_hold_early = atof(entry.command.c_str() + 30);
+                HSVR_LOG("Script: hsvr.cut_hold_early_breakable %.0f", g_cut_hold_early);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.cut_hold_unbreakable ", 0) == 0)
+            {
+                g_cut_hold_unbreakable.store(entry.command.back() != '0');
+                HSVR_LOG("Script: hsvr.cut_hold_unbreakable %d", (int)g_cut_hold_unbreakable.load());
                 continue;
             }
             if (entry.command.rfind("hsvr.cut_sim_flat ", 0) == 0)
@@ -45992,6 +46399,12 @@ namespace
                 HSVR_LOG("Script: hsvr.press_x %d", (int)g_fake_x.load());
                 continue;
             }
+            if (entry.command.rfind("hsvr.press_surrender ", 0) == 0)
+            {
+                g_fake_surrender.store(atoi(entry.command.c_str() + 21) != 0);
+                HSVR_LOG("Script: hsvr.press_surrender %d", (int)g_fake_surrender.load());
+                continue;
+            }
             if (entry.command.rfind("hsvr.press_rstick ", 0) == 0)
             {
                 g_fake_rstick.store(atoi(entry.command.c_str() + 18) != 0);
@@ -46891,17 +47304,12 @@ namespace
     // menus_and_prompts.md). Called only while the game window is in front.
     //  - Left menu button = Escape, down while held: opens the pause menu, and holding it closes the
     //    pause menu (UI_Pause_Eng's Tick closes itself while Escape is held).
-    //  - Right A held menu_continue_hold_s = "Hold G to continue": calls the player's VO Deescalate
-    //    (what the game's held Talk calls after a win: UI_WIN, then UI_NextFIght), only while the
-    //    GameMode's "Match Won" is set and his "Player Match End" is not. G itself also surrenders
-    //    (held when not won) and bites (double press), so the key is never sent.
+    // (Right A, the game's G, is surrender_button.)
     void menu_buttons(const hsvr::Config& cfg, HWND game_window)
     {
         using namespace hsvr;
         static bool escape_down = false;
         static HWND escape_window = nullptr;
-        static double continue_since = -1.0;
-        static bool continue_done = false;
         ControllerState state = controllers_state();
         bool live = cfg.menu_buttons && state.active && state.focused && game_window;
         const LPARAM escape_scan = (LPARAM)MapVirtualKeyW(VK_ESCAPE, MAPVK_VK_TO_VSC) << 16;
@@ -46920,49 +47328,6 @@ namespace
             PostMessageW(escape_window, WM_KEYUP, VK_ESCAPE, escape_scan | 1 | (LPARAM)0xC0000000);
             HSVR_LOG("Menu: left menu button up");
         }
-
-        bool a = (live && state.hand[1].primary) || g_fake_continue.load();
-        if (!a)
-        {
-            // A short tap of right A: slow motion (slowmo_input 1; run in jump_slowmo_buttons) or the kick (kick_input 2).
-            if (continue_since >= 0.0 && !continue_done && now_seconds() - continue_since < cfg.kick_tap_s)
-            {
-                if (cfg.slowmo_input == 1) g_slomo_tap.store(true);
-                if (cfg.kick_input == 2)
-                {
-                    UObject* pawn = nullptr;
-                    find_pawn_mesh(&pawn);
-                    fire_kick(pawn, cfg, "right A tapped");
-                }
-            }
-            continue_since = -1.0;
-            continue_done = false;
-            return;
-        }
-        double now = now_seconds();
-        if (continue_since < 0.0) continue_since = now;
-        if (continue_done || now - continue_since < cfg.menu_continue_hold_s) return;
-        continue_done = true; // once per hold
-        UObject* pawn = nullptr;
-        find_pawn_mesh(&pawn);
-        UObject* viewport = object_property(g_engine, STR("GameViewport"));
-        UObject* world = object_property(viewport, STR("World"));
-        UObject* game_mode = object_property(world, STR("AuthorityGameMode"));
-        bool won = bool_property(game_mode, STR("Match Won"));
-        bool ended = bool_property(pawn, STR("Player Match End"));
-        UFunction* fn = pawn ? func_chain(pawn, STR("VO Deescalate")) : nullptr;
-        if (!pawn || !game_mode || !fn || !won || ended)
-        {
-            HSVR_LOG("Menu: A held, not continuing (character %s, game mode %s, VO Deescalate %s, Match Won %d, Player Match End %d)",
-                     pawn ? "found" : "missing", game_mode ? "found" : "missing", fn ? "found" : "missing", (int)won, (int)ended);
-            return;
-        }
-        std::vector<uint8_t> block = param_block(fn);
-        uint8_t* parameters = block.data();
-        pawn->ProcessEvent(fn, parameters);
-        controllers_buzz(1, 0.6f);
-        HSVR_LOG("Menu: A held %.1f s after a won fight: VO Deescalate called (Player Match End now %d)", cfg.menu_continue_hold_s,
-                 (int)bool_property(pawn, STR("Player Match End")));
     }
 
     // Jump and slow motion on the controllers: the game's own input events, called the way a key
@@ -46998,7 +47363,7 @@ namespace
             for (int h = 0; h < 2; ++h)
             {
                 const HandState& hs = state.hand[h];
-                if (hs.trigger > 0.5f || hs.squeeze > 0.5f || hs.primary || hs.secondary || hs.stick_click || hs.menu || hs.marker ||
+                if (hs.trigger > 0.5f || hs.squeeze > 0.5f || hs.primary || hs.secondary || hs.stick_click || hs.menu || hs.marker || hs.surrender ||
                     std::fabs(hs.stick_x) > 0.7f || std::fabs(hs.stick_y) > 0.7f)
                     ctl = true;
             }
@@ -47270,6 +47635,114 @@ namespace
             UObject* gi = object_property(pawn, STR("GI Settings"));
             HSVR_LOG("SloMo: on, time dilation %.2f, stamina %.2f", gi ? read_number_variable(gi, STR("Time Dilation")) : -1.0,
                      read_number_variable(pawn, STR("Stamina")));
+        }
+    }
+
+    // Right A is the game's G key (Matthew 2026-12-12: surrender on "the same button as accepting victory like it is in
+    // flat screen"). A short tap of right A (under kick_tap_s) stays slow motion (slowmo_input 1) or the kick (kick_input 2);
+    // held past kick_tap_s (surrender_input 1) it presses G, and letting go releases G: the character's own G pressed /
+    // released input events, the way the key itself calls them, so the game alone decides what the hold does: after a won
+    // fight it continues (its check 0.2 s into the hold sees the win), during the fight a long enough hold (about 2 s at full
+    // health, less when hurt, sooner when down) gives up, and a press after giving up takes it back. A's tap never reaches
+    // G, so A never insults or bites. surrender_input 2 puts G on Steam Frame left D-pad Right instead (whole presses, taps
+    // and double presses as the key; a press that comes with the bug marker, D-pad Left under the same thumb, within
+    // jump_marker_guard_s is dropped). Nothing is sent while a menu is up or the game is paused (the key reaches no
+    // character then either).
+    constexpr const TCHAR* kSurrenderAction = STR("Talk");
+    void surrender_button(const hsvr::Config& cfg, bool menu_up)
+    {
+        using namespace hsvr;
+        static bool down = false, spent = false;
+        static double wait = -1.0, since = -1.0, marker_at = -1e9, a_since = -1.0;
+        static UObject* down_pawn = nullptr;
+        ControllerState state = controllers_state();
+        const bool live = state.active && state.focused && !g_kbm.load();
+        const double now = now_seconds();
+        UObject* pawn = nullptr;
+        find_pawn_mesh(&pawn);
+
+        // Right A: tap = slow motion / kick; held = G (surrender_input 1).
+        const bool a = (live && state.hand[1].primary) || g_fake_continue.load();
+        if (a && a_since < 0.0) a_since = now;
+        const bool a_held = a && now - a_since >= cfg.kick_tap_s;
+        if (!a && a_since >= 0.0)
+        {
+            if (now - a_since < cfg.kick_tap_s)
+            {
+                if (cfg.slowmo_input == 1) g_slomo_tap.store(true);
+                if (cfg.kick_input == 2) fire_kick(pawn, cfg, "right A tapped");
+            }
+            a_since = -1.0;
+        }
+
+        // Left D-pad Right (surrender_input 2).
+        const bool fake = g_fake_surrender.load();
+        const bool dpad = cfg.surrender_input == 2 && live && state.hand[0].surrender;
+        const bool marker = live && state.hand[0].marker;
+        if (marker) marker_at = now;
+        const char* what = cfg.surrender_input == 2 ? "left D-pad Right" : "right A held";
+        bool b = fake || (cfg.surrender_input == 1 && a_held) || dpad;
+
+        auto call = [&](UObject* who, int key_event) -> bool {
+            UFunction* fn = who ? input_action_event(who->GetClassPrivate(), kSurrenderAction, key_event) : nullptr;
+            if (!fn) return false;
+            std::vector<uint8_t> block = param_block(fn);
+            who->ProcessEvent(fn, block.data());
+            return true;
+        };
+        auto state_line = [&](UObject* who) {
+            static char line[200];
+            snprintf(line, sizeof line, "Give Up %d, Player Match End %d, Match Won (Player) %d, health %.0f", (int)bool_property(who, STR("Give Up")),
+                     (int)bool_property(who, STR("Player Match End")), (int)bool_property(who, STR("Match Won (Player)")), read_number_variable(who, STR("Health")));
+            return line;
+        };
+        if (!b)
+        {
+            wait = -1.0;
+            spent = false;
+        }
+        else if (!down && !spent)
+        {
+            if (wait < 0.0) wait = now;
+            if (dpad && !fake && (marker || now - marker_at < cfg.jump_marker_guard_s))
+            {
+                spent = true;
+                HSVR_LOG("Surrender: left D-pad Right came with the bug marker (D-pad Left): not sent");
+            }
+            else if (menu_up)
+            {
+                spent = true;
+                HSVR_LOG("Surrender: %s with a menu up or the game paused: not sent (G reaches no character then)", what);
+            }
+            else if (dpad && !fake && now - wait < cfg.jump_marker_guard_s)
+                b = false; // not yet
+        }
+        if (spent && !down) b = false;
+        if (down && dpad && marker && !fake)
+        {
+            b = false;
+            spent = true;
+            HSVR_LOG("Surrender: the bug marker came during the hold: G let go");
+        }
+        if (down && pawn != down_pawn) { b = false; spent = true; } // a new character (level change): G is let go; press again
+        if (b && !down)
+        {
+            down = true;
+            since = now;
+            down_pawn = pawn;
+            bool ok = call(pawn, 0);
+            g_count_surrender_presses.fetch_add(ok ? 1 : 0);
+            HSVR_LOG("Surrender: %s%s: game's G (%ls) press %s [%s]", what, fake ? " (test)" : "", kSurrenderAction,
+                     ok ? "called" : (pawn ? "NOT FOUND on the character" : "skipped (no character)"), pawn ? state_line(pawn) : "-");
+        }
+        else if (!b && down)
+        {
+            down = false;
+            UObject* who = down_pawn == pawn ? pawn : nullptr; // the old character may be gone: nothing is called on it
+            down_pawn = nullptr;
+            bool ok = call(who, 1);
+            HSVR_LOG("Surrender: %s let go after %.2f s: game's G (%ls) release %s [%s]", what, now - since, kSurrenderAction,
+                     ok ? "called" : (who ? "NOT FOUND on the character" : "skipped (character changed)"), who ? state_line(who) : "-");
         }
     }
 
@@ -48287,6 +48760,7 @@ namespace
         hsvr::Config cfg = hsvr::config();
         { HSVR_SUB("tick:log_controllers"); log_controllers(cfg); }
         { HSVR_SUB("tick:body_log_tick"); body_log_tick(cfg); }
+        frame_probe("mod tick");
         { HSVR_SUB("tick:pose_probe"); pose_probe(cfg); }
         // Inside his animation update when that runs (pose_after_anim_update); here otherwise (first
         // frames, menus, the switch off), so the pose still starts and releases.
@@ -48333,6 +48807,7 @@ namespace
         {
             menu_buttons(cfg, nullptr); // lets a held Escape go
             jump_slowmo_buttons(cfg);
+            surrender_button(cfg, shared.menu_up.load() || shared.game_paused.load());
             // Like the jump: the controllers count while the headset has the game (OpenXR focus), whatever window has the desktop's
             // keyboard (a test copy's window took it in the 2026-12-08 run and the wheel refused every press).
             wheel_tick(cfg, shared.menu_up.load() || shared.game_paused.load());
@@ -48340,6 +48815,7 @@ namespace
         }
         menu_buttons(cfg, GetForegroundWindow());
         jump_slowmo_buttons(cfg);
+        surrender_button(cfg, shared.menu_up.load() || shared.game_paused.load());
         wheel_tick(cfg, shared.menu_up.load() || shared.game_paused.load());
         if (recenter)
         {

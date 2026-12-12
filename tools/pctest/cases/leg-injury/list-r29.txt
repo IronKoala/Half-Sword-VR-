@@ -1,0 +1,6 @@
+# Round 29 (fyu1tc): does the stuck speed stay gone once the game's capsule move is read not applied (zeroed once)? posed bodies teleported in place each frame?
+r29_vr_trace_take_once|steps-r29_vr_trace_take_once.txt
+r29_vr_trace_teleport|steps-r29_vr_trace_teleport.txt
+r29_vr_trace_take_teleport|steps-r29_vr_trace_take_teleport.txt
+r29_vr_foot_take_once|steps-r29_vr_foot_take_once.txt
+r29_vr_foot_teleport|steps-r29_vr_foot_teleport.txt

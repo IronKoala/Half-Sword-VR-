@@ -1,0 +1,9 @@
+# fresh
+# Cut-off left forearm: that arm hangs (the game holds its health at 0; its bones are hidden on his mesh).
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+0.9:hsvr.posed_teleport 1
+2.0:hsvr.player_dismember lowerarm_l
+2.05:hsvr.body_trace 1.5
+4.0:hsvr.expect arm_health_l <= 0.5 the game holds a cut-off arm at 0
+4.1:hsvr.expect inj_arm_l = 2 a cut-off arm hangs

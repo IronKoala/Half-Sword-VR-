@@ -1,0 +1,4 @@
+# Round 31 (fyu1tc): are his posed bodies simulating on the physics side? gravity off / told kinematic every frame
+r31_vr_trace_nograv|steps-r31_vr_trace_nograv.txt
+r31_vr_trace_reassert|steps-r31_vr_trace_reassert.txt
+r31_vr_foot_reassert|steps-r31_vr_foot_reassert.txt
