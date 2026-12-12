@@ -1,0 +1,17 @@
+# temp-food (thread 0m92i2): temperature/nutrient tick flat vs VR, idle and swinging. No foes.
+cold_flat_r1|steps-cold_flat.txt|test_room_foes=0
+cold_vr_r1|steps-cold_vr.txt|test_room_foes=0
+hot_flat_r1|steps-hot_flat.txt|test_room_foes=0
+hot_vr_r1|steps-hot_vr.txt|test_room_foes=0
+starve_flat_r1|steps-starve_flat.txt|test_room_foes=0
+starve_vr_r1|steps-starve_vr.txt|test_room_foes=0
+swing_flat_r1|steps-swing_flat.txt|test_room_foes=0
+swing_vr_r1|steps-swing_vr.txt|test_room_foes=0
+cold_flat_r2|steps-cold_flat.txt|test_room_foes=0
+cold_vr_r2|steps-cold_vr.txt|test_room_foes=0
+hot_flat_r2|steps-hot_flat.txt|test_room_foes=0
+hot_vr_r2|steps-hot_vr.txt|test_room_foes=0
+starve_flat_r2|steps-starve_flat.txt|test_room_foes=0
+starve_vr_r2|steps-starve_vr.txt|test_room_foes=0
+swing_flat_r2|steps-swing_flat.txt|test_room_foes=0
+swing_vr_r2|steps-swing_vr.txt|test_room_foes=0
