@@ -172,3 +172,49 @@ check and the strength-gain 1.5 s watch are folded into it). All round 26-32 tes
    back up dll + ini + save to the private folder (backup-<UTC>-install-fyu1tc-<commit8>), copy main.dll, ini unchanged, Matthew's standing
    authorization (cmsg_012c7x7KzMrWFVtPD6fDQyFgX9e5BQNoh24amiQxHUgJEh, cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf). The forearm
    breaking on a fast arm move does NOT block the install (report it). Commit + push. KEEP POLLING for ROUND 35.
+
+ROUND 35: WHY THE CUT-OFF FOREARM STILL DROPS IN SOME RUNS (no install unless a fix lands later). Round 34: installed; forearm held in 2
+of 3 runs, broke at t+0.62-0.68 in one with no fast arm move. Now the per-tick "Cut hold" lines run for 2 s (were 0.5 s).
+1. Installed check (expect SHA1 104E216E = this branch 39065391). Half Sword not running. Build the tip (only the log window changed).
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc -List tools\pctest\cases\arm-injury\list-r35.txt (6 VR runs + 2 flat).
+3. docs/research/fyu1tc/round35.md (plain words; check_private.py passes): per run held/broke, when; for each break the Cut hold lines
+   from 0.15 s before to 0.05 s after (verbatim): force lin/ang tick by tick (a single-tick spike or a build-up?), the copy's speed and
+   distance, his stump body; what the copy's other bodies do just then (Injury copy lines: hand/forearm moving fast, swinging into his
+   leg or hip, touching the floor?), and what his posed arm/legs did (Frame probe, Pose/Hold lines). Same numbers from the runs that held
+   and from flat (peak force over the 2 s, does flat's copy swing as much?). Commit + push. KEEP POLLING for ROUND 36.
+
+ROUND 36: DOES THE CUT-OFF FOREARM TOUCH HIS POSED BODY WHEN THE HOLD BREAKS? (no install). Round 35: 6/6 VR forearm holds broke on a
+single tick (lin 696-921), flat 2/2 held; late breaks had the copy's hand 7-17 cm from his thigh. New: during a test cut, "Cut contact:
+his <bone> touches the cut-off copy's <bone>, impulse N at (x y z)" from his mesh's hit event (VR; flat only if the hit hook is on there).
+1. Installed check (expect SHA1 104E216E). Half Sword not running. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc -List tools\pctest\cases\arm-injury\list-r36.txt
+3. docs/research/fyu1tc/round36.md (plain words; check_private.py passes): per run, every Cut contact line (count per bone pair, impulses)
+   and, for each break, the Cut contact and Cut hold lines in the 0.1 s before it in time order: is there a contact on or right before the
+   breaking tick, which of his bones, how big? Runs/ticks with contact but no break? Flat contact lines if any. Commit + push. KEEP POLLING.
+
+ROUND 37: DOES THE FOREARM HOLD STOP BREAKING IF THE COPY CAN'T TOUCH HIS BODY? (no install). Round 36: no hit events seen at all, so
+contact couldn't be confirmed; 4/6 VR broke (rounds 35-36: 10/12), flat 4/4 held. New test switch "hsvr.cut_copy_no_self 1": at the cut,
+the copy ignores his mesh's collision object type ("Cut watch: the cut-off copy ignores his body's object type N (test)").
+1. Installed check (expect SHA1 104E216E). Half Sword not running; wait until at most one other test game is running. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc -List tools\pctest\cases\arm-injury\list-r37.txt (8 runs).
+3. docs/research/fyu1tc/round37.md (plain words; check_private.py passes): the Cut watch "ignores" line (object type); per run held/broke,
+   when, spike sizes (incl. survived spikes), copy distance from the stump at 0.5 / 1 / 2 / 4 s, hand-to-thigh distance; compare with
+   rounds 35-36 (10/12 broke). If some still break, what his stump and the copy did in the 0.1 s before. Commit + push. KEEP POLLING.
+
+ROUND 38: A BROKEN OR CUT-OFF ARM HANGS BY THE GAME'S PHYSICS (test + install). Round 37: not contact; breaks cluster at t+0.55-0.64 and
+~1.33 = the swing of the mod's own posed pendulum for a hanging arm (it starts at the pose and swings down at up to ~300 cm/s, infinitely
+heavy to the physics). Flat's cut arm hangs by physics. Now (code default, test switch "hsvr.arm_hang_physics 0" = old): an arm that is
+broken or cut off simulates from the upper arm down (cut-off bones stay as the game left them); the every-frame posed lock then covers
+everything else part by part ("Injury: your left arm hangs by the game's physics (broken or cut off)"). Also removed: cut_copy_no_self test.
+1. Installed check: expect 72EDF4F2 (d8ibvz) or newer; the tip must contain the latest installed branch: merge it first if MEMORY's
+   LATEST INSTALLED names a branch this tip lacks (check with git merge-base). Half Sword not running; at most one other test game. Build.
+2. Engine source (names only): is SetBodySimulatePhysics Blueprint-callable (the mod calls it through reflection; a log line says if it is
+   missing)? Does a simulating body under a posed parent show its physics pose on the visible mesh (blend weight on simulate)?
+3. run-suite.ps1 -Copy C:\HSTest\fyu1tc: tools\pctest\cases\arm-injury\list-r38.txt and tools\pctest\cases\leg-injury\list-r38.txt.
+4. docs/research/fyu1tc/round38.md (plain words; check_private.py passes): the hang log lines + any "no SetBodySimulatePhysics" line; per
+   forearm run held/broke, peak hold force, copy distance from the stump at 0.5 / 1 / 2 / 4 s, his stump speed (Cut hold lines) vs rounds
+   35-37 and flat (stump peaks ~110 cm/s); does his upper arm hang down beside him (bone positions); body trace speeds still 0 for pelvis
+   and foot (forearm is the hanging arm: not 0); regression cases pass; fps.
+5. INSTALL if every case passes its checks, at most 1 of 8 forearm holds breaks, posed pelvis/foot speeds stay under ~20 cm/s, no
+   pelvis_abs_z below -5, fps within 1 of round 34: back up dll + ini + save (backup-<UTC>-install-fyu1tc-<commit8>), copy main.dll, ini
+   unchanged, standing authorization as before. Commit + push. KEEP POLLING.

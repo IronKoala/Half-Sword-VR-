@@ -1,0 +1,9 @@
+# Round 37 (fyu1tc): cut-off forearm that can't touch his body (hsvr.cut_copy_no_self 1): do the hold breaks stop?
+r37_vr_arm_noself_1|steps-r37_vr_arm_cut_noself.txt
+r37_vr_arm_noself_2|steps-r37_vr_arm_cut_noself.txt
+r37_vr_arm_noself_3|steps-r37_vr_arm_cut_noself.txt
+r37_vr_arm_noself_4|steps-r37_vr_arm_cut_noself.txt
+r37_vr_arm_noself_5|steps-r37_vr_arm_cut_noself.txt
+r37_vr_arm_noself_6|steps-r37_vr_arm_cut_noself.txt
+r37_vr_arm_noself_7|steps-r37_vr_arm_cut_noself.txt
+r37_vr_arm_noself_8|steps-r37_vr_arm_cut_noself.txt
