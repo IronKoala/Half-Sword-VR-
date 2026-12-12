@@ -1,0 +1,7 @@
+# Round 26 (fyu1tc): the game's capsule placement read, not applied (hsvr.capsule_take 1) vs round 25's control
+r26_vr_body_trace_take|steps-r26_vr_body_trace_take.txt
+r26_vr_body_trace_ctl|steps-r23_vr_body_trace.txt
+r26_vrcut_body_trace_take|steps-r26_vrcut_body_trace_take.txt
+r26_vr_foot_cut_take|steps-r26_vr_foot_cut_take.txt
+r26_vr_foot_cut_ctl|steps-r21_vr_foot_cut.txt
+r26_vr_thigh_take|steps-r26_vr_thigh_take.txt
