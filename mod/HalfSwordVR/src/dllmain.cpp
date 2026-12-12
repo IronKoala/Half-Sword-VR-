@@ -16884,6 +16884,9 @@ namespace
         }
     }
 
+    void install_cut_call_watch();
+    extern double g_cut_call_until;
+    extern UObject* g_cut_call_limb;
     void dismember_call(const TCHAR* function, bool initiate)
     {
         DismemberTest& t = g_dismember_test;
@@ -16902,9 +16905,11 @@ namespace
         c.object(STR("Dismember Weapon"), t.weapon);
         if (initiate) c.name(STR("Dismember Bone Name"), t.bone);
         if (t.mesh) injury_body_report(t.mesh, initiate ? "before the cut (Initiate)" : "before the cut (Delayed)");
+        if (!initiate) install_cut_call_watch(), g_cut_call_until = hsvr::now_seconds() + 0.6, g_cut_call_limb = nullptr;
         c.run();
         if (t.mesh) injury_body_report(t.mesh, initiate ? "right after Initiate" : "right after Delayed");
-        if (!initiate) injury_copy_report(t.pawn, "right after Delayed"), g_cut_trace_until = hsvr::now_seconds() + 6.0;
+        if (!initiate) injury_copy_report(t.pawn, "right after Delayed"), g_cut_trace_until = hsvr::now_seconds() + 6.0,
+                       g_cut_call_limb = object_property(t.pawn, STR("Dismembered Limb"));
         // The array points at our own storage: take it back out of the buffer.
         put_object_array(c, STR("Overlapped Markers"), nullptr);
         UObject* cut = object_property(t.pawn, STR("Currently Dismembered Mesh"));
@@ -17630,6 +17635,73 @@ namespace
     // (SetLinearBreakable/SetAngularBreakable false), to see whether the VR copy falls because the hold breaks (round 20: force spikes
     // to lin ~800 / ang 2000-8000, then freezes like flat's broken hold, IsBroken 0) - flat broke at lin 759 / ang 3364.
     std::atomic<bool> g_cut_hold_unbreakable{false};
+    // Round 22: what takes the game's hold out of the physics 0.23 s after a VR cut (force frozen, IsBroken 0, unbreakable too)?
+    // For 0.6 s after a cut, every call of these engine functions on his mesh, the cut-off copy, the hold or anything else owned by
+    // his pawn is logged, ours (through ProcessEvent) included, with the calling Blueprint function and bytecode offset.
+    double g_cut_call_until = -1.0;
+    UObject* g_cut_call_limb = nullptr;
+    UObject* live_posed_pawn();
+    void cut_call_hook(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
+    {
+        if (hsvr::now_seconds() > g_cut_call_until) return;
+        UObject* target = context.Context;
+        if (!target) return;
+        UFunction* hooked = static_cast<UFunction*>(custom_data);
+        UObject* pawn = g_pose.pawn;
+        if (!pawn) { UObject* p = nullptr; find_pawn_mesh(&p); pawn = p; }
+        if (!pawn) return;
+        UObject* outer = target->GetOuterPrivate();
+        if (!(target == pawn || outer == pawn || target == g_cut_call_limb)) return;
+        UFunction* caller = context.TheStack.Node();
+        long long offset = -1;
+        if (caller && caller != hooked)
+        {
+            const auto& script = caller->GetScript();
+            if (context.TheStack.Code() && script.GetData()) offset = (long long)(context.TheStack.Code() - script.GetData());
+        }
+        HSVR_LOG("Cut call t+%.3f: %ls on %ls from %ls @%lld", hsvr::now_seconds() - (g_cut_call_until - 0.6), hooked->GetName().c_str(), target->GetName().c_str(),
+                 !caller ? STR("?") : (caller == hooked ? STR("ProcessEvent (C++ or the mod)") : caller->GetName().c_str()), offset);
+    }
+    void install_cut_call_watch()
+    {
+        static bool installed = false;
+        if (installed) return;
+        installed = true;
+        int n = 0;
+        for (const TCHAR* path :
+             {STR("/Script/Engine.SkinnedMeshComponent:HideBoneByName"), STR("/Script/Engine.SkinnedMeshComponent:UnHideBoneByName"),
+              STR("/Script/Engine.SkinnedMeshComponent:SetLeaderPoseComponent"), STR("/Script/Engine.SkinnedMeshComponent:SetPhysicsAsset"),
+              STR("/Script/Engine.SkeletalMeshComponent:SetSkeletalMeshAsset"), STR("/Script/Engine.SkinnedMeshComponent:SetSkinnedAssetAndUpdate"),
+              STR("/Script/Engine.SkeletalMeshComponent:SetPhysicsAsset"), STR("/Script/Engine.SkeletalMeshComponent:SetAllBodiesBelowPhysicsDisabled"),
+              STR("/Script/Engine.SkeletalMeshComponent:SetAllBodiesBelowSimulatePhysics"), STR("/Script/Engine.SkeletalMeshComponent:SetAllBodiesSimulatePhysics"),
+              STR("/Script/Engine.SkeletalMeshComponent:SetConstraintProfile"), STR("/Script/Engine.SkeletalMeshComponent:SetConstraintProfileForAll"),
+              STR("/Script/Engine.SkeletalMeshComponent:BreakConstraint"), STR("/Script/Engine.SkeletalMeshComponent:SetAllMassScale"),
+              STR("/Script/Engine.SkeletalMeshComponent:SetAllBodiesPhysicsBlendWeight"), STR("/Script/Engine.SkeletalMeshComponent:ResetAllBodiesSimulatePhysics"),
+              STR("/Script/Engine.SkeletalMeshComponent:SetEnablePhysicsBlending"), STR("/Script/Engine.SkeletalMeshComponent:SetUpdateAnimationInEditor"),
+              STR("/Script/Engine.PrimitiveComponent:SetSimulatePhysics"), STR("/Script/Engine.PrimitiveComponent:SetCollisionEnabled"),
+              STR("/Script/Engine.PrimitiveComponent:SetCollisionProfileName"), STR("/Script/Engine.PrimitiveComponent:SetCollisionObjectType"),
+              STR("/Script/Engine.PrimitiveComponent:SetMassOverrideInKg"), STR("/Script/Engine.PrimitiveComponent:SetMassScale"),
+              STR("/Script/Engine.PrimitiveComponent:SetEnableGravity"), STR("/Script/Engine.PrimitiveComponent:PutRigidBodyToSleep"),
+              STR("/Script/Engine.PrimitiveComponent:SetCollisionResponseToAllChannels"), STR("/Script/Engine.PrimitiveComponent:IgnoreComponentWhenMoving"),
+              STR("/Script/Engine.ActorComponent:K2_DestroyComponent"), STR("/Script/Engine.ActorComponent:SetActive"),
+              STR("/Script/Engine.SceneComponent:K2_AttachToComponent"), STR("/Script/Engine.SceneComponent:K2_DetachFromComponent"),
+              STR("/Script/Engine.SceneComponent:SetWorldScale3D"), STR("/Script/Engine.SceneComponent:SetRelativeScale3D"),
+              STR("/Script/Engine.SceneComponent:K2_SetWorldTransform"), STR("/Script/Engine.SceneComponent:K2_SetWorldLocation"),
+              STR("/Script/Engine.SceneComponent:K2_SetRelativeLocation"), STR("/Script/Engine.SceneComponent:K2_AddRelativeLocation"),
+              STR("/Script/Engine.SceneComponent:SetVisibility"), STR("/Script/Engine.SceneComponent:SetHiddenInGame"),
+              STR("/Script/Engine.PhysicsConstraintComponent:SetConstrainedComponents"), STR("/Script/Engine.PhysicsConstraintComponent:BreakConstraint"),
+              STR("/Script/Engine.PhysicsConstraintComponent:SetDisableCollision"), STR("/Script/Engine.PhysicsConstraintComponent:SetConstraintReferenceFrame"),
+              STR("/Script/Engine.PhysicsConstraintComponent:SetConstraintReferencePosition"), STR("/Script/Engine.PhysicsConstraintComponent:SetLinearXLimit"),
+              STR("/Script/Engine.PhysicsConstraintComponent:SetLinearBreakable"), STR("/Script/Engine.PhysicsConstraintComponent:SetAngularBreakable"),
+              STR("/Script/Engine.PhysicsConstraintComponent:SetConstraintMode")})
+        {
+            UFunction* fn = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, path);
+            if (!fn) continue;
+            UObjectGlobals::RegisterHook(fn, &cut_call_hook, [](Unreal::UnrealScriptFunctionCallableContext&, void*) {}, fn);
+            ++n;
+        }
+        HSVR_LOG("Cut call: watching %d engine functions for 0.6 s after each cut of his", n);
+    }
     UObject* cut_hold_of(UObject* pawn, UObject* mesh, UObject* limb)
     {
         if (!pawn || !mesh || !limb) return nullptr;
