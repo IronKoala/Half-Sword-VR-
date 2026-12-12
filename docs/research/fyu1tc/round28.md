@@ -1,4 +1,4 @@
-# fyu1tc round 28: does the stuck speed move the bodies? (no install)
+﻿# fyu1tc round 28: does the stuck speed move the bodies? (no install)
 
 Built commit **d6bbf3c7**, main.dll SHA1 370A09576A6045C1CF93868CF016F0F5A8DE94C8 (test only).
 - Installed stays 0B4119A8.
@@ -31,6 +31,7 @@ Built commit **d6bbf3c7**, main.dll SHA1 370A09576A6045C1CF93868CF016F0F5A8DE94C
 
 **His mesh's settings, logged once (verbatim):**
 ```
+[   24.032] [t03800] Body trace: his mesh KinematicBonesUpdateType 0, PhysicsTransformUpdateMode 0, bUpdateJointsFromAnimation 0, bUpdateMeshWhenKinematic 0, bEnablePhysicsOnDedicatedServer 1, bDeferKinematicBoneUpdate 0, bLocalSpaceSimulation ?, bBlendPhysics 0, PrimaryComponentTick tick group 4, 
 
 ```
 All the kinematic-update options are off or default, and he ticks in tick group 4.
@@ -49,6 +50,24 @@ All the kinematic-update options are off or default, and he ticks in tick group 
 
 ## First frames of the zero case (verbatim Frame probe lines)
 ```
+[   24.887] [t37064] Frame probe 1 before his tick: mesh (722.00 1000.99 11.25); pelvis bone (722.00 1000.99 95.15) body (720.94 1000.68 94.84) v (0 0 0); lowerarm_l bone (709.69 1039.38 134.85) body (700.98 1033.21 139.91) v (0 0 0); 
+[   24.887] [t37064] Frame probe 2 after his tick: mesh (722.00 1000.99 11.25); pelvis bone (722.00 1000.99 95.15) body (720.94 1000.68 94.84) v (0 0 0); lowerarm_l bone (709.69 1039.38 134.85) body (700.98 1033.21 139.91) v (0 0 0); 
+[   24.889] [t37064] Frame probe 3 pose start: mesh (722.00 1000.99 11.25); pelvis bone (722.00 1000.99 95.15) body (720.77 1000.65 95.07) v (8 5 113); lowerarm_l bone (709.69 1039.38 134.85) body (701.39 1027.41 136.20) v (22 -93 -214); 
+[   24.889] [t37064] Frame probe 4 mesh placed (move): mesh (722.00 1000.99 11.25); pelvis bone (722.00 1000.99 95.15) body (720.77 1000.65 95.07) v (8 5 113); lowerarm_l bone (709.69 1039.38 134.85) body (701.39 1027.41 136.20) v (22 -93 -214); 
+[   24.889] [t37064] Frame probe 5 speeds zeroed: mesh (722.00 1000.99 11.25); pelvis bone (722.00 1000.99 95.15) body (720.77 1000.65 95.07) v (0 0 0); lowerarm_l bone (709.69 1039.38 134.85) body (701.39 1027.41 136.20) v (0 0 0); 
+[   24.891] [t37064] Frame probe 6 mod tick: mesh (722.00 1000.99 11.25); pelvis bone (722.00 1000.99 95.15) body (720.94 1000.68 94.84) v (0 0 0); lowerarm_l bone (709.29 1039.28 135.11) body (700.59 1033.10 140.20) v (0 0 0); 
+[   24.892] [t37064] Frame probe 7 before his tick: mesh (722.00 1000.99 11.25); pelvis bone (722.00 1000.99 95.15) body (720.94 1000.68 94.84) v (0 0 0); lowerarm_l bone (709.29 1039.28 135.11) body (700.59 1033.10 140.20) v (0 0 0); 
+[   24.893] [t37064] Frame probe 8 after his tick: mesh (722.00 1000.99 11.25); pelvis bone (722.00 1000.99 95.15) body (720.94 1000.68 94.84) v (0 0 0); lowerarm_l bone (709.29 1039.28 135.11) body (700.59 1033.10 140.20) v (0 0 0); 
+[   24.895] [t37064] Frame probe 9 pose start: mesh (722.00 1000.99 11.25); pelvis bone (722.00 1000.99 95.15) body (720.80 1000.67 95.34) v (5 3 48); lowerarm_l bone (709.29 1039.28 135.11) body (701.12 1026.91 135.23) v (11 -62 -206); 
+[   24.896] [t37064] Frame probe 10 mesh placed (move): mesh (722.00 1000.99 11.25); pelvis bone (722.00 1000.99 95.15) body (720.80 1000.67 95.34) v (5 3 48); lowerarm_l bone (709.29 1039.28 135.11) body (701.12 1026.91 135.23) v (11 -62 -206); 
+[   24.896] [t37064] Frame probe 11 speeds zeroed: mesh (722.00 1000.99 11.25); pelvis bone (722.00 1000.99 95.15) body (720.80 1000.67 95.34) v (0 0 0); lowerarm_l bone (709.29 1039.28 135.11) body (701.12 1026.91 135.23) v (0 0 0); 
+[   24.905] [t37064] Frame probe 12 mod tick: mesh (722.00 1000.99 11.25); pelvis bone (722.00 1000.99 95.15) body (720.94 1000.68 94.84) v (0 0 0); lowerarm_l bone (709.19 1039.25 135.16) body (700.49 1033.07 140.25) v (0 0 0); 
+[   24.906] [t37064] Frame probe 13 before his tick: mesh (722.00 1000.99 11.25); pelvis bone (722.00 1000.99 95.15) body (720.94 1000.68 94.84) v (0 0 0); lowerarm_l bone (709.19 1039.25 135.16) body (700.49 1033.07 140.25) v (0 0 0); 
+[   24.907] [t37064] Frame probe 14 after his tick: mesh (722.00 1000.99 11.25); pelvis bone (722.00 1000.99 95.15) body (720.94 1000.68 94.84) v (0 0 0); lowerarm_l bone (709.19 1039.25 135.16) body (700.49 1033.07 140.25) v (0 0 0); 
+[   24.909] [t37064] Frame probe 15 pose start: mesh (722.00 1000.99 11.25); pelvis bone (722.00 1000.99 95.15) body (720.76 1000.65 95.02) v (8 5 111); lowerarm_l bone (709.19 1039.25 135.16) body (700.93 1027.28 136.53) v (18 -96 -205); 
+[   24.909] [t37064] Frame probe 16 mesh placed (move): mesh (722.00 1000.99 11.25); pelvis bone (722.00 1000.99 95.15) body (720.76 1000.65 95.02) v (8 5 111); lowerarm_l bone (709.19 1039.25 135.16) body (700.93 1027.28 136.53) v (18 -96 -205); 
+[   24.909] [t37064] Frame probe 17 speeds zeroed: mesh (722.00 1000.99 11.25); pelvis bone (722.00 1000.99 95.15) body (720.76 1000.65 95.02) v (0 0 0); lowerarm_l bone (709.19 1039.25 135.16) body (700.93 1027.28 136.53) v (0 0 0); 
+[   24.919] [t37064] Frame probe 18 mod tick: mesh (722.00 1000.99 11.25); pelvis bone (722.00 1000.99 95.15) body (720.94 1000.68 94.84) v (0 0 0); lowerarm_l bone (708.99 1039.19 135.27) body (700.30 1033.01 140.37) v (0 0 0); 
 ```
 
 ## results
