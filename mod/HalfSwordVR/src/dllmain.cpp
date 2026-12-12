@@ -14292,6 +14292,7 @@ namespace
         bool last_ok = false; // the unridden hand pose the arm was last solved toward
         hsvr::Vec3 last_p{0.0, 0.0, 0.0};
         hsvr::Quat last_q;
+        double reach = 0.0;   // shoulder to hand at full stretch (drawn upper arm + forearm), cm
         hsvr::Vec3 tp{0.0, 0.0, 0.0};    // the socket the drive pulls toward (U x rel)
         hsvr::Quat tq;
         double t = 0.0;       // how far the drawn hand went with the shield last tick (0..1)
@@ -14345,6 +14346,9 @@ namespace
             r.rel_q = (hq.inverse() * socket_rotation(m.mesh, sockets[side])).normalized();
             r.c_p = r.last_q.inverse().rotate(hb - r.last_p);
             r.c_q = (r.last_q.inverse() * hq).normalized();
+            static const FName uppers[2] = {bone_fname("upperarm_l"), bone_fname("upperarm_r")}, lowers[2] = {bone_fname("lowerarm_l"), bone_fname("lowerarm_r")};
+            const Vec3 S = socket_location(m.mesh, uppers[side]), E = socket_location(m.mesh, lowers[side]);
+            r.reach = length(E - S) + length(hb - E);
             r.ok = true;
         }
         if (!r.ok || !r.last_ok)
@@ -14353,8 +14357,17 @@ namespace
             return false;
         }
         // Where the drive sent it: the unridden solve of last tick's hand pose (the drawn arm the shield's anchor was put on).
+        // Never past his arm's reach, as his arm's solve keeps the drawn hand (r10: a test hand punching 34 cm a tick past reach
+        // put this target 96-172 cm off the drawn socket; the drive pulled the shield out there and the arm rode it).
+        static const FName uppers[2] = {bone_fname("upperarm_l"), bone_fname("upperarm_r")};
+        const Vec3 shoulder = socket_location(m.mesh, uppers[side]);
+        auto in_reach = [&](Vec3 h) {
+            const Vec3 d = h - shoulder;
+            const double l = length(d);
+            return (r.reach > 1.0 && l > r.reach) ? shoulder + d * (r.reach / l) : h;
+        };
         const Quat uq = (r.last_q * r.c_q).normalized();
-        const Vec3 up = r.last_p + r.last_q.rotate(r.c_p);
+        const Vec3 up = in_reach(r.last_p + r.last_q.rotate(r.c_p));
         r.tq = (uq * r.rel_q).normalized();
         r.tp = up + uq.rotate(r.rel_p);
         {
@@ -14382,7 +14395,8 @@ namespace
         if (t <= 0.0) return false;
         // This tick's hand moved as the shield is moved off where it was sent (turned about the socket), by t.
         const Quat dr = from_scaled_axis(turn * t);
-        const Vec3 pivot = in_p + in_q.rotate(r.c_p) + (in_q * r.c_q).rotate(r.rel_p); // the socket this tick's unridden solve puts
+        const Vec3 in_hand = in_p + in_q.rotate(r.c_p);
+        const Vec3 pivot = in_reach(in_hand) + (in_q * r.c_q).rotate(r.rel_p); // the socket this tick's unridden solve puts
         target = pivot + off * t + dr.rotate(in_p - pivot);
         hand_rot = (dr * in_q).normalized();
         r.ride_cm = length(target - in_p);
