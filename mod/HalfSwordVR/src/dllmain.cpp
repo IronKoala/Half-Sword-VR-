@@ -23292,6 +23292,11 @@ namespace
             {
                 int t = tier_lookup(weapon_tier_table().premade, p);
                 if (t >= 0) { found = p; return t; }
+                // A family is also ranked by its "_C" variant (ModularWeaponBP_Halberd -> ModularWeaponBP_Halberd_C), as the
+                // compiled table did: its generator read that variant's package path as a class named after the family
+                // (thread 725g8b compared it live: 9 such family names, each with exactly its _C variant's tier).
+                t = tier_lookup(weapon_tier_table().premade, p + STR("_C"));
+                if (t >= 0) { found = p + STR("_C"); return t; }
                 size_t u = p.rfind(L'_');
                 if (u == std::wstring::npos || u < 16) break; // keep at least "ModularWeaponBP_"/"BP_Weapon_Tool_" + a word
                 p.resize(u);
