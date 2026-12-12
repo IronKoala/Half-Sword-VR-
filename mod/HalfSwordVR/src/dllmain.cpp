@@ -43453,9 +43453,10 @@ namespace
         else if (w == "arm_trace_tip_speed") value = g_arm_trace_tip_speed;   // cm/s, the weapon's fastest end against his capsule
         else if (w == "arm_trace_tip_world") value = g_arm_trace_tip_world;   // cm/s, the same in the world
         else if (w == "arm_trace_weapon_deg") value = g_arm_trace_weapon;
-        else if (w == "swing_cap_w_l" || w == "swing_cap_w_r") value = g_swing_cap_w[w.back() == 'l' ? 0 : 1]; // swing cap's turn this tick (rad/s)
-        else if (w == "swing_cap_v_l" || w == "swing_cap_v_r") value = g_swing_cap_v[w.back() == 'l' ? 0 : 1]; // swing cap's grip speed (cm/s)
-        else if (w == "swing_cap_r_l" || w == "swing_cap_r_r") value = g_swing_cap_r[w.back() == 'l' ? 0 : 1]; // cm from the turn point (grip or hands' midpoint) to the centre
+        // swing_cap_w_*: the cap's turn this tick (rad/s); _v_*: its grip speed (cm/s); _r_*: cm from the turn point (grip or hands'
+        // midpoint) to the centre. One branch for all three (the chain is at MSVC's nesting limit, C1061).
+        else if (w.size() == 13 && w.rfind("swing_cap_", 0) == 0 && (w[10] == 'w' || w[10] == 'v' || w[10] == 'r') && w[11] == '_' && (w[12] == 'l' || w[12] == 'r'))
+            value = (w[10] == 'w' ? g_swing_cap_w : w[10] == 'v' ? g_swing_cap_v : g_swing_cap_r)[w[12] == 'l' ? 0 : 1];
         else if (w == "flat_k_l" || w == "flat_k_r") value = g_flat_k[w.back() == 'l' ? 0 : 1];       // flat-arm hold: K (1/s^2), -1 = not run
         else if (w == "flat_arm_kg_l" || w == "flat_arm_kg_r") value = g_flat_m[w.back() == 'l' ? 0 : 1]; // its arm mass at the hand (kg)
         else if (w == "flat_pull_l" || w == "flat_pull_r") value = g_flat_pull[w.back() == 'l' ? 0 : 1]; // whole-arm pull, softest axis (N/m)
