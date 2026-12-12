@@ -1,0 +1,3 @@
+# Marker m20 retry (thread "Stop held sword trailing while walking"): one seamless 9 s track, his armour vs none.
+long_a_armour|steps-walk_long_armour.txt|hold_blocker_log=1
+long_b_bare|steps-walk_long_bare.txt|hold_blocker_log=1

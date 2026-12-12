@@ -1,0 +1,16 @@
+# Blade at his throat (2026-12-10, thread xxiis9), FLAT: arming sword held up in guard (attack held, aim centred), a free
+# foe stood with his chest 20 cm beyond the sword's tip, woken; placed again at 20 s. AiSee every 0.1 s.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.input_mode keyboard
+2.0:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+3.0:hsvr.wait held_r = 1 3 0 the sword is in the right hand
+3.5:hsvr.input Right_Guard_Axis 1 45
+5:hsvr.foe_front tip 20
+5.2:hsvr.foe_wake
+5.3:hsvr.mark
+7.0:hsvr.expect input_kbm = 1 on mouse and keyboard
+25.3:hsvr.foe_front tip 20
+19:hsvr.expect foe_dist >= 0 (record) the foe's distance, cm
+39:hsvr.expect foe_dist >= 0 (record) the foe's distance, cm
+45.5:quit

@@ -1,0 +1,7 @@
+# stamina-aim x swing cap v2 (jl23w6 52D61EFF): run on copy E with HIS installed HalfSwordVR.ini copied in first (pose_stamina_scale 3);
+# only foes and the cap are overridden. Same 20 s hard cuts as list.txt. Flat round 6: min/med arming ~5-5.5 s to <=10.
+cap_min|steps-stamina_min.txt|test_room_foes=0
+cap_med|steps-stamina_med.txt|test_room_foes=0
+cap_giga|steps-stamina_giga.txt|test_room_foes=0
+capoff_min|steps-stamina_min.txt|test_room_foes=0;pose_swing_cap=0
+capoff_med|steps-stamina_med.txt|test_room_foes=0;pose_swing_cap=0
