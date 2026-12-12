@@ -1,0 +1,6 @@
+# Round 19 (VR still rig): r18 ruled out collision (the pavise ignoring every channel still spins 18-52 rad/s) and projection.
+# Is it his chest's kinematic body (moved to a target each frame in VR; simulated in flat)? The joint held by the world instead (4).
+world_1|steps-rig_still_dump.txt|dev_back_joint=4
+world_2|steps-rig_still_dump.txt|dev_back_joint=4
+world_3|steps-rig_still_dump.txt|dev_back_joint=4
+world_4|steps-rig_still_dump.txt|dev_back_joint=4

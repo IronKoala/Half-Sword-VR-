@@ -1,0 +1,60 @@
+lead50_1: [   64.080] [t54060] EXPECT PASS: foe_health >= -1000 (is 99.62) - (record) his health at the end
+lead50_1: [   64.190] [t54060] EXPECT PASS: foe_parries >= 0 (is 7) - (record) blows he tried to parry
+lead50_1: [   64.246] [t54060] EXPECT PASS: foe_parried >= 0 (is 6) - (record) parries that reached Parry Rate 0.25
+lead50_1: [   64.288] [t54060] EXPECT PASS: foe_blows_blocked >= 0 (is 2) - (record) blows that met his weapon and never his body
+lead50_1: [   64.329] [t54060] EXPECT PASS: foe_blows_through >= 0 (is 2) - (record) blows that touched his body
+lead50_1: [   64.399] [t54060] EXPECT PASS: foe_blows_hurt >= 0 (is 1) - (record) blows that took >= 1 health
+lead65_1: [   71.682] [t27176] EXPECT PASS: foe_health >= -1000 (is 22.6758) - (record) his health at the end
+lead65_1: [   71.793] [t27176] EXPECT PASS: foe_parries >= 0 (is 6) - (record) blows he tried to parry
+lead65_1: [   71.835] [t27176] EXPECT PASS: foe_parried >= 0 (is 6) - (record) parries that reached Parry Rate 0.25
+lead65_1: [   71.890] [t27176] EXPECT PASS: foe_blows_blocked >= 0 (is 3) - (record) blows that met his weapon and never his body
+lead65_1: [   71.933] [t27176] EXPECT PASS: foe_blows_through >= 0 (is 2) - (record) blows that touched his body
+lead65_1: [   72.001] [t27176] EXPECT PASS: foe_blows_hurt >= 0 (is 1) - (record) blows that took >= 1 health
+lead50_2: [   61.827] [t24400] EXPECT PASS: foe_health >= -1000 (is 0) - (record) his health at the end
+lead50_2: [   61.924] [t24400] EXPECT PASS: foe_parries >= 0 (is 4) - (record) blows he tried to parry
+lead50_2: [   61.979] [t24400] EXPECT PASS: foe_parried >= 0 (is 4) - (record) parries that reached Parry Rate 0.25
+lead50_2: [   62.021] [t24400] EXPECT PASS: foe_blows_blocked >= 0 (is 7) - (record) blows that met his weapon and never his body
+lead50_2: [   62.077] [t24400] EXPECT PASS: foe_blows_through >= 0 (is 3) - (record) blows that touched his body
+lead50_2: [   62.132] [t24400] EXPECT PASS: foe_blows_hurt >= 0 (is 1) - (record) blows that took >= 1 health
+lead65_2: [   59.902] [t34152] EXPECT PASS: foe_health >= -1000 (is 82.3529) - (record) his health at the end
+lead65_2: [   60.013] [t34152] EXPECT PASS: foe_parries >= 0 (is 12) - (record) blows he tried to parry
+lead65_2: [   60.055] [t34152] EXPECT PASS: foe_parried >= 0 (is 12) - (record) parries that reached Parry Rate 0.25
+lead65_2: [   60.110] [t34152] EXPECT PASS: foe_blows_blocked >= 0 (is 4) - (record) blows that met his weapon and never his body
+lead65_2: [   60.152] [t34152] EXPECT PASS: foe_blows_through >= 0 (is 6) - (record) blows that touched his body
+lead65_2: [   60.222] [t34152] EXPECT PASS: foe_blows_hurt >= 0 (is 5) - (record) blows that took >= 1 health
+lead50_3: [   60.059] [t41524] EXPECT PASS: foe_health >= -1000 (is 78.5736) - (record) his health at the end
+lead50_3: [   60.170] [t41524] EXPECT PASS: foe_parries >= 0 (is 11) - (record) blows he tried to parry
+lead50_3: [   60.225] [t41524] EXPECT PASS: foe_parried >= 0 (is 10) - (record) parries that reached Parry Rate 0.25
+lead50_3: [   60.267] [t41524] EXPECT PASS: foe_blows_blocked >= 0 (is 2) - (record) blows that met his weapon and never his body
+lead50_3: [   60.309] [t41524] EXPECT PASS: foe_blows_through >= 0 (is 1) - (record) blows that touched his body
+lead50_3: [   60.378] [t41524] EXPECT PASS: foe_blows_hurt >= 0 (is 1) - (record) blows that took >= 1 health
+lead65_3: [   59.719] [t46096] EXPECT PASS: foe_health >= -1000 (is 100) - (record) his health at the end
+lead65_3: [   59.830] [t46096] EXPECT PASS: foe_parries >= 0 (is 11) - (record) blows he tried to parry
+lead65_3: [   59.885] [t46096] EXPECT PASS: foe_parried >= 0 (is 11) - (record) parries that reached Parry Rate 0.25
+lead65_3: [   59.927] [t46096] EXPECT PASS: foe_blows_blocked >= 0 (is 5) - (record) blows that met his weapon and never his body
+lead65_3: [   59.969] [t46096] EXPECT PASS: foe_blows_through >= 0 (is 0) - (record) blows that touched his body
+lead65_3: [   60.039] [t46096] EXPECT PASS: foe_blows_hurt >= 0 (is 0) - (record) blows that took >= 1 health
+lead50_4: [   62.723] [t37728] EXPECT PASS: foe_health >= -1000 (is 100) - (record) his health at the end
+lead50_4: [   62.834] [t37728] EXPECT PASS: foe_parries >= 0 (is 8) - (record) blows he tried to parry
+lead50_4: [   62.889] [t37728] EXPECT PASS: foe_parried >= 0 (is 8) - (record) parries that reached Parry Rate 0.25
+lead50_4: [   62.931] [t37728] EXPECT PASS: foe_blows_blocked >= 0 (is 2) - (record) blows that met his weapon and never his body
+lead50_4: [   62.972] [t37728] EXPECT PASS: foe_blows_through >= 0 (is 1) - (record) blows that touched his body
+lead50_4: [   63.042] [t37728] EXPECT PASS: foe_blows_hurt >= 0 (is 0) - (record) blows that took >= 1 health
+lead65_4: [   59.582] [t23832] EXPECT PASS: foe_health >= -1000 (is 97.9767) - (record) his health at the end
+lead65_4: [   59.693] [t23832] EXPECT PASS: foe_parries >= 0 (is 11) - (record) blows he tried to parry
+lead65_4: [   59.749] [t23832] EXPECT PASS: foe_parried >= 0 (is 11) - (record) parries that reached Parry Rate 0.25
+lead65_4: [   59.790] [t23832] EXPECT PASS: foe_blows_blocked >= 0 (is 4) - (record) blows that met his weapon and never his body
+lead65_4: [   59.832] [t23832] EXPECT PASS: foe_blows_through >= 0 (is 4) - (record) blows that touched his body
+lead65_4: [   59.901] [t23832] EXPECT PASS: foe_blows_hurt >= 0 (is 2) - (record) blows that took >= 1 health
+lead50_5: [   60.151] [t32336] EXPECT PASS: foe_health >= -1000 (is 78.3154) - (record) his health at the end
+lead50_5: [   60.262] [t32336] EXPECT PASS: foe_parries >= 0 (is 10) - (record) blows he tried to parry
+lead50_5: [   60.303] [t32336] EXPECT PASS: foe_parried >= 0 (is 9) - (record) parries that reached Parry Rate 0.25
+lead50_5: [   60.345] [t32336] EXPECT PASS: foe_blows_blocked >= 0 (is 3) - (record) blows that met his weapon and never his body
+lead50_5: [   60.400] [t32336] EXPECT PASS: foe_blows_through >= 0 (is 0) - (record) blows that touched his body
+lead50_5: [   60.456] [t32336] EXPECT PASS: foe_blows_hurt >= 0 (is 0) - (record) blows that took >= 1 health
+lead65_5: [   60.991] [t49184] EXPECT PASS: foe_health >= -1000 (is 98.4857) - (record) his health at the end
+lead65_5: [   61.102] [t49184] EXPECT PASS: foe_parries >= 0 (is 6) - (record) blows he tried to parry
+lead65_5: [   61.143] [t49184] EXPECT PASS: foe_parried >= 0 (is 5) - (record) parries that reached Parry Rate 0.25
+lead65_5: [   61.185] [t49184] EXPECT PASS: foe_blows_blocked >= 0 (is 1) - (record) blows that met his weapon and never his body
+lead65_5: [   61.241] [t49184] EXPECT PASS: foe_blows_through >= 0 (is 3) - (record) blows that touched his body
+lead65_5: [   61.296] [t49184] EXPECT PASS: foe_blows_hurt >= 0 (is 1) - (record) blows that took >= 1 health

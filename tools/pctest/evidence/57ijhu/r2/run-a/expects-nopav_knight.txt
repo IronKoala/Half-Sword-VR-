@@ -1,0 +1,8 @@
+[   33.484] [t23808] EXPECT PASS: held_r = 1 (is 1) - weapon in the right hand
+[   37.983] [t23808] EXPECT PASS: two_hand = 1 (is 1) - left hand took it as the second hand
+[   39.983] [t23808] EXPECT PASS: two_line_max < 44 (is 8.91242) - static: weapon on the hands line
+[   44.483] [t23808] EXPECT PASS: two_hand = 1 (is 1) - slow swing: still held
+[   44.483] [t23808] EXPECT PASS: two_line_max < 61 (is 21.519) - slow swing: weapon on the hands line
+[   48.483] [t23808] EXPECT PASS: two_hand = 1 (is 1) - fast swing: still held
+[   48.483] [t23808] EXPECT PASS: two_line_max < 57 (is 14.8172) - fast swing: weapon on the hands line
+[   50.483] [t23808] Case: end nopav_knight (#1): 7 check(s) passed, 0 failed

@@ -1,0 +1,9 @@
+# fresh
+# Built-in list ignored, his exe hash given in game_builds_known: the ini list alone makes it tested.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.6:hsvr.wait build_known >= 0 20 0 build decided
+1.0:hsvr.expect build_known = 1 tested via game_builds_known
+1.1:hsvr.expect build_source = 1 decided by the exe hash
+1.2:hsvr.expect build_note = 0 no note
+1.3:hsvr.expect build_note_s = 0 never shown
+3:quit

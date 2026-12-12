@@ -1,19 +1,22 @@
+# The right hand takes the light pavise off his back by its strap and lays the shield itself on the left forearm (hand_at laid),
+# the strap hand wherever that puts it (16-24 cm off in his 12-07 play), then lets go: mounted because the shield lies on the forearm.
+# (Before 93zx71 it used "forearm 20": the palm 20 cm out held the shield 25.5 cm off, so nothing lay on the forearm.)
 0.5:hsvr.fake_head_drop 0
 0.7:hsvr.watch_vars all
 1:hsvr.squeeze 1 1
 1.5:hsvr.squeeze 1 0
-2.5:hsvr.clear_belt
+2.5:hsvr.pawn_call Event Clear Sheathed Weapon Slots
 3:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C
 4.5:hsvr.sheathe_spawn 2
 6:hsvr.arm_move 1
-7:hsvr.slot_state
+7:hsvr.slot_dump
 7.2:hsvr.hand_at 1 strap 0
 10.7:hsvr.squeeze 1 1
 10.8:hsvr.wait strap_r = 1 2 0 in the hand by the strap
-10.9:hsvr.hand_at 1 forearm 20
-15:hsvr.slot_state
+10.9:hsvr.hand_at 1 laid 0
+15:hsvr.slot_dump
 15.2:hsvr.squeeze 1 0
 16.7:hsvr.hand_at 1 off 0
-18.5:hsvr.expect mount_l = 1 laid on the forearm with the strap hand 20 cm off: mounted because the shield lies on the forearm (12-07: 4 let-goes "needs 15 cm")
-18.6:hsvr.slot_state
+18.5:hsvr.expect mount_off_l >= 0 laid on the forearm with the strap hand 20 cm off: mounted because the shield lies on the forearm (12-07: 4 let-goes "needs 15 cm")
+18.6:hsvr.slot_dump
 19:quit

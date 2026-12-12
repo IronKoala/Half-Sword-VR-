@@ -1,0 +1,16 @@
+[   49.635] [t09772] Script: 40 s: hsvr.hand_roll 0 40 (14:59:41.416 UTC)
+[   50.329] [t09772] Script: 41 s: hsvr.squeeze 0 1 (14:59:42.110 UTC)
+[   50.344] [t09772] Pavise: left hand closes by Shield_Pavise_Light_C_2147481746 on its own forearm: palm at (0.1, -5.9, 15.1) on it; to each fitting: upright handle 11.7 cm, top handle 3.0 cm, lower strap 23.9 cm; nearest handle: top handle
+[   50.344] [t09772] Pavise: left hand closes on the top handle of Shield_Pavise_Light_C_2147481746 on its own forearm: was 3.0 cm from the palm, the shield slides 3.0 cm along the arm to put it in the hand (eased, pose_mount_slide_s); it stays strapped on
+[   50.348] [t09772] Wrist: left fist turned 73 deg onto the line of the handle it closed on
+[   50.348] [t09772] Wrist: left wrist locked to its forearm and the shield (bend 37 deg off the forearm, twist 67 deg into it; the forearm keeps its 34)
+[   50.401] [t09772] Pavise: left forearm's Shield_Pavise_Light_C_2147481746 on his arm's drive: 1.1 cm / 0 deg off; pull 1339/710/892 N/m (cap 4190 N), turn 78.4 N m/rad (cap 74.7 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 0.00
+[   50.401] [t09772] Pavise: on the left forearm: 1.1 cm, 0.2 deg off its place (gripped)
+[   51.329] [t09772] Script: 42 s: hsvr.expect mount_handle_l = 1 grip: fist on a handle, strapped on (14:59:43.110 UTC)
+[   51.329] [t09772] EXPECT PASS: mount_handle_l = 1 (is 1) - grip: fist on a handle, strapped on
+[   51.329] [t09772] Script: 42 s: hsvr.expect item_wrap_l = 1 grip: fingers wrap the handle, measured (Matthew 12-07: "bend unnaturally" (14:59:43.110 UTC)
+[   51.329] [t09772] EXPECT PASS: item_wrap_l = 1 (is 1) - grip: fingers wrap the handle, measured (Matthew 12-07: "bend unnaturally"
+[   51.329] [t09772] Script: 42 s: hsvr.expect mount_twist_l < 4 grip: closing the hand (wrist turned 40 deg) does not turn the forearm and shield (Matthew 12-07: "a little twist") (14:59:43.110 UTC)
+[   51.329] [t09772] EXPECT FAIL: mount_twist_l < 4 (is 70.7449) - grip: closing the hand (wrist turned 40 deg) does not turn the forearm and shield (Matthew 12-07: "a little twist")
+[   51.329] [t09772] Script: 42 s: hsvr.expect mount_twist_l >= 0 grip: measured (14:59:43.110 UTC)
+[   51.329] [t09772] EXPECT PASS: mount_twist_l >= 0 (is 70.7449) - grip: measured

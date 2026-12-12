@@ -1,0 +1,2 @@
+grip_twist_fist|../dec07-pavise/steps-grip_twist_fist.txt
+two_hand_strapped|../dec07-pavise/steps-two_hand_strapped.txt

@@ -1,0 +1,3 @@
+run tools/pctest/cases/stuck-wound/list-r2.txt tk00rr-r2
+install 3a1adfcd installed=AD5FA86A
+stop

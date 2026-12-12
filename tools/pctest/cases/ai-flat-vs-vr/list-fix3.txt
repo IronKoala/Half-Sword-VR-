@@ -1,0 +1,3 @@
+# Round 7 fix v2: guard by your facing
+vrfix_r1|steps-vr-look.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3
+vrfix_r2|steps-vr-look.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3

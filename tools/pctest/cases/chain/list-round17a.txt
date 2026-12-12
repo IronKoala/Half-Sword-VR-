@@ -1,0 +1,7 @@
+# Round 17a (2026-12-09): candidate: chained items held with the fixed-strength drive (pose_hold_chain_fixed=1, default), his gains.
+swing_flail_a|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_flail_a_2|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_flail_a_3|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+flail_a|steps-flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+flail_a_2|steps-flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_flail_a_flat|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0

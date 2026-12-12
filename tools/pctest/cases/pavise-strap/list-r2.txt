@@ -1,0 +1,5 @@
+# r2 (93zx71): the two cases changed after r1. remount_far_palm now lays the shield on the forearm (hand_at laid); grip_twist_fist
+# checks the measured wrap (item_wrap_l) instead of fingers_tracked_l = 0, which the 8b91mb shield-handle wrap sets to 1 on purpose.
+remount_far_palm|../dec07-pavise/steps-remount_far_palm.txt
+remount_far_palm_b|../dec07-pavise/steps-remount_far_palm.txt
+grip_twist_fist|../dec07-pavise/steps-grip_twist_fist.txt

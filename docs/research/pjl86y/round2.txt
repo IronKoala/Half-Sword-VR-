@@ -1,0 +1,274 @@
+pjl86y ROUND 2 - build + test, NOT installed. PC session, 2026-12-11.
+Built commit 91003869 (branch tip "Crossbow: a squeeze takes the nearest of the bolt quiver, a belt scabbard and what hangs on his slots")
+in C:\dev\hsvr-pjl86y, Game__Shipping__Win64, /m:4, no warnings-as-errors issues. main.dll SHA1 0235478C (full 0235478ce9621cf3095bb0a62b0b83ab762b1d6f).
+Test copy C:\HSTest\pjl86y (new-testcopy.ps1, his live save GameProgress.sav 29C8A837 = has Shield_Buckler_3 in sheath slot 5).
+Results copied in private\pjl86y\round-2\ (crossbow\, two_crossbow\, console txts, main.dll/pdb.pjl86y-91003869). His install/ini/save untouched.
+
+RESULTS
+-- crossbow list (results.csv):
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+xbow_r,shared,1,1,22,0,pass,42,722 1001,,71.5
+xbow_l,shared,1,2,21,0,pass,51,722 1001,,72
+xbow_roll_p,shared,1,3,6,1,FAIL,27,923 927,replay-2026-12-11_06-15-41.csv,72
+xbow_roll_m,shared,1,4,6,1,FAIL,26,482 958,replay-2026-12-11_06-16-07.csv,72
+xbow_pitch_p,shared,1,5,7,0,pass,24,923 927,,72
+xbow_pitch_m,shared,1,6,6,1,FAIL,26,482 958,replay-2026-12-11_06-16-57.csv,72
+xbow_roll_p,fresh,2,1,6,1,FAIL,20,433 708,replay-2026-12-11_06-17-39.csv,72
+xbow_roll_m,fresh,3,1,6,1,FAIL,20,923 927,replay-2026-12-11_06-18-20.csv,72
+xbow_pitch_m,fresh,4,1,6,1,FAIL,21,923 927,replay-2026-12-11_06-19-02.csv,72
+-- two_crossbow only (results.csv):
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+two_crossbow,shared,1,1,15,4,FAIL,33,923 927,replay-2026-12-11_06-19-53.csv,72
+two_crossbow,fresh,2,1,17,2,FAIL,34,1010 708,replay-2026-12-11_06-20-48.csv,69.5
+
+MY READING: xbow_r 22/0 and xbow_l 21/0 now pass (were 19/3 and 18/3 on Dec 11 with the same save): the quiver squeeze takes a bolt
+although the buckler hangs on Weapon Slot L 2. roll_p/roll_m/pitch_m fail one expect each, shared and fresh (see below).
+two_crossbow: still/rest grips now pass (two_off_max 2.56-2.65 static, 2.54-2.61 rest; Dec 11 sweep was 4.06/3.95), spread+wrist pass;
+fails only the slow-swing and fast-swing bars (fresh: off 18.6 / 29.6; shared also line 15.8 / 34.7).
+roll/pitch fails are all xforearm_l < -0.2 (forearm not under the stock), the same as on Dec 11.
+
+=== xbow_r SHARED (c/Users/matth/Documents/Codex/HSVR-Private/pjl86y/round-2/crossbow/xbow_r) ===
+-- every FAILED expect:
+-- Draw:/Crossbow:/Grab: lines (plus the step and expect lines) from the quiver step to the bolt expect:
+[   44.263] [t23972] Script: 35 s: hsvr.xbow_hand 0 quiver (12:14:07.489 UTC)
+[   44.263] [t23972] Script: hsvr.xbow_hand left -> quiver (5) 0.0
+[   47.777] [t23972] Draw: left hand: Shield_Buckler_3_C_2147481857 4.2 cm away, but the bolt quiver is nearer (0.9 cm)
+[   47.777] [t23972] Draw: left hand squeezed near what you carry, nothing taken: Shield_Buckler_3_C_2147481857 (Sheath_Slot_L_2): handle 5.5 cm, touch 4.2 cm, needs 10
+[   47.779] [t23972] Crossbow: left hand takes a bolt from the quiver (0.9 cm from it): done, quiver 20 -> 19, hand now holds BP_Weapon_Ranged_Projectle_Bolt_1_C_2147481581
+[   48.763] [t23972] Script: 39 s: hsvr.expect bolt_l = 1 bolt from quiver (12:14:11.989 UTC)
+[   48.763] [t23972] EXPECT PASS: bolt_l = 1 (is 1) - bolt from quiver
+
+=== xbow_l SHARED (c/Users/matth/Documents/Codex/HSVR-Private/pjl86y/round-2/crossbow/xbow_l) ===
+-- every FAILED expect:
+-- Draw:/Crossbow:/Grab: lines (plus the step and expect lines) from the quiver step to the bolt expect:
+[   96.949] [t23972] Script: 88 s: hsvr.xbow_hand 1 quiver (12:15:00.175 UTC)
+[   96.950] [t23972] Script: hsvr.xbow_hand right -> quiver (5) 0.0
+[  100.464] [t23972] Draw: right hand: Shield_Buckler_3_C_2147480862 4.3 cm away, but the bolt quiver is nearer (0.9 cm)
+[  100.464] [t23972] Draw: right hand squeezed near what you carry, nothing taken: Shield_Buckler_3_C_2147480862 (Sheath_Slot_L_2): handle 5.4 cm, touch 4.3 cm, needs 10
+[  100.465] [t23972] Crossbow: right hand takes a bolt from the quiver (0.9 cm from it): done, quiver 20 -> 19, hand now holds BP_Weapon_Ranged_Projectle_Bolt_1_C_2147480528
+[  101.450] [t23972] Script: 92 s: hsvr.expect bolt_r = 1 bolt from quiver (12:15:04.676 UTC)
+[  101.450] [t23972] EXPECT PASS: bolt_r = 1 (is 1) - bolt from quiver
+
+=== xbow_roll_p failed expects ===
+[  132.976] [t23972] EXPECT FAIL: xforearm_l < -0.2 (is 0.0198966) - front forearm under the stock
+
+=== xbow_roll_p-fresh failed expects ===
+[   32.662] [t30612] EXPECT FAIL: xforearm_l < -0.2 (is -0.00106718) - front forearm under the stock
+
+=== xbow_roll_m failed expects ===
+[  159.014] [t23972] EXPECT FAIL: xforearm_l < -0.2 (is 0.894356) - front forearm under the stock
+
+=== xbow_roll_m-fresh failed expects ===
+[   31.721] [t30096] EXPECT FAIL: xforearm_l < -0.2 (is 0.83172) - front forearm under the stock
+
+=== xbow_pitch_m failed expects ===
+[  209.057] [t23972] EXPECT FAIL: xforearm_l < -0.2 (is 0.227547) - front forearm under the stock
+
+=== xbow_pitch_m-fresh failed expects ===
+[   32.541] [t51428] EXPECT FAIL: xforearm_l < -0.2 (is 0.218088) - front forearm under the stock
+
+=== two_crossbow (shared) (c/Users/matth/Documents/Codex/HSVR-Private/pjl86y/round-2/two_crossbow/two_crossbow) ===
+-- every FAILED expect:
+[   41.074] [t47860] EXPECT FAIL: two_line_max < 15 (is 15.8011) - slow swing: follows the two-hand pose
+[   41.074] [t47860] EXPECT FAIL: two_off_max < 8 (is 20.4103) - slow swing: grips on the pose
+[   45.074] [t47860] EXPECT FAIL: two_line_max < 30 (is 34.7406) - fast swing: follows the two-hand pose
+[   45.074] [t47860] EXPECT FAIL: two_off_max < 15 (is 35.9808) - fast swing: grips on the pose
+-- case time 5-13 s (log 26.073..34.073), filtered lines:
+[   26.230] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -108, chest -156, hips 157 (chest +47 from hips)
+[   26.230] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (894, 975, 135) target (894, 975, 135), hand_r (896, 910, 135) target (896, 910, 137)
+[   26.480] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -104, chest -156, hips 157 (chest +47 from hips)
+[   26.480] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (894, 975, 136) target (894, 975, 136), hand_r (896, 910, 134) target (896, 910, 136)
+[   26.744] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -99, chest -156, hips 157 (chest +47 from hips)
+[   26.744] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (894, 974, 136) target (894, 974, 136), hand_r (897, 910, 134) target (897, 910, 136)
+[   26.963] [t47860] Turn: view straight ahead -130, body 157 (-73 from it), crouch 0 cm
+[   26.994] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -94, chest -156, hips 157 (chest +47 from hips)
+[   26.994] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (895, 974, 136) target (895, 974, 136), hand_r (897, 910, 134) target (897, 909, 136)
+[   27.077] [t47860] Test: xbow_hand left: target 2, grab point 51.2 cm from it
+[   27.258] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -89, chest -156, hips 157 (chest +47 from hips)
+[   27.258] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (879, 929, 155) target (879, 926, 157), hand_r (897, 910, 134) target (897, 910, 136)
+[   27.522] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -85, chest -156, hips 157 (chest +47 from hips)
+[   27.522] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (879, 929, 156) target (878, 926, 157), hand_r (897, 910, 134) target (897, 910, 136)
+[   27.578] [t47860] Test: xbow_hand left: target 2, grab point 0.0 cm from it
+[   27.772] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -81, chest -156, hips 157 (chest +47 from hips)
+[   27.772] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (878, 930, 156) target (878, 926, 158), hand_r (896, 910, 135) target (896, 910, 137)
+[   27.963] [t47860] Turn: view straight ahead -130, body 157 (-73 from it), crouch 0 cm
+[   28.036] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -77, chest -156, hips 157 (chest +47 from hips)
+[   28.036] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (878, 930, 156) target (878, 926, 158), hand_r (896, 910, 135) target (896, 910, 137)
+[   28.091] [t47860] Test: xbow_hand left: target 2, grab point 0.0 cm from it
+[   28.287] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -73, chest -156, hips 157 (chest +47 from hips)
+[   28.287] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (878, 930, 156) target (878, 926, 158), hand_r (896, 910, 135) target (896, 910, 137)
+[   28.550] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -70, chest -156, hips 157 (chest +47 from hips)
+[   28.550] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (879, 929, 156) target (878, 926, 157), hand_r (896, 910, 134) target (897, 910, 136)
+[   28.605] [t47860] Test: xbow_hand left: target 2, grab point 0.0 cm from it
+[   28.800] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -67, chest -156, hips 157 (chest +47 from hips)
+[   28.800] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (879, 929, 156) target (879, 926, 157), hand_r (897, 910, 134) target (897, 910, 136)
+[   28.963] [t47860] Turn: view straight ahead -130, body 157 (-73 from it), crouch 0 cm
+[   29.064] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -63, chest -156, hips 157 (chest +47 from hips)
+[   29.064] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (879, 929, 155) target (879, 926, 157), hand_r (897, 910, 134) target (897, 909, 136)
+[   29.118] [t47860] Test: xbow_hand left: target 2, grab point 0.0 cm from it
+[   29.314] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -61, chest -156, hips 157 (chest +47 from hips)
+[   29.314] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (879, 929, 155) target (879, 926, 157), hand_r (897, 910, 134) target (897, 910, 136)
+[   29.564] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -58, chest -156, hips 157 (chest +47 from hips)
+[   29.564] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (879, 930, 156) target (878, 926, 157), hand_r (896, 910, 134) target (896, 910, 136)
+[   29.619] [t47860] Test: xbow_hand left: target 2, grab point 0.0 cm from it
+[   29.827] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -56, chest -156, hips 157 (chest +47 from hips)
+[   29.827] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (878, 930, 156) target (878, 926, 158), hand_r (896, 910, 135) target (896, 910, 137)
+[   29.977] [t47860] Turn: view straight ahead -130, body 157 (-73 from it), crouch 0 cm
+[   30.078] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -54, chest -156, hips 157 (chest +47 from hips)
+[   30.078] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (878, 930, 156) target (878, 926, 158), hand_r (896, 910, 135) target (896, 910, 137)
+[   30.088] [t47860] Two hands: left hand takes BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481680 by its grip (0.0 cm from the handle, touched at 0.0 cm), at (-3.2, 1.4, 32.4) on it, fingers 2
+[   30.090] [t47860] Two hands: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481680, second hand on the grip at (-3.2, 1.4, 32.4), first at (-0.0, -0.0, 0.0); hands 31.1 cm apart for 32.6 cm on the weapon
+[   30.090] [t47860] Hold: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481680 (flat arms, two hands, two handles): right grip 2.3 cm / 0 deg off (0 past the wrist), pull 1833 N/m, turn 14.2 N m/rad, carried 8 N, 1.0 N m; left grip 4.0 cm / 0 deg off (0 past the wrist), pull 1118 N/m, turn 18.2 N m/rad, carried 0 N, 0.0 N m; arms K 10491 / 10491, mass at the hand 1.91 / 1.91 kg
+[   30.133] [t47860] Test: xbow_hand left: target 2, grab point 1.5 cm from it
+[   30.258] [t47860] Pose: left arm stretched x1.05 (B&S): hand 2.4 cm past his reach
+[   30.342] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -53, chest -156, hips 157 (chest +47 from hips)
+[   30.342] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (869, 886, 153) target (869, 863, 147), hand_r (895, 896, 134) target (896, 910, 137)
+[   30.592] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -52, chest -156, hips 157 (chest +47 from hips)
+[   30.592] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (899, 885, 121) target (914, 872, 103), hand_r (897, 915, 136) target (897, 910, 136)
+[   30.603] [t47860] Hold: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481680 (flat arms, two hands, two handles): right grip 6.3 cm / 3 deg off (0 past the wrist), pull 1816 N/m, turn 14.2 N m/rad, carried 30 N, 7.5 N m; left grip 19.4 cm / 0 deg off (0 past the wrist), pull 602 N/m, turn 18.2 N m/rad, carried 19 N, 1.6 N m; arms K 10491 / 10491, mass at the hand 1.91 / 1.91 kg
+[   30.633] [t47860] Test: xbow_hand left: target 2, grab point 2.1 cm from it
+[   30.855] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -51, chest -156, hips 157 (chest +47 from hips)
+[   30.855] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (898, 899, 111) target (921, 889, 97), hand_r (887, 911, 140) target (897, 910, 136)
+[   30.977] [t47860] Turn: view straight ahead -130, body 157 (-73 from it), crouch 0 cm
+[   31.103] [t47860] Two hands: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481680, second hand on the grip at (-3.2, 1.4, 32.4), first at (-0.0, -0.0, 0.0); hands 54.3 cm apart for 32.6 cm on the weapon
+[   31.103] [t47860] Hold: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481680 (flat arms, two hands, two handles): right grip 2.2 cm / 6 deg off (0 past the wrist), pull 1905 N/m, turn 14.2 N m/rad, carried 8 N, 1.1 N m; left grip 19.7 cm / 0 deg off (0 past the wrist), pull 735 N/m, turn 18.2 N m/rad, carried 7 N, 0.9 N m; arms K 10491 / 10491, mass at the hand 1.91 / 1.91 kg
+[   31.106] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -50, chest -156, hips 157 (chest +47 from hips)
+[   31.106] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (901, 895, 114) target (925, 886, 98), hand_r (892, 912, 142) target (897, 909, 136)
+[   31.147] [t47860] Test: xbow_hand left: target 2, grab point 0.4 cm from it
+[   31.174] [t47860] Test: xbow_hand left keep: 53.2 cm from the other controller
+[   31.369] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -50, chest -156, hips 157 (chest +47 from hips)
+[   31.369] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (902, 895, 116) target (925, 887, 99), hand_r (893, 915, 142) target (897, 910, 136)
+[   31.604] [t47860] Hold: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481680 (flat arms, two hands, two handles): right grip 1.3 cm / 0 deg off (0 past the wrist), pull 1854 N/m, turn 14.2 N m/rad, carried 6 N, 0.2 N m; left grip 20.5 cm / 0 deg off (0 past the wrist), pull 749 N/m, turn 18.2 N m/rad, carried 4 N, 0.1 N m; arms K 10491 / 10491, mass at the hand 1.91 / 1.91 kg
+[   31.620] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -50, chest -156, hips 157 (chest +47 from hips)
+[   31.620] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (901, 896, 116) target (925, 887, 99), hand_r (892, 915, 143) target (896, 910, 137)
+[   31.871] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -51, chest -156, hips 157 (chest +47 from hips)
+[   31.871] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (901, 896, 117) target (924, 887, 99), hand_r (892, 915, 143) target (896, 910, 137)
+[   31.978] [t47860] Turn: view straight ahead -130, body 157 (-73 from it), crouch 0 cm
+[   32.117] [t47860] Two hands: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481680, second hand on the grip at (-3.2, 1.4, 32.4), first at (-0.0, -0.0, 0.0); hands 54.3 cm apart for 32.6 cm on the weapon
+[   32.117] [t47860] Hold: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481680 (flat arms, two hands, two handles): right grip 1.2 cm / 0 deg off (0 past the wrist), pull 1850 N/m, turn 14.2 N m/rad, carried 6 N, 0.1 N m; left grip 20.6 cm / 0 deg off (0 past the wrist), pull 756 N/m, turn 18.2 N m/rad, carried 4 N, 0.0 N m; arms K 10491 / 10491, mass at the hand 1.91 / 1.91 kg
+[   32.133] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -51, chest -156, hips 157 (chest +47 from hips)
+[   32.133] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (901, 896, 117) target (924, 887, 100), hand_r (892, 915, 143) target (896, 910, 137)
+[   32.383] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -52, chest -156, hips 157 (chest +47 from hips)
+[   32.383] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (901, 896, 117) target (925, 887, 99), hand_r (892, 915, 143) target (896, 910, 137)
+[   32.631] [t47860] Hold: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481680 (flat arms, two hands, two handles): right grip 1.2 cm / 0 deg off (0 past the wrist), pull 1850 N/m, turn 14.2 N m/rad, carried 6 N, 0.1 N m; left grip 20.6 cm / 0 deg off (0 past the wrist), pull 748 N/m, turn 18.2 N m/rad, carried 4 N, 0.0 N m; arms K 10491 / 10491, mass at the hand 1.91 / 1.91 kg
+[   32.634] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -54, chest -156, hips 157 (chest +47 from hips)
+[   32.634] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (901, 896, 116) target (925, 887, 99), hand_r (893, 915, 143) target (897, 910, 136)
+[   32.897] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -55, chest -156, hips 157 (chest +47 from hips)
+[   32.898] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (902, 896, 116) target (925, 886, 99), hand_r (893, 914, 142) target (897, 910, 136)
+[   32.991] [t47860] Turn: view straight ahead -130, body 157 (-73 from it), crouch 0 cm
+[   33.131] [t47860] Two hands: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481680, second hand on the grip at (-3.2, 1.4, 32.4), first at (-0.0, -0.0, 0.0); hands 54.3 cm apart for 32.6 cm on the weapon
+[   33.131] [t47860] Hold: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481680 (flat arms, two hands, two handles): right grip 1.3 cm / 0 deg off (0 past the wrist), pull 1851 N/m, turn 14.2 N m/rad, carried 6 N, 0.0 N m; left grip 20.6 cm / 0 deg off (0 past the wrist), pull 743 N/m, turn 18.2 N m/rad, carried 4 N, 0.0 N m; arms K 10491 / 10491, mass at the hand 1.91 / 1.91 kg
+[   33.161] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -57, chest -156, hips 157 (chest +47 from hips)
+[   33.161] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (902, 896, 116) target (925, 886, 99), hand_r (893, 914, 142) target (897, 910, 136)
+[   33.175] [t47860] Pose: left arm stretched x1.01 (B&S): hand 0.7 cm past his reach
+[   33.425] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -60, chest -156, hips 157 (chest +47 from hips)
+[   33.425] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (903, 895, 112) target (935, 879, 84), hand_r (894, 912, 140) target (897, 910, 136)
+[   33.632] [t47860] Hold: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481680 (flat arms, two hands, two handles): right grip 2.3 cm / 0 deg off (0 past the wrist), pull 1907 N/m, turn 14.2 N m/rad, carried 9 N, 0.1 N m; left grip 39.4 cm / 0 deg off (0 past the wrist), pull 429 N/m, turn 18.2 N m/rad, carried 4 N, 0.0 N m; arms K 10491 / 10491, mass at the hand 1.91 / 1.91 kg
+[   33.676] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -62, chest -156, hips 157 (chest +47 from hips)
+[   33.676] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (902, 897, 114) target (934, 881, 84), hand_r (891, 913, 142) target (896, 910, 137)
+[   33.939] [t47860] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -65, chest -156, hips 157 (chest +47 from hips)
+[   33.939] [t47860] Pose: actor (923, 927, 86) heading 157, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (901, 898, 115) target (933, 883, 83), hand_r (891, 914, 143) target (896, 910, 137)
+[   34.005] [t47860] Turn: view straight ahead -130, body 157 (-73 from it), crouch 0 cm
+
+=== two_crossbow-fresh (c/Users/matth/Documents/Codex/HSVR-Private/pjl86y/round-2/two_crossbow/two_crossbow-fresh) ===
+-- every FAILED expect:
+[   42.072] [t05996] EXPECT FAIL: two_off_max < 8 (is 18.6127) - slow swing: grips on the pose
+[   46.072] [t05996] EXPECT FAIL: two_off_max < 15 (is 29.5806) - fast swing: grips on the pose
+-- case time 5-13 s (log 27.073..35.073), filtered lines:
+[   27.158] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -141, chest 154, hips 107 (chest +47 from hips)
+[   27.158] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (1027, 760, 136) target (1027, 760, 136), hand_r (979, 717, 134) target (979, 717, 136)
+[   27.408] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -137, chest 154, hips 107 (chest +47 from hips)
+[   27.408] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (1027, 760, 136) target (1027, 760, 136), hand_r (979, 717, 134) target (979, 717, 136)
+[   27.661] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -133, chest 154, hips 107 (chest +47 from hips)
+[   27.661] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (1027, 761, 136) target (1027, 761, 136), hand_r (979, 717, 134) target (979, 717, 137)
+[   27.921] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -129, chest 154, hips 107 (chest +47 from hips)
+[   27.921] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (1027, 761, 135) target (1027, 761, 135), hand_r (979, 718, 135) target (979, 718, 137)
+[   27.946] [t05996] Turn: view straight ahead 180, body 107 (-73 from it), crouch 0 cm
+[   28.074] [t05996] Test: xbow_hand left: target 2, grab point 52.2 cm from it
+[   28.102] [t05996] Pose: left arm stretched x1.00 (B&S): hand 0.2 cm past his reach
+[   28.171] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -125, chest 154, hips 107 (chest +47 from hips)
+[   28.171] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (983, 744, 157) target (980, 742, 158), hand_r (979, 718, 135) target (979, 718, 137)
+[   28.423] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -121, chest 154, hips 107 (chest +47 from hips)
+[   28.423] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (983, 744, 156) target (980, 741, 157), hand_r (979, 717, 134) target (979, 717, 137)
+[   28.581] [t05996] Test: xbow_hand left: target 2, grab point 0.0 cm from it
+[   28.685] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -118, chest 154, hips 107 (chest +47 from hips)
+[   28.685] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (983, 743, 156) target (980, 741, 157), hand_r (979, 717, 134) target (979, 717, 136)
+[   28.936] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -115, chest 154, hips 107 (chest +47 from hips)
+[   28.936] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (983, 743, 155) target (980, 741, 157), hand_r (979, 717, 134) target (979, 717, 136)
+[   28.947] [t05996] Turn: view straight ahead 180, body 107 (-73 from it), crouch 0 cm
+[   29.089] [t05996] Test: xbow_hand left: target 2, grab point 0.0 cm from it
+[   29.198] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -112, chest 154, hips 107 (chest +47 from hips)
+[   29.198] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (983, 743, 155) target (980, 741, 157), hand_r (979, 717, 134) target (979, 717, 136)
+[   29.448] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -109, chest 154, hips 107 (chest +47 from hips)
+[   29.448] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (983, 743, 156) target (980, 741, 157), hand_r (979, 717, 134) target (979, 717, 136)
+[   29.602] [t05996] Test: xbow_hand left: target 2, grab point 0.0 cm from it
+[   29.699] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -107, chest 154, hips 107 (chest +47 from hips)
+[   29.699] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (983, 744, 156) target (980, 742, 158), hand_r (979, 717, 134) target (979, 717, 137)
+[   29.960] [t05996] Turn: view straight ahead 180, body 107 (-73 from it), crouch 0 cm
+[   29.963] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -105, chest 154, hips 107 (chest +47 from hips)
+[   29.963] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (983, 744, 156) target (980, 742, 158), hand_r (979, 718, 135) target (979, 718, 137)
+[   30.116] [t05996] Test: xbow_hand left: target 2, grab point 0.0 cm from it
+[   30.213] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -104, chest 154, hips 107 (chest +47 from hips)
+[   30.213] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (983, 744, 156) target (980, 742, 158), hand_r (979, 718, 135) target (979, 718, 137)
+[   30.463] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -102, chest 154, hips 107 (chest +47 from hips)
+[   30.463] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (983, 744, 156) target (980, 741, 157), hand_r (979, 717, 134) target (979, 717, 137)
+[   30.616] [t05996] Test: xbow_hand left: target 2, grab point 0.0 cm from it
+[   30.727] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -101, chest 154, hips 107 (chest +47 from hips)
+[   30.727] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (983, 743, 156) target (980, 741, 157), hand_r (979, 717, 134) target (979, 717, 136)
+[   30.961] [t05996] Turn: view straight ahead 180, body 107 (-73 from it), crouch 0 cm
+[   30.978] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -100, chest 154, hips 107 (chest +47 from hips)
+[   30.978] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (983, 743, 155) target (980, 741, 157), hand_r (979, 717, 134) target (979, 716, 136)
+[   31.084] [t05996] Two hands: left hand takes BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481636 by its grip (0.0 cm from the handle, touched at 0.0 cm), at (-3.2, 1.4, 32.4) on it, fingers 2
+[   31.086] [t05996] Two hands: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481636, second hand on the grip at (-3.2, 1.4, 32.4), first at (-0.0, -0.0, 0.0); hands 31.0 cm apart for 32.6 cm on the weapon
+[   31.087] [t05996] Hold: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481636 (flat arms, two hands, two handles): right grip 2.3 cm / 0 deg off (0 past the wrist), pull 1833 N/m, turn 14.2 N m/rad, carried 8 N, 1.0 N m; left grip 4.0 cm / 0 deg off (0 past the wrist), pull 1116 N/m, turn 18.2 N m/rad, carried 0 N, 0.0 N m; arms K 10491 / 10491, mass at the hand 1.91 / 1.91 kg
+[   31.117] [t05996] Test: xbow_hand left: target 2, grab point 1.2 cm from it
+[   31.241] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -100, chest 154, hips 107 (chest +47 from hips)
+[   31.241] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (964, 736, 158) target (951, 731, 159), hand_r (970, 712, 136) target (979, 717, 136)
+[   31.255] [t05996] Pose: left arm stretched x1.04 (B&S): hand 2.1 cm past his reach
+[   31.493] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -100, chest 154, hips 107 (chest +47 from hips)
+[   31.493] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (948, 702, 131) target (940, 682, 115), hand_r (979, 715, 133) target (979, 717, 136)
+[   31.588] [t05996] Hold: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481636 (flat arms, two hands, two handles): right grip 6.0 cm / 2 deg off (0 past the wrist), pull 1864 N/m, turn 14.2 N m/rad, carried 31 N, 7.8 N m; left grip 18.9 cm / 0 deg off (0 past the wrist), pull 583 N/m, turn 18.2 N m/rad, carried 21 N, 1.7 N m; arms K 10491 / 10491, mass at the hand 1.91 / 1.91 kg
+[   31.620] [t05996] Test: xbow_hand left: target 2, grab point 2.2 cm from it
+[   31.755] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -100, chest 154, hips 107 (chest +47 from hips)
+[   31.755] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (971, 706, 116) target (976, 686, 99), hand_r (981, 726, 141) target (979, 717, 137)
+[   31.974] [t05996] Turn: view straight ahead 180, body 107 (-73 from it), crouch 0 cm
+[   32.005] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -101, chest 154, hips 107 (chest +47 from hips)
+[   32.005] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (970, 710, 112) target (977, 685, 98), hand_r (975, 724, 142) target (979, 718, 137)
+[   32.087] [t05996] Two hands: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481636, second hand on the grip at (-3.2, 1.4, 32.4), first at (-0.0, -0.0, 0.0); hands 53.6 cm apart for 32.6 cm on the weapon
+[   32.100] [t05996] Hold: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481636 (flat arms, two hands, two handles): right grip 2.1 cm / 5 deg off (0 past the wrist), pull 1935 N/m, turn 14.2 N m/rad, carried 11 N, 1.9 N m; left grip 19.2 cm / 0 deg off (0 past the wrist), pull 759 N/m, turn 18.2 N m/rad, carried 11 N, 1.1 N m; arms K 10491 / 10491, mass at the hand 1.91 / 1.91 kg
+[   32.130] [t05996] Test: xbow_hand left: target 2, grab point 0.5 cm from it
+[   32.186] [t05996] Test: xbow_hand left keep: 52.7 cm from the other controller
+[   32.256] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -102, chest 154, hips 107 (chest +47 from hips)
+[   32.256] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (971, 705, 116) target (978, 682, 99), hand_r (980, 723, 143) target (979, 717, 137)
+[   32.519] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -103, chest 154, hips 107 (chest +47 from hips)
+[   32.519] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (971, 705, 116) target (979, 682, 99), hand_r (980, 723, 143) target (979, 717, 136)
+[   32.614] [t05996] Hold: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481636 (flat arms, two hands, two handles): right grip 1.3 cm / 0 deg off (0 past the wrist), pull 1878 N/m, turn 14.2 N m/rad, carried 6 N, 0.2 N m; left grip 20.0 cm / 0 deg off (0 past the wrist), pull 746 N/m, turn 18.2 N m/rad, carried 4 N, 0.1 N m; arms K 10491 / 10491, mass at the hand 1.91 / 1.91 kg
+[   32.658] [t05996] Pose: left arm stretched x1.00 (B&S): hand 0.0 cm past his reach
+[   32.769] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -105, chest 154, hips 107 (chest +47 from hips)
+[   32.769] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (971, 705, 116) target (979, 681, 99), hand_r (980, 723, 142) target (979, 717, 136)
+[   32.975] [t05996] Turn: view straight ahead 180, body 107 (-73 from it), crouch 0 cm
+[   33.020] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -106, chest 154, hips 107 (chest +47 from hips)
+[   33.020] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (971, 705, 115) target (979, 681, 98), hand_r (980, 723, 142) target (979, 716, 136)
+[   33.088] [t05996] Two hands: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481636, second hand on the grip at (-3.2, 1.4, 32.4), first at (-0.0, -0.0, 0.0); hands 53.8 cm apart for 32.6 cm on the weapon
+[   33.116] [t05996] Hold: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481636 (flat arms, two hands, two handles): right grip 1.3 cm / 0 deg off (0 past the wrist), pull 1876 N/m, turn 14.2 N m/rad, carried 7 N, 0.1 N m; left grip 20.1 cm / 0 deg off (0 past the wrist), pull 737 N/m, turn 18.2 N m/rad, carried 4 N, 0.0 N m; arms K 10491 / 10491, mass at the hand 1.91 / 1.91 kg
+[   33.271] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -108, chest 154, hips 107 (chest +47 from hips)
+[   33.271] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (971, 705, 115) target (979, 681, 98), hand_r (980, 723, 142) target (979, 717, 136)
+[   33.533] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -111, chest 154, hips 107 (chest +47 from hips)
+[   33.533] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (971, 705, 116) target (979, 682, 99), hand_r (980, 723, 143) target (979, 717, 136)
+[   33.628] [t05996] Hold: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481636 (flat arms, two hands, two handles): right grip 1.3 cm / 0 deg off (0 past the wrist), pull 1875 N/m, turn 14.2 N m/rad, carried 7 N, 0.1 N m; left grip 20.1 cm / 0 deg off (0 past the wrist), pull 748 N/m, turn 18.2 N m/rad, carried 4 N, 0.0 N m; arms K 10491 / 10491, mass at the hand 1.91 / 1.91 kg
+[   33.784] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -114, chest 154, hips 107 (chest +47 from hips)
+[   33.784] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (971, 706, 116) target (978, 682, 99), hand_r (980, 724, 143) target (979, 717, 137)
+[   33.975] [t05996] Turn: view straight ahead 180, body 107 (-73 from it), crouch 0 cm
+[   34.034] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -117, chest 154, hips 107 (chest +47 from hips)
+[   34.034] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (971, 706, 116) target (978, 682, 99), hand_r (980, 724, 143) target (979, 718, 137)
+[   34.100] [t05996] Two hands: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481636, second hand on the grip at (-3.2, 1.4, 32.4), first at (-0.0, -0.0, 0.0); hands 53.8 cm apart for 32.6 cm on the weapon
+[   34.129] [t05996] Hold: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481636 (flat arms, two hands, two handles): right grip 1.2 cm / 0 deg off (0 past the wrist), pull 1875 N/m, turn 14.2 N m/rad, carried 6 N, 0.1 N m; left grip 20.1 cm / 0 deg off (0 past the wrist), pull 754 N/m, turn 18.2 N m/rad, carried 4 N, 0.0 N m; arms K 10491 / 10491, mass at the hand 1.91 / 1.91 kg
+[   34.186] [t05996] Pose: left arm stretched x1.00 (B&S): hand 0.1 cm past his reach
+[   34.297] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -120, chest 154, hips 107 (chest +47 from hips)
+[   34.297] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (970, 700, 110) target (978, 669, 85), hand_r (979, 718, 137) target (979, 717, 137)
+[   34.547] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -123, chest 154, hips 107 (chest +47 from hips)
+[   34.547] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (972, 705, 113) target (979, 670, 84), hand_r (978, 722, 141) target (979, 717, 136)
+[   34.643] [t05996] Hold: BP_Weapon_Ranged_Weapon_Crossbow_Light_C_2147481636 (flat arms, two hands, two handles): right grip 2.3 cm / 0 deg off (0 past the wrist), pull 1931 N/m, turn 14.2 N m/rad, carried 9 N, 0.1 N m; left grip 38.8 cm / 0 deg off (0 past the wrist), pull 429 N/m, turn 18.2 N m/rad, carried 4 N, 0.0 N m; arms K 10491 / 10491, mass at the hand 1.91 / 1.91 kg
+[   34.812] [t05996] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head -127, chest 154, hips 107 (chest +47 from hips)
+[   34.812] [t05996] Pose: actor (1010, 708, 86) heading 107, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (972, 705, 114) target (980, 671, 82), hand_r (979, 723, 142) target (979, 717, 136)
+[   34.975] [t05996] Turn: view straight ahead 180, body 107 (-73 from it), crouch 0 cm

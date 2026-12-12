@@ -6,3 +6,4 @@ run_click_no_kick|steps-run_click_no_kick.txt|test_room_map=/Game/Maps/Arenas/Ma
 bad_leg_walk|steps-bad_leg_walk.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;injury_one_leg_speed=0.7
 slomo_a_tap|steps-slomo_a_tap.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
 click_sprint|steps-click_sprint.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;pose_sprint_mode=2
+click_sprint_centre|steps-click_sprint_centre.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar

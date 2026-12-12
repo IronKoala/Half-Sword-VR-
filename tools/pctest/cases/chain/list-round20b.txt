@@ -1,0 +1,5 @@
+# Round 20b: fixed drive (bigger pops, easier to catch) with the same twist variants
+swing_flail_a|steps-swing_flail_a.txt|pose_hold_chain_fixed=1
+swing_flail_a_tw0|steps-swing_flail_a_tw0.txt|pose_hold_chain_fixed=1
+swing_flail_a_tw2|steps-swing_flail_a_tw2.txt|pose_hold_chain_fixed=1
+swing_flail_a_tw0_2|steps-swing_flail_a_tw0.txt|pose_hold_chain_fixed=1
