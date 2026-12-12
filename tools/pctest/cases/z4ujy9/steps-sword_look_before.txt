@@ -1,0 +1,26 @@
+# Arming sword in the right hand, fist closed on its grip: the same finger dump and close pictures (any grip's fist uses the
+# same finger posing as the shield's handle).
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.55:hsvr.finger_plane 0
+0.6:hsvr.fake_head_drop 0
+0.8:hsvr.player_immortal
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2.5:hsvr.fingers 1 0.8 1 1 1 1
+3:hsvr.squeeze 1 1
+3.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/ModularWeaponBP_ArmingSword.ModularWeaponBP_ArmingSword_C
+3.5:hsvr.arm_move 1
+6:hsvr.expect held_r = 1 the sword in the right hand
+6.2:hsvr.expect finger_tips_r >= 0 (record) fingertips from the hand, cm
+6.3:hsvr.finger_dump 1
+6.5:hsvr.hide armor 1
+6.7:hsvr.photo_cam 1 14 -70 0
+7.5:hsvr.expect held_r = 1 SNAP close_inside
+7.7:hsvr.photo_cam 1 14 -100 -8
+8.5:hsvr.expect held_r = 1 SNAP close_palm
+8.7:hsvr.photo_cam 1 14 0 0
+9.5:hsvr.expect held_r = 1 SNAP close_front
+9.7:hsvr.photo_cam 1 16 180 5
+10.5:hsvr.expect held_r = 1 SNAP close_behind
+10.7:hsvr.photo_cam off
+11:quit

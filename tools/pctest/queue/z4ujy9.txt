@@ -1,7 +1,6 @@
-ROUND 3: CLOSE PICTURES + FINGER DUMP (no install, no ini change).
-Fetch and build this branch's tip (src changed: new test step hsvr.finger_dump). Run tools/pctest/cases/z4ujy9/list-r3.txt on copy H
-(same as round 2; same gate: "strapped on that forearm" for Shield_Pavise_Heavy and "left hand closes on the side bar").
-Screenshots exactly as before at each SNAP (close_inside, close_palm, close_inside_high, close_below, close_behind) to
-tools/pctest/evidence/z4ujy9/r3/heavy_look-<snap>.png, and also save a 2x crop around the hand if you can tell where it is (optional).
-lines-heavy_look.txt: every line with "Pavise:", "Wrap:", "Wrist:", "Fingers left", "EXPECT", "finger_dump". The two
-"Script: hsvr.finger_dump left:" lines must be complete (not cut). Commit only those files, push, report pass/fail and the sha.
+ROUND 4: FINGERS IN THEIR OWN PLANE (candidate fix), A/B with pictures (no install, no ini change).
+Fetch and build this branch's tip (src changed: pose_hand_fingers lays each finger straight before spread+curl; step hsvr.finger_plane).
+Run tools/pctest/cases/z4ujy9/list-r4.txt on copy H (same gate as round 3 for the two heavy_look cases). Screenshots at each SNAP
+as before, plus the 2x crops, to tools/pctest/evidence/z4ujy9/r4/<case>-<snap>.png. lines-<case>.txt: every line with "Pavise:",
+"Wrap:", "Wrist:", "Fingers left", "Fingers right", "EXPECT", "finger_dump", "finger_plane" (finger_dump lines complete).
+Commit only those files, push, report pass/fail, the finger_dump lines, and the sha.
