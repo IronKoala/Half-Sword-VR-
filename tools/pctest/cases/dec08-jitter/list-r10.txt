@@ -1,0 +1,14 @@
+# Round 10: the back slot joint's position/orientation drives off (dev_back_joint=1, limits kept) vs the game's joint,
+# six of each, alternating, one launch each.
+base_1|steps-rig_still_dump.txt
+nodrive_1|steps-rig_still_dump.txt|dev_back_joint=1
+base_2|steps-rig_still_dump.txt
+nodrive_2|steps-rig_still_dump.txt|dev_back_joint=1
+base_3|steps-rig_still_dump.txt
+nodrive_3|steps-rig_still_dump.txt|dev_back_joint=1
+base_4|steps-rig_still_dump.txt
+nodrive_4|steps-rig_still_dump.txt|dev_back_joint=1
+base_5|steps-rig_still_dump.txt
+nodrive_5|steps-rig_still_dump.txt|dev_back_joint=1
+base_6|steps-rig_still_dump.txt
+nodrive_6|steps-rig_still_dump.txt|dev_back_joint=1
