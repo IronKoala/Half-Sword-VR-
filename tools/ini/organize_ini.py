@@ -204,7 +204,8 @@ LAYOUT = [
         ('pose_helmet_late', "1 = helmet and head moved to this frame's headset pose just before drawing (stops the helmet sliding in front of your eyes)."),
         ('pose_mesh_after_driver', '1 = his visible body always updates after his posed skeleton.'),
         ('pose_in_anim_update', "1 = body pose written inside his animation update (else the drawn hand showed last frame's solve)."),
-        ('pose_post_physics', '1 = his skeleton and body tick after physics, so a hand on a held item sits where the item is drawn.'),
+        ('pose_post_physics', '1 = his skeleton and body tick after physics. 0 = the flat game\'s order: his skeleton is animated before physics, so held items are driven toward this frame\'s hands.'),
+        ('pose_visible_post_physics', '1 = with pose_post_physics 0, his visible body is drawn after physics and a hand on a held item is put on the item where physics left it.'),
         ('pose_hold_target_now', '1 = the hold carries each hand\'s target to this frame\'s controller and capsule before the physics step (else it uses the one worked out after last frame\'s physics: held items trailed a frame and bounced in view while walking or moving the head).'),
         ('pose_actor_z_smooth_s', "Smoothing of the capsule's height for his body and the view (s; walking hops ~2 cm)."),
         ('pose_actor_z_smooth_max_cm', 'Height changes up to this are smoothed for the view and his body (cm; a stair step); bigger ones are taken at once.'),
@@ -817,6 +818,7 @@ LAYOUT = [
         ('dev_pose_fake_tracking', 'Test only: head and hands follow a made-up path.'),
         ('dev_grip_trace', 'Log the right-hand grip every tick.'),
         ('dev_ai_threat_log', 'Log how foes read your attacks (lines per second; 0 = off).'),
+        ('dev_order_probe', 'Log the frame\'s order (skeleton animation, hold, visible copy, view) and the drawn hand against the held item\'s grip (1 = on).'),
     ]),
 ]
 UNUSED_TITLE = "No longer read by the mod"
