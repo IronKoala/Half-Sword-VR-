@@ -9,7 +9,7 @@
 0.8:hsvr.wait held_r = 1 10 0.5 the round's sword is in the right hand
 1.5:hsvr.squeeze 1 1
 2.5:hsvr.expect held_r = 1 squeezed: still holds the sword
-3.0:hsvr.player_dismember custom foot_l 11 DM+Sphere+Foot_L+ 1 10
+3.0:hsvr.player_dismember custom thigh_l 12 DM+Sphere+Thigh_L+ 1 16
 5.0:hsvr.squeeze 1 0
 6.0:hsvr.expect held_r = 0 let go while down: the sword dropped
 6.2:hsvr.replay_mark
