@@ -3068,11 +3068,7 @@ namespace
                 }
             }
         }
-        // A cut hands over injury_handover_delay_s later: the game's dismember changes his mesh's bodies (SetAllBodiesBelow*) in the
-        // same tick, and physics switched on then started from stale body places: the pelvis jumped 1-3 m in the first tick and went
-        // through the floor (rounds 10b/11). The posed (kinematic) bodies follow the pose again by the next frames.
-        bool legs_wait = g_inj.legs_down && !g_inj.down_now && now_s - g_inj.legs_down_since < cfg.injury_handover_delay_s;
-        g_inj.down = g_inj.dead || g_inj.knocked_out || (g_inj.legs_down && !legs_wait);
+        g_inj.down = g_inj.dead || g_inj.knocked_out || g_inj.legs_down;
         g_inj.leg_speed = 1.0;
         double tl = -1.0, tr = -1.0;
         if (g_inj.knocked_out)
@@ -3228,31 +3224,6 @@ namespace
         if (!done.empty()) HSVR_LOG("Injury handover: his cut-off bodies stay off as the game left them (hidden: %s)", done.c_str());
     }
 
-    // Test switch (dev_script "hsvr.handover_sync 0"): turn off injury_sync_bodies_to_pose.
-    std::atomic<bool> g_handover_sync{true};
-
-    // Round 13 trace: after a cut, his posed (kinematic) bodies sat 5-12 m from his posed bones at 30-1000 m/s (a knockout's: 3 cm),
-    // and the first physics step snapped the bones onto them, often under the floor. Before physics goes on, his bodies are put
-    // onto the pose: a moved component with Teleport re-places every kinematic body on its bone (USkeletalMeshComponent::
-    // OnUpdateTransform -> UpdateKinematicBonesToAnim with TeleportPhysics); moved 0.01 cm up and back.
-    void injury_sync_bodies_to_pose(UObject* mesh)
-    {
-        if (!g_handover_sync.load()) return;
-        for (double dz : {0.01, -0.01})
-        {
-            Call a(mesh, STR("K2_AddRelativeLocation"));
-            if (!a.fn) return;
-            a.three(STR("DeltaLocation"), 0.0, 0.0, dz);
-            a.flag(STR("bSweep"), false);
-            a.flag(STR("bTeleport"), true);
-            a.run();
-        }
-        Call lin(mesh, STR("SetAllPhysicsLinearVelocity"));
-        lin.three(STR("NewVel"), 0.0, 0.0, 0.0);
-        lin.flag(STR("bAddToCurrent"), false);
-        lin.run();
-    }
-
     // Diagnostic (fyu1tc round 13): each leg body's bone, physics body (centre of mass) and speed around the hand-over.
     void injury_body_report(UObject* mesh, const char* tag)
     {
@@ -3307,13 +3278,6 @@ namespace
     {
         injury_update(cfg, pawn);
         injury_relocate_tick(cfg, pawn);
-        if (g_inj.legs_down && !g_inj.down_now && hsvr::now_seconds() - g_inj.legs_down_since < 0.3)
-        {
-            char tag[48];
-            snprintf(tag, sizeof(tag), "posed, %.3f s after his legs gave way", hsvr::now_seconds() - g_inj.legs_down_since);
-            injury_body_report(mesh, tag);
-            injury_copy_report(pawn, tag);
-        }
         if (g_inj.down)
         {
             if (!g_inj.down_now)
@@ -3345,8 +3309,6 @@ namespace
                 }
                 for (auto& [bone, n] : g_pose.chain) node_release(n);
                 for (int side = 0; side < 2; ++side) arm_stretch_release(side), ghost_hand(side, cfg, false, hsvr::Vec3{}, hsvr::Quat{});
-                injury_sync_bodies_to_pose(mesh);
-                injury_body_report(mesh, "t-0 (bodies put on the pose)");
                 set_simulate(mesh, true, true);
                 injury_keep_cut_bodies_off(mesh);
                 injury_body_report(mesh, "t+0 (physics on)");
@@ -3377,24 +3339,6 @@ namespace
                 Call hv(mesh, STR("GetPhysicsLinearVelocity"));
                 hv.name(STR("BoneName"), bone_fname("pelvis"));
                 hsvr::Vec3 pv = hv.run() ? hv.vec() : hsvr::Vec3{};
-                // His posed bodies were kinematic: the tick physics comes on (and the first ticks after), a body can carry a speed
-                // read from a kinematic jump, 200-320 m/s after a cut (round 10b; ~1 m/s after a knockout), and pass through the
-                // floor. A real body moves with him: past injury_handover_max_speed (cm/s) every body is set to his capsule's speed.
-                if (cfg.injury_handover_max_speed > 0.0 && hsvr::now_seconds() - g_inj.out_since < 0.2 && hsvr::length(pv) > cfg.injury_handover_max_speed)
-                {
-                    Call gv(pawn, STR("GetVelocity"));
-                    hsvr::Vec3 cv = gv.run() ? gv.vec() : hsvr::Vec3{};
-                    Call lin(mesh, STR("SetAllPhysicsLinearVelocity"));
-                    lin.three(STR("NewVel"), cv.x, cv.y, cv.z);
-                    lin.flag(STR("bAddToCurrent"), false);
-                    lin.run();
-                    Call ang(mesh, STR("SetAllPhysicsAngularVelocityInDegrees"));
-                    ang.three(STR("NewAngVel"), 0.0, 0.0, 0.0);
-                    ang.flag(STR("bAddToCurrent"), false);
-                    ang.run();
-                    HSVR_LOG("Injury handover: his pelvis had %.0f cm/s from the posed (kinematic) body: every body set to his capsule's (%.0f, %.0f, %.0f)",
-                             hsvr::length(pv), cv.x, cv.y, cv.z);
-                }
                 Call ce(mesh, STR("GetCollisionEnabled"));
                 ce.run();
                 Call ot(mesh, STR("GetCollisionObjectType"));
@@ -17514,23 +17458,24 @@ namespace
     // also re-attaches his Attached Blood Emitters to that copy. His cut bones are physics-disabled on
     // his non-simulating posed mesh, so the hold never moves or breaks: the copy and all its blood hung
     // in the air where the cut happened (test cut-dbg5: arm and neck copies did not move in 5 s while
-    // he walked on; only the foot's broke under its weight). 0.2 s after a new copy appears, his holds
-    // to it are broken, so it falls with its blood like a flat-game limb that tears off.
-    // Test switch (dev_script "hsvr.cut_release_now 1"): his hold to a new cut-off copy breaks the first tick it is seen, not 0.2 s later.
-    std::atomic<bool> g_cut_release_now{false};
+    // he walked on; only the foot's broke under its weight). The first tick a new copy is seen, his holds to it are broken, so it
+    // falls with its blood like a flat-game limb that tears off. Not later (it was 0.2 s): the copy's bodies sit at the world origin
+    // (fyu1tc round 15: every copy body reads (0 0 0), not simulating), and while the hold lasts it drags his body ~10 m toward
+    // there; his legs give way 0.1 s after a leg cut and the first physics step put him under the floor (rounds 9-15). Done whatever
+    // player_stump_blood says (that only moves the blood).
     void player_cut_release_tick(UObject* pawn)
     {
         using namespace hsvr;
         static UObject* last_limb = nullptr;
         static double release_at = -1.0;
         UObject* mesh = g_pose.mesh;
-        if (!pawn || !mesh || !config().player_stump_blood) return;
+        if (!pawn || !mesh) return;
         UObject* limb = object_property(pawn, STR("Dismembered Limb"));
         double now = now_seconds();
         if (limb && limb != last_limb)
         {
             last_limb = limb;
-            release_at = now + (g_cut_release_now.load() ? 0.0 : 0.2);
+            release_at = now;
         }
         // Blood on any of his cut-off copies goes to his stump: his mesh at the same bone (the cut
         // part's Spawn Bone, whose origin is the stump joint: elbow, ankle, neck base) and follows
@@ -17538,7 +17483,7 @@ namespace
         // SetAllBodiesSimulatePhysics), so it stays where it was made, and the game keeps moving his
         // Attached Blood Emitters onto the newest copy: checked every 0.25 s.
         static double next_scan = 0.0;
-        if (now >= next_scan)
+        if (config().player_stump_blood && now >= next_scan)
         {
             next_scan = now + 0.25;
             for (const TCHAR* cls : {STR("Blood_BP_P4_C"), STR("RunningBlood_BP_C")})
@@ -42988,18 +42933,6 @@ namespace
                 // second, also across respawns), so an unattended fight stays a fight.
                 g_script_player_immortal = true;
                 HSVR_LOG("Script: hsvr.player_immortal: on");
-                continue;
-            }
-            if (entry.command.rfind("hsvr.handover_sync ", 0) == 0)
-            {
-                g_handover_sync.store(entry.command.back() != '0');
-                HSVR_LOG("Script: hsvr.handover_sync %d", (int)g_handover_sync.load());
-                continue;
-            }
-            if (entry.command.rfind("hsvr.cut_release_now ", 0) == 0)
-            {
-                g_cut_release_now.store(entry.command.back() != '0');
-                HSVR_LOG("Script: hsvr.cut_release_now %d", (int)g_cut_release_now.load());
                 continue;
             }
             if (entry.command.rfind("hsvr.handover_keep_cut ", 0) == 0)

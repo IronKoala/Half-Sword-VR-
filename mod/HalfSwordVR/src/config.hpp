@@ -1782,12 +1782,6 @@ namespace hsvr
         bool injury_leg_collapse = true;
         double injury_fall_wait_s = 12.0; // flat fell 4-9 s after a cut (round 2)
         double injury_held_pelvis_cm = 20.0; // "held him" only with his pelvis this close to its standing height
-        // When the game's body takes over (legs gave way, knocked out, dead), a body of his faster than this (cm/s) in the first
-        // 0.2 s carries a speed from the kinematic posed body, not his motion: all bodies get his capsule's speed (round 10b: 200-320
-        // m/s after a cut put him through the floor). 0 = never.
-        double injury_handover_max_speed = 1500.0;
-        // Legs giving way hand over this long after the cut/break (s), once the game's dismember changes to his bodies have settled.
-        double injury_handover_delay_s = 0.1;
         // A broken, cut-off or badly hurt arm: the controller no longer moves it; it hangs and swings
         // from the shoulder and its hand lets go. (Dislocated without broken: it flops after your
         // controller, this lag, s, and this much sag, cm; normal Willies never get that flag.)
