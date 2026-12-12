@@ -24,6 +24,8 @@ LAYOUT = [
         ('enabled', '0 = mod off.'),
         ('vr_auto', '1 = VR only when SteamVR is already running as the game starts (else plays flat); 0 = always start VR.'),
         ('vr_auto_processes', 'Process names that count as SteamVR running.'),
+        ('xr_api_layers', '1 = load the OpenXR API layers other programs install for every OpenXR game (such as a frame generation tool); 0 = talk to SteamVR directly.'),
+        ('xr_api_layers_skip', 'API layer names to leave out, comma separated (the log names each layer it loads).'),
         ('require_steamvr_running', 'Older name of vr_auto (only read when present; 0 = same as vr_auto=0).'),
     ]),
     ('Test room', 'The practice arena (Free Mode tavern: Train button).', [

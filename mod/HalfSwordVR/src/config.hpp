@@ -16,6 +16,11 @@ namespace hsvr
         int vr_auto = 1;
         // Comma-separated process names that count as "SteamVR is running".
         std::string vr_auto_processes = "vrserver.exe,vrmonitor.exe";
+        // 1 = load the OpenXR API layers other programs register for every OpenXR app (a frame
+        // generation layer, for one), like any OpenXR game does. 0 = talk to SteamVR directly.
+        bool xr_api_layers = true;
+        // Comma list of API layer names to leave out (the log's "OpenXR: API layer ..." lines name them).
+        std::string xr_api_layers_skip = "";
         // Older name of the same switch: require_steamvr_running=0 is the same as vr_auto=0.
         bool require_steamvr_running = true;
         // Unknown game build warning (game_build.cpp): 1 = check which Half Sword build runs (Steam build id, else the exe's

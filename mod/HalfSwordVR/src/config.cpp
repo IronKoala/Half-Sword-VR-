@@ -342,6 +342,8 @@ namespace hsvr
         flag("enabled", c.enabled);
         integer("vr_auto", c.vr_auto);
         text("vr_auto_processes", c.vr_auto_processes);
+        flag("xr_api_layers", c.xr_api_layers);
+        text("xr_api_layers_skip", c.xr_api_layers_skip);
         {
             // Older name: only read when it is in the file, never added.
             auto it = kv.find("require_steamvr_running");

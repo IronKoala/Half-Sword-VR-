@@ -3006,7 +3006,7 @@ float4 PSMain(VSOut i) : SV_Target
         {
             HSVR_LOG("vr_auto=0: starting VR whether or not SteamVR is running (OpenXR opens SteamVR if it is closed)");
         }
-        if (!xr_load_runtime(xr)) return false;
+        if (!xr_load_runtime(xr, cfg.xr_api_layers, cfg.xr_api_layers_skip)) return false;
 
         std::vector<std::string> offered_extensions;
         if (xr.EnumerateInstanceExtensionProperties)
@@ -3021,6 +3021,9 @@ float4 PSMain(VSOut i) : SV_Target
                 if (strcmp(e.extensionName, XR_KHR_D3D12_ENABLE_EXTENSION_NAME) == 0) has_d3d12 = true;
                 offered_extensions.push_back(e.extensionName);
             }
+            std::string all;
+            for (const std::string& n : offered_extensions) all += (all.empty() ? "" : " ") + n;
+            HSVR_LOG("OpenXR: runtime offers %zu extensions: %s", offered_extensions.size(), all.c_str());
             if (!has_d3d12)
             {
                 HSVR_LOG("OpenXR: runtime does not offer Direct3D 12 support");
