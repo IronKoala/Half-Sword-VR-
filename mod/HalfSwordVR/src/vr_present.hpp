@@ -35,9 +35,17 @@ namespace hsvr
     // The frame is complete and about to be presented; `scene` is the D3D12 texture holding both
     // eyes (nullptr when the engine draws straight into the window).
     void vr_render_thread_frame_done(ID3D12Resource* scene);
+    // The engine asks for the eyes' depth texture (stereo target manager, every frame it draws the eyes).
+    // Writes the mod's own depth texture, wrapped as an engine texture, into both engine out slots and
+    // returns true; false = the engine makes its own (xr_depth=0, not ready, or a size/format we don't take).
+    bool vr_render_thread_depth_texture(uint32_t width, uint32_t height, uint8_t pixel_format, uint32_t samples, void* out_targetable,
+                                        void* out_shader_resource);
     // The engine is (re)creating its eye target. It does that with all earlier frames fully
     // presented, so frames in flight are forgotten here and counting starts afresh.
     void vr_render_thread_target_reset();
+    // Frames the engine was handed the mod's depth texture, and depth textures made (one per size), since the launch.
+    uint64_t vr_depth_handed();
+    uint64_t vr_depth_textures();
     // Tells the presenter whether frames arrive through vr_render_thread_frame_done at all.
     void vr_set_separate_target_mode(bool separate);
 } // namespace hsvr

@@ -1,0 +1,5 @@
+# Round 23 (fyu1tc): posed-body speed vs real motion, standing still; VR with a cut forearm
+r23_flat_body_trace|steps-r23_flat_body_trace.txt
+r23_vr_body_trace_1|steps-r23_vr_body_trace.txt
+r23_vr_body_trace_2|steps-r23_vr_body_trace.txt
+r23_vrcut_body_trace|steps-r23_vrcut_body_trace.txt
