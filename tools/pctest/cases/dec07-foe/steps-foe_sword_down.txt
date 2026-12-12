@@ -1,6 +1,7 @@
 # r23: lag_r is the worst since hsvr.mark; without one it caught the take itself (the sword slides into the fist, 13.8 cm for
 # 0.15 s in the replay, then under 2 cm). The mark after the take leaves the steady hold that r21 saw pulled back 30-101 cm.
-# A dead foe's sheathed sword comes off him into the right hand, then hangs on the player's own belt when let go there.
+# A dead foe's sheathed sword comes off him into the right hand with its scabbard loose (the game's rob breaks his belt pin),
+# then goes onto the player's own belt with that scabbard when let go there (first sheathe).
 # r21: the hand was put on the grip 0.1 s after he fell and his body moved it 10.4 cm off: now it waits for him to lie still.
 0.5:hsvr.wait room_ready = 1 6 0 room revealed
 0.6:hsvr.expect room_foes = 1 one foe
