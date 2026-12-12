@@ -2678,8 +2678,8 @@ float PSDepth(VSOut i) : SV_Depth
 
                 // With the eyes in their own target the game window holds only the flat menus and
                 // HUD: copy it for the floating panel, then put the monitor picture together.
-                // Is a menu up? Either Windows is showing its mouse pointer inside the game window
-                // or the game says it wants one. (The mod draws no pointer of its own: the game's
+                // Is a menu up? The game says so (paused, no character, wants a pointer, after-fight screen).
+                // Windows' own pointer is read for the log only (see menu_showing). (The mod draws no pointer of its own: the game's
                 // own pointer is visible in the headset.)
                 bool pointer_showing = false;
                 bool game_pointer = shared().game_wants_pointer.load();
@@ -2716,7 +2716,13 @@ float PSDepth(VSOut i) : SV_Depth
                 // HUD: over the eyes the win picture rode on his view for the ~3 s before the next-fight menu asked for a
                 // pointer (Dec 10 5:50 AM playtest, "the U1 thing popped up in my face and it followed my view").
                 bool screen_widget = shared().screen_widget_up.load();
-                bool menu_showing = shared().menu_up.load() || pointer_showing || game_pointer || screen_widget;
+                // Windows' pointer is logged but never brings or keeps the panel: Unreal hides it only when the mouse next moves,
+                // so after the next-fight menu it stayed on screen into the new fight while the game no longer wanted a pointer,
+                // and the panel with its dark sheet stayed in front of him (Dec 12 8:33 AM playtest, rec 44:39, log 2714-2719:
+                // "pointer showing: yes, game wants a pointer: no"). Every menu already shows by the game's own word: paused or no
+                // character (menu_up), bShowMouseCursor (game_pointer), or an after-fight/death screen; in that session no panel
+                // ever came up on the Windows pointer alone.
+                bool menu_showing = shared().menu_up.load() || game_pointer || screen_widget;
                 bool toggled = shared().ui_toggled.load();
                 // The End key puts the whole flat picture on the panel during play too; a menu always brings the panel up.
                 bool panel_on = menu_showing || toggled;
@@ -3062,7 +3068,7 @@ float PSDepth(VSOut i) : SV_Depth
                     // Not under the game's after-fight / death screens: they bring their own sheet (UI_NextFIght's Bck, black at
                     // 50%, the frozen arena showing through in flat). With the mod's 0.92 sheet as well, the next-fight menu was
                     // a solid black square in front of him (Dec 10 5:50 AM playtest: "the next fight screen is just solid black").
-                    if ((pointer_showing || game_pointer || shared().game_paused.load()) && !screen_widget) c.params[3] = (float)cfg.ui_menu_backdrop;
+                    if ((game_pointer || shared().game_paused.load()) && !screen_widget) c.params[3] = (float)cfg.ui_menu_backdrop;
                     memcpy(c.cut, wheel_cut, sizeof(c.cut)); // the wheel has its own layer: never a second copy on the panel
                     ui_acquired = blit_to_swapchain(g.ui, srv, c);
                     if (ui_acquired)
