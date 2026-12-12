@@ -532,6 +532,13 @@ namespace hsvr
         num("pose_vr_parry_cms", c.pose_vr_parry_cms);
         num("pose_vr_blade_space_cm", c.pose_vr_blade_space_cm);
         flag("pose_vr_blade_defend", c.pose_vr_blade_defend);
+        flag("pose_vr_blade_defend_attack_free", c.pose_vr_blade_defend_attack_free);
+        flag("foe_point_answers", c.foe_point_answers);
+        num("foe_point_two_skill", c.foe_point_two_skill);
+        num("foe_point_three_skill", c.foe_point_three_skill);
+        num("foe_point_reach_cm", c.foe_point_reach_cm);
+        num("foe_point_beat_s", c.foe_point_beat_s);
+        num("foe_point_side_s", c.foe_point_side_s);
         num("pose_vr_thrust_space_cm", c.pose_vr_thrust_space_cm);
         num("pose_vr_slip_chance", c.pose_vr_slip_chance);
         num("pose_vr_lean_parry_chance", c.pose_vr_lean_parry_chance);
@@ -774,6 +781,7 @@ namespace hsvr
         num("pose_swing_cap_free_from_mr", c.pose_swing_cap_free_from_mr);
         flag("pose_swing_cap_stamina", c.pose_swing_cap_stamina);
         num("pose_swing_cap_cold", c.pose_swing_cap_cold);
+        flag("pose_swing_cap_two_mid", c.pose_swing_cap_two_mid);
         num("pose_rest_twist_deg", c.pose_rest_twist_deg);
         flag("pose_swing_from_chest", c.pose_swing_from_chest);
         num("pose_swing_speed_fall_s", c.pose_swing_speed_fall_s);
