@@ -1,0 +1,19 @@
+# Matthew 2026-12-10: hurt legs slow walking, his overall Health does not (flat's rule: MaxWalkSpeed x MapRange(Leg R Tonus +
+# Leg L Tonus 0..2 -> Crawl Rate + 1..2), leg tonus from leg health). Forward whole, back, then forward again with both legs at 40
+# (over the VR bad-leg line of 25, so only the game's own term acts): expect about x0.72 (tonus ~0.45 each -> 1.45 / 2).
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+2.0:hsvr.stick 0 1
+4.6:hsvr.expect walk_speed >= 0 (record) forward, legs whole: cm/s
+4.6:hsvr.expect var:Leg_R_Tonus >= 0 (record) Leg R Tonus, whole
+4.7:hsvr.stick 0 -1
+7.3:hsvr.stick 0 0
+7.5:hsvr.pawn_set Leg_R Health 40
+7.5:hsvr.pawn_set Leg_L Health 40
+8.5:hsvr.stick 0 1
+11.1:hsvr.expect walk_speed >= 0 (record) forward, legs at 40: cm/s (flat's rule ~x0.72 of whole)
+11.1:hsvr.expect var:Leg_R_Tonus < 0.7 Leg R Tonus follows leg health 40
+11.1:hsvr.expect var:Leg_L_Tonus < 0.7 Leg L Tonus follows leg health 40
+11.1:hsvr.expect move_hurt_f >= 0.99 no VR bad-leg factor at leg health 40
+11.2:hsvr.stick 0 0

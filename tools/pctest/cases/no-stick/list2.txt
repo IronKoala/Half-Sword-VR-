@@ -1,0 +1,4 @@
+# no-stick round 2: thrusts the game does stick (frozen foe, fast): each let out at once
+stab_frozen_1|steps-stab_frozen.txt|test_room_foes=1
+stab_frozen_2|steps-stab_frozen.txt|test_room_foes=1
+stab_frozen_3|steps-stab_frozen.txt|test_room_foes=1

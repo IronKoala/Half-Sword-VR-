@@ -1,0 +1,28 @@
+# 0ploo4 (endless flesh sound): frozen foe, Knight sword thrust at 500 cm/s from 6 cm (xy9eao stuck_pull_frozen made the game
+# stick), then the hand goes up and back sideways while he is still frozen, so the 10 cm pull-out release fires right after a stick.
+# Every mod release must wait for the game's stuck joint to set up, and no meat loop may outlive a release.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+0.7:hsvr.pawn_set Muscle Rate 0.5
+0.9:hsvr.player_immortal
+1.1:hsvr.squeeze 0 1
+1.1:hsvr.squeeze 1 1
+1.6:hsvr.squeeze 0 0
+1.6:hsvr.squeeze 1 0
+2.5:hsvr.arm_move 1
+2.6:hsvr.pawn_call Event Clear Sheathed Weapon Slots
+3.0:hsvr.squeeze 1 1
+3.5:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+4.0:hsvr.wait held_r = 1 3 0 sword in the right hand
+4.5:hsvr.arm_move 10 0 0 -5
+5.0:hsvr.foe_front tip 6
+5.1:hsvr.foe_freeze 1
+5.5:hsvr.arm_move 10 500 0 -5
+8.0:hsvr.arm_move 22 60 250 -5
+11.0:hsvr.foe_freeze 0
+12.0:hsvr.expect mod_releases >= 0 (record) stuck blades the mod let out
+12.1:hsvr.expect mod_release_waits >= 0 (record) ticks a release waited for a young joint
+12.2:hsvr.expect meat_left = 0 no meat loop playing after a mod release
+12.3:hsvr.expect held_r = 1 (record) still holding the sword
+12.5:quit
