@@ -1,0 +1,5 @@
+c0_empty|steps-c0_empty.txt|test_room_foes=1
+c1_rock3|steps-c1_rock3.txt|test_room_foes=1
+c2_rock10|steps-c2_rock10.txt|test_room_foes=1
+c3_rock22|steps-c3_rock22.txt|test_room_foes=1
+c4_flat_neck|steps-c4_flat_neck.txt|test_room_foes=1

@@ -1,0 +1,6 @@
+# lift-effort round 2 (2026-12-12): flat vs VR lift of a foe, installed dll 104E216E
+f1_flat_standing|steps-f1_flat_standing.txt|test_room_foes=1
+f2_flat_limp|steps-f2_flat_limp.txt|test_room_foes=1
+v1_vr_foot|steps-v1_vr_foot.txt|test_room_foes=1
+v2_vr_neck|steps-v2_vr_neck.txt|test_room_foes=1
+v3_vr_both_feet|steps-v3_vr_both_feet.txt|test_room_foes=1

@@ -1,0 +1,48 @@
+# C0 baseline: empty hand, no grab (lift round 3, flat sag calibration). Same aim as F1: keyboard mode, Right_Guard_Axis 1 from 3.5 s, mouse-down raise at 6.5-7.25 s.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.6:hsvr.expect room_foes = 1 the one passive foe
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+1.9:hsvr.expect held_r = 0 right hand empty
+2.0:hsvr.input_mode keyboard
+2.1:hsvr.watch_vars releaserate,grabbedr,blockdrop,massscale
+2.2:hsvr.stamina_trace 0.05
+2.2:hsvr.arm_trace 0.05
+3.5:hsvr.input Right_Guard_Axis 1 12
+4.3:hsvr.expect held_r >= -1 (record) held R
+4.3:hsvr.expect grabbed_r >= -1 (record) grabbed R
+4.3:hsvr.expect stamina >= -1 (record) stamina
+5:hsvr.expect held_r >= -1 (record) held R
+5:hsvr.expect grabbed_r >= -1 (record) grabbed R
+5:hsvr.expect stamina >= -1 (record) stamina
+6:hsvr.expect held_r >= -1 (record) held R
+6:hsvr.expect grabbed_r >= -1 (record) grabbed R
+6:hsvr.expect stamina >= -1 (record) stamina
+6.5:hsvr.input Down_Mouse -8 0.25
+6.75:hsvr.input Down_Mouse -8 0.25
+7:hsvr.expect held_r >= -1 (record) held R
+7:hsvr.expect grabbed_r >= -1 (record) grabbed R
+7:hsvr.expect stamina >= -1 (record) stamina
+7.0:hsvr.input Down_Mouse -8 0.25
+7.25:hsvr.input Down_Mouse -8 0.25
+8:hsvr.expect held_r >= -1 (record) held R
+8:hsvr.expect grabbed_r >= -1 (record) grabbed R
+8:hsvr.expect stamina >= -1 (record) stamina
+9:hsvr.expect held_r >= -1 (record) held R
+9:hsvr.expect grabbed_r >= -1 (record) grabbed R
+9:hsvr.expect stamina >= -1 (record) stamina
+10:hsvr.expect held_r >= -1 (record) held R
+10:hsvr.expect grabbed_r >= -1 (record) grabbed R
+10:hsvr.expect stamina >= -1 (record) stamina
+11:hsvr.expect held_r >= -1 (record) held R
+11:hsvr.expect grabbed_r >= -1 (record) grabbed R
+11:hsvr.expect stamina >= -1 (record) stamina
+12:hsvr.expect held_r >= -1 (record) held R
+12:hsvr.expect grabbed_r >= -1 (record) grabbed R
+12:hsvr.expect stamina >= -1 (record) stamina
+12.1:hsvr.expect arm_trace_hand_cm >= 0 (record) most hand cm off its target
+12.2:hsvr.replay_mark
+15:quit

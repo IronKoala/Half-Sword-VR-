@@ -1,0 +1,4 @@
+r1_rock12_sign_m1|steps-r1_vr_rock12.txt|test_room_foes=1;pose_grab_load_ref_size=1.02;pose_grab_load_joint_sign=-1
+v2_neck_sign_m1|steps-v2_vr_neck.txt|test_room_foes=1;pose_grab_load_ref_size=1.02;pose_grab_load_joint_sign=-1
+r1_rock12_sign_p1|steps-r1_vr_rock12.txt|test_room_foes=1;pose_grab_load_ref_size=1.02;pose_grab_load_joint_sign=1
+v2_neck_sign_p1|steps-v2_vr_neck.txt|test_room_foes=1;pose_grab_load_ref_size=1.02;pose_grab_load_joint_sign=1

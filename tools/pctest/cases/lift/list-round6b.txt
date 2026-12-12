@@ -1,0 +1,1 @@
+v2_neck|steps-v2_vr_neck.txt|test_room_foes=1;pose_grab_load_ref_size=1.02;pose_grab_body_hold=2

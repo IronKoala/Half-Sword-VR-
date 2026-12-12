@@ -1,0 +1,129 @@
+# F2 flat lift of a LIMP foe: as F1, but the foe is knocked down first (test_room_beat; then the game's own Fall) and placed in front.
+# Grab tap: "hsvr.input 20" = the game's Grab Right pressed event, "21" 0.1 s later = released; a single "Grab_Right" called released before pressed, so nothing was grabbed.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.6:hsvr.expect room_foes = 1 the one passive foe
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+1.9:hsvr.expect held_r = 0 right hand empty
+2.0:hsvr.input_mode keyboard
+2.1:hsvr.watch_vars release rate,grabbed r,block drop,grab r target
+2.2:hsvr.stamina_trace 0.05
+2.2:hsvr.arm_trace 0.05
+2.5:hsvr.test_room_beat
+2.6:hsvr.wait foe_fallen = 1 8 0.5 he is down
+2.7:hsvr.foe_set Health 100
+3.0:hsvr.foe_front 60
+3.5:hsvr.input Right_Guard_Axis 1 12
+4.0:hsvr.input 20 1 0
+4.1:hsvr.input 21 1 0
+4.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+4.01:hsvr.expect stamina >= -1 (record) his stamina
+4.02:hsvr.expect grabbed_r >= 0 (record) grabbed R
+4.2:hsvr.wait grabbed_r = 1 3 0 the game latched him
+4.25:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+4.26:hsvr.expect stamina >= -1 (record) his stamina
+4.27:hsvr.expect grabbed_r >= 0 (record) grabbed R
+4.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+4.51:hsvr.expect stamina >= -1 (record) his stamina
+4.52:hsvr.expect grabbed_r >= 0 (record) grabbed R
+4.75:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+4.76:hsvr.expect stamina >= -1 (record) his stamina
+4.77:hsvr.expect grabbed_r >= 0 (record) grabbed R
+5.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+5.01:hsvr.expect stamina >= -1 (record) his stamina
+5.02:hsvr.expect grabbed_r >= 0 (record) grabbed R
+5.25:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+5.26:hsvr.expect stamina >= -1 (record) his stamina
+5.27:hsvr.expect grabbed_r >= 0 (record) grabbed R
+5.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+5.51:hsvr.expect stamina >= -1 (record) his stamina
+5.52:hsvr.expect grabbed_r >= 0 (record) grabbed R
+5.75:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+5.76:hsvr.expect stamina >= -1 (record) his stamina
+5.77:hsvr.expect grabbed_r >= 0 (record) grabbed R
+6.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+6.01:hsvr.expect stamina >= -1 (record) his stamina
+6.02:hsvr.expect grabbed_r >= 0 (record) grabbed R
+6.25:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+6.26:hsvr.expect stamina >= -1 (record) his stamina
+6.27:hsvr.expect grabbed_r >= 0 (record) grabbed R
+6.5:hsvr.input Down_Mouse -8 0.25
+6.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+6.51:hsvr.expect stamina >= -1 (record) his stamina
+6.52:hsvr.expect grabbed_r >= 0 (record) grabbed R
+6.75:hsvr.input Down_Mouse -8 0.25
+6.75:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+6.76:hsvr.expect stamina >= -1 (record) his stamina
+6.77:hsvr.expect grabbed_r >= 0 (record) grabbed R
+7.0:hsvr.input Down_Mouse -8 0.25
+7.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+7.01:hsvr.expect stamina >= -1 (record) his stamina
+7.02:hsvr.expect grabbed_r >= 0 (record) grabbed R
+7.25:hsvr.input Down_Mouse -8 0.25
+7.25:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+7.26:hsvr.expect stamina >= -1 (record) his stamina
+7.27:hsvr.expect grabbed_r >= 0 (record) grabbed R
+7.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+7.51:hsvr.expect stamina >= -1 (record) his stamina
+7.52:hsvr.expect grabbed_r >= 0 (record) grabbed R
+7.75:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+7.76:hsvr.expect stamina >= -1 (record) his stamina
+7.77:hsvr.expect grabbed_r >= 0 (record) grabbed R
+8.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+8.01:hsvr.expect stamina >= -1 (record) his stamina
+8.02:hsvr.expect grabbed_r >= 0 (record) grabbed R
+8.25:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+8.26:hsvr.expect stamina >= -1 (record) his stamina
+8.27:hsvr.expect grabbed_r >= 0 (record) grabbed R
+8.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+8.51:hsvr.expect stamina >= -1 (record) his stamina
+8.52:hsvr.expect grabbed_r >= 0 (record) grabbed R
+8.75:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+8.76:hsvr.expect stamina >= -1 (record) his stamina
+8.77:hsvr.expect grabbed_r >= 0 (record) grabbed R
+9.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+9.01:hsvr.expect stamina >= -1 (record) his stamina
+9.02:hsvr.expect grabbed_r >= 0 (record) grabbed R
+9.25:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+9.26:hsvr.expect stamina >= -1 (record) his stamina
+9.27:hsvr.expect grabbed_r >= 0 (record) grabbed R
+9.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+9.51:hsvr.expect stamina >= -1 (record) his stamina
+9.52:hsvr.expect grabbed_r >= 0 (record) grabbed R
+9.75:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+9.76:hsvr.expect stamina >= -1 (record) his stamina
+9.77:hsvr.expect grabbed_r >= 0 (record) grabbed R
+10.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+10.01:hsvr.expect stamina >= -1 (record) his stamina
+10.02:hsvr.expect grabbed_r >= 0 (record) grabbed R
+10.25:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+10.26:hsvr.expect stamina >= -1 (record) his stamina
+10.27:hsvr.expect grabbed_r >= 0 (record) grabbed R
+10.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+10.51:hsvr.expect stamina >= -1 (record) his stamina
+10.52:hsvr.expect grabbed_r >= 0 (record) grabbed R
+10.75:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+10.76:hsvr.expect stamina >= -1 (record) his stamina
+10.77:hsvr.expect grabbed_r >= 0 (record) grabbed R
+11.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+11.01:hsvr.expect stamina >= -1 (record) his stamina
+11.02:hsvr.expect grabbed_r >= 0 (record) grabbed R
+11.25:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+11.26:hsvr.expect stamina >= -1 (record) his stamina
+11.27:hsvr.expect grabbed_r >= 0 (record) grabbed R
+11.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+11.51:hsvr.expect stamina >= -1 (record) his stamina
+11.52:hsvr.expect grabbed_r >= 0 (record) grabbed R
+11.75:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+11.76:hsvr.expect stamina >= -1 (record) his stamina
+11.77:hsvr.expect grabbed_r >= 0 (record) grabbed R
+12.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
+12.01:hsvr.expect stamina >= -1 (record) his stamina
+12.02:hsvr.expect grabbed_r >= 0 (record) grabbed R
+12.1:hsvr.expect arm_trace_hand_cm >= 0 (record) most hand cm off its target
+12.1:hsvr.expect arm_trace_hand_deg >= 0 (record) most hand deg off its target
+12.2:hsvr.replay_mark
+17.5:quit

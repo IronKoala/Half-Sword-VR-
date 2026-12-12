@@ -1,0 +1,5 @@
+r1_rock12|steps-r1_vr_rock12.txt|test_room_foes=1;pose_grab_load_ref_size=1.02;pose_grab_body_hold=2
+v2_neck|steps-v2_vr_neck.txt|test_room_foes=1;pose_grab_load_ref_size=1.02;pose_grab_body_hold=2
+v1_foot|steps-v1_vr_foot.txt|test_room_foes=1;pose_grab_load_ref_size=1.02;pose_grab_body_hold=2
+v3_both_feet|steps-v3_vr_both_feet.txt|test_room_foes=1;pose_grab_load_ref_size=1.02;pose_grab_body_hold=2
+t1_throat|steps-t1_throat.txt|test_room_foes=1;pose_grab_load_ref_size=1.02;pose_grab_body_hold=2
