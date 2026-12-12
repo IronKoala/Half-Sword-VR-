@@ -1546,6 +1546,8 @@ namespace
     };
     PoseState g_pose;
     void frame_probe(const char* tag); // round 27 test trace
+    bool g_arm_hang_physics = true;     // hsvr.arm_hang_physics 0: test, a broken/cut arm hangs as the mod's posed pendulum (old)
+    bool g_arm_hanging[2] = {false, false};
     bool g_posed_lock = true;           // hsvr.posed_lock 0: test, his bodies not told every frame (fyu1tc round 31)
 
     // ---- Test aids for the pretend headset, and the pose's shared state ----------------------------
@@ -5929,12 +5931,60 @@ namespace
             HSVR_LOG_EVERY(5.0, "Pose: the game switched physics on again; switching it off");
             if (g_joint_trace.load()) HSVR_LOG("Joint: physics found on at the pelvis and switched off again (this tick)");
         }
-        if (game_on) set_simulate(mesh, false);
-        else if (g_posed_lock)
+        // A broken or cut-off arm (no input of yours moves it) hangs by the game's physics, as in flat: its bodies from the upper
+        // arm down simulate (the game's own arm tonus, 0 for such an arm, drives them), so its stump swings with the arm's own
+        // weight and the cut-off part the game hangs from it. Posed instead (the mod's own kinematic pendulum, infinitely heavy to
+        // the physics) the stump swung it at up to ~300 cm/s and the game's hold on a cut-off forearm broke (fyu1tc rounds 35-37:
+        // 15 of 20 VR runs, flat 4 of 4 held). Test: hsvr.arm_hang_physics 0 = the old posed pendulum.
+        bool hang[2] = {false, false};
+        for (int side = 0; side < 2; ++side) hang[side] = g_arm_hang_physics && g_inj.pawn == pawn && g_inj.arm[side] == 2;
+        if (game_on) set_simulate(mesh, false), g_arm_hanging[0] = g_arm_hanging[1] = false;
+        else if (g_posed_lock && !hang[0] && !hang[1])
         {
             Call k(mesh, STR("SetAllBodiesSimulatePhysics"));
             k.flag(STR("bNewSimulate"), false);
             k.run();
+        }
+        else if (g_posed_lock)
+        {
+            // Everything but the hanging arm(s), part by part (no body is posed then switched back: that would zero its swing).
+            auto body_off = [&](const char* b) {
+                Call k(mesh, STR("SetBodySimulatePhysics"));
+                if (!k.fn) { HSVR_LOG_EVERY(10.0, "Injury: no SetBodySimulatePhysics on his mesh: %s stays as it is", b); return; }
+                k.name(STR("InBoneName"), bone_fname(b));
+                k.flag(STR("bSimulate"), false);
+                k.run();
+            };
+            auto below_off = [&](const char* b) {
+                Call k(mesh, STR("SetAllBodiesBelowSimulatePhysics"));
+                k.name(STR("InBoneName"), bone_fname(b));
+                k.flag(STR("bNewSimulate"), false);
+                k.flag(STR("bIncludeSelf"), true);
+                k.run();
+            };
+            for (const char* b : {"pelvis", "spine_01", "spine_02", "spine_03", "spine_04", "spine_05", "clavicle_l", "clavicle_r"}) body_off(b);
+            below_off("neck_01");
+            below_off("thigh_l");
+            below_off("thigh_r");
+            if (!hang[0]) below_off("upperarm_l");
+            if (!hang[1]) below_off("upperarm_r");
+        }
+        for (int side = 0; side < 2; ++side)
+        {
+            const char* upper = side == 0 ? "upperarm_l" : "upperarm_r";
+            if (hang[side] && (!g_arm_hanging[side] || is_simulating(mesh, upper) != 1))
+            {
+                Call k(mesh, STR("SetAllBodiesBelowSimulatePhysics"));
+                k.name(STR("InBoneName"), bone_fname(upper));
+                k.flag(STR("bNewSimulate"), true);
+                k.flag(STR("bIncludeSelf"), true);
+                k.run();
+                injury_keep_cut_bodies_off(mesh); // what the game cut off stays off
+                HSVR_LOG("Injury: your %s arm hangs by the game's physics (broken or cut off)", side == 0 ? "left" : "right");
+            }
+            else if (!hang[side] && g_arm_hanging[side])
+                HSVR_LOG("Injury: your %s arm is yours again (posed)", side == 0 ? "left" : "right");
+            g_arm_hanging[side] = hang[side];
         }
         if (now - g_pose.last_check >= 0.5)
         {
@@ -17786,7 +17836,6 @@ namespace
     // (SetLinearBreakable/SetAngularBreakable false), to see whether the VR copy falls because the hold breaks (round 20: force spikes
     // to lin ~800 / ang 2000-8000, then freezes like flat's broken hold, IsBroken 0) - flat broke at lin 759 / ang 3364.
     std::atomic<bool> g_cut_hold_unbreakable{false};
-    bool g_cut_copy_no_self = false; // round 37 test: hsvr.cut_copy_no_self 1
     double g_cut_hold_early = -1.0; // round 30 test: hsvr.cut_hold_early_breakable <threshold> (-1 off)
     // Round 22: what takes the game's hold out of the physics 0.23 s after a VR cut (force frozen, IsBroken 0, unbreakable too)?
     // For 0.6 s after a cut, every call of these engine functions on his mesh, the cut-off copy, the hold or anything else owned by
@@ -17984,20 +18033,6 @@ namespace
             next = now;
             cut_at = now;
             next_fast = now;
-            if (g_cut_copy_no_self)
-            {
-                // Round 37 test: the cut-off copy ignores his mesh's object type, so it can't touch (or be pinched by) his posed body.
-                Call ot(mesh, STR("GetCollisionObjectType"));
-                int ch = ot.run() ? (int)byte_result(ot) : -1;
-                if (ch >= 0)
-                {
-                    Call r(limb, STR("SetCollisionResponseToChannel"));
-                    r.byte(STR("Channel"), (uint8_t)ch);
-                    r.byte(STR("NewResponse"), 0);
-                    r.run();
-                }
-                HSVR_LOG("Cut watch: the cut-off copy ignores his body's object type %d (test)", ch);
-            }
         }
         // fyu1tc round 17: flat vs VR, his bodies and the cut-off copy's every 0.05 s for 1.5 s after a cut.
         if (cut_at >= 0.0 && now - cut_at < 1.5 && now >= next_fast)
@@ -43760,10 +43795,10 @@ namespace
                 }
                 continue;
             }
-            if (entry.command.rfind("hsvr.cut_copy_no_self ", 0) == 0)
+            if (entry.command.rfind("hsvr.arm_hang_physics ", 0) == 0)
             {
-                g_cut_copy_no_self = entry.command.back() != '0';
-                HSVR_LOG("Script: hsvr.cut_copy_no_self %d", (int)g_cut_copy_no_self);
+                g_arm_hang_physics = entry.command.back() != '0';
+                HSVR_LOG("Script: hsvr.arm_hang_physics %d", (int)g_arm_hang_physics);
                 continue;
             }
             if (entry.command.rfind("hsvr.posed_lock ", 0) == 0)

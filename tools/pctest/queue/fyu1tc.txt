@@ -200,3 +200,21 @@ the copy ignores his mesh's collision object type ("Cut watch: the cut-off copy 
 3. docs/research/fyu1tc/round37.md (plain words; check_private.py passes): the Cut watch "ignores" line (object type); per run held/broke,
    when, spike sizes (incl. survived spikes), copy distance from the stump at 0.5 / 1 / 2 / 4 s, hand-to-thigh distance; compare with
    rounds 35-36 (10/12 broke). If some still break, what his stump and the copy did in the 0.1 s before. Commit + push. KEEP POLLING.
+
+ROUND 38: A BROKEN OR CUT-OFF ARM HANGS BY THE GAME'S PHYSICS (test + install). Round 37: not contact; breaks cluster at t+0.55-0.64 and
+~1.33 = the swing of the mod's own posed pendulum for a hanging arm (it starts at the pose and swings down at up to ~300 cm/s, infinitely
+heavy to the physics). Flat's cut arm hangs by physics. Now (code default, test switch "hsvr.arm_hang_physics 0" = old): an arm that is
+broken or cut off simulates from the upper arm down (cut-off bones stay as the game left them); the every-frame posed lock then covers
+everything else part by part ("Injury: your left arm hangs by the game's physics (broken or cut off)"). Also removed: cut_copy_no_self test.
+1. Installed check: expect 72EDF4F2 (d8ibvz) or newer; the tip must contain the latest installed branch: merge it first if MEMORY's
+   LATEST INSTALLED names a branch this tip lacks (check with git merge-base). Half Sword not running; at most one other test game. Build.
+2. Engine source (names only): is SetBodySimulatePhysics Blueprint-callable (the mod calls it through reflection; a log line says if it is
+   missing)? Does a simulating body under a posed parent show its physics pose on the visible mesh (blend weight on simulate)?
+3. run-suite.ps1 -Copy C:\HSTest\fyu1tc: tools\pctest\cases\arm-injury\list-r38.txt and tools\pctest\cases\leg-injury\list-r38.txt.
+4. docs/research/fyu1tc/round38.md (plain words; check_private.py passes): the hang log lines + any "no SetBodySimulatePhysics" line; per
+   forearm run held/broke, peak hold force, copy distance from the stump at 0.5 / 1 / 2 / 4 s, his stump speed (Cut hold lines) vs rounds
+   35-37 and flat (stump peaks ~110 cm/s); does his upper arm hang down beside him (bone positions); body trace speeds still 0 for pelvis
+   and foot (forearm is the hanging arm: not 0); regression cases pass; fps.
+5. INSTALL if every case passes its checks, at most 1 of 8 forearm holds breaks, posed pelvis/foot speeds stay under ~20 cm/s, no
+   pelvis_abs_z below -5, fps within 1 of round 34: back up dll + ini + save (backup-<UTC>-install-fyu1tc-<commit8>), copy main.dll, ini
+   unchanged, standing authorization as before. Commit + push. KEEP POLLING.
