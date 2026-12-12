@@ -556,7 +556,9 @@ namespace
     void item_watch_tick(UObject* pawn);
     void leg_guard_tick(UObject* pawn, UObject* mesh, const hsvr::Config& cfg);
     void shoulder_slot_tick(UObject* pawn, UObject* mesh, const hsvr::Config& cfg);
+    void hanging_damping_tick();
     void lamp_probe_tick(UObject* pawn);
+    void chain_watch_tick(UObject* pawn);
     double g_slot_moved = 0.0, g_slot_speed = 0.0; // test: the back-slot item's move (cm) and speed (m/s) against his chest since hsvr.mark
     std::atomic<bool> g_slot_reset{false};
     void chain_calm_tick(UObject* pawn, const hsvr::Config& cfg);
@@ -2262,6 +2264,7 @@ namespace
     UObject* arm_ignore_weapon(int side);
     bool is_second_hand(int side);
     hsvr::Vec3 hand_grab_point(UObject* mesh, int side);
+    bool pavise_hang_point(UObject* mesh, UObject* w, hsvr::Vec3& p);
     void visor_test_grip(int side, hsvr::Vec3& grip, const hsvr::Quat& grip_rot, const hsvr::Config& cfg, double out);
     hsvr::Vec3 g_free_palm_unstopped[2]; // the free hand's palm middle where you put it, before the stops on a held weapon (for taking it)
     bool g_free_palm_valid[2] = {false, false};
@@ -3361,7 +3364,23 @@ namespace
                 std::string sock = g_park_socket;
                 double fwd = 0.0;
                 if (size_t sp = sock.find(' '); sp != std::string::npos) fwd = atof(sock.c_str() + sp + 1), sock.resize(sp);
-                if (UObject* mesh = object_property(g_pose.pawn, STR("Mesh")))
+                // "pavise_hang": to where the strap of the pavise in the right hand hangs on his back, at 60 cm/s (a hand
+                // putting it back; the shield itself may be held off that spot by its weight and by his body).
+                static Vec3 eased13{};
+                static double eased13_at = -10.0;
+                if (now - eased13_at > 0.5) eased13 = grip;
+                Vec3 hang_at;
+                UObject* mesh13 = object_property(g_pose.pawn, STR("Mesh"));
+                if (sock == "pavise_hang" && mesh13 && pavise_hang_point(mesh13, object_property(g_pose.pawn, STR("Weapon R")), hang_at))
+                {
+                    double dt13 = (std::min)(0.1, (std::max)(0.0, now - eased13_at));
+                    Vec3 d = hang_at - eased13;
+                    double dl = length(d), step = 60.0 * dt13;
+                    eased13 = dl <= step ? hang_at : eased13 + d * (step / dl);
+                    eased13_at = now;
+                    grip = eased13;
+                }
+                else if (UObject* mesh = sock == "pavise_hang" ? nullptr : mesh13)
                 {
                     grip = socket_location(mesh, bone_fname(sock));
                     if (fwd != 0.0)
@@ -4763,6 +4782,12 @@ namespace
 
     // Poses his body this frame. Returns false when it could not (no head pose, no skeleton): the caller
     // leaves those bones to the game.
+    // Ankle lift from the sole measurement: how much it changes frame to frame (cm, both feet) since
+    // hsvr.slot_jitter_reset, and the frames left of hsvr.sole_trace.
+    double g_sole_dsum = 0.0;
+    int g_sole_dn = 0;
+    double g_sole_lift_last[2] = {0.0, 0.0}; // last frame's ankle lift (the solver's input is rebuilt each frame)
+    int g_sole_trace_frames = 0;
     bool body_tick(const hsvr::Config& cfg, UObject* pawn, UObject* driver, const hsvr::ControllerState& state, double heading, const hsvr::Vec3& actor)
     {
         using namespace hsvr;
@@ -4857,26 +4882,95 @@ namespace
         if (cfg.pose_foot_sole_clear_cm >= 0.0)
             if (UObject* pmesh = object_property(pawn, STR("Mesh")))
             {
+                // Dec 8 jitter (still rig round 3, hsvr.sole_trace): his foot's physics body does not sit exactly on the drawn
+                // foot bone: frame to frame it is off by up to 0.2 cm on its own (centre of mass up 0.18 cm while the bone held
+                // still), while its lowest point against its own centre of mass stays within 0.01 cm (4.07). Measuring the sole
+                // from the drawn bone to the physics body's lowest point put that body's own wander straight into the ankle
+                // height, which moved the drawn legs and hips every frame of a still stand (drawn pelvis 0.6 cm/s, ankle lift
+                // 0.1-0.2 cm a frame), and the next frame's body followed the new pose: a loop that never settles.
+                // So the sole is read off the body against ITSELF (centre of mass to lowest point, one instant) and set on the
+                // drawn bone by where that centre of mass sits in the bone's frame (a fixed fact of his physics asset, averaged
+                // over about a second so the body's wander drops out).
                 static FName bones[4] = {FName(STR("foot_l"), FNAME_Add), FName(STR("ball_l"), FNAME_Add), FName(STR("foot_r"), FNAME_Add),
                                          FName(STR("ball_r"), FNAME_Add)};
+                static UObject* com_for = nullptr;
+                static Vec3 com_local[4];
+                static bool com_have[4] = {false, false, false, false};
+                static double com_t = -1.0;
+                if (com_for != pmesh) com_for = pmesh, com_have[0] = com_have[1] = com_have[2] = com_have[3] = false;
+                const double com_dt = com_t > 0.0 ? (std::max)(0.0, (std::min)(0.1, now - com_t)) : 0.0;
+                com_t = now;
                 for (int side = 0; side < 2; ++side)
                 {
-                    if (g_feet[side].kicking) { in.sole_lift[side] = 0.0; continue; }
+                    const double lift_was = g_sole_lift_last[side];
+                    if (g_feet[side].kicking) { in.sole_lift[side] = 0.0; g_sole_lift_last[side] = 0.0; continue; }
                     double bone_z = socket_location(pmesh, bones[side * 2]).z, below = -1.0;
+                    double trace_com_z = 0.0, trace_self = 0.0;
                     for (int k = 0; k < 2; ++k)
                     {
-                        Vec3 at = socket_location(pmesh, bones[side * 2 + k]);
+                        const int b = side * 2 + k;
+                        Vec3 at = socket_location(pmesh, bones[b]);
+                        Quat rot = socket_rotation(pmesh, bones[b]);
                         Call c(pmesh, STR("GetClosestPointOnCollision"));
                         c.three(STR("Point"), at.x, at.y, at.z - 200.0);
-                        c.name(STR("BoneName"), bones[side * 2 + k]);
+                        c.name(STR("BoneName"), bones[b]);
                         if (!c.run()) continue;
                         double d = c.number();
                         if (d <= 0.0) continue; // no body for that bone
-                        below = (std::max)(below, bone_z - (at.z - 200.0 + d));
+                        const double low_z = at.z - 200.0 + d;
+                        Call cm(pmesh, STR("GetCenterOfMass"));
+                        cm.name(STR("BoneName"), bones[b]);
+                        if (!cm.run()) continue;
+                        const Vec3 com = cm.vec();
+                        const Vec3 local = rot.inverse().rotate(com - at);
+                        if (!com_have[b] || length(local - com_local[b]) > 10.0) com_local[b] = local, com_have[b] = true;
+                        else com_local[b] = com_local[b] + (local - com_local[b]) * (std::min)(1.0, com_dt / 1.0);
+                        const double self = com.z - low_z;                       // the body's sole under its own centre of mass
+                        const double com_drawn_z = at.z + rot.rotate(com_local[b]).z; // that centre of mass on the drawn bone
+                        below = (std::max)(below, bone_z - (com_drawn_z - self));
+                        if (k == 0) trace_com_z = com.z, trace_self = self;
                     }
                     if (below > 0.0 && below < 30.0)
                         B.sole_below[side] = below;
                     in.sole_lift[side] = (std::min)(10.0, (std::max)(0.0, B.sole_below[side] + cfg.pose_foot_sole_clear_cm - B.solver.skel.ankle_height));
+                    g_sole_lift_last[side] = in.sole_lift[side];
+                    g_sole_dsum += std::fabs(in.sole_lift[side] - lift_was), ++g_sole_dn;
+                    // hsvr.sole_trace N: frame by frame, the drawn foot bone against its physics body, and his pelvis and chest
+                    // bodies against their drawn bones (what the belt and back slots hang from).
+                    if (g_sole_trace_frames > 0)
+                    {
+                        static double prev_bone[2] = {0.0, 0.0};
+                        HSVR_LOG("Sole trace %s: drawn foot bone z %.3f (%+.3f), physics centre of mass z %.3f (bone - com %.3f), body's sole under its "
+                                 "centre %.3f, lowest point under the bone %.3f cm, ankle lift %.3f (%+.3f)",
+                                 side == 0 ? "left" : "right", bone_z, bone_z - prev_bone[side], trace_com_z, bone_z - trace_com_z, trace_self, below,
+                                 in.sole_lift[side], in.sole_lift[side] - lift_was);
+                        prev_bone[side] = bone_z;
+                        if (side == 1)
+                        {
+                            --g_sole_trace_frames;
+                            static FName tb[2] = {FName(STR("pelvis"), FNAME_Add), FName(STR("spine_05"), FNAME_Add)};
+                            static Vec3 prev_off[2];
+                            const Vec3 ml = component_location(pmesh);
+                            std::wstring t;
+                            for (int i = 0; i < 2; ++i)
+                            {
+                                Vec3 at = socket_location(pmesh, tb[i]);
+                                Quat rot = socket_rotation(pmesh, tb[i]);
+                                Call cm(pmesh, STR("GetCenterOfMass"));
+                                cm.name(STR("BoneName"), tb[i]);
+                                if (!cm.run()) continue;
+                                Vec3 off = rot.inverse().rotate(cm.vec() - at);
+                                Vec3 dd = off - prev_off[i];
+                                prev_off[i] = off;
+                                wchar_t buf[200];
+                                swprintf(buf, 200, L"%ls body off its bone (%.3f, %.3f, %.3f), change %.3f cm; ", i ? L"spine_05" : L"pelvis", off.x, off.y, off.z,
+                                         length(dd));
+                                t += buf;
+                            }
+                            HSVR_LOG("Sole trace body: mesh at (%.3f, %.3f, %.3f); %ls simulating pelvis %d spine_05 %d", ml.x, ml.y, ml.z, t.c_str(),
+                                     is_simulating(pmesh, "pelvis"), is_simulating(pmesh, "spine_05"));
+                        }
+                    }
                 }
             }
         // The game's kick has a leg: the leg is left to it.
@@ -5201,7 +5295,9 @@ namespace
         item_watch_tick(pawn);
         leg_guard_tick(pawn, object_property(pawn, STR("Mesh")), cfg);
         shoulder_slot_tick(pawn, object_property(pawn, STR("Mesh")), cfg);
+        hanging_damping_tick();
         lamp_probe_tick(pawn);
+        chain_watch_tick(pawn);
         chain_calm_tick(pawn, cfg);
         arm_hanging_tick(pawn);
         {
@@ -9193,6 +9289,118 @@ namespace
             it = g_leg_guard.erase(it);
         }
     }
+    // pose_slot_anchor: what an item on his back slot hangs from. In VR his skeletal bodies are kinematic, moved to his pose every
+    // frame; a slot joint on one of them made the pavise buzz at 25-55 rad/s against a chest that never moved (rounds 13-20,
+    // 2026-12-09: not collision of any kind, not the joint's drives or projection, not the chest's pose; flat game, where those
+    // bodies simulate, 0.1). Held by the world it was dead still (round 19), and held by a kinematic 1 cm sphere put on his drawn
+    // chest every frame, moved not teleported, exactly as still and riding on him (round 21: 0.00 rad/s, against the chest
+    // 0.004). So the joint's second body is such a sphere, one per bone of his it stands in for, touching nothing.
+    struct SlotAnchor
+    {
+        UObject* pawn = nullptr;
+        UObject* mesh = nullptr;
+        FName bone;
+        UObject* sphere = nullptr;
+        hsvr::Vec3 last;
+    };
+    std::vector<SlotAnchor> g_slot_anchors;
+    UObject* jh_add(UObject* pawn, const TCHAR* cls);
+
+    UObject* slot_anchor(UObject* pawn, UObject* mesh, FName bone)
+    {
+        using namespace hsvr;
+        for (auto it = g_slot_anchors.begin(); it != g_slot_anchors.end();)
+            it = (gone(it->pawn) || gone(it->sphere) || !object_alive(it->sphere)) ? g_slot_anchors.erase(it) : std::next(it);
+        for (const SlotAnchor& a : g_slot_anchors)
+            if (a.pawn == pawn && a.mesh == mesh && a.bone == bone) return a.sphere;
+        UObject* s = jh_add(pawn, STR("/Script/Engine.SphereComponent"));
+        if (!s) return nullptr;
+        Call ab(s, STR("SetAbsolute"));
+        ab.flag(STR("bNewAbsoluteLocation"), true);
+        ab.flag(STR("bNewAbsoluteRotation"), true);
+        ab.flag(STR("bNewAbsoluteScale"), true);
+        ab.run();
+        Call r(s, STR("SetSphereRadius"));
+        r.number(STR("InSphereRadius"), 1.0);
+        r.flag(STR("bUpdateOverlaps"), false);
+        r.run();
+        Call hid(s, STR("SetHiddenInGame"));
+        hid.first_flag(true);
+        hid.run();
+        Call ov(s, STR("SetGenerateOverlapEvents"));
+        ov.first_flag(false);
+        ov.run();
+        Call all(s, STR("SetCollisionResponseToAllChannels"));
+        all.byte(STR("NewResponse"), 0); // touches nothing: it only holds the joint
+        all.run();
+        Call sim(s, STR("SetSimulatePhysics"));
+        sim.first_flag(false);
+        sim.run();
+        if (FProperty* step = prop_chain(s, STR("CanCharacterStepUpOn"))) *(reinterpret_cast<uint8_t*>(s) + step->GetOffset_Internal()) = 0;
+        const Vec3 p = socket_location(mesh, bone);
+        set_component_transform(s, p, socket_rotation(mesh, bone), true);
+        Call ce(s, STR("SetCollisionEnabled"));
+        ce.byte(STR("NewType"), 2); // PhysicsOnly: a body exists only with physics collision on (a kinematic body)
+        ce.run();
+        g_slot_anchors.push_back(SlotAnchor{pawn, mesh, bone, s, p});
+        HSVR_LOG("Slot anchor: a kinematic sphere on his %ls to hold what hangs on his back", bone.ToString().c_str());
+        return s;
+    }
+
+    // Every frame after his pose: each anchor onto its bone as drawn, moved (the substeps carry the hung item along), teleported
+    // only on a jump (pose_teleport_above_cm, as his own mesh).
+    void slot_anchor_tick(const hsvr::Config& cfg)
+    {
+        using namespace hsvr;
+        for (SlotAnchor& a : g_slot_anchors)
+        {
+            if (gone(a.pawn) || gone(a.mesh) || gone(a.sphere) || !object_alive(a.sphere)) continue;
+            const Vec3 p = socket_location(a.mesh, a.bone);
+            set_component_transform(a.sphere, p, socket_rotation(a.mesh, a.bone), length(p - a.last) > cfg.pose_teleport_above_cm);
+            a.last = p;
+        }
+    }
+
+    // The game's idle left upper arm against his chest (spine_05), as its idle animation holds it in the flat game (measured
+    // 2026-12-08, case dec08-pavise-anchor/flat_rest: upperarm_l at (17.78, -2.23, 2.13) cm turned (-0.2228, 0.5846, -0.0123,
+    // 0.7800), Mesh scale 0.969), scaled to his body now. The shoulder slot (Sheath_Slot_Shoulder_L, a socket on upperarm_l) is
+    // reckoned on this arm, not on his tracked one, by everything: the slot's joint (shoulder_slot_tick) and where a let-go hangs
+    // it (slot_socket_pose).
+    void idle_upperarm_l(UObject* mesh, hsvr::Vec3& p, hsvr::Quat& q)
+    {
+        using namespace hsvr;
+        FName chest = bone_fname("spine_05");
+        const Vec3 cp = socket_location(mesh, chest);
+        const Quat cq = socket_rotation(mesh, chest);
+        Call sc(mesh, STR("K2_GetComponentScale"));
+        const double scale = sc.run() ? sc.vec().x : 1.0;
+        p = cp + cq.rotate(Vec3{17.78, -2.23, 2.13} * (scale / 0.969));
+        q = (cq * Quat{-0.2228, 0.5846, -0.0123, 0.7800}.normalized()).normalized();
+    }
+
+    // A slot socket's pose. The shoulder slot with pose_shoulder_slot_on_chest: where it sits on the idle arm above (where its
+    // item hangs), not on his tracked left arm. (Matthew 2026-12-08: "very difficult to actually holster the Pavis ... onto my
+    // shoulder / back": the spot a let-go had to reach rode on his tracked left arm, so it moved whenever that arm did, and was
+    // not where the hung shield sits since e697055.)
+    void slot_socket_pose(UObject* mesh, const std::string& socket, hsvr::Vec3& p, hsvr::Quat& q)
+    {
+        using namespace hsvr;
+        FName sock = bone_fname(socket);
+        p = socket_location(mesh, sock);
+        q = socket_rotation(mesh, sock);
+        if (!config().pose_shoulder_slot_on_chest || socket != "Sheath_Slot_Shoulder_L") return;
+        FName arm = bone_fname("upperarm_l");
+        const Vec3 ap = socket_location(mesh, arm);
+        const Quat aiq = socket_rotation(mesh, arm).inverse();
+        const Vec3 rel_p = aiq.rotate(p - ap);
+        const Quat rel_q = (aiq * q).normalized();
+        Vec3 ip;
+        Quat iq;
+        idle_upperarm_l(mesh, ip, iq);
+        p = ip + iq.rotate(rel_p);
+        q = (iq * rel_q).normalized();
+    }
+
     // pose_shoulder_slot_on_chest: a shield slung on his shoulder (SheathSlot 2, the light pavise and the targe) hangs on the game's
     // Slot Back Constraint from Sheath_Slot_Shoulder_L, whose bone is upperarm_l (Willie skeleton sockets; Sheathe on Spawn
     // SetConstrainedComponents(BaseMesh, None, Mesh, GetSocketBoneName(socket))). In the flat game that arm is animated and
@@ -9230,7 +9438,7 @@ namespace
                 prev_t = tn;
             }
         }
-        if (!cfg.pose_shoulder_slot_on_chest) return;
+        if (!cfg.pose_shoulder_slot_on_chest && !cfg.pose_slot_anchor) return;
         static double last = -1.0;
         double now = now_seconds();
         if (now - last < 0.25) return;
@@ -9249,27 +9457,39 @@ namespace
         FName b2 = *reinterpret_cast<FName*>(who.buffer.data() + b2p->GetOffset_Internal());
         if (!c1 || c2 != mesh) return;
         std::wstring bone = b2.ToString();
-        if (bone != STR("upperarm_l") && bone != STR("upperarm_r") && bone.find(STR("clavicle")) == std::wstring::npos)
+        const bool arm = cfg.pose_shoulder_slot_on_chest &&
+                         (bone == STR("upperarm_l") || bone == STR("upperarm_r") || bone.find(STR("clavicle")) != std::wstring::npos);
+        if (!arm && !cfg.pose_slot_anchor)
         {
             done.insert(joint);
             return;
         }
-        // Frame 2 (position and axes) as it is now, in the world, then in spine_05's frame.
+        // Frame 2 (position and axes) on the upper arm, then in spine_05's frame.
         auto n = [&](const TCHAR* a, const TCHAR* b) { return nested_number(joint, {STR("ConstraintInstance"), a, b}); };
         Vec3 pos2{n(STR("Pos2"), STR("X")), n(STR("Pos2"), STR("Y")), n(STR("Pos2"), STR("Z"))};
         Vec3 pri2{n(STR("PriAxis2"), STR("X")), n(STR("PriAxis2"), STR("Y")), n(STR("PriAxis2"), STR("Z"))};
         Vec3 sec2{n(STR("SecAxis2"), STR("X")), n(STR("SecAxis2"), STR("Y")), n(STR("SecAxis2"), STR("Z"))};
-        FName chest = bone_fname("spine_05");
+        // Hung from his arm: from his chest (spine_05) instead; from another bone of his: from that bone (its anchor, below).
+        FName chest = arm ? bone_fname("spine_05") : b2;
         Vec3 bp = socket_location(mesh, b2), cp = socket_location(mesh, chest);
         Quat bq = socket_rotation(mesh, b2), cq = socket_rotation(mesh, chest);
+        // Matthew's Dec 8 4:46 PM playtest ("it wasn't sitting on my shoulder like it's supposed to. It was sitting down low by my
+        // ribcage"): frame 2 used to be moved to wherever his TRACKED left upper arm held it at that moment, so each hang landed
+        // somewhere else on his chest (that playtest: (24.8, 6.3, -8.9), (18.9, 19.9, 7.8), (23.8, 10.7, -10.3) cm, up to 20 cm
+        // apart, forward of his side). The flat game hangs it from the same socket on its idle arm, which keeps one pose against
+        // the chest. So the upper arm is put where the game's idle animation has it against spine_05 (measured 2026-12-08 in the
+        // flat game, case dec08-pavise-anchor/flat_rest: upperarm_l at (17.78, -2.23, 2.13) cm, turned (-0.2228, 0.5846, -0.0123,
+        // 0.7800), Mesh scale 0.969; the socket then lands at (24.38, 1.84, -11.30)), scaled to his body now.
+        if (arm && bone == STR("upperarm_l")) idle_upperarm_l(mesh, bp, bq);
         Vec3 at_w = bp + bq.rotate(pos2), pri_w = bq.rotate(pri2), sec_w = bq.rotate(sec2);
         Vec3 at_c = cq.inverse().rotate(at_w - cp);
         Vec3 pri_c = normalized(cq.inverse().rotate(pri_w)), sec_c = normalized(cq.inverse().rotate(sec_w));
+        UObject* holder = cfg.pose_slot_anchor ? slot_anchor(pawn, mesh, chest) : nullptr;
         Call rj(joint, STR("SetConstrainedComponents"));
         rj.object(STR("Component1"), c1);
         rj.name(STR("BoneName1"), FName(STR("None"), FNAME_Add));
-        rj.object(STR("Component2"), mesh);
-        rj.name(STR("BoneName2"), chest);
+        rj.object(STR("Component2"), holder ? holder : mesh);
+        rj.name(STR("BoneName2"), holder ? FName(STR("None"), FNAME_Add) : chest);
         bool ok = rj.run();
         Call rp(joint, STR("SetConstraintReferencePosition"));
         rp.byte_any({STR("Frame"), STR("frame")}, 1);
@@ -9281,13 +9501,111 @@ namespace
         ro.three_any({STR("SecAxis"), STR("SecAxis1")}, sec_c.x, sec_c.y, sec_c.z);
         bool ok3 = ro.run();
         done.insert(joint);
-        HSVR_LOG("Slot: %ls on his shoulder slot hung from %ls: now from spine_05 (his chest), frame kept in place (%d%d%d; pos (%.1f, %.1f, %.1f))",
-                 item->GetName().c_str(), bone.c_str(), (int)ok, (int)ok2, (int)ok3, at_c.x, at_c.y, at_c.z);
+        HSVR_LOG("Slot: %ls on his back slot hung from %ls: now from %ls%ls%s (%d%d%d; pos (%.1f, %.1f, %.1f))", item->GetName().c_str(), bone.c_str(),
+                 chest.ToString().c_str(), holder ? STR(" (its kinematic anchor, not his body)") : STR(""),
+                 arm && bone == STR("upperarm_l") ? ", where the game's idle arm hangs it" : "", (int)ok, (int)ok2, (int)ok3, at_c.x, at_c.y, at_c.z);
     }
 
     // Lamp probe (Matthew 11-24: the held hanging lantern "feels like it's in zero gravity"): what a held item's hanging body
     // does (the chain lantern's lamp, "Weapon", on PhysicsConstraint1-6 below the handle): where it hangs from the handle,
     // its speed, and what the engine has on it (gravity, damping, mass), every 0.2 s while held. Test readers lamp_*.
+    // A held item's hanging bodies swing as hung things do, not in syrup (pose_hanging_damping_held, B&S's Unity rigidbody
+    // defaults: drag 0, angular drag 0.05). The game damps only BaseMesh when picked up (Set Weapon Damping Pick Up: 0.255,
+    // game ModularWeaponBP) and never touches a held item's own hanging bodies, so they keep their asset damping:
+    // - chain lantern lamp and links 1.0 / 5.0: after a shake 1.7 -> 0.1 m/s in 0.6 s, "it feels like it's in zero gravity"
+    //   (Matthew 11-24);
+    // - flail heads 0.5 / 0.5 (Flail_A/B, tool flail; test 2026-12-08 chain cases): "the part that actually moves around was
+    //   very, very floaty, very slow to physically react" (Matthew's marker 2026-12-08 16:46).
+    // Only items whose hanging part is the item itself (the lantern: its lamp is the part named "Weapon"), not a flail's
+    // striking head: tried on flails 2026-12-08/09 (4e3c715) and it is what keeps Flail_A's Chaos chain from winding up. Its
+    // 2.6 kg head and link hang off a pole with ~0.08 kg of effective mass at its tip (1052 kg cm^2 handle, 140 cm out); at
+    // 0.05 the swing test spun the handle to 2000-6200 deg/s and tripped the crash guard, held still it burst to 1300 J; at the
+    // game's own 0.5 (with mass conditioning on its joints, chain_mass_conditioning) it swung at most 634 deg/s and settled
+    // (chain cases rounds 5-7, Codex\chain-probe-results). Per hand; their own values come back when it leaves the hand.
+    std::vector<UObject*> hanging_bodies_of(UObject* w, UObject* base);
+    void chain_profile_set(UObject* w, int which, bool value);
+    void hanging_damping_tick()
+    {
+        // A held item's own joints get Chaos mass conditioning (pose_chain_mass_conditioning), once per item, left on.
+        {
+            static std::vector<UObject*> conditioned;
+            static bool trc = on_freed([] { conditioned.erase(std::remove_if(conditioned.begin(), conditioned.end(), [](UObject* o) { return gone(o); }), conditioned.end()); });
+            (void)trc;
+            if (hsvr::config().pose_chain_mass_conditioning)
+                for (int side = 0; side < 2; ++side)
+                {
+                    UObject* w = held_weapon_of(side);
+                    if (!w || gone(w) || is_fist(w) || std::find(conditioned.begin(), conditioned.end(), w) != conditioned.end()) continue;
+                    conditioned.push_back(w);
+                    UObject* base = object_property(w, STR("BaseMesh"));
+                    if (base && !hanging_bodies_of(w, base).empty()) chain_profile_set(w, 1, true);
+                }
+        }
+        struct Saved
+        {
+            UObject* item = nullptr;
+            std::vector<std::pair<UObject*, std::pair<double, double>>> bodies; // hanging body -> its own (linear, angular) damping
+        };
+        static Saved saved[2];
+        static bool tr = on_freed([] {
+            for (Saved& s : saved)
+            {
+                if (gone(s.item)) s.item = nullptr;
+                s.bodies.erase(std::remove_if(s.bodies.begin(), s.bodies.end(), [](const auto& b) { return gone(b.first); }), s.bodies.end());
+            }
+        });
+        (void)tr;
+        const hsvr::Config& cfg = hsvr::config();
+        auto set_damping = [](UObject* c, double lin, double ang) {
+            Call l(c, STR("SetLinearDamping"));
+            first_number(l, lin);
+            l.run();
+            Call a(c, STR("SetAngularDamping"));
+            first_number(a, ang);
+            a.run();
+        };
+        for (int side = 0; side < 2; ++side)
+        {
+            UObject* w = held_weapon_of(side);
+            if (w && (gone(w) || is_fist(w))) w = nullptr;
+            Saved& s = saved[side];
+            if (s.item && s.item != w)
+            {
+                // Out of this hand. Still in the other hand: that hand's state takes it over, values kept as they were found.
+                Saved& o = saved[1 - side];
+                if (held_weapon_of(1 - side) == s.item && !o.item) o = s;
+                else
+                {
+                    for (auto& [c, d] : s.bodies)
+                        if (!gone(c) && object_alive(c)) set_damping(c, d.first, d.second);
+                    HSVR_LOG("Hanging: %zu hanging bodies of %ls back to their own damping (out of the hand)", s.bodies.size(), s.item->GetName().c_str());
+                }
+                s = Saved{};
+            }
+            if (!w || s.item == w || saved[1 - side].item == w || cfg.pose_hanging_damping_held < 0.0) continue;
+            UObject* base = object_property(w, STR("BaseMesh"));
+            if (!base) continue;
+            s.item = w;
+            std::vector<UObject*> hang = hanging_bodies_of(w, base);
+            if (std::none_of(hang.begin(), hang.end(), [](UObject* c) { return c->GetName() == STR("Weapon"); })) continue;
+            std::wstring names;
+            for (UObject* c : hang)
+            {
+                Call ld(c, STR("GetLinearDamping"));
+                Call ad(c, STR("GetAngularDamping"));
+                double l0 = ld.run() ? ld.number() : 0.0, a0 = ad.run() ? ad.number() : 0.0;
+                s.bodies.push_back({c, {l0, a0}});
+                set_damping(c, cfg.pose_hanging_damping_held, cfg.pose_hanging_damping_held);
+                wchar_t b[160];
+                swprintf(b, 160, L"%ls (%.2f / %.2f) ", c->GetName().c_str(), l0, a0);
+                names += b;
+            }
+            if (!s.bodies.empty())
+                HSVR_LOG("Hanging: %s hand's %ls: %zu hanging bodies' damping %.2f while held (their own: %ls)", side == 0 ? "left" : "right", w->GetName().c_str(), s.bodies.size(),
+                         cfg.pose_hanging_damping_held, names.c_str());
+        }
+    }
+
     double g_lamp_drop = 0.0, g_lamp_speed_max = 0.0, g_lamp_swing_max = 0.0;
     std::atomic<bool> g_lamp_reset{false};
     void lamp_probe_tick(UObject* pawn)
@@ -9315,64 +9633,6 @@ namespace
                     FProperty* sp = sim.run() ? sim.param(STR("ReturnValue")) : nullptr;
                     if (sp && *(sim.buffer.data() + sp->GetOffset_Internal())) lamp = c, base = b;
                 }
-        }
-        // A held item's hanging bodies (lamp, chain links) swing as hung things do, not in syrup: the chain lantern's lamp
-        // carries the asset's own linear damping 1.0 and angular damping 5.0 (Lamp: lines, test cases\lamp), so after a shake
-        // it went from 1.7 to 0.1 m/s in 0.6 s with no swing at all: "it feels like it's in zero gravity". B&S items keep
-        // Unity's rigidbody defaults (drag 0, angular drag 0.05). While held they get pose_hanging_damping_held; the asset's
-        // own values come back when it leaves the hand.
-        {
-            const hsvr::Config& cfg = hsvr::config();
-            static std::map<UObject*, std::pair<double, double>> saved; // hanging body -> its own (linear, angular) damping
-            static UObject* saved_for = nullptr;
-            static bool t2 = on_freed([] {
-                for (auto it = saved.begin(); it != saved.end();) it = gone(it->first) ? saved.erase(it) : std::next(it);
-                if (gone(saved_for)) saved_for = nullptr;
-            });
-            (void)t2;
-            UObject* held_item = nullptr;
-            if (lamp)
-                for (int side = 0; side < 2 && !held_item; ++side)
-                    if (UObject* w = held_weapon_of(side))
-                        if (object_property(w, STR("BaseMesh")) == base) held_item = w;
-            if (saved_for && saved_for != held_item)
-            {
-                for (auto& [c, d] : saved)
-                    if (!gone(c) && object_alive(c))
-                    {
-                        Call l(c, STR("SetLinearDamping"));
-                        first_number(l, d.first);
-                        l.run();
-                        Call a(c, STR("SetAngularDamping"));
-                        first_number(a, d.second);
-                        a.run();
-                    }
-                HSVR_LOG("Lamp: %zu hanging bodies back to their own damping (out of the hand)", saved.size());
-                saved.clear();
-                saved_for = nullptr;
-            }
-            if (held_item && !saved_for && cfg.pose_hanging_damping_held >= 0.0)
-            {
-                std::vector<UObject*> tree;
-                attached_meshes(base, nullptr, tree, 0);
-                for (UObject* c : static_parts_of(held_item))
-                {
-                    if (!c || c == base || std::find(tree.begin(), tree.end(), c) != tree.end() || !physics_collides(c)) continue;
-                    Call ld(c, STR("GetLinearDamping"));
-                    Call ad(c, STR("GetAngularDamping"));
-                    double l0 = ld.run() ? ld.number() : 0.0, a0 = ad.run() ? ad.number() : 0.0;
-                    saved[c] = {l0, a0};
-                    Call l(c, STR("SetLinearDamping"));
-                    first_number(l, cfg.pose_hanging_damping_held);
-                    l.run();
-                    Call a(c, STR("SetAngularDamping"));
-                    first_number(a, cfg.pose_hanging_damping_held);
-                    a.run();
-                }
-                saved_for = held_item;
-                HSVR_LOG("Lamp: %ls in the hand: %zu hanging bodies' damping %.2f (their own: lamp etc. kept to put back)", held_item->GetName().c_str(), saved.size(),
-                         cfg.pose_hanging_damping_held);
-            }
         }
         if (!lamp) { lamp_prev = nullptr; return; }
         Vec3 bp = component_location(base);
@@ -9412,6 +9672,352 @@ namespace
         HSVR_LOG("Lamp: %.1f cm below the handle, %.1f cm out (world); in the handle's frame (%.1f, %.1f, %.1f); lamp %.2f m/s, handle %.2f m/s; gravity %d, "
                  "damping lin %.2f ang %.2f, mass %.2f kg; swing so far %.1f cm, speed vs handle max %.2f m/s",
                  -rel.z, length(Vec3{rel.x, rel.y, 0.0}), local.x, local.y, local.z, v, vh, (int)grav, lin, ang, mass, g_lamp_swing_max, g_lamp_speed_max);
+    }
+
+    // Chain probe (hsvr.chain_watch 1; Matthew 2026-12-08: flails and the hanging lantern's chain): a held item's hanging bodies
+    // (lantern lamp and links, flail links and head: its simulating parts outside BaseMesh's weld tree, as chain_calm_tick
+    // finds them) and the energy they carry against the handle, so "keeps swinging" can be told from "swings harder and
+    // harder": E = sum over them of 1/2 m |v - v_handle|^2 + 1/2 w.I.w + m g (z - z_handle), in J. Once per item: every hanging
+    // body's mass, inertia, damping, gravity, and every joint of the item in full (dump_joint). hsvr.chain_kick <side> <cm/s>
+    // pushes the hanging bodies sideways once; hsvr.chain_ref makes the energy now the reference for the chain_decay reader.
+    std::atomic<double> g_chain_e{0.0}, g_chain_e_max{0.0}, g_chain_e_ref{0.0};
+    std::atomic<bool> g_chain_watch{false}, g_chain_ref_req{false}, g_chain_max_reset{false};
+    std::atomic<double> g_chain_kick[2] = {0.0, 0.0};
+    // Test: hsvr.chain_projection <0|1>: the held item's own joints' projection off / on (UPhysicsConstraintComponent::
+    // SetProjectionEnabled), to tell the solver's projection from the hold as what puts energy into Flail_A. -1 = no request.
+    std::atomic<int> g_chain_projection{-1};
+    // Test: hsvr.chain_profile <mass|parent> <0|1>: the held item's own joints' bEnableMassConditioning / bParentDominates
+    // (ProfileInstance), pushed to the physics by re-joining each joint to the same two bodies. 0 = no request.
+    std::atomic<int> g_chain_profile_which{0}, g_chain_profile_value{0};
+    bool nested_set_number(UObject* owner, std::initializer_list<const TCHAR*> path, double value);
+    std::atomic<double> g_chain_bend_max{0.0};
+    std::atomic<double> g_chain_rel_max{0.0};
+    // reader chain_tip_max: the head's swing at the pole's tip since hsvr.mark, deg: the line from the hanging body nearest the
+    // handle (a link) to the farthest (the head), against the handle's axis (two or more hanging bodies only; else 0).
+    // chain_bend_max can't show it: from the handle's centre a head 10 cm past the tip moves a few deg however it swings.
+    std::atomic<double> g_chain_tip_max{0.0}; // reader chain_rel_max: the fastest a hanging body moved against the handle since hsvr.mark, m/s // reader chain_bend_max: the hanging mass's most angle off the handle's axis since hsvr.mark, deg
+    // Test: hsvr.chain_cone <deg> <stiffness> <damping>: the item's own joints' cone limits under 179 deg get this angle
+    // (limited) and soft stiffness / damping, pushed to the physics by re-joining. deg < 0 = no request.
+    std::atomic<double> g_chain_cone_deg{-1.0}, g_chain_cone_k{0.0}, g_chain_cone_c{0.0};
+    std::atomic<double> g_chain_damping{-1.0}; // test: hsvr.chain_damping <v>: the held item's hanging bodies' linear and angular damping, once
+    // A joint's angular limit at 180 deg or more is no limit, but Chaos still solves it, at its swing/twist decomposition's
+    // singular point (Flail_A: Head<->Link 1 cone 180/180, Link 1<->Grip twist 180, all "limited", soft). Such limits made free.
+    int chain_free_half_turn_limits(UObject* w)
+    {
+        std::vector<UObject*> cons;
+        UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
+        int n = 0;
+        for (UObject* j : cons)
+        {
+            if (!j || j->GetOuterPrivate() != w) continue;
+            struct L { const TCHAR* fn; const TCHAR* group; const TCHAR* deg; const TCHAR* motion; };
+            for (const L& l : {L{STR("SetAngularSwing1Limit"), STR("ConeLimit"), STR("Swing1LimitDegrees"), STR("Swing1Motion")},
+                               L{STR("SetAngularSwing2Limit"), STR("ConeLimit"), STR("Swing2LimitDegrees"), STR("Swing2Motion")},
+                               L{STR("SetAngularTwistLimit"), STR("TwistLimit"), STR("TwistLimitDegrees"), STR("TwistMotion")}})
+            {
+                double deg = nested_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), l.group, l.deg});
+                double mot = nested_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), l.group, l.motion});
+                if (!(deg >= 179.0) || mot != 1.0) continue;
+                Call c(j, l.fn);
+                c.byte(STR("MotionType"), 0); // free
+                if (c.run()) ++n;
+            }
+        }
+        HSVR_LOG("Chain: %d half-turn angular limit(s) of %ls made free", n, w->GetName().c_str());
+        return n;
+    }
+    void chain_profile_set(UObject* w, int which, bool value)
+    {
+        using namespace hsvr;
+        if (which == 3)
+        {
+            if (value) chain_free_half_turn_limits(w);
+            return;
+        }
+        // which 4: re-join only (the profile as it is now), with mass conditioning kept on
+        if (which == 4) which = 1, value = true;
+        const TCHAR* flag = which == 1 ? STR("bEnableMassConditioning") : STR("bParentDominates");
+        std::vector<UObject*> cons;
+        UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
+        int n = 0, rejoined = 0;
+        for (UObject* j : cons)
+        {
+            if (!j || j->GetOuterPrivate() != w) continue;
+            FProperty* ci = prop_chain(j, STR("ConstraintInstance"));
+            FProperty* pi = ci ? struct_member(struct_type(ci), STR("ProfileInstance")) : nullptr;
+            FProperty* fp = pi ? struct_member(struct_type(pi), flag) : nullptr;
+            if (!fp || fp->GetClass().GetName() != STR("BoolProperty")) continue;
+            auto* bp = static_cast<FBoolProperty*>(fp);
+            uint8_t* byte = reinterpret_cast<uint8_t*>(j) + ci->GetOffset_Internal() + pi->GetOffset_Internal() + fp->GetOffset_Internal() + bp->GetByteOffset();
+            if (value) *byte |= bp->GetFieldMask();
+            else *byte &= (uint8_t)~bp->GetFieldMask();
+            ++n;
+            Call who(j, STR("GetConstrainedComponents"));
+            if (!who.run()) continue;
+            FProperty* c1p = who.param(STR("OutComponent1"));
+            FProperty* c2p = who.param(STR("OutComponent2"));
+            FProperty* b1p = who.param(STR("OutBoneName1"));
+            FProperty* b2p = who.param(STR("OutBoneName2"));
+            if (!c1p || !c2p || !b1p || !b2p) continue;
+            UObject* c1 = *reinterpret_cast<UObject**>(who.buffer.data() + c1p->GetOffset_Internal());
+            UObject* c2 = *reinterpret_cast<UObject**>(who.buffer.data() + c2p->GetOffset_Internal());
+            FName b1 = *reinterpret_cast<FName*>(who.buffer.data() + b1p->GetOffset_Internal());
+            FName b2 = *reinterpret_cast<FName*>(who.buffer.data() + b2p->GetOffset_Internal());
+            Call rj(j, STR("SetConstrainedComponents"));
+            rj.object(STR("Component1"), c1);
+            rj.name(STR("BoneName1"), b1);
+            rj.object(STR("Component2"), c2);
+            rj.name(STR("BoneName2"), b2);
+            if (rj.run()) ++rejoined;
+        }
+        HSVR_LOG("Chain: %ls = %d on %d joint(s) of %ls, %d re-joined", flag, (int)value, n, w->GetName().c_str(), rejoined);
+    }
+    std::vector<UObject*> hanging_bodies_of(UObject* w, UObject* base)
+    {
+        std::vector<UObject*> tree, scab, out;
+        attached_meshes(base, nullptr, tree, 0);
+        attached_meshes(own_scabbard(w), nullptr, scab, 0);
+        static const FName none_b = FName(STR("None"), FNAME_Add);
+        std::vector<UObject*> sims;
+        for (UObject* c : static_parts_of(w))
+        {
+            if (!c || c == base || std::find(tree.begin(), tree.end(), c) != tree.end() || std::find(scab.begin(), scab.end(), c) != scab.end()) continue;
+            if (!func_chain(c, STR("GetMass"))) continue;
+            Call sim(c, STR("IsSimulatingPhysics"));
+            sim.name(STR("BoneName"), none_b);
+            FProperty* sp = sim.run() ? sim.param(STR("ReturnValue")) : nullptr;
+            if (!(sp && *(sim.buffer.data() + sp->GetOffset_Internal()))) continue;
+            sims.push_back(c);
+        }
+        // A part attached to another of them is welded into it (a flail's Blade1 on its Head: no joint of its own), one body:
+        // its GetMass / Get/SetLinearDamping answer for the body it is welded into (UPrimitiveComponent::GetBodyInstance with
+        // welded = true). Counted twice, Flail_A's head weighed double; and putting the damping back in order (Head 0.5, then
+        // Blade1's "own" 0.05, read after the head was set) left the head at 0.05 after the let-go.
+        for (UObject* c : sims)
+        {
+            UObject* parent = object_property(c, STR("AttachParent"));
+            if (parent && std::find(sims.begin(), sims.end(), parent) != sims.end()) continue;
+            out.push_back(c);
+        }
+        return out;
+    }
+    void chain_watch_tick(UObject* pawn)
+    {
+        using namespace hsvr;
+        static UObject* dumped = nullptr;
+        static double last = -1.0;
+        static bool tr = track_freed(&dumped);
+        (void)tr;
+        if (!pawn) return;
+        for (int side = 0; side < 2; ++side)
+        {
+            double kick = g_chain_kick[side].exchange(0.0);
+            UObject* w = held_weapon_of(side);
+            if (!w || gone(w) || is_fist(w)) continue;
+            UObject* base = object_property(w, STR("BaseMesh"));
+            if (!base) continue;
+            double dmp = g_chain_damping.exchange(-1.0);
+            if (dmp >= 0.0)
+            {
+                std::vector<UObject*> hb = hanging_bodies_of(w, object_property(w, STR("BaseMesh")));
+                for (UObject* c : hb)
+                {
+                    Call l(c, STR("SetLinearDamping"));
+                    first_number(l, dmp);
+                    l.run();
+                    Call a(c, STR("SetAngularDamping"));
+                    first_number(a, dmp);
+                    a.run();
+                }
+                HSVR_LOG("Chain: damping %.2f on %zu hanging bodies of %ls (test)", dmp, hb.size(), w->GetName().c_str());
+            }
+            double cone = g_chain_cone_deg.exchange(-1.0);
+            if (cone >= 0.0)
+            {
+                std::vector<UObject*> cons;
+                UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
+                int n = 0;
+                for (UObject* j : cons)
+                {
+                    if (!j || j->GetOuterPrivate() != w) continue;
+                    double s1 = nested_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), STR("Swing1LimitDegrees")});
+                    if (!(s1 < 179.0)) continue;
+                    for (const TCHAR* f : {STR("Swing1LimitDegrees"), STR("Swing2LimitDegrees")})
+                        nested_set_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), f}, cone);
+                    nested_set_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), STR("Stiffness")}, g_chain_cone_k.load());
+                    nested_set_number(j, {STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), STR("Damping")}, g_chain_cone_c.load());
+                    ++n;
+                }
+                HSVR_LOG("Chain: cone %.0f deg, soft stiffness %.1f damping %.2f on %d joint(s) of %ls (test)", cone, g_chain_cone_k.load(), g_chain_cone_c.load(), n,
+                         w->GetName().c_str());
+                if (n) g_chain_profile_which = 4; // re-join below to push the profile
+            }
+            int pw = g_chain_profile_which.exchange(0);
+            if (pw) chain_profile_set(w, pw, g_chain_profile_value.load() != 0);
+            int proj = g_chain_projection.exchange(-1);
+            if (proj >= 0)
+            {
+                std::vector<UObject*> cons;
+                UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
+                int n = 0, missing = 0;
+                for (UObject* j : cons)
+                {
+                    if (!j || j->GetOuterPrivate() != w) continue;
+                    Call pe(j, STR("SetProjectionEnabled"));
+                    if (!pe.fn) { ++missing; continue; }
+                    pe.first_flag(proj != 0);
+                    pe.run();
+                    ++n;
+                }
+                HSVR_LOG("Chain: projection %s on %d joint(s) of %ls%s", proj ? "on" : "off", n, w->GetName().c_str(),
+                         missing ? " (SetProjectionEnabled not found on some: not changed)" : "");
+            }
+            if (kick == 0.0 && !g_chain_watch.load()) continue;
+            std::vector<UObject*> hang = hanging_bodies_of(w, base);
+            if (hang.empty()) continue;
+            Vec3 hp = component_location(base);
+            if (kick != 0.0)
+            {
+                // Sideways to him: across the line from his body to the handle, level.
+                Vec3 ap = actor_location(pawn);
+                Vec3 out{hp.x - ap.x, hp.y - ap.y, 0.0};
+                double l = length(out);
+                out = l > 1.0 ? out * (1.0 / l) : Vec3{1, 0, 0};
+                Vec3 sd{-out.y * kick, out.x * kick, 0.0};
+                for (UObject* c : hang)
+                {
+                    Call v(c, STR("SetPhysicsLinearVelocity"));
+                    v.three(STR("NewVel"), sd.x, sd.y, sd.z);
+                    v.flag(STR("bAddToCurrent"), true);
+                    v.run();
+                }
+                HSVR_LOG("Chain: kick: %zu hanging bodies of %ls pushed %.0f cm/s sideways", hang.size(), w->GetName().c_str(), kick);
+            }
+            if (!g_chain_watch.load()) continue;
+            if (dumped != w)
+            {
+                dumped = w;
+                for (UObject* c : hang)
+                {
+                    Call gm(c, STR("GetMass"));
+                    gm.run();
+                    Call it(c, STR("GetInertiaTensor"));
+                    it.run();
+                    Vec3 I = it.vec();
+                    Call ld(c, STR("GetLinearDamping"));
+                    Call ad(c, STR("GetAngularDamping"));
+                    double lin = ld.run() ? ld.number() : -1.0, ang = ad.run() ? ad.number() : -1.0;
+                    Call g(c, STR("IsGravityEnabled"));
+                    FProperty* gp = g.run() ? g.param(STR("ReturnValue")) : nullptr;
+                    Vec3 rel = component_rotation(base).inverse().rotate(component_location(c) - hp);
+                    UObject* parent = object_property(c, STR("AttachParent"));
+                    HSVR_LOG("Chain: %ls part %ls: mass %.3f kg, inertia %.1f/%.1f/%.1f kg cm^2, damping lin %.2f ang %.2f, gravity %d, at (%.1f, %.1f, %.1f) in the handle's "
+                             "frame, attached to %ls",
+                             w->GetName().c_str(), c->GetName().c_str(), gm.number(), I.x, I.y, I.z, lin, ang, gp ? (int)*(g.buffer.data() + gp->GetOffset_Internal()) : -1, rel.x,
+                             rel.y, rel.z, parent ? parent->GetName().c_str() : STR("nothing"));
+                }
+                Call bm(base, STR("GetMass"));
+                bm.run();
+                Call bi(base, STR("GetInertiaTensor"));
+                bi.run();
+                Vec3 BI = bi.vec();
+                Call bld(base, STR("GetLinearDamping"));
+                Call bad(base, STR("GetAngularDamping"));
+                double blin = bld.run() ? bld.number() : -1.0, bang = bad.run() ? bad.number() : -1.0;
+                HSVR_LOG("Chain: %ls handle (BaseMesh weld): mass %.3f kg, inertia %.1f/%.1f/%.1f kg cm^2, damping lin %.2f ang %.2f", w->GetName().c_str(), bm.number(), BI.x, BI.y,
+                         BI.z, blin, bang);
+                std::vector<UObject*> cons;
+                UObjectGlobals::FindAllOf(STR("PhysicsConstraintComponent"), cons);
+                for (UObject* j : cons)
+                    if (j && j->GetOuterPrivate() == w) dump_joint(j);
+                log_chaos_cvars();
+            }
+            // The handle's own speed at its centre of mass; each hanging body against it.
+            Call hc(base, STR("GetCenterOfMass"));
+            hc.run();
+            Vec3 hcom = hc.vec();
+            Call hv(base, STR("GetPhysicsLinearVelocity"));
+            hv.run();
+            Vec3 vh = hv.vec();
+            Call hw(base, STR("GetPhysicsAngularVelocityInRadians"));
+            hw.run();
+            Vec3 wh = hw.vec();
+            double ek = 0.0, er = 0.0, ep = 0.0, mass = 0.0, worst = 0.0;
+            Vec3 msum{};
+            Vec3 near_p{}, far_p{};
+            double near_d = 1e30, far_d = -1.0;
+            for (UObject* c : hang)
+            {
+                Call gm(c, STR("GetMass"));
+                gm.run();
+                double m = gm.number();
+                if (!(m > 0.0)) continue;
+                Call cc(c, STR("GetCenterOfMass"));
+                cc.run();
+                Vec3 p = cc.vec();
+                Call cv(c, STR("GetPhysicsLinearVelocity"));
+                cv.run();
+                // Against the handle's point that sits where this body is (the handle's turn counted), in m/s.
+                Vec3 vr = (cv.vec() - (vh + cross(wh, p - hcom))) * 0.01;
+                Call cw(c, STR("GetPhysicsAngularVelocityInRadians"));
+                cw.run();
+                Vec3 wl = component_rotation(c).inverse().rotate(cw.vec() - wh);
+                Call it(c, STR("GetInertiaTensor"));
+                it.run();
+                Vec3 I = it.vec() * 1e-4; // kg m^2
+                ek += 0.5 * m * dot(vr, vr);
+                er += 0.5 * (I.x * wl.x * wl.x + I.y * wl.y * wl.y + I.z * wl.z * wl.z);
+                ep += m * 9.81 * (p.z - hcom.z) * 0.01;
+                mass += m;
+                msum = msum + p * m;
+                double dd = length(p - hcom);
+                if (dd < near_d) near_d = dd, near_p = p;
+                if (dd > far_d) far_d = dd, far_p = p;
+                worst = (std::max)(worst, length(vr));
+            }
+            if (!(mass > 0.0)) continue;
+            // Potential counted from where the hanging mass would hang straight down at rest: its centre's drop then is its
+            // distance from the handle (for a chain hanging under its handle), so E = 0 at rest.
+            Vec3 centre = msum * (1.0 / mass);
+            double rest = -mass * 9.81 * length(centre - hcom) * 0.01;
+            double e = ek + er + ep - rest;
+            // The readers take the motion alone: a flail's head rests propped on its soft cone limits, not straight down, so the
+            // height term has no rest value to count from (test 2026-12-08: 6 J / 68 J held still, flat for 20 s).
+            double e_move = ek + er;
+            g_chain_e = e_move;
+            {
+                Vec3 c_l = component_rotation(base).inverse().rotate(msum * (1.0 / mass) - hcom);
+                double bend = std::atan2(std::sqrt(c_l.x * c_l.x + c_l.y * c_l.y), c_l.z) * 57.2958;
+                if (g_chain_max_reset.load()) g_chain_bend_max = 0.0, g_chain_rel_max = 0.0;
+                if (worst > g_chain_rel_max.load()) g_chain_rel_max = worst;
+                if (g_chain_max_reset.load()) g_chain_tip_max = 0.0;
+                if (hang.size() >= 2 && length(far_p - near_p) > 0.5)
+                {
+                    Vec3 t_l = component_rotation(base).inverse().rotate(far_p - near_p);
+                    double tip = std::atan2(std::sqrt(t_l.x * t_l.x + t_l.y * t_l.y), t_l.z) * 57.2958;
+                    if (tip > g_chain_tip_max.load()) g_chain_tip_max = tip;
+                }
+                if (bend > g_chain_bend_max.load()) g_chain_bend_max = bend;
+            }
+            if (g_chain_max_reset.exchange(false)) g_chain_e_max = 0.0;
+            if (e_move > g_chain_e_max.load()) g_chain_e_max = e_move;
+            if (g_chain_ref_req.exchange(false))
+            {
+                g_chain_e_ref = e_move;
+                HSVR_LOG("Chain: reference motion energy %.3f J", e_move);
+            }
+            double now = now_seconds();
+            if (now - last >= 0.1)
+            {
+                last = now;
+                Vec3 off = component_rotation(base).inverse().rotate(centre - hcom);
+                HSVR_LOG("Chain: %s %ls: E %.3f J (move %.3f, turn %.3f, height %.3f above hanging still), %zu bodies %.2f kg centred (%.1f, %.1f, %.1f) cm in the handle's "
+                         "frame (%.1f cm, %.0f deg from straight down), worst %.2f m/s against the handle; handle %.2f m/s, %.0f deg/s; worst E %.3f",
+                         side == 0 ? "left" : "right", w->GetName().c_str(), e, ek, er, ep - rest, hang.size(), mass, off.x, off.y, off.z, length(centre - hcom),
+                         std::acos((std::max)(-1.0, (std::min)(1.0, -(centre.z - hcom.z) / (std::max)(1e-3, length(centre - hcom))))) * 57.2958, worst, length(vh) * 0.01,
+                         length(wh) * 57.2958, g_chain_e_max.load());
+            }
+        }
     }
 
     void crouch_push_log(UObject* pawn, UObject* mesh)
@@ -12142,9 +12748,11 @@ namespace
         using namespace hsvr;
         static bool tracked = on_freed([] { erase_gone_keys(g_hung); });
         (void)tracked;
-        FName sock = bone_fname(pavise_back_socket(w));
-        Quat iq = socket_rotation(mesh, sock).inverse();
-        g_hung[w] = HungPose{iq.rotate(p - socket_location(mesh, sock)), (iq * q).normalized()};
+        Vec3 sp;
+        Quat sq;
+        slot_socket_pose(mesh, pavise_back_socket(w), sp, sq);
+        Quat iq = sq.inverse();
+        g_hung[w] = HungPose{iq.rotate(p - sp), (iq * q).normalized()};
     }
 
     // Where its strap would be, hung again. Never seen hung: the socket's pose, 7 cm down it on the back
@@ -12152,14 +12760,52 @@ namespace
     void hung_strap(UObject* mesh, UObject* w, const Handle& strap, hsvr::Vec3& a, hsvr::Vec3& b)
     {
         using namespace hsvr;
-        FName sock = bone_fname(pavise_back_socket(w));
         HungPose hp{Vec3{0, 0, read_number_variable(w, STR("SheathSlot")) == 3.0 ? -7.0 : 0.0}, Quat{}};
         auto known = g_hung.find(w);
         if (known != g_hung.end()) hp = known->second;
-        Vec3 sp = socket_location(mesh, sock);
-        Quat sq = socket_rotation(mesh, sock);
+        Vec3 sp;
+        Quat sq;
+        slot_socket_pose(mesh, pavise_back_socket(w), sp, sq);
         a = sp + sq.rotate(hp.pos + hp.rot.rotate(strap.a));
         b = sp + sq.rotate(hp.pos + hp.rot.rotate(strap.b));
+    }
+
+    // How near the item's strap is to the segment a-b where his hand (the controller) has the item: the hold's target for it
+    // (HoldState::last_target_*), which neither its weight nor his own body in its way holds back. -1 = that hand's hold is not
+    // on it. (Matthew's Dec 8 4:46 PM playtest: four let-goes at his shoulder dropped at 23, 28, 23 and 36 cm, needing 22; the
+    // pavise was 13 cm behind his controller there, its turn at the hand's cap (166.5 s, "point held 13.1 cm ... behind the
+    // controller ... torque 23.2 N m (at its cap)"), its body against his own back and left arm.)
+    double hand_strap_to(int side, UObject* w, const Handle& strap, const hsvr::Vec3& a, const hsvr::Vec3& b)
+    {
+        using namespace hsvr;
+        const HoldState& h = g_hold[side];
+        if (h.weapon != w || !h.have_last) return -1.0;
+        double d = 1e9;
+        for (int k = 0; k <= 4; ++k)
+            d = (std::min)(d, to_segment(h.last_target_pos + h.last_target_rot.rotate(strap.a + (strap.b - strap.a) * (k / 4.0)), a, b));
+        return d;
+    }
+
+    // Test (hsvr.arm_park pavise_hang): the middle of the strap of the pavise in his right hand where it hangs on his back; with
+    // none in that hand, of the one on his back, where it is.
+    bool pavise_hang_point(UObject* mesh, UObject* w, hsvr::Vec3& p)
+    {
+        using namespace hsvr;
+        if (!mesh || !g_pose.pawn) return false;
+        UObject* on_back = object_property(g_pose.pawn, STR("Weapon Slot Back"));
+        if (!w) w = on_back;
+        UObject* base = w ? object_property(w, STR("BaseMesh")) : nullptr;
+        const Handle* strap = base ? pavise_strap(w, base) : nullptr;
+        if (!strap) return false;
+        if (w == on_back)
+        {
+            p = component_location(base) + component_rotation(base).rotate(handle_middle(*strap));
+            return true;
+        }
+        Vec3 a, b;
+        hung_strap(mesh, w, *strap, a, b);
+        p = (a + b) * 0.5;
+        return true;
     }
 
     bool held_by_strap(int side, UObject* w)
@@ -12589,7 +13235,9 @@ namespace
             Vec3 a, b;
             hung_strap(mesh, w, *strap, a, b);
             const int only = back_pavise_hand(mesh, w, (a + b) * 0.5);
-            const double hang = to_segment(palm, a, b);
+            double hang = to_segment(palm, a, b);
+            const double hand_hang = hand_strap_to(side, w, *strap, a, b); // where his hand has it (holster_snap reads the same)
+            if (hand_hang >= 0.0) hang = (std::min)(hang, hand_hang);
             // Palm against palm: a pavise slung on the shoulder lies on the left arm (the shield-on-forearm reading is 0 cm there),
             // so with the shield's own distance it was strapped on the arm every time it was let go right at the back (test
             // back_hang, round 13: palm 15.5-16.4 cm from the forearm, 0.1 cm from the hung strap, mounted 3 of 3).
@@ -21462,6 +22110,30 @@ namespace
     }
 
 
+    // Whether the flat arm holds this item (pose_hold_flat_arm), or the fixed-strength drive: an item with parts hanging on its
+    // own joints (flail heads and links, the chain lantern's lamp) gets the fixed drive when pose_hold_chain_fixed is on. The flat
+    // arm sizes its turn and damping from the handle's own inertia (K x hand), but a flail's head pulls on the pole through its
+    // chain: Flail_A (0.76 kg pole, 2.6 kg head and link 140 cm out) trailed 52-78 cm and wound up under the flat arm, 17-52 cm
+    // and calm under the fixed drive, its head swinging as far (chain cases round 16, 2026-12-09; Matthew 12-08: "the part that
+    // actually moves around was very, very floaty. Very, very slow to physically react"; on the Nov 21 hold it "worked").
+    bool flat_hold_for(UObject* weapon, const hsvr::Config& cfg)
+    {
+        if (!cfg.pose_hold_flat_arm) return false;
+        if (!cfg.pose_hold_chain_fixed || !weapon || is_fist(weapon)) return true;
+        static std::unordered_map<UObject*, bool> chained;
+        static bool tracked = on_freed([] { erase_gone_keys(chained); });
+        (void)tracked;
+        auto f = chained.find(weapon);
+        if (f == chained.end())
+        {
+            UObject* base = object_property(weapon, STR("BaseMesh"));
+            bool c = base && !hanging_bodies_of(weapon, base).empty();
+            f = chained.emplace(weapon, c).first;
+            if (c) HSVR_LOG("Hold: %ls has parts hanging on its own joints: held with the fixed-strength drive (pose_hold_chain_fixed)", weapon->GetName().c_str());
+        }
+        return !f->second;
+    }
+
     // One tick of the hold for the hand `side` (the main hand when both hold). target_*: where the item would be exactly
     // in that hand; pos/rot/com: where it is now. Second hand: g_two. Returns what the drives do (for the log, stamina).
     BsDrive bs_hold_joint(int side, UObject* pawn, UObject* base, UObject* weapon, double mass, const hsvr::Vec3& pivot, const hsvr::Quat& hand_to_item,
@@ -21500,7 +22172,7 @@ namespace
         out.two = two;
         Vec3 target_pivot = target_pos + target_rot.rotate(pivot);
         Vec3 stretch = target_pivot - pivot_world;
-        bool flat = cfg.pose_hold_flat_arm;
+        bool flat = flat_hold_for(weapon, cfg);
         if (!two && flat)
         {
             FlatArm fa = flat_arm(pawn, side, cfg, !is_fist(weapon), weapon);
@@ -22274,7 +22946,7 @@ namespace
         h.force_capped = d.force_capped;
         h.torque_nm = d.torque_nm;
         h.torque_capped = d.torque_capped;
-        if (cfg.pose_hold_flat_arm)
+        if (flat_hold_for(weapon, cfg))
         {
             drain_stamina_flat(side, pawn, weapon, cfg);
             if (d.two) drain_stamina_flat(g_two.second, pawn, weapon, cfg);
@@ -23268,6 +23940,32 @@ namespace
         last_hits = hits;
         last_t = now;
     }
+    hsvr::Vec3 stab_ctrl_velocity(int side);
+    std::atomic<int> g_count_arm_contacts{0}; // test: hsvr.expect arm_contacts: your hand/forearm contacts with people since hsvr.mark
+    double g_last_arm_contact_impulse = 0.0;   // the last one's impulse after the cap
+    // Which hand (0 left, 1 right) a contact of your body belongs to when it is that hand or its forearm, else -1. An
+    // armour proxy (a gauntlet, a vambrace) or no bone: the bone of your skeleton nearest the contact.
+    int hand_or_forearm_side(UObject* pawn, UObject* my_comp, FName my_bone, const hsvr::Vec3& point)
+    {
+        UObject* mesh = object_property(pawn, STR("Mesh"));
+        if (!mesh) return -1;
+        if (my_comp != mesh || my_bone == FName() || my_bone.ToString() == STR("None"))
+        {
+            if (!func_chain(mesh, STR("FindClosestBone_K2"))) return -1;
+            Call fb(mesh, STR("FindClosestBone_K2"));
+            fb.three(STR("TestLocation"), point.x, point.y, point.z);
+            fb.flag(STR("bRequirePhysicsAsset"), true);
+            fb.run();
+            FProperty* rp = fb.param(STR("ReturnValue"));
+            if (!rp) return -1;
+            my_bone = *reinterpret_cast<FName*>(fb.buffer.data() + rp->GetOffset_Internal());
+        }
+        const std::wstring b = my_bone.ToString();
+        if (b.rfind(STR("hand_"), 0) != 0 && b.rfind(STR("lowerarm_"), 0) != 0) return -1;
+        // hand_l, lowerarm_l, lowerarm_twist_01_l ...: the side is the last letter.
+        if (b.size() < 2 || b[b.size() - 2] != L'_') return -1;
+        return b.back() == L'l' ? 0 : b.back() == L'r' ? 1 : -1;
+    }
     void body_contact_hook(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
     {
         gc_sync();
@@ -23342,19 +24040,41 @@ namespace
         if (!(m_mine > 0.0)) m_mine = m_his;
         if (!(m_mine > 0.0) || !(m_his > 0.0)) return;
         m_mine *= (std::max)(0.0, cfg.player_body_contact_mass_scale);
+        Vec3 v_mine = hit_body_velocity(my_comp, my_bone, hit.point);
+        // Your hand or forearm (a punch, a slap, a shove): the posed part's own velocity is the pose snapping, not the
+        // blow (Dec 8 01:43 log: 75 hand contacts, the posed hand's closing speed median 70 cm/s while the controller
+        // drove it at punch speed; "impulse 940 -> 14 (closing 21 cm/s, your part 1051 cm/s)"), and a free 0.8 kg hand
+        // is not what a flat Willie's simulated arm brings: it is jointed to his arm and body. So a contact of your hand
+        // or forearm counts at the tracked hand's speed, with the arm's mass behind it at his strength (the same arm the
+        // fist hit assist uses, hit_arm_mass_kg x strength): the game's own limb-hit rule (clamp 1500, gate 100) then
+        // scores it as the flat game scores a punch.
+        const char* arm_note = "";
+        int arm_side = cfg.player_body_contact_arm ? hand_or_forearm_side(pawn, my_comp, my_bone, hit.point) : -1;
+        if (arm_side >= 0 && g_pose.hand_valid[arm_side])
+        {
+            m_mine += cfg.hit_arm_mass_kg * (std::max)(0.05, g_hold[arm_side].body_strength);
+            v_mine = stab_ctrl_velocity(arm_side);
+            arm_note = " [tracked hand + arm]";
+        }
         double mu = m_mine * m_his / (m_mine + m_his);
         Vec3 dir = n * (1.0 / raw);
-        Vec3 v_mine = hit_body_velocity(my_comp, my_bone, hit.point);
         Vec3 v_his = hit_body_velocity(his_comp, his_bone, hit.point);
         double closing = std::fabs(dot(v_mine - v_his, dir)); // cm/s along the contact normal
         double cap = mu * closing;
-        if (cap >= raw) return;
+        if (arm_side >= 0) g_count_arm_contacts.fetch_add(1), g_last_arm_contact_impulse = (std::min)(cap, raw);
+        if (cap >= raw)
+        {
+            if (arm_side >= 0 && cfg.player_body_contact_log && raw >= 100.0)
+                HSVR_LOG_EVERY(0.2, "Body contact: your %ls %s %ls's %ls: impulse %.0f kept (closing %.0f cm/s, cap %.0f)%s", my_bone.ToString().c_str(),
+                               mine_self ? "hit by" : "into", (mine_self ? other : self)->GetName().c_str(), his_bone.ToString().c_str(), raw, closing, cap, arm_note);
+            return;
+        }
         double k = cap / raw;
         write_three(imp_at, cp.impulse_p, ni[0] * k, ni[1] * k, ni[2] * k);
         if (cfg.player_body_contact_log && raw >= 300.0)
-            HSVR_LOG_EVERY(0.2, "Body contact: your %ls (%.1f kg) %s %ls's %ls (%.1f kg): impulse %.0f -> %.0f (closing %.0f cm/s, your part %.0f cm/s, his %.0f cm/s)%s",
+            HSVR_LOG_EVERY(0.2, "Body contact: your %ls (%.1f kg) %s %ls's %ls (%.1f kg): impulse %.0f -> %.0f (closing %.0f cm/s, your part %.0f cm/s, his %.0f cm/s)%s%s",
                            my_bone.ToString().c_str(), m_mine, mine_self ? "hit by" : "into", (mine_self ? other : self)->GetName().c_str(), his_bone.ToString().c_str(),
-                           m_his, raw, cap, closing, length(v_mine), length(v_his), cp.self_comp < 0 ? " [armour proxy]" : "");
+                           m_his, raw, cap, closing, length(v_mine), length(v_his), cp.self_comp < 0 ? " [armour proxy]" : "", arm_note);
     }
 
     // ---- Items pinned against your body (player_item_contact_speed) --------------------------------
@@ -23533,6 +24253,7 @@ namespace
     hsvr::Vec3 g_stab_ctrl_vel[2];
     double g_stab_ctrl_time[2] = {-1.0, -1.0};
     int g_stab_count = 0;
+    hsvr::Vec3 stab_ctrl_velocity(int side) { return g_stab_ctrl_vel[side]; }
 
     double stab_var(UObject* owner, const TCHAR* name)
     {
@@ -23874,14 +24595,14 @@ namespace
             }
             // A fist: the 0.05 kg ball is thrown about by contacts (playtest 2026-11-20 909-910 s: the
             // ball at 2-4 m/s against his blocking arm while the hand moved 0.6-1.2 m/s, every contact
-            // boosted to impulse 900-1500, a hit every 15-30 ms). Only the hand's own speed into him counts.
+            // boosted to impulse 900-1500, a hit every 15-30 ms). Only the hand's own speed into him counts:
+            // the tracked hand's, alone. The ball's own velocity read here is AFTER the contact was solved
+            // (OnComponentHit runs after the physics step): a 0.01-0.05 kg ball stopped by a 4 kg head reads
+            // the head's speed, so min(ball, hand) was near 0 on a landed punch and the assist never fired
+            // (2026-12-09 test run3: 3 landed swings, impulse 28-36, one "hit assist" line in 4 cases).
             bool fist_hit = is_fist(weapon) || strapped;
             double ball_closing = closing;
-            if (fist_hit)
-            {
-                Vec3 cv = g_stab_ctrl_vel[side];
-                closing = (std::min)(closing, std::fabs(dot(cv, n)));
-            }
+            if (fist_hit) closing = std::fabs(dot(g_stab_ctrl_vel[side], n));
             if (closing >= cfg.hit_assist_min_cms)
             {
                 double strength = (std::max)(0.05, strapped ? body_strength(pawn, side, cfg).total : h.body_strength);
@@ -23892,9 +24613,9 @@ namespace
                          side == 0 ? "left" : "right", weapon->GetName().c_str(), victim_comp ? victim_comp->GetName().c_str() : STR("?"), bone_s.c_str(), ni_len, boosted,
                          closing, cfg.hit_arm_mass_kg, strength * 100.0);
             }
-            else if (fist_hit && ball_closing >= cfg.hit_assist_min_cms)
-                HSVR_LOG_EVERY(0.25, "Stab: hit assist: %s fist on %ls %ls: none (the ball closes at %.0f cm/s, your hand at %.0f)", side == 0 ? "left" : "right",
-                               victim_comp ? victim_comp->GetName().c_str() : STR("?"), bone_s.c_str(), ball_closing, closing);
+            else if (fist_hit)
+                HSVR_LOG_EVERY(0.25, "Stab: hit assist: %s fist on %ls %ls: none (your hand closes at %.0f cm/s, under hit_assist_min_cms; the ball after the contact %.0f)",
+                               side == 0 ? "left" : "right", victim_comp ? victim_comp->GetName().c_str() : STR("?"), bone_s.c_str(), closing, ball_closing);
         }
 
         // The strapped shield's hit is not that hand's stab: what the hand holds keeps its own stab watch.
@@ -24940,6 +25661,137 @@ namespace
                                 {STR("Weapon Slot L 1"), 0, 0, STR("Slot L 1 Constraint"), "Sheath_Slot_L_1"},
                                 {STR("Weapon Slot L 2"), 0, 1, STR("Slot L 2 Constraint"), "Sheath_Slot_L_2"},
                                 {STR("Weapon Slot Back"), 1, 2, STR("Slot Back Constraint"), "Sheath_Slot_Back"}};
+
+    // hsvr.slot_dump (Dec 8 jitter round 5: the back pavise kept turning 1.2-1.7 rad/s against him while his pelvis and chest
+    // bodies held dead still): each hung item's slot joint as the engine runs it (limits, softness, damping, projection,
+    // collision between the two), and each physics part of the item (simulating, mass, damping, collision) with its nearest gap
+    // to his body, capsule and armour proxies. Read only.
+    void slot_dump(UObject* pawn)
+    {
+        using namespace hsvr;
+        UObject* mesh = pawn ? object_property(pawn, STR("Mesh")) : nullptr;
+        if (!mesh) return;
+        static std::vector<FName> bones;
+        bones = physics_body_bones(mesh);
+        for (const SlotDef& sd : k_slots)
+        {
+            UObject* item = object_property(pawn, sd.var);
+            UObject* base = item ? object_property(item, STR("BaseMesh")) : nullptr;
+            if (!base) continue;
+            UObject* j = object_property(pawn, sd.constraint);
+            auto n = [&](std::initializer_list<const TCHAR*> path) { return nested_number(j, path); };
+            if (j)
+                HSVR_LOG("Slot dump %s: %ls on %ls joins '%s' to '%s' bone '%s'; linear %.0f/%.0f/%.0f limit %.2f soft %.0f k %.1f c %.1f; swing %.0f/%.0f %.1f/%.1f deg "
+                         "soft %.0f k %.1f c %.1f; twist %.0f %.1f deg soft %.0f k %.1f c %.1f; no collision %.0f, parent dominates %.0f, projection %.0f; "
+                         "drives lin pos %.0f/%.0f/%.0f vel %.0f (k %.0f c %.0f max %.0f), ang slerp pos %.0f vel %.0f (k %.0f c %.0f max %.0f)",
+                         sd.socket, item->GetName().c_str(), j->GetName().c_str(), nested_name(j, {STR("ConstraintInstance"), STR("ConstraintBone1")}).c_str(),
+                         nested_name(j, {STR("ComponentName2"), STR("ComponentName")}).c_str(), nested_name(j, {STR("ConstraintInstance"), STR("ConstraintBone2")}).c_str(),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearLimit"), STR("XMotion")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearLimit"), STR("YMotion")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearLimit"), STR("ZMotion")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearLimit"), STR("Limit")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearLimit"), STR("bSoftConstraint")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearLimit"), STR("Stiffness")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearLimit"), STR("Damping")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), STR("Swing1Motion")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), STR("Swing2Motion")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), STR("Swing1LimitDegrees")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), STR("Swing2LimitDegrees")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), STR("bSoftConstraint")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), STR("Stiffness")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("ConeLimit"), STR("Damping")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("TwistLimit"), STR("TwistMotion")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("TwistLimit"), STR("TwistLimitDegrees")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("TwistLimit"), STR("bSoftConstraint")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("TwistLimit"), STR("Stiffness")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("TwistLimit"), STR("Damping")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("bDisableCollision")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("bParentDominates")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("bEnableProjection")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearDrive"), STR("XDrive"), STR("bEnablePositionDrive")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearDrive"), STR("YDrive"), STR("bEnablePositionDrive")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearDrive"), STR("ZDrive"), STR("bEnablePositionDrive")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearDrive"), STR("XDrive"), STR("bEnableVelocityDrive")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearDrive"), STR("XDrive"), STR("Stiffness")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearDrive"), STR("XDrive"), STR("Damping")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("LinearDrive"), STR("XDrive"), STR("MaxForce")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("AngularDrive"), STR("SlerpDrive"), STR("bEnablePositionDrive")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("AngularDrive"), STR("SlerpDrive"), STR("bEnableVelocityDrive")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("AngularDrive"), STR("SlerpDrive"), STR("Stiffness")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("AngularDrive"), STR("SlerpDrive"), STR("Damping")}),
+                         n({STR("ConstraintInstance"), STR("ProfileInstance"), STR("AngularDrive"), STR("SlerpDrive"), STR("MaxForce")}));
+            std::vector<UObject*> parts{base};
+            for (UObject* c : static_parts_of(item))
+                if (std::find(parts.begin(), parts.end(), c) == parts.end()) parts.push_back(c);
+            if (UObject* sc = own_scabbard(item))
+                if (std::find(parts.begin(), parts.end(), sc) == parts.end()) parts.push_back(sc);
+            for (UObject* c : parts)
+            {
+                Call sim(c, STR("IsSimulatingPhysics"));
+                sim.name(STR("BoneName"), FName(STR("None"), FNAME_Add));
+                FProperty* sp = sim.run() ? sim.param(STR("ReturnValue")) : nullptr;
+                int simulating = sp ? (*(sim.buffer.data() + sp->GetOffset_Internal()) ? 1 : 0) : -1;
+                Call gm(c, STR("GetMass"));
+                double mass = gm.run() ? gm.number() : -1.0;
+                Call ld(c, STR("GetLinearDamping"));
+                double lin = ld.run() ? ld.number() : -1.0;
+                Call ad(c, STR("GetAngularDamping"));
+                double ang = ad.run() ? ad.number() : -1.0;
+                Call ce(c, STR("GetCollisionEnabled"));
+                int coll = -1;
+                if (ce.run())
+                    if (FProperty* cr = ce.param(STR("ReturnValue"))) coll = *(ce.buffer.data() + cr->GetOffset_Internal());
+                Call av(c, STR("GetPhysicsAngularVelocityInRadians"));
+                double spin = av.run() ? length(av.vec()) : -1.0;
+                // Nearest of his: a body, an armour proxy.
+                double nearest = 1e9;
+                std::wstring what = STR("-");
+                Vec3 cp = component_location(c);
+                for (const FName& b : bones)
+                {
+                    Call g(mesh, STR("GetClosestPointOnCollision"));
+                    g.three(STR("Point"), cp.x, cp.y, cp.z);
+                    g.name(STR("BoneName"), b);
+                    if (!g.run()) continue;
+                    Vec3 on_him = g.vec(STR("OutPointOnBody"));
+                    Call back(c, STR("GetClosestPointOnCollision"));
+                    back.three(STR("Point"), on_him.x, on_him.y, on_him.z);
+                    back.name(STR("BoneName"), FName(STR("None"), FNAME_Add));
+                    if (!back.run()) continue;
+                    double d = back.number();
+                    if (d >= 0.0 && d < nearest) nearest = d, what = b.ToString();
+                }
+                for (const TCHAR* name : k_cm_proxies)
+                    if (UObject* cm = object_property(pawn, name))
+                    {
+                        Call r(cm, STR("GetScaledSphereRadius"));
+                        double radius = r.run() ? r.number() : 0.0;
+                        Call back(c, STR("GetClosestPointOnCollision"));
+                        Vec3 at = component_location(cm);
+                        back.three(STR("Point"), at.x, at.y, at.z);
+                        back.name(STR("BoneName"), FName(STR("None"), FNAME_Add));
+                        if (!back.run()) continue;
+                        double d = back.number();
+                        if (d >= 0.0 && d - radius < nearest) nearest = (std::max)(0.0, d - radius), what = name;
+                    }
+                // Its response to his Mesh's and his CM_Cuirass proxy's object channels (0 ignore, 1 overlap, 2 block).
+                auto response_to = [&](UObject* other) {
+                    if (!other) return -1;
+                    Call ot(other, STR("GetCollisionObjectType"));
+                    FProperty* op = ot.run() ? ot.param(STR("ReturnValue")) : nullptr;
+                    if (!op) return -1;
+                    Call rr(c, STR("GetCollisionResponseToChannel"));
+                    rr.byte_any({STR("Channel")}, *(ot.buffer.data() + op->GetOffset_Internal()));
+                    FProperty* rp = rr.run() ? rr.param(STR("ReturnValue")) : nullptr;
+                    return rp ? (int)*(rr.buffer.data() + rp->GetOffset_Internal()) : -1;
+                };
+                HSVR_LOG("Slot dump %s:   part %ls (%ls): simulating %d, mass %.2f kg, damping lin %.2f ang %.2f, collision %d, spin %.2f rad/s; nearest of his %ls %.1f cm; "
+                         "response to his Mesh %d, CM_Cuirass %d",
+                         sd.socket, c->GetName().c_str(), c->GetClassPrivate()->GetName().c_str(), simulating, mass, lin, ang, coll, spin, what.c_str(),
+                         nearest > 1e8 ? -1.0 : nearest, response_to(mesh), response_to(object_property(pawn, STR("CM_Cuirass"))));
+            }
+        }
+    }
 
     // On one of his own belt/back slots: taken only through try_draw (the game's Draw Weapon frees its slot
     // joint). A plain grab of it left the slot joint holding it to his body while the hold pulled it to
@@ -26307,9 +27159,9 @@ namespace
         }
         else
             socket = cfg.pose_pavise_strap && pavise_strap(w, base) ? pavise_back_socket(w) : (kind == 2.0 ? "Sheath_Slot_Shoulder_L" : "Sheath_Slot_Back");
-        FName sock = bone_fname(socket.c_str());
-        const Vec3 at = socket_location(mesh, sock);
-        const Quat ar = socket_rotation(mesh, sock);
+        Vec3 at;
+        Quat ar;
+        slot_socket_pose(mesh, socket, at, ar);
         const Vec3 was = component_location(base);
         set_component_transform(base, at, ar, true);
         g_hold[side].settle_until = -1.0;
@@ -26558,6 +27410,17 @@ namespace
         // velocities above can read a steady 0.12-0.16 rad/s while nothing visibly moves (round 10), so this tells real motion.
         double seen_max = 0.0, seen_sum = 0.0;
         int seen_n = 0;
+        // The same per slot (R1, R2, L1, L2, Back): which item it is.
+        double slot_seen_max[5] = {}, slot_seen_sum[5] = {};
+        int slot_seen_n[5] = {};
+        // His drawn chest (spine_05, the back slot's joint parent since shoulder_slot_tick) turning against his drawn pelvis, and
+        // the back item turning against that chest: a shaking chest pose shakes the back item with it while the belt is quiet.
+        double chest_w_max = 0.0, chest_w_sum = 0.0, back_chest_max = 0.0, back_chest_sum = 0.0;
+        int chest_n = 0, back_chest_n = 0;
+        // His chest's and pelvis's PHYSICS bodies (what the back and belt joints actually hold on to) against their drawn bones: how
+        // far the centre of mass moves in the bone's frame from one frame to the next (cm). Kinematic in VR, simulated in flat.
+        double body_chg_max[2] = {}, body_chg_sum[2] = {};
+        int body_chg_n[2] = {};
     };
     SlotJitter g_slot_jitter;          // since hsvr.slot_jitter_reset (tests)
     SlotJitter g_slot_jitter_window;   // the log's 5 s window
@@ -26600,6 +27463,74 @@ namespace
         }
         last_pelvis = pp;
         last_pelvis_q = pq;
+        const Quat cq = socket_rotation(mesh, bone_fname("spine_05"));
+        {
+            static Quat last_chest{};
+            static double chest_t = -1.0;
+            const Quat rel = (pq.inverse() * cq).normalized();
+            const double cdt = now - chest_t;
+            if (chest_t > 0.0 && cdt > 1e-4 && cdt < 0.1)
+            {
+                Quat dq = (rel * last_chest.inverse()).normalized();
+                const double w = 2.0 * std::acos((std::min)(1.0, std::fabs(dq.w))) / cdt;
+                for (SlotJitter* j : {&g_slot_jitter, &g_slot_jitter_window})
+                {
+                    j->chest_w_max = (std::max)(j->chest_w_max, w);
+                    j->chest_w_sum += w;
+                    ++j->chest_n;
+                }
+            }
+            last_chest = rel;
+            chest_t = now;
+        }
+        {
+            static Vec3 prev_off[2];
+            static double prev_t[2] = {-1.0, -1.0};
+            static const char* names[2] = {"pelvis", "spine_05"};
+            for (int i = 0; i < 2; ++i)
+            {
+                const FName bn = bone_fname(names[i]);
+                Call cm(mesh, STR("GetCenterOfMass"));
+                cm.name(STR("BoneName"), bn);
+                if (!cm.run()) continue;
+                const Vec3 off = socket_rotation(mesh, bn).inverse().rotate(cm.vec() - socket_location(mesh, bn));
+                if (prev_t[i] > 0.0 && now - prev_t[i] < 0.1)
+                {
+                    const double chg = length(off - prev_off[i]);
+                    for (SlotJitter* j : {&g_slot_jitter, &g_slot_jitter_window})
+                    {
+                        j->body_chg_max[i] = (std::max)(j->body_chg_max[i], chg);
+                        j->body_chg_sum[i] += chg;
+                        ++j->body_chg_n[i];
+                    }
+                }
+                prev_off[i] = off;
+                prev_t[i] = now;
+            }
+        }
+        if (UObject* bw = object_property(pawn, STR("Weapon Slot Back")))
+            if (UObject* bb = object_property(bw, STR("BaseMesh")))
+            {
+                static Quat last_back{};
+                static UObject* last_back_w = nullptr;
+                static double back_t = -1.0;
+                const Quat rel = (cq.inverse() * component_rotation(bb)).normalized();
+                const double bdt = now - back_t;
+                if (bw == last_back_w && back_t > 0.0 && bdt > 1e-4 && bdt < 0.1)
+                {
+                    Quat dq = (rel * last_back.inverse()).normalized();
+                    const double w = 2.0 * std::acos((std::min)(1.0, std::fabs(dq.w))) / bdt;
+                    for (SlotJitter* j : {&g_slot_jitter, &g_slot_jitter_window})
+                    {
+                        j->back_chest_max = (std::max)(j->back_chest_max, w);
+                        j->back_chest_sum += w;
+                        ++j->back_chest_n;
+                    }
+                }
+                last_back = rel;
+                last_back_w = bw;
+                back_t = now;
+            }
         std::wstring line;
         for (const SlotDef& sd : k_slots)
         {
@@ -26664,11 +27595,15 @@ namespace
             {
                 Quat dq = (relq * iq->second.inverse()).normalized();
                 const double seen = 2.0 * std::acos((std::min)(1.0, std::fabs(dq.w))) / dt;
+                const int si = (int)(&sd - &k_slots[0]);
                 for (SlotJitter* j : {&g_slot_jitter, &g_slot_jitter_window})
                 {
                     j->seen_max = (std::max)(j->seen_max, seen);
                     j->seen_sum += seen;
                     ++j->seen_n;
+                    j->slot_seen_max[si] = (std::max)(j->slot_seen_max[si], seen);
+                    j->slot_seen_sum[si] += seen;
+                    ++j->slot_seen_n[si];
                 }
             }
             last_relq[w] = relq;
@@ -26694,6 +27629,21 @@ namespace
         {
             last_log = now;
             const SlotJitter& j = g_slot_jitter_window;
+            {
+                std::string per;
+                for (int i = 0; i < 5; ++i)
+                    if (j.slot_seen_n[i])
+                    {
+                        char b[96];
+                        std::snprintf(b, sizeof b, "%s%s mean %.3f worst %.2f", per.empty() ? "" : "; ", k_slots[i].socket, j.slot_seen_sum[i] / j.slot_seen_n[i],
+                                      j.slot_seen_max[i]);
+                        per += b;
+                    }
+                HSVR_LOG("Holster jitter (5 s) seen per slot (rad/s): %s; his drawn chest (spine_05) against his pelvis mean %.3f worst %.2f; the back item against his chest mean %.3f worst %.2f; his physics bodies off their drawn bones, change a frame: pelvis mean %.3f worst %.2f cm, spine_05 mean %.3f worst %.2f cm",
+                         per.c_str(), j.chest_n ? j.chest_w_sum / j.chest_n : 0.0, j.chest_w_max, j.back_chest_n ? j.back_chest_sum / j.back_chest_n : 0.0, j.back_chest_max,
+                         j.body_chg_n[0] ? j.body_chg_sum[0] / j.body_chg_n[0] : 0.0, j.body_chg_max[0], j.body_chg_n[1] ? j.body_chg_sum[1] / j.body_chg_n[1] : 0.0,
+                         j.body_chg_max[1]);
+            }
             HSVR_LOG("Holster jitter (5 s): drawn pelvis moves worst %.2f m/s mean %.3f, turns worst %.2f rad/s mean %.3f; slotted items seen turning on him worst %.2f rad/s mean %.3f; their physics spin worst %.2f rad/s, mean %.2f; against what they hang from worst %.2f, mean %.2f; worst %.2f m/s off the pelvis as drawn; the pelvis's physics body "
                      "worst %.2f m/s off the drawn pelvis. Now: %ls",
                      j.pel_v_max, j.pel_n ? j.pel_v_sum / j.pel_n : 0.0, j.pel_w_max, j.pel_n ? j.pel_w_sum / j.pel_n : 0.0, j.seen_max, j.seen_n ? j.seen_sum / j.seen_n : 0.0, j.spin_max, j.spin_sum / j.n, j.turn_max, j.turn_sum / j.n, j.rel_max, j.body_max, line.c_str());
@@ -26701,6 +27651,286 @@ namespace
         }
         for (auto it = last_rel.begin(); it != last_rel.end();) it = gone(it->first) ? last_rel.erase(it) : std::next(it);
         for (auto it = last_relq.begin(); it != last_relq.end();) it = gone(it->first) ? last_relq.erase(it) : std::next(it);
+    }
+
+    // Holster jitter experiment (dev_hung_pass_body): is it his own body knocking what hangs on him? Each hung item's bodies
+    // (BaseMesh, its welded and attached parts, its scabbard) get no-collide pairs with his bodies within 40 cm and his capsule
+    // (2: and with the other hung items); taken away when the item leaves its slot.
+    std::unordered_map<UObject*, std::vector<UObject*>> g_hung_pass;
+    struct HungUndo
+    {
+        UObject* capsule = nullptr;                      // mode 6: his capsule's moves ignore the item
+        int channel = -1;                                // mode 7: his Mesh's object channel
+        std::vector<std::pair<UObject*, int>> responses; // ... and each part's response to it before
+    };
+    std::unordered_map<UObject*, HungUndo> g_hung_undo;
+    void hung_pass_tick(UObject* pawn, const hsvr::Config& cfg)
+    {
+        using namespace hsvr;
+        static bool tracked = on_freed([] {
+            for (auto it = g_hung_pass.begin(); it != g_hung_pass.end();) it = gone(it->first) ? g_hung_pass.erase(it) : std::next(it);
+            for (auto it = g_hung_undo.begin(); it != g_hung_undo.end();) it = gone(it->first) ? g_hung_undo.erase(it) : std::next(it);
+        });
+        (void)tracked;
+        static double last = -1.0;
+        const double now = now_seconds();
+        if (now - last < 0.25) return;
+        last = now;
+        const int mode = (int)cfg.dev_hung_pass_body;
+        UObject* mesh = pawn ? object_property(pawn, STR("Mesh")) : nullptr;
+        std::vector<UObject*> hung;
+        if (mode > 0 && mesh)
+            for (const SlotDef& sd : k_slots)
+                if (UObject* w = object_property(pawn, sd.var))
+                    if (!gone(w) && !is_fist(w)) hung.push_back(w);
+        for (auto it = g_hung_pass.begin(); it != g_hung_pass.end();)
+        {
+            if (std::find(hung.begin(), hung.end(), it->first) != hung.end()) { ++it; continue; }
+            for (UObject* j : it->second)
+                if (j && !gone(j) && object_alive(j))
+                {
+                    Call d(j, STR("K2_DestroyComponent"));
+                    d.object(STR("Object"), j);
+                    d.run();
+                }
+            if (auto u = g_hung_undo.find(it->first); u != g_hung_undo.end())
+            {
+                const HungUndo& h = u->second;
+                if (h.capsule && !gone(h.capsule) && !gone(it->first) && object_alive(h.capsule))
+                {
+                    Call ig(h.capsule, STR("IgnoreActorWhenMoving"));
+                    ig.object(STR("Actor"), it->first);
+                    ig.flag(STR("bShouldIgnore"), false);
+                    ig.run();
+                }
+                for (auto& [part, was] : h.responses)
+                    if (part && !gone(part) && object_alive(part) && h.channel >= 0 && was >= 0)
+                    {
+                        Call r(part, STR("SetCollisionResponseToChannel"));
+                        r.byte(STR("Channel"), (uint8_t)h.channel);
+                        r.byte(STR("NewResponse"), (uint8_t)was);
+                        r.run();
+                    }
+                g_hung_undo.erase(u);
+            }
+            HSVR_LOG("Hung pass: %ls off his slots (or switched off): %zu pairs removed", gone(it->first) ? STR("(gone)") : it->first->GetName().c_str(), it->second.size());
+            it = g_hung_pass.erase(it);
+        }
+        if (mode <= 0 || !mesh) return;
+        UClass* cls = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, STR("/Script/Engine.PhysicsConstraintComponent"));
+        if (!cls) return;
+        auto parts_of = [](UObject* w) {
+            std::vector<UObject*> parts;
+            UObject* base = object_property(w, STR("BaseMesh"));
+            if (base) attached_meshes(base, nullptr, parts, 0);
+            if (UObject* sc = own_scabbard(w)) attached_meshes(sc, nullptr, parts, 0);
+            if (base && std::find(parts.begin(), parts.end(), base) == parts.end()) parts.push_back(base);
+            return parts;
+        };
+        for (UObject* w : hung)
+        {
+            if (g_hung_pass.count(w)) continue;
+            std::vector<UObject*>& js = g_hung_pass[w];
+            const std::vector<UObject*> parts = parts_of(w);
+            int bones = 0, own = 0;
+            // Mode 6: his capsule's moves ignore it. The capsule is moved under his headset every tick and its sweeps push what
+            // they hit; those are queries, which no-collide joints (mode 1's capsule pairs) do not reach.
+            if (mode == 6)
+            {
+                if (UObject* cap = object_property(pawn, STR("CapsuleComponent")))
+                {
+                    Call ig(cap, STR("IgnoreActorWhenMoving"));
+                    ig.object(STR("Actor"), w);
+                    ig.flag(STR("bShouldIgnore"), true);
+                    if (ig.run()) g_hung_undo[w].capsule = cap;
+                }
+                HSVR_LOG("Hung pass: %ls hung on him: his capsule's moves ignore it (mode 6)", w->GetName().c_str());
+                continue;
+            }
+            // Mode 8: the back item's parts ignore every channel (collide with nothing at all: test only). Not undone.
+            if (mode == 8)
+            {
+                if (w != object_property(pawn, STR("Weapon Slot Back"))) continue;
+                int n_set = 0;
+                for (UObject* part : parts)
+                {
+                    Call r(part, STR("SetCollisionResponseToAllChannels"));
+                    r.byte(STR("NewResponse"), (uint8_t)0);
+                    n_set += r.run() ? 1 : 0;
+                }
+                HSVR_LOG("Hung pass: %ls on his back: %d of its %zu parts ignore every channel (mode 8)", w->GetName().c_str(), n_set, parts.size());
+                continue;
+            }
+            // Mode 7: the back item's parts ignore his Mesh's object channel (every Willie's body: test only).
+            if (mode == 7)
+            {
+                if (w != object_property(pawn, STR("Weapon Slot Back"))) continue;
+                Call mt(mesh, STR("GetCollisionObjectType"));
+                mt.run();
+                HungUndo& h = g_hung_undo[w];
+                h.channel = byte_result(mt);
+                std::wstring was_list;
+                if (h.channel >= 0)
+                    for (UObject* part : parts)
+                    {
+                        Call rd(part, STR("GetCollisionResponseToChannel"));
+                        rd.byte(STR("Channel"), (uint8_t)h.channel);
+                        rd.run();
+                        const int was = byte_result(rd);
+                        h.responses.push_back({part, was});
+                        was_list += std::to_wstring(was);
+                        if (was <= 0) continue;
+                        Call r(part, STR("SetCollisionResponseToChannel"));
+                        r.byte(STR("Channel"), (uint8_t)h.channel);
+                        r.byte(STR("NewResponse"), (uint8_t)0);
+                        r.run();
+                    }
+                HSVR_LOG("Hung pass: %ls on his back: its %zu parts ignore his body's channel %d (were [%ls]) (mode 7)", w->GetName().c_str(), parts.size(), h.channel,
+                         was_list.c_str());
+                continue;
+            }
+            // Mode 5: only its simulating bodies against his arms (upper arm, forearm, hand, both sides) and the CM_Arm_L/R proxies:
+            // a handful of pairs (mode 4's 544 pairs dropped the game to 45 fps, which changes the physics it was meant to test).
+            if (mode == 5)
+            {
+                std::vector<UObject*> sim_parts;
+                for (UObject* p : parts)
+                {
+                    Call sim(p, STR("IsSimulatingPhysics"));
+                    sim.name(STR("BoneName"), FName(STR("None"), FNAME_Add));
+                    FProperty* sp = sim.run() ? sim.param(STR("ReturnValue")) : nullptr;
+                    if (sp && *(sim.buffer.data() + sp->GetOffset_Internal())) sim_parts.push_back(p);
+                }
+                for (const char* bn : {"upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r"})
+                {
+                    ++bones;
+                    for (UObject* p : sim_parts)
+                        if (UObject* j = no_collision_pair(pawn, cls, p, mesh, bone_fname(bn))) js.push_back(j);
+                }
+                for (const TCHAR* pn : {STR("CM_Arm_L"), STR("CM_Arm_R")})
+                    if (UObject* c = object_property(pawn, pn))
+                    {
+                        ++own;
+                        for (UObject* p : sim_parts)
+                            if (UObject* j = no_collision_pair(pawn, cls, p, c)) js.push_back(j);
+                    }
+            }
+            // Mode 3: his own physics parts that are not his bones' bodies: the CM_* armour proxies and his worn gear's static
+            // meshes (a weapon's collision ignores his Mesh's channel but blocks the proxies' channel), no bones.
+            if (mode == 3 || mode == 4)
+                for (UObject* c : static_parts_of(pawn))
+                {
+                    if (c == mesh || !physics_collides(c)) continue;
+                    ++own;
+                    for (UObject* p : parts)
+                        if (UObject* j = no_collision_pair(pawn, cls, p, c)) js.push_back(j);
+                }
+            for (FName b : physics_body_bones(mesh))
+            {
+                if (mode == 3 || mode == 5) break; // 4: his bones too
+                const Vec3 bp = socket_location(mesh, b);
+                bool near_bone = false;
+                for (UObject* p : parts) near_bone = near_bone || length(component_location(p) - bp) < 40.0;
+                if (!near_bone) continue;
+                ++bones;
+                for (UObject* p : parts)
+                    if (UObject* j = no_collision_pair(pawn, cls, p, mesh, b)) js.push_back(j);
+            }
+            if (mode != 3 && mode != 5)
+                if (UObject* cap = object_property(pawn, STR("CapsuleComponent")))
+                    for (UObject* p : parts)
+                        if (UObject* j = no_collision_pair(pawn, cls, p, cap)) js.push_back(j);
+            int others = 0;
+            if (mode == 2)
+                for (UObject* o : hung)
+                    if (o != w && g_hung_pass.count(o) && !g_hung_pass[o].empty())
+                        for (UObject* p : parts)
+                            for (UObject* q : parts_of(o))
+                                if (UObject* j = no_collision_pair(pawn, cls, p, q)) js.push_back(j), ++others;
+            HSVR_LOG("Hung pass: %ls (%zu bodies) hung on him: no-collide with %d of his bones within 40 cm and his capsule, %d of his own parts (proxies, gear), "
+                     "%d with other hung items: %zu pairs",
+                     w->GetName().c_str(), parts.size(), bones, own, others, js.size());
+        }
+    }
+
+    // Holster jitter experiment dev_back_joint (2026-12-08 round 10): the back slot's joint as the game makes it has linear
+    // position drives on X/Y/Z and an orientation (SLERP) drive inside a 2.5 cm hard linear limit and 5 deg soft swing/twist
+    // limits; with his body dead still the pavise on it still shakes. 1 = those drives off (the limits stay: it still hangs and
+    // swings in them), set once per joint.
+    void back_joint_dev_tick(UObject* pawn, const hsvr::Config& cfg)
+    {
+        if (cfg.dev_back_joint < 1.0 || !pawn) return;
+        static UObject* done = nullptr;
+        static bool tracked = track_freed(&done);
+        (void)tracked;
+        UObject* item = object_property(pawn, STR("Weapon Slot Back"));
+        UObject* joint = object_property(pawn, STR("Slot Back Constraint"));
+        if (!item || !joint || joint == done) return;
+        const int mode = (int)cfg.dev_back_joint;
+        done = joint;
+        if (mode == 4)
+        {
+            // 4: the joint's second body made the world (fixed in space) at where its frame on his chest is now: is it his
+            // kinematic chest body (moved to a target every frame in VR, simulated in the flat game) that drives the buzz?
+            using namespace hsvr;
+            Call who(joint, STR("GetConstrainedComponents"));
+            FProperty* c1p = who.param(STR("OutComponent1"));
+            FProperty* c2p = who.param(STR("OutComponent2"));
+            FProperty* b2p = who.param(STR("OutBoneName2"));
+            if (!c1p || !c2p || !b2p || !who.run()) return;
+            UObject* c1 = *reinterpret_cast<UObject**>(who.buffer.data() + c1p->GetOffset_Internal());
+            UObject* c2 = *reinterpret_cast<UObject**>(who.buffer.data() + c2p->GetOffset_Internal());
+            FName b2 = *reinterpret_cast<FName*>(who.buffer.data() + b2p->GetOffset_Internal());
+            // Only once it hangs from his chest (shoulder_slot_tick moves it there within 0.25 s of the hang): tried again till then.
+            if (!c1 || !c2 || b2.ToString() != STR("spine_05"))
+            {
+                done = nullptr;
+                return;
+            }
+            auto n = [&](const TCHAR* a, const TCHAR* b) { return nested_number(joint, {STR("ConstraintInstance"), a, b}); };
+            const Vec3 pos2{n(STR("Pos2"), STR("X")), n(STR("Pos2"), STR("Y")), n(STR("Pos2"), STR("Z"))};
+            const Vec3 pri2{n(STR("PriAxis2"), STR("X")), n(STR("PriAxis2"), STR("Y")), n(STR("PriAxis2"), STR("Z"))};
+            const Vec3 sec2{n(STR("SecAxis2"), STR("X")), n(STR("SecAxis2"), STR("Y")), n(STR("SecAxis2"), STR("Z"))};
+            const Vec3 bp = socket_location(c2, b2);
+            const Quat bq = socket_rotation(c2, b2);
+            const Vec3 at = bp + bq.rotate(pos2), pri = normalized(bq.rotate(pri2)), sec = normalized(bq.rotate(sec2));
+            Call rj(joint, STR("SetConstrainedComponents"));
+            rj.object(STR("Component1"), c1);
+            rj.name(STR("BoneName1"), FName(STR("None"), FNAME_Add));
+            rj.object(STR("Component2"), nullptr);
+            rj.name(STR("BoneName2"), FName(STR("None"), FNAME_Add));
+            const bool ok = rj.run();
+            Call rp(joint, STR("SetConstraintReferencePosition"));
+            rp.byte_any({STR("Frame"), STR("frame")}, 1);
+            rp.three_any({STR("RefPosition"), STR("RefPos")}, at.x, at.y, at.z);
+            const bool ok2 = rp.run();
+            Call ro(joint, STR("SetConstraintReferenceOrientation"));
+            ro.byte_any({STR("Frame"), STR("frame")}, 1);
+            ro.three_any({STR("PriAxis"), STR("PriAxis1")}, pri.x, pri.y, pri.z);
+            ro.three_any({STR("SecAxis"), STR("SecAxis1")}, sec.x, sec.y, sec.z);
+            const bool ok3 = ro.run();
+            HSVR_LOG("Back joint (dev_back_joint 4): %ls on %ls: now held by the world where it hung from %ls (%d%d%d)", item->GetName().c_str(),
+                     joint->GetName().c_str(), b2.ToString().c_str(), (int)ok, (int)ok2, (int)ok3);
+            return;
+        }
+        if (mode == 2 || mode == 3)
+        {
+            // 2: projection off (the solver's snap back of a joint past its limits, which leaves the velocity it had);
+            // 3: parent dominates off (his chest's body no longer infinitely heavy to this joint).
+            Call c(joint, mode == 2 ? STR("SetProjectionEnabled") : STR("SetParentDominates"));
+            c.first_flag(false);
+            const bool ran = c.run();
+            HSVR_LOG("Back joint (dev_back_joint %d): %ls on %ls: %s off (%s)", mode, item->GetName().c_str(), joint->GetName().c_str(),
+                     mode == 2 ? "projection" : "parent dominates", ran ? "set" : "NO SUCH FUNCTION");
+            return;
+        }
+        Call pos(joint, STR("SetLinearPositionDrive"));
+        pos.run(); // all three off
+        Call slerp(joint, STR("SetOrientationDriveSLERP"));
+        slerp.first_flag(false);
+        slerp.run();
+        HSVR_LOG("Back joint (dev_back_joint %.0f): %ls on %ls: position and orientation drives off", cfg.dev_back_joint, item->GetName().c_str(),
+                 joint->GetName().c_str());
     }
 
     void hang_watch_start(UObject* pawn, UObject* w, const std::string& socket)
@@ -26942,7 +28172,7 @@ namespace
             std::string socket;
             uint8_t slot;     // Sheath Slot <S> / Create Sheath Constraint's Slot byte
             double d;
-            double palm_d = -1.0, item_d = -1.0;
+            double palm_d = -1.0, item_d = -1.0, hand_d = -1.0; // hand_d: the strap where his hand has the item (a pavise's hang)
             bool near_first = false; // measured at the _1 spot, hung on _2
             double zone = -1.0;      // its own zone (cm); -1 = pose_holster_zone_cm
         };
@@ -27027,6 +28257,9 @@ namespace
                     c.item_d = sd;
                     c.d = (std::min)(c.d, sd);
                 }
+                // Or where his hand has it: the shield's own body is held back by its weight and by his back and arm in its way.
+                c.hand_d = hand_strap_to(side, w, *strap, a, b);
+                if (c.hand_d >= 0.0) c.d = (std::min)(c.d, c.hand_d);
                 c.zone = cfg.pose_holster_back_zone_cm;
                 cands.push_back(c);
             }
@@ -27044,8 +28277,8 @@ namespace
         const double zone = best->zone > 0.0 ? best->zone : cfg.pose_holster_zone_cm;
         if (d > zone)
         {
-            HSVR_LOG("Holster: %s hand let go of %ls %.0f cm from %s (needs %.0f; palm %.0f, item %.0f): dropped", hand, w->GetName().c_str(), d, socket.c_str(),
-                     zone, best->palm_d, best->item_d);
+            HSVR_LOG("Holster: %s hand let go of %ls %.0f cm from %s (needs %.0f; palm %.0f, item %.0f, where your hand has it %.0f): dropped", hand,
+                     w->GetName().c_str(), d, socket.c_str(), zone, best->palm_d, best->item_d, best->hand_d);
             return false;
         }
         double conc_r = read_number_variable(pawn, STR("R Sheath Slot Concrete")), conc_l = read_number_variable(pawn, STR("L Sheath Slot Concrete"));
@@ -28069,7 +29302,7 @@ namespace
 
     // The belt scabbard the hand at `at` would take (try_scabbard_grab's rules), and how far it is; false if none.
     bool find_scabbard_grab(int side, UObject* pawn, const hsvr::Vec3& at, const hsvr::Config& cfg, UObject*& best, double& best_d, hsvr::Vec3& best_touch,
-                            bool log)
+                            bool log, double slack_cm = 0.0)
     {
         using namespace hsvr;
         best = nullptr;
@@ -28108,7 +29341,7 @@ namespace
         }
         if (!best) return false;
         const char* hand = side == 0 ? "left" : "right";
-        if (best_d > cfg.pose_scabbard_touch_cm)
+        if (best_d > cfg.pose_scabbard_touch_cm + slack_cm)
         {
             if (log && best_d < 30.0) HSVR_LOG("Scabbard: %s hand squeezed %.1f cm from a belt scabbard (needs %.0f)", hand, best_d, cfg.pose_scabbard_touch_cm);
             return false;
@@ -28122,7 +29355,7 @@ namespace
             {
                 Vec3 local = component_rotation(best).inverse().rotate(at - component_location(best));
                 double d = length(local - Vec3{0, 0, (std::min)(z1, (std::max)(z0, local.z))});
-                if (d > cfg.pose_grab_handle_cm)
+                if (d > cfg.pose_grab_handle_cm + slack_cm)
                 {
                     if (log)
                         HSVR_LOG("Scabbard: %s hand squeezed %.1f cm from the handle of %ls (needs %.0f): not taken", hand, d, best->GetName().c_str(),
@@ -28140,6 +29373,51 @@ namespace
         hsvr::Vec3 touch;
         return find_scabbard_grab(side, pawn, at, cfg, s, d, touch, false) ? d : 1e9;
     }
+    // Matthew 2026-12-08 (pose_scabbard_reach_buzz): "when the controller reaches the sheath and the sheath is now grabbable" one
+    // buzz, "when I actually grab the sheath" two. The reach buzz fires once as an empty hand comes within try_scabbard_grab's
+    // own reach of a belt scabbard, and again only after the hand has left it (3 cm past that reach, or nothing to take).
+    double g_scab_second_buzz[2] = {-1.0, -1.0};
+    int g_scab_reach_buzzes = 0, g_scab_take_buzzes = 0; // tests
+    bool g_scab_reach_armed[2] = {true, true};
+    void scabbard_reach_buzz_tick(UObject* pawn, UObject* mesh, const hsvr::Config& cfg)
+    {
+        using namespace hsvr;
+        const double now = now_seconds();
+        for (int side = 0; side < 2; ++side)
+        {
+            if (g_scab_second_buzz[side] > 0.0 && now >= g_scab_second_buzz[side])
+            {
+                g_scab_second_buzz[side] = -1.0;
+                controllers_buzz(side, 0.3f);
+                ++g_scab_take_buzzes;
+            }
+            if (!cfg.pose_scabbard_reach_buzz || !cfg.pose_scabbard_grab) continue;
+            UObject* own = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
+            const bool empty = !(own && !is_fist(own)) && !scabbard_held(side) && !hand_holds_thing(side, pawn) && g_pose.hand_valid[side];
+            if (!empty)
+            {
+                g_scab_reach_armed[side] = !scabbard_held(side) ? g_scab_reach_armed[side] : false;
+                continue;
+            }
+            UObject* best = nullptr;
+            double d = 1e9;
+            Vec3 touch;
+            const Vec3 at = hand_grab_point(mesh, side);
+            const bool can = find_scabbard_grab(side, pawn, at, cfg, best, d, touch, false);
+            if (can && g_scab_reach_armed[side])
+            {
+                g_scab_reach_armed[side] = false;
+                controllers_buzz(side, 0.3f);
+                ++g_scab_reach_buzzes;
+                HSVR_LOG("Scabbard: %s hand within reach of %ls (%.1f cm): one buzz", side == 0 ? "left" : "right", best->GetName().c_str(), d);
+            }
+            else if (!can && !g_scab_reach_armed[side])
+            {
+                // Out of reach: armed again once 3 cm past it (or no scabbard near at all), so the edge does not buzz on and off.
+                if (!find_scabbard_grab(side, pawn, at, cfg, best, d, touch, false, 3.0)) g_scab_reach_armed[side] = true;
+            }
+        }
+    }
     bool try_scabbard_grab(int side, UObject* pawn, UObject* mesh, const hsvr::Vec3& at, const hsvr::Config& cfg)
     {
         using namespace hsvr;
@@ -28150,6 +29428,7 @@ namespace
         const char* hand = side == 0 ? "left" : "right";
         take_scabbard(side, mesh, best, best_touch, g_pose.hand_rot[side], Quat{}, false, cfg, &at);
         controllers_buzz(side, 0.3f);
+        if (cfg.pose_scabbard_reach_buzz) g_scab_second_buzz[side] = now_seconds() + 0.12; // taken: two buzzes (reach gave one)
         HSVR_LOG("Scabbard: %s hand took %ls at %.1f cm along it (%.1f cm from the hand); it turns up to %.0f deg on the belt", hand, best->GetName().c_str(),
                  best_touch.z, best_d, cfg.pose_scabbard_angle_deg);
         return true;
@@ -28235,6 +29514,7 @@ namespace
         using namespace hsvr;
         UObject* mesh = object_property(pawn, STR("Mesh"));
         if (!mesh) return;
+        scabbard_reach_buzz_tick(pawn, mesh, cfg);
         double now = now_seconds();
         for (int side = 0; side < 2; ++side)
         {
@@ -28473,7 +29753,10 @@ namespace
         draw_tick(pawn);
         scabbard_tick(pawn, cfg);
         mount_tick(pawn);
+        slot_anchor_tick(cfg);
         holster_jitter_tick(pawn);
+        hung_pass_tick(pawn, cfg);
+        back_joint_dev_tick(pawn, cfg);
         ceiling_watch(pawn);
         for (int side = 0; side < 2; ++side)
         {
@@ -28796,6 +30079,23 @@ namespace
                     Quat base_rot = component_rotation(base);
                     Vec3 weapon_anchor = log.weapon_at + base_rot.rotate(pos1);
                     Vec3 hand_anchor = log.hand_at + hand_rot.rotate(log.pos2);
+                    // When the mod's own hold joint has the item (sphere on the hand -> BaseMesh), the game's hand joint is
+                    // left free and its anchors go stale: after a slide they stay where he first took it (playtest 2026-12-08
+                    // 4:45 PM, Flail_A slid 100 cm: "stretch 100.2 cm" while the hand sat 0.3 cm from its grip, and the grip
+                    // buzz ran full). The stretch is then the mod joint's: its sphere-side point against its item-side point.
+                    const JointHand& mj = g_jh[side][0];
+                    if (mj.con && mj.sphere && mj.weapon == weapon && !gone(mj.con) && !gone(mj.sphere))
+                    {
+                        auto mn = [&](const TCHAR* vec, const TCHAR* axis) {
+                            double v = nested_number(mj.con, {STR("ConstraintInstance"), vec, axis});
+                            return std::isnan(v) ? 0.0 : v;
+                        };
+                        Vec3 p1{mn(STR("Pos1"), STR("X")), mn(STR("Pos1"), STR("Y")), mn(STR("Pos1"), STR("Z"))};
+                        Vec3 p2{mn(STR("Pos2"), STR("X")), mn(STR("Pos2"), STR("Y")), mn(STR("Pos2"), STR("Z"))};
+                        hand_anchor = component_location(mj.sphere) + component_rotation(mj.sphere).rotate(p1);
+                        weapon_anchor = log.weapon_at + base_rot.rotate(p2);
+                        log.pos2 = p1;
+                    }
                     log.stretch_vec = weapon_anchor - hand_anchor;
                     log.stretch = length(log.stretch_vec);
                     log.stretch_hand = hand_rot.inverse().rotate(log.stretch_vec);
@@ -32655,7 +33955,7 @@ namespace
     // play/game/combat mode back, so a hook puts the test values back right after it. The game still
     // saves during a fight (start, ~1 s, death, pause menu); every such write is undone at once by
     // copying back the copy of GameProgress.sav made at boot (save_backups\ in the mod folder, one
-    // per launch, never deleted). Leaving the room map restores the save, loads it into the game
+    // per launch unless the newest copy already holds the same save; the newest keep_save_backups stay). Leaving the room map restores the save, loads it into the game
     // instance and puts back every game-instance value the room changed. No room without that copy.
     struct TestRoom
     {
@@ -32866,6 +34166,34 @@ namespace
         });
     }
 
+    // The newest save_backups\GameProgress.sav.*.bak when its bytes equal `save`, else empty.
+    std::wstring room_same_backup(const std::wstring& dir, const std::wstring& save)
+    {
+        std::wstring newest;
+        WIN32_FIND_DATAW fd{};
+        HANDLE h = FindFirstFileW((dir + L"\\GameProgress.sav.*.bak").c_str(), &fd);
+        if (h == INVALID_HANDLE_VALUE) return std::wstring();
+        do
+            if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && std::wstring(fd.cFileName) > newest) newest = fd.cFileName;
+        while (FindNextFileW(h, &fd));
+        FindClose(h);
+        if (newest.empty()) return std::wstring();
+        std::wstring path = dir + L"\\" + newest;
+        auto read_all = [](const std::wstring& p, std::string& out) {
+            FILE* f = _wfsopen(p.c_str(), L"rb", _SH_DENYNO);
+            if (!f) return false;
+            char buf[1 << 16];
+            size_t n;
+            while ((n = fread(buf, 1, sizeof(buf), f)) > 0) out.append(buf, n);
+            bool ok = !ferror(f);
+            fclose(f);
+            return ok;
+        };
+        std::string a, b;
+        if (!read_all(save, a) || !read_all(path, b) || a.empty() || a != b) return std::wstring();
+        return path;
+    }
+
     // Boot step (M+2 after the first menu): copy the save, set Free Mode in the game instance.
     void room_boot(const hsvr::Config& cfg)
     {
@@ -32881,15 +34209,24 @@ namespace
         swprintf(name, 96, L"\\GameProgress.sav.%04d%02d%02d-%02d%02d%02dZ.bak", (int)utc.wYear, (int)utc.wMonth, (int)utc.wDay, (int)utc.wHour, (int)utc.wMinute,
                  (int)utc.wSecond);
         g_room.backup_path = dir + name;
-        if (saved.empty() || !CopyFileW(g_room.save_path.c_str(), g_room.backup_path.c_str(), TRUE))
+        // Test launches mostly start from the same save (every run puts it back): when the newest copy
+        // already holds exactly this save, that copy serves this launch too instead of a new ~11 MB one.
+        std::wstring same = saved.empty() ? std::wstring() : room_same_backup(dir, g_room.save_path);
+        if (!same.empty())
+        {
+            g_room.backup_path = same;
+            HSVR_LOG("TestRoom: the save equals the newest copy %ls; using it for this launch", same.c_str());
+        }
+        else if (saved.empty() || !CopyFileW(g_room.save_path.c_str(), g_room.backup_path.c_str(), TRUE))
         {
             HSVR_LOG("TestRoom: could not copy %ls to %ls (error %lu); no test room this launch", g_room.save_path.c_str(), g_room.backup_path.c_str(), GetLastError());
             g_room.backup_path.clear();
             g_room.failed = true;
             return;
         }
+        else
+            HSVR_LOG("TestRoom: save copied to %ls", g_room.backup_path.c_str());
         g_room.save_time_known = file_time(g_room.save_path, g_room.save_time);
-        HSVR_LOG("TestRoom: save copied to %ls", g_room.backup_path.c_str());
 
         g_room.map_path.assign(cfg.test_room_map.begin(), cfg.test_room_map.end());
         size_t slash = g_room.map_path.find_last_of(L'/');
@@ -35365,6 +36702,13 @@ namespace
     void case_reset_inputs()
     {
         g_arm_trace_s = 0.0;
+        g_chain_watch = false;
+        g_chain_e_ref = 0.0;
+        g_chain_kick[0] = g_chain_kick[1] = 0.0;
+        g_chain_projection = -1;
+        g_chain_profile_which = 0;
+        g_chain_damping = -1.0;
+        g_chain_cone_deg = -1.0;
         g_parry_max = 0.0;
         g_space_max = 0.0;
         g_defend_ticks = 0.0;
@@ -35410,7 +36754,7 @@ namespace
         g_count_steps.store(0);
         body_stats_reset();
         g_count_kicks.store(0);
-        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0);
+        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0); g_count_arm_contacts.store(0); g_scab_reach_buzzes = g_scab_take_buzzes = 0;
         g_count_sheathe_back.store(0);
         g_count_fists_made.store(0);
         g_count_draws_free.store(0);
@@ -35613,18 +36957,33 @@ namespace
     // compiler's nesting limit, so new values go in helpers like this one).
     bool dec07_value(const std::string& w, double& value)
     {
-        if (w == "slot_spin_max") value = g_slot_jitter.spin_max; // rad/s, worst slotted item since hsvr.slot_jitter_reset
+        if (w == "sole_lift_change") value = g_sole_dn ? g_sole_dsum / g_sole_dn : 0.0; // cm a frame, ankle lift change
+        else if (w == "slot_spin_max") value = g_slot_jitter.spin_max; // rad/s, worst slotted item since hsvr.slot_jitter_reset
         else if (w == "slot_spin_mean") value = g_slot_jitter.n ? g_slot_jitter.spin_sum / g_slot_jitter.n : 0.0;
         else if (w == "slot_turn_max") value = g_slot_jitter.turn_max; // rad/s, worst spin against the body the slot hangs from
         else if (w == "slot_turn_mean") value = g_slot_jitter.n ? g_slot_jitter.turn_sum / g_slot_jitter.n : 0.0;
         else if (w == "slot_seen_mean") value = g_slot_jitter.seen_n ? g_slot_jitter.seen_sum / g_slot_jitter.seen_n : 0.0; // rad/s, seen turning against the drawn pelvis
         else if (w == "slot_seen_max") value = g_slot_jitter.seen_max;
+        else if (w == "chest_w_mean") value = g_slot_jitter.chest_n ? g_slot_jitter.chest_w_sum / g_slot_jitter.chest_n : 0.0; // rad/s, drawn spine_05 against drawn pelvis
+        else if (w == "chest_w_max") value = g_slot_jitter.chest_w_max;
+        else if (w == "chest_body_chg_mean") value = g_slot_jitter.body_chg_n[1] ? g_slot_jitter.body_chg_sum[1] / g_slot_jitter.body_chg_n[1] : 0.0; // cm a frame, spine_05 body vs its drawn bone
+        else if (w == "chest_body_chg_max") value = g_slot_jitter.body_chg_max[1];
+        else if (w == "pelvis_body_chg_mean") value = g_slot_jitter.body_chg_n[0] ? g_slot_jitter.body_chg_sum[0] / g_slot_jitter.body_chg_n[0] : 0.0;
+        else if (w == "pelvis_body_chg_max") value = g_slot_jitter.body_chg_max[0];
+        else if (w == "back_chest_mean") value = g_slot_jitter.back_chest_n ? g_slot_jitter.back_chest_sum / g_slot_jitter.back_chest_n : 0.0; // rad/s, back item against spine_05
+        else if (w == "back_chest_max") value = g_slot_jitter.back_chest_max;
         else if (w == "pelvis_drawn_v_mean") value = g_slot_jitter.pel_n ? g_slot_jitter.pel_v_sum / g_slot_jitter.pel_n : 0.0; // m/s, the drawn pelvis frame to frame
         else if (w == "pelvis_drawn_v_max") value = g_slot_jitter.pel_v_max;
         else if (w == "pelvis_drawn_w_mean") value = g_slot_jitter.pel_n ? g_slot_jitter.pel_w_sum / g_slot_jitter.pel_n : 0.0; // rad/s
         else if (w == "pelvis_drawn_w_max") value = g_slot_jitter.pel_w_max;
         else if (w == "slot_rel_max") value = g_slot_jitter.rel_max; // m/s, worst slotted item off the drawn pelvis
         else if (w == "pelvis_body_max") value = g_slot_jitter.body_max; // m/s, the pelvis's physics body off the drawn pelvis
+        else if (w == "strap_l" || w == "strap_r")
+        {
+            UObject* pawn = nullptr;
+            find_pawn_mesh(&pawn);
+            value = pawn && held_by_strap(w.back() == 'l' ? 0 : 1, object_property(pawn, w.back() == 'l' ? STR("Weapon L") : STR("Weapon R"))) ? 1.0 : 0.0; // held by its strap
+        }
         else if (w == "slot_back")
         {
             UObject* pawn = nullptr;
@@ -35699,11 +37058,15 @@ namespace
         value = 0.0;
         if (dec07_value(w, value)) return true;
         // Dec 8 (player_legs_no_body_hits, player_own_gear_no_hits): counters since hsvr.mark
+        if (w == "scab_reach_buzzes") { value = g_scab_reach_buzzes; return true; } // pose_scabbard_reach_buzz: reach buzzes since the launch
+        if (w == "scab_take_buzzes") { value = g_scab_take_buzzes; return true; }   // its second buzz on a scabbard taken
         if (w == "leg_bumps") { value = g_count_leg_bumps.load(); return true; }
         if (w == "leg_contacts") { value = g_count_leg_contacts.load(); return true; }
         if (w == "foot_hits") { value = g_count_foot_hits.load(); return true; }
         if (w == "gear_hits") { value = g_count_gear_hits.load(); return true; }
         if (w == "gear_foot_hits") { value = g_count_gear_foot_hits.load(); return true; }
+        if (w == "arm_contacts") { value = g_count_arm_contacts.load(); return true; }    // player_body_contact_arm: hand/forearm contacts with people
+        if (w == "arm_contact_imp") { value = g_last_arm_contact_impulse; return true; } // the last one's impulse after the cap
         if (w == "finger_tips_r")
         {
             // The right hand's four fingertips (_03 bones) from its hand bone as drawn, mean cm (open hand ~15.8, fist ~9).
@@ -36030,6 +37393,12 @@ namespace
         else if (w == "item_moved") value = g_watch_moved.load(); // cm the watched item moved since hsvr.mark (hsvr.watch_item)
         else if (w == "lamp_drop") value = g_lamp_drop;           // cm the held item's hanging lamp is below its handle
         else if (w == "lamp_swing") value = g_lamp_swing_max;    // cm the lamp swung sideways from where it hung at hsvr.mark
+        else if (w == "chain_e") value = g_chain_e.load();         // J, the held item's hanging bodies against its handle (hsvr.chain_watch)
+        else if (w == "chain_e_max") value = g_chain_e_max.load(); // J, their most since hsvr.mark
+        else if (w == "chain_tip_max") value = g_chain_tip_max.load(); // deg, the head's most swing at the pole's tip since hsvr.mark
+        else if (w == "chain_rel_max") value = g_chain_rel_max.load(); // m/s, the fastest a hanging body moved against the handle since hsvr.mark
+        else if (w == "chain_bend_max") value = g_chain_bend_max.load(); // deg, the hanging mass's most angle off the handle's axis since hsvr.mark
+        else if (w == "chain_decay") value = g_chain_e_ref.load() > 1e-6 ? g_chain_e.load() / g_chain_e_ref.load() : -1.0; // now / at hsvr.chain_ref
         else if (w == "lamp_speed") value = g_lamp_speed_max;    // m/s, the lamp's worst speed against the handle since hsvr.mark
         else if (w == "slot_back_moved") value = g_slot_moved; // cm the back/shoulder-slot item moved against his chest since hsvr.mark
         else if (w == "slot_back_speed") value = g_slot_speed; // m/s, the same item's worst speed against his chest since hsvr.mark
@@ -36608,7 +37977,7 @@ namespace
                 g_count_steps.store(0);
                 body_stats_reset();
                 g_count_kicks.store(0);
-        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0);
+        g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0); g_count_arm_contacts.store(0); g_scab_reach_buzzes = g_scab_take_buzzes = 0;
                 g_count_sheathe_back.store(0);
                 g_count_sheathe_seated.store(0);
                 g_count_fists_made.store(0);
@@ -36619,6 +37988,7 @@ namespace
                 g_watch_reset.store(true);
                 g_slot_reset.store(true);
                 g_lamp_reset.store(true);
+                g_chain_max_reset.store(true);
                 g_watch_moved.store(0.0);
                 g_watch_speed.store(0.0);
                 g_worst_lag[1].store(0.0);
@@ -37395,10 +38765,10 @@ namespace
                 UObject* player = nullptr;
                 find_pawn_mesh(&player);
                 if (!player) continue;
-                Call fw(player, STR("GetActorForwardVector"));
-                fw.run();
-                Vec3 f = fw.vec();
-                f.z = 0.0;
+                // Along the heading the stick walks (the controller's yaw): the actor's own forward can still be
+                // the spawn's facing early in a room (80 cm out at 13 deg while he walked at 95, 2026-12-09 05:28Z).
+                double hy = actor_heading(player) * 3.14159265358979 / 180.0;
+                Vec3 f{std::cos(hy), std::sin(hy), 0.0};
                 double fl = length(f);
                 if (fl < 1e-3) continue;
                 f = f * (1.0 / fl);
@@ -37427,12 +38797,21 @@ namespace
                 for (UObject* foe : foes)
                 {
                     if (!foe || foe == player || foe->GetName().rfind(STR("Default__"), 0) == 0) continue;
+                    UObject* fm = object_property(foe, STR("Mesh"));
+                    // As room_place_foes: his body stops simulating while he is moved and comes back to
+                    // physics at rest (room_settle_foes). Moved while simulating, the pose drives saw the
+                    // jump and threw him 2-7 m along it (punch-feel runs 2026-12-09 02:28-03:49Z).
+                    if (fm)
+                    {
+                        Call sim(fm, STR("SetAllBodiesSimulatePhysics"));
+                        sim.first_flag(false);
+                        sim.run();
+                    }
                     Call mv(foe, STR("K2_SetActorLocationAndRotation"));
                     mv.three(STR("NewLocation"), at.x, at.y, at.z);
                     mv.three(STR("NewRotation"), 0.0, yaw, 0.0);
                     mv.flag(STR("bTeleport"), true);
                     mv.run();
-                    UObject* fm = object_property(foe, STR("Mesh"));
                     Vec3 before, after;
                     if (fm)
                     {
@@ -37441,10 +38820,11 @@ namespace
                         off.three(STR("DeltaLocation"), at.x - before.x, at.y - before.y, 0.0);
                         off.flag(STR("bTeleport"), true);
                         off.run();
-                        Call still(fm, STR("SetAllPhysicsLinearVelocity"));
-                        still.three(STR("NewVel"), 0.0, 0.0, 0.0);
-                        still.run();
                         after = socket_location(fm, pelvis_bone);
+                        if (std::find(g_room.settling.begin(), g_room.settling.end(), fm) == g_room.settling.end())
+                            g_room.settling.push_back(fm);
+                        g_room.settled = false;
+                        g_room.settle_at = hsvr::now_seconds();
                     }
                     ++moved;
                     HSVR_LOG("Script: hsvr.foe_front: %ls put %.0f cm in front of him%s, at (%.0f, %.0f, %.0f), yaw %.0f; his pelvis was (%.0f, %.0f, %.0f), now (%.0f, %.0f, %.0f)%s",
@@ -38801,6 +40181,50 @@ namespace
                     HSVR_LOG("Script: hsvr.ctl_replay: could not read %s", file);
                 continue;
             }
+            if (entry.command.rfind("hsvr.chain_watch ", 0) == 0)
+            {
+                g_chain_watch = atoi(entry.command.c_str() + 17) != 0;
+                continue;
+            }
+            if (entry.command.rfind("hsvr.chain_cone ", 0) == 0)
+            {
+                double d = -1, k = 0, c = 0;
+                if (sscanf(entry.command.c_str() + 16, "%lf %lf %lf", &d, &k, &c) == 3) g_chain_cone_k = k, g_chain_cone_c = c, g_chain_cone_deg = d;
+                continue;
+            }
+            if (entry.command.rfind("hsvr.chain_damping ", 0) == 0)
+            {
+                g_chain_damping = atof(entry.command.c_str() + 19);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.chain_profile ", 0) == 0)
+            {
+                char what[32] = {};
+                int v = 0;
+                if (sscanf(entry.command.c_str() + 19, "%31s %d", what, &v) == 2)
+                {
+                    g_chain_profile_value = v;
+                    g_chain_profile_which = std::string(what) == "mass" ? 1 : std::string(what) == "parent" ? 2 : std::string(what) == "free180" ? 3 : 0;
+                }
+                continue;
+            }
+            if (entry.command.rfind("hsvr.chain_projection ", 0) == 0)
+            {
+                g_chain_projection = atoi(entry.command.c_str() + 22) != 0 ? 1 : 0;
+                continue;
+            }
+            if (entry.command == "hsvr.chain_ref")
+            {
+                g_chain_ref_req = true;
+                continue;
+            }
+            if (entry.command.rfind("hsvr.chain_kick ", 0) == 0)
+            {
+                int side = -1;
+                double cms = 0.0;
+                if (sscanf(entry.command.c_str() + 16, "%d %lf", &side, &cms) == 2 && (side == 0 || side == 1)) g_chain_kick[side] = cms;
+                continue;
+            }
             if (entry.command.rfind("hsvr.spin_kick ", 0) == 0)
             {
                 int side = -1;
@@ -38834,7 +40258,66 @@ namespace
             if (entry.command == "hsvr.slot_jitter_reset")
             {
                 g_slot_jitter = SlotJitter{};
+                g_sole_dsum = 0.0, g_sole_dn = 0;
                 HSVR_LOG("Script: hsvr.slot_jitter_reset");
+                continue;
+            }
+            // hsvr.arm_rest_dump: both upper arms and the shoulder slot sockets in his chest's (spine_05) frame, and the back
+            // slot item; run in the flat game (hsvr.input_mode keyboard) it gives where the game's own idle arm hangs the pavise.
+            if (entry.command == "hsvr.arm_rest_dump")
+            {
+                using namespace hsvr;
+                UObject* pawn = nullptr;
+                UObject* mesh = find_pawn_mesh(&pawn);
+                if (mesh)
+                {
+                    FName chest = bone_fname("spine_05");
+                    Vec3 cp = socket_location(mesh, chest);
+                    Quat cq = socket_rotation(mesh, chest);
+                    Quat ci = cq.inverse();
+                    for (const char* bn : {"upperarm_l", "upperarm_r", "Sheath_Slot_Shoulder_L", "Sheath_Slot_Shoulder_R", "Sheath_Slot_Back"})
+                    {
+                        FName b = bone_fname(bn);
+                        Vec3 at = ci.rotate(socket_location(mesh, b) - cp);
+                        Quat q = (ci * socket_rotation(mesh, b)).normalized();
+                        HSVR_LOG("Arm rest: %s in spine_05's frame at (%.2f, %.2f, %.2f), rotation (%.4f, %.4f, %.4f, %.4f)", bn, at.x, at.y, at.z, q.x, q.y, q.z, q.w);
+                    }
+                    for (const char* side : {"l", "r"})
+                    {
+                        FName arm = bone_fname(std::string("upperarm_") + side);
+                        FName sock = bone_fname(std::string("Sheath_Slot_Shoulder_") + (side[0] == 'l' ? "L" : "R"));
+                        Quat aq = socket_rotation(mesh, arm);
+                        Vec3 at = aq.inverse().rotate(socket_location(mesh, sock) - socket_location(mesh, arm));
+                        Quat q = (aq.inverse() * socket_rotation(mesh, sock)).normalized();
+                        HSVR_LOG("Arm rest: shoulder slot socket in upperarm_%s's frame at (%.2f, %.2f, %.2f), rotation (%.4f, %.4f, %.4f, %.4f)", side, at.x, at.y, at.z, q.x, q.y,
+                                 q.z, q.w);
+                    }
+                    if (UObject* it = pawn ? object_property(pawn, STR("Weapon Slot Back")) : nullptr)
+                        if (UObject* b = object_property(it, STR("BaseMesh")))
+                        {
+                            Vec3 at = ci.rotate(component_location(b) - cp);
+                            Quat q = (ci * component_rotation(b)).normalized();
+                            HSVR_LOG("Arm rest: back slot item %ls BaseMesh in spine_05's frame at (%.2f, %.2f, %.2f), rotation (%.4f, %.4f, %.4f, %.4f)",
+                                     it->GetName().c_str(), at.x, at.y, at.z, q.x, q.y, q.z, q.w);
+                        }
+                    Call sc(mesh, STR("K2_GetComponentScale"));
+                    Vec3 scale = sc.run() ? sc.vec() : Vec3{1, 1, 1};
+                    HSVR_LOG("Arm rest: his Mesh scale (%.3f, %.3f, %.3f)", scale.x, scale.y, scale.z);
+                }
+                continue;
+            }
+            if (entry.command == "hsvr.slot_dump")
+            {
+                UObject* pawn = nullptr;
+                find_pawn_mesh(&pawn);
+                HSVR_LOG("Script: hsvr.slot_dump");
+                slot_dump(pawn);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.sole_trace ", 0) == 0)
+            {
+                g_sole_trace_frames = atoi(entry.command.c_str() + 16);
+                HSVR_LOG("Script: hsvr.sole_trace %d frames", g_sole_trace_frames);
                 continue;
             }
             if (entry.command == "hsvr.two_reset")
@@ -40509,14 +41992,7 @@ namespace
         {
             bool toggled = !shared.ui_toggled.load();
             shared.ui_toggled.store(toggled);
-            if (cfg.ui_panel_auto)
-            {
-                HSVR_LOG(toggled ? "Key: menu panel always shown" : "Key: menu panel shown only while a menu is up");
-            }
-            else
-            {
-                HSVR_LOG(toggled ? "Key: menu panel hidden during play (menus still show)" : "Key: menu panel shown");
-            }
+            HSVR_LOG(toggled ? "Key: menu panel always shown" : "Key: menu panel shown only while a menu is up");
         }
         if (mode)
         {
@@ -40545,6 +42021,10 @@ class HalfSwordVR : public CppUserModBase
         hsvr::log_open();
         HSVR_LOG("HalfSwordVR 0.1.0 loaded");
         hsvr::config_reload_if_changed(true);
+        {
+            hsvr::Config c = hsvr::config();
+            hsvr::prune_old_files(c.keep_logs_gb, c.keep_logs_count, c.keep_replays_gb, c.keep_save_backups);
+        }
     }
 
     ~HalfSwordVR() override = default;

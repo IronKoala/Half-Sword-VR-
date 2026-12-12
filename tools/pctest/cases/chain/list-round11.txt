@@ -1,0 +1,9 @@
+# Round 11 (2026-12-09): Matthew's "head very floaty, slow to react": can the head's damping go below the game's 0.5
+# with mass conditioning on (7efda54) without winding up? 0.2 and 0.1 (round 7: 0.05 + mass conditioning burst 1272 J at rest).
+swing_flail_a_d02|steps-swing_flail_a_d02.txt
+swing_flail_a_d01|steps-swing_flail_a_d01.txt
+swing_flail_a_d02_2|steps-swing_flail_a_d02.txt
+swing_flail_a_d01_2|steps-swing_flail_a_d01.txt
+swing_flail_a_d02_3|steps-swing_flail_a_d02.txt
+flail_a_d02|steps-flail_a_d02.txt
+flail_a_d01|steps-flail_a_d01.txt
