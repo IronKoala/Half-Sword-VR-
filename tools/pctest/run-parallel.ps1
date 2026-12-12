@@ -9,7 +9,9 @@ param(
   [int]$MaxFps = 72,
   [int]$SlowTries = 3,                           # a case that keeps running on a starved game is reported, not retried forever
   [string]$Out = "",
-  [switch]$Away                                  # he said he is away (e.g. at work): SteamVR left open and no idle wait; only his own Half Sword limits to one
+  [switch]$Away,                                 # he said he is away (e.g. at work): SteamVR left open and no idle wait; only his own Half Sword limits to one
+  [ValidateSet("offscreen", "min", "shown")][string]$Window = "offscreen",   # run-suite.ps1 -Window
+  [string]$GameArgs = ""                         # run-suite.ps1 -GameArgs
 )
 # Runs a case list on test copies (docs/pctest.md, "Test copies"). Matthew 2026-11-23:
 #   at the PC (keyboard or mouse used in the last -IdleMinutes, or his own Half Sword running): ONE test game,
@@ -20,6 +22,7 @@ param(
 # <Out>\STOP stops handing out chunks and stops every copy's run.
 $ErrorActionPreference = "Stop"
 $here = Split-Path $MyInvocation.MyCommand.Path -Parent
+. "$here\bg.ps1"
 $priv = "C:\Users\matth\Documents\Codex\HSVR-Private"
 if (-not $Out) { $Out = "$priv\parallel-" + [IO.Path]::GetFileNameWithoutExtension($List) + "-" + (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHHmmss") + "Z" }
 New-Item -ItemType Directory -Force $Out | Out-Null
@@ -113,7 +116,15 @@ try {
       $co = "$Out\chunk-$chunkNo-$n"
       $argList = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$here\run-suite.ps1`"", "-List", "`"$chunkList`"", "-Dll", "`"$Dll`"",
                    "-Copy", "`"$Root\$n`"", "-Out", "`"$co`"", "-MinFps", $MinFps, "-MaxFps", $MaxFps)
-      $proc = Start-Process powershell -ArgumentList $argList -WindowStyle Minimized -PassThru
+      $argList += @("-Window", $Window)
+      if ($GameArgs) { $argList += @("-GameArgs", "`"$GameArgs`"") }
+      # No console window at all (a "Minimized" one is activated and took the keyboard from his game every chunk);
+      # its progress is in <chunk folder>\run.txt.
+      $ps = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+      $cpid = [HsvrPc.Bg]::Start($ps, "`"$ps`" " + ($argList -join " "), $here, [HsvrPc.Bg]::SW_HIDE, $true)
+      $proc = Get-Process -Id $cpid -ErrorAction SilentlyContinue
+      if ($proc) { try { $null = $proc.Handle } catch {} }   # held open: HasExited stays right after it ends
+      if (-not $proc) { $proc = [pscustomobject]@{ HasExited = $true } }
       $running[$n] = @{ proc = $proc; out = $co; chunk = $chunkNo; cases = $cases }
       Say ("copy $n chunk ${chunkNo}: " + (($cases | ForEach-Object Name) -join ", "))
     }

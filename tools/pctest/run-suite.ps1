@@ -10,7 +10,10 @@ param(
   [int]$PerLaunch = 40,                            # at most this many cases in one launch
   [switch]$Fresh,                                  # every case in its own launch (the old way; for comparisons)
   [switch]$NoConfirm,                              # don't re-run failed cases in their own launch
-  [string]$BadSpawn = "468,1"                      # spawn point(s) to roll again, "x,y;x,y" (30 cm), "" = none
+  [string]$BadSpawn = "468,1",                     # spawn point(s) to roll again, "x,y;x,y" (30 cm), "" = none
+  [ValidateSet("offscreen", "min", "shown")][string]$Window = "offscreen",  # the game's window: never shown (-RenderOffScreen; it still
+                                                   # renders), minimized without the keyboard, or shown without the keyboard (docs/pctest.md, "Focus")
+  [string]$GameArgs = ""                           # more arguments for the game (experiments, e.g. -nullrhi)
 )
 # Unattended Half Sword test cases, many to a launch (docs/pctest.md).
 # - Starts only if no game runs and the installed dll, ini, save and settings equal the master backup.
@@ -21,6 +24,7 @@ param(
 # back to how a launch starts it. A case that fails (or times out) is run again in a launch of its own,
 # so a failure that only comes from sharing a launch shows up as "shared-only".
 $ErrorActionPreference = "Stop"
+. (Join-Path (Split-Path $MyInvocation.MyCommand.Path -Parent) "bg.ps1")
 $priv = "C:\Users\matth\Documents\Codex\HSVR-Private"
 $userDir = ""
 if ($Copy) {
@@ -102,6 +106,7 @@ Copy-Item $List "$Out\list.txt"
 function Say([string]$t) { Add-Content "$Out\run.txt" $t -Encoding ascii; Write-Host $t }
 Say "out $Out"
 Say ("test dll " + (Get-Sha1 $Dll))
+Say ("game window: $Window" + $(if ($GameArgs) { ", game arguments $GameArgs" } else { "" }))
 $results = "$Out\results.csv"
 "case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps" | Set-Content $results -Encoding ascii
 
@@ -236,11 +241,17 @@ function Run-Launch($group, [string]$run) {
   $launchDir = "$Out\launch-$L"
   New-Item -ItemType Directory -Force $launchDir | Out-Null
   $t0 = Get-Date
-  if ($Copy) {
-    # Minimized, so it does not take the keyboard from his game.
-    $lp = Start-Process "$game\HalfswordUE5.exe" -ArgumentList "-UserDir=`"$userDir`"" -WindowStyle Minimized -PassThru
-  } else { $lp = Start-Process "$game\HalfswordUE5.exe" -PassThru }
-  $script:mine[[int]$lp.Id] = $t0.AddSeconds(-2)
+  # The game itself, not the bootstrap (HalfswordUE5.exe drops the show mode), never activated, so it does not take
+  # the screen or the keyboard from whatever he is doing (bg.ps1).
+  $exe = "$game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe"
+  $gameArgs = @("HalfswordUE5")
+  if ($Copy) { $gameArgs += "-UserDir=`"$userDir`"" }
+  if ($Window -eq "offscreen") { $gameArgs += "-RenderOffScreen" }
+  if ($GameArgs) { $gameArgs += $GameArgs }
+  $show = $(if ($Window -eq "shown") { [HsvrPc.Bg]::SW_SHOWNOACTIVATE } else { [HsvrPc.Bg]::SW_SHOWMINNOACTIVE })
+  $gamePid = [HsvrPc.Bg]::Start($exe, "`"$exe`" " + ($gameArgs -join " "), (Split-Path $exe -Parent), $show, $false)
+  [HsvrPc.Bg]::Watch($gamePid)
+  $script:mine[$gamePid] = $t0.AddSeconds(-2)
   $left = @()
   try {
     # The log of this launch: wait until it is newer than the launch, then for the room.
@@ -349,6 +360,7 @@ function Run-Launch($group, [string]$run) {
     }
     $still = @(Get-MineAlive)
     if ($still) { $still | Stop-Process -Force -ErrorAction SilentlyContinue; $still | Wait-Process -Timeout 60 -ErrorAction SilentlyContinue }
+    Say ("  launch ${L} " + [HsvrPc.Bg]::Report())
     Start-Sleep -Seconds 2
     if (Test-Path $logPath) { Copy-Item $logPath $launchDir }
     if (Test-Path "$game\HalfswordUE5\Binaries\Win64\ue4ss\UE4SS.log") { Copy-Item "$game\HalfswordUE5\Binaries\Win64\ue4ss\UE4SS.log" $launchDir }
