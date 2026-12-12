@@ -4,3 +4,5 @@
 # Gating: grip_bash_r. A/B (not gating, shows the old wind-up on the same dll): grip_bash_r_live.
 grip_bash_r|steps-grip_bash_r.txt
 grip_bash_r_live|steps-grip_bash_r_live.txt
+grip_push_l|steps-grip_push_l.txt
+grip_push_l_live|steps-grip_push_l_live.txt
