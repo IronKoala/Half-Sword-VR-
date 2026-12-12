@@ -1,0 +1,4 @@
+# Round 7: the foe's AI, flat vs VR, 60 s each (guard 30 s, cuts in the air 30 s), 3 runs; dev_ai_threat_log=10
+vr_r1|steps-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3
+vr_r2|steps-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3
+vr_r3|steps-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3

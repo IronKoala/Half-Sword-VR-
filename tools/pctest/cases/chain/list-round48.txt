@@ -1,0 +1,21 @@
+# Round 48: does the head hit his (kinematic, infinitely heavy) body in the swings? Matched swing from a dead stop with his self collision on (his setting) vs off (pose_hold_self_collision=0, TEST ONLY), 10 runs each. Odd runs on C, even on D.
+sw12_self_1|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_noself_1|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_self_collision=0
+sw12_self_2|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_noself_2|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_self_collision=0
+sw12_self_3|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_noself_3|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_self_collision=0
+sw12_self_4|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_noself_4|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_self_collision=0
+sw12_self_5|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_noself_5|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_self_collision=0
+sw12_self_6|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_noself_6|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_self_collision=0
+sw12_self_7|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_noself_7|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_self_collision=0
+sw12_self_8|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_noself_8|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_self_collision=0
+sw12_self_9|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_noself_9|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_self_collision=0
+sw12_self_10|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_noself_10|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_self_collision=0

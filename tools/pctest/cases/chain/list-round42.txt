@@ -1,0 +1,11 @@
+# Round 42: apples to apples: stopped dead after the hand-over (so the hand-over's shake is gone), then the same push (chain_kick 1 150) in VR (kin) and flat; 10 s hand still. Odd runs on C, even on D.
+stillkick_kin_1|steps-flail_a_stillkick_kin.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+stillkick_kin_2|steps-flail_a_stillkick_kin.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+stillkick_kin_3|steps-flail_a_stillkick_kin.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+stillkick_kin_4|steps-flail_a_stillkick_kin.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+stillkick_kin_5|steps-flail_a_stillkick_kin.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+stillkick_kin_6|steps-flail_a_stillkick_kin.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+stillkick_flat_1|steps-flat_flail_a_stillkick.txt
+stillkick_flat_2|steps-flat_flail_a_stillkick.txt
+stillkick_flat_3|steps-flat_flail_a_stillkick.txt
+stillkick_flat_4|steps-flat_flail_a_stillkick.txt

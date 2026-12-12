@@ -1,0 +1,7 @@
+# Round 26: does the hold's damper drag the item against the world? sphere speed in trails lines; dampers x0.3 / x0. His gains. A and C.
+swing_flail_a|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0
+swing_flail_a_d03|steps-swing_flail_a_d03.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0
+swing_flail_a_d0|steps-swing_flail_a_d0.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0
+swing_flail_b|steps-swing_flail_b.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0
+swing_flail_b_d03|steps-swing_flail_b_d03.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0
+swing_halberd_b_d03|steps-swing_cmp_halberd_b_d03.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0
