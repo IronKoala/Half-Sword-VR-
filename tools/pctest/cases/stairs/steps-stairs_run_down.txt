@@ -1,0 +1,22 @@
+# Running down a flight of stairs (Matthew's Dec 10 Abyss playtest: Willie screamed running down 16.9 cm stairs, Free Fall
+# Rate 0.48-0.75). 16 stairs of 16.9 cm (270 cm down), 26 cm treads, after a 250 cm run-up on the landing. In the Yard:
+# the Cellar's ceiling is too low for a 270 cm landing (run 2: he was wedged under it, or stepped up into it to 540).
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+1.1:hsvr.fake_look 0
+1.5:hsvr.stairs 16 16.9 26 200 250
+3.0:hsvr.expect actor_z > 300 on the landing (floor + 270 + ~87)
+3.1:hsvr.expect move_lose_screen = 0 no lose screen (the game took a placement by its fence for a loss once)
+3.2:hsvr.mark
+3.2:hsvr.fake_swing 2.5
+3.2:hsvr.stick 0 1
+4.4:hsvr.expect walk_speed >= 0 (record) speed 1.2 s into the run, cm/s
+7.2:hsvr.stick 0 0
+7.2:hsvr.fake_swing 0
+7.2:hsvr.expect walk_speed >= 0 (record) speed at the end, cm/s
+7.2:hsvr.expect move_speed_max >= 300 ran
+7.4:hsvr.expect actor_z < 150 reached the bottom (the Yard floor ~-8 + ~87)
+7.4:hsvr.expect move_foot_float_max < 12 feet posed on the stairs that are there, cm
+7.4:hsvr.expect move_lose_screen = 0 still no lose screen
+7.4:hsvr.expect move_ffr_max < 0.25 no fall scream (the game screams at Free Fall Rate 0.25)

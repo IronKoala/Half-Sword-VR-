@@ -1,0 +1,17 @@
+# Round 43: swings from a dead-still start (chain_still x3 before the swing): VR fake cut arm_move 21 6 (~3.8 m/s hand) and 21 12 (~7 m/s, flat mouse swing's handle 4.4-7.8 m/s), vs flat mouse swing. Odd runs on C, even on D.
+stillswing6_kin_1|steps-swing_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+stillswing12_kin_1|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+stillswing6_kin_2|steps-swing_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+stillswing12_kin_2|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+stillswing6_kin_3|steps-swing_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+stillswing12_kin_3|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+stillswing6_kin_4|steps-swing_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+stillswing12_kin_4|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+stillswing6_kin_5|steps-swing_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+stillswing12_kin_5|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+stillswing6_kin_6|steps-swing_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+stillswing12_kin_6|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+stillswing_flat_1|steps-flat_swing_flail_a_still.txt
+stillswing_flat_2|steps-flat_swing_flail_a_still.txt
+stillswing_flat_3|steps-flat_swing_flail_a_still.txt
+stillswing_flat_4|steps-flat_swing_flail_a_still.txt

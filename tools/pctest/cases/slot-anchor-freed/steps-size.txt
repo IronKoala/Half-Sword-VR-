@@ -1,0 +1,148 @@
+# Slot anchors of a freed body (crashes 2026-12-09 05:35/06:14 local): knife on the belt + light pavise on the back, then size x6.
+# Pass = the game lives to the end; the log should say 'Freed: slot anchor: its object was freed by the game; dropped' after each body change.
+# fresh (travel leaves the launch without its test room)
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+0.85:hsvr.fake_head_drop 0
+0.9:hsvr.arm_move 1
+1.0:hsvr.squeeze 1 1
+1.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/BP_Weapon_Reforged_Baurnwehr_B_1.BP_Weapon_Reforged_Baurnwehr_B_1_C
+2.0:hsvr.arm_park Sheath_Slot_R_1
+4.5:hsvr.squeeze 1 0
+5.5:hsvr.arm_move 1
+6.0:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C
+7.5:hsvr.sheathe_spawn 2
+8.5:hsvr.slot_state
+8.7:hsvr.expect slot_back = 1 pavise hung on his back
+8.8:hsvr.expect held_r = 0 knife let go
+8.9:hsvr.expect slot_r1 >= 0 (record) belt slot R 1
+9.0:hsvr.expect slot_r2 >= 0 (record) belt slot R 2
+9.5:hsvr.passport_set Height 0.95
+9.50:hsvr.passport_set Weight 0.95
+9.6:hsvr.player_event Set Character Height
+10.0:hsvr.expect var:Mass_Scale_(Set_in_BP) > 0 (record) his Mass Scale after the size change
+10.5:hsvr.test_room_open
+12.5:hsvr.wait room_ready = 1 20 0 room revealed
+12.8:hsvr.player_immortal
+12.85:hsvr.fake_head_drop 0
+12.9:hsvr.arm_move 1
+13.0:hsvr.squeeze 1 1
+13.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/BP_Weapon_Reforged_Baurnwehr_B_1.BP_Weapon_Reforged_Baurnwehr_B_1_C
+14.0:hsvr.arm_park Sheath_Slot_R_1
+16.5:hsvr.squeeze 1 0
+17.5:hsvr.arm_move 1
+18.0:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C
+19.5:hsvr.sheathe_spawn 2
+20.5:hsvr.slot_state
+20.7:hsvr.expect slot_back = 1 pavise hung on his back
+20.8:hsvr.expect held_r = 0 knife let go
+20.9:hsvr.expect slot_r1 >= 0 (record) belt slot R 1
+21.0:hsvr.expect slot_r2 >= 0 (record) belt slot R 2
+21.5:hsvr.passport_set Height 0.5
+21.50:hsvr.passport_set Weight 0.5
+21.6:hsvr.player_event Set Character Height
+22.0:hsvr.expect var:Mass_Scale_(Set_in_BP) > 0 (record) his Mass Scale after the size change
+22.5:hsvr.test_room_open
+24.5:hsvr.wait room_ready = 1 20 0 room revealed
+24.8:hsvr.player_immortal
+24.85:hsvr.fake_head_drop 0
+24.9:hsvr.arm_move 1
+25.0:hsvr.squeeze 1 1
+25.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/BP_Weapon_Reforged_Baurnwehr_B_1.BP_Weapon_Reforged_Baurnwehr_B_1_C
+26.0:hsvr.arm_park Sheath_Slot_R_1
+28.5:hsvr.squeeze 1 0
+29.5:hsvr.arm_move 1
+30.0:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C
+31.5:hsvr.sheathe_spawn 2
+32.5:hsvr.slot_state
+32.7:hsvr.expect slot_back = 1 pavise hung on his back
+32.8:hsvr.expect held_r = 0 knife let go
+32.9:hsvr.expect slot_r1 >= 0 (record) belt slot R 1
+33.0:hsvr.expect slot_r2 >= 0 (record) belt slot R 2
+33.5:hsvr.passport_set Height 0.95
+33.50:hsvr.passport_set Weight 0.95
+33.6:hsvr.player_event Set Character Height
+34.0:hsvr.expect var:Mass_Scale_(Set_in_BP) > 0 (record) his Mass Scale after the size change
+34.5:hsvr.test_room_open
+36.5:hsvr.wait room_ready = 1 20 0 room revealed
+36.8:hsvr.player_immortal
+36.85:hsvr.fake_head_drop 0
+36.9:hsvr.arm_move 1
+37.0:hsvr.squeeze 1 1
+37.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/BP_Weapon_Reforged_Baurnwehr_B_1.BP_Weapon_Reforged_Baurnwehr_B_1_C
+38.0:hsvr.arm_park Sheath_Slot_R_1
+40.5:hsvr.squeeze 1 0
+41.5:hsvr.arm_move 1
+42.0:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C
+43.5:hsvr.sheathe_spawn 2
+44.5:hsvr.slot_state
+44.7:hsvr.expect slot_back = 1 pavise hung on his back
+44.8:hsvr.expect held_r = 0 knife let go
+44.9:hsvr.expect slot_r1 >= 0 (record) belt slot R 1
+45.0:hsvr.expect slot_r2 >= 0 (record) belt slot R 2
+45.5:hsvr.passport_set Height 0.5
+45.50:hsvr.passport_set Weight 0.5
+45.6:hsvr.player_event Set Character Height
+46.0:hsvr.expect var:Mass_Scale_(Set_in_BP) > 0 (record) his Mass Scale after the size change
+46.5:hsvr.test_room_open
+48.5:hsvr.wait room_ready = 1 20 0 room revealed
+48.8:hsvr.player_immortal
+48.85:hsvr.fake_head_drop 0
+48.9:hsvr.arm_move 1
+49.0:hsvr.squeeze 1 1
+49.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/BP_Weapon_Reforged_Baurnwehr_B_1.BP_Weapon_Reforged_Baurnwehr_B_1_C
+50.0:hsvr.arm_park Sheath_Slot_R_1
+52.5:hsvr.squeeze 1 0
+53.5:hsvr.arm_move 1
+54.0:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C
+55.5:hsvr.sheathe_spawn 2
+56.5:hsvr.slot_state
+56.7:hsvr.expect slot_back = 1 pavise hung on his back
+56.8:hsvr.expect held_r = 0 knife let go
+56.9:hsvr.expect slot_r1 >= 0 (record) belt slot R 1
+57.0:hsvr.expect slot_r2 >= 0 (record) belt slot R 2
+57.5:hsvr.passport_set Height 0.95
+57.50:hsvr.passport_set Weight 0.95
+57.6:hsvr.player_event Set Character Height
+58.0:hsvr.expect var:Mass_Scale_(Set_in_BP) > 0 (record) his Mass Scale after the size change
+58.5:hsvr.test_room_open
+60.5:hsvr.wait room_ready = 1 20 0 room revealed
+60.8:hsvr.player_immortal
+60.85:hsvr.fake_head_drop 0
+60.9:hsvr.arm_move 1
+61.0:hsvr.squeeze 1 1
+61.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/BP_Weapon_Reforged_Baurnwehr_B_1.BP_Weapon_Reforged_Baurnwehr_B_1_C
+62.0:hsvr.arm_park Sheath_Slot_R_1
+64.5:hsvr.squeeze 1 0
+65.5:hsvr.arm_move 1
+66.0:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C
+67.5:hsvr.sheathe_spawn 2
+68.5:hsvr.slot_state
+68.7:hsvr.expect slot_back = 1 pavise hung on his back
+68.8:hsvr.expect held_r = 0 knife let go
+68.9:hsvr.expect slot_r1 >= 0 (record) belt slot R 1
+69.0:hsvr.expect slot_r2 >= 0 (record) belt slot R 2
+69.5:hsvr.passport_set Height 0.5
+69.50:hsvr.passport_set Weight 0.5
+69.6:hsvr.player_event Set Character Height
+70.0:hsvr.expect var:Mass_Scale_(Set_in_BP) > 0 (record) his Mass Scale after the size change
+70.5:hsvr.test_room_open
+72.5:hsvr.wait room_ready = 1 20 0 room revealed
+72.8:hsvr.player_immortal
+72.85:hsvr.fake_head_drop 0
+72.9:hsvr.arm_move 1
+73.0:hsvr.squeeze 1 1
+73.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/BP_Weapon_Reforged_Baurnwehr_B_1.BP_Weapon_Reforged_Baurnwehr_B_1_C
+74.0:hsvr.arm_park Sheath_Slot_R_1
+76.5:hsvr.squeeze 1 0
+77.5:hsvr.arm_move 1
+78.0:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C
+79.5:hsvr.sheathe_spawn 2
+80.5:hsvr.slot_state
+80.7:hsvr.expect slot_back = 1 pavise hung on his back
+80.8:hsvr.expect held_r = 0 knife let go
+80.9:hsvr.expect slot_r1 >= 0 (record) belt slot R 1
+81.0:hsvr.expect slot_r2 >= 0 (record) belt slot R 2
+81.5:hsvr.mark
+81.7:hsvr.expect room_ready = 1 alive after every body change
+82.0:quit

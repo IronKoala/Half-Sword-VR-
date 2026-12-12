@@ -1,0 +1,15 @@
+# Matthew 2026-12-10: his overall Health does not slow walking (flat has no such rule; the VR x0.5-at-0-Health rule is gone).
+# Forward whole, back, then forward again at Health 30 with legs whole: same speed as whole.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+2.0:hsvr.stick 0 1
+4.6:hsvr.expect walk_speed >= 0 (record) forward, whole: cm/s
+4.7:hsvr.stick 0 -1
+7.3:hsvr.stick 0 0
+7.5:hsvr.pawn_set Health 30
+8.5:hsvr.stick 0 1
+11.1:hsvr.expect walk_speed >= 0 (record) forward at Health 30: cm/s (same as whole)
+11.1:hsvr.expect var:Health < 50 (record) his Health
+11.1:hsvr.expect move_hurt_f >= 0.99 no hurt factor from his overall Health
+11.2:hsvr.stick 0 0
