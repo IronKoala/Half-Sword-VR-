@@ -1346,7 +1346,8 @@ namespace hsvr
         // Test 5: the game's own joint (0) held an active Willie 15 s and choked him out; the capped spring
         // let a standing one drift off (its force levels at ~cap/400 whatever the stretch). Every grab the
         // game broke had HIS arm at tonus 0 / health 0 after hits (T = 0: the game's broken-arm rule).
-        int pose_grab_body_hold = 0;
+        // 2 = flat's arm spring (Matthew 2026-12-12: lifting a Willie must take real effort; see pose_grab_flat_*).
+        int pose_grab_body_hold = 2;
         double pose_grab_body_spring = 20000.0; // drive stiffness (acceleration mode)
         double pose_grab_body_damper = 400.0;
         double pose_grab_body_cap_per_t = 450.0;
@@ -1367,18 +1368,18 @@ namespace hsvr
         double pose_grab_load_lag_max_cm = 40.0;
         bool pose_grab_load_gain_tuned = false; // 1 = the held weapons' size gain (pose_hold_flat_gain_*) on this arm too (stiffer, ~3x less lag)
         double pose_grab_load_damping = 0.8;    // the lag's damping, at least this share of critical (no ringing under a heavy load) // the lag never puts his hand further than this behind your controller
-        // Lifting by flat's numbers (Matthew 2026-12-12, Dec 12 marker 8: lifted and threw a same-size Willie one-handed). The load is
-        // what the grab really holds: the game's grab joint's force on a body (its full weight once off the floor, nothing while he
-        // stands) plus the mod's own pull on him, or a loose object's weight; it sinks his hand as far as flat's arm sinks under it
-        // (measured: ~7 / 15 / 25 cm for 5 / 12 / 22 kg, a foe's whole weight more than his arm can hold up). 0 = the old load lag
-        // (the held part's mass, no weight).
+        // A loose object's weight sinks his hand as far as flat's arm sinks under it (lift round 3: ~7 / 15 / 25 cm for 5 / 12 / 22 kg).
+        // A held body hangs on flat's arm spring instead (pose_grab_body_hold 2). 0 = the old load lag (the object's mass, no weight).
         bool pose_grab_load_flat = true;
         double pose_grab_load_flat_max_cm = 90.0; // the most it puts his hand off your controller (flat: 83 cm short under a standing foe)
         double pose_grab_load_force_s = 0.25;     // the joint's force eased over this (s)
-        double pose_grab_load_joint_sign = 1.0;   // the grab joint's force as read is on his hand (1, the engine's: on Component1 = his hand) or on what it holds (-1)
-        double pose_grab_load_weight_x = 1.0;     // the load is never more than the held Willie's whole weight x this
         double pose_grab_load_ref_size = 1.02;    // body_size_factor of the Willie flat's sag was measured on (test room: scale 0.9603, Mass Scale 1.096)
-        double pose_grab_load_max_kg = 200.0;     // the most mass the load can add to his hand's motion
+        // A held body on flat's arm spring (pose_grab_body_hold 2): N/m for a fresh test-room-size arm (lift round 3: 22 kg sank flat's
+        // hand 25 cm), its damping (share of critical for the held body's mass), and how far off your controller it may hang before
+        // the grip slips (flat never lets go by distance).
+        double pose_grab_flat_k = 869.0;
+        double pose_grab_flat_damping = 0.8;
+        double pose_grab_flat_let_go_cm = 150.0;
         // The flat game's grip slip, on that load: once his grip T (tonus x body tonus x 5 x consciousness x pain x muscle) is under
         // 500 (hurt, tired), a load needing more force than T slips out in 1 / (10 (1 - T/500)) s. A fresh Willie never slips.
         bool pose_grab_body_flat_slip = true;
