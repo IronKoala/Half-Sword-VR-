@@ -1,0 +1,6 @@
+﻿04:11:41Z run a start, others: 
+04:19:50Z run a end
+04:29:53Z run b start, others: C:\HSTest\J\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\A\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\K\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+04:39:13Z run b end
+done
+H ini now: 0DAFF6F9

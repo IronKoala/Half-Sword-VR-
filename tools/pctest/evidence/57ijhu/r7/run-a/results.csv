@@ -1,0 +1,10 @@
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+bash_heavy_r,fresh,1,1,23,2,FAIL,23,945 490,replay-2026-12-11_22-12-26.csv,72
+bash_light_r,fresh,2,1,25,0,pass,19,460 477,,70.1
+noride_bash_heavy_r,fresh,3,1,25,0,pass,18,460 477,,72
+noride_bash_light_r,fresh,4,1,25,0,pass,19,722 1001,,70.4
+sm_two_hand_heavy_l,fresh,5,1,22,0,pass,58,923 927,,69.7
+sm_grip_heavy_l,fresh,6,1,17,2,SLOW,47,722 1001,replay-2026-12-11_22-17-02.csv,30.3
+grip_twist_fist,fresh,7,1,12,1,SLOW,39,482 958,replay-2026-12-11_22-18-10.csv,33.8
+heavy_fingers,fresh,8,1,18,0,pass,27,945 490,replay-2026-12-11_22-19-03.csv,65.9
+spawn_strapped_heavy,fresh,9,1,2,0,pass,11,923 927,,70

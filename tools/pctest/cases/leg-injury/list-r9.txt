@@ -1,0 +1,6 @@
+# Round 9 (fyu1tc): where the capsule goes vs his pelvis after a thigh cut, flat vs VR, every 0.25 s from 0.2 s before the cut to 15 s after.
+r9_flat_thigh_capsule_1|steps-r9_flat_thigh_capsule.txt
+r9_vr_thigh_capsule_1|steps-r9_vr_thigh_capsule.txt
+r9_vr_thigh_capsule_2|steps-r9_vr_thigh_capsule.txt
+r9_vr_thigh_capsule_3|steps-r9_vr_thigh_capsule.txt
+r9_vr_thigh_capsule_4|steps-r9_vr_thigh_capsule.txt
