@@ -49,3 +49,16 @@ Log lines "Capsule take: ..." show the asked vs actual location (the call must l
    forearm, take vs control): copy distance from his stump at 0 / 0.5 / 1.5 / 2 s, hold force before/after ~0.22 s, broken? Thigh case:
    min pelvis_abs_z, Fallen. Compare flat (forearm 21-23 cm, foot 32-35 cm).
 4. Do NOT install this round (the switch is off by default). Commit + push. KEEP POLLING for ROUND 27.
+
+ROUND 27: WHERE THE POSED BODY IS INSIDE A FRAME (no install). Round 26: stopping the capsule drop cut the fake speed only 15-20% and
+the copies still drop, so capsule_take is reverted. New: during hsvr.body_trace, "Frame probe <seq> <tag>" lines give his pelvis and left
+forearm bone + body position + reported speed at: "pose start" (the mod's pose, inside his animation update), "mesh placed (move or
+teleport)", "before his tick", "after his tick", "mod tick". "Cut call" now also logs every K2_SetWorldLocationAndRotation /
+SetRelative* / AddOffset / SetActorLocation / SetActorTransform / TeleportTo on his mesh, capsule or pawn, with arguments.
+1. Installed check (expect 0B4119A8; test only). Half Sword not running. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc -List tools\pctest\cases\leg-injury\list-r27.txt
+3. docs/research/fyu1tc/round27.md (plain words; check_private.py passes): for ~8 consecutive frames, every Frame probe and Cut call line in
+   order (verbatim, seq order). Between which two points does the forearm/pelvis BODY position change (and by how much) while the bone
+   stays put, or the reverse? Is the body ever away from its bone (how far, which direction)? Which calls move his mesh each frame, how
+   many times, teleport or not, and from where (mod = ProcessEvent)? Is "mesh placed" a move or a teleport, and does its location change
+   each frame? Commit + push. KEEP POLLING for ROUND 28.

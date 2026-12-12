@@ -1545,6 +1545,7 @@ namespace
         double swivel_time[2] = {0.0, 0.0};
     };
     PoseState g_pose;
+    void frame_probe(const char* tag); // round 27 test trace
 
     // ---- Test aids for the pretend headset, and the pose's shared state ----------------------------
     // Test: hsvr.fake_head_tilt <pitch down> <roll right> <drop cm> nods the TRACKED headset about the
@@ -5859,6 +5860,7 @@ namespace
         using namespace hsvr;
         UObject* pawn = nullptr;
         UObject* mesh = find_pawn_mesh(&pawn);
+        frame_probe("pose start");
         // A new map or a new life: everything kept about the old pawn's weapons and holds goes.
         if (g_pose.pawn && pawn != g_pose.pawn) forget_level_objects();
         if (pawn && pawn == g_pose.pawn) late_restore(); // the head pieces back on his body (pose_helmet_late)
@@ -6092,6 +6094,7 @@ namespace
             if (g_pose.calib_snap) jump = true; // turned onto the control yaw: not a swing of the bodies
             g_pose.calib_snap = false;
             set_component_transform(mesh, place, (body * g_pose.mesh_rotation_local).normalized(), jump || !cfg.pose_move_bodies);
+            frame_probe(jump || !cfg.pose_move_bodies ? "mesh placed (teleport)" : "mesh placed (move)");
             last_place = place;
             have_last = true;
         }
@@ -6279,52 +6282,6 @@ namespace
         g_knock_first_fall_t = -1.0;
         g_knock_asleep_ticks = 0;
         g_knock_mark_t = hsvr::now_seconds();
-    }
-    // ---- The game's capsule placement is read, not applied (round 26) ----
-    // In his tick the game places his capsule with K2_SetWorldLocation (not a teleport) where its leash wants it: posed, that is
-    // 10 cm under where the mod keeps it, every tick, and the hold then put it back with a teleport. The non-teleport move hands
-    // the move to his posed (kinematic) bodies as a speed they never move at (forearm ~640 cm/s down, flat 2-4). With
-    // capsule_take on, the game's asked location is noted and the call places the capsule where it already is; the hold then
-    // works from the asked location exactly as before and places the capsule once. Test switch hsvr.capsule_take 0/1.
-    bool g_capsule_take = false;
-    bool g_capsule_asked_have = false;
-    hsvr::Vec3 g_capsule_asked{};
-    UFunction* g_set_world_location = nullptr;
-    void capsule_set_pre(Unreal::UnrealScriptFunctionCallableContext& context, void*)
-    {
-        if (!g_capsule_take || !g_hold_have || !g_hold_capsule.load() || !g_pose.pawn || !context.Context) return;
-        if (context.TheStack.Node() != g_set_world_location) return; // its parameters are not in this frame
-        if (context.Context != object_property(g_pose.pawn, STR("CapsuleComponent"))) return;
-        uint8_t* locals = context.TheStack.Locals();
-        if (!locals) return;
-        for (FProperty* p : g_set_world_location->ForEachProperty())
-        {
-            if (p->GetName() != STR("NewLocation") || p->GetSize() != 24) continue;
-            double v[3];
-            std::memcpy(v, locals + p->GetOffset_Internal(), sizeof(v));
-            g_capsule_asked = hsvr::Vec3{v[0], v[1], v[2]};
-            g_capsule_asked_have = true;
-            hsvr::Vec3 at = actor_location(g_pose.pawn);
-            double w[3] = {at.x, at.y, at.z};
-            std::memcpy(locals + p->GetOffset_Internal(), w, sizeof(w));
-            HSVR_LOG_EVERY(1.0, "Capsule take: the game asked (%.2f %.2f %.2f), placed where it is (%.2f %.2f %.2f)", v[0], v[1], v[2], at.x, at.y, at.z);
-        }
-    }
-    void capsule_set_post(Unreal::UnrealScriptFunctionCallableContext& context, void*)
-    {
-        if (!g_capsule_take || !g_capsule_asked_have || !g_pose.pawn || context.Context != object_property(g_pose.pawn, STR("CapsuleComponent"))) return;
-        hsvr::Vec3 at = actor_location(g_pose.pawn);
-        HSVR_LOG_EVERY(1.0, "Capsule take: after the game's call it sits at (%.2f %.2f %.2f), %.2f cm from what the game asked", at.x, at.y, at.z,
-                       hsvr::length(at - g_capsule_asked));
-    }
-    void install_capsule_take()
-    {
-        static bool installed = false;
-        if (installed) return;
-        installed = true;
-        g_set_world_location = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, STR("/Script/Engine.SceneComponent:K2_SetWorldLocation"));
-        if (g_set_world_location) UObjectGlobals::RegisterHook(g_set_world_location, &capsule_set_pre, &capsule_set_post, nullptr);
-        HSVR_LOG("Capsule take: hook %s", g_set_world_location ? "on" : "not found");
     }
     // Step Height 2 just before his tick: the leash's height uses this value (walking_floor_loss.md).
     bool g_step_h2_have = false;
@@ -7579,8 +7536,7 @@ namespace
             }
         }
         if (!is_receive_tick(context, function)) return;
-        install_capsule_take();
-        g_capsule_asked_have = false;
+        frame_probe("before his tick");
         g_hold_location = actor_location(context);
         // The character movement (your stick) has moved him since the last tick: not into a wall.
         if (context != g_wall_pawn) g_wall_pawn = context, g_wall_ok_have = false, g_kept_have = false;
@@ -17901,7 +17857,13 @@ namespace
               STR("/Script/Engine.PhysicsConstraintComponent:SetDisableCollision"), STR("/Script/Engine.PhysicsConstraintComponent:SetConstraintReferenceFrame"),
               STR("/Script/Engine.PhysicsConstraintComponent:SetConstraintReferencePosition"), STR("/Script/Engine.PhysicsConstraintComponent:SetLinearXLimit"),
               STR("/Script/Engine.PhysicsConstraintComponent:SetLinearBreakable"), STR("/Script/Engine.PhysicsConstraintComponent:SetAngularBreakable"),
-              STR("/Script/Engine.PhysicsConstraintComponent:SetConstraintMode")})
+              STR("/Script/Engine.PhysicsConstraintComponent:SetConstraintMode"),
+              STR("/Script/Engine.SceneComponent:K2_SetWorldLocationAndRotation"), STR("/Script/Engine.SceneComponent:K2_SetRelativeLocationAndRotation"),
+              STR("/Script/Engine.SceneComponent:K2_SetWorldRotation"), STR("/Script/Engine.SceneComponent:K2_SetRelativeRotation"),
+              STR("/Script/Engine.SceneComponent:K2_SetRelativeTransform"), STR("/Script/Engine.SceneComponent:K2_AddWorldOffset"),
+              STR("/Script/Engine.SceneComponent:K2_AddLocalOffset"), STR("/Script/Engine.SkeletalMeshComponent:SetAllBodiesBelowPhysicsBlendWeight"),
+              STR("/Script/Engine.Actor:K2_SetActorLocation"), STR("/Script/Engine.Actor:K2_SetActorLocationAndRotation"),
+              STR("/Script/Engine.Actor:K2_SetActorTransform"), STR("/Script/Engine.Actor:K2_SetActorRotation"), STR("/Script/Engine.Actor:K2_TeleportTo")})
         {
             UFunction* fn = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, path);
             if (!fn) continue;
@@ -17931,6 +17893,34 @@ namespace
     // tick. Round 21: his posed (kinematic) forearm read 350-890 cm/s while moving ~50 cm/s, a standing foot 44-67 cm/s (flat 0-4):
     // where does that speed come from? (Also turns on the "Cut call" watch for the same time.)
     double g_body_trace_until = -1.0;
+    // Round 27 (during hsvr.body_trace): where his pelvis and left forearm bodies are, and the speed they report, at several points
+    // inside one frame, in order (seq): the mod's pose (start, after it places his mesh), before and after his tick, the mod's tick.
+    // A body found at two places inside a frame shows what gives it the speed it never moves at.
+    void frame_probe(const char* tag)
+    {
+        if (hsvr::now_seconds() > g_body_trace_until) return;
+        UObject* mesh = g_pose.mesh;
+        if (!mesh) return;
+        static long long seq = 0;
+        std::string line;
+        for (const char* b : {"pelvis", "lowerarm_l"})
+        {
+            hsvr::Vec3 bl{};
+            bone_location(mesh, b, bl);
+            Call cm(mesh, STR("GetCenterOfMass"));
+            cm.name(STR("BoneName"), bone_fname(b));
+            hsvr::Vec3 com = cm.run() ? cm.vec() : hsvr::Vec3{};
+            Call v(mesh, STR("GetPhysicsLinearVelocity"));
+            v.name(STR("BoneName"), bone_fname(b));
+            hsvr::Vec3 vel = v.run() ? v.vec() : hsvr::Vec3{};
+            char buf[200];
+            snprintf(buf, sizeof(buf), "%s bone (%.2f %.2f %.2f) body (%.2f %.2f %.2f) v (%.0f %.0f %.0f); ", b, bl.x, bl.y, bl.z, com.x, com.y, com.z, vel.x, vel.y, vel.z);
+            line += buf;
+        }
+        Call ml(mesh, STR("K2_GetComponentLocation"));
+        hsvr::Vec3 m = ml.run() ? ml.vec() : hsvr::Vec3{};
+        HSVR_LOG("Frame probe %lld %s: mesh (%.2f %.2f %.2f); %s", ++seq, tag, m.x, m.y, m.z, line.c_str());
+    }
     void body_trace_tick(UObject* pawn, UObject* mesh)
     {
         double now = hsvr::now_seconds();
@@ -36734,9 +36724,7 @@ namespace
         g_hold_have = false;
         HSVR_SUB("after:capsule_hold");
         using namespace hsvr;
-        const Vec3 actual = actor_location(context);
-        Vec3 now_at = g_capsule_asked_have ? g_capsule_asked : actual; // capsule_take: where the game asked for it
-        g_capsule_asked_have = false;
+        Vec3 now_at = actor_location(context);
         // Sideways the capsule goes back where it was. Its height is the game's own: it sets it
         // from where his feet stand (so he lands and follows the floor), except a rise of more
         // than 30 cm in one tick (the game's climb over an opponent's head), which is undone.
@@ -37061,7 +37049,7 @@ namespace
             step_off_max = 0.0;
             climbs = 0;
         }
-        if (length(keep - actual) > 0.01)
+        if (length(moved) > 0.01 || keep.z != now_at.z)
         {
             Call put(context, STR("K2_SetActorLocation"));
             put.three(STR("NewLocation"), keep.x, keep.y, keep.z);
@@ -37143,6 +37131,7 @@ namespace
             return;
         }
         if (!is_receive_tick(context, function)) return;
+        frame_probe("after his tick");
         scabbard_restore(context); // first, posed or not: it was hidden for his tick only
         burn_watch_tick(context);
         for (auto& pin : g_pawn_pins) set_variable(context, pin.first.c_str(), pin.second, nullptr, nullptr);
@@ -43681,12 +43670,6 @@ namespace
                 HSVR_LOG("Script: hsvr.body_trace %.1f s", secs);
                 continue;
             }
-            if (entry.command.rfind("hsvr.capsule_take ", 0) == 0)
-            {
-                g_capsule_take = entry.command.back() != '0';
-                HSVR_LOG("Script: hsvr.capsule_take %d", (int)g_capsule_take);
-                continue;
-            }
             if (entry.command.rfind("hsvr.cut_hold_unbreakable ", 0) == 0)
             {
                 g_cut_hold_unbreakable.store(entry.command.back() != '0');
@@ -48562,6 +48545,7 @@ namespace
         hsvr::Config cfg = hsvr::config();
         { HSVR_SUB("tick:log_controllers"); log_controllers(cfg); }
         { HSVR_SUB("tick:body_log_tick"); body_log_tick(cfg); }
+        frame_probe("mod tick");
         { HSVR_SUB("tick:pose_probe"); pose_probe(cfg); }
         // Inside his animation update when that runs (pose_after_anim_update); here otherwise (first
         // frames, menus, the switch off), so the pose still starts and releases.
