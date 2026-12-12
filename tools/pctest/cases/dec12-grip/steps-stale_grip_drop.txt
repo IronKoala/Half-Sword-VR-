@@ -1,5 +1,8 @@
 # Dec 12 playtest 38:25 "grab acts like a toggle": a round began with his right grip closed; the game put the round's weapon in
 # that hand. Opening the grip must let go of it at once (before: the weapon stayed, and took a second squeeze + release to drop).
+# The round's own loadout sword is the weapon, as in the playtest (hsvr.give_weapon's bastard sword path does not load).
+# hsvr.wait ends at once with "could not read" while there is no player, so the wait after the room reopens starts 7 s
+# after it (3.2 s was still mid-reload on a busy PC: uuk4ud r1, r2).
 0.5:hsvr.wait room_ready = 1 20 0 new round (the new character spawned)
 0.6:hsvr.player_immortal
 0.65:hsvr.fake_head_drop 0
@@ -8,13 +11,13 @@
 2.5:hsvr.arm_move 0
 3:hsvr.squeeze 1 1
 3.3:hsvr.test_room_open
-6.5:hsvr.wait room_ready = 1 20 0 new round (the new character spawned)
-6.6:hsvr.player_immortal
-6.7:hsvr.fake_head_drop 0
-6.8:hsvr.arm_move 0
-7:hsvr.give_weapon loadout right /Game/Assets/Weapons/Blueprints/Built_Weapons/ModularWeaponBP_BastardSword_T1.ModularWeaponBP_BastardSword_T1_C
-8.5:hsvr.expect held_r = 1 the round's sword is in the right hand (grip still closed)
-9:hsvr.squeeze 1 0
-10:hsvr.expect held_r = 0 opening the grip let go of it (one release, no second squeeze)
-10.2:hsvr.replay_mark
-14:quit
+10.3:hsvr.wait room_ready = 1 30 0 new round (the new character spawned)
+10.4:hsvr.player_immortal
+10.5:hsvr.fake_head_drop 0
+10.6:hsvr.arm_move 0
+10.8:hsvr.wait held_r = 1 10 0.5 the round's sword is in the right hand (grip still closed)
+11:hsvr.expect held_r = 1 the round's sword is in the right hand (grip still closed)
+11.5:hsvr.squeeze 1 0
+12.5:hsvr.expect held_r = 0 opening the grip let go of it (one release, no second squeeze)
+12.7:hsvr.replay_mark
+16:quit
