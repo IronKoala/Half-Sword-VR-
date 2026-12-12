@@ -1,0 +1,29 @@
+# c. 0c50ec8 respawn grip (playtest 2026-12-09 06:09:37): a new round spawned while his left grip still held the old pavise; the new
+# loadout pavise was taken by its strap instead of strapping on, and fell. Left grip closed on a pavise, new round with the grip
+# still closed, the loadout pavise given (Set Up Left Hand Weapon, as the round's start does): it must strap on the forearm.
+# hsvr.wait ends at once with "could not read" while there is no player, so the wait after the room reopens starts 7 s
+# after it (3.2 s was still mid-reload: uuk4ud r1-r5).
+0.5:hsvr.wait room_ready = 1 20 0 new round (the new character spawned)
+0.6:hsvr.player_immortal
+0.65:hsvr.fake_head_drop 0
+1:hsvr.squeeze 0 1
+1.5:hsvr.squeeze 0 0
+2.5:hsvr.arm_move 0
+3:hsvr.squeeze 0 1
+3.3:hsvr.give_weapon loadout left /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C
+5:hsvr.expect held_l >= 0 (record) left hand holds the pavise
+5.2:hsvr.test_room_open
+12.2:hsvr.wait room_ready = 1 30 0 new round (the new character spawned)
+12.3:hsvr.player_immortal
+12.4:hsvr.fake_head_drop 0
+12.5:hsvr.arm_move 0
+12.8:hsvr.give_weapon loadout left /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C
+14.3:hsvr.wait mount_off_l >= 0 3 0 strapped on the left forearm (record cm off its place)
+15.3:hsvr.expect mount_off_l < 6 strapped on its place on the forearm
+15.4:hsvr.expect held_l = 0 not held by the closed grip
+15.5:hsvr.expect mount_off_l >= 0 a pavise is strapped on (-1 = none)
+16.8:hsvr.expect mount_off_l < 6 still strapped on after 1.5 s (did not fall)
+17:hsvr.squeeze 0 0
+18.3:hsvr.expect mount_off_l < 6 still strapped on after the grip opened
+18.4:hsvr.replay_mark
+23.8:quit

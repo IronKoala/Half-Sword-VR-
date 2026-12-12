@@ -1,0 +1,3 @@
+# Dec 12 grab-toggle fix (thread uuk4ud): stale grip release lets go, plus the Dec 9 respawn pavise case
+stale_grip_drop|steps-stale_grip_drop.txt
+respawn_grip|steps-respawn_grip.txt
