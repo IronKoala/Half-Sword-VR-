@@ -41268,6 +41268,7 @@ namespace
     // ("# fresh" in its steps file) or add it here.
     void case_reset_inputs()
     {
+        g_test_inputs.clear(); // a held hsvr.input (e.g. a 40 s Right_Guard_Axis) ran on into the next case (temp-food round 9: R Down on in a VR case)
         g_burn_watch = false;
         g_burn_int = g_burn_max = 0.0;
         g_knockout_force = -1.0;
