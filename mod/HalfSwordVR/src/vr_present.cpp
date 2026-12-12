@@ -4,6 +4,7 @@
 #include "wheel.hpp"
 
 #include "config.hpp"
+#include "engine_rhi.hpp"
 #include "engine_slot.hpp"
 #include "log.hpp"
 #include "xr_loader.hpp"
@@ -20,6 +21,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cfloat>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -107,6 +109,8 @@ namespace hsvr
             int rect[2][4]{};
             bool rect_valid[2]{false, false};
             Com<ID3D12Resource> scene;
+            // The engine's eye depth for this frame when it drew into the mod's depth texture (xr_depth), else null.
+            Com<ID3D12Resource> depth;
         };
 
         struct Pipeline
@@ -334,6 +338,7 @@ namespace hsvr
             int width = 0, height = 0;
             std::vector<XrSwapchainImageD3D12KHR> images;
             Com<ID3D12DescriptorHeap> rtv_heap;
+            Com<ID3D12DescriptorHeap> dsv_heap; // depth swapchains only
         };
 
         struct FrameResources
@@ -343,7 +348,7 @@ namespace hsvr
         };
 
         constexpr int kRing = 8;
-        constexpr int kSrvPerFrame = 3; // 0 scene, 1 flat UI (the weapon wheel is cut from it), 2 spare
+        constexpr int kSrvPerFrame = 3; // 0 scene, 1 flat UI (the weapon wheel is cut from it), 2 the engine's eye depth
 
         struct Gfx
         {
@@ -371,6 +376,19 @@ namespace hsvr
             UINT srv_size = 0, rtv_size = 0;
             DXGI_FORMAT xr_format = DXGI_FORMAT_UNKNOWN;
             XrSwap eye[2];
+            // The eyes' depth for SteamVR (xr_depth): one depth swapchain per eye, filled from the engine's depth.
+            XrSwap eye_depth[2];
+            bool depth_ok = false;
+            DXGI_FORMAT depth_format = DXGI_FORMAT_UNKNOWN;
+            UINT dsv_size = 0;
+            Com<ID3D12PipelineState> depth_pipeline;
+            uint64_t depth_frames = 0, depth_missing = 0;
+            bool depth_rect_logged = false;
+            // One look at the engine's depth on the CPU, a while into VR, to check what it drew and where (log only).
+            Com<ID3D12Resource> depth_probe;
+            D3D12_PLACED_SUBRESOURCE_FOOTPRINT depth_probe_fp{};
+            UINT64 depth_probe_fence = 0;
+            int depth_probe_state = 0; // 0 not yet, 1 copy submitted, 2 done
             XrSwap ui;
             // The weapon wheel (wheel.hpp): the game's own wheel widget, cut out of the flat UI copy into this swapchain.
             XrSwap wheel;
@@ -407,6 +425,22 @@ namespace hsvr
         };
         Gfx g;
         std::mutex g_present_mutex;
+
+        // ---- the engine's eye depth in the mod's own texture (xr_depth) ----
+        bool g_xr_depth_extension = false;                 // XR_KHR_composition_layer_depth enabled on the instance
+        std::atomic<ID3D12Device*> g_depth_device{nullptr}; // set once the depth swapchains exist (identity; the game's device)
+        struct EyeDepthTexture
+        {
+            Com<ID3D12Resource> resource;
+            void* engine = nullptr; // the engine's texture around it; the mod keeps one engine reference for ever
+            uint32_t width = 0, height = 0;
+        };
+        std::mutex g_depth_mutex;
+        EyeDepthTexture g_depth;                    // the one handed out now
+        std::vector<EyeDepthTexture> g_depth_old;   // earlier sizes: kept, as the engine may still hold them
+        bool g_depth_given = false;                 // handed out since the last finished frame
+        bool g_depth_refused_logged = false;
+        std::atomic<uint64_t> g_depth_handed{0}, g_depth_made{0};
 
         using PresentFn = HRESULT(STDMETHODCALLTYPE*)(IDXGISwapChain*, UINT, UINT);
         using Present1Fn = HRESULT(STDMETHODCALLTYPE*)(IDXGISwapChain1*, UINT, UINT, const DXGI_PRESENT_PARAMETERS*);
@@ -872,6 +906,166 @@ float4 PSMain(VSOut i) : SV_Target
             return (bool)g.pipeline;
         }
 
+        // ---- the eyes' depth for SteamVR (xr_depth) -------------------------------------------
+        // The engine draws its scene depth into the mod's own texture (vr_render_thread_depth_texture). At each
+        // Present that texture is copied, eye by eye, into one OpenXR depth swapchain per eye by a full-screen
+        // triangle that writes SV_Depth, and the depth goes with the eye pictures (XR_KHR_composition_layer_depth).
+        // The engine's depth is at its render size (before upscaling to the eye size), so each eye reads its own
+        // rectangle of it: the eye rectangle times the render share (resolution_fraction). Read only: after the
+        // frame the engine leaves it readable by shaders (it keeps it as next frame's depth history), nothing writes it.
+        constexpr const char* kDepthShaderSource = R"(
+cbuffer Constants : register(b0) { float4 texelRect; };
+Texture2D<float> depthTexture : register(t0);
+struct VSOut { float4 pos : SV_Position; float2 uv : TEXCOORD0; };
+float PSDepth(VSOut i) : SV_Depth
+{
+    float2 p = texelRect.xy + i.uv * texelRect.zw;
+    int2 last = int2(texelRect.xy + texelRect.zw) - 1;
+    int2 at = clamp(int2(p), int2(texelRect.xy), last);
+    return depthTexture.Load(int3(at, 0));
+}
+)";
+
+        bool create_depth_pipeline()
+        {
+            auto compile = module_function<D3DCompileFn>(L"d3dcompiler_47.dll", "D3DCompile");
+            if (!compile || !g.vs_blob) return false;
+            Com<ID3DBlob> ps, errors;
+            HRESULT hr = compile(kDepthShaderSource, strlen(kDepthShaderSource), "hsvr_depth", nullptr, nullptr, "PSDepth", "ps_5_0", 0, 0, ps.put(), errors.put());
+            if (FAILED(hr))
+            {
+                HSVR_LOG("D3D: depth shader failed to compile: %s", errors ? (const char*)errors->GetBufferPointer() : "?");
+                return false;
+            }
+            D3D12_GRAPHICS_PIPELINE_STATE_DESC pd{};
+            pd.pRootSignature = g.root_signature.get();
+            pd.VS = {g.vs_blob->GetBufferPointer(), g.vs_blob->GetBufferSize()};
+            pd.PS = {ps->GetBufferPointer(), ps->GetBufferSize()};
+            pd.SampleMask = 0xFFFFFFFFu;
+            pd.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
+            pd.RasterizerState.CullMode = D3D12_CULL_MODE_NONE;
+            pd.RasterizerState.DepthClipEnable = FALSE;
+            pd.DepthStencilState.DepthEnable = TRUE;
+            pd.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
+            pd.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_ALWAYS;
+            pd.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+            pd.NumRenderTargets = 0;
+            pd.DSVFormat = g.depth_format;
+            pd.SampleDesc.Count = 1;
+            hr = g.device->CreateGraphicsPipelineState(&pd, IID_PPV_ARGS(g.depth_pipeline.put()));
+            if (FAILED(hr))
+            {
+                HSVR_LOG("D3D: depth pipeline (format %d) failed 0x%08X", (int)g.depth_format, (unsigned)hr);
+                return false;
+            }
+            return true;
+        }
+
+        bool create_xr_depth_swapchain(XrSwap& swap, int width, int height, const char* label)
+        {
+            XrSwapchainCreateInfo info{XR_TYPE_SWAPCHAIN_CREATE_INFO};
+            info.usageFlags = XR_SWAPCHAIN_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
+            info.format = g.depth_format;
+            info.sampleCount = 1;
+            info.width = (uint32_t)width;
+            info.height = (uint32_t)height;
+            info.faceCount = 1;
+            info.arraySize = 1;
+            info.mipCount = 1;
+            XrResult r = xr.CreateSwapchain(g_session.load(), &info, &swap.handle);
+            if (XR_FAILED(r))
+            {
+                HSVR_LOG("OpenXR: xrCreateSwapchain(%s %dx%d depth format %d) failed: %s", label, width, height, (int)g.depth_format, xr_result_name(r));
+                return false;
+            }
+            uint32_t count = 0;
+            xr.EnumerateSwapchainImages(swap.handle, 0, &count, nullptr);
+            swap.images.assign(count, {XR_TYPE_SWAPCHAIN_IMAGE_D3D12_KHR});
+            r = xr.EnumerateSwapchainImages(swap.handle, count, &count, reinterpret_cast<XrSwapchainImageBaseHeader*>(swap.images.data()));
+            if (XR_FAILED(r) || count == 0)
+            {
+                HSVR_LOG("OpenXR: xrEnumerateSwapchainImages(%s) failed: %s", label, xr_result_name(r));
+                return false;
+            }
+            D3D12_DESCRIPTOR_HEAP_DESC hd{};
+            hd.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
+            hd.NumDescriptors = count;
+            if (FAILED(g.device->CreateDescriptorHeap(&hd, IID_PPV_ARGS(swap.dsv_heap.put())))) return false;
+            for (uint32_t i = 0; i < count; ++i)
+            {
+                D3D12_DEPTH_STENCIL_VIEW_DESC dsv{};
+                dsv.Format = g.depth_format;
+                dsv.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;
+                D3D12_CPU_DESCRIPTOR_HANDLE h = swap.dsv_heap->GetCPUDescriptorHandleForHeapStart();
+                h.ptr += (SIZE_T)i * g.dsv_size;
+                g.device->CreateDepthStencilView(swap.images[i].texture, &dsv, h);
+            }
+            swap.width = width;
+            swap.height = height;
+            HSVR_LOG("OpenXR: swapchain %s %dx%d depth format %d, %u images", label, width, height, (int)g.depth_format, count);
+            return true;
+        }
+
+        // Picks a depth format SteamVR offers and makes the two depth swapchains and the copy pipeline.
+        // False leaves VR as it was: pictures without depth.
+        bool create_eye_depth(const std::vector<int64_t>& formats, int width, int height)
+        {
+            for (DXGI_FORMAT wanted : {DXGI_FORMAT_D32_FLOAT, DXGI_FORMAT_D24_UNORM_S8_UINT, DXGI_FORMAT_D32_FLOAT_S8X24_UINT, DXGI_FORMAT_D16_UNORM})
+            {
+                if (std::find(formats.begin(), formats.end(), (int64_t)wanted) != formats.end())
+                {
+                    g.depth_format = wanted;
+                    break;
+                }
+            }
+            if (g.depth_format == DXGI_FORMAT_UNKNOWN)
+            {
+                HSVR_LOG("OpenXR: the runtime offers no depth swapchain format; the headset gets pictures without depth");
+                return false;
+            }
+            g.dsv_size = g.device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
+            if (!create_depth_pipeline()) return false;
+            if (!create_xr_depth_swapchain(g.eye_depth[0], width, height, "left eye depth")) return false;
+            if (!create_xr_depth_swapchain(g.eye_depth[1], width, height, "right eye depth")) return false;
+            return true;
+        }
+
+        // Acquires the next image of a depth swapchain and fills it from `source` (the engine's depth),
+        // reading the texel rectangle `texel_rect` (x, y, width, height).
+        bool depth_to_swapchain(XrSwap& swap, D3D12_GPU_DESCRIPTOR_HANDLE source, const float texel_rect[4])
+        {
+            uint32_t index = 0;
+            XrSwapchainImageAcquireInfo ai{XR_TYPE_SWAPCHAIN_IMAGE_ACQUIRE_INFO};
+            XrResult r = xr.AcquireSwapchainImage(swap.handle, &ai, &index);
+            if (XR_FAILED(r))
+            {
+                HSVR_LOG_EVERY(5.0, "xrAcquireSwapchainImage (depth) failed: %s", xr_result_name(r));
+                return false;
+            }
+            XrSwapchainImageWaitInfo wi{XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO};
+            wi.timeout = 100000000; // 100 ms
+            r = xr.WaitSwapchainImage(swap.handle, &wi);
+            if (r != XR_SUCCESS)
+            {
+                HSVR_LOG_EVERY(5.0, "xrWaitSwapchainImage (depth): %s", xr_result_name(r));
+                XrSwapchainImageReleaseInfo ri{XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};
+                xr.ReleaseSwapchainImage(swap.handle, &ri);
+                return false;
+            }
+            // OpenXR hands Direct3D 12 depth images over ready for depth writes and takes them back the same way.
+            D3D12_CPU_DESCRIPTOR_HANDLE dsv = swap.dsv_heap->GetCPUDescriptorHandleForHeapStart();
+            dsv.ptr += (SIZE_T)index * g.dsv_size;
+            D3D12_VIEWPORT vp{0.0f, 0.0f, (float)swap.width, (float)swap.height, 0.0f, 1.0f};
+            D3D12_RECT scissor{0, 0, swap.width, swap.height};
+            g.cmd->OMSetRenderTargets(0, nullptr, FALSE, &dsv);
+            g.cmd->RSSetViewports(1, &vp);
+            g.cmd->RSSetScissorRects(1, &scissor);
+            g.cmd->SetGraphicsRootDescriptorTable(0, source);
+            g.cmd->SetGraphicsRoot32BitConstants(1, 4, texel_rect, 0);
+            g.cmd->DrawInstanced(3, 1, 0, 0);
+            return true;
+        }
+
         bool create_xr_swapchain(XrSwap& swap, int width, int height, const char* label)
         {
             XrSession session = g_session.load();
@@ -1164,6 +1358,15 @@ float4 PSMain(VSOut i) : SV_Target
             int w = shared().eye_width.load(), h = shared().eye_height.load();
             if (!create_xr_swapchain(g.eye[0], w, h, "left eye")) return false;
             if (!create_xr_swapchain(g.eye[1], w, h, "right eye")) return false;
+            if (config().xr_depth && g_xr_depth_extension)
+            {
+                g.depth_ok = create_eye_depth(formats, w, h); // without it VR goes on, pictures only
+                g_depth_device.store(g.depth_ok ? g.device.get() : nullptr);
+            }
+            else if (config().xr_depth)
+            {
+                HSVR_LOG("OpenXR: the runtime does not take depth with the eye pictures (no XR_KHR_composition_layer_depth)");
+            }
             if (!create_xr_swapchain(g.ui, 1920, 1080, "menu panel")) return false;
             {
                 int ws = (std::max)(128, (std::min)(2048, config().wheel_pixels));
@@ -1356,6 +1559,104 @@ float4 PSMain(VSOut i) : SV_Target
             D3D12_GPU_DESCRIPTOR_HANDLE gpu = g.srv_heap->GetGPUDescriptorHandleForHeapStart();
             gpu.ptr += (UINT64)index * g.srv_size;
             return gpu;
+        }
+
+        // Copies the engine's depth (its depth plane) into a CPU-readable buffer once, after `depth_frames` frames.
+        void depth_probe_record(ID3D12Resource* depth)
+        {
+            if (g.depth_probe_state != 0 || g.depth_frames < 300) return;
+            D3D12_RESOURCE_DESC desc = depth->GetDesc();
+            UINT64 total = 0;
+            g.device->GetCopyableFootprints(&desc, 0, 1, 0, &g.depth_probe_fp, nullptr, nullptr, &total);
+            D3D12_HEAP_PROPERTIES heap{};
+            heap.Type = D3D12_HEAP_TYPE_READBACK;
+            D3D12_RESOURCE_DESC buf{};
+            buf.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+            buf.Width = total;
+            buf.Height = 1;
+            buf.DepthOrArraySize = 1;
+            buf.MipLevels = 1;
+            buf.SampleDesc.Count = 1;
+            buf.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+            g.depth_probe_state = 2; // one try only
+            if (FAILED(g.device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &buf, D3D12_RESOURCE_STATE_COPY_DEST, nullptr,
+                                                         IID_PPV_ARGS(g.depth_probe.put()))))
+                return;
+            // The engine leaves its depth readable by shaders after the frame; copy, then put it back that way.
+            const D3D12_RESOURCE_STATES readable = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
+            transition(depth, readable, D3D12_RESOURCE_STATE_COPY_SOURCE);
+            D3D12_TEXTURE_COPY_LOCATION dst{}, src{};
+            dst.pResource = g.depth_probe.get();
+            dst.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+            dst.PlacedFootprint = g.depth_probe_fp;
+            src.pResource = depth;
+            src.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+            src.SubresourceIndex = 0;
+            g.cmd->CopyTextureRegion(&dst, 0, 0, 0, &src, nullptr);
+            transition(depth, D3D12_RESOURCE_STATE_COPY_SOURCE, readable);
+            g.depth_probe_fence = g.fence_counter + 1; // the value end_commands signals for this list
+            g.depth_probe_state = 1;
+        }
+
+        // Once the copy is done: where in the engine's depth something was drawn (runs of non-zero depth along
+        // the middle row and down two columns) and the depth range, in the log.
+        void depth_probe_read()
+        {
+            if (g.depth_probe_state != 1 || g.fence->GetCompletedValue() < g.depth_probe_fence) return;
+            g.depth_probe_state = 2;
+            const D3D12_SUBRESOURCE_FOOTPRINT& f = g.depth_probe_fp.Footprint;
+            void* mapped = nullptr;
+            D3D12_RANGE range{0, (SIZE_T)(g.depth_probe_fp.Offset + (UINT64)f.RowPitch * f.Height)};
+            if (FAILED(g.depth_probe->Map(0, &range, &mapped)) || !mapped) return;
+            const uint8_t* base = static_cast<const uint8_t*>(mapped) + g.depth_probe_fp.Offset;
+            auto at = [&](UINT x, UINT y) {
+                float v;
+                memcpy(&v, base + (size_t)y * f.RowPitch + (size_t)x * 4, 4);
+                return v;
+            };
+            auto runs = [&](bool along_row, UINT fixed, UINT count) {
+                std::string out;
+                int listed = 0;
+                UINT start = 0;
+                bool in = false;
+                for (UINT i = 0; i <= count; ++i)
+                {
+                    bool drawn = i < count && (along_row ? at(i, fixed) : at(fixed, i)) > 0.0f;
+                    if (drawn && !in) start = i;
+                    if (!drawn && in && listed < 8)
+                    {
+                        char one[32];
+                        snprintf(one, sizeof(one), " %u-%u", start, i);
+                        out += one;
+                        ++listed;
+                    }
+                    in = drawn;
+                }
+                return out.empty() ? std::string(" none") : out;
+            };
+            float lo = 1e30f, hi = -1e30f;
+            uint64_t drawn = 0;
+            for (UINT y = 0; y < f.Height; y += 4)
+                for (UINT x = 0; x < f.Width; x += 4)
+                {
+                    float v = at(x, y);
+                    if (v > 0.0f)
+                    {
+                        ++drawn;
+                        lo = (std::min)(lo, v);
+                        hi = (std::max)(hi, v);
+                    }
+                }
+            std::string row = runs(true, f.Height / 2, f.Width);
+            std::string col_l = runs(false, f.Width / 4, f.Height);
+            std::string col_r = runs(false, f.Width * 3 / 4, f.Height);
+            HSVR_LOG("Depth probe: engine depth %ux%u (format %d); drawn (non-far) in %.1f%% of it, depth %g..%g; middle row drawn at x%s; "
+                     "column x=%u drawn at y%s; column x=%u drawn at y%s",
+                     f.Width, f.Height, (int)f.Format, 100.0 * (double)drawn / (double)((f.Width / 4 + 1) * (f.Height / 4 + 1)), drawn ? lo : 0.0f, drawn ? hi : 0.0f,
+                     row.c_str(), f.Width / 4, col_l.c_str(), f.Width * 3 / 4, col_r.c_str());
+            D3D12_RANGE none{0, 0};
+            g.depth_probe->Unmap(0, &none);
+            g.depth_probe.reset();
         }
 
         // Acquires the next image of an OpenXR swapchain and draws `source` into it.
@@ -2238,6 +2539,8 @@ float4 PSMain(VSOut i) : SV_Target
             if (fetched.fresh) adapt_prediction(item.pose, cfg);
 
             XrCompositionLayerProjectionView views[2]{{XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}, {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}};
+            XrCompositionLayerDepthInfoKHR depth_info[2]{{XR_TYPE_COMPOSITION_LAYER_DEPTH_INFO_KHR}, {XR_TYPE_COMPOSITION_LAYER_DEPTH_INFO_KHR}};
+            bool depth_acquired[2]{false, false};
             XrCompositionLayerProjection projection{XR_TYPE_COMPOSITION_LAYER_PROJECTION};
             XrCompositionLayerQuad quad{XR_TYPE_COMPOSITION_LAYER_QUAD};
             XrCompositionLayerQuad wheel_quad{XR_TYPE_COMPOSITION_LAYER_QUAD};
@@ -2381,6 +2684,24 @@ float4 PSMain(VSOut i) : SV_Target
                     bool is_float = scene_is_float;
                     bool decode = cfg.gamma_mode == 1 || (cfg.gamma_mode == 0 && !is_float);
                     if (!is_srgb_format(g.xr_format)) decode = false;
+                    // The engine's depth of this frame (xr_depth), read as plain depth values (its stencil left out).
+                    ID3D12Resource* depth = g.depth_ok && g.depth_pipeline ? item.depth.get() : nullptr;
+                    D3D12_GPU_DESCRIPTOR_HANDLE depth_srv{};
+                    D3D12_RESOURCE_DESC dd{};
+                    float fraction = shared().resolution_fraction.load();
+                    if (!(fraction > 0.05f && fraction <= 4.0f)) fraction = 1.0f;
+                    if (depth)
+                    {
+                        dd = depth->GetDesc();
+                        depth_srv = write_srv(2, depth, DXGI_FORMAT_R32_FLOAT_X8X24_TYPELESS);
+                        ++g.depth_frames;
+                        depth_probe_read();
+                        depth_probe_record(depth);
+                    }
+                    else if (g.depth_ok)
+                    {
+                        ++g.depth_missing;
+                    }
                     for (int e = 0; e < 2; ++e)
                     {
                         double x0, y0, x1, y1;
@@ -2436,11 +2757,41 @@ float4 PSMain(VSOut i) : SV_Target
                             g.cmd->SetPipelineState(g.pipeline.get());
                             ++g.hud_frames;
                         }
+                        if (eyes_acquired[e] && depth)
+                        {
+                            // This eye's rectangle of the engine's depth: the eye rectangle at the render share.
+                            float r[4] = {(float)std::floor(x0 * fraction), (float)std::floor(y0 * fraction), 0.0f, 0.0f};
+                            r[2] = (float)std::floor((x1 - x0) * fraction + 0.5);
+                            r[3] = (float)std::floor((y1 - y0) * fraction + 0.5);
+                            r[2] = (std::max)(1.0f, (std::min)(r[2], (float)dd.Width - r[0]));
+                            r[3] = (std::max)(1.0f, (std::min)(r[3], (float)dd.Height - r[1]));
+                            if (!g.depth_rect_logged && e == 1)
+                            {
+                                g.depth_rect_logged = true;
+                                HSVR_LOG("Depth: engine depth %llux%u, eye rects (%g,%g %gx%g) at render share %.3f -> right eye depth rect (%g,%g %gx%g)",
+                                         (unsigned long long)dd.Width, dd.Height, x0, y0, x1 - x0, y1 - y0, (double)fraction, r[0], r[1], r[2], r[3]);
+                            }
+                            g.cmd->SetPipelineState(g.depth_pipeline.get());
+                            depth_acquired[e] = depth_to_swapchain(g.eye_depth[e], depth_srv, r);
+                            g.cmd->SetPipelineState(g.pipeline.get());
+                            depth_info[e].subImage.swapchain = g.eye_depth[e].handle;
+                            depth_info[e].subImage.imageRect = {{0, 0}, {g.eye_depth[e].width, g.eye_depth[e].height}};
+                            // Reversed, infinite depth, as the eyes' projection makes it: 0 = infinitely far, 1 = the near plane.
+                            depth_info[e].minDepth = 0.0f;
+                            depth_info[e].maxDepth = 1.0f;
+                            depth_info[e].nearZ = FLT_MAX;
+                            depth_info[e].farZ = (float)shared().depth_near_m.load();
+                        }
                         views[e].pose.position = {eye.px, eye.py, eye.pz};
                         views[e].pose.orientation = {eye.qx, eye.qy, eye.qz, eye.qw};
                         views[e].fov = {eye.angle_left, eye.angle_right, eye.angle_up, eye.angle_down};
                         views[e].subImage.swapchain = g.eye[e].handle;
                         views[e].subImage.imageRect = {{0, 0}, {g.eye[e].width, g.eye[e].height}};
+                    }
+                    if (depth_acquired[0] && depth_acquired[1] && depth_info[0].farZ > 0.0f)
+                    {
+                        views[0].next = &depth_info[0];
+                        views[1].next = &depth_info[1];
                     }
                     if (eyes_acquired[0] && eyes_acquired[1])
                     {
@@ -2651,6 +3002,7 @@ float4 PSMain(VSOut i) : SV_Target
                 for (int e = 0; e < 2; ++e)
                 {
                     if (eyes_acquired[e]) release_swapchain(g.eye[e]);
+                    if (depth_acquired[e]) release_swapchain(g.eye_depth[e]);
                 }
                 if (ui_acquired) release_swapchain(g.ui);
                 if (wheel_acquired) release_swapchain(g.wheel);
@@ -3033,6 +3385,12 @@ float4 PSMain(VSOut i) : SV_Target
 
         std::vector<const char*> extensions = {XR_KHR_D3D12_ENABLE_EXTENSION_NAME};
         for (const char* e : controllers_wanted_extensions(offered_extensions)) extensions.push_back(e);
+        g_xr_depth_extension = false;
+        if (cfg.xr_depth && std::find(offered_extensions.begin(), offered_extensions.end(), std::string(XR_KHR_COMPOSITION_LAYER_DEPTH_EXTENSION_NAME)) != offered_extensions.end())
+        {
+            extensions.push_back(XR_KHR_COMPOSITION_LAYER_DEPTH_EXTENSION_NAME);
+            g_xr_depth_extension = true;
+        }
         XrInstanceCreateInfo ici{XR_TYPE_INSTANCE_CREATE_INFO};
         strncpy(ici.applicationInfo.applicationName, "Half Sword VR", XR_MAX_APPLICATION_NAME_SIZE - 1);
         ici.applicationInfo.applicationVersion = 1;
@@ -3215,12 +3573,113 @@ float4 PSMain(VSOut i) : SV_Target
             for (int k = 0; k < 4; ++k) item.rect[e][k] = g_pipe.rect[e][k];
         }
         item.scene.assign(scene);
+        if (g_fake_headset && scene && !g_depth_device.load() && config().dev_fake_depth && config().xr_depth)
+        {
+            // Depth hand-over test without a headset: the engine's own device, from its eye texture.
+            static Com<ID3D12Device> fake_device;
+            if (SUCCEEDED(scene->GetDevice(IID_PPV_ARGS(fake_device.put())))) g_depth_device.store(fake_device.get());
+            HSVR_LOG("TEST MODE: depth hand-over without a headset (dev_fake_depth=1)");
+        }
+        {
+            // The engine drew this frame's depth into the mod's texture only if it was handed out for it.
+            std::lock_guard<std::mutex> depth_lock(g_depth_mutex);
+            if (g_depth_given) item.depth.assign(g_depth.resource.get());
+            g_depth_given = false;
+        }
         g_pipe.present_queue.push_back(std::move(item));
         while (g_pipe.present_queue.size() > 4)
         {
             g_pipe.present_queue.pop_front();
             ++g_pipe.dropped_present;
         }
+    }
+
+    bool vr_render_thread_depth_texture(uint32_t width, uint32_t height, uint8_t pixel_format, uint32_t samples, void* out_targetable,
+                                        void* out_shader_resource)
+    {
+        ID3D12Device* device = g_depth_device.load();
+        if (!device || !config().xr_depth || !out_targetable || !out_shader_resource) return false;
+        void** targetable = static_cast<void**>(out_targetable);
+        void** shader_resource = static_cast<void**>(out_shader_resource);
+        std::lock_guard<std::mutex> lock(g_depth_mutex);
+        // The engine asks for depth-stencil (PF_DepthStencil = 11), one sample, into empty slots. Anything else stays the engine's.
+        constexpr uint8_t kPixelFormatDepthStencil = 11;
+        if (pixel_format != kPixelFormatDepthStencil || samples != 1 || *targetable || *shader_resource || width == 0 || height == 0)
+        {
+            if (!g_depth_refused_logged)
+            {
+                g_depth_refused_logged = true;
+                HSVR_LOG("Depth: the engine asked for %ux%u format %u, %u samples, slots %p/%p; left to the engine", width, height, (unsigned)pixel_format,
+                         samples, *targetable, *shader_resource);
+            }
+            return false;
+        }
+        if (!engine_rhi_ready()) return false;
+        if (!g_depth.engine || g_depth.width != width || g_depth.height != height)
+        {
+            // Depth 32-bit float + 8-bit stencil, the engine's own layout for scene depth; made ready for depth
+            // writes with the engine's far-depth clear (0, reversed depth), as the engine makes its own.
+            D3D12_HEAP_PROPERTIES heap{};
+            heap.Type = D3D12_HEAP_TYPE_DEFAULT;
+            D3D12_RESOURCE_DESC desc{};
+            desc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+            desc.Width = width;
+            desc.Height = height;
+            desc.DepthOrArraySize = 1;
+            desc.MipLevels = 1;
+            desc.Format = DXGI_FORMAT_R32G8X24_TYPELESS;
+            desc.SampleDesc.Count = 1;
+            desc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
+            desc.Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
+            D3D12_CLEAR_VALUE clear{};
+            clear.Format = DXGI_FORMAT_D32_FLOAT_S8X24_UINT;
+            clear.DepthStencil.Depth = 0.0f;
+            clear.DepthStencil.Stencil = 0;
+            Com<ID3D12Resource> resource;
+            HRESULT hr = device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_DEPTH_WRITE, &clear,
+                                                         IID_PPV_ARGS(resource.put()));
+            if (FAILED(hr) || !resource)
+            {
+                HSVR_LOG_EVERY(10.0, "Depth: making a %ux%u depth texture failed 0x%08X; the engine keeps its own", width, height, (unsigned)hr);
+                return false;
+            }
+            resource->SetName(L"HalfSwordVR eye depth");
+            // Engine flags: depth-stencil target, shader resource, input attachment read (what the engine asked for).
+            constexpr uint64_t kDepthTextureFlags = 0x4 | 0x8 | 0x200;
+            void* engine = engine_wrap_texture(resource.get(), kPixelFormatDepthStencil, kDepthTextureFlags, true);
+            if (!engine)
+            {
+                HSVR_LOG_EVERY(10.0, "Depth: the engine would not take the mod's %ux%u depth texture; it keeps its own", width, height);
+                return false;
+            }
+            if (g_depth.engine) g_depth_old.push_back(std::move(g_depth));
+            g_depth = EyeDepthTexture{};
+            g_depth.resource = std::move(resource);
+            g_depth.engine = engine;
+            g_depth.width = width;
+            g_depth.height = height;
+            g_depth_made.fetch_add(1);
+            HSVR_LOG("Depth: the engine draws the eyes' depth into the mod's %ux%u texture (engine texture %p; %zu earlier size(s) kept)", width, height,
+                     engine, g_depth_old.size());
+        }
+        // Each slot gets its own engine reference, as a copy of the engine's own pointer would.
+        engine_rhi_add_ref(g_depth.engine);
+        *targetable = g_depth.engine;
+        engine_rhi_add_ref(g_depth.engine);
+        *shader_resource = g_depth.engine;
+        g_depth_given = true;
+        g_depth_handed.fetch_add(1);
+        return true;
+    }
+
+    uint64_t vr_depth_handed()
+    {
+        return g_depth_handed.load();
+    }
+
+    uint64_t vr_depth_textures()
+    {
+        return g_depth_made.load();
     }
 
     void vr_set_separate_target_mode(bool separate)

@@ -27,6 +27,27 @@ enabled in its tray before the game starts, the log shows `OpenXR: instance crea
 layer(s), outermost first: XR_APILAYER_OFXRBridge`. Turn off SteamVR's own motion smoothing for
 the game while it runs.
 
+## Depth with every frame (built in, `xr_depth=1`)
+
+The engine asks the stereo target manager for the eyes' depth texture every frame it draws the eyes
+(`AllocateDepthTexture`). The mod hands it a texture of its own (32-bit float depth + 8-bit stencil,
+made ready for depth writes, far-depth clear), wrapped as an engine texture through the engine's RHI
+(`src/engine_rhi.cpp`; it finds the RHI object by a byte pattern and checks its function table, and
+leaves depth to the engine when anything does not match). The engine then draws its scene depth there.
+
+At each Present the presenter copies each eye's part of that depth into an OpenXR depth swapchain
+(a full-screen triangle writing `SV_Depth`) and attaches it to the eye's projection view
+(`XR_KHR_composition_layer_depth`): reversed depth, 0 = infinitely far, 1 = the near plane, so
+`nearZ` = FLT_MAX and `farZ` = the near plane in metres. The engine's depth is at its render size
+(before upscaling), so each eye reads its rectangle times `r.ScreenPercentage / 100`. The depth is
+only read: after the frame the engine leaves it readable by shaders and keeps it as next frame's
+depth history. A one-time CPU read 300 frames in logs where depth was drawn (`Depth probe:`), to
+check those rectangles.
+
+SteamVR uses the depth for its own reprojection; the mod's own spacewarp (next) needs it to move
+near and far things by their real distance. `xr_depth=0` turns it off. `dev_fake_depth=1` (tests)
+makes the pretend headset ask for depth the way a headset does: `tools/pctest/cases/xr-depth`.
+
 ## Self-test
 
 `tools/xr_layer_test` builds a stand-in runtime and three stand-in layers and checks the chain order,

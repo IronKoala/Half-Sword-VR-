@@ -344,6 +344,7 @@ namespace hsvr
         text("vr_auto_processes", c.vr_auto_processes);
         flag("xr_api_layers", c.xr_api_layers);
         text("xr_api_layers_skip", c.xr_api_layers_skip);
+        flag("xr_depth", c.xr_depth);
         {
             // Older name: only read when it is in the file, never added.
             auto it = kv.find("require_steamvr_running");
@@ -416,6 +417,7 @@ namespace hsvr
         integer("stereo_slot_offset", c.stereo_slot_offset);
         flag("dev_fake_headset", c.dev_fake_headset);
         flag("dev_fake_still", c.dev_fake_still);
+        flag("dev_fake_depth", c.dev_fake_depth);
         flag("dev_build_forget_builtin", c.dev_build_forget_builtin);
         text("dev_build_game_root", c.dev_build_game_root);
         flag("dev_cap_diag", c.dev_cap_diag);

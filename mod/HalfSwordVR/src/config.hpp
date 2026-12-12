@@ -21,6 +21,10 @@ namespace hsvr
         bool xr_api_layers = true;
         // Comma list of API layer names to leave out (the log's "OpenXR: API layer ..." lines name them).
         std::string xr_api_layers_skip = "";
+        // 1 = the engine draws its eye depth into a texture the mod owns, and each frame's depth goes to SteamVR with
+        // the picture (OpenXR depth layer), so SteamVR's reprojection and the mod's own spacewarp can move near and far
+        // things by their real distance. 0 = the engine keeps its own depth and the headset gets the picture only.
+        bool xr_depth = true;
         // Older name of the same switch: require_steamvr_running=0 is the same as vr_auto=0.
         bool require_steamvr_running = true;
         // Unknown game build warning (game_build.cpp): 1 = check which Half Sword build runs (Steam build id, else the exe's
@@ -226,6 +230,9 @@ namespace hsvr
         // The pretend headset holds still, looking dev_fake_yaw degrees to the left and
         // dev_fake_pitch degrees up of where it looked when the game started.
         bool dev_fake_still = false;
+        // Test of the depth hand-over without a headset: with dev_fake_headset=1 the eyes go to their own target (nothing
+        // of them shows in the window) and the engine draws its depth into the mod's texture, as with a headset (xr_depth).
+        bool dev_fake_depth = false;
         // Tests of the unknown-build note: ignore the built-in tested-build list / read the Steam manifest as if the game lived here.
         bool dev_build_forget_builtin = false;
         std::string dev_build_game_root = "";

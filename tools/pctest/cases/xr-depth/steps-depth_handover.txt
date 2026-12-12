@@ -1,0 +1,14 @@
+# fresh
+# The engine takes the mod's depth texture every frame, keeps drawing (frames keep coming), makes a new one when the
+# render size changes, and the game keeps running through a fight start and a size change back.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.wait depth_handed >= 200 20 0 engine took the mod's depth for 200 frames
+1.1:hsvr.expect depth_textures >= 1 a depth texture was made
+2.0:r.ScreenPercentage 100
+2.1:hsvr.wait depth_textures >= 2 10 0 a new size made a new texture
+6.0:hsvr.expect depth_handed >= 300 still taken after the size change
+7.0:r.ScreenPercentage 60
+# (60 percent may reuse the bigger texture: the engine can keep its largest size; the log says which)
+20.0:hsvr.expect depth_handed >= 600 still taken 13 s later
+21:quit

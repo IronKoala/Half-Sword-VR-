@@ -38341,6 +38341,20 @@ namespace
             }
         }
         apply_window_res(cfg);
+        // The share of the eye size the engine renders at (its depth is that size): read twice a second for the presenter.
+        {
+            static double read_at = -1.0;
+            double t = hsvr::now_seconds();
+            if (read_at < 0.0 || t - read_at > 0.5)
+            {
+                read_at = t;
+                float percentage = console_variable(STR("r.ScreenPercentage"));
+                float fraction = percentage > 1.0f && percentage <= 400.0f ? percentage / 100.0f : -1.0f;
+                if (hsvr::shared().resolution_fraction.exchange(fraction) != fraction)
+                    HSVR_LOG("Picture: the engine renders the eyes at %.0f%% before upscaling (r.ScreenPercentage %g)", fraction > 0.0f ? fraction * 100.0f : 100.0f,
+                             (double)percentage);
+            }
+        }
         if (cfg.extra_commands != applied_commands)
         {
             applied_commands = cfg.extra_commands;
@@ -43204,6 +43218,8 @@ namespace
         else if (w == "build_source") value = hsvr::game_build_poll().source;    // 2 Steam build id, 1 exe hash, 0 nothing read
         else if (w == "build_note") value = g_build_note.visible ? 1.0 : 0.0;    // the unknown-build note is in front of you now
         else if (w == "build_note_s") value = g_build_note.shown_s;              // seconds it has been shown
+        else if (w == "depth_handed") value = (double)hsvr::vr_depth_handed();   // frames the engine drew its depth into the mod's texture
+        else if (w == "depth_textures") value = (double)hsvr::vr_depth_textures(); // depth textures the mod made for it (one per size)
         else if (w == "build_note_deg") value = g_build_note.visible ? g_build_note.off_deg : -1.0; // its centre from straight ahead
         else if (w == "build_note_cm") value = g_build_note.visible ? g_build_note.dist_cm : -1.0;  // its distance from your eyes
         else if (w == "wheel_opens") value = (double)g_count_wheel_opens.load(); // times it opened

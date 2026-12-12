@@ -1,0 +1,5 @@
+# Depth hand-over (xr_depth): the engine draws the eyes' depth into the mod's own texture. The pretend headset normally
+# shows the eyes in the window (no depth asked for); dev_fake_depth=1 sends them to their own target as a headset does.
+# Each case is its own launch. Read the "Depth:" and "Engine RHI:" lines and the Perf lines.
+depth_handover|steps-depth_handover.txt|dev_fake_depth=1;xr_depth=1;perf_log_seconds=2;screen_percentage=-1
+depth_off|steps-depth_off.txt|dev_fake_depth=1;xr_depth=0;perf_log_seconds=2;screen_percentage=-1

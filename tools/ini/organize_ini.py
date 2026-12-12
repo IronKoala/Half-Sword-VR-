@@ -26,6 +26,7 @@ LAYOUT = [
         ('vr_auto_processes', 'Process names that count as SteamVR running.'),
         ('xr_api_layers', '1 = load the OpenXR API layers other programs install for every OpenXR game (such as a frame generation tool); 0 = talk to SteamVR directly.'),
         ('xr_api_layers_skip', 'API layer names to leave out, comma separated (the log names each layer it loads).'),
+        ('xr_depth', "1 = send the game's depth to SteamVR with each frame (better reprojection, needed for the mod's own spacewarp); 0 = picture only."),
         ('require_steamvr_running', 'Older name of vr_auto (only read when present; 0 = same as vr_auto=0).'),
     ]),
     ('Test room', 'The practice arena (Free Mode tavern: Train button).', [
@@ -800,6 +801,7 @@ LAYOUT = [
     ('Developer test switches', 'For unattended tests; leave alone.', [
         ('dev_fake_headset', 'Test without a headset: a pretend headset.'),
         ('dev_fake_still', 'Pretend headset holds still.'),
+        ('dev_fake_depth', "Depth hand-over test with the pretend headset: eyes to their own target, engine depth into the mod's texture."),
         ('dev_fake_yaw', 'Pretend headset look left (degrees).'),
         ('dev_fake_pitch', 'Pretend headset look up (degrees).'),
         ('dev_fake_scale', 'Pretend headset movement amount (1 = full).'),
