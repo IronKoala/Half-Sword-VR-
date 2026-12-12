@@ -62,3 +62,17 @@ SetRelative* / AddOffset / SetActorLocation / SetActorTransform / TeleportTo on 
    stays put, or the reverse? Is the body ever away from its bone (how far, which direction)? Which calls move his mesh each frame, how
    many times, teleport or not, and from where (mod = ProcessEvent)? Is "mesh placed" a move or a teleport, and does its location change
    each frame? Commit + push. KEEP POLLING for ROUND 28.
+
+ROUND 28: DOES THE STUCK SPEED MOVE THE BODIES? (no install). Round 27: between his tick and the mod's pose (that is where the physics step
+runs) his posed bodies drift 2-15 cm, mostly down, with no call moving them, and are put back once a frame; their reported speed is the
+same all frame. Suspect: the physics engine moves a kinematic body by its own speed when it has no target, and that speed is stuck.
+New: test switch "hsvr.posed_zero_v 1" sets every posed body's speed to 0 each frame right after the mesh is placed (Frame probe
+"speeds zeroed" reads it back); "Body trace: his mesh ..." logs the mesh's kinematic update settings and tick group once. Variant
+cases with ini pose_move_bodies=0 place the mesh by teleport instead of a move.
+1. Installed check (expect 0B4119A8; test only). Half Sword not running. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc: tools\pctest\cases\leg-injury\list-r28.txt and tools\pctest\cases\arm-injury\list-r28.txt.
+3. docs/research/fyu1tc/round28.md (plain words; check_private.py passes): the "Body trace: his mesh" line verbatim. Per variant (ctl /
+   zero / tp): does "speeds zeroed" read 0, and is the speed back by the next frame's "pose start" (what value)? Per-frame drift between
+   "after his tick" and "pose start" for pelvis and forearm (cm, direction). Reported vs real speed table like round 26. Cut cases (foot,
+   forearm; zero and tp): copy distance from his stump at 0 / 0.5 / 1.5 / 2 s, hold force before/after ~0.22 s (flat forearm 21-23 cm,
+   foot 32-35 cm). Commit + push. KEEP POLLING for ROUND 29.

@@ -1546,6 +1546,7 @@ namespace
     };
     PoseState g_pose;
     void frame_probe(const char* tag); // round 27 test trace
+    bool g_posed_zero_v = false;        // round 28 test: hsvr.posed_zero_v 1
 
     // ---- Test aids for the pretend headset, and the pose's shared state ----------------------------
     // Test: hsvr.fake_head_tilt <pitch down> <roll right> <drop cm> nods the TRACKED headset about the
@@ -6095,6 +6096,19 @@ namespace
             g_pose.calib_snap = false;
             set_component_transform(mesh, place, (body * g_pose.mesh_rotation_local).normalized(), jump || !cfg.pose_move_bodies);
             frame_probe(jump || !cfg.pose_move_bodies ? "mesh placed (teleport)" : "mesh placed (move)");
+            if (g_posed_zero_v)
+            {
+                // Round 28 test: every frame after the mesh is placed, his posed bodies' speeds are set to 0 (read back below).
+                Call l(mesh, STR("SetAllPhysicsLinearVelocity"));
+                l.three(STR("NewVel"), 0.0, 0.0, 0.0);
+                l.flag(STR("bAddToCurrent"), false);
+                l.run();
+                Call a(mesh, STR("SetAllPhysicsAngularVelocityInRadians"));
+                a.three(STR("NewAngVel"), 0.0, 0.0, 0.0);
+                a.flag(STR("bAddToCurrent"), false);
+                a.run();
+                frame_probe("speeds zeroed");
+            }
             last_place = place;
             have_last = true;
         }
@@ -43668,6 +43682,34 @@ namespace
                 g_cut_call_until = g_body_trace_until;
                 g_cut_trace_until = (std::max)(g_cut_trace_until, g_body_trace_until); // flat runs: keeps the watch tick going
                 HSVR_LOG("Script: hsvr.body_trace %.1f s", secs);
+                if (UObject* m = g_pose.mesh)
+                {
+                    std::string props;
+                    for (const TCHAR* name : {STR("KinematicBonesUpdateType"), STR("PhysicsTransformUpdateMode"), STR("bUpdateJointsFromAnimation"),
+                                              STR("bUpdateMeshWhenKinematic"), STR("bEnablePhysicsOnDedicatedServer"), STR("bDeferKinematicBoneUpdate"),
+                                              STR("bLocalSpaceSimulation"), STR("bBlendPhysics"), STR("PrimaryComponentTick")})
+                    {
+                        FProperty* p = prop_chain(m, name);
+                        char part[96];
+                        if (!p) snprintf(part, sizeof(part), "%ls ?, ", name);
+                        else
+                        {
+                            const uint8_t* at = reinterpret_cast<uint8_t*>(m) + p->GetOffset_Internal();
+                            std::wstring kind = p->GetClass().GetName();
+                            if (kind == STR("BoolProperty")) snprintf(part, sizeof(part), "%ls %d, ", name, (int)number_property(m, p));
+                            else if (kind == STR("StructProperty")) snprintf(part, sizeof(part), "%ls tick group %d, ", name, (int)at[0x8]);
+                            else snprintf(part, sizeof(part), "%ls %d, ", name, (int)at[0]);
+                        }
+                        props += part;
+                    }
+                    HSVR_LOG("Body trace: his mesh %s", props.c_str());
+                }
+                continue;
+            }
+            if (entry.command.rfind("hsvr.posed_zero_v ", 0) == 0)
+            {
+                g_posed_zero_v = entry.command.back() != '0';
+                HSVR_LOG("Script: hsvr.posed_zero_v %d", (int)g_posed_zero_v);
                 continue;
             }
             if (entry.command.rfind("hsvr.cut_hold_unbreakable ", 0) == 0)
