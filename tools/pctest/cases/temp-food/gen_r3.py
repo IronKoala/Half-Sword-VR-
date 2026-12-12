@@ -47,17 +47,18 @@ def write(name, lines):
     lines.sort(key=lambda l: float(l.split(":")[0]))
     open(name, "w").write("\n".join(lines) + "\n")
 
-write("steps-r3_swing_flat.txt", swing("flat"))
-write("steps-r3_swing_vr.txt", swing("vr"))
-write("steps-r3_hold_flat_guard.txt", hold("flat", True))
-write("steps-r3_hold_flat_noguard.txt", hold("flat", False))
-write("steps-r3_hold_vr.txt", hold("vr", True))
-open("list-r3.txt", "w").write("""# temp-food round 3 (thread 0m92i2): dense burn-chain samples during swings; Rest Rate inputs while holding a sword.
-r3_swing_flat_1|steps-r3_swing_flat.txt|test_room_foes=0
-r3_swing_vr_1|steps-r3_swing_vr.txt|test_room_foes=0
-r3_swing_flat_2|steps-r3_swing_flat.txt|test_room_foes=0
-r3_swing_vr_2|steps-r3_swing_vr.txt|test_room_foes=0
-r3_hold_flat_guard|steps-r3_hold_flat_guard.txt|test_room_foes=0
-r3_hold_flat_noguard|steps-r3_hold_flat_noguard.txt|test_room_foes=0
-r3_hold_vr|steps-r3_hold_vr.txt|test_room_foes=0
-""")
+if __name__ == "__main__":
+  write("steps-r3_swing_flat.txt", swing("flat"))
+  write("steps-r3_swing_vr.txt", swing("vr"))
+  write("steps-r3_hold_flat_guard.txt", hold("flat", True))
+  write("steps-r3_hold_flat_noguard.txt", hold("flat", False))
+  write("steps-r3_hold_vr.txt", hold("vr", True))
+  open("list-r3.txt", "w").write("""# temp-food round 3 (thread 0m92i2): dense burn-chain samples during swings; Rest Rate inputs while holding a sword.
+  r3_swing_flat_1|steps-r3_swing_flat.txt|test_room_foes=0
+  r3_swing_vr_1|steps-r3_swing_vr.txt|test_room_foes=0
+  r3_swing_flat_2|steps-r3_swing_flat.txt|test_room_foes=0
+  r3_swing_vr_2|steps-r3_swing_vr.txt|test_room_foes=0
+  r3_hold_flat_guard|steps-r3_hold_flat_guard.txt|test_room_foes=0
+  r3_hold_flat_noguard|steps-r3_hold_flat_noguard.txt|test_room_foes=0
+  r3_hold_vr|steps-r3_hold_vr.txt|test_room_foes=0
+  """)

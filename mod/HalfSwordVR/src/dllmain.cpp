@@ -42157,6 +42157,29 @@ namespace
         else if (w == "mount_rides_l" || w == "mount_rides_r") value = g_mount_ride[w.back() == 'l' ? 0 : 1].t; // drawn forearm on it, 0..1
         else if (w == "food") value = read_number_variable(pawn, STR("Nutrients Due"));
         else if (w == "liquid") value = read_number_variable(pawn, STR("Body Liquid"));
+        // Rest Rate's twist rule: Rest Rate -= |yaw change of NormalizedDelta(pelvis socket composed with yaw 90,
+        // Current Control Rotation)| x 0.05 x SMH Energy, through Look Rotation (Read Only). rest_twist = that delta's yaw now (deg),
+        // pelvis_yaw = pelvis + 90 yaw, control_yaw / look_yaw = the pawn's Current Control Rotation / Look Rotation (Read Only) yaw.
+        else if ((w == "rest_twist" || w == "pelvis_yaw" || w == "control_yaw" || w == "look_yaw") && pawn)
+        {
+            double pel = 0.0, ctl = 0.0;
+            if (UObject* m = object_property(pawn, STR("Mesh")))
+            {
+                hsvr::Vec3 f = (hsvr::quat_from_yaw_deg(90.0) * socket_rotation(m, bone_fname("pelvis"))).rotate(hsvr::Vec3{1.0, 0.0, 0.0});
+                pel = std::atan2(f.y, f.x) * 180.0 / 3.14159265358979;
+            }
+            else known = false;
+            if (ue::FRotator* r = value_ptr<ue::FRotator>(pawn, STR("Current Control Rotation"))) ctl = r->Yaw;
+            else if (w != "pelvis_yaw") known = false;
+            if (w == "look_yaw")
+            {
+                if (ue::FRotator* r = value_ptr<ue::FRotator>(pawn, STR("Look Rotation (Read Only)"))) value = r->Yaw;
+                else known = false;
+            }
+            else if (w == "pelvis_yaw") value = pel;
+            else if (w == "control_yaw") value = ctl;
+            else value = std::remainder(pel - ctl, 360.0);
+        }
         else if (w == "actor_z") value = pawn ? actor_location(pawn).z : 0.0;
         else if (w == "xbow_string" || w == "xbow_bolt")
         {
