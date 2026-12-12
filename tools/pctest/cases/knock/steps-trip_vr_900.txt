@@ -1,0 +1,17 @@
+# Trip threshold (txot25): one made-up 900 cm/s blow on your head, VR; records whether and how he falls
+# fresh
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.7:hsvr.fake_look 0
+0.8:hsvr.player_immortal
+4:hsvr.foe_front 120
+5.5:hsvr.mark
+6:hsvr.hit_me 900 1
+12.00:hsvr.expect player_fallen_ticks >= -1 (record) after blow player_fallen_ticks
+12.01:hsvr.expect player_first_fall_s >= -1 (record) after blow player_first_fall_s
+12.02:hsvr.expect player_speed_max >= -1 (record) after blow player_speed_max
+12.03:hsvr.expect player_stumble_max >= -1 (record) after blow player_stumble_max
+12.04:hsvr.expect player_lean_max >= -1 (record) after blow player_lean_max
+12.05:hsvr.expect player_moved_max >= -1 (record) after blow player_moved_max
+12.06:hsvr.expect player_asleep_ticks >= -1 (record) after blow player_asleep_ticks
+12.5:quit

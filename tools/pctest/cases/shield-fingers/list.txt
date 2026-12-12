@@ -1,0 +1,8 @@
+# Forearm shield fingers (thread "Improve finger wrap on forearm shield", Dec 11): the strapped shield's handle wrapped once the
+# fist settles, against the bar held in the hand, and kept; an untouched thumb closed (pose_wrap_mount_thumb_curl).
+heavy|steps-heavy.txt|test_room_foes=1;log_wrap=1
+light|steps-light.txt|test_room_foes=1;log_wrap=1
+targe|steps-targe.txt|test_room_foes=1;log_wrap=1
+# A/B, not gating: the installed behaviour (re-solved against the live shield; thumb from the sensor).
+heavy_old|steps-heavy.txt|test_room_foes=1;log_wrap=1;pose_wrap_mount_handle_in_hand=0;pose_wrap_mount_thumb_curl=-1
+light_old|steps-light.txt|test_room_foes=1;log_wrap=1;pose_wrap_mount_handle_in_hand=0;pose_wrap_mount_thumb_curl=-1

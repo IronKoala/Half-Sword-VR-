@@ -1,0 +1,4 @@
+# 27ijkn round 2. Run 2 (tier 3) had the foe's heavy pavise in front: every stick went into the shield (non-meat), none into him.
+flat_stuck|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-flat_stuck.txt|stab_log=1;test_room_foes=1;test_room_tier=3;dev_ai_threat_log=30
+flat_stuck_t0|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-flat_stuck.txt|stab_log=1;test_room_foes=1;test_room_tier=0;dev_ai_threat_log=30
+flat_stuck_t1|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-flat_stuck.txt|stab_log=1;test_room_foes=1;test_room_tier=1;dev_ai_threat_log=30
