@@ -374,7 +374,6 @@ namespace hsvr
         num("hud_black_ramp_deg", c.hud_black_ramp_deg);
         flag("ui_pointer", c.ui_pointer);
         flag("menu_buttons", c.menu_buttons);
-        num("menu_continue_hold_s", c.menu_continue_hold_s);
         flag("ui_panel_at_view", c.ui_panel_at_view);
         text("ui_panel_widgets", c.ui_panel_widgets);
         num("ui_distance_m", c.ui_distance_m);
@@ -781,6 +780,7 @@ namespace hsvr
         num("pose_swing_cap_free_from_mr", c.pose_swing_cap_free_from_mr);
         flag("pose_swing_cap_stamina", c.pose_swing_cap_stamina);
         num("pose_swing_cap_cold", c.pose_swing_cap_cold);
+        flag("pose_swing_cap_two_mid", c.pose_swing_cap_two_mid);
         num("pose_rest_twist_deg", c.pose_rest_twist_deg);
         flag("pose_swing_from_chest", c.pose_swing_from_chest);
         num("pose_swing_speed_fall_s", c.pose_swing_speed_fall_s);
@@ -1028,6 +1028,7 @@ namespace hsvr
         num("wheel_size_m", c.wheel_size_m);
         integer("wheel_pixels", c.wheel_pixels);
         integer("slowmo_input", c.slowmo_input);
+        integer("surrender_input", c.surrender_input);
         flag("pose_crouch_keep_leg_ik", c.pose_crouch_keep_leg_ik);
         flag("pose_player_no_kneel", c.pose_player_no_kneel);
         flag("pose_capsule_floor_clamp", c.pose_capsule_floor_clamp);
