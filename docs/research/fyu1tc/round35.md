@@ -53,7 +53,8 @@ Each line gives the hold force, his stump forearm body and the copy's, their spe
 
 ### r35_vr_arm_cut_1
 
-```n[   25.187] [t21084] Cut hold t+0.080: force lin 12 ang 81, broken 0, lowerarm_l bodies his (983 490 148) 0 cm/s copy (983 489 148) 51 cm/s, 0.6 cm apart
+```
+[   25.187] [t21084] Cut hold t+0.080: force lin 12 ang 81, broken 0, lowerarm_l bodies his (983 490 148) 0 cm/s copy (983 489 148) 51 cm/s, 0.6 cm apart
 [   25.200] [t21084] Cut hold t+0.094: force lin 11 ang 120, broken 0, lowerarm_l bodies his (983 490 148) 0 cm/s copy (983 490 148) 34 cm/s, 0.5 cm apart
 [   25.214] [t21084] Cut hold t+0.107: force lin 10 ang 57, broken 0, lowerarm_l bodies his (983 491 148) 0 cm/s copy (983 490 148) 29 cm/s, 0.5 cm apart
 [   25.228] [t21084] Cut hold t+0.122: force lin 10 ang 57, broken 0, lowerarm_l bodies his (983 491 147) 0 cm/s copy (983 491 148) 33 cm/s, 0.6 cm apart
@@ -72,13 +73,15 @@ Each line gives the hold force, his stump forearm body and the copy's, their spe
 
 The copy's arm bodies just before (from its Injury copy lines, other bones left out):
 
-```nInjury copy bodies cut t+0.163: ... upperarm_l sim 1 bone (981 480 153) body (980 482 153) 65 cm/s; lowerarm_l sim 1 bone (981 480 153) body (983 492 146) 66 cm/s; hand_l sim 1 bone (987 498 138) body (990 506 137) 130 cm/s
+```
+Injury copy bodies cut t+0.163: ... upperarm_l sim 1 bone (981 480 153) body (980 482 153) 65 cm/s; lowerarm_l sim 1 bone (981 480 153) body (983 492 146) 66 cm/s; hand_l sim 1 bone (987 498 138) body (990 506 137) 130 cm/s
 Injury copy bodies cut t+0.219: ... upperarm_l sim 1 bone (985 477 144) body (984 479 144) 386 cm/s; lowerarm_l sim 1 bone (985 477 144) body (985 490 137) 237 cm/s; hand_l sim 1 bone (987 497 132) body (990 505 128) 173 cm/s
 ```
 
 ### r35_vr_arm_cut_2
 
-```n[   26.360] [t18212] Cut hold t+0.633: force lin 126 ang 6014, broken 0, lowerarm_l bodies his (707 1000 95) 0 cm/s copy (706 1000 96) 116 cm/s, 1.3 cm apart
+```
+[   26.360] [t18212] Cut hold t+0.633: force lin 126 ang 6014, broken 0, lowerarm_l bodies his (707 1000 95) 0 cm/s copy (706 1000 96) 116 cm/s, 1.3 cm apart
 [   26.375] [t18212] Cut hold t+0.648: force lin 19 ang 293, broken 0, lowerarm_l bodies his (708 1001 95) 0 cm/s copy (707 1000 95) 82 cm/s, 1.1 cm apart
 [   26.388] [t18212] Cut hold t+0.661: force lin 14 ang 66, broken 0, lowerarm_l bodies his (709 1002 95) 0 cm/s copy (708 1001 95) 81 cm/s, 0.9 cm apart
 [   26.401] [t18212] Cut hold t+0.675: force lin 14 ang 76, broken 0, lowerarm_l bodies his (709 1002 96) 0 cm/s copy (709 1002 96) 65 cm/s, 0.8 cm apart
@@ -97,14 +100,16 @@ Injury copy bodies cut t+0.219: ... upperarm_l sim 1 bone (985 477 144) body (98
 
 The copy's arm bodies just before (from its Injury copy lines, other bones left out):
 
-```nInjury copy bodies cut t+0.675: ... upperarm_l sim 1 bone (710 997 107) body (707 998 107) 69 cm/s; lowerarm_l sim 1 bone (710 997 107) body (709 1002 96) 65 cm/s; hand_l sim 1 bone (715 1003 84) body (714 1005 78) 103 cm/s
+```
+Injury copy bodies cut t+0.675: ... upperarm_l sim 1 bone (710 997 107) body (707 998 107) 69 cm/s; lowerarm_l sim 1 bone (710 997 107) body (709 1002 96) 65 cm/s; hand_l sim 1 bone (715 1003 84) body (714 1005 78) 103 cm/s
 Injury copy bodies cut t+0.730: ... upperarm_l sim 1 bone (710 998 107) body (707 1000 107) 48 cm/s; lowerarm_l sim 1 bone (710 998 107) body (709 1005 96) 48 cm/s; hand_l sim 1 bone (714 1006 85) body (714 1010 79) 108 cm/s
 Injury copy bodies cut t+0.787: ... upperarm_l sim 1 bone (709 995 103) body (707 996 104) 357 cm/s; lowerarm_l sim 1 bone (709 995 103) body (708 1003 93) 301 cm/s; hand_l sim 1 bone (711 1006 82) body (712 1013 79) 165 cm/s
 ```
 
 ### r35_vr_arm_cut_3
 
-```n[   25.384] [t42244] Cut hold t+0.161: force lin 11 ang 64, broken 0, lowerarm_l bodies his (750 414 144) 0 cm/s copy (749 413 144) 55 cm/s, 1.1 cm apart
+```
+[   25.384] [t42244] Cut hold t+0.161: force lin 11 ang 64, broken 0, lowerarm_l bodies his (750 414 144) 0 cm/s copy (749 413 144) 55 cm/s, 1.1 cm apart
 [   25.399] [t42244] Cut hold t+0.176: force lin 12 ang 80, broken 0, lowerarm_l bodies his (750 414 143) 0 cm/s copy (750 413 144) 75 cm/s, 1.1 cm apart
 [   25.412] [t42244] Cut hold t+0.189: force lin 12 ang 98, broken 0, lowerarm_l bodies his (751 414 141) 0 cm/s copy (750 414 143) 79 cm/s, 1.4 cm apart
 [   25.425] [t42244] Cut hold t+0.202: force lin 13 ang 108, broken 0, lowerarm_l bodies his (751 414 140) 0 cm/s copy (751 414 141) 96 cm/s, 1.4 cm apart
@@ -123,13 +128,15 @@ Injury copy bodies cut t+0.787: ... upperarm_l sim 1 bone (709 995 103) body (70
 
 The copy's arm bodies just before (from its Injury copy lines, other bones left out):
 
-```nInjury copy bodies cut t+0.216: ... upperarm_l sim 1 bone (743 409 147) body (744 410 149) 104 cm/s; lowerarm_l sim 1 bone (743 409 147) body (751 414 140) 100 cm/s; hand_l sim 1 bone (756 416 128) body (764 420 128) 169 cm/s
+```
+Injury copy bodies cut t+0.216: ... upperarm_l sim 1 bone (743 409 147) body (744 410 149) 104 cm/s; lowerarm_l sim 1 bone (743 409 147) body (751 414 140) 100 cm/s; hand_l sim 1 bone (756 416 128) body (764 420 128) 169 cm/s
 Injury copy bodies cut t+0.272: ... upperarm_l sim 1 bone (747 412 143) body (749 413 144) 152 cm/s; lowerarm_l sim 1 bone (747 412 143) body (754 415 133) 153 cm/s; hand_l sim 1 bone (755 416 121) body (762 420 117) 204 cm/s
 ```
 
 ### r35_vr_arm_cut_4
 
-```n[   25.962] [t28316] Cut hold t+0.481: force lin 11 ang 126, broken 0, lowerarm_l bodies his (435 678 101) 0 cm/s copy (435 677 102) 109 cm/s, 1.7 cm apart
+```
+[   25.962] [t28316] Cut hold t+0.481: force lin 11 ang 126, broken 0, lowerarm_l bodies his (435 678 101) 0 cm/s copy (435 677 102) 109 cm/s, 1.7 cm apart
 [   25.976] [t28316] Cut hold t+0.495: force lin 11 ang 137, broken 0, lowerarm_l bodies his (435 680 100) 0 cm/s copy (435 678 101) 121 cm/s, 1.8 cm apart
 [   25.989] [t28316] Cut hold t+0.508: force lin 11 ang 132, broken 0, lowerarm_l bodies his (435 681 99) 0 cm/s copy (435 680 100) 130 cm/s, 1.4 cm apart
 [   26.003] [t28316] Cut hold t+0.522: force lin 12 ang 131, broken 0, lowerarm_l bodies his (434 682 98) 0 cm/s copy (434 681 99) 99 cm/s, 1.7 cm apart
@@ -148,13 +155,15 @@ Injury copy bodies cut t+0.272: ... upperarm_l sim 1 bone (747 412 143) body (74
 
 The copy's arm bodies just before (from its Injury copy lines, other bones left out):
 
-```nInjury copy bodies cut t+0.551: ... upperarm_l sim 1 bone (432 683 106) body (433 683 109) 95 cm/s; lowerarm_l sim 1 bone (432 683 106) body (434 684 98) 113 cm/s; hand_l sim 1 bone (433 685 83) body (434 683 79) 171 cm/s
+```
+Injury copy bodies cut t+0.551: ... upperarm_l sim 1 bone (432 683 106) body (433 683 109) 95 cm/s; lowerarm_l sim 1 bone (432 683 106) body (434 684 98) 113 cm/s; hand_l sim 1 bone (433 685 83) body (434 683 79) 171 cm/s
 Injury copy bodies cut t+0.606: ... upperarm_l sim 1 bone (432 688 104) body (434 688 107) 68 cm/s; lowerarm_l sim 1 bone (432 688 104) body (434 689 96) 93 cm/s; hand_l sim 1 bone (431 692 81) body (434 692 77) 168 cm/s
 ```
 
 ### r35_vr_arm_cut_5
 
-```n[   25.938] [t41524] Cut hold t+1.163: force lin 12 ang 23, broken 0, lowerarm_l bodies his (472 465 93) 0 cm/s copy (471 465 94) 38 cm/s, 0.6 cm apart
+```
+[   25.938] [t41524] Cut hold t+1.163: force lin 12 ang 23, broken 0, lowerarm_l bodies his (472 465 93) 0 cm/s copy (471 465 94) 38 cm/s, 0.6 cm apart
 [   25.952] [t41524] Cut hold t+1.177: force lin 11 ang 24, broken 0, lowerarm_l bodies his (472 466 93) 0 cm/s copy (472 465 94) 39 cm/s, 0.5 cm apart
 [   25.966] [t41524] Cut hold t+1.191: force lin 12 ang 25, broken 0, lowerarm_l bodies his (473 466 93) 0 cm/s copy (472 466 93) 34 cm/s, 0.6 cm apart
 [   25.980] [t41524] Cut hold t+1.205: force lin 12 ang 31, broken 0, lowerarm_l bodies his (473 465 94) 0 cm/s copy (473 466 93) 37 cm/s, 0.8 cm apart
@@ -173,13 +182,15 @@ Injury copy bodies cut t+0.606: ... upperarm_l sim 1 bone (432 688 104) body (43
 
 The copy's arm bodies just before (from its Injury copy lines, other bones left out):
 
-```nInjury copy bodies cut t+1.218: ... upperarm_l sim 1 bone (474 466 102) body (475 467 104) 100 cm/s; lowerarm_l sim 1 bone (474 466 102) body (473 465 94) 55 cm/s; hand_l sim 1 bone (467 463 79) body (469 463 76) 52 cm/s
+```
+Injury copy bodies cut t+1.218: ... upperarm_l sim 1 bone (474 466 102) body (475 467 104) 100 cm/s; lowerarm_l sim 1 bone (474 466 102) body (473 465 94) 55 cm/s; hand_l sim 1 bone (467 463 79) body (469 463 76) 52 cm/s
 Injury copy bodies cut t+1.274: ... upperarm_l sim 1 bone (473 461 102) body (474 462 105) 93 cm/s; lowerarm_l sim 1 bone (473 461 102) body (474 464 94) 26 cm/s; hand_l sim 1 bone (469 465 79) body (471 465 75) 57 cm/s
 ```
 
 ### r35_vr_arm_cut_6
 
-```n[   26.267] [t34692] Cut hold t+0.477: force lin 14 ang 57, broken 0, lowerarm_l bodies his (700 985 100) 0 cm/s copy (699 984 101) 116 cm/s, 1.7 cm apart
+```
+[   26.267] [t34692] Cut hold t+0.477: force lin 14 ang 57, broken 0, lowerarm_l bodies his (700 985 100) 0 cm/s copy (699 984 101) 116 cm/s, 1.7 cm apart
 [   26.281] [t34692] Cut hold t+0.491: force lin 14 ang 55, broken 0, lowerarm_l bodies his (700 987 99) 0 cm/s copy (700 986 100) 130 cm/s, 1.6 cm apart
 [   26.295] [t34692] Cut hold t+0.505: force lin 13 ang 62, broken 0, lowerarm_l bodies his (701 989 98) 0 cm/s copy (700 987 99) 122 cm/s, 1.9 cm apart
 [   26.310] [t34692] Cut hold t+0.519: force lin 13 ang 67, broken 0, lowerarm_l bodies his (702 990 97) 0 cm/s copy (701 989 98) 144 cm/s, 1.7 cm apart
@@ -198,7 +209,8 @@ Injury copy bodies cut t+1.274: ... upperarm_l sim 1 bone (473 461 102) body (47
 
 The copy's arm bodies just before (from its Injury copy lines, other bones left out):
 
-```nInjury copy bodies cut t+0.562: ... upperarm_l sim 1 bone (701 997 104) body (701 995 107) 98 cm/s; lowerarm_l sim 1 bone (701 997 104) body (703 994 96) 126 cm/s; hand_l sim 1 bone (706 994 81) body (705 991 78) 173 cm/s
+```
+Injury copy bodies cut t+0.562: ... upperarm_l sim 1 bone (701 997 104) body (701 995 107) 98 cm/s; lowerarm_l sim 1 bone (701 997 104) body (703 994 96) 126 cm/s; hand_l sim 1 bone (706 994 81) body (705 991 78) 173 cm/s
 Injury copy bodies cut t+0.616: ... upperarm_l sim 1 bone (703 1001 104) body (703 1000 106) 64 cm/s; lowerarm_l sim 1 bone (703 1001 104) body (705 999 96) 90 cm/s; hand_l sim 1 bone (709 1002 81) body (709 1000 77) 148 cm/s
 ```
 
