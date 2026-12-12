@@ -17786,6 +17786,7 @@ namespace
     // (SetLinearBreakable/SetAngularBreakable false), to see whether the VR copy falls because the hold breaks (round 20: force spikes
     // to lin ~800 / ang 2000-8000, then freezes like flat's broken hold, IsBroken 0) - flat broke at lin 759 / ang 3364.
     std::atomic<bool> g_cut_hold_unbreakable{false};
+    bool g_cut_copy_no_self = false; // round 37 test: hsvr.cut_copy_no_self 1
     double g_cut_hold_early = -1.0; // round 30 test: hsvr.cut_hold_early_breakable <threshold> (-1 off)
     // Round 22: what takes the game's hold out of the physics 0.23 s after a VR cut (force frozen, IsBroken 0, unbreakable too)?
     // For 0.6 s after a cut, every call of these engine functions on his mesh, the cut-off copy, the hold or anything else owned by
@@ -17983,6 +17984,20 @@ namespace
             next = now;
             cut_at = now;
             next_fast = now;
+            if (g_cut_copy_no_self)
+            {
+                // Round 37 test: the cut-off copy ignores his mesh's object type, so it can't touch (or be pinched by) his posed body.
+                Call ot(mesh, STR("GetCollisionObjectType"));
+                int ch = ot.run() ? (int)byte_result(ot) : -1;
+                if (ch >= 0)
+                {
+                    Call r(limb, STR("SetCollisionResponseToChannel"));
+                    r.byte(STR("Channel"), (uint8_t)ch);
+                    r.byte(STR("NewResponse"), 0);
+                    r.run();
+                }
+                HSVR_LOG("Cut watch: the cut-off copy ignores his body's object type %d (test)", ch);
+            }
         }
         // fyu1tc round 17: flat vs VR, his bodies and the cut-off copy's every 0.05 s for 1.5 s after a cut.
         if (cut_at >= 0.0 && now - cut_at < 1.5 && now >= next_fast)
@@ -43743,6 +43758,12 @@ namespace
                     }
                     HSVR_LOG("Body trace: his mesh %s", props.c_str());
                 }
+                continue;
+            }
+            if (entry.command.rfind("hsvr.cut_copy_no_self ", 0) == 0)
+            {
+                g_cut_copy_no_self = entry.command.back() != '0';
+                HSVR_LOG("Script: hsvr.cut_copy_no_self %d", (int)g_cut_copy_no_self);
                 continue;
             }
             if (entry.command.rfind("hsvr.posed_lock ", 0) == 0)

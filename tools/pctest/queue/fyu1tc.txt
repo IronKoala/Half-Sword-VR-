@@ -191,3 +191,12 @@ his <bone> touches the cut-off copy's <bone>, impulse N at (x y z)" from his mes
 3. docs/research/fyu1tc/round36.md (plain words; check_private.py passes): per run, every Cut contact line (count per bone pair, impulses)
    and, for each break, the Cut contact and Cut hold lines in the 0.1 s before it in time order: is there a contact on or right before the
    breaking tick, which of his bones, how big? Runs/ticks with contact but no break? Flat contact lines if any. Commit + push. KEEP POLLING.
+
+ROUND 37: DOES THE FOREARM HOLD STOP BREAKING IF THE COPY CAN'T TOUCH HIS BODY? (no install). Round 36: no hit events seen at all, so
+contact couldn't be confirmed; 4/6 VR broke (rounds 35-36: 10/12), flat 4/4 held. New test switch "hsvr.cut_copy_no_self 1": at the cut,
+the copy ignores his mesh's collision object type ("Cut watch: the cut-off copy ignores his body's object type N (test)").
+1. Installed check (expect SHA1 104E216E). Half Sword not running; wait until at most one other test game is running. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc -List tools\pctest\cases\arm-injury\list-r37.txt (8 runs).
+3. docs/research/fyu1tc/round37.md (plain words; check_private.py passes): the Cut watch "ignores" line (object type); per run held/broke,
+   when, spike sizes (incl. survived spikes), copy distance from the stump at 0.5 / 1 / 2 / 4 s, hand-to-thigh distance; compare with
+   rounds 35-36 (10/12 broke). If some still break, what his stump and the copy did in the 0.1 s before. Commit + push. KEEP POLLING.
