@@ -1,0 +1,13 @@
+# Round 33: kinematic (infinitely heavy) hold anchor vs a SIMULATED one (1 kg / 300 kg cm^2, 2 kg / 3000), as the flat game holds the item locked to a finite-mass hand. TEST ONLY. Odd runs on C, even on D.
+rest_kin_1|steps-flail_a_nokick_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_sim1_1|steps-flail_a_nokick_sim1.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_sim2_1|steps-flail_a_nokick_sim2.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_kin_1|steps-swing_flail_a_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_sim1_1|steps-swing_flail_a_sim1.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_sim2_1|steps-swing_flail_a_sim2.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_kin_2|steps-flail_a_nokick_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_sim1_2|steps-flail_a_nokick_sim1.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_sim2_2|steps-flail_a_nokick_sim2.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_kin_2|steps-swing_flail_a_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_sim1_2|steps-swing_flail_a_sim1.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_sim2_2|steps-swing_flail_a_sim2.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25

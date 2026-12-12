@@ -1,0 +1,2 @@
+# k2: ko_cap only (expect names fixed, cap -50)
+ko_cap|steps-ko_cap.txt

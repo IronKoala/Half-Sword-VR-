@@ -1,0 +1,13 @@
+36.076 EXPECT PASS: strap_r = 1 (is 1) - B1: in the hand by the strap
+36.076 EXPECT PASS: mount_off_r < 0 (is -1) - B1: not on the forearm
+46.483 EXPECT PASS: mount_off_l >= 0 (is 0.0229008) - B3: on the other forearm
+46.483 EXPECT PASS: held_r = 0 (is 0) - B3: let go
+46.483 EXPECT PASS: held_l = 0 (is 0) - B3: Weapon of that side stays None
+51.984 EXPECT PASS: mount_handle_l = 1 (is 1) - grip: fist on its handle
+51.984 EXPECT PASS: mount_off_l >= 0 (is 0.0142727) - grip: still strapped
+55.888 EXPECT PASS: strap_r = 1 (is 1) - unmount: the other hand took it by its back strap
+55.888 EXPECT PASS: mount_off_l < 0 (is -1) - unmount: off the forearm
+55.888 EXPECT PASS: held_l = 0 (is 0) - unmount: the left fist does not hold it
+57.694 EXPECT PASS: strap_r = 1 (is 1) - unmount: the left opening does nothing to it
+57.694 EXPECT PASS: mount_off_l < 0 (is -1) - unmount: not mounted again
+59.194 Case: end sm_unmount_light_l (#1): 12 check(s) passed, 0 failed

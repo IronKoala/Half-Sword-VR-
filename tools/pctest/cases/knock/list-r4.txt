@@ -1,0 +1,7 @@
+# Foes push you (txot25) round 4: foe kicks no longer zeroed as walk-ons (Kick Cooldown / Kick Rate), damping default 20
+kick_flat_55a|steps-kick_flat_55.txt
+kick_vr_55a|steps-kick_vr_55.txt
+kick_flat_55b|steps-kick_flat_55.txt
+kick_vr_55b|steps-kick_vr_55.txt
+kick_vr_55_off|steps-kick_vr_55.txt|knock_on=0
+blow_vr_d20|steps-blow_vr.txt

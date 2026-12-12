@@ -1,0 +1,2 @@
+# Dec 11 GPU-only A/B (foe frozen). Run with -MaxFps 0 on ONE copy, nothing else running.
+gpu_ab|steps-gpu_ab.txt|test_room_foes=1;screen_percentage=-1;perf_log_seconds=2;log_frames=0

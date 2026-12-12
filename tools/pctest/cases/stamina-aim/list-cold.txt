@@ -1,0 +1,7 @@
+# Cold under the swing cap (885fjl pose_swing_cap_cold 0.5): flat drains ~1.8x MORE when cold; VR capped cold drained less (72 vs 50 at 8 s).
+# Check the cap give-back (scale x cold) makes cold drain more than warm. His ini + pose_no_shiver=1, pose_swing_cap_cold=0.5, cap power 2.
+w2_min|steps-stamina_min.txt|test_room_foes=0;pose_stamina_cap_power=2;pose_no_shiver=1;pose_swing_cap_cold=0.5
+c2_min|steps-stamina_min_cold.txt|test_room_foes=0;pose_stamina_cap_power=2;pose_no_shiver=1;pose_swing_cap_cold=0.5
+c2_med|steps-stamina_med_cold.txt|test_room_foes=0;pose_stamina_cap_power=2;pose_no_shiver=1;pose_swing_cap_cold=0.5
+c0_min|steps-stamina_min_cold.txt|test_room_foes=0;pose_stamina_cap_power=0;pose_no_shiver=1;pose_swing_cap_cold=0.5
+w0_min|steps-stamina_min.txt|test_room_foes=0;pose_stamina_cap_power=0;pose_no_shiver=1;pose_swing_cap_cold=0.5

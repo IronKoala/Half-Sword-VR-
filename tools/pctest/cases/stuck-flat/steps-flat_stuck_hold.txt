@@ -1,0 +1,35 @@
+# 27ijkn round 2, flat stuck blade + walking back with the Thrust key HELD. In flat_stuck_t0 each body stick was let go
+# about 0.16 s after the Thrust key came up (Release All Jammed Bones), so walking back after the key is up never had a
+# blade in him. Here - attack held, Thrust pressed with a mouse push and kept down, then 3 s of Move_Forward -1, then the
+# key released. Twice. Foe passive (no foe_wake), kept alive. Use with test_room_tier=0 (no pavise in front).
+# fresh
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.input_mode keyboard
+2.0:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 2
+3.0:hsvr.wait held_r = 1 3 0 the sword is in the right hand
+5:hsvr.foe_front 70
+5.3:hsvr.mark
+7.0:hsvr.expect input_kbm = 1 on mouse and keyboard
+8:hsvr.input Right_Guard_Axis 1 22
+9.0:hsvr.foe_set Health 100
+9.05:hsvr.foe_set Consciousness 100
+9.5:hsvr.foe_front 70
+10.0:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
+10.02:hsvr.input Down_Mouse -8 0.3
+11.0:hsvr.input Move_Forward -1 3
+14.5:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
+16.0:hsvr.foe_set Health 100
+16.05:hsvr.foe_set Consciousness 100
+16.5:hsvr.foe_front 70
+17.0:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
+17.02:hsvr.input Down_Mouse -8 0.3
+18.0:hsvr.input Move_Forward -1 3
+21.5:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
+23.0:hsvr.foe_set Health 100
+23.5:hsvr.foe_front 70
+24.0:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
+24.02:hsvr.input Down_Mouse -8 0.3
+25.0:hsvr.input Move_Forward -1 3
+28.5:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
+30.0:hsvr.expect held_r >= 0 record: still holding

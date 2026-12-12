@@ -1,0 +1,4 @@
+# 2H baseline, one-hand and two-hand stiff both set
+B_2hm_r1|steps-min_bastard_2h-more.txt|dev_overswing=1;pose_kind_sword1h_stiff_small=1.25;pose_kind_sword2h_stiff_small=1.25;pose_kind_sword1h_stiff_two_small=0.7;pose_kind_sword2h_stiff_two_small=0.7
+B_2hm_r2|steps-min_bastard_2h-more.txt|dev_overswing=1;pose_kind_sword1h_stiff_small=1.25;pose_kind_sword2h_stiff_small=1.25;pose_kind_sword1h_stiff_two_small=0.7;pose_kind_sword2h_stiff_two_small=0.7
+B_2hm_r3|steps-min_bastard_2h-more.txt|dev_overswing=1;pose_kind_sword1h_stiff_small=1.25;pose_kind_sword2h_stiff_small=1.25;pose_kind_sword1h_stiff_two_small=0.7;pose_kind_sword2h_stiff_two_small=0.7

@@ -1,0 +1,11 @@
+out C:\Users\matth\Documents\Codex\HSVR-Private\suite-57ijhu-r5a
+test dll 654a628f7fe6dfd651e6b910708f0d76a988c537
+game window: offscreen
+launch 1 (fresh): test room after 22 s
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+RUN ERROR: HIS GAME started mid-run: HalfSwordUE5-Win64-Shipping.exe pid 53864 (); stopping
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 1 min; results C:\Users\matth\Documents\Codex\HSVR-Private\suite-57ijhu-r5a\results.csv

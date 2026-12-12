@@ -1,0 +1,19 @@
+35.820 EXPECT PASS: finger_tips_l >= 0 (is 15.6743) - (record) fingertips from the hand, open, cm
+36.821 EXPECT PASS: mount_handle_l = 1 (is 1) - the fist is on a handle of the strapped shield
+37.822 EXPECT PASS: item_wrap_l = 1 (is 1) - the fingers wrap the handle (measured)
+37.878 EXPECT PASS: item_wrap_in_hand_l >= 0 (is 1) - (record) 1 = the bar is held in the hand, fingers kept
+37.933 EXPECT PASS: item_wrap_touch_l >= 0 (is 4) - (record) fingers touching the handle at 2 s
+38.031 EXPECT PASS: finger_tips_l >= 0 (is 9.66235) - (record) fingertips from the hand at 2 s, cm
+38.072 EXPECT PASS: item_wrap_solves_l >= 0 (is 13) - (record) finger solves at 2 s
+38.128 EXPECT PASS: finger_curls_l >= 0 (is 12.5625) - (record) shown curls summed at 2 s
+40.824 EXPECT PASS: item_wrap_touch_l >= 0 (is 4) - (record) fingers touching the handle at 5 s
+40.936 EXPECT PASS: finger_tips_l >= 0 (is 9.66235) - (record) fingertips from the hand at 5 s, cm
+40.977 EXPECT PASS: item_wrap_solves_l >= 0 (is 13) - (record) finger solves at 5 s
+41.019 EXPECT PASS: finger_curls_l >= 0 (is 12.5625) - (record) shown curls summed at 5 s
+42.825 EXPECT PASS: item_wrap_l = 0 (is 0) - let go: no wrap
+45.816 EXPECT PASS: finger_tips_l >= 0 (is 9.64925) - (record) second grip: fingertips at 2 s, cm
+45.927 EXPECT PASS: finger_curls_l >= 0 (is 11.6813) - (record) second grip: shown curls summed at 2 s
+46.024 EXPECT PASS: item_wrap_solves_l >= 0 (is 14) - (record) second grip: solves at 2 s
+47.821 EXPECT PASS: finger_curls_l >= 0 (is 11.6813) - (record) second grip: shown curls summed at 4 s
+47.935 EXPECT PASS: item_wrap_solves_l >= 0 (is 14) - (record) second grip: solves at 4 s
+51.825 Case: end heavy_fingers (#1): 18 check(s) passed, 0 failed

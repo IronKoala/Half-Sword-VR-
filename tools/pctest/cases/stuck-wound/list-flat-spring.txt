@@ -1,0 +1,15 @@
+# Thread tk00rr "Make stuck blades pull like a flat hand": the game's stuck-joint force F per tick, flat vs VR, at normal fps.
+# VR off = pose_stuck_flat 0 (the hold before); g1/g2/g4 = lodged blade held with flat's arm spring x1 / x2 / x4.
+# Sum: python tools/pctest/cases/stuck-wound/sum_wound.py <run folder>
+flat_wound_1|C:/dev/hsvr-tk00rr/tools/pctest/cases/stuck-flat/steps-flat_stuck.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0
+flat_wound_2|C:/dev/hsvr-tk00rr/tools/pctest/cases/stuck-flat/steps-flat_stuck.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0
+vr_off_1|C:/dev/hsvr-tk00rr/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0;pose_stuck_flat=0
+vr_off_2|C:/dev/hsvr-tk00rr/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0;pose_stuck_flat=0
+vr_off_thrust|C:/dev/hsvr-tk00rr/tools/pctest/cases/stuck-flat/steps-vr_thrust.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0;pose_stuck_flat=0
+vr_g1_1|C:/dev/hsvr-tk00rr/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0;pose_stuck_flat=1;pose_stuck_gain=1
+vr_g1_2|C:/dev/hsvr-tk00rr/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0;pose_stuck_flat=1;pose_stuck_gain=1
+vr_g1_thrust|C:/dev/hsvr-tk00rr/tools/pctest/cases/stuck-flat/steps-vr_thrust.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0;pose_stuck_flat=1;pose_stuck_gain=1
+vr_g2_1|C:/dev/hsvr-tk00rr/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0;pose_stuck_flat=1;pose_stuck_gain=2
+vr_g2_2|C:/dev/hsvr-tk00rr/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0;pose_stuck_flat=1;pose_stuck_gain=2
+vr_g4_1|C:/dev/hsvr-tk00rr/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0;pose_stuck_flat=1;pose_stuck_gain=4
+vr_g4_2|C:/dev/hsvr-tk00rr/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0;pose_stuck_flat=1;pose_stuck_gain=4
