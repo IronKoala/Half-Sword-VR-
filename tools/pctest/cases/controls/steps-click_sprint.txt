@@ -11,7 +11,7 @@
 3.3:hsvr.expect move_sprint_button = 1 click while walking: sprint on
 3.3:hsvr.expect kicks = 0 not a kick
 3.3:hsvr.wait walk_speed >= 370 2.5 0 running from the click, cm/s
-3.4:hsvr.expect move_sprint >= 0.8 sprint ratio
+3.4:hsvr.expect move_sprint >= 0.95 sprint ratio: the whole run at once, as the flat CapsLock
 3.4:hsvr.expect walk_speed >= 0 (record) running, cm/s
 3.5:hsvr.stick 0 0
 3.8:hsvr.expect move_sprint_button = 0 stick let go: sprint off

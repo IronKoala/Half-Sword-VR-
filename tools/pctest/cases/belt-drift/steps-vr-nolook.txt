@@ -1,0 +1,21 @@
+# Dec 11 belt buckler drift (thread 2dhhpm): room_moved counted his save's belt buckler (Weapon Slot L 2) moving ~30 cm while standing.
+# Same as steps-vr.txt with the made-up head held straight ahead (hsvr.fake_look 0): the hips should then never turn and the buckler stay put.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.55:hsvr.fake_look 0
+1.3:hsvr.slot_where
+1.4:hsvr.expect room_mark > 0 marked the weapons
+1.5:hsvr.slot_where
+2.0:hsvr.slot_where
+2.5:hsvr.slot_where
+3.0:hsvr.slot_where
+3.5:hsvr.slot_where
+4.0:hsvr.slot_where
+4.4:hsvr.slot_where
+4.45:hsvr.expect room_moved = 0 nothing moved in 3 s (as room_built)
+5.5:hsvr.slot_where
+7:hsvr.slot_where
+9:hsvr.slot_where
+11:hsvr.slot_where
+11.2:hsvr.expect room_moved = 0 nothing moved in 10 s
+11.3:hsvr.slot_dump
+12:quit

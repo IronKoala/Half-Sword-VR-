@@ -1,0 +1,32 @@
+# Swung chain item (Nov 25 playtest: grabbing a flail = perpetual physics feedback loop; flail flew off spinning 20-80 rad/s).
+# Side-to-side cuts (arm_move 21 6, hand ~3.5 m/s) for 6 s, then the hand stops: does the handle stay in the hand without
+# runaway spin, and does the chain settle once the hand is still? Read the Chain: and Hold: lines.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+0.9:hsvr.fake_head_drop 0
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+2.0:hsvr.arm_move 1
+2.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/ModularWeaponBP_Flail_A.ModularWeaponBP_Flail_A_C
+2.4:hsvr.wait held_r = 1 3 0 the item is in the right hand
+2.5:hsvr.chain_watch 1
+2.5:hsvr.hold_damp 0
+4.0:hsvr.chain_still
+4.5:hsvr.chain_still
+4.9:hsvr.chain_still
+5.0:hsvr.mark
+5.0:hsvr.spin_reset 1
+5.1:hsvr.arm_move 21 12
+11.1:hsvr.expect held_r = 1 still in the hand after 6 s of cuts
+11.1:hsvr.expect lag_r < 20 the handle stays within 20 cm of the hand while cutting
+11.1:hsvr.expect held_spin_max_r < 1500 no runaway spin of the handle
+11.1:hsvr.expect chain_e_max > 0 (log) the hanging parts' most motion energy during the cuts, J
+11.1:hsvr.expect chain_bend_max > 0 (log) the hanging mass's most angle off the handle's axis during the cuts, deg
+11.1:hsvr.expect chain_rel_max > 0 (log) the fastest the head moved against the handle during the cuts, m/s
+11.1:hsvr.expect chain_tip_max > 0 (log) the head's most swing at the pole's tip during the cuts, deg
+11.2:hsvr.arm_move 1
+11.2:hsvr.chain_ref
+16.2:hsvr.expect chain_decay < 0.5 hand stopped: 5 s later the chain has lost at least half its energy
+17.3:hsvr.chain_watch 0

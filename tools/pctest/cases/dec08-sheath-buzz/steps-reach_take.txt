@@ -1,0 +1,26 @@
+# Matthew 2026-12-08: "when the controller reaches the sheath and the sheath is now grabbable" one buzz, "when I actually grab
+# the sheath" two (pose_scabbard_reach_buzz). The test room's sword sheathed on the right hip (R1); the empty left hand comes
+# across to the middle of its scabbard (40 cm along the blade), first 25 cm out from it (not in reach), then on it; then squeezes.
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+1:hsvr.squeeze 0 1
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 0 0
+1.5:hsvr.squeeze 1 0
+2:hsvr.expect slot_r1 = 1 his sword on the right hip
+2.1:hsvr.expect held_l = 0 left hand empty
+2.2:hsvr.mark
+2.5:hsvr.arm_to_slot 0 0 40 25
+4.5:hsvr.expect scab_reach_buzzes = 0 no buzz 25 cm away from the scabbard
+4.6:hsvr.arm_to_slot 0 0 40 0
+6.5:hsvr.expect scab_reach_buzzes = 1 one buzz as the left hand reached the scabbard (and not again while it stays)
+6.5:hsvr.expect scab_take_buzzes = 0 no take buzz before the squeeze
+6.6:hsvr.squeeze 0 1
+7.5:hsvr.expect held_l = 0 the squeeze took the scabbard, not the sword
+7.5:hsvr.expect scab_take_buzzes = 1 the second buzz of the take
+7.5:hsvr.expect scab_reach_buzzes = 1 no extra reach buzz from the take
+7.6:hsvr.squeeze 0 0
+7.7:hsvr.arm_to_slot 0 0 40 25
+9.5:hsvr.arm_to_slot 0 0 40 0
+11:hsvr.expect scab_reach_buzzes = 2 away and back again: one more reach buzz
+11.5:quit

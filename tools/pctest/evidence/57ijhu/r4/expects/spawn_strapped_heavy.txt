@@ -1,0 +1,3 @@
+29.533 EXPECT PASS: mount_off_l < 6 (is 0.223453) - still on its place on the forearm
+29.644 EXPECT PASS: held_l = 0 (is 0) - the left hand stays free (strapped on)
+30.144 Case: end spawn_strapped_heavy (#1): 2 check(s) passed, 0 failed

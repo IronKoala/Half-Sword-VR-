@@ -1,0 +1,15 @@
+# Round 16 (still rig, arm_move 1): round 15 found the pavise almost still only when nothing of his touched it (2.2 cm off: spin 0.4).
+# Is it his capsule's sweeps (queries; no-collide joints never reached them) or his body's contacts (channel-wide ignore, test only)?
+# Six each, one launch per case.
+cap_1|steps-rig_still_dump.txt|dev_hung_pass_body=6
+chan_1|steps-rig_still_dump.txt|dev_hung_pass_body=7
+cap_2|steps-rig_still_dump.txt|dev_hung_pass_body=6
+chan_2|steps-rig_still_dump.txt|dev_hung_pass_body=7
+cap_3|steps-rig_still_dump.txt|dev_hung_pass_body=6
+chan_3|steps-rig_still_dump.txt|dev_hung_pass_body=7
+cap_4|steps-rig_still_dump.txt|dev_hung_pass_body=6
+chan_4|steps-rig_still_dump.txt|dev_hung_pass_body=7
+cap_5|steps-rig_still_dump.txt|dev_hung_pass_body=6
+chan_5|steps-rig_still_dump.txt|dev_hung_pass_body=7
+cap_6|steps-rig_still_dump.txt|dev_hung_pass_body=6
+chan_6|steps-rig_still_dump.txt|dev_hung_pass_body=7

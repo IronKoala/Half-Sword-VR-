@@ -1,0 +1,9 @@
+# Round 7 (2026-12-09): Flail_A's pole has ~0.08 kg of effective mass at its tip (0.15 kg m^2 / 1.4 m^2) holding a 2.6 kg
+# head and link on the item's own joints, mass conditioning off. Does Chaos's mass conditioning (or parent dominance) on
+# those joints stop the winding, with the hold sized from the handle only (pose_hold_hanging_load=0)?
+swing_flail_a_noload|steps-swing_flail_a.txt|pose_hold_hanging_load=0
+swing_flail_a_mass|steps-swing_flail_a_mass.txt|pose_hold_hanging_load=0
+swing_flail_a_parent|steps-swing_flail_a_parent.txt|pose_hold_hanging_load=0
+swing_flail_a_mass_game|steps-swing_flail_a_mass.txt|pose_hold_hanging_load=0;pose_hanging_damping_held=-1
+swing_flail_a_bs_mass|steps-swing_flail_a_mass.txt|pose_hold_flat_arm=0
+flail_a_mass|steps-flail_a_mass.txt|pose_hold_hanging_load=0

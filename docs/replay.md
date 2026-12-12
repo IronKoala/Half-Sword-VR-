@@ -18,6 +18,8 @@ it with right B (the arm measure) makes no marker, unless Y went down 0.8 s or m
 
 Settings (`[Logging]` section): `replay_capture`, `replay_hold_s`, `replay_before_s`,
 `replay_after_s`. Test scripts can press it with `hsvr.replay_mark`.
+At launch the oldest replays are deleted while `replays\` holds more than `keep_replays_gb` (3 GB,
+about a thousand replays); the newest 50 always stay.
 
 ## Reading a capture
 

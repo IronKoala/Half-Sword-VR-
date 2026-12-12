@@ -1,0 +1,53 @@
+[   14.536] [t13592] Body contact: watching Willie's mesh hits (parameters HitComponent, OtherActor, OtherComp, NormalImpulse, Hit, )
+[   14.536] [t13592] Body contact: watching his armour proxies' hits (NewFunction) (parameters Other Actor, Other Comp, A, Body Hit, CallFunc_MapRangeClamped_ReturnValue, CallFunc_ClampVectorSize_ReturnValue, )
+[   14.536] [t13592] Body contact: watching items hitting you (Deal Complex Damage) (parameters Hit Component, Collided Component, Hit Bone, Location, Normal, Hit Velocity, Hit Impulse, Cutting Power, Stab Rate, Rigidity, Blunt Destruction Int, Lower Threshold In, Damage Parent Bone?, Kick Power, Hit Box, Extra High Velocity, Draw Cut, Hit Surface, Damage Out, Cutting Rate Out, Rigidity Out, Material Density Out, Lower Threshold Out, External Armor Collision, Hit Slots, Hit Box Extent, Damage, Cutting Power Out, Material Density, Hit Result, Def Stab, Def Cut, Def Blunt, NewLocalVar, Hit Component Out, Out Point, Out Norm, Original Skeleton, surface, Actor, Temp_byte_Variable, CallFunc_Add_DoubleDouble_ReturnValue, CallFunc_VSize_ReturnValue, CallFunc_Multiply_DoubleDouble_ReturnValue, CallFunc_ComponentHasTag_ReturnValue, Temp_real_Variable, Temp_real_Variable_1, Temp_real_Variable_2, Temp_real_Variable_3, Temp_real_Variable_4, Temp_real_Variable_5, Temp_real_Variable_6, Temp_real_Variable_7, Temp_real_Variable_8, CallFunc_BreakHitResult_bBlockingHit, CallFunc_BreakHitResult_bInitialOverlap, CallFunc_BreakHitResult_Time, CallFunc_BreakHitResult_Distance, CallFunc_BreakHitResult_Location, CallFunc_BreakHitResult_ImpactPoint, CallFunc_BreakHitResult_Normal, CallFunc_BreakHitResult_ImpactNormal, CallFunc_BreakHitResult_PhysMat, CallFunc_BreakHitResult_HitActor, CallFunc_BreakHitResult_HitComponent, CallFunc_BreakHitResult_HitBoneName, CallFunc_BreakHitResult_BoneName, CallFunc_BreakHitResult_HitItem, CallFunc_BreakHitResult_ElementIndex, CallFunc_BreakHitResult_FaceIndex, CallFunc_BreakHitResult_TraceStart, CallFunc_BreakHitResult_TraceEnd, K2Node_MakeArray_Array, CallFunc_Conv_DoubleToVector_ReturnValue, CallFunc_BooleanOR_ReturnValue, CallFunc_BooleanOR_ReturnValue_1, CallFunc_BooleanOR_ReturnValue_2, CallFunc_Not_PreBool_ReturnValue, CallFunc_BooleanOR_ReturnValue_3, CallFunc_Conv_DoubleToVector_ReturnValue_1, CallFunc_BooleanOR_ReturnValue_4, CallFunc_BooleanOR_ReturnValue_5, CallFunc_Not_PreBool_ReturnValue_1, Temp_int_Loop_Count
+[   26.627] [t13592] Script: 19 s: hsvr.expect foe_dist >= 0 (record) where he stands after the placement (actor to actor, cm) (13:13:00.045 UTC)
+[   26.627] [t13592] EXPECT PASS: foe_dist >= 0 (is 80.0027) - (record) where he stands after the placement (actor to actor, cm)
+[   26.835] [t13592] Script: 19 s: hsvr.wait foe_dist < 70 4 0 walked up to him (13:13:00.253 UTC)
+[   26.974] [t13592] WAIT OK: foe_dist < 70 (is 69.819) after 0.14 s - walked up to him
+[   27.032] [t13592] Contact: Shield_Pavise_Light_C_2147481749 touches Willie_BP_C_2147482012: his hold on it is flat's own spring while they touch (pose_contact_flat)
+[   27.045] [t13592] Body hit: Willie_BP_C_2147482012 last hit impulse 0, health 100.0 -> 99.0, consciousness 98 -> 95, hit by limbs 0, by Shield_Pavise_Light_C_2147481749.Pavise
+[   27.155] [t13592] Body hit: Willie_BP_C_2147482012 last hit impulse 0, health 99.0 -> 97.8, consciousness 93 -> 93, hit by limbs 0, by Willie_BP_C_2147482012.Box1
+[   27.253] [t13592] Body hit: Willie_BP_C_2147482012 last hit impulse 0, health 97.9 -> 97.5, consciousness 89 -> 89, hit by limbs 0, by Shield_Pavise_Light_C_2147481749.Pavise
+[   27.267] [t13592] Body hit: Willie_BP_C_2147482012 last hit impulse 0, health 97.5 -> 96.4, consciousness 89 -> 88, hit by limbs 0, by Willie_BP_C_2147482012.Box1
+[   27.364] [t13592] Body hit: Willie_BP_C_2147482012 last hit impulse 0, health 96.4 -> 95.4, consciousness 85 -> 85, hit by limbs 0, by Shield_Pavise_Light_C_2147481749.Pavise
+[   27.378] [t13592] Body hit: Willie_BP_C_2147482012 last hit impulse 0, health 95.4 -> 93.6, consciousness 85 -> 84, hit by limbs 0, by Shield_Pavise_Light_C_2147481749.Pavise
+[   27.392] [t13592] Body hit: Willie_BP_C_2147482012 last hit impulse 0, health 93.6 -> 92.9, consciousness 84 -> 84, hit by limbs 0, by Shield_Pavise_Light_C_2147481749.Pavise
+[   27.477] [t13592] Body contact: your Head (4.2 kg) hit by Willie_BP_C_2147482012's Head (4.4 kg): impulse 419 -> 14 (closing 7 cm/s, your part 188 cm/s, his 77 cm/s)
+[   27.489] [t13592] Body hit: Willie_BP_C_2147482012 last hit impulse 542, health 92.9 -> 92.9, consciousness 81 -> 81, hit by limbs 0, by Willie_BP_C_2147481987.CharacterMesh0 (you)
+[   27.533] [t13592] Body contact: your hand_r into Willie_BP_C_2147482012's Head: impulse 266 kept (closing 213 cm/s, cap 445) [tracked hand + arm]
+[   27.584] [t13592] Script: 20 s: hsvr.expect foe_dist < 95 he stands within reach (actor to actor, cm) (13:13:01.003 UTC)
+[   27.585] [t13592] EXPECT PASS: foe_dist < 95 (is 50.596) - he stands within reach (actor to actor, cm)
+[   27.685] [t13592] Body contact: your Head (4.2 kg) hit by Willie_BP_C_2147482012's Head (4.4 kg): impulse 631 -> 24 (closing 11 cm/s, your part 169 cm/s, his 62 cm/s)
+[   27.973] [t13592] Script: 20 s: hsvr.expect foe_dist >= 0 (record) distance 0.4 s into the first punch (13:13:01.392 UTC)
+[   27.974] [t13592] EXPECT PASS: foe_dist >= 0 (is 58.3321) - (record) distance 0.4 s into the first punch
+[   28.058] [t13592] Body hit: Willie_BP_C_2147482012 last hit impulse 542, health 93.2 -> 91.2, consciousness 67 -> 3, hit by limbs 0, by Shield_Pavise_Light_C_2147481749.Pavise
+[   28.128] [t13592] Body hit: Willie_BP_C_2147482012 last hit impulse 542, health 91.2 -> 90.9, consciousness 6 -> 6, hit by limbs 0, by Willie_BP_C_2147482012.Box1
+[   28.473] [t13592] Script: 21 s: hsvr.expect foe_dist >= 0 (record) distance 0.9 s after (13:13:01.892 UTC)
+[   28.473] [t13592] EXPECT PASS: foe_dist >= 0 (is 58.8283) - (record) distance 0.9 s after
+[   28.544] [t13592] Body hit: Willie_BP_C_2147482012 last hit impulse 130, health 91.0 -> 91.1, consciousness 21 -> 21, hit by limbs 0, by Willie_BP_C_2147481987.CharacterMesh0 (you)
+[   28.546] [t13592] Body contact: your hand_l (4.0 kg) into Willie_BP_C_2147482012's Head (4.4 kg): impulse 440 -> 45 (closing 22 cm/s, your part 30 cm/s, his 105 cm/s) [tracked hand + arm]
+[   28.853] [t13592] Body contact: your thigh_r hit by Willie_BP_C_2147482012's thigh_l: impulse 961 -> 0 (your legs on a person hurt only in a kick, player_legs_no_body_hits)
+[   28.866] [t13592] Body contact: your spine_05 (5.4 kg) hit by Willie_BP_C_2147482012's Head (4.4 kg): impulse 607 -> 128 (closing 53 cm/s, your part 186 cm/s, his 121 cm/s)
+[   29.061] [t13592] Contact: Shield_Pavise_Light_C_2147481749 touches Willie_BP_C_2147482012: his hold on it is flat's own spring while they touch (pose_contact_flat)
+[   29.077] [t13592] Body hit: Willie_BP_C_2147482012 last hit impulse 130, health 91.1 -> 91.0, consciousness 33 -> 31, hit by limbs 0, by Shield_Pavise_Light_C_2147481749.Pavise
+[   29.086] [t13592] Body hit: Willie_BP_C_2147482012 last hit impulse 130, health 91.0 -> 89.5, consciousness 31 -> 31, hit by limbs 0, by Willie_BP_C_2147481987.CharacterMesh0 (you)
+[   29.088] [t13592] Body contact: your hand_r (4.0 kg) hit by Willie_BP_C_2147482012's spine_05 (5.6 kg): impulse 1715 -> 174 (closing 75 cm/s, your part 792 cm/s, his 156 cm/s) [tracked hand + arm]
+[   29.088] [t13592] Body contact: your hand_r hit by Willie_BP_C_2147482012's spine_05: impulse 320 kept (closing 207 cm/s, cap 482) [tracked hand + arm]
+[   29.186] [t13592] Contact: Weapon_Fists_C_2147481700 touches Willie_BP_C_2147482012: his hold on it is flat's own spring while they touch (pose_contact_flat)
+[   29.253] [t13592] Body hit: Willie_BP_C_2147482012 last hit impulse 130, health 89.5 -> 89.4, consciousness 34 -> 34, hit by limbs 0, by Willie_BP_C_2147481987.CharacterMesh0 (you)
+[   29.294] [t13592] Body hit: Willie_BP_C_2147482012 last hit impulse 130, health 89.4 -> 89.0, consciousness 34 -> 35, hit by limbs 0, by Shield_Pavise_Light_C_2147481749.Pavise
+[   29.309] [t13592] Body hit: Willie_BP_C_2147482012 last hit impulse 130, health 89.0 -> 88.6, consciousness 35 -> 35, hit by limbs 0, by Shield_Pavise_Light_C_2147481749.Pavise
+[   29.779] [t13592] Script: 22 s: hsvr.expect foe_dist < 250 (record) distance after the first punch: not thrown across the room (13:13:03.198 UTC)
+[   29.779] [t13592] EXPECT PASS: foe_dist < 250 (is 112.294) - (record) distance after the first punch: not thrown across the room
+[   31.324] [t13592] Contact: Shield_Pavise_Light_C_2147481749 touches Willie_BP_C_2147482012: his hold on it is flat's own spring while they touch (pose_contact_flat)
+[   31.336] [t13592] Body hit: Willie_BP_C_2147482012 last hit impulse 0, health 88.7 -> 86.9, consciousness 66 -> 0, hit by limbs 0, by Shield_Pavise_Light_C_2147481749.Pavise
+[   31.419] [t13592] Body hit: Willie_BP_C_2147482012 last hit impulse 0, health 86.9 -> 86.7, consciousness 3 -> 4, hit by limbs 0, by Shield_Pavise_Light_C_2147481749.Pavise
+[   31.461] [t13592] Body hit: Willie_BP_C_2147482012 last hit impulse 0, health 86.7 -> 86.6, consciousness 5 -> 6, hit by limbs 0, by Shield_Pavise_Light_C_2147481749.Pavise
+[   33.505] [t13592] Contact: Shield_Pavise_Light_C_2147481749 touches Willie_BP_C_2147482012: his hold on it is flat's own spring while they touch (pose_contact_flat)
+[   33.517] [t13592] Body hit: Willie_BP_C_2147482012 last hit impulse 0, health 86.8 -> 86.3, consciousness 35 -> 29, hit by limbs 0, by Shield_Pavise_Light_C_2147481749.Pavise
+[   33.533] [t13592] Contact: Weapon_Fists_C_2147481641 touches Willie_BP_C_2147482012: his hold on it is flat's own spring while they touch (pose_contact_flat)
+[   33.544] [t13592] Body hit: Willie_BP_C_2147482012 last hit impulse 0, health 86.3 -> 84.7, consciousness 29 -> 29, hit by limbs 0, by BP_Weapon_Tool_Scissors_C_2147481945.Weapon
+[   33.739] [t13592] Body hit: Willie_BP_C_2147482012 last hit impulse 0, health 84.7 -> 84.6, consciousness 30 -> 30, hit by limbs 0, by Shield_Pavise_Light_C_2147481749.Pavise
+[   34.376] [t13592] Script: 27 s: hsvr.expect foe_dist < 300 (record) distance after three punches (13:13:07.795 UTC)
+[   34.376] [t13592] EXPECT PASS: foe_dist < 300 (is 194.094) - (record) distance after three punches

@@ -1,0 +1,7 @@
+# fresh
+# Dec 11 frame-rate options: 9 passive foes, no frame cap, perf_log_seconds=2, 60 s of standing still. Compared across
+# ini keys (log_frames on/off) to price the mod's own per-frame cost in a big room.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+1.0:r.ScreenPercentage 60
+61.0:hsvr.expect room_ready = 1 end

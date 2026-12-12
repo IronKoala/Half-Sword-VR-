@@ -1,0 +1,19 @@
+# Round 45: matched-speed swing from a dead stop (arm_move 21 12): the hold's gain (stiffness, ini only) his 25 vs 100 vs 300 at size 1.75 (gain_small fixed 1.05). VR lag was 30-87 cm, flat's handle is locked to the hand. Odd runs on C, even on D.
+sw12_g25_1|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_g100_1|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=100
+sw12_g300_1|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=300
+sw12_g25_2|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_g100_2|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=100
+sw12_g300_2|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=300
+sw12_g25_3|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_g100_3|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=100
+sw12_g300_3|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=300
+sw12_g25_4|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_g100_4|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=100
+sw12_g300_4|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=300
+sw12_g25_5|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_g100_5|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=100
+sw12_g300_5|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=300
+sw12_g25_6|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_g100_6|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=100
+sw12_g300_6|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=300

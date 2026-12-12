@@ -1,0 +1,24 @@
+# Foe kicks you (passive foe 70 cm in front, its own Kick Event x3), FLAT reference: how far the game moves the player
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.input_mode keyboard
+4:hsvr.foe_front 55
+5.5:hsvr.mark
+6:hsvr.foe_call Kick Event
+8.8:hsvr.expect player_moved_max >= 0 (record) after kick 1 player_moved_max
+8.81:hsvr.expect player_moved >= 0 (record) after kick 1 player_moved
+8.82:hsvr.expect knock_pushes >= 0 (record) after kick 1 knock_pushes
+8.83:hsvr.expect player_fallen_ticks >= 0 (record) after kick 1 player_fallen_ticks
+9:hsvr.foe_front 55
+9.5:hsvr.foe_call Kick Event
+12.3:hsvr.expect player_moved_max >= 0 (record) after kick 2 player_moved_max
+12.31:hsvr.expect player_moved >= 0 (record) after kick 2 player_moved
+12.32:hsvr.expect knock_pushes >= 0 (record) after kick 2 knock_pushes
+12.33:hsvr.expect player_fallen_ticks >= 0 (record) after kick 2 player_fallen_ticks
+12.5:hsvr.foe_front 55
+13:hsvr.foe_call Kick Event
+15.8:hsvr.expect player_moved_max >= 0 (record) after kick 3 player_moved_max
+15.81:hsvr.expect player_moved >= 0 (record) after kick 3 player_moved
+15.82:hsvr.expect knock_pushes >= 0 (record) after kick 3 knock_pushes
+15.83:hsvr.expect player_fallen_ticks >= 0 (record) after kick 3 player_fallen_ticks
+16:quit

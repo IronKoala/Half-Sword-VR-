@@ -1,0 +1,2 @@
+# m20 round 21: his own 1370 hang replayed (needs his save in the copy: his min Willie and Blade_G_70 sword)
+his_1370|steps-his_1370.txt|hold_blocker_log=1
