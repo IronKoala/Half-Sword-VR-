@@ -1,3 +1,4 @@
+# fresh
 # Surrender (surrender_input 1): right A held past kick_tap_s presses the game's own G until let go. Held 3 s with the
 # fight still on, he gives up as with G held in flat (about 2 s at full health).
 0.5:hsvr.wait room_ready = 1 6 0 room revealed

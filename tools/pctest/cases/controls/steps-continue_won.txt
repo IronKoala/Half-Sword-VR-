@@ -1,3 +1,4 @@
+# fresh
 # After a won fight, right A held = G held: the game's own check sees the win and continues (VO Deescalate: UI_WIN,
 # Player Match End), not a surrender.
 0.5:hsvr.wait room_ready = 1 6 0 room revealed
