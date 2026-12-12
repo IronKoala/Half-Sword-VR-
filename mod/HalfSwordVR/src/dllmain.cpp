@@ -73,7 +73,7 @@ namespace
     // answer is kept per class (or per function, for parameters) and name. Classes and functions are
     // dropped when the game frees them (lookup_cache_prune, from gc_sync). A receiver that is itself a
     // class or struct is looked up the old way: UE4SS then searches that struct, not its class.
-    enum LookupKind : int { LkProp, LkPropNumbered, LkFunc, LkIsA, LkParam, LkCount };
+    enum LookupKind : int { LkProp, LkPropNumbered, LkFunc, LkIsA, LkParam, LkInputEvent, LkComponentEvent, LkCount };
     struct LookupKey
     {
         const void* owner;
@@ -815,6 +815,112 @@ namespace
         if (!property || property->GetClass().GetName() != STR("StructProperty")) return nullptr;
         return static_cast<FStructProperty*>(property)->GetStruct();
     }
+
+    // A member of a Blueprint-made struct by the name shown in the editor. The cooked name carries a
+    // number and the member's GUID ("Equipment_26_741A2FC641801842FE691295645C604F"), which change when the
+    // struct is edited in a game update; the plain name does not. Takes "<name>" itself or
+    // "<name>_<digits>_<32 hex digits>", nothing else ("Equipment" never matches "EquipmentSlots_3_...").
+    FProperty* bp_struct_member(UScriptStruct* type, const TCHAR* name)
+    {
+        if (!type) return nullptr;
+        const std::wstring want = name;
+        for (UStruct* level = type; level; level = level->GetSuperStruct())
+            for (FProperty* member : level->ForEachProperty())
+            {
+                std::wstring n = member->GetName();
+                if (n == want) return member;
+                if (n.size() < want.size() + 36 || n.compare(0, want.size(), want) != 0 || n[want.size()] != L'_') continue;
+                size_t i = want.size() + 1, digits = 0;
+                while (i < n.size() && std::iswdigit(n[i])) ++i, ++digits;
+                if (!digits || i >= n.size() || n[i] != L'_' || n.size() - i - 1 != 32) continue;
+                bool hex = true;
+                for (size_t k = i + 1; k < n.size() && hex; ++k) hex = std::iswxdigit(n[k]) != 0;
+                if (hex) return member;
+            }
+        return nullptr;
+    }
+
+    // ---- Blueprint events by what they are bound to, not by their generated names ------------------
+    // An input-action event or a component event in a Blueprint compiles to a function named after the
+    // editor node that made it ("InpActEvt_Jump_K2Node_InputActionEvent_14", "BndEvt__..._K2Node_
+    // ComponentBoundEvent_0_..."). That node number shifts whenever the developer adds or removes nodes, so
+    // a game update can rename the function. The class keeps its own reflected record of what each such
+    // function is bound to (UBlueprintGeneratedClass::DynamicBindingObjects: an InputActionDelegateBinding
+    // with InputActionDelegateBindings {InputActionName, InputKeyEvent, FunctionNameToBind} and a
+    // ComponentDelegateBinding with ComponentDelegateBindings {ComponentPropertyName, DelegatePropertyName,
+    // FunctionNameToBind}); the function is looked up there, in the class and then its parents.
+    UFunction* bp_bound_function(UClass* cls, const TCHAR* binding_class, const TCHAR* list_name, const std::function<bool(UScriptStruct*, const uint8_t*)>& match)
+    {
+        for (UStruct* level = cls; level; level = level->GetSuperStruct())
+        {
+            UObject* lc = static_cast<UObject*>(level);
+            FProperty* objects = nullptr;
+            for (FProperty* p : TFieldRange<FProperty>(lc->GetClassPrivate(), EFieldIterationFlags::IncludeSuper))
+                if (p->GetName() == STR("DynamicBindingObjects")) { objects = p; break; }
+            if (!objects || objects->GetClass().GetName() != STR("ArrayProperty")) continue;
+            const auto* list = reinterpret_cast<const RawArray*>(reinterpret_cast<const uint8_t*>(lc) + objects->GetOffset_Internal());
+            for (int32_t i = 0; i < list->Num; ++i)
+            {
+                auto* binding = static_cast<UObject*>(list->Data[i]);
+                if (!binding || binding->GetClassPrivate()->GetName() != binding_class) continue;
+                FProperty* entries = nullptr;
+                for (FProperty* p : TFieldRange<FProperty>(binding->GetClassPrivate(), EFieldIterationFlags::IncludeSuper))
+                    if (p->GetName() == list_name) { entries = p; break; }
+                if (!entries || entries->GetClass().GetName() != STR("ArrayProperty")) continue;
+                FProperty* inner = static_cast<FArrayProperty*>(entries)->GetInner();
+                UScriptStruct* type = struct_type(inner);
+                FProperty* fn_name = struct_member(type, STR("FunctionNameToBind"));
+                if (!fn_name) continue;
+                const auto* arr = reinterpret_cast<const RawArray*>(reinterpret_cast<const uint8_t*>(binding) + entries->GetOffset_Internal());
+                const size_t stride = (size_t)inner->GetSize();
+                for (int32_t k = 0; k < arr->Num; ++k)
+                {
+                    const uint8_t* entry = reinterpret_cast<const uint8_t*>(arr->Data) + stride * k;
+                    if (!match(type, entry)) continue;
+                    // By its full path: an FName keeps a trailing _<number> apart, and UE4SS's search by name compares the
+                    // text alone, so "..._InputActionEvent_14" and "..._15" (Jump pressed / released) would be the same.
+                    std::wstring path = lc->GetFullName();
+                    path = path.substr(path.find(L' ') + 1) + STR(":") + reinterpret_cast<const FName*>(entry + fn_name->GetOffset_Internal())->ToString();
+                    return UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, path.c_str());
+                }
+            }
+        }
+        return nullptr;
+    }
+    // The function a Blueprint class runs for an input action: key_event 0 = pressed, 1 = released (EInputEvent).
+    UFunction* input_action_event(UClass* cls, const TCHAR* action, int key_event)
+    {
+        if (!cls) return nullptr;
+        return static_cast<UFunction*>(cached_lookup(LkInputEvent, cls, key_event ? (std::wstring(action) + STR("#released")).c_str() : action, [&]() -> void* {
+            const std::wstring want = action;
+            UFunction* fn = bp_bound_function(cls, STR("InputActionDelegateBinding"), STR("InputActionDelegateBindings"), [&](UScriptStruct* type, const uint8_t* e) {
+                FProperty* an = struct_member(type, STR("InputActionName"));
+                FProperty* ke = struct_member(type, STR("InputKeyEvent"));
+                return an && ke && reinterpret_cast<const FName*>(e + an->GetOffset_Internal())->ToString() == want && *(e + ke->GetOffset_Internal()) == (uint8_t)key_event;
+            });
+            HSVR_LOG("Bindings: %ls input action %ls %s runs %ls", cls->GetName().c_str(), action, key_event ? "released" : "pressed",
+                     fn ? fn->GetName().c_str() : STR("NOTHING FOUND"));
+            return fn;
+        }));
+    }
+    // The function a Blueprint class runs for one of its components' events (component variable name, delegate
+    // name such as OnComponentHit / OnComponentBeginOverlap).
+    UFunction* component_event(UClass* cls, const TCHAR* component, const TCHAR* delegate)
+    {
+        if (!cls) return nullptr;
+        return static_cast<UFunction*>(cached_lookup(LkComponentEvent, cls, (std::wstring(component) + STR("#") + delegate).c_str(), [&]() -> void* {
+            const std::wstring c = component, d = delegate;
+            UFunction* fn = bp_bound_function(cls, STR("ComponentDelegateBinding"), STR("ComponentDelegateBindings"), [&](UScriptStruct* type, const uint8_t* e) {
+                FProperty* cn = struct_member(type, STR("ComponentPropertyName"));
+                FProperty* dn = struct_member(type, STR("DelegatePropertyName"));
+                return cn && dn && reinterpret_cast<const FName*>(e + cn->GetOffset_Internal())->ToString() == c &&
+                       reinterpret_cast<const FName*>(e + dn->GetOffset_Internal())->ToString() == d;
+            });
+            HSVR_LOG("Bindings: %ls %ls.%ls runs %ls", cls->GetName().c_str(), component, delegate, fn ? fn->GetName().c_str() : STR("NOTHING FOUND"));
+            return fn;
+        }));
+    }
+    UClass* bp_class(const TCHAR* path) { return UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, path); }
 
     // Writes three numbers into a vector or rotator field (float or double members, in order).
     bool write_three(uint8_t* field, FProperty* property, double a, double b, double c)
@@ -19531,7 +19637,6 @@ namespace
     // the trigger of the hand on the rear grip fires.
     bool is_crossbow(UObject* w) { return w && is_a(w, STR("BP_Weapon_Ranged_Weapon_Crossbow_Light_C")); }
     bool is_bolt(UObject* w) { return w && is_a(w, STR("BP_Weapon_Ranged_Projectle_Master_C")); }
-    FProperty* struct_member_prefix(UScriptStruct* type, const TCHAR* prefix);
     UObject* load_asset_object(const std::wstring& object_path);
 
     // The crossbow's two grips in its BaseMesh frame: the game's right-hand point (the trigger hand)
@@ -19889,7 +19994,7 @@ namespace
             *count -= 1;
             set_variable(pawn, STR("Bolts in Quiver"), (double)*count);
             if (FProperty* cpp = prop_chain(pawn, STR("Character Passport")))
-                if (FProperty* hc = struct_member_prefix(struct_type(cpp), STR("HairColor")))
+                if (FProperty* hc = bp_struct_member(struct_type(cpp), STR("HairColor")))
                     if (FProperty* a = struct_member(struct_type(hc), STR("A")))
                         *reinterpret_cast<float*>(reinterpret_cast<uint8_t*>(pawn) + cpp->GetOffset_Internal() + hc->GetOffset_Internal() + a->GetOffset_Internal()) =
                             (float)(1.0 - *count / 20.0);
@@ -26670,13 +26775,14 @@ namespace
         double now = hsvr::now_seconds();
         if (now - last_try < 2.0) return;
         last_try = now;
-        const TCHAR* paths[3] = {
-            STR("/Game/Character/Blueprints/Willie_BP.Willie_BP_C:BndEvt__BP_ThirdPersonCharacter_Mesh_K2Node_ComponentBoundEvent_0_ComponentHitSignature__DelegateSignature"),
-            STR("/Game/Character/Blueprints/Willie_BP.Willie_BP_C:NewFunction"), STR("/Game/Character/Blueprints/Willie_BP.Willie_BP_C:Deal Complex Damage")};
+        const TCHAR* paths[3] = {nullptr, STR("/Game/Character/Blueprints/Willie_BP.Willie_BP_C:NewFunction"),
+                                 STR("/Game/Character/Blueprints/Willie_BP.Willie_BP_C:Deal Complex Damage")};
         for (int i = 0; i < 3; ++i)
         {
             if (installed[i]) continue;
-            UFunction* fn = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, paths[i]);
+            // 0: Willie's Mesh OnComponentHit event (BndEvt__..._Mesh_K2Node_ComponentBoundEvent_<n>_ComponentHitSignature...).
+            UFunction* fn = i == 0 ? component_event(bp_class(STR("/Game/Character/Blueprints/Willie_BP.Willie_BP_C")), STR("Mesh"), STR("OnComponentHit"))
+                                   : UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, paths[i]);
             if (!fn) continue;
             installed[i] = true;
             UObjectGlobals::RegisterHook(fn, i == 2 ? &item_contact_hook : &body_contact_hook, [](Unreal::UnrealScriptFunctionCallableContext&, void*) {}, fn);
@@ -27271,8 +27377,7 @@ namespace
         double now = hsvr::now_seconds();
         if (now - last_try < 2.0) return;
         last_try = now;
-        UFunction* fn = UObjectGlobals::StaticFindObject<UFunction*>(
-            nullptr, nullptr, STR("/Game/Character/Blueprints/Willie_BP.Willie_BP_C:BndEvt__BP_ThirdPersonCharacter_Mesh_K2Node_ComponentBoundEvent_0_ComponentHitSignature__DelegateSignature"));
+        UFunction* fn = component_event(bp_class(STR("/Game/Character/Blueprints/Willie_BP.Willie_BP_C")), STR("Mesh"), STR("OnComponentHit"));
         if (!fn) return;
         installed = true;
         UObjectGlobals::RegisterHook(fn, &hit_haptics_body, [](Unreal::UnrealScriptFunctionCallableContext&, void*) {}, fn);
@@ -27853,9 +27958,9 @@ namespace
     UObject* g_ug_pawn = nullptr;
     const wchar_t* const g_ug_names[] = {
         L"Thrust R", L"Thrust L", L"Event Reverse Grip", L"AI  Unstuck Jammed Weapons", L"R Hand Sheath Start", L"L Hand Sheath Start",
-        L"Assign R Weapon Slot", L"Assign L Weapon Slot", L"InpActEvt_Thrust_K2Node_InputActionEvent_0", L"InpActEvt_Thrust_K2Node_InputActionEvent_1",
+        L"Assign R Weapon Slot", L"Assign L Weapon Slot", L"Thrust key pressed", L"Thrust key released", // the input action's events, found by binding (input_action_event)
         L"Call Dismember", L"Dismember Function Initiate", L"Dismemberment Check", L"Event Destroy Self", L"Times Pressed R", L"Times Pressed L"};
-    constexpr int kUgFirstCws = 10, kUgTprR = 14, kUgTprL = 15;
+    constexpr int kUgThrustKey = 8, kUgFirstCws = 10, kUgTprR = 14, kUgTprL = 15;
     void ug_push(int idx, int val)
     {
         g_ug_ring[g_ug_n % 512] = {hsvr::now_seconds(), idx, val};
@@ -27888,7 +27993,9 @@ namespace
         for (int i = 0; i < kUgTprR; ++i)
         {
             std::wstring path = std::wstring(i < kUgFirstCws ? STR("/Game/Character/Blueprints/Willie_BP.Willie_BP_C:") : STR("/Game/Blueprints/Utility/Constraint_Weapon_Stuck_BP.Constraint_Weapon_Stuck_BP_C:")) + g_ug_names[i];
-            UFunction* fn = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, path.c_str());
+            UFunction* fn = i == kUgThrustKey || i == kUgThrustKey + 1
+                                ? input_action_event(bp_class(STR("/Game/Character/Blueprints/Willie_BP.Willie_BP_C")), STR("Thrust"), i - kUgThrustKey)
+                                : UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, path.c_str());
             if (!fn)
             {
                 std::wstring w(g_ug_names[i]);
@@ -28506,9 +28613,8 @@ namespace
                 HSVR_LOG("Item loss: watching K2_DestroyActor for his held, slotted and strapped items");
             }
         if (!box_done)
-            if (UFunction* fn = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr,
-                    STR("/Game/Blueprints/Procedural/ProceduralBlocks/BP_Procedural_Block_Master.BP_Procedural_Block_Master_C:")
-                    STR("BndEvt__BP_Procedural_Block_Master_Destroy Fallen Actors Collision BOx_K2Node_ComponentBoundEvent_1_ComponentBeginOverlapSignature__DelegateSignature")))
+            if (UFunction* fn = component_event(bp_class(STR("/Game/Blueprints/Procedural/ProceduralBlocks/BP_Procedural_Block_Master.BP_Procedural_Block_Master_C")),
+                                                STR("Destroy Fallen Actors Collision BOx"), STR("OnComponentBeginOverlap")))
             {
                 UObjectGlobals::RegisterHook(fn, &item_fallen_box_hook, [](Unreal::UnrealScriptFunctionCallableContext&, void*) {}, nullptr);
                 box_done = true;
@@ -28765,8 +28871,8 @@ namespace
     // WeaponsinSlots R1 0, R2 1, L1 3, L2 4, back 5 (Set Up Right Hand Weapon,
     // Left).
     const uint8_t k_slot_keys[5] = {0, 1, 3, 4, 5}; // by k_slots index
-    const TCHAR* const k_slots_map = STR("WeaponsinSlots_11_B42349384F5EF74DE78A7F870D89656A");
-    const TCHAR* const k_hands_map = STR("WeaponinHands_23_B3FE643741AF91A6DFE51888205C0F05");
+    const TCHAR* const k_slots_map = STR("WeaponsinSlots");
+    const TCHAR* const k_hands_map = STR("WeaponinHands");
 
     struct EquipMap
     {
@@ -28779,8 +28885,8 @@ namespace
     {
         EquipMap m;
         FProperty* passport = pawn ? prop_chain(pawn, STR("Character Passport")) : nullptr;
-        FProperty* equipment = struct_member(struct_type(passport), STR("Equipment_26_741A2FC641801842FE691295645C604F"));
-        FProperty* map = struct_member(struct_type(equipment), name);
+        FProperty* equipment = bp_struct_member(struct_type(passport), STR("Equipment"));
+        FProperty* map = bp_struct_member(struct_type(equipment), name);
         if (!map || map->GetClass().GetName() != STR("MapProperty")) return m;
         m.prop = static_cast<FMapProperty*>(map);
         m.at = reinterpret_cast<uint8_t*>(pawn) + passport->GetOffset_Internal() + equipment->GetOffset_Internal() + map->GetOffset_Internal();
@@ -34375,12 +34481,13 @@ namespace
     // spine_05, in the same frame, so the rest of the game's rule (threat lerp, size clamp, overhead override for a
     // fallen target) runs as written. Thrusts (aim 0) and polearm/half-sword swings have no target
     // point and are not touched.
-    // The statement after that call (Stack.Code after it returns), by ExecuteUbergraph_AI_BP's bytecode size: the
-    // Nov 17 build (168071: call, next) and the current game (build of Nov 22, 168349: the same block
-    // shifted, call, next; re-read 2026-12-11). Any other size = a game build not checked: left alone.
-    struct FoeAimBuild { int32_t size; long long next; };
-    constexpr FoeAimBuild kFoeAimBuilds[] = {{168349, 50978}, {168071, 52268}};
+    // That call is recognised by its own bytecode, not by a position in the graph (positions shift with every game
+    // build: in the Nov 17 build, in the Nov 22 build). Its last argument is the AI's own "Target
+    // Spine_05 Loc", read straight off the instance, so the 10 bytes before where the caller's Code stands after the
+    // call are EX_InstanceVariable (0x01), that property's address, EX_EndFunctionParms (0x16). The first call that
+    // reads so gives its place (g_foe_aim_next); a second place reading so would make the aim ambiguous: then OFF.
     long long g_foe_aim_next = -1;
+    bool g_foe_aim_ambiguous = false;
     UFunction* g_foe_aim_ug = nullptr;           // ExecuteUbergraph_AI_BP once seen
     UFunction* g_foe_aim_not[64] = {};           // other callers already ruled out (cheap reject)
     int g_foe_aim_not_n = 0;
@@ -34407,6 +34514,18 @@ namespace
         return sum;
     }
 
+    // Does the script call that has just returned (code = the caller's Code after it) end with the argument
+    // "Target Spine_05 Loc" of the AI running it (see above).
+    bool foe_aim_call_reads_target_spine(UObject* ai, UFunction* caller, const uint8_t* code)
+    {
+        FProperty* spine = ai ? prop_chain(ai, STR("Target Spine_05 Loc")) : nullptr;
+        const uint8_t* begin = caller->GetScript().GetData();
+        if (!spine || !begin || code - begin < 10) return false;
+        void* named = nullptr;
+        std::memcpy(&named, code - 9, sizeof named);
+        return code[-10] == 0x01 && code[-1] == 0x16 && named == static_cast<void*>(spine);
+    }
+
     void foe_aim_post(Unreal::UnrealScriptFunctionCallableContext& context, void*)
     {
         // UE4SS runs a hooked native called from script on a frame of its own (UFunctionStructs.cpp UnrealScriptFunctionHook:
@@ -34422,32 +34541,40 @@ namespace
             if (g_foe_aim_ug) return;
             for (int i = 0; i < g_foe_aim_not_n; ++i)
                 if (g_foe_aim_not[i] == caller) return;
-            bool ug = caller->GetName() == STR("ExecuteUbergraph_AI_BP");
-            if (ug)
-            {
-                for (const FoeAimBuild& b : kFoeAimBuilds)
-                    if (caller->GetScript().Num() == b.size) g_foe_aim_next = b.next;
-                if (g_foe_aim_next < 0)
-                {
-                    HSVR_LOG("FoeAim: AI_BP's graph is %d bytes, not a build this was checked against (game updated?): weak-spot aim OFF",
-                             (int)caller->GetScript().Num());
-                    ug = false;
-                }
-            }
-            if (!ug)
+            if (caller->GetName() != STR("ExecuteUbergraph_AI_BP"))
             {
                 if (g_foe_aim_not_n < 64) g_foe_aim_not[g_foe_aim_not_n++] = caller;
                 return;
             }
             g_foe_aim_ug = caller;
-            HSVR_LOG("FoeAim: found the foes' swing aim (ExecuteUbergraph_AI_BP, %d bytes, next statement @%lld)", (int)caller->GetScript().Num(), g_foe_aim_next);
+            HSVR_LOG("FoeAim: the foes' graph calls InverseTransformLocation (ExecuteUbergraph_AI_BP, %d bytes); looking for the swing aim's call",
+                     (int)caller->GetScript().Num());
         }
+        if (g_foe_aim_ambiguous) return;
         long long at = (long long)(code - caller->GetScript().GetData());
+        if (at != g_foe_aim_next)
         {
-            static int shown = 0; // the first few graph calls, to confirm the offset rule
-            if (shown < 12) ++shown, HSVR_LOG("FoeAim: graph call at @%lld by %ls", at, up->Object() ? up->Object()->GetName().c_str() : STR("?"));
+            bool reads = foe_aim_call_reads_target_spine(up->Object(), caller, code);
+            static int shown = 0; // the first few other graph calls, to show what the rule saw
+            if (shown < 12)
+            {
+                ++shown;
+                char bytes[40] = "";
+                if (at >= 10)
+                    for (int k = 10; k >= 1; --k) snprintf(bytes + 3 * (10 - k), 4, "%02x ", code[-k]);
+                HSVR_LOG("FoeAim: graph call at @%lld by %ls (bytes before: %s): %s", at, up->Object() ? up->Object()->GetName().c_str() : STR("?"), bytes,
+                         reads ? "reads Target Spine_05 Loc" : "another call");
+            }
+            if (!reads) return;
+            if (g_foe_aim_next >= 0)
+            {
+                g_foe_aim_ambiguous = true;
+                HSVR_LOG("FoeAim: a second call reads Target Spine_05 Loc (@%lld besides @%lld; game changed?): weak-spot aim OFF", at, g_foe_aim_next);
+                return;
+            }
+            g_foe_aim_next = at;
+            HSVR_LOG("FoeAim: found the foes' swing aim: the call ending @%lld reads Target Spine_05 Loc", at);
         }
-        if (at != g_foe_aim_next) return;
         using hsvr::Vec3;
         UObject* ai = up->Object();
         UObject* target = ai ? object_property(ai, STR("Target")) : nullptr;
@@ -37387,16 +37514,6 @@ namespace
         return nullptr;
     }
 
-    FProperty* struct_member_prefix(UScriptStruct* type, const TCHAR* prefix)
-    {
-        if (!type) return nullptr;
-        std::wstring want = prefix;
-        for (UStruct* level = type; level; level = level->GetSuperStruct())
-            for (FProperty* member : level->ForEachProperty())
-                if (member->GetName().rfind(want, 0) == 0) return member;
-        return nullptr;
-    }
-
     // Finds a weapon passport in a Free Mode inventory data asset: Inventory.WeaponPssports[index].
     // The game spells the member "WeaponPssports". Returns the passport's bytes, or nullptr.
     // asset_path "gi": the game's live free mode list (GI_Settings "Free Mode Player Inventory": the data asset's
@@ -37414,7 +37531,7 @@ namespace
         }
         FProperty* inventory = class_member(asset, gi ? STR("Free Mode Player Inventory") : STR("Inventory"));
         UScriptStruct* type = struct_type(inventory);
-        FProperty* list = struct_member_prefix(type, STR("WeaponPssports"));
+        FProperty* list = bp_struct_member(type, STR("WeaponPssports"));
         if (!list || list->GetClass().GetName() != STR("ArrayProperty"))
         {
             HSVR_LOG("Script: hsvr.give_weapon: %ls has no Inventory.WeaponPssports list", asset->GetFullName().c_str());
@@ -38420,7 +38537,7 @@ namespace
         uint8_t* passport = pp ? gc.buffer.data() + pp->GetOffset_Internal() : nullptr;
         double height = 0.5;
         if (passport)
-            if (FProperty* h = struct_member_prefix(struct_type(pp), STR("Height")))
+            if (FProperty* h = bp_struct_member(struct_type(pp), STR("Height")))
             {
                 uint8_t* at = passport + h->GetOffset_Internal();
                 height = h->GetClass().GetName() == STR("DoubleProperty") ? *reinterpret_cast<double*>(at) : *reinterpret_cast<float*>(at);
@@ -39131,7 +39248,7 @@ namespace
             UObject* cls = nullptr;
             if (loot)
                 if (FProperty* pp = prop_chain(loot, STR("Weapon Passport")))
-                    if (FProperty* wc = struct_member_prefix(struct_type(pp), STR("WeaponClass")))
+                    if (FProperty* wc = bp_struct_member(struct_type(pp), STR("WeaponClass")))
                         cls = *reinterpret_cast<UObject**>(reinterpret_cast<uint8_t*>(loot) + pp->GetOffset_Internal() + wc->GetOffset_Internal());
             if (!cls)
             {
@@ -42698,17 +42815,13 @@ namespace
                 double value = atof(rest.c_str() + sp + 1);
                 bool ok = false;
                 if (FProperty* pp = prop_chain(pawn, STR("Character Passport")))
-                    if (UScriptStruct* st = struct_type(pp))
-                        for (FProperty* member : st->ForEachProperty())
-                        {
-                            std::wstring n = member->GetName();
-                            if (n.rfind(want + STR("_"), 0) != 0) continue;
-                            uint8_t* at = reinterpret_cast<uint8_t*>(pawn) + pp->GetOffset_Internal() + member->GetOffset_Internal();
-                            auto kind = member->GetClass().GetName();
-                            if (kind == STR("DoubleProperty")) *reinterpret_cast<double*>(at) = value, ok = true;
-                            else if (kind == STR("FloatProperty")) *reinterpret_cast<float*>(at) = (float)value, ok = true;
-                            break;
-                        }
+                    if (FProperty* member = bp_struct_member(struct_type(pp), want.c_str()))
+                    {
+                        uint8_t* at = reinterpret_cast<uint8_t*>(pawn) + pp->GetOffset_Internal() + member->GetOffset_Internal();
+                        auto kind = member->GetClass().GetName();
+                        if (kind == STR("DoubleProperty")) *reinterpret_cast<double*>(at) = value, ok = true;
+                        else if (kind == STR("FloatProperty")) *reinterpret_cast<float*>(at) = (float)value, ok = true;
+                    }
                 HSVR_LOG("Script: hsvr.passport_set %ls = %g (%s)", want.c_str(), value, ok ? "set" : "NOT FOUND");
                 continue;
             }
@@ -43941,9 +44054,9 @@ namespace
                 }
                 FProperty* pp = class_member(actor, STR("Armor Passport"));
                 UScriptStruct* pt = struct_type(pp);
-                FProperty* core = struct_member_prefix(pt, STR("ArmorCore_"));
-                FProperty* slot = struct_member_prefix(pt, STR("Slot_"));
-                FProperty* id = struct_member_prefix(pt, STR("ID_"));
+                FProperty* core = bp_struct_member(pt, STR("ArmorCore"));
+                FProperty* slot = bp_struct_member(pt, STR("Slot"));
+                FProperty* id = bp_struct_member(pt, STR("ID"));
                 double armor_slot = read_number_variable(actor, STR("Armor Slot"));
                 if (pp && core && slot && id && armor_slot >= 0.0)
                 {
@@ -43954,8 +44067,8 @@ namespace
                     for (int k = 0; k < 3; ++k)
                     {
                         if (modules[k] < 0) continue;
-                        std::wstring name = STR("Module") + std::to_wstring(k + 1) + STR("_");
-                        FProperty* mp = struct_member_prefix(pt, name.c_str());
+                        std::wstring name = STR("Module") + std::to_wstring(k + 1);
+                        FProperty* mp = bp_struct_member(pt, name.c_str());
                         if (mp) *reinterpret_cast<int32_t*>(base + mp->GetOffset_Internal()) = modules[k];
                         HSVR_LOG("Script: hsvr.wear: passport Module%d = %d%s", k + 1, modules[k], mp ? "" : " (member NOT FOUND)");
                     }
@@ -45835,7 +45948,7 @@ namespace
     // Jump and slow motion on the controllers: the game's own input events, called the way a key
     // press calls them (InputAction "Jump" = Space, "SloMo" = F in DefaultInput.ini). Nothing of
     // either is redone by the mod: the game's own rules decide (Willie's event graph):
-    // - Jump press (K2Node_InputActionEvent_14): Rest and Is Crouched?? off, Timeline_4
+    // - Jump press (input action Jump pressed; K2Node_InputActionEvent_14 in the Nov 17 build): Rest and Is Crouched?? off, Timeline_4
     //   from the start, which raises Jump Rate. Release (_15): with Jump Rate >= 0.5, a
     //   foot near the ground and not already Jump Pressed, Last Jump Power = Jump Rate and 0.2 s later
     //   Jump Pressed for 0.4 s; with less Jump Rate it is the game's tap-kick (Kick Event).
@@ -45981,8 +46094,10 @@ namespace
         bool live = state.active && state.focused;
         UObject* pawn = nullptr;
         find_pawn_mesh(&pawn);
-        auto call = [&](const TCHAR* name) -> bool {
-            UFunction* fn = pawn ? func_chain(pawn, name) : nullptr;
+        // The game's own input-action event on his class (InpActEvt_<action>_K2Node_InputActionEvent_<n>), found by its
+        // binding: key_event 0 = pressed, 1 = released.
+        auto call = [&](const TCHAR* action, int key_event) -> bool {
+            UFunction* fn = pawn ? input_action_event(pawn->GetClassPrivate(), action, key_event) : nullptr;
             if (!fn) return false;
             std::vector<uint8_t> block = param_block(fn);
             pawn->ProcessEvent(fn, block.data());
@@ -46039,7 +46154,7 @@ namespace
         {
             x_down = true;
             x_since = now;
-            bool ok = call(STR("InpActEvt_Jump_K2Node_InputActionEvent_14"));
+            bool ok = call(STR("Jump"), 0);
             HSVR_LOG("Jump: %s down: game's Jump press %s", from_dpad ? "left D-pad Down" : "right stick up", ok ? "called" : (pawn ? "NOT FOUND on the character" : "skipped (no character)"));
         }
         else if (!x && x_down)
@@ -46085,7 +46200,7 @@ namespace
                 else
                     what = "a jump";
             }
-            bool ok = call(STR("InpActEvt_Jump_K2Node_InputActionEvent_15"));
+            bool ok = call(STR("Jump"), 1);
             if (hop && ok) set_variable(pawn, STR("Last Jump Power"), (std::max)(0.0, cfg.jump_tap_power));
             HSVR_LOG("Jump: %s let go after %.2f s (Jump Rate %.2f: %s): game's Jump release %s%s [feet near ground: game %d, mod traces %d; already jumping/climbing %d]",
                      from_dpad ? "left D-pad Down" : "right stick up", now - x_since, rate, what, ok ? "called" : (pawn ? "NOT FOUND on the character" : "skipped (no character)"),
@@ -46120,7 +46235,7 @@ namespace
         if ((stick_pressed && cfg.slowmo_input == 2) || (tap && cfg.slowmo_input == 1))
         {
             bool was = bool_property(pawn, STR("Slomo Active"));
-            bool ok = call(STR("InpActEvt_SloMo_K2Node_InputActionEvent_8"));
+            bool ok = call(STR("SloMo"), 0);
             bool is = bool_property(pawn, STR("Slomo Active"));
             HSVR_LOG("SloMo: %s: game's SloMo %s, Slomo Active %d -> %d (stamina %.2f, consciousness %.0f, Body Skill %.2f)",
                      tap ? "right A tapped" : "right stick click", ok ? "called" : (pawn ? "NOT FOUND on the character" : "skipped (no character)"), (int)was, (int)is,
@@ -46615,9 +46730,9 @@ namespace
     SegOpen g_seg_open[64];
     int g_seg_open_n = 0;
     bool g_seg_on = false;
-    // FFrame (UE 5.4): FOutputDevice (vtable + 2 bools = 16 bytes), then Node, Object, Code, Locals.
-    inline UFunction* frame_node(void* f) { return *reinterpret_cast<UFunction**>(static_cast<uint8_t*>(f) + 0x10); }
-    inline const uint8_t* frame_code(void* f) { return *reinterpret_cast<const uint8_t**>(static_cast<uint8_t*>(f) + 0x20); }
+    // The script frame through UE4SS's own FFrame (its layout comes with UE4SS's engine-version support).
+    inline UFunction* frame_node(void* f) { return static_cast<FFrame*>(f)->Node(); }
+    inline const uint8_t* frame_code(void* f) { return static_cast<FFrame*>(f)->Code(); }
 
     // A segment is keyed by where execution LANDS after a flow opcode (the jump target, the popped
     // sequence pin, or the next statement when a branch is not taken), so its time is that code's.
