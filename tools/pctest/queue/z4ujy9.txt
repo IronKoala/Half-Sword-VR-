@@ -1,0 +1,8 @@
+ROUND 1: PICTURES OF THE LEFT FIST ON THE HEAVY PAVISE SIDE BAR (no install, no ini change).
+Build this branch's tip as it is now. Run tools/pctest/cases/z4ujy9/list-r1.txt on one free test copy (not one another thread is
+using; -Window offscreen). The game window must be captured at each "SNAP <name>" expect (hand_front, hand_outside, hand_above,
+hand_inside, hand_behind): use a window capture that works offscreen (PrintWindow / the runner's own capture if it has one), not a
+desktop grab, and check each PNG is not black before moving on. Save them as
+tools/pctest/evidence/z4ujy9/r1/<case>-<snap>.png (downscale to max 1280 px wide), plus lines-<case>.txt with every log line of
+the case containing "Pavise:", "Wrap:", "Wrist:", "Fingers left", "EXPECT". Commit those files (only those) to this branch and push,
+then report: pass/fail, the EXPECT values, and the commit sha.
