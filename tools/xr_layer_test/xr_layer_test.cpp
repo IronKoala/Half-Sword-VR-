@@ -64,6 +64,9 @@ static std::string run(bool use_layers, const std::string& skip)
     end_frame(XR_NULL_HANDLE, nullptr);
     char buf[4096] = {};
     GetEnvironmentVariableA("XRLT_TRACE", buf, sizeof(buf));
+    PFN_xrDestroyInstance destroy = nullptr;
+    api.GetInstanceProcAddr(instance, "xrDestroyInstance", reinterpret_cast<PFN_xrVoidFunction*>(&destroy));
+    if (destroy) destroy(instance);
     return buf;
 }
 
@@ -181,6 +184,7 @@ int main(int argc, char** argv)
     CreateDirectoryA((dir + "explicit").c_str(), nullptr);
     layer_manifest(dir + "explicit\\a.json", "XR_APILAYER_test_a", dir + "layer_a.dll");
     layer_manifest(dir + "explicit\\b.json", "XR_APILAYER_test_b", dir + "layer_b.dll");
+    layer_manifest(dir + "explicit\\f.json", "XR_APILAYER_test_f", dir + "layer_f.dll");
     layer_manifest(dir + "implicit_c.json", "XR_APILAYER_test_c", "layer_c.dll", ",\n  \"disable_environment\": \"XRLT_DISABLE_C\"");
     layer_manifest(dir + "implicit_d.json", "XR_APILAYER_test_d", "layer_d_missing.dll");
     SetEnvironmentVariableA("XR_RUNTIME_JSON", (dir + "runtime.json").c_str());
@@ -198,6 +202,9 @@ int main(int argc, char** argv)
     expect("skip list", run(true, " xr_apilayer_test_b , other"),
            "runtime:create XR_APILAYER_test_a:create XR_APILAYER_test_a:end runtime:end");
     expect("layers off", run(false, ""), "runtime:create runtime:end");
+    SetEnvironmentVariableA("XR_ENABLE_API_LAYERS", "XR_APILAYER_test_f");
+    expect("failing layer: its runtime instance closed, then started without layers", run(true, ""),
+           "runtime:create XR_APILAYER_test_f:fail runtime:destroy runtime:create runtime:end");
 
     if (registry)
     {

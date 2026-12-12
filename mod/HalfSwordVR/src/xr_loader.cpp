@@ -361,11 +361,17 @@ namespace hsvr
         }
 
         // The bottom of the chain: the last layer's "next" instance creation is the runtime's own.
+        // The runtime instance the terminator made for the chain being built (null until then), so a
+        // chain that fails after it can be cleaned up before trying again without layers.
+        XrInstance g_terminator_instance = XR_NULL_HANDLE;
+
         XrResult XRAPI_PTR terminator_create_api_layer_instance(const XrInstanceCreateInfo* info,
                                                                  const XrApiLayerCreateInfo* /*layer_info*/,
                                                                  XrInstance* instance)
         {
-            return g_runtime_create_instance(info, instance);
+            XrResult r = g_runtime_create_instance(info, instance);
+            if (XR_SUCCEEDED(r)) g_terminator_instance = *instance;
+            return r;
         }
 
         // What the last layer sees as "next": the runtime, except that a layer asking for
@@ -410,6 +416,7 @@ namespace hsvr
             create.structSize = sizeof(XrApiLayerCreateInfo);
             create.loaderInstance = nullptr; // not used (the standard loader passes null too)
             create.nextInfo = &next[0];
+            g_terminator_instance = XR_NULL_HANDLE;
             XrResult r = g_layers[0].create_api_layer_instance(info, &create, instance);
             if (XR_SUCCEEDED(r))
             {
@@ -420,9 +427,19 @@ namespace hsvr
                 HSVR_LOG("OpenXR: instance created through %zu API layer(s), outermost first: %s", g_active_layers.size(), names.c_str());
                 return r;
             }
-            // A broken layer must not cost the player VR: say so and start without any layer.
+            // A broken layer must not cost the player VR: say so and start without any layer. If the
+            // runtime's instance was made before a layer failed, the layer never handed it back: close it
+            // first, as a runtime may allow only one instance per process.
             HSVR_LOG("OpenXR: creating the instance through the API layers failed (%d); starting without layers. "
                      "Put the faulty layer's name in xr_api_layers_skip to keep it out.", (int)r);
+            if (g_terminator_instance != XR_NULL_HANDLE)
+            {
+                PFN_xrDestroyInstance destroy = nullptr;
+                g_runtime_gipa(g_terminator_instance, "xrDestroyInstance", reinterpret_cast<PFN_xrVoidFunction*>(&destroy));
+                XrResult d = destroy ? destroy(g_terminator_instance) : XR_ERROR_FUNCTION_UNSUPPORTED;
+                HSVR_LOG("OpenXR: closed the runtime instance the failed layer chain left open (%d)", (int)d);
+                g_terminator_instance = XR_NULL_HANDLE;
+            }
             *instance = XR_NULL_HANDLE;
             return g_runtime_create_instance(info, instance);
         }

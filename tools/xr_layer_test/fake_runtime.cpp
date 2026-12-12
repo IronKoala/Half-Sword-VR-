@@ -16,8 +16,24 @@ static void trace(const char* who, const char* what)
     SetEnvironmentVariableA("XRLT_TRACE", buf);
 }
 
+// Like a runtime that allows one instance per process: a second one fails until the first is closed.
+static int g_live = 0;
+
+static XrResult XRAPI_PTR rt_destroy_instance(XrInstance)
+{
+    --g_live;
+    trace("runtime", "destroy");
+    return XR_SUCCESS;
+}
+
 static XrResult XRAPI_PTR rt_create_instance(const XrInstanceCreateInfo*, XrInstance* instance)
 {
+    if (g_live > 0)
+    {
+        trace("runtime", "refused");
+        return XR_ERROR_RUNTIME_FAILURE;
+    }
+    ++g_live;
     *instance = reinterpret_cast<XrInstance>(static_cast<uintptr_t>(0x1234));
     trace("runtime", "create");
     return XR_SUCCESS;
@@ -39,6 +55,7 @@ static XrResult XRAPI_PTR rt_gipa(XrInstance, const char* name, PFN_xrVoidFuncti
 {
     *fn = nullptr;
     if (!strcmp(name, "xrCreateInstance")) *fn = reinterpret_cast<PFN_xrVoidFunction>(rt_create_instance);
+    else if (!strcmp(name, "xrDestroyInstance")) *fn = reinterpret_cast<PFN_xrVoidFunction>(rt_destroy_instance);
     else if (!strcmp(name, "xrEndFrame")) *fn = reinterpret_cast<PFN_xrVoidFunction>(rt_end_frame);
     else if (!strcmp(name, "xrEnumerateInstanceExtensionProperties")) *fn = reinterpret_cast<PFN_xrVoidFunction>(rt_enumerate_extensions);
     else if (!strcmp(name, "xrGetInstanceProcAddr")) *fn = reinterpret_cast<PFN_xrVoidFunction>(rt_gipa);

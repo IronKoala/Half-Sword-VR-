@@ -52,6 +52,11 @@ static XrResult XRAPI_PTR layer_create(const XrInstanceCreateInfo* info, const X
     down.nextInfo = layer_info->nextInfo->next;
     XrResult r = layer_info->nextInfo->nextCreateApiLayerInstance(info, &down, instance);
     if (XR_FAILED(r)) return r;
+#ifdef LAYER_FAILS_AFTER_CREATE
+    // A layer that fails after the runtime made its instance, without closing it.
+    trace(LAYER_NAME, "fail");
+    return XR_ERROR_RUNTIME_FAILURE;
+#endif
     g_next_gipa(*instance, "xrEndFrame", reinterpret_cast<PFN_xrVoidFunction*>(&g_next_end_frame));
     trace(LAYER_NAME, "create");
     return r;
