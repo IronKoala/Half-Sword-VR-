@@ -1551,6 +1551,7 @@ namespace
     bool g_posed_teleport = false;      // round 29 test: hsvr.posed_teleport 1
     bool g_posed_no_gravity_once = false; // round 31 test: hsvr.posed_no_gravity
     bool g_posed_reassert = false;      // round 31 test: hsvr.posed_reassert 1
+    bool g_posed_reassert_once = false; // round 32 test: hsvr.posed_reassert_once
 
     // ---- Test aids for the pretend headset, and the pose's shared state ----------------------------
     // Test: hsvr.fake_head_tilt <pitch down> <roll right> <drop cm> nods the TRACKED headset about the
@@ -6110,8 +6111,9 @@ namespace
                 g.run();
                 HSVR_LOG("Posed test: gravity off on his mesh");
             }
-            if (g_posed_reassert)
+            if (g_posed_reassert || g_posed_reassert_once)
             {
+                g_posed_reassert_once = false;
                 // Round 31 test: every frame his bodies are told again they don't simulate (SetAllBodiesSimulatePhysics false).
                 Call k(mesh, STR("SetAllBodiesSimulatePhysics"));
                 k.flag(STR("bNewSimulate"), false);
@@ -26838,7 +26840,14 @@ namespace
         }
         UObject* posed = target ? live_posed_pawn() : nullptr;
         if (!target || !posed) return;
-        if (!caller || caller == hooked) return; // ours, through ProcessEvent
+        if (!caller) return;
+        if (caller == hooked)
+        {
+            // Through ProcessEvent (the mod, or C++): logged only for his own mesh (round 32: who wakes his posed bodies).
+            if (target != g_pose.mesh) return;
+            HSVR_LOG_EVERY(0.2, "Force: %ls on his mesh through ProcessEvent (the mod or C++)", hooked->GetName().c_str());
+            return;
+        }
         UObject* outer = target->GetOuterPrivate();
         if (outer && !is_a(outer, STR("Actor")))
         {
@@ -43805,6 +43814,12 @@ namespace
             {
                 g_cut_hold_early = atof(entry.command.c_str() + 30);
                 HSVR_LOG("Script: hsvr.cut_hold_early_breakable %.0f", g_cut_hold_early);
+                continue;
+            }
+            if (entry.command == "hsvr.posed_reassert_once")
+            {
+                g_posed_reassert_once = true;
+                HSVR_LOG("Script: hsvr.posed_reassert_once");
                 continue;
             }
             if (entry.command == "hsvr.posed_no_gravity")
