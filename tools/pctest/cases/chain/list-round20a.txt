@@ -1,0 +1,5 @@
+# Round 20a: flat arm (his setting). POP lines now list each item joint's swing/twist before -> after. Head<->Link 1 twist made free / locked.
+swing_flail_a_flat|steps-swing_flail_a.txt|pose_hold_chain_fixed=0
+swing_flail_a_flat_tw0|steps-swing_flail_a_tw0.txt|pose_hold_chain_fixed=0
+swing_flail_a_flat_tw2|steps-swing_flail_a_tw2.txt|pose_hold_chain_fixed=0
+swing_flail_a_flat_tw0_2|steps-swing_flail_a_tw0.txt|pose_hold_chain_fixed=0

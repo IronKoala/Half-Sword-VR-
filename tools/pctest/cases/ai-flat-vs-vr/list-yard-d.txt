@@ -1,0 +1,5 @@
+# Foe spacing in the Yard (big arena), thread xxiis9 2026-12-10, slot d
+yd_flat_d1|steps-flat.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+yd_vr_d1|steps-vr-look.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+yd_flat_d2|steps-flat.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+yd_vr_d2|steps-vr-look.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard

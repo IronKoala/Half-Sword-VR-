@@ -1,0 +1,19 @@
+# Round 44: our hold's dampers act against the WORLD (the kinematic sphere's physics speed reads 0): matched-speed swing from a dead stop (arm_move 21 12) with the hold's dampers x1 / x0.3 / x0 (hsvr.hold_damp, TEST ONLY). Odd runs on C, even on D.
+sw12_d1_1|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_d03_1|steps-swing12_flail_a_still_d03.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_d0_1|steps-swing12_flail_a_still_d0.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_d1_2|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_d03_2|steps-swing12_flail_a_still_d03.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_d0_2|steps-swing12_flail_a_still_d0.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_d1_3|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_d03_3|steps-swing12_flail_a_still_d03.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_d0_3|steps-swing12_flail_a_still_d0.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_d1_4|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_d03_4|steps-swing12_flail_a_still_d03.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_d0_4|steps-swing12_flail_a_still_d0.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_d1_5|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_d03_5|steps-swing12_flail_a_still_d03.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_d0_5|steps-swing12_flail_a_still_d0.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_d1_6|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_d03_6|steps-swing12_flail_a_still_d03.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_d0_6|steps-swing12_flail_a_still_d0.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25

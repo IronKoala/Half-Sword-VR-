@@ -1,0 +1,4 @@
+# Test room: candle stands + his left-to-right order, water jug line (thread e3ufm3). Steps copied from lists/test-room.
+room_built|steps-room_built.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+book_weapons|steps-book_weapons.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+book_photo|steps-book_photo.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar

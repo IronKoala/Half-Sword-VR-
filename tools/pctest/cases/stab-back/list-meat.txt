@@ -1,0 +1,4 @@
+# 0ploo4 (endless flesh sound): stick-in stabbing with the release gated on the game's stuck joint setup.
+# Read: "Stab: ... waits to be let out", "Hold: ... pulls ... out of the wound", "Stab: release:" (is meat), and NO "meat loop still playing".
+stuck_pull_fast_1|../xy9eao/steps-stuck_pull_fast.txt|test_room_foes=1
+stuck_pull_1|../xy9eao/steps-stuck_pull.txt|test_room_foes=1
