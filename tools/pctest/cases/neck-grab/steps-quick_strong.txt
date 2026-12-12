@@ -1,0 +1,43 @@
+# Matthew 2026-12-10: the same quick 50 deg twist on an awake, unhurt Willie does NOT snap his neck (only the weak go at once).
+# Foe health and consciousness set to 100.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.expect room_foes = 1 the one passive foe
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+1.9:hsvr.expect held_r = 0 right hand empty (the test room starts him with a crossbow)
+1.9:hsvr.expect held_l = 0 left hand empty
+2.0:hsvr.arm_move 1
+2.6:hsvr.foe_bone_at_hand 1 8 head
+2.65:hsvr.foe_freeze 1
+2.7:hsvr.foe_bone_at_hand 1 8 head
+# Both hands put on his head while he is frozen (each from 25 cm off along its palm, 9 cm above his head bone = mid-skull), then he is
+# unfrozen and both close in the same tick (a frozen foe's bones don't simulate and the game won't latch them).
+2.8:hsvr.hand_to_foe_bone 0 25 head 9
+2.8:hsvr.hand_to_foe_bone 1 25 head 9
+3.2:hsvr.hand_to_foe_bone 0 25 head 9
+3.2:hsvr.hand_to_foe_bone 1 25 head 9
+3.4:hsvr.hand_to_foe_bone 0 18 head 9
+3.4:hsvr.hand_to_foe_bone 1 18 head 9
+3.6:hsvr.hand_to_foe_bone 0 12 head 9
+3.6:hsvr.hand_to_foe_bone 1 12 head 9
+3.8:hsvr.hand_to_foe_bone 0 9 head 9
+3.8:hsvr.hand_to_foe_bone 1 9 head 9
+4.0:hsvr.hand_to_foe_bone 0 9 head 9
+4.0:hsvr.hand_to_foe_bone 1 9 head 9
+4.15:hsvr.foe_freeze 0
+4.15:hsvr.squeeze 1 1
+4.15:hsvr.squeeze 0 1
+4.3:hsvr.wait grabbed_r = 1 2 0 his head is held (right)
+4.3:hsvr.wait grabbed_l = 1 2 0 his head is held (left)
+4.4:hsvr.foe_set Health 100
+4.4:hsvr.foe_set Consciousness 100
+4.5:hsvr.mark
+4.6:hsvr.hand_yaw 1 25 neck
+4.6:hsvr.hand_yaw 0 25 neck
+4.7:hsvr.hand_yaw 1 50 neck
+4.7:hsvr.hand_yaw 0 50 neck
+6.5:hsvr.expect neck_snaps = 0 a quick 50 deg twist does not snap an awake, unhurt foe
+8.0:quit
