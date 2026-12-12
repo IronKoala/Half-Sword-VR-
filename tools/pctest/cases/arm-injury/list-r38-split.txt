@@ -1,0 +1,12 @@
+# Round 38 on the installed split frame order (pose_post_physics=0)
+r38_vr_arm_cut_1|steps-r34_vr_arm_cut_trace.txt|pose_post_physics=0
+r38_vr_arm_cut_2|steps-r34_vr_arm_cut_trace.txt|pose_post_physics=0
+r38_vr_arm_cut_3|steps-r34_vr_arm_cut_trace.txt|pose_post_physics=0
+r38_vr_arm_cut_4|steps-r34_vr_arm_cut_trace.txt|pose_post_physics=0
+r38_vr_arm_cut_5|steps-r34_vr_arm_cut_trace.txt|pose_post_physics=0
+r38_vr_arm_cut_6|steps-r34_vr_arm_cut_trace.txt|pose_post_physics=0
+r38_vr_arm_cut_7|steps-r34_vr_arm_cut_trace.txt|pose_post_physics=0
+r38_vr_arm_cut_8|steps-r34_vr_arm_cut_trace.txt|pose_post_physics=0
+r38_arm_low_health|steps-arm_low_health.txt|pose_post_physics=0
+r38_arm_broken_swing|steps-arm_broken_swing.txt|pose_post_physics=0
+r38_arm_cut|steps-arm_cut.txt|pose_post_physics=0
