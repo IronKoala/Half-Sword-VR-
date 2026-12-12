@@ -1,0 +1,3 @@
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+bash_light_r,fresh,1,1,25,0,pass,19,1010 708,,69
+bash_heavy_r,fresh,2,1,25,0,SLOW,19,945 490,,45.2

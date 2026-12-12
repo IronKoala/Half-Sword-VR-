@@ -1,0 +1,115 @@
+[   32.932] [t24564] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head 74, chest 8, hips 8 (chest +0 from hips)
+[   32.932] [t24564] Pose: wrists: left twist 67 deg, bend 36 deg; right twist -62 deg, bend 39 deg (twist before the forearm's share)
+[   32.932] [t24564] Pose: actor (476, 714, 88) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (499, 681, 149) target (498, 681, 149), hand_r (487, 747, 146) target (486, 747, 146)
+[   32.960] [t24564] Pavise: right ride check: target 0.0 cm off the drawn socket, |c| 0.4 cm, c turn 0 deg, last input 0.4 cm off the drawn hand, this input 0.0 cm from last, t 0.00, ok 1
+[   33.000] [t24564] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 88.2, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   33.012] [t24564] Fingers shown: left curls -0.50/0.05/0.15/0.15/0.15; _03 from the hand bone: thumb 10.6, index 16.3, middle 16.9, ring 16.1, pinky 14.6 cm (four-finger mean 16.0)
+[   33.012] [t24564] Fingers shown: right curls -0.50/0.05/0.15/0.15/0.15; _03 from the hand bone: thumb 10.6, index 16.3, middle 16.9, ring 16.1, pinky 14.5 cm (four-finger mean 16.0)
+[   33.027] [t24564] Turn: view straight ahead 0, body 8 (+8 from it), crouch 0 cm
+[   33.028] [t24564] Hold: hand targets carried to this frame: left mean 0.00 max 0.00 cm, right mean 0.00 max 0.00 cm (capsule)
+[   33.044] [t24564] Fingers left (splay 0.44): axes vs knuckles: along 0.99, thumb side 0.97, palm 0.98; thumb -0.50: -28/22/10 -> -41/0/0 deg, spread 42->45, tip 13.3 cm from hand, palmward 4.6->1.4; index 0.05: 22/15/13 -> -0/4/-0 deg, spread 7->5, tip 19.1 cm from hand, palmward 4.5->-0.2; middle 0.15: 29/21/10 -> 0/15/6 deg, spread 4->1, tip 19.6 cm from hand, palmward 5.5->0.6; ring 0.15: 27/19/9 -> 0/15/6 deg, spread -3->-4, tip 18.8 cm from hand, palmward 5.3->0.9; pinky 0.15: 25/20/5 -> 0/14/6 deg, spread -11->-8, tip 17.2 cm from hand, palmward 5.6->2.0;
+[   33.044] [t24564] Fingers right (splay 0.44): axes vs knuckles: along 0.99, thumb side 0.97, palm 0.98; thumb -0.50: -28/22/10 -> -41/-0/0 deg, spread 42->45, tip 13.3 cm from hand, palmward 4.6->1.4; index 0.05: 22/15/13 -> 0/4/0 deg, spread 7->5, tip 19.1 cm from hand, palmward 4.5->-0.2; middle 0.15: 29/21/10 -> 0/15/6 deg, spread 4->1, tip 19.5 cm from hand, palmward 5.5->0.6; ring 0.15: 27/19/9 -> 0/15/6 deg, spread -3->-4, tip 18.8 cm from hand, palmward 5.3->0.9; pinky 0.15: 25/20/5 -> -0/14/6 deg, spread -11->-8, tip 17.2 cm from hand, palmward 5.6->2.0;
+[   33.071] [t24564] Pavise: right ride check: target 0.0 cm off the drawn socket, |c| 0.4 cm, c turn 0 deg, last input 0.4 cm off the drawn hand, this input 0.0 cm from last, t 0.00, ok 1
+[   33.137] [t24564] Body: actor (476, 714, 88) pelvis (476, 714, 99) head (475, 714, 165) hand_l (501, 681, 153) hand_r (487, 747, 146) | head above actor 77 cm, physics pelvis 0
+[   33.181] [t24564] AiSee: 33.18 you: AV (0,0,0) AV0 (0,0,0) ASS 0 thrR 0 thrL 0 stance 0 RactR 0 downR 0 gripR 0 gripL 0 massR 0 lenR 0 lenL 0 combat 0 tip none (0,0,0) 0 cm/s
+[   33.181] [t24564] AiSee: 33.18 foe Willie_BP_C_2147482005: parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0 actR 0 actL 0 gripL 0 stanceF 0 bobW 0 lean 65 | AI: DED 1 level 0 threat 0 immed 0 dir (0,0,0) vel (0,0,0) boxes 1 threatened 0 intent 0 mode 2 range 0 fear 0 defend 0 retreat 0 seq 0 stage 0 dist 1e+04 reach 0 bob 0 dodging - stamina 0 AVAI (0,0,0) unarmed 0 enemyLen 0 aggr 1 approach 200 lookDot -0.6711 strafe 0.5994 failed 0 eyes 1 vis 1 engaged 1 pain 0 honor 0.1219 sanity 0.1539 bravery 0.08644 moveTo (0,0,0) foeAt (514,622) youAt (476,714)
+[   33.183] [t24564] Pavise: right ride check: target 0.0 cm off the drawn socket, |c| 0.4 cm, c turn 0 deg, last input 0.4 cm off the drawn hand, this input 0.0 cm from last, t 0.00, ok 1
+[   33.183] [t24564] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head 72, chest 8, hips 8 (chest +0 from hips)
+[   33.183] [t24564] Pose: wrists: left twist 75 deg, bend 40 deg; right twist -62 deg, bend 39 deg (twist before the forearm's share)
+[   33.183] [t24564] Pose: actor (476, 714, 88) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (501, 681, 154) target (501, 682, 154), hand_r (487, 747, 146) target (486, 747, 146)
+[   33.184] [t24564] Pose: left hand re-aimed from this frame's shoulder: it had moved 0.01 cm since the solve; hand now 0.00 cm off its target
+[   33.212] [t24564] Pose: anchor (486, 714, 170) base yaw 0 (camera yaw 8), camera (334, 717, 219), head bone found, first person
+[   33.222] [t24564] Pavise: right forearm's Shield_Pavise_Light_C_2147481751 on his arm's drive: 0.0 cm / 0 deg off; pull 407548/407548/407548 N/m (cap 4075 N), turn 1681.8 N m/rad (cap 58.7 N m); arm K 9200, mass at the hand 1.78 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   33.236] [t24564] Pavise: on the right forearm: 0.0 cm, 0.0 deg off its place
+[   33.251] [t24564] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 88.2, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   33.294] [t24564] Pavise: right ride check: target 0.0 cm off the drawn socket, |c| 0.4 cm, c turn 0 deg, last input 0.4 cm off the drawn hand, this input 0.0 cm from last, t 0.00, ok 1
+[   33.405] [t24564] Pavise: right ride check: target 0.0 cm off the drawn socket, |c| 0.4 cm, c turn 0 deg, last input 0.4 cm off the drawn hand, this input 0.0 cm from last, t 0.00, ok 1
+[   33.447] [t24564] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head 70, chest 8, hips 8 (chest -0 from hips)
+[   33.447] [t24564] Pose: wrists: left twist 76 deg, bend 41 deg; right twist -62 deg, bend 39 deg (twist before the forearm's share)
+[   33.447] [t24564] Pose: actor (476, 714, 88) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (506, 682, 156) target (505, 682, 156), hand_r (487, 747, 146) target (487, 747, 146)
+[   33.514] [t24564] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 88.2, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   33.517] [t24564] Pavise: right ride check: target 0.0 cm off the drawn socket, |c| 0.4 cm, c turn 0 deg, last input 0.4 cm off the drawn hand, this input 0.0 cm from last, t 0.00, ok 1
+[   33.623] [t24564] Vignette values: consciousness 96.5, wake up rate 1.00, temperature 1.09
+[   33.623] [t24564] Vignette values: the game's blackout 0.00, knocked out 0.00 (layer hidden) -> dark 0.00 straight ahead, 0.00 at 27 deg, 0.00 at 30, 0.00 at 50 (cap 0.85); the game's HUD layers showing (alpha): Vignette 0.04
+[   33.627] [t24564] Pavise: right ride check: target 0.0 cm off the drawn socket, |c| 0.4 cm, c turn 0 deg, last input 0.4 cm off the drawn hand, this input 0.0 cm from last, t 0.00, ok 1
+[   33.681] [t24564] AiSee: 33.68 you: AV (0,0,0) AV0 (0,0,0) ASS 0 thrR 0 thrL 0 stance 0 RactR 0 downR 0 gripR 0 gripL 0 massR 0 lenR 0 lenL 0 combat 0 tip none (0,0,0) 0 cm/s
+[   33.682] [t24564] AiSee: 33.68 foe Willie_BP_C_2147482005: parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0 actR 0 actL 0 gripL 0 stanceF 0 bobW 0 lean 63 | AI: DED 1 level 0 threat 0 immed 0 dir (0,0,0) vel (0,0,0) boxes 1 threatened 0 intent 0 mode 2 range 0 fear 0 defend 0 retreat 0 seq 0 stage 0 dist 1e+04 reach 0 bob 0 dodging - stamina 0 AVAI (0,0,0) unarmed 0 enemyLen 0 aggr 1 approach 200 lookDot -0.6881 strafe 0.5994 failed 0 eyes 1 vis 1 engaged 1 pain 0 honor 0.1219 sanity 0.1539 bravery 0.08644 moveTo (0,0,0) foeAt (520,590) youAt (476,714)
+[   33.710] [t24564] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head 67, chest 8, hips 8 (chest -0 from hips)
+[   33.710] [t24564] Pose: wrists: left twist 72 deg, bend 39 deg; right twist -62 deg, bend 39 deg (twist before the forearm's share)
+[   33.710] [t24564] Pose: actor (476, 714, 88) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (510, 683, 155) target (509, 683, 155), hand_r (487, 747, 146) target (487, 747, 146)
+[   33.738] [t24564] Pavise: right ride check: target 0.0 cm off the drawn socket, |c| 0.4 cm, c turn 0 deg, last input 0.4 cm off the drawn hand, this input 0.0 cm from last, t 0.00, ok 1
+[   33.776] [t24564] Fist: right hand no slap (hand swing speed 30): a shield is strapped on that forearm
+[   33.778] [t24564] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 88.2, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   33.781] [t24564] Pose: right shoulder reaches 100%: 10.3 cm forward of where the chest has it; last frame's prediction off by 0.4 cm
+[   33.781] [t24564] Pose: right arm stretched x1.27: hand 14.2 cm past his reach
+[   33.808] [t24564] Pavise: right forearm goes with Shield_Pavise_Light_C_2147481751: 9.7 cm / 1 deg off where its drive sent it, drawn hand moved 9.6 cm (1.00)
+[   33.850] [t24564] Pavise: right ride check: target 96.1 cm off the drawn socket, |c| 0.4 cm, c turn 0 deg, last input 94.3 cm off the drawn hand, this input 33.8 cm from last, t 1.00, ok 1
+[   33.863] [t24564] Contact: Shield_Pavise_Light_C_2147481751 touches Willie_BP_C_2147482005: his hold on it is flat's own spring while they touch (pose_contact_flat)
+[   33.863] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 thigh_l: impulse 5150 0
+[   33.875] [t24564] Body hit: Willie_BP_C_2147482005 last hit impulse 0, health 91.3 -> 91.3, consciousness 29 -> 29, hit by limbs 0, by Shield_Pavise_Light_C_2147481751.Pavise
+[   33.887] [t24564] Script: 26 s: hsvr.expect mount_off_r >= 0 (record) third punch: cm off the drawn forearm (07:22:24.135 UTC)
+[   33.887] [t24564] EXPECT PASS: mount_off_r >= 0 (is 115.429) - (record) third punch: cm off the drawn forearm
+[   33.887] [t24564] Script: 26 s: hsvr.expect mount_lag_r >= 0 (record) third punch: cm off where your forearm puts it (07:22:24.135 UTC)
+[   33.887] [t24564] EXPECT PASS: mount_lag_r >= 0 (is 51.6184) - (record) third punch: cm off where your forearm puts it
+[   33.892] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 lowerarm_l: impulse 3646 0
+[   33.893] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 lowerarm_l: impulse 822 0
+[   33.893] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 2133 0
+[   33.893] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 lowerarm_l: impulse 1 0
+[   33.903] [t24564] Body hit: Willie_BP_C_2147482005 last hit impulse 0, health 91.3 -> 91.3, consciousness 29 -> 29, hit by limbs 0, by Shield_Pavise_Light_C_2147481751.Pavise
+[   33.905] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 spine_05: impulse 895 0
+[   33.917] [t24564] Body hit: Willie_BP_C_2147482005 last hit impulse 0, health 91.3 -> 91.2, consciousness 29 -> 30, hit by limbs 0, by StaticMeshActor_261.StaticMeshComponent0
+[   33.933] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 322 0
+[   33.947] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 113 0
+[   33.947] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 154 0
+[   33.947] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 143 0
+[   33.961] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 93 0
+[   33.961] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 89 0
+[   33.961] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 94 0
+[   33.961] [t24564] Pavise: right ride check: target 169.9 cm off the drawn socket, |c| 0.4 cm, c turn 0 deg, last input 168.7 cm off the drawn hand, this input 0.4 cm from last, t 1.00, ok 1
+[   33.961] [t24564] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head 64, chest 8, hips 8 (chest -0 from hips)
+[   33.961] [t24564] Pose: wrists: left twist 64 deg, bend 35 deg; right twist 55 deg, bend 87 deg (twist before the forearm's share)
+[   33.961] [t24564] Pose: actor (476, 714, 88) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (514, 683, 152) target (513, 683, 151), hand_r (472, 633, 99) target (476, 638, 89)
+[   33.974] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 98 0
+[   33.975] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 100 0
+[   33.975] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 105 0
+[   33.988] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 114 0
+[   33.989] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 119 0
+[   33.989] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 122 0
+[   34.003] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 123 0
+[   34.003] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 132 0
+[   34.003] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 134 0
+[   34.012] [t24564] Fingers shown: left curls -0.50/0.05/0.15/0.15/0.15; _03 from the hand bone: thumb 10.6, index 16.3, middle 16.9, ring 16.1, pinky 14.6 cm (four-finger mean 16.0)
+[   34.012] [t24564] Fingers shown: right curls -0.50/0.05/0.15/0.15/0.15; _03 from the hand bone: thumb 10.6, index 16.3, middle 16.9, ring 16.1, pinky 14.5 cm (four-finger mean 16.0)
+[   34.016] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 133 0
+[   34.017] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 134 0
+[   34.017] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 136 0
+[   34.028] [t24564] Turn: view straight ahead 0, body 8 (+8 from it), crouch 0 cm
+[   34.029] [t24564] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 88.2, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   34.029] [t24564] Hold: hand targets carried to this frame: left mean 0.00 max 0.00 cm, right mean 0.00 max 0.00 cm (capsule)
+[   34.032] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 136 0
+[   34.032] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 150 0
+[   34.032] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 144 0
+[   34.044] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 143 0
+[   34.044] [t24564] Stab: right forearm's strapped Shield_Pavise_Light_C_2147481751 hit Willie_BP_C_2147482005 upperarm_l: impulse 146 0
+[   34.045] [t24564] Fingers left (splay 0.44): axes vs knuckles: along 0.99, thumb side 0.97, palm 0.98; thumb -0.50: -28/22/10 -> -41/-0/0 deg, spread 42->45, tip 13.3 cm from hand, palmward 4.6->1.4; index 0.05: 22/15/13 -> -0/4/0 deg, spread 7->5, tip 19.1 cm from hand, palmward 4.5->-0.2; middle 0.15: 29/21/10 -> 0/15/6 deg, spread 4->1, tip 19.6 cm from hand, palmward 5.5->0.6; ring 0.15: 27/19/9 -> 0/15/6 deg, spread -3->-4, tip 18.8 cm from hand, palmward 5.3->0.9; pinky 0.15: 25/20/5 -> 0/14/6 deg, spread -11->-8, tip 17.2 cm from hand, palmward 5.6->2.0;
+[   34.045] [t24564] Fingers right (splay 0.44): axes vs knuckles: along 0.99, thumb side 0.97, palm 0.98; thumb -0.50: -28/22/10 -> -41/-0/0 deg, spread 42->45, tip 13.3 cm from hand, palmward 4.6->1.4; index 0.05: 22/15/13 -> 0/4/0 deg, spread 7->5, tip 19.1 cm from hand, palmward 4.5->-0.2; middle 0.15: 29/21/10 -> 0/15/6 deg, spread 4->1, tip 19.5 cm from hand, palmward 5.5->0.6; ring 0.15: 27/19/9 -> 0/15/6 deg, spread -3->-4, tip 18.8 cm from hand, palmward 5.3->0.9; pinky 0.15: 25/20/5 -> 0/14/6 deg, spread -11->-8, tip 17.2 cm from hand, palmward 5.6->2.0;
+[   34.059] [t24564] Pavise: right forearm goes with Shield_Pavise_Light_C_2147481751: 39.3 cm / 9 deg off where its drive sent it, drawn hand moved 36.0 cm (1.00)
+[   34.073] [t24564] Pavise: right ride check: target 171.7 cm off the drawn socket, |c| 0.4 cm, c turn 0 deg, last input 170.3 cm off the drawn hand, this input 3.4 cm from last, t 1.00, ok 1
+[   34.123] [t24564] Perf inside (ms a frame, calls a frame): tick:watch_input 0.06 (1.0), tick:grab_button 0.02 (1.0), tick:test_room_tick 0.04 (1.0), pose:leg_guard 0.06 (1.0), pose:arms_and_log 0.12 (1.0), anim:pose_body 0.20 (1.0), after:capsule_hold 0.03 (1.0), after:weapon_spring_after_tick 0.11 (1.0), after:elbow_tick 0.04 (1.0)
+[   34.123] [t24564] Perf find all (ms a frame, calls a frame): 0.108 ms, 0.56 calls in all: Willie_BP_C 0.030 (0.17), StaticMeshComponent 0.021 (0.04), UI_Dialog_Widget_Fencer_FreeMode_C 0.012 (0.06), Blood_BP_P4_C 0.008 (0.06), RunningBlood_BP_C 0.007 (0.06), AI_BP_C 0.007 (0.06), UI_WIN_C 0.007 (0.03), UI_NextFIght_C 0.004 (0.03), UI_Lose_C 0.004 (0.03), UI_DeathDoor_C 0.004 (0.03), BP_HalfSwordGameMode_C 0.002 (0.01), BP_Altar_Chest_C 0.001 (0.01)
+[   34.123] [t24564] Perf: 72.0 fps (frame 13.9 ms mean, 14 worst) over 2 s; mod 0.80 ms a frame, tick 0.17 (1 calls), before tick 0.11 (555 calls), after tick 0.25 (555 calls), pose 0.20 (555 calls), fingers 0.01 (555 calls), feet 0.01 (555 calls), finger copy 0.02 (555 calls), body hit 0.01 (54 calls), weapon hit 0.01 (1 calls), weapon hit post 0.00 (1 calls), punch 0.01 (0 calls); config reads 106 a frame; log 1 lines a frame, 0.008 ms
+[   34.123] [t24564] Perf game thread: 6.29 ms CPU a frame (45% busy)
+[   34.151] [t24564] Body: actor (476, 714, 88) pelvis (476, 714, 99) head (477, 714, 165) hand_l (516, 683, 147) hand_r (473, 633, 99) | head above actor 77 cm, physics pelvis 0
+[   34.183] [t24564] Pavise: right ride check: target 113.7 cm off the drawn socket, |c| 0.4 cm, c turn 0 deg, last input 112.4 cm off the drawn hand, this input 8.0 cm from last, t 1.00, ok 1
+[   34.195] [t24564] AiSee: 34.19 you: AV (0,0,0) AV0 (0,0,0) ASS 0 thrR 0 thrL 0 stance 0 RactR 0 downR 0 gripR 0 gripL 0 massR 0 lenR 0 lenL 0 combat 0 tip none (0,0,0) 0 cm/s
+[   34.195] [t24564] AiSee: 34.19 foe Willie_BP_C_2147482005: parryR 0 parryL 0 rateR 0 rateL 0 thLocR (0,0,0) immed 0 danger 0 AV (0,0,0) AV0 (0,0,0) dodging 0 skill 0 actR 0 actL 0 gripL 0 stanceF 0 bobW 0 lean 63 | AI: DED 1 level 0 threat 0 immed 0 dir (0,0,0) vel (0,0,0) boxes 2 threatened 0 intent 0 mode 2 range 0 fear 0 defend 0 retreat 0 seq 0 stage 0 dist 1e+04 reach 0 bob 0 dodging - stamina 0 AVAI (0,0,0) unarmed 0 enemyLen 0 aggr 1 approach 200 lookDot -0.6644 strafe 0.5994 failed 0 eyes 1 vis 1 engaged 1 pain 0 honor 0.1219 sanity 0.1539 bravery 0.08644 moveTo (0,0,0) foeAt (515,579) youAt (476,714)
+[   34.222] [t24564] Pavise: right forearm's Shield_Pavise_Light_C_2147481751 on his arm's drive: 22.6 cm / 3 deg off; pull 4220/166/168 N/m (cap 4075 N), turn 58.6 N m/rad (cap 48.8 N m); arm K 12000, mass at the hand 1.78 kg, reach 0.53 m; shield 1.36 kg; locked 0.00
+[   34.225] [t24564] Pose: capsule velocity (0, 0, 0) mode 1, torso twist 0 deg asked; on screen: head 61, chest 8, hips 8 (chest -0 from hips)
+[   34.225] [t24564] Pose: wrists: left twist 49 deg, bend 30 deg; right twist 61 deg, bend 85 deg (twist before the forearm's share)
+[   34.225] [t24564] Pose: actor (476, 714, 88) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (516, 684, 146) target (516, 684, 145), hand_r (473, 634, 95) target (480, 639, 87)
+[   34.226] [t24564] Pose: anchor (486, 714, 170) base yaw 0 (camera yaw 8), camera (335, 717, 219), head bone found, first person
+[   34.251] [t24564] Pavise: on the right forearm: 88.0 cm, 18.5 deg off its place
+[   34.251] [t24564] LookDot: Willie_BP_C_2147482005: his AI's own -0.66 -> from your head -0.66 (151 cm)
+[   34.292] [t24564] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 88.2, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   34.295] [t24564] Pavise: right ride check: target 49.5 cm off the drawn socket, |c| 0.4 cm, c turn 0 deg, last input 47.8 cm off the drawn hand, this input 8.6 cm from last, t 1.00, ok 1
+[   34.322] [t24564] Pavise: right forearm goes with Shield_Pavise_Light_C_2147481751: 8.9 cm / 0 deg off where its drive sent it, drawn hand moved 8.9 cm (1.00)
