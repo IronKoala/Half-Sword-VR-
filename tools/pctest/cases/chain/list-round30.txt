@@ -1,0 +1,17 @@
+# Round 30: vanilla chain, Flail_A, per-tick hold trace (HoldTrace lines): does a POP follow the hold entering the wrist edge / hitting its cap? Edge off, cap x0.5, cap x3 are TEST ONLY. His gains. Split over C and D.
+rest_tr_1|steps-flail_a_nokick_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_tr_1|steps-swing_flail_a_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_tr_2|steps-flail_a_nokick_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_tr_2|steps-swing_flail_a_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_tr_noedge_1|steps-flail_a_nokick_tr_noedge.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_tr_noedge_1|steps-swing_flail_a_tr_noedge.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_tr_noedge_2|steps-flail_a_nokick_tr_noedge.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_tr_noedge_2|steps-swing_flail_a_tr_noedge.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_tr_cap05_1|steps-flail_a_nokick_tr_cap05.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_tr_cap05_1|steps-swing_flail_a_tr_cap05.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_tr_cap05_2|steps-flail_a_nokick_tr_cap05.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_tr_cap05_2|steps-swing_flail_a_tr_cap05.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_tr_cap3_1|steps-flail_a_nokick_tr_cap3.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_tr_cap3_1|steps-swing_flail_a_tr_cap3.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_tr_cap3_2|steps-flail_a_nokick_tr_cap3.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_tr_cap3_2|steps-swing_flail_a_tr_cap3.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25

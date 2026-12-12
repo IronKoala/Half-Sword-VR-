@@ -1,0 +1,8 @@
+# Punch feel (Matthew 2026-12-08: VR punches weak, flat ones good). ON = player_body_contact_arm (hand/forearm contacts at the
+# tracked hand's speed with the arm's mass behind them), OFF = Nov 21 - Dec 8 (bare posed hand). walk_into_foe: walking
+# into him must still not hurt him (PR #34's reason).
+real_punches|steps-real_punches.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+real_punches_off|steps-real_punches.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;player_body_contact_arm=0
+real_punches_2|steps-real_punches.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+real_punches_off_2|steps-real_punches.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;player_body_contact_arm=0
+walk_into_foe|../ground-neck/steps-walk_into_foe.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar

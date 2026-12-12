@@ -1,0 +1,68 @@
+# Round 8: FLAT punches, min Willie (sliders -> -1). Empty hands (the crossbow dropped in VR first), then mouse and
+# keyboard: attack held, Left_Mouse +-10 for 0.25 s every 0.6 s into the foe held 70 cm in front (put back every 1.2 s).
+# Set A: aim moved one way (Down_Mouse -5 for 0.5 s), set B the other (+5 for 1 s); his consciousness and health reset to
+# 100 between the sets. Each blow: the 'Punch:' lines (fist speed, impulse, health and consciousness before -> after, bone).
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.expect room_foes = 1 the one passive foe
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+1.9:hsvr.expect held_r = 0 right hand empty (the test room starts him with a crossbow)
+2.0:hsvr.input_mode keyboard
+2.1:hsvr.pawn_set Muscle Rate -1
+2.1:hsvr.passport_set Weight -1
+2.1:hsvr.passport_set Height -1
+2.2:hsvr.player_event Set Character Height
+2.3:hsvr.pawn_call Event Gain Muscle
+2.8:hsvr.expect var:Muscle_Rate > -5 (record) Muscle Rate
+2.8:hsvr.expect var:Mass_Scale_(Set_in_BP) > 0 (record) Mass Scale
+3.0:hsvr.foe_front 70
+4.5:hsvr.expect foe_cons >= 0 (record) his consciousness before
+4.5:hsvr.expect foe_health >= 0 (record) his health before
+4.6:hsvr.mark
+4.7:hsvr.input Right_Guard_Axis 1 30
+4.8:hsvr.input Down_Mouse -5 0.5
+5.45:hsvr.foe_front 70
+5.50:hsvr.input Left_Mouse 10 0.25
+6.10:hsvr.input Left_Mouse -10 0.25
+6.65:hsvr.foe_front 70
+6.70:hsvr.input Left_Mouse 10 0.25
+7.30:hsvr.input Left_Mouse -10 0.25
+7.85:hsvr.foe_front 70
+7.90:hsvr.input Left_Mouse 10 0.25
+8.50:hsvr.input Left_Mouse -10 0.25
+9.05:hsvr.foe_front 70
+9.10:hsvr.input Left_Mouse 10 0.25
+9.70:hsvr.input Left_Mouse -10 0.25
+10.25:hsvr.foe_front 70
+10.30:hsvr.input Left_Mouse 10 0.25
+10.90:hsvr.input Left_Mouse -10 0.25
+11.50:hsvr.expect punches >= 0 (record) set A blows
+11.50:hsvr.expect foe_cons >= 0 (record) consciousness after set A
+11.50:hsvr.expect foe_health >= 0 (record) health after set A
+11.60:hsvr.foe_set Consciousness 100
+11.60:hsvr.foe_set Health 100
+11.70:hsvr.foe_front 70
+11.80:hsvr.input Down_Mouse 5 1.0
+12.90:hsvr.mark
+13.05:hsvr.foe_front 70
+13.10:hsvr.input Left_Mouse 10 0.25
+13.70:hsvr.input Left_Mouse -10 0.25
+14.25:hsvr.foe_front 70
+14.30:hsvr.input Left_Mouse 10 0.25
+14.90:hsvr.input Left_Mouse -10 0.25
+15.45:hsvr.foe_front 70
+15.50:hsvr.input Left_Mouse 10 0.25
+16.10:hsvr.input Left_Mouse -10 0.25
+16.65:hsvr.foe_front 70
+16.70:hsvr.input Left_Mouse 10 0.25
+17.30:hsvr.input Left_Mouse -10 0.25
+17.85:hsvr.foe_front 70
+17.90:hsvr.input Left_Mouse 10 0.25
+18.50:hsvr.input Left_Mouse -10 0.25
+19.10:hsvr.expect punches >= 0 (record) set B blows
+19.10:hsvr.expect foe_cons >= 0 (record) consciousness after set B
+19.10:hsvr.expect foe_health >= 0 (record) health after set B
+20.10:quit

@@ -1,0 +1,10 @@
+# Round 6 (2026-12-10): flat top speed, 3 sizes x knife/arming/1H mace/1H axe/2H axe/pollaxe (2H hammer = the 2H mace stand-in) x fresh/half stamina, 3 runs
+max_knife_fresh_r2|steps-max_knife_fresh.txt|test_room_foes=0
+max_knife_half_r3|steps-max_knife_half.txt|test_room_foes=0
+max_arming_half_r1|steps-max_arming_half.txt|test_room_foes=0
+max_mace1h_fresh_r2|steps-max_mace1h_fresh.txt|test_room_foes=0
+max_mace1h_half_r3|steps-max_mace1h_half.txt|test_room_foes=0
+max_axe1h_half_r1|steps-max_axe1h_half.txt|test_room_foes=0
+max_axe2h_fresh_r2|steps-max_axe2h_fresh.txt|test_room_foes=0
+max_axe2h_half_r3|steps-max_axe2h_half.txt|test_room_foes=0
+max_pollaxe_half_r1|steps-max_pollaxe_half.txt|test_room_foes=0

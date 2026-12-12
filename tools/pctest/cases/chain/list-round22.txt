@@ -1,0 +1,8 @@
+# Round 22: pose_chain_free_ball=1 default (half-turn cone + twist both free; flat arm, his setting). Run on A and on C (his-like save).
+flail_a|steps-flail_a.txt|pose_hold_chain_fixed=0
+flail_a_2|steps-flail_a.txt|pose_hold_chain_fixed=0
+swing_flail_a|steps-swing_flail_a.txt|pose_hold_chain_fixed=0
+swing_flail_a_2|steps-swing_flail_a.txt|pose_hold_chain_fixed=0
+flail_a_off|steps-flail_a.txt|pose_hold_chain_fixed=0;pose_chain_free_ball=0
+swing_flail_b|steps-swing_flail_b.txt|pose_hold_chain_fixed=0
+swing_lantern|steps-swing_lantern.txt|pose_hold_chain_fixed=0
