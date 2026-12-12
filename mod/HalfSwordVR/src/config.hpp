@@ -837,11 +837,6 @@ namespace hsvr
         // 0 = the arm's own spring alone (x8lhgp: a 3 kg pavise sat 7-21 cm off the forearm in fast swings).
         double pose_mount_locked_cm = 1.0;
         double pose_mount_locked_deg = 2.0;
-        // When the shield is pushed off where your forearm puts it (a foe, a wall), his drawn forearm goes with it, as his drawn hand
-        // stays on a stopped weapon (hand_on_weapon): flat's shield is locked to his simulated forearm body, so a push moves shield and
-        // forearm together and the shield never shows off the forearm. Eases in from 1 cm to pose_hold_blocked_from_cm. 0 = the drawn
-        // forearm stays on your controller and the pushed shield shows off it (r6: 15-37 cm in a bash).
-        bool pose_mount_arm_rides = true;
         // The shield slides along the forearm to put the handle in the palm over about this long (time constant), never
         // in one jump (Matthew 2026-12-07: "it snaps into place. I don't like that"). 0 = in one step.
         double pose_mount_slide_s = 0.08;

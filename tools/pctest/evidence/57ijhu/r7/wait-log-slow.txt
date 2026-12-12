@@ -1,0 +1,4 @@
+﻿05:10:00Z run slow start, others: C:\HSTest\J\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+05:13:31Z run slow end
+done
+H ini now: 0DAFF6F9
