@@ -1,0 +1,3 @@
+# Round 7 fix (2026-12-10): one more fixed run + one with both new rules off (same head)
+vrfix_r3|steps-vr-look.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3
+vrfix_off|steps-vr-look.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;pose_vr_look_dot=0;pose_vr_stance_still_cms=0

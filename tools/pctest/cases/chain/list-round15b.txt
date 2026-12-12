@@ -1,0 +1,7 @@
+# Round 15b (2026-12-09): the head is carried, never thrown (chain_bend ~15 deg, head 1/4 of the handle's speed, round 13/14); the one-handed turn cap is 9.3 N m after the heavy-weapon cut x0.20. Without the cut (pose_hold_flat_weight_max_floor=1), and with gain x30. Read chain_rel_max (head speed against the handle).
+swing_base_3|steps-swing_flail_a.txt
+still_base|steps-flail_a.txt
+swing_nocut_3|steps-swing_flail_a.txt|pose_hold_flat_weight_max_floor=1
+still_nocut|steps-flail_a.txt|pose_hold_flat_weight_max_floor=1
+swing_nocut_g30_3|steps-swing_flail_a.txt|pose_hold_flat_weight_max_floor=1;pose_hold_flat_gain_small=30;pose_hold_flat_gain_big=30
+still_nocut_g30|steps-flail_a.txt|pose_hold_flat_weight_max_floor=1;pose_hold_flat_gain_small=30;pose_hold_flat_gain_big=30
