@@ -1,11 +1,7 @@
-ROUND 2: SAME PICTURES AS ROUND 1, ON A COPY WHOSE START LOADOUT HAS NO PAVISE (no install, no ini change).
-Round 1 missed because copy K's save (a copy of his) straps a Shield_Pavise_Light on the left forearm at spawn, so the heavy one
-went into the hand by its long strap. Same build (a88ad855 code; rebuild only if src changed). Same list tools/pctest/cases/z4ujy9/list-r1.txt.
-Use a test copy whose save does NOT put a pavise on the forearm at spawn: the 57ijhu round 4 heavy_fingers run at 13:35 UTC today
-got the heavy pavise strapped and the fist on the side bar, so its copy's save works (find which copy from that run). If none is
-free, put that working save into a free copy for this run only (the runner restores it afterwards); never touch his own save.
-Gate before pictures: the case log must show "the game put Shield_Pavise_Heavy... strapped on that forearm" and
-"left hand closes on the side bar"; if not, stop and report instead of taking pictures.
-Pictures exactly as round 1 (console "shot" 0.05 s after each SNAP expect, max 1280 wide, non-black) to
-tools/pctest/evidence/z4ujy9/r2/<case>-<snap>.png plus lines-<case>.txt (Pavise:/Wrap:/Wrist:/Fingers left/EXPECT lines).
-Commit only those files, push, report pass/fail, EXPECT values, sha.
+ROUND 3: CLOSE PICTURES + FINGER DUMP (no install, no ini change).
+Fetch and build this branch's tip (src changed: new test step hsvr.finger_dump). Run tools/pctest/cases/z4ujy9/list-r3.txt on copy H
+(same as round 2; same gate: "strapped on that forearm" for Shield_Pavise_Heavy and "left hand closes on the side bar").
+Screenshots exactly as before at each SNAP (close_inside, close_palm, close_inside_high, close_below, close_behind) to
+tools/pctest/evidence/z4ujy9/r3/heavy_look-<snap>.png, and also save a 2x crop around the hand if you can tell where it is (optional).
+lines-heavy_look.txt: every line with "Pavise:", "Wrap:", "Wrist:", "Fingers left", "EXPECT", "finger_dump". The two
+"Script: hsvr.finger_dump left:" lines must be complete (not cut). Commit only those files, push, report pass/fail and the sha.

@@ -18,18 +18,20 @@
 7.6:hsvr.expect item_wrap_touch_l >= 0 (record) fingers touching the handle
 7.7:hsvr.expect finger_tips_l >= 0 (record) fingertips from the hand, cm
 7.8:hsvr.expect finger_curls_l >= 0 (record) shown curls summed
+7.9:hsvr.finger_dump 0
 8:hsvr.hide armor 1
-8.2:hsvr.photo_cam 0 30 0 0
-9:hsvr.expect mount_handle_l = 1 SNAP hand_front
-9.2:hsvr.photo_cam 0 30 -90 0
-10:hsvr.expect mount_handle_l = 1 SNAP hand_outside
-10.2:hsvr.photo_cam 0 30 -30 30
-11:hsvr.expect mount_handle_l = 1 SNAP hand_above
-11.2:hsvr.photo_cam 0 30 70 -10
-12:hsvr.expect mount_handle_l = 1 SNAP hand_inside
-12.2:hsvr.photo_cam 0 22 180 5
-13:hsvr.expect mount_handle_l = 1 SNAP hand_behind
+8.2:hsvr.photo_cam 0 14 70 0
+9:hsvr.expect mount_handle_l = 1 SNAP close_inside
+9.2:hsvr.photo_cam 0 14 100 -8
+10:hsvr.expect mount_handle_l = 1 SNAP close_palm
+10.2:hsvr.photo_cam 0 14 40 12
+11:hsvr.expect mount_handle_l = 1 SNAP close_inside_high
+11.2:hsvr.photo_cam 0 14 70 -14
+12:hsvr.expect mount_handle_l = 1 SNAP close_below
+12.2:hsvr.photo_cam 0 16 180 5
+13:hsvr.expect mount_handle_l = 1 SNAP close_behind
 13.2:hsvr.photo_cam off
+13.3:hsvr.finger_dump 0
 13.5:hsvr.squeeze 0 0
 13.5:hsvr.trigger 0 0
 15:quit

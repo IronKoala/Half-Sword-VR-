@@ -46020,6 +46020,58 @@ namespace
                 HSVR_LOG("Script: hsvr.fingers %d %.2f %.2f %.2f %.2f %.2f", side, v[0], v[1], v[2], v[3], v[4]);
                 continue;
             }
+            if (entry.command.rfind("hsvr.finger_dump ", 0) == 0)
+            {
+                // hsvr.finger_dump <side>: every finger bone of that hand as drawn, in the hand bone's frame (cm; x along the
+                // fingers' side of the bone, y thumbward, z back of the hand), each _03's tip 2.5 cm on along its bone, and the
+                // strapped shield's gripped handle line in the same frame: the hand's shape as numbers, to be drawn off line.
+                using namespace hsvr;
+                const int side = atoi(entry.command.c_str() + 17) != 0 ? 1 : 0;
+                if (!g_pose.mesh) { HSVR_LOG("Script: hsvr.finger_dump: no mesh"); continue; }
+                const std::string sx = side == 0 ? "_l" : "_r";
+                const Vec3 hp = socket_location(g_pose.mesh, bone_fname("hand" + sx));
+                const Quat hq = socket_rotation(g_pose.mesh, bone_fname("hand" + sx));
+                const Quat hi = hq.inverse();
+                std::string out;
+                char b[160];
+                for (int f = 0; f < 5; ++f)
+                {
+                    Vec3 prev;
+                    for (int j = 1; j <= 3; ++j)
+                    {
+                        const std::string bn = std::string(kFingerNames[f]) + "_0" + std::to_string(j) + sx;
+                        const Vec3 p = socket_location(g_pose.mesh, bone_fname(bn));
+                        const Vec3 l = hi.rotate(p - hp);
+                        snprintf(b, sizeof b, " %s (%.2f %.2f %.2f)", bn.c_str(), l.x, l.y, l.z);
+                        out += b;
+                        if (j == 3)
+                        {
+                            const Vec3 t = hi.rotate(p + normalized(p - prev) * 2.5 - hp);
+                            snprintf(b, sizeof b, " %s_tip (%.2f %.2f %.2f);", kFingerNames[f], t.x, t.y, t.z);
+                            out += b;
+                        }
+                        prev = p;
+                    }
+                }
+                const Vec3 palm = hi.rotate(hand_grab_point(g_pose.mesh, side) - hp);
+                snprintf(b, sizeof b, " palm point (%.2f %.2f %.2f);", palm.x, palm.y, palm.z);
+                out += b;
+                Vec3 ha, hb;
+                if (mount_handle_line(side, ha, hb))
+                {
+                    const Vec3 la = hi.rotate(ha - hp), lb = hi.rotate(hb - hp);
+                    snprintf(b, sizeof b, " handle %s (%.2f %.2f %.2f)-(%.2f %.2f %.2f)", g_mount[side].handle.c_str(), la.x, la.y, la.z, lb.x, lb.y, lb.z);
+                    out += b;
+                }
+                const WrapGrab& wg = g_wrap_item[side];
+                if (wg.on && wg.capsule && wg.hand_frame)
+                {
+                    snprintf(b, sizeof b, "; wrap bar r %.2f (%.2f %.2f %.2f)-(%.2f %.2f %.2f)", wg.cap_r, wg.cap_a.x, wg.cap_a.y, wg.cap_a.z, wg.cap_b.x, wg.cap_b.y, wg.cap_b.z);
+                    out += b;
+                }
+                HSVR_LOG("Script: hsvr.finger_dump %s:%s", side == 0 ? "left" : "right", out.c_str());
+                continue;
+            }
             if (entry.command.rfind("hsvr.fist_shape ", 0) == 0)
             {
                 g_fist_shape_test.store(atoi(entry.command.c_str() + 16));
