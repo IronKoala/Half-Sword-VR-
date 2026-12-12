@@ -6792,6 +6792,7 @@ namespace
     // gives: the swinging hand's game-style aim across his chest (the mouse's input in flat, -90..90) x pose_rest_twist_deg / 90.
     double number_var(UObject* owner, const TCHAR* name, bool& found);
     double g_rest_twist = 0.0, g_rest_look = 0.0, g_rest_cut = 0.0;
+    double g_burn_int = 0.0, g_burn_max = 0.0; // test: Stamina Burn x dt summed since hsvr.mark, and its most
     void rest_twist_after_tick(UObject* pawn)
     {
         const hsvr::Config& cfg = hsvr::config();
@@ -35988,6 +35989,19 @@ namespace
                     write_three(reinterpret_cast<uint8_t*>(movement) + vp->GetOffset_Internal(), vp, 0.0, 0.0, 0.0);
     }
 
+    // Test measure (thread 0m92i2, hsvr.burn_watch): the game's Stamina Burn summed over his ticks (x dt) since hsvr.mark, flat or
+    // VR (expect burn_int / burn_max). Its samples are too spiky to integrate (flat: 0.5 one tick, 460 the next).
+    bool g_burn_watch = false;
+    void burn_watch_tick(UObject* pawn)
+    {
+        static double last_t = -1.0;
+        const double now = hsvr::now_seconds(), dt = last_t < 0.0 ? 0.0 : now - last_t;
+        last_t = now;
+        if (!g_burn_watch || !(dt > 0.0 && dt < 0.1)) return;
+        const double b = read_number_variable(pawn, STR("Stamina Burn"));
+        if (b > -1.0) g_burn_int += b * dt, g_burn_max = (std::max)(g_burn_max, b);
+    }
+
     void capsule_after_tick(Hook::TCallbackIterationData<void>&, UObject* context, UFunction* function, void*)
     {
         gc_sync();
@@ -36002,7 +36016,7 @@ namespace
             // Mouse and keyboard (the plain game): only the read-only AI log, for flat reference runs.
             // (Posing is off there, so his pawn is looked up once a second; the check order keeps other calls cheap.)
             // (hsvr.weapon_push runs here too: flat Half Sword's own hold is the blade-on-blade reference.)
-            if ((hsvr::config().dev_ai_threat_log > 0.0 || g_push.on) && context && function &&
+            if ((hsvr::config().dev_ai_threat_log > 0.0 || g_push.on || g_burn_watch) && context && function &&
                 (g_receive_tick ? function == g_receive_tick : function->GetName() == STR("ReceiveTick")))
             {
                 static UObject* me = nullptr;
@@ -36013,12 +36027,15 @@ namespace
                 {
                     if (hsvr::config().dev_ai_threat_log > 0.0) ai_threat_log(context);
                     weapon_push_tick(context);
+                    burn_watch_tick(context);
                 }
             }
             return;
         }
         if (!is_receive_tick(context, function)) return;
         scabbard_restore(context); // first, posed or not: it was hidden for his tick only
+        burn_watch_tick(context);
+        }
         for (auto& pin : g_pawn_pins) set_variable(context, pin.first.c_str(), pin.second, nullptr, nullptr);
         if (!g_pose_active.load()) mount_tick(context); // its anchor follows the arm posed or not
         bool capsule_done = false;
@@ -41242,6 +41259,8 @@ namespace
     // ("# fresh" in its steps file) or add it here.
     void case_reset_inputs()
     {
+        g_burn_watch = false;
+        g_burn_int = g_burn_max = 0.0;
         g_knockout_force = -1.0;
         g_mod_releases = g_mod_release_waits = g_meat_left = 0;
         g_arm_trace_s = 0.0;
@@ -42209,6 +42228,8 @@ namespace
         else if (w == "mount_rides_l" || w == "mount_rides_r") value = g_mount_ride[w.back() == 'l' ? 0 : 1].t; // drawn forearm on it, 0..1
         else if (w == "food") value = read_number_variable(pawn, STR("Nutrients Due"));
         else if (w == "liquid") value = read_number_variable(pawn, STR("Body Liquid"));
+        else if (w == "burn_int") value = g_burn_int;
+        else if (w == "burn_max") value = g_burn_max;
         else if (w == "rest_twist_vr") value = g_rest_twist; // deg, the swing twist fed to the game's rest-cut rule (rest_twist_after_tick)
         // Rest Rate's twist rule: Rest Rate -= |yaw change of NormalizedDelta(pelvis socket composed with yaw 90,
         // Current Control Rotation)| x 0.05 x SMH Energy, through Look Rotation (Read Only). rest_twist = that delta's yaw now (deg),
@@ -42735,8 +42756,15 @@ namespace
                 g_ghost_force.store(atoi(entry.command.c_str() + 16) != 0);
                 continue;
             }
+            if (entry.command == "hsvr.burn_watch")
+            {
+                g_burn_watch = true;
+                g_burn_int = g_burn_max = 0.0;
+                continue;
+            }
             if (entry.command == "hsvr.mark")
             {
+                g_burn_int = g_burn_max = 0.0;
                 g_move_view_dz_max = g_move_ffr_max = g_move_speed_max = g_move_foot_float_max = 0.0;
                 g_count_letgo.store(0);
                 g_count_neck_snaps.store(0); for (int gs = 0; gs < 2; ++gs) { g_grab_sink[gs].store(0.0); g_grab_palm_in[gs].store(0.0); g_grab_off[gs].store(0.0); g_grab_yank[gs].store(0.0); g_grab_speed[gs].store(0.0); g_grab_close[gs].store(0.0); g_grab_trail[gs].store(0.0); }
