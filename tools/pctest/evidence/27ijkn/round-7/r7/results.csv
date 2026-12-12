@@ -1,0 +1,11 @@
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+r7_flat_walk,fresh,1,1,2,0,pass,53,722 442,,71.1
+r7_flat_walkmouse,fresh,2,1,2,1,FAIL,72,1010 708,,71.9
+r7_flat_up_walk,fresh,3,1,2,0,pass,53,460 477,,71.3
+r7_vr_80,fresh,4,1,1,0,pass,42,460 477,,71.7
+r7_vr_70,fresh,5,1,1,0,pass,42,923 927,,71.6
+r7_vr_70_2,fresh,1,1,1,2,SLOW,56,482 958,replay-2026-12-10_12-10-49.csv,64.9
+r7_vr_70_3,fresh,2,1,1,0,pass,45,923 927,,71.8
+r7_vr_70_4,fresh,3,1,1,0,pass,44,722 442,,71.8
+r7_flat_up_walk_2,fresh,4,1,2,0,pass,52,923 927,,71.7
+r7_flat_walkmouse_2,fresh,5,1,2,0,pass,51,923 927,,71.4

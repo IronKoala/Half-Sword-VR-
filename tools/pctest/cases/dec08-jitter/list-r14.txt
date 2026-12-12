@@ -1,0 +1,14 @@
+# Round 14: does the back pavise buzz in the flat game too (the game's own joint, his animated idle body), against the VR still rig?
+# Six runs each, one launch per case.
+flat_1|steps-flat_still_dump.txt
+vr_1|steps-rig_still_dump.txt
+flat_2|steps-flat_still_dump.txt
+vr_2|steps-rig_still_dump.txt
+flat_3|steps-flat_still_dump.txt
+vr_3|steps-rig_still_dump.txt
+flat_4|steps-flat_still_dump.txt
+vr_4|steps-rig_still_dump.txt
+flat_5|steps-flat_still_dump.txt
+vr_5|steps-rig_still_dump.txt
+flat_6|steps-flat_still_dump.txt
+vr_6|steps-rig_still_dump.txt

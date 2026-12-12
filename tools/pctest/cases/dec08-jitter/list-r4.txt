@@ -1,0 +1,7 @@
+# Round 4: the sole read off the foot body against itself (centre of mass to lowest point) and set on the drawn bone.
+# Expect sole_lift_change near 0 and pelvis_drawn_v_mean near 0 on every run; the trace also logs his pelvis and
+# chest bodies against their drawn bones (what the slots hang from).
+fix_1|steps-rig_still_sole.txt
+fix_2|steps-rig_still_sole.txt
+fix_3|steps-rig_still_sole.txt
+off_1|steps-rig_still_sole.txt|pose_foot_sole_clear_cm=-1

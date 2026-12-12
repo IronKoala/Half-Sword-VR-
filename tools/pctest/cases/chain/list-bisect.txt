@@ -1,0 +1,9 @@
+# Flail_A puts energy in with the hand still (round 4: 100-760 J bursts under 0.5 cm tracking noise, flares at the game's
+# damping too). Which part does it: the item's own joints' projection, too few solver iterations, the flat-arm hold's
+# drive (pose_hold_flat_arm=0: B&S's fixed drive), or the held damping (game's 0.5).
+flail_a|steps-flail_a.txt
+flail_a_noproj|steps-flail_a_noproj.txt
+flail_a_iter|steps-flail_a_iter.txt
+flail_a_bs|steps-flail_a.txt|pose_hold_flat_arm=0
+flail_a_game|steps-flail_a.txt|pose_hanging_damping_held=-1
+flail_a_noload|steps-flail_a.txt|pose_hold_hanging_load=0

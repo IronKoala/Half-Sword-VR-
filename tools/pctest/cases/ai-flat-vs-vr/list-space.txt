@@ -1,0 +1,6 @@
+# Foe spacing (2026-12-10): fixed VR guard/cuts with each of the mod's blade features off
+sp_nospace|steps-vr-look.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;pose_vr_blade_space_cm=0
+sp_nodefend|steps-vr-look.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;pose_vr_blade_defend=0
+sp_noparry|steps-vr-look.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;pose_vr_parry=0
+sp_nothrust|steps-vr-look.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;pose_vr_thrust_space_cm=0
+sp_alloff|steps-vr-look.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;pose_vr_blade_space_cm=0;pose_vr_blade_defend=0;pose_vr_parry=0;pose_vr_thrust_space_cm=0

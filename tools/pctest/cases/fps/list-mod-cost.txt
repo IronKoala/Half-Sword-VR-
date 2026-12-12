@@ -1,0 +1,2 @@
+# Dec 11 mod CPU cost, one case; run once per dll on the same copy.
+mod_cost|steps-mod_cost.txt|test_room_foes=4;perf_log_seconds=10
