@@ -1,0 +1,6 @@
+# Round 6: sword (Beggar passport 0, the way grab-flip gets its sword) A/B + the heavy pair again. Each steps file sets
+# hsvr.finger_plane itself (round 5 leaked 0 into the next case). Screenshot at each "SNAP" expect. Copy H.
+sword_look|steps-sword_look.txt|test_room_foes=0;log_wrap=1
+sword_look_before|steps-sword_look_before.txt|test_room_foes=0;log_wrap=1
+heavy_look|steps-heavy_look.txt|test_room_foes=0;log_wrap=1
+heavy_look_before|steps-heavy_look_before.txt|test_room_foes=0;log_wrap=1

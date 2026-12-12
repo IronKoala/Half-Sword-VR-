@@ -1,0 +1,16 @@
+# Dec 12 playtest 49:11-49:14: his left leg was cut off, the game's body took over, he let go of the right grip and the sword
+# stayed in his hand (the release waited for the posed body, which never came back that round). Letting go while the game's
+# body has him must drop the weapon at once.
+# fresh
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.6:hsvr.player_immortal
+0.65:hsvr.fake_head_drop 0
+0.7:hsvr.arm_move 0
+0.8:hsvr.wait held_r = 1 10 0.5 the round's sword is in the right hand
+1.5:hsvr.squeeze 1 1
+2.5:hsvr.expect held_r = 1 squeezed: still holds the sword
+3.0:hsvr.player_dismember custom thigh_l 12 DM+Sphere+Thigh_L+ 1 16
+5.0:hsvr.squeeze 1 0
+6.0:hsvr.expect held_r = 0 let go while down: the sword dropped
+6.2:hsvr.replay_mark
+10:quit

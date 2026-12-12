@@ -1,0 +1,11 @@
+# Round 34 (fyu1tc): posed bodies told every frame they don't simulate (the fix) + leg regression
+r34_vr_body_trace|steps-r23_vr_body_trace.txt
+r34_vr_body_trace_nolock|steps-r34_vr_body_trace_nolock.txt
+r34_vr_foot_cut_1|steps-r34_vr_foot_cut_trace.txt
+r34_vr_foot_cut_2|steps-r34_vr_foot_cut_trace.txt
+r34_vr_thigh_1|steps-r9_vr_thigh_capsule.txt
+r34_vr_thigh_2|steps-r9_vr_thigh_capsule.txt
+r34_vr_calf_cut|steps-r6_vr_calf_cut.txt
+r34_vr_ko_capsule|steps-r10_vr_ko_capsule.txt
+r34_vr_legs_low2|steps-r3_vr_legs_low2.txt
+r34_vr_thigh_getup|steps-r3_vr_thigh_getup.txt
