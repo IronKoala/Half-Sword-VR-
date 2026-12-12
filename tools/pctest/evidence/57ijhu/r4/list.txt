@@ -1,0 +1,14 @@
+# 57ijhu r4: strapped shield locked like flat up to the arm drive's caps (pose_mount_locked_cm 1 / _deg 2) vs 0 (x8lhgp arm spring alone).
+sm_two_hand_heavy_l|../shield-mount/steps-sm_two_hand_heavy_l.txt
+sm_two_hand_light_l|../shield-mount/steps-sm_two_hand_light_l.txt
+two_hand_strapped|../dec07-pavise/steps-two_hand_strapped.txt
+bash_heavy_r|../pavise-bash/steps-bash_heavy_r.txt
+bash_light_r|../pavise-bash/steps-bash_light_r.txt
+spawn_strapped_heavy|../dec07-pavise/steps-spawn_strapped_heavy.txt
+grip_twist_fist|../dec07-pavise/steps-grip_twist_fist.txt
+sm_grip_heavy_l|../shield-mount/steps-sm_grip_heavy_l.txt
+sm_unmount_light_l|../shield-mount/steps-sm_unmount_light_l.txt
+heavy_fingers|../shield-fingers/steps-heavy.txt
+old_sm_two_hand_heavy_l|../shield-mount/steps-sm_two_hand_heavy_l.txt|pose_mount_locked_cm=0
+old_bash_heavy_r|../pavise-bash/steps-bash_heavy_r.txt|pose_mount_locked_cm=0
+old_bash_light_r|../pavise-bash/steps-bash_light_r.txt|pose_mount_locked_cm=0

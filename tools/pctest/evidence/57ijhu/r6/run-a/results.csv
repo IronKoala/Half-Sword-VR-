@@ -1,0 +1,7 @@
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+bash_heavy_r,fresh,1,1,15,1,FAIL,22,1010 708,replay-2026-12-11_10-08-27.csv,71.7
+bash_light_r,fresh,2,1,15,1,FAIL,23,945 490,replay-2026-12-11_10-09-10.csv,72
+sm_two_hand_heavy_l,fresh,3,1,22,0,pass,58,482 958,,72
+ease_bash_heavy_r,fresh,4,1,15,1,FAIL,23,482 958,replay-2026-12-11_10-11-11.csv,69.4
+ease_bash_light_r,fresh,5,1,15,1,FAIL,23,433 708,replay-2026-12-11_10-11-54.csv,72
+old_bash_heavy_r,fresh,6,1,16,0,pass,19,945 490,,72

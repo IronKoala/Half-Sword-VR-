@@ -1,0 +1,143 @@
+[   24.090] [t16628] Script: 14 s: hsvr.case_here two_hand_strapped (13:28:33.150 UTC)
+[   24.589] [t16628] Script: 15 s: hsvr.fake_head_drop 0 (13:28:33.649 UTC)
+[   24.798] [t16628] Script: 15 s: hsvr.watch_vars all (13:28:33.858 UTC)
+[   25.090] [t16628] Script: 15 s: hsvr.squeeze 1 1 (13:28:34.150 UTC)
+[   25.590] [t16628] Script: 16 s: hsvr.squeeze 1 0 (13:28:34.650 UTC)
+[   26.590] [t16628] Script: 17 s: hsvr.pawn_call Event Clear Sheathed Weapon Slots (13:28:35.650 UTC)
+[   27.090] [t16628] Script: 17 s: hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C (13:28:36.150 UTC)
+[   28.590] [t16628] Script: 19 s: hsvr.sheathe_spawn 2 (13:28:37.650 UTC)
+[   30.090] [t16628] Script: 20 s: hsvr.arm_move 1 (13:28:39.150 UTC)
+[   31.090] [t16628] Script: 21 s: hsvr.slot_dump (13:28:40.150 UTC)
+[   31.298] [t16628] Script: 21 s: hsvr.hand_at 1 strap 0 (13:28:40.358 UTC)
+[   34.802] [t16628] Script: 25 s: hsvr.squeeze 1 1 (13:28:43.862 UTC)
+[   34.913] [t16628] Script: 25 s: hsvr.wait strap_r = 1 2 0 in the hand by the strap (13:28:43.973 UTC)
+[   35.038] [t16628] Script: 25 s: hsvr.expect strap_r = 1 B1: in the hand by the strap (13:28:44.098 UTC)
+[   35.038] [t16628] EXPECT PASS: strap_r = 1 (is 1) - B1: in the hand by the strap
+[   35.038] [t16628] Script: 25 s: hsvr.expect mount_off_r < 0 B1: not on the forearm (13:28:44.098 UTC)
+[   35.038] [t16628] EXPECT PASS: mount_off_r < 0 (is -1) - B1: not on the forearm
+[   35.038] [t16628] Script: 25 s: hsvr.hand_at 1 off 0 (13:28:44.098 UTC)
+[   37.538] [t16628] Script: 27 s: hsvr.slot_dump (13:28:46.598 UTC)
+[   37.733] [t16628] Script: 28 s: hsvr.hand_at 1 forearm 6 (13:28:46.792 UTC)
+[   41.741] [t16628] Script: 32 s: hsvr.slot_dump (13:28:50.801 UTC)
+[   41.921] [t16628] Script: 32 s: hsvr.squeeze 1 0 (13:28:50.981 UTC)
+[   41.935] [t16628] Pavise: right hand let go of the strap by the other forearm: palm 6.4 cm, the shield 0.0 cm from it
+[   41.936] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 0.0 cm / 0 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 2274.5 N m/rad (cap 79.4 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   41.936] [t16628] Pavise: right hand let go of the lower strap 0.0 cm from the left forearm: Shield_Pavise_Light_C_2147481706 mounted there, that hand free
+[   41.940] [t16628] Pavise: Shield_Pavise_Light_C_2147481706 added to his Ignore Pick Up Array (2 of 4): his own traces look through it
+[   41.940] [t16628] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   42.076] [t16628] Pavise: Shield_Pavise_Light_C_2147481706 on the left forearm marked Is Held (no one else takes it)
+[   42.937] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 0.0 cm / 0 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 2274.5 N m/rad (cap 79.4 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   42.951] [t16628] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   43.422] [t16628] Script: 33 s: hsvr.hand_at 1 off 0 (13:28:52.482 UTC)
+[   43.938] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 0.0 cm / 0 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 2193.6 N m/rad (cap 76.6 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   43.965] [t16628] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   44.939] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 0.0 cm / 0 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 2274.5 N m/rad (cap 79.4 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   44.965] [t16628] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   45.422] [t16628] Script: 35 s: hsvr.expect mount_off_l >= 0 B3: on the other forearm (13:28:54.482 UTC)
+[   45.422] [t16628] EXPECT PASS: mount_off_l >= 0 (is 0.0218274) - B3: on the other forearm
+[   45.422] [t16628] Script: 35 s: hsvr.expect held_r = 0 B3: let go (13:28:54.482 UTC)
+[   45.422] [t16628] EXPECT PASS: held_r = 0 (is 0) - B3: let go
+[   45.422] [t16628] Script: 35 s: hsvr.expect held_l = 0 B3: Weapon of that side stays None (13:28:54.482 UTC)
+[   45.422] [t16628] EXPECT PASS: held_l = 0 (is 0) - B3: Weapon of that side stays None
+[   45.922] [t16628] Script: 36 s: hsvr.slot_dump (13:28:54.982 UTC)
+[   45.953] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 0.0 cm / 0 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 2072.5 N m/rad (cap 72.3 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   45.979] [t16628] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   46.922] [t16628] Script: 37 s: hsvr.slot_dump (13:28:55.982 UTC)
+[   46.953] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 0.0 cm / 0 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 2072.2 N m/rad (cap 72.3 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   46.993] [t16628] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   47.438] [t16628] Pavise: Shield_Pavise_Light_C_2147481706 on the left forearm marked Is Held (no one else takes it)
+[   47.967] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 0.0 cm / 0 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 2258.0 N m/rad (cap 78.8 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   47.993] [t16628] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   48.922] [t16628] Script: 39 s: hsvr.slot_dump (13:28:57.982 UTC)
+[   48.980] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 0.0 cm / 0 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 2061.5 N m/rad (cap 72.0 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   48.993] [t16628] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   49.130] [t16628] Script: 39 s: hsvr.arm_move 1 (13:28:58.190 UTC)
+[   49.630] [t16628] Script: 40 s: hsvr.squeeze 1 1 (13:28:58.690 UTC)
+[   49.981] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 0.0 cm / 0 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 2084.1 N m/rad (cap 72.7 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   50.007] [t16628] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   50.130] [t16628] Script: 40 s: hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 0 (13:28:59.190 UTC)
+[   50.985] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 2.0 cm / 2 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 2109.3 N m/rad (cap 73.6 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   51.012] [t16628] Pavise: on the left forearm: 1.9 cm, 2.2 deg off its place
+[   51.621] [t16628] Script: 42 s: hsvr.expect held_r = 1 weapon in the right hand (13:29:00.681 UTC)
+[   51.621] [t16628] EXPECT PASS: held_r = 1 (is 1) - weapon in the right hand
+[   51.732] [t16628] Script: 42 s: hsvr.expect mount_off_l >= 0 still strapped on the left forearm (13:29:00.792 UTC)
+[   51.732] [t16628] EXPECT PASS: mount_off_l >= 0 (is 0.0331126) - still strapped on the left forearm
+[   51.998] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 0.0 cm / 0 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 2268.0 N m/rad (cap 79.2 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   52.012] [t16628] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   52.121] [t16628] Script: 42 s: hsvr.arm_move 7 30 (13:29:01.181 UTC)
+[   52.776] [t16628] Pavise: Shield_Pavise_Light_C_2147481706 on the left forearm marked Is Held (no one else takes it)
+[   53.000] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 0.0 cm / 0 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 2071.8 N m/rad (cap 72.3 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   53.013] [t16628] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   54.013] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 0.0 cm / 0 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 2021.9 N m/rad (cap 70.6 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   54.013] [t16628] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   54.121] [t16628] Script: 44 s: hsvr.squeeze 0 1 (13:29:03.181 UTC)
+[   54.135] [t16628] Two hands: left hand takes ModularWeaponBP_C_2147481624 by its grip (5.4 cm from the handle, touched at 3.9 cm), at (1.0, 5.3, 67.9) on it, fingers 2
+[   54.135] [t16628] Pavise: the left forearm's pavise and ModularWeaponBP_C_2147481624 in that hand no longer collide
+[   54.926] [t16628] Script: 45 s: hsvr.if_free 0 hsvr.squeeze 0 0 (13:29:03.986 UTC)
+[   55.026] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 0.0 cm / 0 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 2092.3 N m/rad (cap 73.0 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   55.026] [t16628] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   55.121] [t16628] Script: 45 s: hsvr.if_free 0 hsvr.arm_move 7 30 (13:29:04.181 UTC)
+[   55.427] [t16628] Script: 45 s: hsvr.if_free 0 hsvr.squeeze 0 1 (13:29:04.487 UTC)
+[   56.026] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 0.0 cm / 0 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 1877.2 N m/rad (cap 65.5 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   56.026] [t16628] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   56.122] [t16628] Script: 46 s: hsvr.expect two_hand = 1 left hand took it as the second hand (13:29:05.182 UTC)
+[   56.122] [t16628] EXPECT PASS: two_hand = 1 (is 1) - left hand took it as the second hand
+[   56.122] [t16628] Script: 46 s: hsvr.expect mount_off_l >= 0 two hands: pavise still strapped (13:29:05.182 UTC)
+[   56.122] [t16628] EXPECT PASS: mount_off_l >= 0 (is 0.00458123) - two hands: pavise still strapped
+[   56.122] [t16628] Script: 46 s: hsvr.expect mount_beside_two_l = 1 two hands: the sword and the strapped pavise do not collide (13:29:05.182 UTC)
+[   56.122] [t16628] EXPECT PASS: mount_beside_two_l = 1 (is 1) - two hands: the sword and the strapped pavise do not collide
+[   56.177] [t16628] Script: 46 s: hsvr.xbow_hand 0 keep (13:29:05.237 UTC)
+[   56.233] [t16628] Script: 46 s: hsvr.two_reset (13:29:05.293 UTC)
+[   57.026] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 0.0 cm / 0 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 2004.2 N m/rad (cap 70.0 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   57.026] [t16628] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   58.027] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 0.0 cm / 0 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 2201.4 N m/rad (cap 76.8 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   58.027] [t16628] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   58.122] [t16628] Script: 48 s: hsvr.expect two_line_max < 44 static: weapon on the hands line (no shield knocks) (13:29:07.182 UTC)
+[   58.122] [t16628] EXPECT PASS: two_line_max < 44 (is 4.80612) - static: weapon on the hands line (no shield knocks)
+[   58.122] [t16628] Script: 48 s: hsvr.expect mount_off_l < 5 static: pavise on its place (13:29:07.182 UTC)
+[   58.122] [t16628] EXPECT PASS: mount_off_l < 5 (is 0.00507875) - static: pavise on its place
+[   58.233] [t16628] Script: 48 s: hsvr.arm_move 2 (13:29:07.293 UTC)
+[   58.235] [t16628] Pavise: Shield_Pavise_Light_C_2147481706 on the left forearm marked Is Held (no one else takes it)
+[   58.330] [t16628] Script: 48 s: hsvr.two_reset (13:29:07.390 UTC)
+[   59.041] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 0.3 cm / 0 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 1835.3 N m/rad (cap 64.1 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   59.041] [t16628] Pavise: on the left forearm: 0.2 cm, 0.2 deg off its place
+[   60.041] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 0.7 cm / 2 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 1800.1 N m/rad (cap 62.8 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   60.041] [t16628] Pavise: on the left forearm: 0.7 cm, 1.6 deg off its place
+[   61.041] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 0.3 cm / 1 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 2017.3 N m/rad (cap 70.4 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   61.041] [t16628] Pavise: on the left forearm: 0.3 cm, 0.5 deg off its place
+[   62.041] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 0.5 cm / 0 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 1528.2 N m/rad (cap 53.3 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   62.041] [t16628] Pavise: on the left forearm: 0.5 cm, 0.4 deg off its place
+[   62.622] [t16628] Script: 53 s: hsvr.expect two_hand = 1 slow swing: still held (13:29:11.682 UTC)
+[   62.622] [t16628] EXPECT PASS: two_hand = 1 (is 1) - slow swing: still held
+[   62.622] [t16628] Script: 53 s: hsvr.expect two_line_max < 68 slow swing: weapon on the hands line (round 6: 44-62 on both dlls) (13:29:11.682 UTC)
+[   62.623] [t16628] EXPECT PASS: two_line_max < 68 (is 8.33121) - slow swing: weapon on the hands line (round 6: 44-62 on both dlls)
+[   62.623] [t16628] Script: 53 s: hsvr.expect mount_off_l >= 0 slow swing: pavise still strapped (13:29:11.682 UTC)
+[   62.623] [t16628] EXPECT PASS: mount_off_l >= 0 (is 0.0612126) - slow swing: pavise still strapped
+[   62.623] [t16628] Script: 53 s: hsvr.expect mount_off_l < 6 slow swing: pavise on its place (13:29:11.682 UTC)
+[   62.623] [t16628] EXPECT PASS: mount_off_l < 6 (is 0.0612126) - slow swing: pavise on its place
+[   62.733] [t16628] Script: 53 s: hsvr.arm_move 3 (13:29:11.793 UTC)
+[   62.831] [t16628] Script: 53 s: hsvr.two_reset (13:29:11.891 UTC)
+[   63.042] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 2.5 cm / 2 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 1700.4 N m/rad (cap 59.4 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   63.042] [t16628] Pavise: on the left forearm: 2.4 cm, 2.3 deg off its place
+[   63.347] [t16628] Pavise: Shield_Pavise_Light_C_2147481706 on the left forearm marked Is Held (no one else takes it)
+[   64.055] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 1.4 cm / 1 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 1611.3 N m/rad (cap 56.2 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   64.055] [t16628] Pavise: on the left forearm: 1.3 cm, 1.0 deg off its place
+[   65.056] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 3.9 cm / 3 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 1873.0 N m/rad (cap 65.4 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   65.056] [t16628] Pavise: on the left forearm: 3.7 cm, 2.8 deg off its place
+[   66.069] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 3.8 cm / 9 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 1862.0 N m/rad (cap 65.0 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   66.070] [t16628] Pavise: on the left forearm: 3.2 cm, 8.9 deg off its place
+[   66.624] [t16628] Script: 57 s: hsvr.expect two_hand = 1 fast swing: still held (13:29:15.684 UTC)
+[   66.624] [t16628] EXPECT PASS: two_hand = 1 (is 1) - fast swing: still held
+[   66.624] [t16628] Script: 57 s: hsvr.expect two_line_max < 72 fast swing: weapon on the hands line (round 6 A/B: 61-67 on the 395d084 and bbac14e dlls alike (13:29:15.684 UTC)
+[   66.624] [t16628] EXPECT PASS: two_line_max < 72 (is 22.5994) - fast swing: weapon on the hands line (round 6 A/B: 61-67 on the 395d084 and bbac14e dlls alike
+[   66.624] [t16628] Script: 57 s: hsvr.expect mount_off_l >= 0 fast swing: pavise still strapped (13:29:15.684 UTC)
+[   66.624] [t16628] EXPECT PASS: mount_off_l >= 0 (is 3.55012) - fast swing: pavise still strapped
+[   66.624] [t16628] Script: 57 s: hsvr.expect mount_off_l < 8 fast swing: pavise on its place (13:29:15.684 UTC)
+[   66.624] [t16628] EXPECT PASS: mount_off_l < 8 (is 3.55012) - fast swing: pavise on its place
+[   66.734] [t16628] Script: 57 s: hsvr.arm_move 1 (13:29:15.794 UTC)
+[   67.070] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 0.3 cm / 0 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 1735.6 N m/rad (cap 60.6 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   67.070] [t16628] Pavise: on the left forearm: 0.3 cm, 0.4 deg off its place
+[   68.084] [t16628] Pavise: left forearm's Shield_Pavise_Light_C_2147481706 on his arm's drive: 0.0 cm / 0 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 1590.4 N m/rad (cap 55.5 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   68.084] [t16628] Pavise: on the left forearm: 0.0 cm, 0.1 deg off its place
+[   68.623] [t16628] Script: 59 s: hsvr.case_end (13:29:17.684 UTC)
+[   68.623] [t16628] Case: end two_hand_strapped (#1): 20 check(s) passed, 0 failed

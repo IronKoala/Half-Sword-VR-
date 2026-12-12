@@ -2407,6 +2407,23 @@ namespace
     bool is_second_hand(int side);
     hsvr::Vec3 hand_grab_point(UObject* mesh, int side);
     bool pavise_hang_point(UObject* mesh, UObject* w, hsvr::Vec3& p);
+    // Test aid hsvr.hand_at <side> <strap|forearm|off> [cm]: that made-up hand's palm goes to a pavise's strap or to the back
+    // of the other forearm (see hand_at_test_grip).
+    struct HandAtTest
+    {
+        int what = 0;           // 0 off, 1 strap, 2 the other forearm's back, 3 laid (the held pavise against the other forearm)
+        hsvr::Vec3 laid{};      // laid: where the palm was sent last
+        bool laid_have = false;
+        double cm = 0.0;        // forearm: this far out of its back
+        bool started = false;   // eased from where the hand was when it began
+        double at = -1.0;       // last tick
+        hsvr::Vec3 cmd{};       // the made-up grip it is eased along
+        hsvr::Vec3 bias{};      // grip to palm, learned (the palm sits off the controller's grip point)
+        bool frozen = false;    // strap: this hand has it now, so it stays put
+        double last_log = -1e9;
+    };
+    HandAtTest g_hand_at[2];
+    void hand_at_test_grip(int side, hsvr::Vec3& grip);
     void visor_test_grip(int side, hsvr::Vec3& grip, const hsvr::Quat& grip_rot, const hsvr::Config& cfg, double out);
     hsvr::Vec3 g_free_palm_unstopped[2]; // the free hand's palm middle where you put it, before the stops on a held weapon (for taking it)
     bool g_free_palm_valid[2] = {false, false};
@@ -3856,6 +3873,7 @@ namespace
             }
             grip = grip + Vec3{g_fake_hand_shift[side][0].load(), g_fake_hand_shift[side][1].load(), g_fake_hand_shift[side][2].load()};
             visor_test_grip(side, grip, grip_rot, cfg, out); // test: hsvr.arm_move 31 <deg> (the right hand raises your visor)
+            hand_at_test_grip(side, grip); // test: hsvr.hand_at (a pavise's strap, the other forearm's back)
             xbow_test_grip(side, grip, grip_rot); // test: hsvr.xbow_hand / xbow_wrist / keep, arm_move switches eased
             ctl_track_grip(side, grip, grip_rot);  // test: hsvr.ctl_replay (his own recorded controllers)
         }
@@ -13627,6 +13645,116 @@ namespace
         double last_log = -1e9;
     };
     Mount g_mount[2];
+
+    // Test aid hsvr.hand_at <side> strap|forearm|laid|off [cm] (the pavise strap cases, dec07-pavise / shield-mount / pavise-handle).
+    // strap: the palm to the middle of a pavise's strap: the one in the other hand, else one strapped on the other forearm, else the one
+    // on his back; once this hand holds it by that strap the hand stays where it is. forearm <cm>: the palm to the middle of the
+    // other forearm, <cm> out of its back (the shield socket's +Y). laid: the held pavise's own body onto the other forearm. off: back to the arm_move path. The hand moves at 60 cm/s (a
+    // reach, as arm_park pavise_hang), and the gap between the made-up grip point and the drawn palm is learned, so the palm,
+    // not the controller's grip point, ends on the spot.
+    void hand_at_test_grip(int side, hsvr::Vec3& grip)
+    {
+        using namespace hsvr;
+        HandAtTest& h = g_hand_at[side];
+        if (h.what == 0 || !g_pose.pawn) { h.started = false; return; }
+        UObject* mesh = object_property(g_pose.pawn, STR("Mesh"));
+        if (!mesh) return;
+        const double now = now_seconds();
+        const int other = 1 - side;
+        Vec3 want;
+        bool have = false;
+        const char* where = "";
+        double gap = -1.0; // laid: the shield's body to the forearm's middle, cm
+        if (h.what == 1)
+        {
+            UObject* mine = object_property(g_pose.pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
+            if (mine && held_by_strap(side, mine)) h.frozen = true;
+            UObject* cands[3] = {object_property(g_pose.pawn, other == 0 ? STR("Weapon L") : STR("Weapon R")), g_mount[other].weapon,
+                                 object_property(g_pose.pawn, STR("Weapon Slot Back"))};
+            const char* names[3] = {"in the other hand", "on the other forearm", "on his back"};
+            for (int k = 0; k < 3 && !have; ++k)
+            {
+                UObject* w = cands[k];
+                if (!w || !object_alive(w) || !pavise_spec(w)) continue;
+                UObject* base = object_property(w, STR("BaseMesh"));
+                const Handle* strap = base ? pavise_strap(w, base) : nullptr;
+                if (!strap) continue;
+                want = component_location(base) + component_rotation(base).rotate(handle_middle(*strap));
+                have = true;
+                where = names[k];
+            }
+        }
+        else if (h.what == 3)
+        {
+            // laid: the pavise this hand holds moved (without turning it) until its own body meets the middle of the other
+            // forearm, wherever the strap and so the palm then are (Matthew 2026-12-07: the shield laid on the forearm with the
+            // strap hand 16-24 cm off it). Once it touches, the palm stays where it was sent.
+            UObject* mine = object_property(g_pose.pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
+            if (mine && pavise_spec(mine))
+            {
+                static const FName lower3[2] = {bone_fname("lowerarm_l"), bone_fname("lowerarm_r")};
+                static const FName wrist3[2] = {bone_fname("hand_l"), bone_fname("hand_r")};
+                Vec3 mid = (socket_location(mesh, lower3[other]) + socket_location(mesh, wrist3[other])) * 0.5;
+                Vec3 q;
+                double d = closest_on_weapon(mine, mid, &q, nullptr);
+                gap = d;
+                // In the made-up grip's own space (the shield moves with the hand, so the grip moved by the gap moves it on):
+                // no palm offset to learn here.
+                if (!h.started) h.laid_have = false;
+                if (d > 3.0) h.laid = (h.started ? h.cmd : grip) + (mid - q) * ((d - 2.0) / d), h.laid_have = true; // to 2 cm (pavise_mount counts 4 from the bone line)
+                else if (!h.laid_have) h.laid = h.started ? h.cmd : grip, h.laid_have = true;
+                want = h.laid;
+                have = true;
+                where = d > 3.0 ? "laid: the shield onto the other forearm" : "laid: the shield on the other forearm";
+            }
+        }
+        else
+        {
+            static const FName lower[2] = {bone_fname("lowerarm_l"), bone_fname("lowerarm_r")};
+            static const FName wrist[2] = {bone_fname("hand_l"), bone_fname("hand_r")};
+            static const FName sockets[2] = {bone_fname("shield_l_socket"), bone_fname("shield_r_socket")};
+            Vec3 mid = (socket_location(mesh, lower[other]) + socket_location(mesh, wrist[other])) * 0.5;
+            want = mid + normalized(socket_rotation(mesh, sockets[other]).rotate(Vec3{0, 1, 0})) * h.cm;
+            have = true;
+            where = "the other forearm's back";
+        }
+        const Vec3 palm = hand_grab_point(mesh, side);
+        if (!h.started)
+        {
+            h.started = true;
+            h.cmd = grip;
+            h.bias = Vec3{0, 0, 0};
+            h.at = now;
+            h.frozen = false;
+        }
+        const double dt = (std::min)(0.1, (std::max)(0.0, now - h.at));
+        h.at = now;
+        if (have && !h.frozen)
+        {
+            // The grip point that puts the palm on the spot: learned slowly from where the drawn palm is against where it was sent
+            // (capped, so a hand held off by something does not wind it up).
+            Vec3 err = want - palm;
+            if (h.what == 3) h.bias = Vec3{0, 0, 0}; // laid: want is already a grip point
+            else if (length(h.cmd - (want - h.bias)) < 3.0)
+            {
+                h.bias = h.bias - err * (std::min)(1.0, 2.0 * dt);
+                if (length(h.bias) > 25.0) h.bias = normalized(h.bias) * 25.0;
+            }
+            Vec3 goal = want - h.bias;
+            Vec3 d = goal - h.cmd;
+            double dl = length(d), step = 60.0 * dt;
+            h.cmd = dl <= step ? goal : h.cmd + d * (step / dl);
+            if (now - h.last_log > 1.0)
+            {
+                h.last_log = now;
+                if (h.what == 3)
+                    HSVR_LOG("Test: hsvr.hand_at %s hand, %s: shield %.1f cm from the forearm's middle", side == 0 ? "left" : "right", where, gap);
+                else
+                    HSVR_LOG("Test: hsvr.hand_at %s hand to %s: palm %.1f cm off it", side == 0 ? "left" : "right", where, length(err));
+            }
+        }
+        grip = h.cmd;
+    }
     bool worn_on_forearm(UObject* w) { return w && (w == g_mount[0].weapon || w == g_mount[1].weapon); }
     bool forearm_has_mount(int arm) { return g_mount[arm].weapon != nullptr; }
     bool g_mount_tracked = on_freed([] {
@@ -23296,6 +23424,7 @@ namespace
         hsvr::Vec3 shoulder, elbow, wrist;
         bool bones = false;
         double reach_m = 0.55;
+        double upper_m = 0.28, fore_m = 0.27; // his arm's own segment lengths (m), for the pull's levers
         double k = 1.0, M = 2.0;
         double tonus = -1.0, upper = -1.0, extra = -1.0, all = -1.0, stamina = -1.0; // -1 = not found (then 1 / 100)
         bool dislocated = false;
@@ -23417,6 +23546,7 @@ namespace
         double R = L1 + L2;
         double I_sh = mu * L1 * L1 / 3.0 + mf * (L1 * L1 + L1 * L2 + L2 * L2 / 3.0) + mh * R * R;
         f.reach_m = R;
+        f.upper_m = L1, f.fore_m = L2;
         f.m_arm = I_sh / (R * R);
         // Default shapes (capsules of radius 5.5 / 4.5 cm x scale, the 15 x 7.5 x 5 cm hand box) until his bodies answer.
         double r1 = 0.055 * sc / 0.9375, r2 = 0.045 * sc / 0.9375;
@@ -23587,15 +23717,31 @@ namespace
                      two_far ? ", two hands far apart" : "", mf);
         }
     }
+    // The grip point his posed hand holds (world, cm): flat_pull_k's levers are his arm bones as posed, so the hand's lever has to
+    // end where that pose put his hand. With the hand on the item (g_hold on_weapon 1, pose_hold_hand_follows) his hand_r sits on
+    // the item's held point, not on the hold's target. Measured to the target, the lever was hand bone -> target = the item's own
+    // lag plus the palm: the further the item fell behind, the softer the pull (pull ~ 1 / lever^2), which held it there
+    // (playtest 2026-12-11 13:27, log 1370.27: target 36 cm from hand_r, pull 44-97 N/m against arm K 3442, a 2.85 kg sword sagged
+    // 37-40 cm and stayed while he stood still; marker m20: an upright sword 25-37 cm behind, staying while still).
+    hsvr::Vec3 posed_grip(const hsvr::Vec3& target_point, const hsvr::Vec3& held_point, double on_item)
+    {
+        const double t = (std::clamp)(on_item, 0.0, 1.0);
+        return target_point + (held_point - target_point) * t;
+    }
     // The arm's spring on its grip along n (world, unit): 1 / compliance from the shoulder (N/m), at most the dynamic cap.
-    // grip: world, cm. The hand's own turn is taken at the wrist's limit (hand + forearm): a sustained load sits there.
+    // grip: world, cm, where his posed hand holds (posed_grip). The hand's own turn is taken at the wrist's limit (hand + forearm):
+    // a sustained load sits there.
     double flat_pull_k(const FlatArm& f, const hsvr::Vec3& grip, const hsvr::Vec3& n)
     {
         using namespace hsvr;
         double cap = f.K_cap * f.m_arm;
         if (!f.bones || f.K <= 0.0) return cap;
         Vec3 g = grip * 0.01;
-        Vec3 r[3] = {f.elbow - f.shoulder, f.wrist - f.elbow, g - f.wrist};
+        // Upper arm and forearm at his arm's own lengths, along the bones as posed. The pose stretches them (B&S's arm stretch,
+        // up to x2) when his hand is posed on an item past his reach, and flat's arm never stretches: at the playtest 2026-12-11
+        // log 1370.27 they were 31-32 cm against 25-27 at rest (pull ~1 / lever^2, so 1.4x softer while the item hung off).
+        auto seg = [](const Vec3& v, double len) { double l = length(v); return l > 1e-6 ? v * (len / l) : v; };
+        Vec3 r[3] = {seg(f.elbow - f.shoulder, f.upper_m), seg(f.wrist - f.elbow, f.fore_m), g - f.wrist};
         const double K = f.K * f.pull_k; // the pull's stiffness (pose_kind_*_lag_*)
         double kap[3] = {f.I_up_t * K, f.I_fore * K, (f.I_hand + f.I_fore) * K};
         double c = 0.0;
@@ -23992,13 +24138,32 @@ namespace
         const Vec3 e_w = rot.rotate(err_l), ax = forearm_axis(arm);
         if (length(e_w) > 1e-4 && length(ax) > 0.5) tw = dot(normalized(e_w), ax), tw *= tw;
         const double mu = mu_h + mu_f * (1.0 - tw) + mu_t * tw;
-        const double rot_k = fa.K * mu, rot_c = fa.C * mu, rot_max = fa.a_max * mu;
+        double rot_k = fa.K * mu, rot_c = fa.C * mu;
+        const double rot_max = fa.a_max * mu;
+        // Locked as flat locks it (pose_mount_locked_cm/_deg): flat's shield is constrained to his forearm body with swing, twist and
+        // place locked (Set Up Left Hand Weapon, template NODE_AddPhysicsConstraintComponent-79: ACM_Locked x3, linear
+        // limited 0), so in a swing it never leaves the forearm; it gives only as his simulated arm gives. Here the arm is
+        // drawn, so the lock is a drive that reaches the arm's own push and turn caps (pos_max, rot_max) within a centimetre or two:
+        // past them it gives, so a bash still has only his arm behind it (x8lhgp's finite mass, Dec 10 m07/m08). The arm's spring
+        // alone (the drive below, 410-970 N/m across) let a 3 kg pavise trail the forearm 7-21 cm in a fast two-hand swing (57ijhu
+        // r2). Touching a foe or his weapon the lock eases to the arm's own spring, as a held weapon's gain does (pose_contact_flat).
+        double locked = 0.0;
+        if (cfg.pose_mount_locked_cm > 0.0 && cfg.pose_mount_locked_deg > 0.0)
+        {
+            locked = 1.0 - fa.contact;
+            const double kl = pos_max / (cfg.pose_mount_locked_cm * 0.01), cl = 2.0 * std::sqrt(kl * mw);
+            const double rkl = rot_max / (cfg.pose_mount_locked_deg / 57.2958), rcl = 2.0 * std::sqrt(rkl * Iw);
+            auto mix = [locked](double own, double lock) { return own > 0.0 && lock > own ? std::exp(std::log(own) + (std::log(lock) - std::log(own)) * locked) : own; };
+            pk = Vec3{mix(pk.x, kl), mix(pk.y, kl), mix(pk.z, kl)};
+            pc = Vec3{mix(pc.x, cl), mix(pc.y, cl), mix(pc.z, cl)};
+            rot_k = mix(rot_k, rkl), rot_c = mix(rot_c, rcl);
+        }
         bs_drive_joint(j, mass, I, com_l, m.drive_at, m.drive_frame, (pk.x + pk.y + pk.z) / 3.0, (pc.x + pc.y + pc.z) / 3.0, pos_max, rot_k, rot_c, rot_max, -1.0,
                        err_l, &pk, &pc);
         HSVR_LOG_EVERY(1.0, "Pavise: %s forearm's %ls on his arm's drive: %.1f cm / %.0f deg off; pull %.0f/%.0f/%.0f N/m (cap %.0f N), turn %.1f N m/rad (cap %.1f N m); "
-                            "arm K %.0f, mass at the hand %.2f kg, reach %.2f m; shield %.2f kg",
+                            "arm K %.0f, mass at the hand %.2f kg, reach %.2f m; shield %.2f kg; locked %.2f",
                        arm == 0 ? "left" : "right", m.weapon->GetName().c_str(), length((pos + rot.rotate(m.drive_at)) - (tp + tq.rotate(m.drive_at))),
-                       length(err_l) * 57.2958, pk.x, pk.y, pk.z, pos_max, rot_k, rot_max, fa.K, fa.m_arm, fa.reach_m, mass);
+                       length(err_l) * 57.2958, pk.x, pk.y, pk.z, pos_max, rot_k, rot_max, fa.K, fa.m_arm, fa.reach_m, mass, locked);
     }
     // The swing cap's per-kind multiplier (pose_kind_<kind>_cap_*, Matthew 2026-12-11 "Add speed cap per weapon kind"), on the
     // same size line as the other pose_kind_* values (small = min Willie, big = giga, _med pinned at pose_kind_med_at; log space).
@@ -24271,11 +24436,12 @@ namespace
             }
             FlatDrive fd = flat_drive(fa, mass, item_inertia_about(I, err_l), fa.m_arm, fa.I_hand, fa.I_fore, fa.I_fore_a + fa.I_up_a, rot.rotate(err_l), forearm_axis(side));
             Vec3 pk, pc;
-            // The arm's levers run from his shoulder to his HAND (where the controller holds the grip), as flat's arm holds the item
-            // locked in its hand. Measured to the weapon's held point instead, a push that moved it away made the lever longer and the
-            // pull softer the further it went (blade-push run 1, small Willie, 300 N: 387 -> 200 -> 62 -> 4 N/m, the point 6 m away
-            // "still held"): a runaway flat's arm can't have.
-            flat_pull_axes(fa, target_pivot, rot, m.joint_in_item, pk, pc);
+            // The arm's levers run from his shoulder to his HAND as posed, as flat's arm holds the item locked in its hand: the
+            // lever ends where his posed hand_r holds (posed_grip). Measured from a hand left at the controller to the item's point,
+            // a push that moved it away made the lever longer and the pull softer the further it went (blade-push run 1, small
+            // Willie, 300 N: 387 -> 200 -> 62 -> 4 N/m, the point 6 m away "still held"); measured from a hand on the item to the
+            // controller's point, the same runaway the other way (posed_grip). Now bounded by the stretch limit as well.
+            flat_pull_axes(fa, posed_grip(target_pivot, pivot_world, h.on_weapon), rot, m.joint_in_item, pk, pc);
             fd.pos_k = (pk.x + pk.y + pk.z) / 3.0, fd.pos_c = (pc.x + pc.y + pc.z) / 3.0;
             g_flat_k[side] = fa.K * fa.pull_k;
             g_flat_m[side] = fa.m_arm;
@@ -24490,7 +24656,7 @@ namespace
                 fdm.rot_k = fdt.rot_k, fdm.rot_c = fdt.rot_c, fdm.rot_max = fdt.rot_max, fdm.over_deg = fdt.over_deg, fdm.edge = fdt.edge;
                 fdo.rot_k = 0.0, fdo.rot_c = 0.0, fdo.rot_max = 0.0, fdo.over_deg = 0.0, fdo.edge = 0.0;
             }
-            flat_pull_axes(fa1, target_pivot, rot, m.joint_in_item, pk1, pc1); // his hand, not the weapon's point (one hand, above)
+            flat_pull_axes(fa1, posed_grip(target_pivot, pos + rot.rotate(pivot), h.on_weapon), rot, m.joint_in_item, pk1, pc1); // where his posed hand holds (one hand, above)
             // B&S's two-hand pull on each hand (SetJointToTwoHanded: forceSpringDamper2HNoDomMult {2, 1.5} on both hands' x/y/z
             // drives, and the force cap x its x; Creature_HumanMale.json, Handle.cs 1798-1799 / SetJointConfig 1951-1955). The flat
             // port kept each arm's one-hand pull, so a long item's two grips were held half as hard as B&S holds them while the
@@ -24529,7 +24695,8 @@ namespace
             double slide2 = g_two.sliding && g_two.has_handle ? g_two.slide_c : -1.0;
             if (flat)
             {
-                flat_pull_axes(fa2, g_two.bs_p2, rot, o.joint_in_item, pk2, pc2); // his second hand, not the weapon's point (one hand, above)
+                // The second hand is posed on the item (two_hand_pose), so its lever ends at its spot on the item (one hand, above).
+                flat_pull_axes(fa2, posed_grip(g_two.bs_p2, at_world, 1.0), rot, o.joint_in_item, pk2, pc2);
                 pk2 = pk2 * kTwoPullK, pc2 = pc2 * kTwoPullC; // B&S's two-hand pull (above)
                 fd2.pos_max *= kTwoPullK;
                 // Along the shaft B&S pulls the second hand's spot like the rest (its x drive is the same; only a slide frees it). The
@@ -41114,6 +41281,8 @@ namespace
         g_fake_stick[0].store(-9.0);
         g_fake_stick[1].store(0.0);
         g_park_socket.clear();
+        g_hand_at[0] = HandAtTest{};
+        g_hand_at[1] = HandAtTest{};
         g_arm_floor[0] = 45.0;
         g_arm_floor[1] = 15.0;
         g_arm_floor[2] = 5.0;
@@ -43700,6 +43869,24 @@ namespace
                     HSVR_LOG("Script: hsvr.hand_to_foe_bone %d %.1f %s: hand moved (%.1f, %.1f, %.1f) cm", sd, cm, bc, d.x, d.y, d.z);
                     break;
                 }
+                continue;
+            }
+            if (entry.command.rfind("hsvr.hand_at ", 0) == 0)
+            {
+                // hsvr.hand_at <side 0|1> <strap|forearm|laid|off> [cm] (hand_at_test_grip)
+                int sd = 1;
+                char what[32] = {0};
+                double cm = 0.0;
+                sscanf(entry.command.c_str() + 13, "%d %31s %lf", &sd, what, &cm);
+                sd = sd != 0 ? 1 : 0;
+                std::string wt = what;
+                HandAtTest& h = g_hand_at[sd];
+                int want = wt == "strap" ? 1 : wt == "forearm" ? 2 : wt == "laid" ? 3 : 0;
+                if (wt != "strap" && wt != "forearm" && wt != "laid" && wt != "off") HSVR_LOG("Script: hsvr.hand_at: \"%s\" is not strap, forearm, laid or off; off", what);
+                if (want != h.what) h.started = false, h.laid_have = false;
+                h.what = want;
+                h.cm = cm;
+                HSVR_LOG("Script: hsvr.hand_at %s hand %s %.0f cm", sd == 0 ? "left" : "right", want == 1 ? "to a pavise strap" : want == 2 ? "to the other forearm's back" : want == 3 ? "laying its pavise on the other forearm" : "off (arm_move path)", cm);
                 continue;
             }
             if (entry.command.rfind("hsvr.hand_roll ", 0) == 0)

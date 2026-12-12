@@ -1,0 +1,23 @@
+[   36.205] [t23124] EXPECT PASS: strap_l = 1 (is 1) - B1: in the hand by the strap
+[   36.205] [t23124] EXPECT PASS: mount_off_l < 0 (is -1) - B1: not on the forearm
+[   42.636] [t23124] EXPECT PASS: strap_r = 1 (is 1) - B2: passed, by the strap
+[   42.636] [t23124] EXPECT PASS: held_l = 0 (is 0) - B2: the first hand has it no more
+[   44.123] [t23124] EXPECT PASS: strap_r = 1 (is 1) - B2: the first hand opening takes nothing away
+[   54.526] [t23124] EXPECT PASS: mount_off_l >= 0 (is 19.1611) - B3: on the other forearm
+[   54.526] [t23124] EXPECT PASS: held_r = 0 (is 0) - B3: let go
+[   54.526] [t23124] EXPECT PASS: held_l = 0 (is 0) - B3: Weapon of that side stays None
+[   60.837] [t23124] EXPECT PASS: held_r = 1 (is 1) - weapon in the right hand
+[   60.921] [t23124] EXPECT PASS: mount_off_l >= 0 (is 32.8321) - still strapped on the left forearm
+[   65.338] [t23124] EXPECT FAIL: two_hand = 1 (is 0) - left hand took it as the second hand
+[   65.338] [t23124] EXPECT PASS: mount_off_l >= 0 (is 27.9067) - two hands: pavise still strapped
+[   67.339] [t23124] EXPECT PASS: two_line_max < 44 (is 0) - static: weapon on the hands line (no shield knocks)
+[   67.339] [t23124] EXPECT FAIL: mount_off_l < 5 (is 28.9221) - static: pavise on its place
+[   71.829] [t23124] EXPECT FAIL: two_hand = 1 (is 0) - slow swing: still held
+[   71.829] [t23124] EXPECT PASS: two_line_max < 61 (is 0) - slow swing: weapon on the hands line
+[   71.829] [t23124] EXPECT PASS: mount_off_l >= 0 (is 38.7508) - slow swing: pavise still strapped
+[   71.829] [t23124] EXPECT FAIL: mount_off_l < 6 (is 38.7508) - slow swing: pavise on its place
+[   75.829] [t23124] EXPECT FAIL: two_hand = 1 (is 0) - fast swing: still held
+[   75.829] [t23124] EXPECT PASS: two_line_max < 57 (is 0) - fast swing: weapon on the hands line
+[   75.829] [t23124] EXPECT PASS: mount_off_l >= 0 (is 34.974) - fast swing: pavise still strapped
+[   75.829] [t23124] EXPECT FAIL: mount_off_l < 8 (is 34.974) - fast swing: pavise on its place
+[   77.829] [t23124] Case: end sm_two_hand_heavy_l (#1): 16 check(s) passed, 6 failed; replay marked at the first failure

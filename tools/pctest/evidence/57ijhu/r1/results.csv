@@ -1,0 +1,6 @@
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+nopav_knight,fresh,1,1,6,1,FAIL,35,482 958,replay-2026-12-11_06-40-14.csv,71.9
+sm_two_hand_heavy_l,fresh,2,1,19,3,FAIL,58,945 490,replay-2026-12-11_06-41-32.csv,72
+sm_two_hand_light_l,fresh,3,1,15,4,FAIL,50,482 958,replay-2026-12-11_06-42-37.csv,72
+two_hand_strapped,fresh,4,1,16,4,FAIL,50,945 490,replay-2026-12-11_06-43-48.csv,68.9
+two_longsword,fresh,5,1,24,0,pass,40,1010 708,,72

@@ -127,8 +127,18 @@ function Assert-Alone {
     $n = $p.Name -replace '\.exe$', ''
     if ($script:mine.ContainsKey([int]$p.ProcessId)) { continue }
     if ($Copy) {
-      # Only a game from THIS copy that this run did not start is in the way; his game and other copies are not.
+      # A game from THIS copy that this run did not start is in the way; other test copies are not.
       if ($p.ExecutablePath -and $p.ExecutablePath.StartsWith($game + "\", [StringComparison]::OrdinalIgnoreCase)) { throw "FOREIGN GAME in $game mid-run: pid $($p.ProcessId)" }
+      # His own Half Sword (not from a test copy) stops the run before its next launch: while he plays, nothing runs (install/test
+      # rule 1). 2026-12-11 13:27Z his game started during 57ijhu r4 and this kept launching test games for 12 more minutes.
+      # (A game's first moments can report no path (r5: another thread's C:\HSTest\pjl86y game read as his): the path comes from the
+      # process or its command line, and a game with neither is looked at again on the next check rather than taken as his.)
+      if ($p.Name -like "HalfSwordUE5*") {
+        $path = $p.ExecutablePath
+        if (-not $path) { $path = (Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue).Path }
+        if (-not $path -and $p.CommandLine) { $path = ($p.CommandLine -replace '^\s*"?([^"]+?\.exe).*$', '$1') }
+        if ($path -and -not ($path -like "C:\HSTest\*")) { throw "HIS GAME started mid-run: $($p.Name) pid $($p.ProcessId) ($path); stopping" }
+      }
       continue
     }
     foreach ($g in $vrGames) { if ($n -like $g) { throw "FOREIGN GAME mid-run: $($p.Name) pid $($p.ProcessId) started $($p.CreationDate)" } }
@@ -185,10 +195,13 @@ function Is-Bad($xy) {
   return $false
 }
 # A case's steps: "quit" dropped (the runner ends the launch), "hsvr.case_end" after the last step.
+# "{here}" in a step = the folder of its steps file (tracks kept beside the case work from any checkout).
 function Case-Lines($c) {
   $lines = @()
   $last = 0.0
-  foreach ($l in Get-Content $c.Steps) {
+  $here = (Split-Path (Resolve-Path $c.Steps).Path -Parent) -replace "\\", "/"
+  foreach ($raw in Get-Content $c.Steps) {
+    $l = $raw.Replace("{here}", $here)
     if ($l -match "^\s*(M\+)?([0-9.]+)\s*:\s*(.*)$") {
       if ($matches[1]) { throw "$($c.Steps): M+ steps only work at launch" }
       $at = [double]$matches[2]
