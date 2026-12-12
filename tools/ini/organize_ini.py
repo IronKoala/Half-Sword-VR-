@@ -113,8 +113,7 @@ LAYOUT = [
         ('ui_menu_backdrop', 'Dark sheet behind menus (0-1).'),
         ('ui_use_alpha', "1 = also use the window's alpha for the panel (only 4 levels: shows rings). Off by default."),
         ('ui_pointer', 'Point a controller at the panel to move the mouse; trigger clicks.'),
-        ('menu_buttons', 'Left menu = Escape; right A held after a won fight = continue.'),
-        ('menu_continue_hold_s', "Hold right A this long after a won fight = the game's 'Hold G to continue' (s)."),
+        ('menu_buttons', 'Left menu = Escape.'),
         ('wipe_standins', "1 = wipe the frame-generation stand-in pictures so closed menus and old mouse pointers don't stay on the panel."),
         ('recenter_key', 'Keyboard key that recentres the view (Windows key code; 36 = Home).'),
         ('toggle_ui_key', 'Key that shows/hides the menu panel (35 = End).'),
@@ -169,6 +168,7 @@ LAYOUT = [
         ('wheel_size_m', "The weapon wheel's width (m)."),
         ('wheel_pixels', "The weapon wheel layer's resolution (pixels; read when VR starts). The picture is the game's own wheel."),
         ('slowmo_input', "Slow motion on/off: 1 = a short tap of right A, 2 = right stick click, 0 = off."),
+        ('surrender_input', "Surrender and continue after a won fight (the game's G: held after a win = continue; held about 2 s in a fight = give up, less when hurt): 1 = hold right A (a quick tap is still slow motion), 2 = left D-pad Right (Steam Frame; a tap insults, two quick presses bite), 0 = off."),
     ]),
     ('Body solver', 'His hips, spine, neck, head and legs, solved from your headset and controllers (Chasm\'s VR Framework IK, Blade & Sorcery\'s standing/moving legs).', [
         ('body_solver', '1 = the body solver poses him; 0 = those bones are the game\'s own animation.'),
