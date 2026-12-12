@@ -3249,6 +3249,7 @@ namespace
 
     // Diagnostic (fyu1tc round 15): the cut-off copy's (Dismembered Limb) bodies, where they are and how fast. Round 14: one game
     // tick after the cut his kinematic bodies were ~10 m off, near the world origin; the copy is tied to his Spawn Bone by the -61 hold.
+    double g_cut_trace_until = -1.0; // a test cut (hsvr.player_dismember) traces the bodies this long, flat runs too
     void injury_copy_report(UObject* pawn, const char* tag)
     {
         UObject* limb = pawn ? object_property(pawn, STR("Dismembered Limb")) : nullptr;
@@ -16386,9 +16387,92 @@ namespace
     // Counters for the "Player damage: checks" line (which test fails when no hit is counted).
     std::atomic<uint64_t> g_pd_sim_calls{0}, g_pd_sim_in_gd{0}, g_pd_sim_on_mesh{0}, g_pd_gd_calls{0}, g_pd_gd_player{0};
     std::wstring g_pd_first_in_gd;
+    // ---- His cut: the game's own copy of the cut-off part keeps its bodies, as in flat ----------------
+    // Dismember Function Delayed (Willie_BP) gives the cut-off copy (Dismembered Limb, -39) its bodies only for bones his own
+    // mesh simulates: for each Rigid Bone, if NOT Master Mesh.IsSimulatingPhysics(bone) or no mass, every child
+    // part, the copy included, gets HideBoneByName(bone, PBO_Term) (bodies deleted), physics disabled and simulate
+    // off. In flat his mesh simulates; his posed VR mesh is kinematic, so every answer was no and the copy lost every body
+    // and bone (fyu1tc round 17: copy all HIDDEN, bodies (0 0 0); flat: bodies simulating, it hangs from his stump). Its -61 hold
+    // to his stump then held him to nothing (a fixed point near the world origin) and dragged him through the floor (rounds 13-16).
+    // While his own Dismember Function Delayed runs, IsSimulatingPhysics on his mesh answers as flat's simulating mesh would:
+    // yes, except for a bone the game has hidden on his mesh (a cut part, whose bodies the game switched off).
+    UFunction* g_dismember_fn = nullptr;
+    int g_in_player_dismember = 0;     // game thread only: depth of Dismember Function Delayed calls on his mesh
+    UObject* g_pdm_pawn = nullptr;      // compared only
+    std::atomic<bool> g_cut_sim_flat{true}; // test switch "hsvr.cut_sim_flat 0": the old (kinematic) answer, for comparison
+    FName g_cut_sim_bone;
+    bool g_cut_sim_bone_known = false;
+    bool bone_hidden(UObject* mesh, const char* bone);
+    void player_dismember_pre(Unreal::UnrealScriptFunctionCallableContext& context, void*)
+    {
+        UObject* pawn = context.Context;
+        if (!pawn || !g_pose_active.load() || !g_pose.mesh) return;
+        // His own cut: on his Willie, or with his mesh as the Master Mesh argument (whoever runs it).
+        bool his = pawn == g_pose.pawn;
+        if (!his)
+            if (uint8_t* locals = context.TheStack.Locals(); locals && g_dismember_fn)
+                for (FProperty* p : g_dismember_fn->ForEachProperty())
+                    if (p->GetName() == STR("Master Mesh") && p->GetClass().GetName() == STR("ObjectProperty"))
+                        his = *reinterpret_cast<UObject**>(locals + p->GetOffset_Internal()) == g_pose.mesh;
+        if (!his) return;
+        g_pdm_pawn = pawn;
+        ++g_in_player_dismember;
+    }
+    void player_dismember_post(Unreal::UnrealScriptFunctionCallableContext& context, void*)
+    {
+        if (g_in_player_dismember > 0 && context.Context && context.Context == g_pdm_pawn) --g_in_player_dismember;
+    }
+    void player_sim_check_pre(Unreal::UnrealScriptFunctionCallableContext& context, void*)
+    {
+        g_cut_sim_bone_known = false;
+        if (g_in_player_dismember <= 0 || !context.Context || context.Context != g_pose.mesh) return;
+        // The bone name argument, when the call passes a local variable (EX_LocalVariable 0x00 + FProperty*): the Rigid Bone
+        // loop's element. Anything else: unknown (answered yes).
+        const uint8_t* code = context.TheStack.Code();
+        uint8_t* locals = context.TheStack.Locals();
+        static int logged = 0;
+        if (code && locals && code[0] == 0x00)
+        {
+            FProperty* p = nullptr;
+            std::memcpy(&p, code + 1, sizeof(p));
+            if (p && p->GetClass().GetName() == STR("NameProperty"))
+            {
+                g_cut_sim_bone = *reinterpret_cast<FName*>(locals + p->GetOffset_Internal());
+                g_cut_sim_bone_known = true;
+            }
+        }
+        if (logged < 40)
+        {
+            ++logged;
+            UFunction* node = context.TheStack.Node();
+            HSVR_LOG("Cut: IsSimulatingPhysics on his mesh from %ls, first op 0x%02x, bone %ls", node ? node->GetName().c_str() : STR("?"), code ? code[0] : 0xff,
+                     g_cut_sim_bone_known ? g_cut_sim_bone.ToString().c_str() : STR("(not read)"));
+        }
+    }
     void player_sim_check_post(Unreal::UnrealScriptFunctionCallableContext& context, void*)
     {
         g_pd_sim_calls.fetch_add(1);
+        if (g_in_player_dismember > 0 && g_cut_sim_flat.load() && context.Context && context.Context == g_pose.mesh && context.RESULT_DECL)
+        {
+            bool yes = true;
+            if (g_cut_sim_bone_known)
+            {
+                Call h(g_pose.mesh, STR("IsBoneHiddenByName"));
+                if (h.fn)
+                {
+                    h.name(STR("BoneName"), g_cut_sim_bone);
+                    h.run();
+                    FProperty* r = h.param(STR("ReturnValue"));
+                    if (r && read_param_bool(h.buffer.data(), r)) yes = false;
+                }
+            }
+            *static_cast<bool*>(context.RESULT_DECL) = yes;
+            HSVR_LOG("Cut: his mesh answers IsSimulatingPhysics(%ls) = %d as flat's simulating mesh would (Dismember Function Delayed)",
+                           g_cut_sim_bone_known ? g_cut_sim_bone.ToString().c_str() : STR("?"), (int)yes);
+            g_cut_sim_bone_known = false;
+            return;
+        }
+        g_cut_sim_bone_known = false;
         // Only while his own Get Damage runs (set by its pre hook, cleared by its post hook). The
         // native hook's TheStack.Node() is not the calling Blueprint function (test dmg-dbg1: 0 of
         // 44792 calls), so the caller can't be read from the stack.
@@ -16497,6 +16581,11 @@ namespace
         static double last_try = -10.0;
         double now = hsvr::now_seconds();
         // After his tick nothing of his Get Damage is running: the flag can never stay on.
+        if (after_his_tick && g_in_player_dismember != 0)
+        {
+            HSVR_LOG_EVERY(10.0, "Cut: Dismember Function Delayed flag was left at %d after his tick; cleared", g_in_player_dismember);
+            g_in_player_dismember = 0;
+        }
         if (after_his_tick && g_in_player_get_damage != 0)
         {
             HSVR_LOG_EVERY(10.0, "Player damage: Get Damage flag was left at %d after his tick; cleared", g_in_player_get_damage);
@@ -16532,7 +16621,14 @@ namespace
         }
         installed = true;
         g_get_damage_fn = gd;
-        UObjectGlobals::RegisterHook(sim, [](Unreal::UnrealScriptFunctionCallableContext&, void*) {}, &player_sim_check_post, nullptr);
+        UObjectGlobals::RegisterHook(sim, &player_sim_check_pre, &player_sim_check_post, nullptr);
+        if (UFunction* dm = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, STR("/Game/Character/Blueprints/Willie_BP.Willie_BP_C:Dismember Function Delayed")))
+        {
+            g_dismember_fn = dm;
+            UObjectGlobals::RegisterHook(dm, &player_dismember_pre, &player_dismember_post, nullptr);
+            HSVR_LOG("Cut: his Dismember Function Delayed sees his posed mesh as simulating (the cut-off part keeps its bodies, as in flat)");
+        }
+        else HSVR_LOG("Cut: Dismember Function Delayed NOT found: the cut-off part of him loses its bodies");
         UObjectGlobals::RegisterHook(gd, &player_get_damage_pre, &player_get_damage_post, nullptr);
         HSVR_LOG("Player damage: his Get Damage counts his posed body as simulating (player_takes_damage)");
     }
@@ -16797,7 +16893,7 @@ namespace
         if (t.mesh) injury_body_report(t.mesh, initiate ? "before the cut (Initiate)" : "before the cut (Delayed)");
         c.run();
         if (t.mesh) injury_body_report(t.mesh, initiate ? "right after Initiate" : "right after Delayed");
-        if (!initiate) injury_copy_report(t.pawn, "right after Delayed");
+        if (!initiate) injury_copy_report(t.pawn, "right after Delayed"), g_cut_trace_until = hsvr::now_seconds() + 6.0;
         // The array points at our own storage: take it back out of the buffer.
         put_object_array(c, STR("Overlapped Markers"), nullptr);
         UObject* cut = object_property(t.pawn, STR("Currently Dismembered Mesh"));
@@ -17516,109 +17612,16 @@ namespace
     // attached to his mesh or to the cut-off copy (position, parent and bone), the stump (parent joint
     // of the part's Spawn Bone), the copy, his -61 hold constraint, and each nearby bone's hidden flag
     // and world scale (how the cut-off part disappears from his mesh).
-    // ---- His cut-off limb falls (player_stump_blood) -----------------------------------------------
-    // Dismember Function Delayed makes a copy of the cut-off part (Dismembered Limb, template -39) and
-    // holds it to his mesh's Spawn Bone with a locked constraint (template -61, break 100000); the game
-    // also re-attaches his Attached Blood Emitters to that copy. His cut bones are physics-disabled on
-    // his non-simulating posed mesh, so the hold never moves or breaks: the copy and all its blood hung
-    // in the air where the cut happened (test cut-dbg5: arm and neck copies did not move in 5 s while
-    // he walked on; only the foot's broke under its weight). The first tick a new copy is seen, his holds to it are broken, so it
-    // falls with its blood like a flat-game limb that tears off. Not later (it was 0.2 s): the copy's bodies sit at the world origin
-    // (fyu1tc round 15: every copy body reads (0 0 0), not simulating), and while the hold lasts it drags his body ~10 m toward
-    // there; his legs give way 0.1 s after a leg cut and the first physics step put him under the floor (rounds 9-15). Done whatever
-    // player_stump_blood says (that only moves the blood).
-    void player_cut_release_tick(UObject* pawn)
-    {
-        using namespace hsvr;
-        static UObject* last_limb = nullptr;
-        static double release_at = -1.0;
-        UObject* mesh = g_pose.mesh;
-        if (!pawn || !mesh) return;
-        UObject* limb = object_property(pawn, STR("Dismembered Limb"));
-        double now = now_seconds();
-        if (limb && limb != last_limb)
-        {
-            last_limb = limb;
-            release_at = now;
-        }
-        // Blood on any of his cut-off copies goes to his stump: his mesh at the same bone (the cut
-        // part's Spawn Bone, whose origin is the stump joint: elbow, ankle, neck base) and follows
-        // his body there. The copy never simulates for him (test cut-dbg7: simulating 0 even after
-        // SetAllBodiesSimulatePhysics), so it stays where it was made, and the game keeps moving his
-        // Attached Blood Emitters onto the newest copy: checked every 0.25 s.
-        static double next_scan = 0.0;
-        if (config().player_stump_blood && now >= next_scan)
-        {
-            next_scan = now + 0.25;
-            for (const TCHAR* cls : {STR("Blood_BP_P4_C"), STR("RunningBlood_BP_C")})
-            {
-                std::vector<UObject*> all;
-                find_all_of(cls, all);
-                for (UObject* a : all)
-                {
-                    if (!a || gone(a) || a->GetName().rfind(STR("Default__"), 0) == 0) continue;
-                    Call root(a, STR("K2_GetRootComponent"));
-                    root.run();
-                    UObject* comp = root.object_result();
-                    if (!comp) continue;
-                    Call ap(comp, STR("GetAttachParent"));
-                    ap.run();
-                    UObject* parent = ap.object_result();
-                    if (!parent || parent == mesh || parent->GetOuterPrivate() != pawn ||
-                        parent->GetName().find(STR("AddSkeletalMeshComponent-39")) == std::wstring::npos)
-                        continue;
-                    Call sn(comp, STR("GetAttachSocketName"));
-                    sn.run();
-                    FProperty* rp = sn.param(STR("ReturnValue"));
-                    if (!rp) continue;
-                    FName bone = *reinterpret_cast<FName*>(sn.buffer.data() + rp->GetOffset_Internal());
-                    if (bone.ToString() == STR("None")) continue;
-                    Call wl(comp, STR("K2_GetComponentLocation"));
-                    wl.run();
-                    Vec3 was = wl.vec();
-                    Vec3 stump = socket_location(mesh, bone);
-                    Call at_call(comp, STR("K2_AttachToComponent"));
-                    at_call.object(STR("Parent"), mesh);
-                    at_call.name(STR("SocketName"), bone);
-                    at_call.byte(STR("LocationRule"), 2); // SnapToTarget: onto the joint
-                    at_call.byte(STR("RotationRule"), 1); // KeepWorld
-                    at_call.byte(STR("ScaleRule"), 1);
-                    at_call.flag(STR("bWeldSimulatedBodies"), false);
-                    at_call.run();
-                    HSVR_LOG("Stump blood: %ls was on his cut-off %ls:%ls %.0f cm from his stump; now on his %ls (stump)", a->GetName().c_str(), parent->GetName().c_str(),
-                             bone.ToString().c_str(), length(was - stump), bone.ToString().c_str());
-                }
-            }
-        }
-        if (release_at < 0.0 || now < release_at) return;
-        release_at = -1.0;
-        if (!limb || gone(limb)) return;
-        std::vector<UObject*> cons;
-        find_all_of(STR("PhysicsConstraintComponent"), cons);
-        for (UObject* c : cons)
-        {
-            if (!c || gone(c) || c->GetOuterPrivate() != pawn || c->GetName().find(STR("PhysicsConstraintComponent-61")) == std::wstring::npos) continue;
-            Call cc(c, STR("GetConstrainedComponents"));
-            if (!cc.run()) continue;
-            UObject* c1 = cc.object_result(STR("OutComponent1"));
-            UObject* c2 = cc.object_result(STR("OutComponent2"));
-            if (!((c1 == limb && c2 == mesh) || (c1 == mesh && c2 == limb))) continue;
-            Call br(c, STR("IsBroken"));
-            br.run();
-            FProperty* r = br.param(STR("ReturnValue"));
-            if (r && read_param_bool(br.buffer.data(), r)) continue;
-            Call b(c, STR("BreakConstraint"));
-            b.run();
-            HSVR_LOG("Stump blood: let go of his cut-off %ls (hold %ls broken) so it falls with its blood", limb->GetName().c_str(), c->GetName().c_str());
-        }
-    }
-
+    // (Removed fyu1tc round 18: player_cut_release_tick broke his -61 hold to the cut-off copy and moved the copy's blood onto his
+    // stump, because the copy had no bodies in VR and hung frozen. The copy now keeps its bodies (player_dismember_pre), hangs
+    // from his stump and falls as in flat: vanilla.)
     void dismember_watch_tick(UObject* pawn)
     {
         using namespace hsvr;
         static UObject* last_limb = nullptr;
-        static double until = 0.0, next = 0.0;
+        static double until = 0.0, next = 0.0, cut_at = -1.0, next_fast = 0.0;
         UObject* mesh = g_pose.mesh;
+        if (!mesh && pawn) mesh = object_property(pawn, STR("Mesh")); // flat runs
         if (!pawn || !mesh) return;
         UObject* limb = object_property(pawn, STR("Dismembered Limb"));
         double now = now_seconds();
@@ -17627,6 +17630,17 @@ namespace
             last_limb = limb;
             until = now + 5.0;
             next = now;
+            cut_at = now;
+            next_fast = now;
+        }
+        // fyu1tc round 17: flat vs VR, his bodies and the cut-off copy's every 0.05 s for 1.5 s after a cut.
+        if (cut_at >= 0.0 && now - cut_at < 1.5 && now >= next_fast)
+        {
+            next_fast = now + 0.05;
+            char tag[48];
+            snprintf(tag, sizeof(tag), "cut t+%.3f", now - cut_at);
+            injury_body_report(mesh, tag);
+            injury_copy_report(pawn, tag);
         }
         if (now > until || now < next) return;
         next = now + 0.5;
@@ -36677,7 +36691,7 @@ namespace
             // (Posing is off there, so his pawn is looked up once a second; the check order keeps other calls cheap.)
             // (hsvr.weapon_push runs here too: flat Half Sword's own hold is the blade-on-blade reference.)
             // (hsvr.player_dismember too: its Dismember Function Delayed call is 0.1 s after Initiate.)
-            if ((hsvr::config().dev_ai_threat_log > 0.0 || g_push.on || g_burn_watch || g_dismember_test.pending) && context && function &&
+            if ((hsvr::config().dev_ai_threat_log > 0.0 || g_push.on || g_burn_watch || g_dismember_test.pending || hsvr::now_seconds() < g_cut_trace_until) && context && function &&
                 (g_receive_tick ? function == g_receive_tick : function->GetName() == STR("ReceiveTick")))
             {
                 static UObject* me = nullptr;
@@ -36690,6 +36704,7 @@ namespace
                     weapon_push_tick(context);
                     burn_watch_tick(context);
                     player_dismember_tick(context);
+                    if (hsvr::now_seconds() < g_cut_trace_until) dismember_watch_tick(context); // read-only trace, flat reference
                 }
             }
             return;
@@ -36750,7 +36765,6 @@ namespace
             { HSVR_SUB("after:elbow_tick"); elbow_tick(context); }
             { HSVR_SUB("after:stump_blood_tick"); stump_blood_tick(context); }
             { HSVR_SUB("after:player_dismember_tick"); player_dismember_tick(context); }
-            { HSVR_SUB("after:player_cut_release_tick"); player_cut_release_tick(context); }
             { HSVR_SUB("after:dismember_watch_tick"); dismember_watch_tick(context); }
             { HSVR_SUB("after:thrown_tick"); thrown_tick(context); }
             { HSVR_SUB("after:frames_tick"); frames_tick(context); }
@@ -43220,6 +43234,12 @@ namespace
                 // second, also across respawns), so an unattended fight stays a fight.
                 g_script_player_immortal = true;
                 HSVR_LOG("Script: hsvr.player_immortal: on");
+                continue;
+            }
+            if (entry.command.rfind("hsvr.cut_sim_flat ", 0) == 0)
+            {
+                g_cut_sim_flat.store(entry.command.back() != '0');
+                HSVR_LOG("Script: hsvr.cut_sim_flat %d", (int)g_cut_sim_flat.load());
                 continue;
             }
             if (entry.command.rfind("hsvr.handover_keep_cut ", 0) == 0)

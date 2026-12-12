@@ -1,0 +1,15 @@
+# Round 18 (fyu1tc): his mesh answers IsSimulatingPhysics as flat during Dismember Function Delayed; the copy keeps its bodies; the
+# game's -61 hold is left alone (player_cut_release_tick removed).
+r18_vr_thigh_1|steps-r9_vr_thigh_capsule.txt
+r18_vr_thigh_2|steps-r9_vr_thigh_capsule.txt
+r18_vr_thigh_3|steps-r9_vr_thigh_capsule.txt
+r18_vr_thigh_4|steps-r9_vr_thigh_capsule.txt
+r6_vr_calf_cut_1|steps-r6_vr_calf_cut.txt
+r6_vr_calf_cut_2|steps-r6_vr_calf_cut.txt
+r6_vr_calf_cut_3|steps-r6_vr_calf_cut.txt
+r6_vr_thigh_cut_1|steps-r6_vr_thigh_cut.txt
+r6_vr_thigh_cut_2|steps-r6_vr_thigh_cut.txt
+r6_vr_thigh_cut_3|steps-r6_vr_thigh_cut.txt
+r18_vr_ko_capsule|steps-r10_vr_ko_capsule.txt
+r3_vr_legs_low2|steps-r3_vr_legs_low2.txt
+r18_vr_thigh_oldsim|steps-r18_vr_thigh_oldsim.txt
