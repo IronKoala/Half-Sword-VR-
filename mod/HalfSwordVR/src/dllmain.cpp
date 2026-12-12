@@ -3275,6 +3275,31 @@ namespace
         HSVR_LOG("Injury bodies %s: %s", tag, s.c_str());
     }
 
+    // Diagnostic (fyu1tc round 15): the cut-off copy's (Dismembered Limb) bodies, where they are and how fast. Round 14: one game
+    // tick after the cut his kinematic bodies were ~10 m off, near the world origin; the copy is tied to his Spawn Bone by the -61 hold.
+    void injury_copy_report(UObject* pawn, const char* tag)
+    {
+        UObject* limb = pawn ? object_property(pawn, STR("Dismembered Limb")) : nullptr;
+        if (!limb || gone(limb)) return;
+        std::string s;
+        for (const char* b : {"pelvis", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"})
+        {
+            Call cm(limb, STR("GetCenterOfMass"));
+            cm.name(STR("BoneName"), bone_fname(b));
+            hsvr::Vec3 com = cm.run() ? cm.vec() : hsvr::Vec3{};
+            Call v(limb, STR("GetPhysicsLinearVelocity"));
+            v.name(STR("BoneName"), bone_fname(b));
+            hsvr::Vec3 vel = v.run() ? v.vec() : hsvr::Vec3{};
+            hsvr::Vec3 bl{};
+            bone_location(limb, b, bl);
+            char buf[160];
+            snprintf(buf, sizeof(buf), "%s%s sim %d bone (%.0f %.0f %.0f) body (%.0f %.0f %.0f) %.0f cm/s; ", b, bone_hidden(limb, b) ? " HIDDEN" : "", is_simulating(limb, b), bl.x, bl.y,
+                     bl.z, com.x, com.y, com.z, hsvr::length(vel));
+            s += buf;
+        }
+        HSVR_LOG("Injury copy bodies %s: %ls: %s", tag, limb->GetName().c_str(), s.c_str());
+    }
+
     // Dead, or fallen with both legs out: the mod stops posing him (the game's body, physics on, as
     // in the flat game) and the view follows his head bone. Back up when a leg recovers (not dead).
     // Returns true while he is down (pose_body does nothing else then).
@@ -3287,6 +3312,7 @@ namespace
             char tag[48];
             snprintf(tag, sizeof(tag), "posed, %.3f s after his legs gave way", hsvr::now_seconds() - g_inj.legs_down_since);
             injury_body_report(mesh, tag);
+            injury_copy_report(pawn, tag);
         }
         if (g_inj.down)
         {
@@ -16763,6 +16789,7 @@ namespace
         if (t.mesh) injury_body_report(t.mesh, initiate ? "before the cut (Initiate)" : "before the cut (Delayed)");
         c.run();
         if (t.mesh) injury_body_report(t.mesh, initiate ? "right after Initiate" : "right after Delayed");
+        if (!initiate) injury_copy_report(t.pawn, "right after Delayed");
         // The array points at our own storage: take it back out of the buffer.
         put_object_array(c, STR("Overlapped Markers"), nullptr);
         UObject* cut = object_property(t.pawn, STR("Currently Dismembered Mesh"));
@@ -17489,6 +17516,8 @@ namespace
     // in the air where the cut happened (test cut-dbg5: arm and neck copies did not move in 5 s while
     // he walked on; only the foot's broke under its weight). 0.2 s after a new copy appears, his holds
     // to it are broken, so it falls with its blood like a flat-game limb that tears off.
+    // Test switch (dev_script "hsvr.cut_release_now 1"): his hold to a new cut-off copy breaks the first tick it is seen, not 0.2 s later.
+    std::atomic<bool> g_cut_release_now{false};
     void player_cut_release_tick(UObject* pawn)
     {
         using namespace hsvr;
@@ -17501,7 +17530,7 @@ namespace
         if (limb && limb != last_limb)
         {
             last_limb = limb;
-            release_at = now + 0.2;
+            release_at = now + (g_cut_release_now.load() ? 0.0 : 0.2);
         }
         // Blood on any of his cut-off copies goes to his stump: his mesh at the same bone (the cut
         // part's Spawn Bone, whose origin is the stump joint: elbow, ankle, neck base) and follows
@@ -42965,6 +42994,12 @@ namespace
             {
                 g_handover_sync.store(entry.command.back() != '0');
                 HSVR_LOG("Script: hsvr.handover_sync %d", (int)g_handover_sync.load());
+                continue;
+            }
+            if (entry.command.rfind("hsvr.cut_release_now ", 0) == 0)
+            {
+                g_cut_release_now.store(entry.command.back() != '0');
+                HSVR_LOG("Script: hsvr.cut_release_now %d", (int)g_cut_release_now.load());
                 continue;
             }
             if (entry.command.rfind("hsvr.handover_keep_cut ", 0) == 0)
