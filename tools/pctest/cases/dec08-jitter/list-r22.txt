@@ -1,0 +1,10 @@
+# Round 22: pose_slot_anchor (default 1) vs 0, walk 3 s then stand still, three each, one launch per case.
+anchor_1|steps-walk_still.txt
+body_1|steps-walk_still.txt|pose_slot_anchor=0
+anchor_2|steps-walk_still.txt
+body_2|steps-walk_still.txt|pose_slot_anchor=0
+anchor_3|steps-walk_still.txt
+body_3|steps-walk_still.txt|pose_slot_anchor=0
+# the belt and back shoulder hang still work with it
+hang_back_a|../dec08-pavise-hang/steps-hang_back.txt
+hang_back_b|../dec08-pavise-hang/steps-hang_back.txt

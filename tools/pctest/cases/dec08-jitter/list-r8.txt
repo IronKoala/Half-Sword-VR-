@@ -1,0 +1,14 @@
+# Round 8: hung items pass through ALL of his own body (bones within 40 cm, capsule, armour proxies, worn gear: dev_hung_pass_body=4)
+# vs the game's collision, six of each, alternating (one launch each: run-to-run spread is large).
+base_1|steps-rig_still_dump.txt
+pass4_1|steps-rig_still_dump.txt|dev_hung_pass_body=4
+base_2|steps-rig_still_dump.txt
+pass4_2|steps-rig_still_dump.txt|dev_hung_pass_body=4
+base_3|steps-rig_still_dump.txt
+pass4_3|steps-rig_still_dump.txt|dev_hung_pass_body=4
+base_4|steps-rig_still_dump.txt
+pass4_4|steps-rig_still_dump.txt|dev_hung_pass_body=4
+base_5|steps-rig_still_dump.txt
+pass4_5|steps-rig_still_dump.txt|dev_hung_pass_body=4
+base_6|steps-rig_still_dump.txt
+pass4_6|steps-rig_still_dump.txt|dev_hung_pass_body=4
