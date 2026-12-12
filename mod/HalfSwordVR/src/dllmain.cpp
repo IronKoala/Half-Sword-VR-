@@ -4306,7 +4306,7 @@ namespace
                       node_set_translation(*nh, component_inv.rotate(H - Lc) * (1.0 / sc));
             if (ok) g_arm_stretched[side] = true, g_arm_stretch_now[side].store(stretch);
             else arm_stretch_release(side);
-            HSVR_LOG_EVERY(1.0, "Pose: %s arm stretched x%.2f (B&S): hand %.1f cm past his reach%s", side == 0 ? "left" : "right", stretch,
+            HSVR_LOG_EVERY(1.0, "Pose: %s arm stretched x%.2f: hand %.1f cm past his reach%s", side == 0 ? "left" : "right", stretch,
                            (stretch - 1.0) * hi, ok ? "" : " (bone nodes take no translation: not drawn)");
         }
         else
@@ -5072,7 +5072,7 @@ namespace
                 std::string folder;
                 for (wchar_t ch : w) folder += (char)(ch < 128 ? ch : '?');
                 clips.load(folder);
-                HSVR_LOG("Body: B&S locomotion clips %s: %s", clips.loaded ? "ready" : "NOT USED (computed gait instead)", clips.report.c_str());
+                HSVR_LOG("Body: walking clips (bs-crouch folder) %s: %s", clips.loaded ? "ready" : "NOT USED (computed gait instead)", clips.report.c_str());
             }
             B.solver.clips = cfg.body_bs_clips && clips.loaded ? &clips : nullptr;
         }
@@ -5421,9 +5421,9 @@ namespace
         {
             last_log = now;
             HSVR_LOG("Body: spine pitch %.0f, chest yaw %.0f (heading %.0f), hips %.0f cm over the floor (%.0f down), knees %.0f / %.0f deg, heels %.0f / %.0f, "
-                     "hips held up %.1f / pulled down %.1f cm, crouch back %.1f cm, soles %.1f / %.1f cm under the ankles (ankles up %.1f / %.1f), %s%s (B&S weight %.2f), %s%s, %d steps; drawn vs sent worst %.2f cm (%s) mean %.2f",
+                     "hips held up %.1f / pulled down %.1f cm, crouch back %.1f cm, soles %.1f / %.1f cm under the ankles (ankles up %.1f / %.1f), %s%s (clip weight %.2f), %s%s, %d steps; drawn vs sent worst %.2f cm (%s) mean %.2f",
                      o.pitch_deg, o.torso_yaw_deg, heading, o.pos[body::J_PELVIS].z - floor_low, g_crouch_drop, o.knee_deg[0], o.knee_deg[1], o.heel_deg[0],
-                     o.heel_deg[1], o.hips_short_cm, o.hips_pulled_cm, o.back_cm, B.sole_below[0], B.sole_below[1], in.sole_lift[0], in.sole_lift[1], o.walking ? "walking" : "standing", o.clips ? " on B&S clips" : "", o.locomotion_weight, o.stepping[0] ? "left stepping " : "",
+                     o.heel_deg[1], o.hips_short_cm, o.hips_pulled_cm, o.back_cm, B.sole_below[0], B.sole_below[1], in.sole_lift[0], in.sole_lift[1], o.walking ? "walking" : "standing", o.clips ? " on walking clips" : "", o.locomotion_weight, o.stepping[0] ? "left stepping " : "",
                      o.stepping[1] ? "right stepping" : "", o.steps, B.err_worst, B.err_bone, B.err_n ? B.err_sum / B.err_n : 0.0);
             B.err_worst = B.err_sum = 0.0;
             B.err_n = 0;
@@ -5955,7 +5955,7 @@ namespace
                 double h = std::sqrt(v.x * v.x + v.y * v.y);
                 if (h > cfg.kick_max_speed_cms)
                 {
-                    HSVR_LOG("Kick: %s, moving %.0f cm/s (over kick_max_speed_cms %.0f, as B&S): no kick", how, h, cfg.kick_max_speed_cms);
+                    HSVR_LOG("Kick: %s, moving %.0f cm/s (over kick_max_speed_cms %.0f): no kick", how, h, cfg.kick_max_speed_cms);
                     return;
                 }
             }
@@ -14915,7 +14915,7 @@ namespace
             g_push.started = now;
             HSVR_LOG("Script: hsvr.weapon_push: %ls's %ls (%s hand, %s): %.0f N at %.0f cm from his grip (point (%.1f, %.1f, %.1f) on it), toward (%.2f, %.2f, %.2f), %.1f s; "
                      "its centre of mass %.1f cm from the grip; his Muscle Rate %.2f, Mass Scale %.3f; L Hand In Offhand Attached %d, two-hand hold (mod) %d",
-                     holder->GetName().c_str(), weapon->GetName().c_str(), g_push.side == 0 ? "left" : "right", g_push.foe ? "foe, the game's hold" : (config().pose_hold_flat_arm ? "player" : "player, B&S hold"),
+                     holder->GetName().c_str(), weapon->GetName().c_str(), g_push.side == 0 ? "left" : "right", g_push.foe ? "foe, the game's hold" : (config().pose_hold_flat_arm ? "player" : "player, joint hold"),
                      g_push.n, g_push.cm, g_push.local.x, g_push.local.y, g_push.local.z, g_push.dir.x, g_push.dir.y, g_push.dir.z, g_push.until - now,
                      dot(com - grip, axis), read_number_variable(holder, STR("Muscle Rate")), read_number_variable(holder, STR("Mass Scale (Set in BP)")),
                      bool_property(holder, STR("L Hand In Offhand Attached")) ? 1 : 0, (!g_push.foe && g_two.active) ? 1 : 0);
@@ -24391,7 +24391,7 @@ namespace
             double ang = length(err_l);
             out.torque_nm = (std::min)(1000.0 * hk * mk * ang, 250.0 * mk);
             out.torque_capped = out.torque_nm >= 250.0 * mk * 0.999;
-            HSVR_LOG_EVERY(0.5, "Hold: %s %ls (B&S, one hand on its %s): grip %.1f cm / %.0f deg off; pull %.0f N%s, turn %.0f N m%s (x%.2f body; %.2f kg, I %.0f/%.0f/%.0f kg cm^2)",
+            HSVR_LOG_EVERY(0.5, "Hold: %s %ls (joint hold, one hand on its %s): grip %.1f cm / %.0f deg off; pull %.0f N%s, turn %.0f N m%s (x%.2f body; %.2f kg, I %.0f/%.0f/%.0f kg cm^2)",
                            side == 0 ? "left" : "right", weapon->GetName().c_str(), h.free.handle.empty() ? "grip" : h.free.handle.c_str(), length(stretch),
                            ang * 57.2958, out.force_n, out.force_capped ? " (cap)" : "", out.torque_nm, out.torque_capped ? " (cap)" : "", mk, mass, I.x, I.y, I.z);
             return out;
@@ -24458,7 +24458,7 @@ namespace
         {
             h.two_turner = turner;
             h.two_why = why;
-            HSVR_LOG("Two hands (B&S%s): %ls %s: %s hand turns it (thumbs along the handle: %s %.2f at %.1f cm, %s %.2f at %.1f cm)", flat ? ", flat arms" : "",
+            HSVR_LOG("Two hands (joint hold%s): %ls %s: %s hand turns it (thumbs along the handle: %s %.2f at %.1f cm, %s %.2f at %.1f cm)", flat ? ", flat arms" : "",
                      weapon->GetName().c_str(), why, turner == 0 ? "left" : "right", side == 0 ? "left" : "right", h.two_up1, h.two_a1, s2 == 0 ? "left" : "right", h.two_up2, h.two_a2);
         }
         const double kTwoPullK = 2.0, kTwoPullC = 1.5; // forceSpringDamper2HNoDomMult (flat arms, below)
@@ -24676,7 +24676,7 @@ namespace
         double ang = length(main_turns ? err_l : err2_l);
         out.torque_nm = (std::min)(2200.0 * rot_scale * ang, 500.0 * rot_scale) * (main_turns ? mk : mk2);
         out.torque_capped = 2200.0 * ang >= 500.0;
-        HSVR_LOG_EVERY(0.5, "Hold: %ls (B&S, two hands%s): %s grip %.1f cm off, %s grip %.1f cm off; turn by the %s hand %.0f deg off, %.0f N m%s",
+        HSVR_LOG_EVERY(0.5, "Hold: %ls (joint hold, two hands%s): %s grip %.1f cm off, %s grip %.1f cm off; turn by the %s hand %.0f deg off, %.0f N m%s",
                        weapon->GetName().c_str(), same ? ", one handle" : ", two handles", side == 0 ? "left" : "right", length(stretch), s2 == 0 ? "left" : "right",
                        length(stretch2), turner == 0 ? "left" : "right", ang * 57.2958, out.torque_nm, out.torque_capped ? " (cap)" : "");
         return out;
@@ -27276,7 +27276,7 @@ namespace
         if (!fn) return;
         installed = true;
         UObjectGlobals::RegisterHook(fn, &hit_haptics_body, [](Unreal::UnrealScriptFunctionCallableContext&, void*) {}, fn);
-        HSVR_LOG("Hit buzz: watching the weapons' Collision Hit and Willie's mesh hits (B&S-style hit vibration)");
+        HSVR_LOG("Hit buzz: watching the weapons' Collision Hit and Willie's mesh hits (hit vibration)");
     }
 
     // ---- Swing whoosh: B&S's WhooshPoint, ported whole ------------------------------------------
@@ -27396,7 +27396,7 @@ namespace
         if (it != g_whoosh_ticks.end()) return it->second;
         bool ok = prop_chain(context, STR("Sound Woosh Threshold")) && prop_chain(context, STR("Sound Slide")) && prop_chain(context, STR("TippyTipScene"));
         g_whoosh_ticks[function] = ok;
-        if (ok) HSVR_LOG("Whoosh: B&S whoosh drives %ls", function->GetFullName().c_str());
+        if (ok) HSVR_LOG("Whoosh: looping whoosh drives %ls", function->GetFullName().c_str());
         return ok;
     }
     int whoosh_side(UObject* context)
@@ -27705,7 +27705,7 @@ namespace
         if (now - s.win_start >= 0.5)
         {
             if (s.max_speed >= g_whoosh_log_min_speed || s.max_vol > 0.0)
-                HSVR_LOG("Whoosh: %s %ls (%s, B&S %.0f-%.0f cm/s): whoosh point speed max %.0f cm/s, intensity max %.2f, volume max %.2f, sliding %d/%d ticks",
+                HSVR_LOG("Whoosh: %s %ls (%s, loop %.0f-%.0f cm/s): whoosh point speed max %.0f cm/s, intensity max %.2f, volume max %.2f, sliding %d/%d ticks",
                          side == 0 ? "left" : "right", context->GetName().c_str(), s.tracked ? "VR hand" : "game's arm", g_whoosh_min, g_whoosh_max,
                          s.max_speed, s.max_int, s.max_vol, s.sliding, s.ticks);
             s.win_start = now;
@@ -29307,7 +29307,7 @@ namespace
             g_pending_free[side] = g0;
             g_pending_item[side] = w;
             set_component_transform(base0, p0, q0, true);
-            HSVR_LOG("Draw: %s hand takes %ls off %ls (no scabbard: B&S holster grab, touched %.1f cm away; hand on its %s at %.0f%%)", hname,
+            HSVR_LOG("Draw: %s hand takes %ls off %ls (no scabbard: holster grab, touched %.1f cm away; hand on its %s at %.0f%%)", hname,
                      w->GetName().c_str(), sd.var, best_d, best_h->name.c_str(), best_t * 100.0);
             return true;
         }

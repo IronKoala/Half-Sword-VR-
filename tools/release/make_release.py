@@ -6,7 +6,7 @@
 --ue4ss-dir is a Win64 folder holding the pinned UE4SS (dwmapi.dll, ue4ss\\UE4SS.dll,
 ue4ss\\UE4SS-settings.ini, ue4ss\\LICENSE); only those four files are taken from it.
 The ini is mod/HalfSwordVR/HalfSwordVR.default.ini with tools/release/release-overrides.ini applied
-(never a player's own ini). README.txt here goes in the zip root. Prints every file, its size and
+(never a player's own ini). Refuses a dll, ini or README that names another game. README.txt here goes in the zip root. Prints every file, its size and
 SHA1, and the zip's size.
 """
 import argparse
@@ -68,12 +68,17 @@ def main():
         raise SystemExit("README names another game")
     readme = readme.replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-8")
 
+    dll = Path(a.dll).read_bytes()
+    hit = OTHER_GAMES.search(dll.decode("latin-1"))
+    if hit:
+        raise SystemExit("main.dll has a string naming another game: " + hit.group(0))
+
     src = Path(a.ue4ss_dir)
     entries = [("Half Sword VR - README.txt", readme)]
     for rel in UE4SS_FILES:
         entries.append((WIN64 + rel, (src / rel).read_bytes()))
     entries += [
-        (MOD + "dlls/main.dll", Path(a.dll).read_bytes()),
+        (MOD + "dlls/main.dll", dll),
         (MOD + "enabled.txt", b""),
         (MOD + "HalfSwordVR.ini", ini),
     ]
