@@ -3182,6 +3182,74 @@ namespace
     void set_simulate(UObject* mesh, bool simulate, bool report);
     void knock_reset_body();
     int byte_result(Call& c);
+    // Test switch (dev_script "hsvr.handover_keep_cut 0"): turn off injury_keep_cut_bodies_off, to compare a cut hand-over with and without it.
+    std::atomic<bool> g_handover_keep_cut{true};
+
+    bool bone_hidden(UObject* mesh, const char* bone)
+    {
+        Call h(mesh, STR("IsBoneHiddenByName"));
+        if (!h.fn) return false;
+        h.name(STR("BoneName"), bone_fname(bone));
+        h.run();
+        FProperty* r = h.param(STR("ReturnValue"));
+        return r && read_param_bool(h.buffer.data(), r);
+    }
+
+    // The flat game's cut (Dismember Function Delayed) hides the cut part's bone on his mesh and switches its bodies off:
+    // SetAllBodiesBelowPhysicsDisabled(bone, true) and SetAllBodiesBelowSimulatePhysics(bone, false). In flat his mesh already
+    // simulates, so nothing turns them back on. The mod's set_simulate (SetAllBodiesSimulatePhysics(true)) turns on EVERY body,
+    // the cut ones too: this puts the game's switch-off back for each hidden bone, as the game left it.
+    void injury_keep_cut_bodies_off(UObject* mesh)
+    {
+        if (!g_handover_keep_cut.load()) return;
+        std::string done;
+        for (const char* b : {"thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r",
+                              "neck_01", "neck_02", "head"})
+        {
+            if (!bone_hidden(mesh, b)) continue;
+            Call d(mesh, STR("SetAllBodiesBelowPhysicsDisabled"));
+            if (d.fn)
+            {
+                d.name(STR("InBoneName"), bone_fname(b));
+                d.flag(STR("bDisabled"), true);
+                d.flag(STR("bIncludeSelf"), true);
+                d.run();
+            }
+            Call s(mesh, STR("SetAllBodiesBelowSimulatePhysics"));
+            if (s.fn)
+            {
+                s.name(STR("InBoneName"), bone_fname(b));
+                s.flag(STR("bNewSimulate"), false);
+                s.flag(STR("bIncludeSelf"), true);
+                s.run();
+            }
+            done += std::string(b) + " ";
+        }
+        if (!done.empty()) HSVR_LOG("Injury handover: his cut-off bodies stay off as the game left them (hidden: %s)", done.c_str());
+    }
+
+    // Diagnostic (fyu1tc round 13): each leg body's bone, physics body (centre of mass) and speed around the hand-over.
+    void injury_body_report(UObject* mesh, const char* tag)
+    {
+        std::string s;
+        for (const char* b : {"pelvis", "spine_03", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"})
+        {
+            hsvr::Vec3 bl{};
+            bone_location(mesh, b, bl);
+            Call cm(mesh, STR("GetCenterOfMass"));
+            cm.name(STR("BoneName"), bone_fname(b));
+            hsvr::Vec3 com = cm.run() ? cm.vec() : hsvr::Vec3{};
+            Call v(mesh, STR("GetPhysicsLinearVelocity"));
+            v.name(STR("BoneName"), bone_fname(b));
+            hsvr::Vec3 vel = v.run() ? v.vec() : hsvr::Vec3{};
+            char buf[200];
+            snprintf(buf, sizeof(buf), "%s%s sim %d bone z %.0f body (%.0f %.0f %.0f) %.0f cm off, %.0f cm/s; ", b, bone_hidden(mesh, b) ? " HIDDEN" : "",
+                     is_simulating(mesh, b), bl.z, com.x, com.y, com.z, hsvr::length(com - bl), hsvr::length(vel));
+            s += buf;
+        }
+        HSVR_LOG("Injury bodies %s: %s", tag, s.c_str());
+    }
+
     // Dead, or fallen with both legs out: the mod stops posing him (the game's body, physics on, as
     // in the flat game) and the view follows his head bone. Back up when a leg recovers (not dead).
     // Returns true while he is down (pose_body does nothing else then).
@@ -3200,9 +3268,29 @@ namespace
                     HSVR_LOG("Injury handover t-0: pelvis z %.1f, capsule z %.1f, simulating pelvis %d (before physics on)", pel.z, actor_location(pawn).z,
                              is_simulating(mesh, "pelvis"));
                 }
+                injury_body_report(mesh, "t-0 (posed)");
+                {
+                    std::vector<UObject*> cons;
+                    find_all_of(STR("PhysicsConstraintComponent"), cons);
+                    for (UObject* c : cons)
+                    {
+                        if (!c || gone(c) || c->GetOuterPrivate() != pawn || c->GetName().find(STR("PhysicsConstraintComponent-61")) == std::wstring::npos) continue;
+                        Call br(c, STR("IsBroken"));
+                        br.run();
+                        FProperty* r = br.param(STR("ReturnValue"));
+                        Call cc(c, STR("GetConstrainedComponents"));
+                        cc.run();
+                        UObject* c1 = cc.object_result(STR("OutComponent1"));
+                        UObject* c2 = cc.object_result(STR("OutComponent2"));
+                        HSVR_LOG("Injury handover t-0: hold constraint %ls broken %d, links %ls and %ls", c->GetName().c_str(), r ? (int)read_param_bool(br.buffer.data(), r) : -1,
+                                 c1 ? c1->GetName().c_str() : STR("none"), c2 ? c2->GetName().c_str() : STR("none"));
+                    }
+                }
                 for (auto& [bone, n] : g_pose.chain) node_release(n);
                 for (int side = 0; side < 2; ++side) arm_stretch_release(side), ghost_hand(side, cfg, false, hsvr::Vec3{}, hsvr::Quat{});
                 set_simulate(mesh, true, true);
+                injury_keep_cut_bodies_off(mesh);
+                injury_body_report(mesh, "t+0 (physics on)");
                 g_pose_anchor_fixed = false; // the view sits on his head bone
                 g_turn_valid = false;
                 g_inj.out_since = hsvr::now_seconds();
@@ -3217,6 +3305,12 @@ namespace
             }
             // Diagnostic (fyu1tc round 10): the first 1.5 s after the hand-over, his pelvis and what the physics makes of his
             // body (round 9: in 6 of 8 VR thigh cuts the body fell through the floor in 0.3-0.55 s; flat never does).
+            if (hsvr::now_seconds() - g_inj.out_since < 0.3)
+            {
+                char tag[32];
+                snprintf(tag, sizeof(tag), "t+%.3f", hsvr::now_seconds() - g_inj.out_since);
+                injury_body_report(mesh, tag);
+            }
             if (hsvr::now_seconds() - g_inj.out_since < 1.5)
             {
                 hsvr::Vec3 pel{}, cap = actor_location(pawn);
@@ -42829,6 +42923,12 @@ namespace
                 // second, also across respawns), so an unattended fight stays a fight.
                 g_script_player_immortal = true;
                 HSVR_LOG("Script: hsvr.player_immortal: on");
+                continue;
+            }
+            if (entry.command.rfind("hsvr.handover_keep_cut ", 0) == 0)
+            {
+                g_handover_keep_cut.store(entry.command.back() != '0');
+                HSVR_LOG("Script: hsvr.handover_keep_cut %d", (int)g_handover_keep_cut.load());
                 continue;
             }
             if (entry.command == "hsvr.test_room_boot")
