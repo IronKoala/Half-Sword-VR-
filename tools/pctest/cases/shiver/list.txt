@@ -1,0 +1,9 @@
+# 885fjl: does flat's cold shiver shake a held weapon? flat vs VR, warm vs cold
+flat_warm_r1|steps-flat_warm.txt|test_room_foes=0
+flat_warm_r2|steps-flat_warm.txt|test_room_foes=0
+flat_cold_r1|steps-flat_cold.txt|test_room_foes=0
+flat_cold_r2|steps-flat_cold.txt|test_room_foes=0
+vr_warm_r1|steps-vr_warm.txt|test_room_foes=0
+vr_warm_r2|steps-vr_warm.txt|test_room_foes=0
+vr_cold_r1|steps-vr_cold.txt|test_room_foes=0
+vr_cold_r2|steps-vr_cold.txt|test_room_foes=0
