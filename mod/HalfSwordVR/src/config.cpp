@@ -937,6 +937,12 @@ namespace hsvr
         num("pose_grab_load_lag_max_cm", c.pose_grab_load_lag_max_cm);
         flag("pose_grab_load_gain_tuned", c.pose_grab_load_gain_tuned);
         num("pose_grab_load_damping", c.pose_grab_load_damping);
+        flag("pose_grab_load_flat", c.pose_grab_load_flat);
+        num("pose_grab_load_flat_max_cm", c.pose_grab_load_flat_max_cm);
+        num("pose_grab_load_force_s", c.pose_grab_load_force_s);
+        num("pose_grab_load_joint_sign", c.pose_grab_load_joint_sign);
+        num("pose_grab_load_ref_size", c.pose_grab_load_ref_size);
+        num("pose_grab_load_max_kg", c.pose_grab_load_max_kg);
         flag("pose_grab_body_flat_slip", c.pose_grab_body_flat_slip);
         flag("pose_hurt_arm_lag", c.pose_hurt_arm_lag);
         flag("pose_grab_neck_precise", c.pose_grab_neck_precise);
