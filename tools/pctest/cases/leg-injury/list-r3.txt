@@ -1,0 +1,12 @@
+# Round 3 (thread fyu1tc): flat get-up after a cut, flat both legs broken, and the VR fix (legs give way as flat: the game's body
+# takes over on a cut / both legs at zero tonus / back broken, until the game has him up). Samples every 2 s to t+44.
+r3_flat_calf_getup|steps-r3_flat_calf_getup.txt
+r3_flat_thigh_getup|steps-r3_flat_thigh_getup.txt
+r3_flat_legs_broken|steps-r3_flat_legs_broken.txt
+r3_vr_calf_cut|steps-r3_vr_calf_cut.txt
+r3_vr_thigh_cut|steps-r3_vr_thigh_cut.txt
+r3_vr_calf_getup|steps-r3_vr_calf_getup.txt
+r3_vr_thigh_getup|steps-r3_vr_thigh_getup.txt
+r3_vr_legs_broken|steps-r3_vr_legs_broken.txt
+r3_vr_legs_low2|steps-r3_vr_legs_low2.txt
+r3_vr_leg_low1|steps-r3_vr_leg_low1.txt

@@ -1743,18 +1743,25 @@ namespace hsvr
         // bone of the cut-off limb, which it only hides; the posed body keeps moving that hidden
         // bone (hand to controller, head to headset), so the blood floated in mid-air.
         bool player_stump_blood = true;
-        // Your own injuries, with the game's own limb values (Willie_BP; injuries.md). A limb counts as
-        // badly hurt when its health is below injury_limb_health (the game's own bone-break
-        // threshold, Get Damage: bones only break at limb health <= 25; a bone put back is set to 25),
-        // or it is broken, dislocated or cut off (the game holds that limb's health at 0 then). 0 = off.
+        // Your own injuries, with the game's own limb values (Willie_BP; injuries.md). A leg counts as
+        // bad for walking (injury_one_leg_speed) when its health is below injury_limb_health (the game's
+        // own bone-break threshold, Get Damage: bones only break at limb health <= 25; a bone put back is
+        // set to 25), or it is broken, dislocated or cut off (the game holds that limb's health at 0 then). 0 = off.
         bool injury_limbs = true;
         double injury_limb_health = 25.0;
         // One leg badly hurt: you walk at this share of your normal speed (stick walking).
         double injury_one_leg_speed = 0.7; // Matthew 2026-12-07: 30 % slower, not 50 %
-        // Both legs badly hurt (or the back broken, which drops both legs' tonus in the game): no
-        // walking and he falls over (physics on, the view stays on his head) until a leg recovers.
-        bool injury_two_legs_fall = true;
-        bool injury_back_broken_falls = true;
+        // Legs give way as in flat (thread fyu1tc, Matthew 2026-12-11: "if a leg gets cut off, that should knock you to the
+        // ground like in flat screen"). Flat has no fall rule for legs: its body drops by physics (a cut leg's health 0 ->
+        // tonus ~0.05, lower-leg bodies switched off, the capsule handles' hold halved; both legs broken/dislocated or the
+        // back broken -> both tonus 0), then the tilt check sets Fallen. The posed VR body can't sag, so when one of those
+        // happens (a leg cut off, both legs at the game's zero tonus, the back broken) the mod hands his body to the game
+        // (physics on, the view on his head) and gives it back when the game has him up again: Fallen set and then cleared
+        // (tilt under 15 deg after the game's own Get Up Rate, raised by moving the stick as flat's keys do). Not Fallen for
+        // injury_fall_wait_s without a get-up = the game's body holds him up: posed again.
+        // Leg health alone never drops you (flat with both legs at 5 health sags but stays up: round 2 legs_low).
+        bool injury_leg_collapse = true;
+        double injury_fall_wait_s = 12.0; // flat fell 4-9 s after a cut (round 2)
         // A broken, cut-off or badly hurt arm: the controller no longer moves it; it hangs and swings
         // from the shoulder and its hand lets go. (Dislocated without broken: it flops after your
         // controller, this lag, s, and this much sag, cm; normal Willies never get that flag.)

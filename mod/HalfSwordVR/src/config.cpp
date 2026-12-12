@@ -1118,8 +1118,8 @@ namespace hsvr
         flag("injury_limbs", c.injury_limbs);
         num("injury_limb_health", c.injury_limb_health);
         num("injury_one_leg_speed", c.injury_one_leg_speed);
-        flag("injury_two_legs_fall", c.injury_two_legs_fall);
-        flag("injury_back_broken_falls", c.injury_back_broken_falls);
+        flag("injury_leg_collapse", c.injury_leg_collapse);
+        num("injury_fall_wait_s", c.injury_fall_wait_s);
         num("injury_dislocated_follow_s", c.injury_dislocated_follow_s);
         num("injury_dislocated_sag_cm", c.injury_dislocated_sag_cm);
         flag("injury_swing_relocate", c.injury_swing_relocate);

@@ -3,6 +3,7 @@
 // the running engine, and tells it where the player's head is each frame.
 
 #include <deque>
+#include <sstream>
 #include <random>
 #include <algorithm>
 #include <array>
@@ -2810,6 +2811,14 @@ namespace
         bool down_was_out = false; // down because knocked out (log)
         double out_head_z = 0.0;   // his head bone's height when he went down (test ko_head_drop)
         double leg_speed = 1.0;  // share of the stick's walk speed
+        // Legs gave way (injury_leg_collapse): what dropped him (bits: 1 left leg cut, 2 right leg cut, 4 both legs at the game's
+        // zero tonus, 8 back broken), down since when, and whether the game's body has reached Fallen since.
+        int collapse_bits = 0;
+        bool legs_down = false, legs_fell = false;
+        double legs_down_since = -1.0;
+        double legs_gur_t = -100.0;     // last time the game's Get Up Rate was above 0 while down from his legs
+        double legs_upright_since = -1.0; // since when the game has had him not Fallen (while down from his legs)
+        bool leg_cut[2] = {false, false};
         hsvr::Vec3 p[2], v[2];   // the hanging/flopping wrist point
         bool p_valid[2] = {false, false};
         double t[2] = {0.0, 0.0};
@@ -2864,6 +2873,31 @@ namespace
         return false;
     }
 
+    // That leg cut off: the game's Leg L/R Torn Off (thigh and calf cuts, Dismember Function Delayed), or its foot gone
+    // from his body: the foot bone hidden (a thigh cut hides calf_l and below, a calf cut foot_l) or the foot body's mass 0, the
+    // game's own "foot gone" test (Pain Leg R: GetBoneMass('foot_r') == 0; a foot cut hides nothing). Asked only while
+    // that leg's health is 0 (the game holds a cut leg there).
+    bool leg_cut_off(UObject* pawn, int side)
+    {
+        if (bool_property(pawn, side == 0 ? STR("Leg L Torn Off") : STR("Leg R Torn Off"))) return true;
+        UObject* mesh = object_property(pawn, STR("Mesh"));
+        if (!mesh) return false;
+        const char* foot = side == 0 ? "foot_l" : "foot_r";
+        {
+            Call h(mesh, STR("IsBoneHiddenByName"));
+            h.name(STR("BoneName"), bone_fname(foot));
+            if (h.run())
+                if (FProperty* r = h.param(STR("ReturnValue")))
+                    if (read_param_bool(h.buffer.data(), r)) return true;
+        }
+        Call m(mesh, STR("GetBoneMass"));
+        if (!m.fn) return false;
+        m.name(STR("BoneName"), bone_fname(foot));
+        m.flag(STR("bScaleMass"), true); // as the game asks it
+        if (!m.run()) return false;
+        return m.number() <= 0.0;
+    }
+
     void injury_update(const hsvr::Config& cfg, UObject* pawn)
     {
         if (pawn != g_inj.pawn)
@@ -2875,6 +2909,7 @@ namespace
         int arm_was[2] = {g_inj.arm[0], g_inj.arm[1]};
         bool leg_was[2] = {g_inj.leg_out[0], g_inj.leg_out[1]}, back_was = g_inj.back_broken, dead_was = g_inj.dead, down_was = g_inj.down,
              out_was = g_inj.knocked_out, asleep_was = g_inj.asleep;
+        int collapse_was = g_inj.collapse_bits;
         g_inj.dead = cfg.death_ragdoll && bool_property(pawn, STR("DED"));
         // Knocked out: the game's own Asleep (Fall Asleep at Consciousness Cap 0, cleared by its Wake Up Event); while it is
         // on his tick keeps All Body Tonus at 0, so with physics on he goes limp exactly as the flat Willie does.
@@ -2918,16 +2953,75 @@ namespace
                     bool cut = hp[i] >= 0.0 && hp[i] <= 0.5 && arm_cut_off(pawn, i);
                     g_inj.arm[i] = !(brk[i] || dis[i] || cut) ? 0 : (dis[i] && !brk[i] && !cut ? 1 : 2);
                 }
-                else // Below the threshold (a bone put back is set to exactly 25, and that leg works again).
+                else
+                {
+                    // Bad for walking below the threshold (a bone put back is set to exactly 25, and that leg works again).
                     g_inj.leg_out[i - 2] = brk[i] || dis[i] || (hp[i] >= 0.0 && hp[i] < thr);
+                    // Cut off: once seen it stays (the game never grows a leg back; a new Willie resets g_inj).
+                    if (!g_inj.leg_cut[i - 2] && hp[i] >= 0.0 && hp[i] <= 0.5) g_inj.leg_cut[i - 2] = leg_cut_off(pawn, i - 2);
+                }
             }
             g_inj.back_broken = bool_property(pawn, STR("Back Broken"));
         }
-        bool legs_gone = cfg.injury_limbs && ((g_inj.leg_out[0] && g_inj.leg_out[1]) || (cfg.injury_back_broken_falls && g_inj.back_broken));
-        g_inj.down = g_inj.dead || g_inj.knocked_out || (cfg.injury_two_legs_fall && legs_gone);
+        // Legs giving way (see injury_leg_collapse in config.hpp). The game's zero tonus: a broken leg's target is 0, a dislocated
+        // leg's tonus is set to 0, a broken back sets both to 0.
+        double now_s = hsvr::now_seconds();
+        {
+            int bits = 0;
+            if (cfg.injury_limbs && cfg.injury_leg_collapse)
+            {
+                bits |= g_inj.leg_cut[0] ? 1 : 0;
+                bits |= g_inj.leg_cut[1] ? 2 : 0;
+                bits |= ((brk[2] || dis[2]) && (brk[3] || dis[3])) ? 4 : 0;
+                bits |= g_inj.back_broken ? 8 : 0;
+            }
+            bool fallen = bool_property(pawn, STR("Fallen"));
+            int fresh = bits & ~g_inj.collapse_bits;
+            g_inj.collapse_bits = bits;
+            if (fresh && !g_inj.dead)
+            {
+                if (!g_inj.legs_down) g_inj.legs_fell = false, g_inj.legs_down_since = now_s, g_inj.legs_gur_t = -100.0, g_inj.legs_upright_since = -1.0;
+                g_inj.legs_down = true;
+                HSVR_LOG("Injury: legs give way (%s%s%s%s): the game's body takes over until it has him up again (Fallen %d, Leg L Tonus %.2f, Leg R Tonus %.2f)",
+                         (fresh & 1) ? "left leg cut off " : "", (fresh & 2) ? "right leg cut off " : "", (fresh & 4) ? "both legs broken/dislocated " : "",
+                         (fresh & 8) ? "back broken " : "", (int)fallen, pawn_double(pawn, STR("Leg L Tonus")), pawn_double(pawn, STR("Leg R Tonus")));
+            }
+            if (g_inj.legs_down)
+            {
+                if (fallen && !g_inj.legs_fell)
+                {
+                    g_inj.legs_fell = true;
+                    HSVR_LOG("Injury: the game has him Fallen %.1f s after his legs gave way", now_s - g_inj.legs_down_since);
+                }
+                double gur = read_number_variable(pawn, STR("Get Up Rate"));
+                if (gur > 0.01) g_inj.legs_gur_t = now_s;
+                if (fallen) g_inj.legs_upright_since = -1.0;
+                else if (g_inj.legs_upright_since < 0.0) g_inj.legs_upright_since = now_s;
+                // Up is the game's own get-up: its Get Up Rate working (from moving while Fallen) and then Fallen cleared
+                // (tilt under 15 deg). Fallen alone can drop to 0 for a moment while the body is still going down (round 4:
+                // cleared 0.5 s and 2.4 s after a cut with Get Up Rate 0, and he was posed upright on the stump). Not Fallen for
+                // injury_fall_wait_s without any get-up = the game's body is holding him up.
+                const char* up = nullptr;
+                double upright_s = g_inj.legs_upright_since < 0.0 ? 0.0 : now_s - g_inj.legs_upright_since;
+                if (!cfg.injury_limbs || !cfg.injury_leg_collapse || g_inj.dead)
+                    up = "off";
+                else if (g_inj.legs_fell && !fallen && now_s - g_inj.legs_gur_t < 1.0)
+                    up = "the game got him up (Get Up Rate, then Fallen cleared)";
+                else if (upright_s >= cfg.injury_fall_wait_s)
+                    up = g_inj.legs_fell ? "the game's body has held him upright (not Fallen) since" : "the game's body held him (never Fallen)";
+                if (up)
+                {
+                    g_inj.legs_down = false;
+                    HSVR_LOG("Injury: legs down over after %.1f s: %s; Get Up Rate %.2f, Stamina %.0f, Leg L Tonus %.2f, Leg R Tonus %.2f", now_s - g_inj.legs_down_since, up,
+                             read_number_variable(pawn, STR("Get Up Rate")), read_number_variable(pawn, STR("Stamina")), pawn_double(pawn, STR("Leg L Tonus")),
+                             pawn_double(pawn, STR("Leg R Tonus")));
+                }
+            }
+        }
+        g_inj.down = g_inj.dead || g_inj.knocked_out || g_inj.legs_down;
         g_inj.leg_speed = 1.0;
         double tl = -1.0, tr = -1.0;
-        if (legs_gone || g_inj.knocked_out)
+        if (g_inj.knocked_out)
             g_inj.leg_speed = 0.0;
         else if (cfg.injury_limbs && g_inj.leg_out[0] != g_inj.leg_out[1])
         {
@@ -2941,21 +3035,22 @@ namespace
             double have = f((std::max)(0.0, tl) + (std::max)(0.0, tr)), ref = f(2.0 * good);
             g_inj.leg_speed = have > 1e-3 ? (std::min)(1.0, (std::max)(0.0, cfg.injury_one_leg_speed * ref / have)) : cfg.injury_one_leg_speed;
         }
-        bool changed = arm_was[0] != g_inj.arm[0] || arm_was[1] != g_inj.arm[1] || leg_was[0] != g_inj.leg_out[0] || leg_was[1] != g_inj.leg_out[1] ||
+        bool changed = arm_was[0] != g_inj.arm[0] || g_inj.collapse_bits != collapse_was || arm_was[1] != g_inj.arm[1] || leg_was[0] != g_inj.leg_out[0] || leg_was[1] != g_inj.leg_out[1] ||
                        back_was != g_inj.back_broken || dead_was != g_inj.dead || down_was != g_inj.down || out_was != g_inj.knocked_out;
-        double now = hsvr::now_seconds();
-        bool any = g_inj.arm[0] || g_inj.arm[1] || g_inj.leg_out[0] || g_inj.leg_out[1] || g_inj.back_broken || g_inj.dead || g_inj.knocked_out;
+        double now = now_s;
+        bool any = g_inj.arm[0] || g_inj.arm[1] || g_inj.leg_out[0] || g_inj.leg_out[1] || g_inj.back_broken || g_inj.dead || g_inj.knocked_out || g_inj.legs_down;
         if (changed || (any && now - g_inj.last_log >= 2.0))
         {
             g_inj.last_log = now;
             static const char* arm_text[3] = {"ok (weaker by its health: flat's tonus)", "DISLOCATED (flops)", "USELESS (hangs; a broken one swings back in)"};
             HSVR_LOG("Injury%s: left arm %s (health %.0f, broken %d, dislocated %d, disloc state %.2f), right arm %s (health %.0f, broken %d, dislocated %d, disloc state %.2f); "
-                     "left leg %s (health %.0f, broken %d, dislocated %d), right leg %s (health %.0f, broken %d, dislocated %d); back broken %d; walk speed x%.2f; %s",
+                     "left leg %s%s (health %.0f, broken %d, dislocated %d), right leg %s%s (health %.0f, broken %d, dislocated %d); back broken %d; walk speed x%.2f; %s",
                      changed ? " changed" : "", arm_text[g_inj.arm[0]], hp[0], (int)brk[0], (int)dis[0], pawn_double(pawn, STR("Arm L Dislocation State")),
                      arm_text[g_inj.arm[1]], hp[1], (int)brk[1], (int)dis[1], pawn_double(pawn, STR("Arm R Dislocation State")),
-                     g_inj.leg_out[0] ? "OUT" : "ok", hp[2], (int)brk[2], (int)dis[2], g_inj.leg_out[1] ? "OUT" : "ok", hp[3], (int)brk[3], (int)dis[3],
+                     g_inj.leg_out[0] ? "OUT" : "ok", g_inj.leg_cut[0] ? " CUT OFF" : "", hp[2], (int)brk[2], (int)dis[2], g_inj.leg_out[1] ? "OUT" : "ok",
+                     g_inj.leg_cut[1] ? " CUT OFF" : "", hp[3], (int)brk[3], (int)dis[3],
                      (int)g_inj.back_broken, g_inj.leg_speed,
-                     g_inj.dead ? "DEAD (ragdoll)" : (g_inj.knocked_out ? "KNOCKED OUT (limp)" : (g_inj.down ? "DOWN (both legs: fallen)" : "standing")));
+                     g_inj.dead ? "DEAD (ragdoll)" : (g_inj.knocked_out ? "KNOCKED OUT (limp)" : (g_inj.down ? "DOWN (legs gave way: the game's body until it has him up)" : "standing")));
         if (out_was != g_inj.knocked_out || asleep_was != g_inj.asleep || (g_inj.knocked_out && changed))
             HSVR_LOG("Knockout: %s: Asleep %d, Downed %d, Fallen %d, Consciousness %.1f, Consciousness Cap %.1f, Wake Up Rate %.2f, Get Up Rate %.2f, All Body Tonus %.1f, "
                      "Weapon L %ls, Weapon R %ls",
@@ -3057,7 +3152,7 @@ namespace
                 }
                 g_inj.out_at = actor_location(pawn);
                 HSVR_LOG("Injury: %s: physics on, the mod stops posing you; the view stays on his head",
-                         g_inj.dead ? "you died, he ragdolls" : (g_inj.knocked_out ? "knocked out, he goes limp and falls" : "both legs out, he falls over"));
+                         g_inj.dead ? "you died, he ragdolls" : (g_inj.knocked_out ? "knocked out, he goes limp and falls" : "his legs gave way, the game's body falls"));
             }
             g_pose_active.store(false);
             g_hold_capsule.store(false);
@@ -3075,7 +3170,7 @@ namespace
             g_pose_anchor_fixed = true;
             feet_reset();
             HSVR_LOG("Injury: %s after %.1f s: physics off, posed from the headset again (capsule moved %.0f cm while down; pelvis was %.0f cm from it)",
-                     g_inj.down_was_out ? "he woke up" : "a leg recovered", g_inj.out_since >= 0.0 ? hsvr::now_seconds() - g_inj.out_since : -1.0, hsvr::length(cap - g_inj.out_at),
+                     g_inj.down_was_out ? "he woke up" : "he is up from his legs giving way", g_inj.out_since >= 0.0 ? hsvr::now_seconds() - g_inj.out_since : -1.0, hsvr::length(cap - g_inj.out_at),
                      have_pelvis ? hsvr::length(pelvis - cap) : -1.0);
         }
         return false;
@@ -6251,10 +6346,11 @@ namespace
             g_stick_still_since = -1.0;
         else if (g_stick_still_since < 0.0)
             g_stick_still_since = now_seconds();
-        // Both legs out: no walking at all (one bad leg slows him, after his tick with the other speed terms).
+        // Knocked out: no walking (one bad leg slows him, after his tick with the other speed terms). Down from his legs the
+        // stick still moves him as flat's keys do: the game's Get Up Rate grows from his movement.
         if (g_stick_walking && g_inj.pawn == pawn && g_inj.leg_speed <= 1e-3)
         {
-            HSVR_LOG_EVERY(2.0, "Walk: both legs out: no walking");
+            HSVR_LOG_EVERY(2.0, "Walk: knocked out: no walking");
             g_stick_walking = false;
         }
         locomotion_buttons(pawn, cfg, state);
@@ -16303,6 +16399,7 @@ namespace
         bool pending = false;
         double at = 0.0;
         UObject* pawn = nullptr;
+        UObject* mesh = nullptr;
         uint8_t part = 0;
         FName bone;
         std::vector<UObject*> markers;
@@ -16337,7 +16434,7 @@ namespace
             HSVR_LOG("Script: hsvr.player_dismember: no %ls on his Willie", function);
             return;
         }
-        c.object(STR("Master Mesh"), g_pose.mesh);
+        c.object(STR("Master Mesh"), t.mesh);
         c.byte(STR("Dismembered Part"), t.part);
         c.object(STR("Attach Marker"), t.attach);
         put_object_array(c, STR("Overlapped Markers"), &t.markers);
@@ -16357,14 +16454,41 @@ namespace
     {
         DismemberTest& t = g_dismember_test;
         UObject* pawn = g_pose.pawn;
-        if (!pawn || !g_pose.mesh)
+        UObject* mesh = g_pose.mesh;
+        if (!pawn || !mesh) mesh = find_pawn_mesh(&pawn); // flat (keyboard) runs too
+        if (!pawn || !mesh)
         {
-            HSVR_LOG("Script: hsvr.player_dismember: no posed player");
+            HSVR_LOG("Script: hsvr.player_dismember: no player");
             return;
         }
         const TCHAR* prefix = nullptr;
         int first = 1, count = 0;
-        if (arg == "lowerarm_l")
+        std::wstring custom_prefix;
+        std::string bone_arg = arg;
+        if (arg.rfind("custom ", 0) == 0)
+        {
+            // "custom <bone> <part> <DM_Sphere_prefix_with_underscores> <first> <count>": any part the game's Dismember Function
+            // Delayed knows (part numbers and sphere names from the game's rules), e.g. custom thigh_l 9 DM_Sphere_Thigh_L_ 1 20.
+            std::istringstream in(arg.substr(7));
+            std::string b, pre;
+            int part = -1;
+            in >> b >> part >> pre >> first >> count;
+            if (b.empty() || part < 0 || pre.empty() || count < 4)
+            {
+                HSVR_LOG("Script: hsvr.player_dismember custom: bad arguments '%s'", arg.c_str());
+                return;
+            }
+            // '+' stands for a space when the prefix has one: the game's sphere names keep an underscore inside the
+            // part name ("DM Sphere Thigh_L 1" = DM+Sphere+Thigh_L+). Without a '+', every '_' is a space.
+            const char space_mark = pre.find('+') != std::string::npos ? '+' : '_';
+            for (auto& ch : pre)
+                if (ch == space_mark) ch = ' ';
+            custom_prefix.assign(pre.begin(), pre.end());
+            prefix = custom_prefix.c_str();
+            t.part = (uint8_t)part;
+            bone_arg = b;
+        }
+        else if (arg == "lowerarm_l")
         {
             t.part = 7; // Spawn Bone lowerarm_l (Dismember Function Delayed)
             prefix = STR("DM Sphere Loweararm_L "); // sic: the game's spelling; numbered 13-25
@@ -16403,7 +16527,8 @@ namespace
         t.vp1 = marker(mid - 1);
         t.vp2 = marker(mid + 2);
         t.weapon = object_property(pawn, STR("CapsuleComponent"));
-        t.bone = FName(std::wstring(arg.begin(), arg.end()).c_str(), FNAME_Add);
+        t.mesh = mesh;
+        t.bone = FName(std::wstring(bone_arg.begin(), bone_arg.end()).c_str(), FNAME_Add);
         t.pawn = pawn;
         if (t.markers.size() < 2 || !t.attach || !t.vp1 || !t.vp2 || !t.weapon)
         {
@@ -35963,7 +36088,8 @@ namespace
             // Mouse and keyboard (the plain game): only the read-only AI log, for flat reference runs.
             // (Posing is off there, so his pawn is looked up once a second; the check order keeps other calls cheap.)
             // (hsvr.weapon_push runs here too: flat Half Sword's own hold is the blade-on-blade reference.)
-            if ((hsvr::config().dev_ai_threat_log > 0.0 || g_push.on) && context && function &&
+            // (hsvr.player_dismember too: its Dismember Function Delayed call is 0.1 s after Initiate.)
+            if ((hsvr::config().dev_ai_threat_log > 0.0 || g_push.on || g_dismember_test.pending) && context && function &&
                 (g_receive_tick ? function == g_receive_tick : function->GetName() == STR("ReceiveTick")))
             {
                 static UObject* me = nullptr;
@@ -35974,6 +36100,7 @@ namespace
                 {
                     if (hsvr::config().dev_ai_threat_log > 0.0) ai_threat_log(context);
                     weapon_push_tick(context);
+                    player_dismember_tick(context);
                 }
             }
             return;
@@ -41617,6 +41744,19 @@ namespace
         if (w == "inj_arm_l" || w == "inj_arm_r") { value = g_inj.pawn == pawn ? g_inj.arm[w.back() == 'l' ? 0 : 1] : -1.0; return true; }
         if (w == "arm_health_l" || w == "arm_health_r") { value = pawn ? read_number_variable(pawn, w.back() == 'l' ? STR("Arm_L Health") : STR("Arm_R Health")) : -1.0; return true; }
         if (w == "arm_tonus_l" || w == "arm_tonus_r") { value = pawn ? read_number_variable(pawn, w.back() == 'l' ? STR("Arm L Tonus") : STR("Arm R Tonus")) : -1.0; return true; }
+        // Legs (leg-injury cases, flat and VR): the game's leg health/tonus/broken, the mod's leg state, his head and pelvis bone heights.
+        if (w == "leg_health_l" || w == "leg_health_r") { value = pawn ? read_number_variable(pawn, w.back() == 'l' ? STR("Leg_L Health") : STR("Leg_R Health")) : -1.0; return true; }
+        if (w == "leg_tonus_l" || w == "leg_tonus_r") { value = pawn ? read_number_variable(pawn, w.back() == 'l' ? STR("Leg L Tonus") : STR("Leg R Tonus")) : -1.0; return true; }
+        if (w == "leg_broken_l" || w == "leg_broken_r") { value = pawn && bool_property(pawn, w.back() == 'l' ? STR("Leg L Broken") : STR("Leg R Broken")) ? 1.0 : 0.0; return true; }
+        if (w == "inj_leg_l" || w == "inj_leg_r") { value = g_inj.pawn == pawn && g_inj.leg_out[w.back() == 'l' ? 0 : 1] ? 1.0 : 0.0; return true; }
+        if (w == "inj_down") { value = g_inj.down_now ? 1.0 : 0.0; return true; }
+        if (w == "head_z" || w == "pelvis_z")
+        {
+            UObject* m = find_pawn_mesh();
+            hsvr::Vec3 b{};
+            value = pawn && m && bone_location(m, w == "head_z" ? "head" : "pelvis", b) ? b.z - actor_location(pawn).z : -9999.0; // cm above his capsule centre
+            return true;
+        }
         if (w == "arm_broken_l" || w == "arm_broken_r") { value = pawn && bool_property(pawn, w.back() == 'l' ? STR("Arm L Broken") : STR("Arm R Broken")) ? 1.0 : 0.0; return true; }
         // Dec 8 (player_legs_no_body_hits, player_own_gear_no_hits): counters since hsvr.mark
         if (w == "scab_reach_buzzes") { value = g_scab_reach_buzzes; return true; } // pose_scabbard_reach_buzz: reach buzzes since the launch
