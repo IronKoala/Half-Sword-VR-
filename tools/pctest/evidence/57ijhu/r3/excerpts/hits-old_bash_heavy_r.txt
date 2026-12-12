@@ -1,0 +1,109 @@
+[   14.888] [t52552] Body contact: watching Willie's mesh hits (parameters HitComponent, OtherActor, OtherComp, NormalImpulse, Hit, )
+[   14.888] [t52552] Body contact: watching his armour proxies' hits (NewFunction) (parameters Other Actor, Other Comp, A, Body Hit, CallFunc_MapRangeClamped_ReturnValue, CallFunc_ClampVectorSize_ReturnValue, )
+[   14.888] [t52552] Body contact: watching items hitting you (Deal Complex Damage) (parameters Hit Component, Collided Component, Hit Bone, Location, Normal, Hit Velocity, Hit Impulse, Cutting Power, Stab Rate, Rigidity, Blunt Destruction Int, Lower Threshold In, Damage Parent Bone?, Kick Power, Hit Box, Extra High Velocity, Draw Cut, Hit Surface, Damage Out, Cutting Rate Out, Rigidity Out, Material Density Out, Lower Threshold Out, External Armor Collision, Hit Slots, Hit Box Extent, Damage, Cutting Power Out, Material Density, Hit Result, Def Stab, Def Cut, Def Blunt, NewLocalVar, Hit Component Out, Out Point, Out Norm, Original Skeleton, surface, Actor, Temp_byte_Variable, CallFunc_Add_DoubleDouble_ReturnValue, CallFunc_VSize_ReturnValue, CallFunc_Multiply_DoubleDouble_ReturnValue, CallFunc_ComponentHasTag_ReturnValue, Temp_real_Variable, Temp_real_Variable_1, Temp_real_Variable_2, Temp_real_Variable_3, Temp_real_Variable_4, Temp_real_Variable_5, Temp_real_Variable_6, Temp_real_Variable_7, Temp_real_Variable_8, CallFunc_BreakHitResult_bBlockingHit, CallFunc_BreakHitResult_bInitialOverlap, CallFunc_BreakHitResult_Time, CallFunc_BreakHitResult_Distance, CallFunc_BreakHitResult_Location, CallFunc_BreakHitResult_ImpactPoint, CallFunc_BreakHitResult_Normal, CallFunc_BreakHitResult_ImpactNormal, CallFunc_BreakHitResult_PhysMat, CallFunc_BreakHitResult_HitActor, CallFunc_BreakHitResult_HitComponent, CallFunc_BreakHitResult_HitBoneName, CallFunc_BreakHitResult_BoneName, CallFunc_BreakHitResult_HitItem, CallFunc_BreakHitResult_ElementIndex, CallFunc_BreakHitResult_FaceIndex, CallFunc_BreakHitResult_TraceStart, CallFunc_BreakHitResult_TraceEnd, K2Node_MakeArray_Array, CallFunc_Conv_DoubleToVector_ReturnValue, CallFunc_BooleanOR_ReturnValue, CallFunc_BooleanOR_ReturnValue_1, CallFunc_BooleanOR_ReturnValue_2, CallFunc_Not_PreBool_ReturnValue, CallFunc_BooleanOR_ReturnValue_3, CallFunc_Conv_DoubleToVector_ReturnValue_1, CallFunc_BooleanOR_ReturnValue_4, CallFunc_BooleanOR_ReturnValue_5, CallFunc_Not_PreBool_ReturnValue_1, Temp_int_Loop_Count
+[   25.957] [t52552] Script: 18 s: hsvr.expect foe_dist >= 0 (record) where he stands after the placement (actor to actor, cm) (13:19:41.265 UTC)
+[   25.957] [t52552] EXPECT PASS: foe_dist >= 0 (is 80.0257) - (record) where he stands after the placement (actor to actor, cm)
+[   26.165] [t52552] Script: 18 s: hsvr.wait foe_dist < 70 4 0 walked up to him (13:19:41.472 UTC)
+[   26.318] [t52552] WAIT OK: foe_dist < 70 (is 69.2625) after 0.16 s - walked up to him
+[   26.403] [t52552] Body hit: Willie_BP_C_2147481961 last hit impulse 133, health 100.0 -> 100.0, consciousness 96 -> 96, hit by limbs 0, by Willie_BP_C_2147481936.CharacterMesh0 (you)
+[   26.404] [t52552] Body contact: your hand_l (4.0 kg) into Willie_BP_C_2147481961's spine_05 (5.6 kg): impulse 372 -> 150 (closing 64 cm/s, your part 128 cm/s, his 34 cm/s) [tracked hand + arm]
+[   26.613] [t52552] Body contact: your thigh_r into Willie_BP_C_2147481961's hand_l: impulse 92 -> 0 (your legs on a person hurt only in a kick, player_legs_no_body_hits)
+[   26.613] [t52552] Body contact: your hand_l (4.0 kg) into Willie_BP_C_2147481961's clavicle_r (1.6 kg): impulse 744 -> 9 (closing 8 cm/s, your part 61 cm/s, his 17 cm/s) [tracked hand + arm]
+[   26.822] [t52552] Body contact: your hand_l (4.0 kg) into Willie_BP_C_2147481961's clavicle_r (1.6 kg): impulse 538 -> 19 (closing 17 cm/s, your part 2 cm/s, his 21 cm/s) [tracked hand + arm]
+[   26.929] [t52552] Script: 19 s: hsvr.expect foe_dist < 95 he stands within reach (actor to actor, cm) (13:19:42.237 UTC)
+[   26.929] [t52552] EXPECT PASS: foe_dist < 95 (is 38.7768) - he stands within reach (actor to actor, cm)
+[   27.030] [t52552] Body contact: your hand_l (4.0 kg) into Willie_BP_C_2147481961's clavicle_r (1.6 kg): impulse 525 -> 10 (closing 8 cm/s, your part 80 cm/s, his 21 cm/s) [tracked hand + arm]
+[   27.113] [t52552] Body contact: your thigh_r into Willie_BP_C_2147481961's hand_l: impulse 30 -> 0 (your legs on a person hurt only in a kick, player_legs_no_body_hits)
+[   27.317] [t52552] Script: 19 s: hsvr.expect foe_dist >= 0 (record) distance 0.4 s into the first punch (13:19:42.625 UTC)
+[   27.318] [t52552] EXPECT PASS: foe_dist >= 0 (is 38.0765) - (record) distance 0.4 s into the first punch
+[   27.614] [t52552] Body contact: your thigh_r into Willie_BP_C_2147481961's hand_l: impulse 13 -> 0 (your legs on a person hurt only in a kick, player_legs_no_body_hits)
+[   27.817] [t52552] Script: 20 s: hsvr.expect foe_dist >= 0 (record) distance 0.9 s after (13:19:43.125 UTC)
+[   27.818] [t52552] EXPECT PASS: foe_dist >= 0 (is 37.8913) - (record) distance 0.9 s after
+[   28.114] [t52552] Body contact: your thigh_r into Willie_BP_C_2147481961's hand_l: impulse 10 -> 0 (your legs on a person hurt only in a kick, player_legs_no_body_hits)
+[   28.391] [t52552] Body contact: your lowerarm_r (4.2 kg) hit by Willie_BP_C_2147481961's clavicle_l (1.6 kg): impulse 518 -> 73 (closing 63 cm/s, your part 420 cm/s, his 393 cm/s) [tracked hand + arm]
+[   28.405] [t52552] Contact: Shield_Pavise_Heavy_C_2147481695 touches Willie_BP_C_2147481961: his hold on it is flat's own spring while they touch (pose_contact_flat)
+[   28.417] [t52552] Body hit: Willie_BP_C_2147481961 last hit impulse 160, health 100.0 -> 99.2, consciousness 95 -> 88, hit by limbs 0, by Shield_Pavise_Heavy_C_2147481695.Pavise
+[   28.433] [t52552] Body contact: your lowerarm_r hit by Willie_BP_C_2147481961's neck_01: impulse 138 kept (closing 346 cm/s, cap 204) [tracked hand + arm]
+[   28.472] [t52552] Body hit: Willie_BP_C_2147481961 last hit impulse 160, health 99.2 -> 98.4, consciousness 88 -> 88, hit by limbs 0, by Shield_Pavise_Heavy_C_2147481695.Pavise
+[   28.485] [t52552] Knock sample: capsule 0 cm/s, stumble 43 cm, lean 1 deg, Fallen 0, moved 0 cm
+[   28.486] [t52552] Body hit: Willie_BP_C_2147481961 last hit impulse 1015, health 98.4 -> 98.5, consciousness 88 -> 88, hit by limbs 0, by Willie_BP_C_2147481936.CharacterMesh0 (you)
+[   28.528] [t52552] Body hit: Willie_BP_C_2147481961 last hit impulse 221, health 98.5 -> 98.5, consciousness 87 -> 87, hit by limbs 0, by Willie_BP_C_2147481936.CharacterMesh0 (you)
+[   28.541] [t52552] Knock sample: capsule 27 cm/s, stumble 41 cm, lean 2 deg, Fallen 0, moved 0 cm
+[   28.596] [t52552] Knock sample: capsule 127 cm/s, stumble 39 cm, lean 2 deg, Fallen 0, moved 8 cm
+[   28.600] [t52552] Body contact: your hand_r (4.0 kg) into Willie_BP_C_2147481961's neck_01 (0.7 kg): impulse 324 -> 10 (closing 16 cm/s, your part 191 cm/s, his 181 cm/s) [tracked hand + arm]
+[   28.652] [t52552] Knock sample: capsule 38 cm/s, stumble 37 cm, lean 2 deg, Fallen 0, moved 12 cm
+[   28.708] [t52552] Knock sample: capsule 45 cm/s, stumble 35 cm, lean 1 deg, Fallen 0, moved 14 cm
+[   28.750] [t52552] Body hit: Willie_BP_C_2147481961 last hit impulse 221, health 98.7 -> 98.2, consciousness 83 -> 83, hit by limbs 0, by Willie_BP_C_2147481936.CharacterMesh0 (you)
+[   28.764] [t52552] Knock sample: capsule 46 cm/s, stumble 33 cm, lean 1 deg, Fallen 0, moved 17 cm
+[   28.765] [t52552] Body hit: Willie_BP_C_2147481961 last hit impulse 221, health 98.2 -> 97.5, consciousness 83 -> 83, hit by limbs 0, by Willie_BP_C_2147481936.CharacterMesh0 (you)
+[   28.792] [t52552] Body hit: Willie_BP_C_2147481961 last hit impulse 221, health 97.6 -> 96.8, consciousness 83 -> 82, hit by limbs 0, by Willie_BP_C_2147481936.CharacterMesh0 (you)
+[   28.795] [t52552] Body contact: your lowerarm_r hit by Willie_BP_C_2147481961's Head: impulse 285 kept (closing 216 cm/s, cap 465) [tracked hand + arm]
+[   28.806] [t52552] Body hit: Willie_BP_C_2147481961 last hit impulse 221, health 96.8 -> 95.7, consciousness 82 -> 78, hit by limbs 0, by StaticMeshActor_255.StaticMeshComponent0
+[   28.808] [t52552] Body contact: your lowerarm_r (4.2 kg) hit by Willie_BP_C_2147481961's neck_02 (0.9 kg): impulse 615 -> 82 (closing 114 cm/s, your part 171 cm/s, his 412 cm/s) [tracked hand + arm]
+[   28.819] [t52552] Knock sample: capsule 48 cm/s, stumble 31 cm, lean 1 deg, Fallen 0, moved 20 cm
+[   28.820] [t52552] Body hit: Willie_BP_C_2147481961 last hit impulse 594, health 95.7 -> 95.7, consciousness 78 -> 78, hit by limbs 0, by Willie_BP_C_2147481961.Box1
+[   28.861] [t52552] Body hit: Willie_BP_C_2147481961 last hit impulse 338, health 95.7 -> 95.7, consciousness 78 -> 77, hit by limbs 0, by Willie_BP_C_2147481961.CharacterMesh0
+[   28.875] [t52552] Knock sample: capsule 49 cm/s, stumble 29 cm, lean 1 deg, Fallen 0, moved 22 cm
+[   28.891] [t52552] Body contact: your thigh_l into Willie_BP_C_2147481961's hand_r: impulse 476 -> 0 (your legs on a person hurt only in a kick, player_legs_no_body_hits)
+[   28.930] [t52552] Knock sample: capsule 49 cm/s, stumble 28 cm, lean 1 deg, Fallen 0, moved 25 cm
+[   28.985] [t52552] Knock sample: capsule 51 cm/s, stumble 26 cm, lean 1 deg, Fallen 0, moved 28 cm
+[   29.041] [t52552] Knock sample: capsule 49 cm/s, stumble 25 cm, lean 1 deg, Fallen 0, moved 30 cm
+[   29.058] [t52552] Body contact: your pelvis (5.8 kg) into Willie_BP_C_2147481961's Head (4.4 kg): impulse 398 -> 57 (closing 23 cm/s, your part 105 cm/s, his 89 cm/s)
+[   29.096] [t52552] Knock sample: capsule 52 cm/s, stumble 23 cm, lean 1 deg, Fallen 0, moved 33 cm
+[   29.123] [t52552] Script: 21 s: hsvr.expect foe_dist < 250 (record) distance after the first punch: not thrown across the room (13:19:44.431 UTC)
+[   29.123] [t52552] EXPECT PASS: foe_dist < 250 (is 52.557) - (record) distance after the first punch: not thrown across the room
+[   29.152] [t52552] Knock sample: capsule 51 cm/s, stumble 22 cm, lean 1 deg, Fallen 0, moved 36 cm
+[   29.207] [t52552] Knock sample: capsule 50 cm/s, stumble 21 cm, lean 1 deg, Fallen 0, moved 39 cm
+[   29.322] [t52552] Body contact: your lowerarm_l (4.2 kg) hit by Willie_BP_C_2147481961's Head (4.4 kg): impulse 1143 -> 70 (closing 33 cm/s, your part 47 cm/s, his 26 cm/s) [tracked hand + arm]
+[   29.544] [t52552] Body contact: your lowerarm_l (4.2 kg) hit by Willie_BP_C_2147481961's hand_r (1.0 kg): impulse 502 -> 50 (closing 62 cm/s, your part 33 cm/s, his 208 cm/s) [tracked hand + arm]
+[   30.600] [t52552] Body contact: your hand_r (4.0 kg) into Willie_BP_C_2147481961's lowerarm_l (1.4 kg): impulse 714 -> 230 (closing 223 cm/s, your part 508 cm/s, his 149 cm/s) [tracked hand + arm]
+[   30.611] [t52552] Body hit: Willie_BP_C_2147481961 last hit impulse 230, health 96.0 -> 96.0, consciousness 80 -> 80, hit by limbs 0, by Willie_BP_C_2147481936.CharacterMesh0 (you)
+[   30.627] [t52552] Contact: Shield_Pavise_Heavy_C_2147481695 touches Willie_BP_C_2147481961: his hold on it is flat's own spring while they touch (pose_contact_flat)
+[   30.653] [t52552] Body hit: Willie_BP_C_2147481961 last hit impulse 230, health 96.0 -> 96.0, consciousness 80 -> 80, hit by limbs 0, by Shield_Pavise_Heavy_C_2147481695.Pavise
+[   30.666] [t52552] Body hit: Willie_BP_C_2147481961 last hit impulse 772, health 96.0 -> 95.9, consciousness 80 -> 80, hit by limbs 0, by Shield_Pavise_Heavy_C_2147481695.Pavise
+[   30.680] [t52552] Knock sample: capsule 0 cm/s, stumble 44 cm, lean 0 deg, Fallen 0, moved 57 cm
+[   30.708] [t52552] Body hit: Willie_BP_C_2147481961 last hit impulse 772, health 95.9 -> 95.7, consciousness 80 -> 80, hit by limbs 0, by Shield_Pavise_Heavy_C_2147481695.Pavise
+[   30.722] [t52552] Body hit: Willie_BP_C_2147481961 last hit impulse 772, health 95.7 -> 95.3, consciousness 80 -> 80, hit by limbs 0, by Shield_Pavise_Heavy_C_2147481695.Pavise
+[   30.735] [t52552] Knock sample: capsule 0 cm/s, stumble 41 cm, lean 2 deg, Fallen 0, moved 57 cm
+[   30.791] [t52552] Knock sample: capsule 116 cm/s, stumble 39 cm, lean 2 deg, Fallen 0, moved 55 cm
+[   30.807] [t52552] Body contact: your lowerarm_r (4.2 kg) hit by Willie_BP_C_2147481961's neck_02 (0.9 kg): impulse 5075 -> 12 (closing 17 cm/s, your part 230 cm/s, his 193 cm/s) [tracked hand + arm]
+[   30.822] [t52552] Body contact: your hand_r into Willie_BP_C_2147481961's Head: impulse 181 kept (closing 277 cm/s, cap 583) [tracked hand + arm]
+[   30.847] [t52552] Knock sample: capsule 30 cm/s, stumble 37 cm, lean 1 deg, Fallen 0, moved 53 cm
+[   30.902] [t52552] Knock sample: capsule 40 cm/s, stumble 35 cm, lean 1 deg, Fallen 0, moved 53 cm
+[   30.958] [t52552] Knock sample: capsule 40 cm/s, stumble 33 cm, lean 1 deg, Fallen 0, moved 52 cm
+[   30.972] [t52552] Body hit: Willie_BP_C_2147481961 last hit impulse 772, health 95.4 -> 95.3, consciousness 76 -> 76, hit by limbs 0, by Willie_BP_C_2147481936.CharacterMesh0 (you)
+[   31.013] [t52552] Knock sample: capsule 45 cm/s, stumble 35 cm, lean 1 deg, Fallen 0, moved 51 cm
+[   31.016] [t52552] Body contact: your hand_r (4.0 kg) into Willie_BP_C_2147481961's neck_01 (0.7 kg): impulse 420 -> 100 (closing 171 cm/s, your part 206 cm/s, his 189 cm/s) [tracked hand + arm]
+[   31.068] [t52552] Knock sample: capsule 62 cm/s, stumble 44 cm, lean 1 deg, Fallen 0, moved 51 cm
+[   31.124] [t52552] Knock sample: capsule 55 cm/s, stumble 42 cm, lean 1 deg, Fallen 0, moved 52 cm
+[   31.180] [t52552] Knock sample: capsule 51 cm/s, stumble 39 cm, lean 1 deg, Fallen 0, moved 54 cm
+[   31.225] [t52552] Body contact: your hand_r (4.0 kg) into Willie_BP_C_2147481961's Head (4.4 kg): impulse 481 -> 98 (closing 46 cm/s, your part 123 cm/s, his 95 cm/s) [tracked hand + arm]
+[   31.235] [t52552] Knock sample: capsule 48 cm/s, stumble 37 cm, lean 1 deg, Fallen 0, moved 56 cm
+[   31.291] [t52552] Knock sample: capsule 45 cm/s, stumble 35 cm, lean 1 deg, Fallen 0, moved 58 cm
+[   31.346] [t52552] Knock sample: capsule 46 cm/s, stumble 33 cm, lean 1 deg, Fallen 0, moved 59 cm
+[   31.363] [t52552] Body contact: your hand_r into Willie_BP_C_2147481961's Head: impulse 103 kept (closing 61 cm/s, cap 128) [tracked hand + arm]
+[   31.402] [t52552] Knock sample: capsule 47 cm/s, stumble 31 cm, lean 1 deg, Fallen 0, moved 61 cm
+[   31.432] [t52552] Body contact: your spine_05 (5.4 kg) into Willie_BP_C_2147481961's Head (4.4 kg): impulse 498 -> 17 (closing 7 cm/s, your part 68 cm/s, his 22 cm/s)
+[   31.458] [t52552] Knock sample: capsule 46 cm/s, stumble 30 cm, lean 1 deg, Fallen 0, moved 63 cm
+[   31.513] [t52552] Knock sample: capsule 46 cm/s, stumble 28 cm, lean 1 deg, Fallen 0, moved 65 cm
+[   31.569] [t52552] Knock sample: capsule 46 cm/s, stumble 27 cm, lean 1 deg, Fallen 0, moved 67 cm
+[   31.624] [t52552] Knock sample: capsule 47 cm/s, stumble 25 cm, lean 1 deg, Fallen 0, moved 69 cm
+[   31.641] [t52552] Body contact: your spine_05 (5.4 kg) into Willie_BP_C_2147481961's Head (4.4 kg): impulse 414 -> 1 (closing 0 cm/s, your part 75 cm/s, his 38 cm/s)
+[   31.680] [t52552] Knock sample: capsule 48 cm/s, stumble 24 cm, lean 1 deg, Fallen 0, moved 71 cm
+[   31.735] [t52552] Knock sample: capsule 49 cm/s, stumble 22 cm, lean 1 deg, Fallen 0, moved 73 cm
+[   31.792] [t52552] Knock sample: capsule 49 cm/s, stumble 21 cm, lean 1 deg, Fallen 0, moved 75 cm
+[   31.846] [t52552] Knock sample: capsule 47 cm/s, stumble 20 cm, lean 1 deg, Fallen 0, moved 77 cm
+[   31.849] [t52552] Body contact: your hand_r (4.0 kg) into Willie_BP_C_2147481961's neck_01 (0.7 kg): impulse 439 -> 33 (closing 56 cm/s, your part 45 cm/s, his 42 cm/s) [tracked hand + arm]
+[   32.807] [t52552] Body contact: your hand_r (4.0 kg) into Willie_BP_C_2147481961's neck_02 (0.9 kg): impulse 1683 -> 193 (closing 271 cm/s, your part 319 cm/s, his 125 cm/s) [tracked hand + arm]
+[   32.807] [t52552] Body contact: your hand_r into Willie_BP_C_2147481961's neck_02: impulse 158 kept (closing 297 cm/s, cap 212) [tracked hand + arm]
+[   32.889] [t52552] Body hit: Willie_BP_C_2147481961 last hit impulse 0, health 95.6 -> 95.5, consciousness 79 -> 79, hit by limbs 0, by Willie_BP_C_2147481936.CharacterMesh0 (you)
+[   32.917] [t52552] Body hit: Willie_BP_C_2147481961 last hit impulse 789, health 95.5 -> 95.5, consciousness 79 -> 72, hit by limbs 0, by Shield_Pavise_Heavy_C_2147481695.Pavise
+[   33.017] [t52552] Body contact: your lowerarm_r (4.2 kg) hit by Willie_BP_C_2147481961's neck_02 (0.9 kg): impulse 5941 -> 11 (closing 15 cm/s, your part 111 cm/s, his 253 cm/s) [tracked hand + arm]
+[   33.113] [t52552] Body contact: your lowerarm_r hit by Willie_BP_C_2147481961's Head: impulse 166 kept (closing 236 cm/s, cap 509) [tracked hand + arm]
+[   33.224] [t52552] Body contact: your hand_r (4.0 kg) into Willie_BP_C_2147481961's neck_01 (0.7 kg): impulse 2203 -> 46 (closing 79 cm/s, your part 114 cm/s, his 112 cm/s) [tracked hand + arm]
+[   33.720] [t52552] Script: 26 s: hsvr.expect foe_dist < 300 (record) distance after three punches (13:19:49.028 UTC)
+[   33.721] [t52552] EXPECT PASS: foe_dist < 300 (is 41.7086) - (record) distance after three punches
+[   33.891] [t52552] Body contact: your hand_r (4.0 kg) into Willie_BP_C_2147481961's clavicle_l (1.6 kg): impulse 523 -> 51 (closing 44 cm/s, your part 35 cm/s, his 72 cm/s) [tracked hand + arm]
+[   34.099] [t52552] Body contact: your lowerarm_r (4.2 kg) hit by Willie_BP_C_2147481961's clavicle_l (1.6 kg): impulse 405 -> 66 (closing 57 cm/s, your part 51 cm/s, his 80 cm/s) [tracked hand + arm]
+[   34.308] [t52552] Body contact: your lowerarm_r (4.2 kg) hit by Willie_BP_C_2147481961's clavicle_l (1.6 kg): impulse 507 -> 64 (closing 55 cm/s, your part 1 cm/s, his 84 cm/s) [tracked hand + arm]
+[   34.516] [t52552] Body contact: your lowerarm_r (4.2 kg) hit by Willie_BP_C_2147481961's clavicle_l (1.6 kg): impulse 533 -> 74 (closing 64 cm/s, your part 2 cm/s, his 83 cm/s) [tracked hand + arm]

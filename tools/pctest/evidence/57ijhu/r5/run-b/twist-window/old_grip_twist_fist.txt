@@ -1,0 +1,8 @@
+[   83.570] [t51640] Script: 42 s: hsvr.hand_roll 0 40 (14:18:30.729 UTC)
+[   84.265] [t51640] Script: 43 s: hsvr.squeeze 0 1 (14:18:31.424 UTC)
+[   84.281] [t51640] Pavise: left hand closes by Shield_Pavise_Light_C_2147481743 on its own forearm: palm at (0.1, -5.9, 15.1) on it; to each fitting: upright handle 11.7 cm, top handle 3.0 cm, lower strap 23.9 cm; nearest handle: top handle
+[   84.281] [t51640] Pavise: left hand closes on the top handle of Shield_Pavise_Light_C_2147481743 on its own forearm: was 3.0 cm from the palm, the shield slides 3.0 cm along the arm to put it in the hand (eased, pose_mount_slide_s); it stays strapped on
+[   84.288] [t51640] Wrist: left fist turned 73 deg onto the line of the handle it closed on
+[   84.288] [t51640] Wrist: left wrist locked to its forearm and the shield (bend 37 deg off the forearm, twist 67 deg into it; the forearm keeps its 34)
+[   84.449] [t51640] Pavise: left forearm's Shield_Pavise_Light_C_2147481743 on his arm's drive: 0.9 cm / 0 deg off; pull 1337/704/882 N/m (cap 4190 N), turn 78.8 N m/rad (cap 75.1 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 0.00
+[   84.449] [t51640] Pavise: on the left forearm: 0.9 cm, 0.2 deg off its place (gripped)

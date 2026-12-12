@@ -1,0 +1,3 @@
+# m20 round 20: forced lag with items heavier than the old pull at the limit (polearm 3.73 kg, 2H axe 3.31 kg)
+still_heavy_min_push|steps-still_heavy_min_push.txt|hold_blocker_log=1
+still_axe_min_push|steps-still_axe_min_push.txt|hold_blocker_log=1

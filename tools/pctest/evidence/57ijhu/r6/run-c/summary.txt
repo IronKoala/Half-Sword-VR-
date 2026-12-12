@@ -1,0 +1,51 @@
+== bash_heavy_r: FAIL 15/16 min_fps 71.5
+  34.428 EXPECT FAIL: held_r = 0 (is 1) - the right hand stays free (strapped on)
+  mount_off_r: 5.37, 2.75
+  worst drive: 33.902 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481696 on his arm's drive: 22.0 cm / 1 deg off; pull 591919/591919/591919 N/m (cap 5919 N), turn 2381.3 N m/rad (cap 83.1 N m); locked 1.00
+  locked values: 1.00
+  worst forearm: 33.930 Pavise: on the right forearm: 21.5 cm, 0.5 deg off its place
+  foe_dist: 80, 37, 37, 37, 68, 62
+  foe_cons 96.6 -> 0.0 (KNOCKED OUT); foe_health 100.0 -> 0.0
+  Body hits 20 (10 by the pavise); biggest impulse 746
+== bash_light_r: FAIL 15/16 min_fps 71.8
+  34.340 EXPECT FAIL: held_r = 0 (is 1) - the right hand stays free (strapped on)
+  mount_off_r: 3.44, 0.32
+  worst drive: 31.829 Pavise: right forearm's Shield_Pavise_Light_C_2147481741 on his arm's drive: 2.9 cm / 4 deg off; pull 407548/407548/407548 N/m (cap 4075 N), turn 1640.8 N m/rad (cap 57.3 N m); locked 1.00
+  locked values: 1.00
+  worst forearm: 31.829 Pavise: on the right forearm: 2.8 cm, 3.6 deg off its place
+  foe_dist: 80, 37, 37, 37, 47, 71
+  foe_cons 96.9 -> 0.0 (KNOCKED OUT); foe_health 100.0 -> 0.0
+  Body hits 19 (12 by the pavise); biggest impulse 981
+== ease_bash_heavy_r: FAIL 14/16 min_fps 72
+  34.329 EXPECT FAIL: foe_dist < 300 (is 342.714) - (record) distance after three punches
+  34.329 EXPECT FAIL: held_r = 0 (is 1) - the right hand stays free (strapped on)
+  mount_off_r: 5.21, 0.60
+  worst drive: 31.803 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481772 on his arm's drive: 4.0 cm / 1 deg off; pull 4661/584/605 N/m (cap 5919 N), turn 72.9 N m/rad (cap 69.8 N m); locked 0.00
+  locked values: 0.00 0.19 1.00
+  worst forearm: 31.845 Pavise: on the right forearm: 2.5 cm, 3.6 deg off its place
+  foe_dist: 80, 37, 37, 37, 76, 343  ** over 250 cm **
+  foe_cons 99.9 -> 73.5; foe_health 100.0 -> 93.0
+  Body hits 13 (5 by the pavise); biggest impulse 767
+== ease_bash_light_r: FAIL 14/16 min_fps 72
+  34.407 EXPECT FAIL: foe_dist < 300 (is 306.822) - (record) distance after three punches
+  34.407 EXPECT FAIL: held_r = 0 (is 1) - the right hand stays free (strapped on)
+  mount_off_r: 1.85, 0.38
+  worst drive: 31.880 Pavise: right forearm's Shield_Pavise_Light_C_2147481736 on his arm's drive: 1.5 cm / 1 deg off; pull 407548/407548/407548 N/m (cap 4075 N), turn 2135.8 N m/rad (cap 74.6 N m); locked 1.00
+  locked values: 0.70 1.00
+  worst forearm: 31.908 Pavise: on the right forearm: 1.2 cm, 1.2 deg off its place
+  foe_dist: 80, 37, 37, 37, 74, 307  ** over 250 cm **
+  foe_cons 96.4 -> 75.6; foe_health 100.0 -> 96.5
+  Body hits 11 (2 by the pavise); biggest impulse 393
+== old_bash_heavy_r: pass 16/16 min_fps 72
+  mount_off_r: 5.57, 1.28
+  worst drive: 33.728 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481799 on his arm's drive: 31.3 cm / 25 deg off; pull 2239/644/776 N/m (cap 5315 N), turn 76.9 N m/rad (cap 64.3 N m); locked 0.00
+  locked values: 0.00
+  worst forearm: 33.769 Pavise: on the right forearm: 36.6 cm, 21.8 deg off its place
+  foe_dist: 80, 37, 37, 37, 57, 47
+  foe_cons 97.1 -> 52.5; foe_health 100.0 -> 89.1
+  Body hits 22 (17 by the pavise); biggest impulse 703
+== sm_two_hand_heavy_l: pass 22/22 min_fps 69.4
+  mount_off_l: -1.00, 1.75, 0.03, 0.02, 0.01, 0.67, 0.67, 2.57, 2.57
+  worst drive: 70.628 Pavise: left forearm's Shield_Pavise_Heavy_C_2147481721 on his arm's drive: 5.3 cm / 5 deg off; pull 616340/616340/616340 N/m (cap 6163 N), turn 1592.8 N m/rad (cap 55.6 N m); locked 1.00
+  locked values: 1.00
+  worst forearm: 68.614 Pavise: on the left forearm: 6.0 cm, 13.7 deg off its place

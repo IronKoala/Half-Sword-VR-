@@ -29,3 +29,5 @@ Build the branch tip (merge of 3a1adfcd; merge commit 3a72ae44 or later). Re-run
 test-room list's room_built case only (tools/pctest/lists/test-room/list.txt, room_built line). If both pass (room_moved 0 everywhere):
 install exactly as ROUND 3, except step (2) expects installed SHA1 starting 6C770616 (if anything else: do not install, report, stop).
 Write tools/pctest/evidence/2dhhpm/round4.md (results, new dll SHA1 + CRC32, backup folder), push.
+
+STOP
