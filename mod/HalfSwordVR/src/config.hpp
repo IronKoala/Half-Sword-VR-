@@ -1786,6 +1786,8 @@ namespace hsvr
         // 0.2 s carries a speed from the kinematic posed body, not his motion: all bodies get his capsule's speed (round 10b: 200-320
         // m/s after a cut put him through the floor). 0 = never.
         double injury_handover_max_speed = 1500.0;
+        // Legs giving way hand over this long after the cut/break (s), once the game's dismember changes to his bodies have settled.
+        double injury_handover_delay_s = 0.1;
         // A broken, cut-off or badly hurt arm: the controller no longer moves it; it hangs and swings
         // from the shoulder and its hand lets go. (Dislocated without broken: it flops after your
         // controller, this lag, s, and this much sag, cm; normal Willies never get that flag.)

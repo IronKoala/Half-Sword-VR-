@@ -3068,7 +3068,11 @@ namespace
                 }
             }
         }
-        g_inj.down = g_inj.dead || g_inj.knocked_out || g_inj.legs_down;
+        // A cut hands over injury_handover_delay_s later: the game's dismember changes his mesh's bodies (SetAllBodiesBelow*) in the
+        // same tick, and physics switched on then started from stale body places: the pelvis jumped 1-3 m in the first tick and went
+        // through the floor (rounds 10b/11). The posed (kinematic) bodies follow the pose again by the next frames.
+        bool legs_wait = g_inj.legs_down && !g_inj.down_now && now_s - g_inj.legs_down_since < cfg.injury_handover_delay_s;
+        g_inj.down = g_inj.dead || g_inj.knocked_out || (g_inj.legs_down && !legs_wait);
         g_inj.leg_speed = 1.0;
         double tl = -1.0, tr = -1.0;
         if (g_inj.knocked_out)
@@ -3190,6 +3194,12 @@ namespace
             if (!g_inj.down_now)
             {
                 g_inj.down_now = true;
+                {
+                    hsvr::Vec3 pel{};
+                    bone_location(mesh, "pelvis", pel);
+                    HSVR_LOG("Injury handover t-0: pelvis z %.1f, capsule z %.1f, simulating pelvis %d (before physics on)", pel.z, actor_location(pawn).z,
+                             is_simulating(mesh, "pelvis"));
+                }
                 for (auto& [bone, n] : g_pose.chain) node_release(n);
                 for (int side = 0; side < 2; ++side) arm_stretch_release(side), ghost_hand(side, cfg, false, hsvr::Vec3{}, hsvr::Quat{});
                 set_simulate(mesh, true, true);

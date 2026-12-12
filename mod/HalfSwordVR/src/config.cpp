@@ -1132,6 +1132,7 @@ namespace hsvr
         num("injury_fall_wait_s", c.injury_fall_wait_s);
         num("injury_held_pelvis_cm", c.injury_held_pelvis_cm);
         num("injury_handover_max_speed", c.injury_handover_max_speed);
+        num("injury_handover_delay_s", c.injury_handover_delay_s);
         num("injury_dislocated_follow_s", c.injury_dislocated_follow_s);
         num("injury_dislocated_sag_cm", c.injury_dislocated_sag_cm);
         flag("injury_swing_relocate", c.injury_swing_relocate);
