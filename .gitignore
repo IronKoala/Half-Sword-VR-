@@ -22,3 +22,6 @@ pctest-out*/
 *.iobj
 *.pch
 *.pyc
+
+# Test case folders named build-* are cases, not build output.
+!tools/pctest/cases/build-*/

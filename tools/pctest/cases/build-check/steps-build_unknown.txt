@@ -1,0 +1,14 @@
+# fresh
+# Built-in list ignored: an untested build. The note is up, 80 cm from the eyes, 24 deg under the view.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.6:hsvr.wait build_known >= 0 20 0 build decided
+1.0:hsvr.expect build_known = 0 untested build
+1.1:hsvr.expect build_source = 1 decided by the exe hash
+1.2:hsvr.wait build_note = 1 5 0 note up
+2.0:hsvr.expect build_note = 1 the note is in front of you
+2.1:hsvr.expect build_note_cm > 78 about 80 cm away
+2.2:hsvr.expect build_note_cm < 82 about 80 cm away
+2.3:hsvr.expect build_note_deg > 22 about 24 deg under the view
+2.4:hsvr.expect build_note_deg < 26 about 24 deg under the view
+2.5:hsvr.expect build_note_s > 1 it has been shown a while
+4:quit
