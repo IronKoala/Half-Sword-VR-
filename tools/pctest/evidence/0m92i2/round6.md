@@ -18,7 +18,7 @@ All 6 pass (200 record expects each) at 70-72 fps. Values at t=24 (end); "used" 
 
 - VR sums ~46% of flat's Stamina Burn (392-402 vs 861-887), very repeatable both ways.
 - Nutrients and Body_Liquid used per unit of summed burn are about the same flat vs VR (nutrients 1.15-1.18e-5 flat, 1.37-1.39e-5 VR; liquid 7.7-8.5e-5 flat, 7.0e-5 VR). The costs follow the summed burn; the gap is the burn itself.
-- burn_max: flat has a single-tick spike of 816-871 (a peak tick nearly equal to the whole sum, i.e. one huge tick dominates); VR peaks at 104-109 per tick. The flat burn is mostly one or a few giant ticks; VR is spread out.
+- burn_max: flat 816-871 (about equal to its whole burn_int), VR 104-109. If burn_max is the largest single-tick value, flat is one or a few giant ticks and VR is spread out; but burn_max >= burn_int in flat_1 (870.7 vs 861.0) suggests it is not a plain per-tick value (per-second rate, or a different window). Check burn_watch before reading it.
 - Rest_Rate is cut in both during swings (rest twist on); stamina still lasts ~2 s longer in VR.
 ## Results
 
