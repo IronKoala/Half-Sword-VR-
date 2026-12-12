@@ -59,8 +59,9 @@ namespace hsvr
                 "near_clip_cm=%.1f\n"
                 "gamma_mode=%d\n"
                 "ui_panel=%d\n"
-                "; 0 = panel always shown (the menu-panel key hides it); 1 = only while a menu is up.\n"
-                "ui_panel_auto=%d\n"
+                "; The game's screen edge effects (pain, blood, heat, cold) during play: 1 = VR vignettes in their colours, 0 = not shown.\n"
+                "; The panel itself shows only while a menu is up (the menu-panel key puts it up during play too).\n"
+                "hud_vignette=%d\n"
                 "ui_distance_m=%.2f\n"
                 "ui_width_m=%.2f\n"
                 "ui_height_offset_m=%.2f\n"
@@ -106,7 +107,7 @@ namespace hsvr
                 "stereo_slot_offset=%d\n"
                 "dev_fake_headset=%d\n",
                 d.enabled, d.vr_auto, d.vr_auto_processes.c_str(), d.render_scale, d.world_scale, d.anchor.c_str(), d.head_bone.c_str(), d.heading.c_str(),
-                d.eye_forward_cm, d.eye_up_cm, d.anchor_smoothing, d.near_clip_cm, d.gamma_mode, d.ui_panel, d.ui_panel_auto,
+                d.eye_forward_cm, d.eye_up_cm, d.anchor_smoothing, d.near_clip_cm, d.gamma_mode, d.ui_panel, d.hud_vignette,
                 d.ui_distance_m, d.ui_width_m, d.ui_height_offset_m, d.ui_opacity_gain, d.ui_menu_backdrop, d.ui_use_alpha, d.mirror_window, (unsigned)d.recenter_key, (unsigned)d.toggle_ui_key, (unsigned)d.toggle_view_key, (unsigned)d.toggle_mode_key,
                 d.predict_frames, d.pose_max_age, d.separate_render_target, d.sharpen, d.screen_percentage, d.extra_commands.c_str(), d.fix_clouds, d.cloud_mode, d.light_samples, d.idle_helper, d.log_poses, d.log_input, d.capture_seconds, d.stereo_slot_offset, d.dev_fake_headset);
         fprintf(f,
@@ -344,7 +345,9 @@ namespace hsvr
         num("near_clip_cm", c.near_clip_cm);
         integer("gamma_mode", c.gamma_mode);
         flag("ui_panel", c.ui_panel);
-        flag("ui_panel_auto", c.ui_panel_auto);
+        flag("hud_vignette", c.hud_vignette);
+        num("hud_vignette_start", c.hud_vignette_start);
+        flag("hud_vignette_dark", c.hud_vignette_dark);
         flag("ui_pointer", c.ui_pointer);
         flag("menu_buttons", c.menu_buttons);
         num("menu_continue_hold_s", c.menu_continue_hold_s);
@@ -596,6 +599,10 @@ namespace hsvr
         num("jump_marker_guard_s", c.jump_marker_guard_s);
         num("replay_before_s", c.replay_before_s);
         num("replay_after_s", c.replay_after_s);
+        num("keep_logs_gb", c.keep_logs_gb);
+        integer("keep_logs_count", c.keep_logs_count);
+        num("keep_replays_gb", c.keep_replays_gb);
+        integer("keep_save_backups", c.keep_save_backups);
         flag("pose_keep_scabbard_on_drop", c.pose_keep_scabbard_on_drop);
         flag("crossbow", c.crossbow);
         num("crossbow_string_reach_cm", c.crossbow_string_reach_cm);
@@ -652,6 +659,7 @@ namespace hsvr
         flag("pose_sheathe_cross", c.pose_sheathe_cross);
         flag("pose_scabbard_grab", c.pose_scabbard_grab);
         num("pose_scabbard_touch_cm", c.pose_scabbard_touch_cm);
+        flag("pose_scabbard_reach_buzz", c.pose_scabbard_reach_buzz);
         num("pose_scabbard_angle_deg", c.pose_scabbard_angle_deg);
         num("pose_scabbard_follow_s", c.pose_scabbard_follow_s);
         num("pose_scabbard_let_go_cm", c.pose_scabbard_let_go_cm);
@@ -906,6 +914,8 @@ namespace hsvr
         num("body_floor_cms", c.body_floor_cms);
         flag("body_bs_clips", c.body_bs_clips);
         flag("dev_pose_fake_tracking", c.dev_pose_fake_tracking);
+        num("dev_hung_pass_body", c.dev_hung_pass_body);
+        num("dev_back_joint", c.dev_back_joint);
         flag("dev_grip_trace", c.dev_grip_trace);
         num("dev_ai_threat_log", c.dev_ai_threat_log);
         flag("stab_log", c.stab_log);
