@@ -2722,6 +2722,8 @@ namespace
         double legs_down_since = -1.0;
         double legs_gur_t = -100.0;     // last time the game's Get Up Rate was above 0 while down from his legs
         double legs_upright_since = -1.0; // since when the game has had him not Fallen (while down from his legs)
+        double legs_pelvis0 = 0.0;        // his pelvis over his capsule when his legs gave way (standing, posed)
+        bool legs_pelvis0_have = false;
         bool leg_cut[2] = {false, false};
         hsvr::Vec3 p[2], v[2];   // the hanging/flopping wrist point
         bool p_valid[2] = {false, false};
@@ -2800,6 +2802,16 @@ namespace
         m.flag(STR("bScaleMass"), true); // as the game asks it
         if (!m.run()) return false;
         return m.number() <= 0.0;
+    }
+
+    // His pelvis bone's height over his capsule's centre (cm).
+    bool injury_pelvis_over_capsule(UObject* pawn, double& out)
+    {
+        UObject* mesh = object_property(pawn, STR("Mesh"));
+        hsvr::Vec3 p{};
+        if (!mesh || !bone_location(mesh, "pelvis", p)) return false;
+        out = p.z - actor_location(pawn).z;
+        return true;
     }
 
     void injury_update(const hsvr::Config& cfg, UObject* pawn)
@@ -2884,7 +2896,11 @@ namespace
             g_inj.collapse_bits = bits;
             if (fresh && !g_inj.dead)
             {
-                if (!g_inj.legs_down) g_inj.legs_fell = false, g_inj.legs_down_since = now_s, g_inj.legs_gur_t = -100.0, g_inj.legs_upright_since = -1.0;
+                if (!g_inj.legs_down)
+                {
+                    g_inj.legs_fell = false, g_inj.legs_down_since = now_s, g_inj.legs_gur_t = -100.0, g_inj.legs_upright_since = -1.0;
+                    g_inj.legs_pelvis0_have = injury_pelvis_over_capsule(pawn, g_inj.legs_pelvis0);
+                }
                 g_inj.legs_down = true;
                 HSVR_LOG("Injury: legs give way (%s%s%s%s): the game's body takes over until it has him up again (Fallen %d, Leg L Tonus %.2f, Leg R Tonus %.2f)",
                          (fresh & 1) ? "left leg cut off " : "", (fresh & 2) ? "right leg cut off " : "", (fresh & 4) ? "both legs broken/dislocated " : "",
@@ -2907,6 +2923,11 @@ namespace
                 // injury_fall_wait_s without any get-up = the game's body is holding him up.
                 const char* up = nullptr;
                 double upright_s = g_inj.legs_upright_since < 0.0 ? 0.0 : now_s - g_inj.legs_upright_since;
+                // "Held him" also needs his body really up: pelvis within injury_held_pelvis_cm of where it was standing. Lying with
+                // Fallen never set is not up (round 6 thigh_cut_2: never Fallen, pelvis ~78 cm down, posed on the stump at 12 s).
+                double pel = 0.0;
+                bool pelvis_up = g_inj.legs_pelvis0_have && injury_pelvis_over_capsule(pawn, pel) && pel > g_inj.legs_pelvis0 - cfg.injury_held_pelvis_cm;
+                if (!pelvis_up) upright_s = 0.0, g_inj.legs_upright_since = fallen ? -1.0 : now_s;
                 if (!cfg.injury_limbs || !cfg.injury_leg_collapse || g_inj.dead)
                     up = "off";
                 else if (g_inj.legs_fell && !fallen && now_s - g_inj.legs_gur_t < 1.0)

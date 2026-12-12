@@ -231,6 +231,7 @@ LAYOUT = [
         ('injury_one_leg_speed', 'One bad leg: walk at this share of normal speed.'),
         ('injury_leg_collapse', "1 = your legs give way as in flat: a leg cut off, both legs broken/dislocated or the back broken drops you (the game's body takes over) until the game has you up again (move the stick to get up)."),
         ('injury_fall_wait_s', "If the game's body hasn't fallen this long after that, it held you: posed again (s)."),
+        ('injury_held_pelvis_cm', '...and only with your pelvis this close to its standing height (cm); lying down is never "held".'),
         ('injury_dislocated_follow_s', 'Dislocated (not broken) arm: how far it lags your controller (s).'),
         ('injury_dislocated_sag_cm', 'Dislocated arm: how much it sags below your controller (cm).'),
         ('injury_swing_relocate', "1 = swing your controller hard (the game's swing speed over 60) to put a broken arm back, the game's own rule."),
