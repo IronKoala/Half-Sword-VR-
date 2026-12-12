@@ -18,6 +18,17 @@ namespace hsvr
         std::string vr_auto_processes = "vrserver.exe,vrmonitor.exe";
         // Older name of the same switch: require_steamvr_running=0 is the same as vr_auto=0.
         bool require_steamvr_running = true;
+        // Unknown game build warning (game_build.cpp): 1 = check which Half Sword build runs (Steam build id, else the exe's
+        // SHA-256) against the builds the mod was tested on; on another build the log says so and a note shows in the headset.
+        // The mod runs either way. 0 = no check.
+        bool game_build_check = true;
+        // Seconds the headset note stays up (once a launch); 0 = log only.
+        double game_build_warning_s = 30.0;
+        // Where the note floats: this far from your eyes (cm), this far under where you look (deg; the menu panel ends ~20 deg down).
+        double game_build_note_cm = 80.0;
+        double game_build_note_down_deg = 24.0;
+        // More builds to treat as tested, comma list of steam:<build id> / exe:<sha256> (the log's "Game build:" lines).
+        std::string game_builds_known = "";
         // Fraction of the headset's recommended per-eye resolution the engine renders at.
         double render_scale = 0.75;
         // Size of the world relative to you. 1 = life size.
@@ -210,6 +221,9 @@ namespace hsvr
         // The pretend headset holds still, looking dev_fake_yaw degrees to the left and
         // dev_fake_pitch degrees up of where it looked when the game started.
         bool dev_fake_still = false;
+        // Tests of the unknown-build note: ignore the built-in tested-build list / read the Steam manifest as if the game lived here.
+        bool dev_build_forget_builtin = false;
+        std::string dev_build_game_root = "";
         bool dev_cap_diag = false; // tests: one "CapDiag" log line per tick of a flat-arm hold (drives, caps, loads); changes nothing
         bool dev_overswing = false; // tests: measure the weapon's overswing past the hand after the hand stops sharply (hsvr.expect over_*); changes nothing
         double dev_fake_yaw = 0.0;
@@ -1272,6 +1286,7 @@ namespace hsvr
         // With that on, your wrist must have turned at least this far past where it was (degrees) before the
         // twist strains him, however weak he is (his own free range shrinks to 16 deg out cold).
         double joint_break_wrist_free_deg = 35.0;
+        double joint_break_neck_wrist_free_deg = 45.0; // the same for the two-hands-on-head neck wrench
         // Your wrist turns him: once your controller has turned past joint_break_wrench_from_deg about his
         // neck (or upper arm), a torque on his head (upper arm) toward your wrist's turn, this many N m per
         // degree he lags, at most joint_break_wrench_max_nm x your grip strength (T/121). 0 = off.
@@ -1340,6 +1355,10 @@ namespace hsvr
         // A grab the mod picked on his HEAD that the game's latch still moved to neck_02 (the hand within its aimed-hand 10 cm of
         // the throat) is put back on the head: the joint re-joined to Head, Grab Bone = Head, his My Throat Is Held cleared.
         bool pose_grab_head_keep = true;
+        // A grip the pick put on his neck_01/neck_02 with your hand above the base of his skull (his Head bone) and within
+        // pose_grab_head_above_neck_cm as close to his head's collision goes on his head (two hands on his head can wrench his neck).
+        bool pose_grab_head_above_neck = true;
+        double pose_grab_head_above_neck_cm = 3.0;
         double pose_grab_body_slip_below_t = 20.0;
         // Eating and drinking: grabbed food within pose_eat_cm of your mouth is bitten (the game's
         // Bite Event); a held bottle at your mouth with its neck below pose_drink_tip (the dot of its
@@ -1743,18 +1762,25 @@ namespace hsvr
         // bone of the cut-off limb, which it only hides; the posed body keeps moving that hidden
         // bone (hand to controller, head to headset), so the blood floated in mid-air.
         bool player_stump_blood = true;
-        // Your own injuries, with the game's own limb values (Willie_BP; injuries.md). A limb counts as
-        // badly hurt when its health is below injury_limb_health (the game's own bone-break
-        // threshold, Get Damage: bones only break at limb health <= 25; a bone put back is set to 25),
-        // or it is broken, dislocated or cut off (the game holds that limb's health at 0 then). 0 = off.
+        // Your own injuries, with the game's own limb values (Willie_BP; injuries.md). A leg counts as
+        // bad for walking (injury_one_leg_speed) when its health is below injury_limb_health (the game's
+        // own bone-break threshold, Get Damage: bones only break at limb health <= 25; a bone put back is
+        // set to 25), or it is broken, dislocated or cut off (the game holds that limb's health at 0 then). 0 = off.
         bool injury_limbs = true;
         double injury_limb_health = 25.0;
         // One leg badly hurt: you walk at this share of your normal speed (stick walking).
         double injury_one_leg_speed = 0.7; // Matthew 2026-12-07: 30 % slower, not 50 %
-        // Both legs badly hurt (or the back broken, which drops both legs' tonus in the game): no
-        // walking and he falls over (physics on, the view stays on his head) until a leg recovers.
-        bool injury_two_legs_fall = true;
-        bool injury_back_broken_falls = true;
+        // Legs give way as in flat (thread fyu1tc, Matthew 2026-12-11: "if a leg gets cut off, that should knock you to the
+        // ground like in flat screen"). Flat has no fall rule for legs: its body drops by physics (a cut leg's health 0 ->
+        // tonus ~0.05, lower-leg bodies switched off, the capsule handles' hold halved; both legs broken/dislocated or the
+        // back broken -> both tonus 0), then the tilt check sets Fallen. The posed VR body can't sag, so when one of those
+        // happens (a leg cut off, both legs at the game's zero tonus, the back broken) the mod hands his body to the game
+        // (physics on, the view on his head) and gives it back when the game has him up again: Fallen set and then cleared
+        // (tilt under 15 deg after the game's own Get Up Rate, raised by moving the stick as flat's keys do). If the game's
+        // body never reaches Fallen within injury_fall_wait_s it held him and he is posed again.
+        // Leg health alone never drops you (flat with both legs at 5 health sags but stays up: round 2 legs_low).
+        bool injury_leg_collapse = true;
+        double injury_fall_wait_s = 12.0; // flat fell 4-9 s after a cut (round 2)
         // A broken, cut-off or badly hurt arm: the controller no longer moves it; it hangs and swings
         // from the shoulder and its hand lets go. (Dislocated without broken: it flops after your
         // controller, this lag, s, and this much sag, cm; normal Willies never get that flag.)

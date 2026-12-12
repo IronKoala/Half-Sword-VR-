@@ -1,0 +1,112 @@
+[   44.328] [t30268] Case: begin arm_broken_swing (#2) in the room as it is
+[   44.511] [t30268] Pose: wrists: left twist 13 deg, bend 16 deg; right twist -67 deg, bend 37 deg (twist before the forearm's share)
+[   44.511] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (405, 679, 117) target (404, 679, 117), hand_r (472, 701, 144) target (472, 701, 144)
+[   44.565] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   44.762] [t30268] Pose: wrists: left twist 20 deg, bend 18 deg; right twist -75 deg, bend 40 deg (twist before the forearm's share)
+[   44.762] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (404, 682, 123) target (404, 682, 123), hand_r (473, 698, 149) target (473, 698, 149)
+[   44.828] [t30268] Script: 37 s: hsvr.wait room_ready = 1 20 0 room revealed (12:56:58.386 UTC)
+[   44.829] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   44.842] [t30268] WAIT OK: room_ready = 1 (is 1) after 0.02 s - room revealed
+[   45.012] [t30268] Pose: wrists: left twist 31 deg, bend 27 deg; right twist -76 deg, bend 41 deg (twist before the forearm's share)
+[   45.012] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (403, 683, 130) target (403, 683, 131), hand_r (474, 695, 151) target (474, 695, 151)
+[   45.080] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   45.134] [t30268] Turn: view straight ahead 0, body -73 (-73 from it), crouch 0 cm
+[   45.262] [t30268] Pose: wrists: left twist 49 deg, bend 33 deg; right twist -72 deg, bend 39 deg (twist before the forearm's share)
+[   45.262] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (404, 683, 138) target (404, 683, 138), hand_r (475, 692, 151) target (475, 692, 151)
+[   45.343] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   45.525] [t30268] Pose: wrists: left twist 68 deg, bend 37 deg; right twist -64 deg, bend 35 deg (twist before the forearm's share)
+[   45.525] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (404, 680, 145) target (404, 680, 145), hand_r (476, 689, 147) target (476, 688, 147)
+[   45.593] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   45.776] [t30268] Pose: wrists: left twist 75 deg, bend 40 deg; right twist -50 deg, bend 30 deg (twist before the forearm's share)
+[   45.776] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (405, 677, 149) target (405, 677, 149), hand_r (477, 686, 142) target (477, 686, 141)
+[   45.857] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   46.026] [t30268] Pose: wrists: left twist 76 deg, bend 41 deg; right twist -31 deg, bend 25 deg (twist before the forearm's share)
+[   46.026] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (406, 674, 151) target (406, 673, 151), hand_r (477, 684, 134) target (477, 684, 134)
+[   46.121] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   46.134] [t30268] Turn: view straight ahead 0, body -73 (-73 from it), crouch 0 cm
+[   46.289] [t30268] Pose: wrists: left twist 71 deg, bend 39 deg; right twist -18 deg, bend 17 deg (twist before the forearm's share)
+[   46.289] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (408, 670, 150) target (408, 669, 150), hand_r (477, 684, 127) target (477, 684, 126)
+[   46.342] [t30268] Script: 38 s: hsvr.player_event Break Arm R (12:56:59.900 UTC)
+[   46.342] [t30268] Script: hsvr.player_event Break Arm R called
+[   46.385] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   46.540] [t30268] Pose: wrists: left twist 64 deg, bend 34 deg; right twist -99 deg, bend 95 deg (twist before the forearm's share)
+[   46.540] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (412, 663, 147) target (412, 663, 147), hand_r (478, 684, 111) target (477, 684, 109)
+[   46.649] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   46.790] [t30268] Pose: wrists: left twist 49 deg, bend 30 deg; right twist -103 deg, bend 77 deg (twist before the forearm's share)
+[   46.790] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (416, 659, 142) target (416, 659, 142), hand_r (462, 701, 85) target (461, 703, 84)
+[   46.842] [t30268] Script: 39 s: hsvr.wait arm_broken_r = 1 3 0 the game broke the arm (12:57:00.400 UTC)
+[   46.855] [t30268] WAIT OK: arm_broken_r = 1 (is 1) after 0.02 s - the game broke the arm
+[   46.913] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   47.054] [t30268] Pose: wrists: left twist 29 deg, bend 24 deg; right twist -85 deg, bend 74 deg (twist before the forearm's share)
+[   47.054] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (417, 658, 135) target (417, 658, 135), hand_r (441, 724, 81) target (441, 725, 81)
+[   47.148] [t30268] Turn: view straight ahead 0, body -73 (-73 from it), crouch 0 cm
+[   47.163] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   47.318] [t30268] Pose: wrists: left twist 14 deg, bend 13 deg; right twist -62 deg, bend 77 deg (twist before the forearm's share)
+[   47.318] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (416, 659, 128) target (416, 659, 127), hand_r (441, 731, 83) target (441, 731, 83)
+[   47.426] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   47.582] [t30268] Pose: wrists: left twist 7 deg, bend 16 deg; right twist -72 deg, bend 74 deg (twist before the forearm's share)
+[   47.582] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (414, 664, 122) target (414, 664, 122), hand_r (446, 723, 81) target (447, 723, 81)
+[   47.676] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   47.845] [t30268] Pose: wrists: left twist 2 deg, bend 20 deg; right twist -21 deg, bend 85 deg (twist before the forearm's share)
+[   47.845] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (413, 666, 117) target (413, 666, 117), hand_r (450, 714, 81) target (451, 713, 81)
+[   47.855] [t30268] Script: 40 s: hsvr.expect inj_arm_r = 2 a broken arm hangs (12:57:01.414 UTC)
+[   47.856] [t30268] EXPECT PASS: inj_arm_r = 2 (is 2) - a broken arm hangs
+[   47.940] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   47.967] [t30268] Script: 40 s: hsvr.injury_fake_swing 1 7 20 (12:57:01.526 UTC)
+[   47.967] [t30268] Script: hsvr.injury_fake_swing: right controller at 7.0 m/s for 20.0 s
+[   48.064] [t30268] Script: 40 s: hsvr.wait arm_broken_r = 0 20 0 swung back in (12:57:01.622 UTC)
+[   48.095] [t30268] Pose: wrists: left twist 1 deg, bend 22 deg; right twist -10 deg, bend 88 deg (twist before the forearm's share)
+[   48.095] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (412, 669, 115) target (412, 669, 115), hand_r (451, 710, 81) target (451, 710, 81)
+[   48.162] [t30268] Turn: view straight ahead 0, body -73 (-73 from it), crouch 0 cm
+[   48.190] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   48.359] [t30268] Pose: wrists: left twist 3 deg, bend 21 deg; right twist -3 deg, bend 89 deg (twist before the forearm's share)
+[   48.359] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (414, 669, 113) target (412, 672, 116), hand_r (450, 712, 81) target (450, 712, 81)
+[   48.454] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   48.609] [t30268] Pose: wrists: left twist 10 deg, bend 17 deg; right twist -133 deg, bend 75 deg (twist before the forearm's share)
+[   48.609] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (413, 672, 116) target (413, 673, 117), hand_r (448, 715, 80) target (448, 715, 80)
+[   48.704] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   48.873] [t30268] Pose: wrists: left twist 18 deg, bend 17 deg; right twist -76 deg, bend 72 deg (twist before the forearm's share)
+[   48.873] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (412, 675, 123) target (412, 675, 123), hand_r (448, 717, 80) target (448, 717, 80)
+[   48.954] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   49.123] [t30268] Pose: wrists: left twist 27 deg, bend 24 deg; right twist -77 deg, bend 72 deg (twist before the forearm's share)
+[   49.123] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (412, 677, 130) target (412, 677, 130), hand_r (448, 717, 80) target (448, 717, 80)
+[   49.162] [t30268] Turn: view straight ahead 0, body -73 (-73 from it), crouch 0 cm
+[   49.204] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   49.387] [t30268] Pose: wrists: left twist 44 deg, bend 32 deg; right twist -71 deg, bend 72 deg (twist before the forearm's share)
+[   49.387] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (412, 677, 138) target (412, 677, 138), hand_r (449, 716, 80) target (449, 716, 80)
+[   49.454] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   49.651] [t30268] Pose: wrists: left twist 65 deg, bend 36 deg; right twist -20 deg, bend 85 deg (twist before the forearm's share)
+[   49.651] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (412, 675, 145) target (412, 675, 145), hand_r (449, 716, 80) target (449, 716, 80)
+[   49.718] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   49.901] [t30268] Pose: wrists: left twist 74 deg, bend 40 deg; right twist 2 deg, bend 90 deg (twist before the forearm's share)
+[   49.901] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (413, 672, 149) target (413, 672, 150), hand_r (449, 715, 80) target (449, 715, 80)
+[   49.968] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   50.161] [t30268] WAIT OK: arm_broken_r = 0 (is 0) after 2.09 s - swung back in
+[   50.164] [t30268] Pose: wrists: left twist 76 deg, bend 41 deg; right twist -64 deg, bend 15 deg (twist before the forearm's share)
+[   50.164] [t30268] Pose: actor (433, 708, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (414, 668, 152) target (414, 668, 152), hand_r (449, 715, 81) target (476, 685, 123)
+[   50.176] [t30268] Turn: view straight ahead 0, body -73 (-73 from it), crouch 0 cm
+[   50.232] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   50.415] [t30268] Pose: wrists: left twist 73 deg, bend 40 deg; right twist -22 deg, bend 17 deg (twist before the forearm's share)
+[   50.415] [t30268] Pose: actor (433, 708, 86) heading -67, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (420, 663, 152) target (420, 663, 152), hand_r (482, 690, 124) target (481, 690, 124)
+[   50.467] [t30268] Script: 42 s: hsvr.expect arm_broken_r = 0 the swing put it back (12:57:04.025 UTC)
+[   50.467] [t30268] EXPECT PASS: arm_broken_r = 0 (is 0) - the swing put it back
+[   50.497] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   50.678] [t30268] Pose: wrists: left twist 65 deg, bend 35 deg; right twist -10 deg, bend 15 deg (twist before the forearm's share)
+[   50.678] [t30268] Pose: actor (433, 708, 86) heading -27, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (455, 664, 149) target (455, 664, 149), hand_r (481, 728, 116) target (481, 728, 116)
+[   50.760] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   50.928] [t30268] Pose: wrists: left twist 53 deg, bend 30 deg; right twist -3 deg, bend 20 deg (twist before the forearm's share)
+[   50.928] [t30268] Pose: actor (433, 708, 86) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (478, 685, 144) target (479, 685, 144), hand_r (457, 752, 110) target (456, 752, 110)
+[   50.967] [t30268] Script: 43 s: hsvr.expect inj_arm_r = 0 driven again (12:57:04.525 UTC)
+[   50.967] [t30268] EXPECT PASS: inj_arm_r = 0 (is 0) - driven again
+[   51.010] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   51.064] [t30268] Script: 43 s: hsvr.expect arm_health_r >= 24.9 the game sets 25 when a bone is put back (12:57:04.622 UTC)
+[   51.064] [t30268] EXPECT PASS: arm_health_r >= 24.9 (is 26.4408) - the game sets 25 when a bone is put back
+[   51.176] [t30268] Turn: view straight ahead 0, body 8 (+8 from it), crouch 0 cm
+[   51.178] [t30268] Pose: wrists: left twist 33 deg, bend 26 deg; right twist -1 deg, bend 22 deg (twist before the forearm's share)
+[   51.178] [t30268] Pose: actor (433, 708, 86) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (480, 685, 138) target (480, 685, 137), hand_r (453, 751, 107) target (453, 751, 106)
+[   51.273] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   51.442] [t30268] Pose: wrists: left twist 16 deg, bend 13 deg; right twist -3 deg, bend 21 deg (twist before the forearm's share)
+[   51.442] [t30268] Pose: actor (433, 708, 86) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (480, 685, 130) target (480, 685, 129), hand_r (449, 750, 107) target (449, 750, 107)
+[   51.524] [t30268] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   51.564] [t30268] Script: 43 s: hsvr.case_end (12:57:05.122 UTC)
+[   51.564] [t30268] Case: end arm_broken_swing (#2): 4 check(s) passed, 0 failed
