@@ -1,0 +1,6 @@
+# Strapped shield off the forearm while its handle is gripped (Dec 12 8:33 AM playtest marker 7, thread "Keep strapped pavise on
+# forearm"): the handle slide (pose_mount_hand_on_handle) measured the palm against the LIVE shield, so its lag (a foe's push, a
+# swing) added to the slide every tick and wound it up. Fixed: measured against the shield's place on the forearm.
+# Gating: grip_bash_r. A/B (not gating, shows the old wind-up on the same dll): grip_bash_r_live.
+grip_bash_r|steps-grip_bash_r.txt
+grip_bash_r_live|steps-grip_bash_r_live.txt
