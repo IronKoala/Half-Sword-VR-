@@ -1,0 +1,25 @@
+[   24.245] [t38836] EXPECT PASS: held_r = 0 (is 0) - right hand empty
+[   27.342] [t38836] EXPECT PASS: held_r = 1 (is 1) - weapon in the right hand
+[   31.842] [t38836] EXPECT PASS: two_hand = 1 (is 1) - second hand took it
+[   31.842] [t38836] EXPECT PASS: two_gap >= 8.9 (is 11.6782) - hands a hand's width apart, never inside each other
+[   33.842] [t38836] EXPECT PASS: two_line_max < 44 (is 13.4598) - static: within B&S's own gap to the hands' line
+[   33.842] [t38836] EXPECT PASS: two_off_max < 11 (is 2.43146) - static: second grip within B&S's gap
+[   37.342] [t38836] EXPECT PASS: two_hand = 1 (is 1) - spread + wrist: still held
+[   37.342] [t38836] EXPECT PASS: two_line_max < 55 (is 2.49008) - spread + wrist: within B&S's own gap to the hands' line
+[   37.342] [t38836] EXPECT PASS: two_off_max < 20 (is 0.934709) - spread + wrist: second grip within B&S's gap
+[   41.843] [t38836] EXPECT PASS: two_hand = 1 (is 1) - slow swing: still held
+[   41.843] [t38836] EXPECT PASS: two_line_max < 61 (is 7.74477) - slow swing: within B&S's own gap to the hands' line
+[   41.843] [t38836] EXPECT PASS: two_off_max < 19 (is 5.1247) - slow swing: second grip within B&S's gap
+[   45.843] [t38836] EXPECT PASS: two_hand = 1 (is 1) - fast swing: still held
+[   45.843] [t38836] EXPECT PASS: two_line_max < 57 (is 11.1097) - fast swing: within B&S's own gap to the hands' line
+[   45.843] [t38836] EXPECT PASS: two_off_max < 26 (is 8.06845) - fast swing: second grip within B&S's gap
+[   45.843] [t38836] EXPECT PASS: two_jitter_own < 1.5 (is 0) - fast swing: spin reversals not the hands' own (B&S 1.2%)
+[   49.342] [t38836] EXPECT PASS: two_hand = 1 (is 1) - rest: still held
+[   49.342] [t38836] EXPECT PASS: two_line_max < 44 (is 13.4599) - rest: within B&S's own gap to the hands' line
+[   49.342] [t38836] EXPECT PASS: two_off_max < 11 (is 2.43146) - rest: second grip within B&S's gap
+[   49.453] [t38836] EXPECT PASS: two_gap >= 8.9 (is 11.6782) - rest: hands apart
+[   52.843] [t38836] EXPECT PASS: two_hand = 1 (is 1) - wrist point: still held
+[   52.843] [t38836] EXPECT PASS: two_wrist < 12 (is 4.249) - wrist point: the tip goes where the main wrist points it
+[   53.843] [t38836] EXPECT PASS: two_hand = 1 (is 1) - wrist cut: still held
+[   54.342] [t38836] EXPECT PASS: two_wrist < 12 (is 4.43211) - wrist cut: settled where the wrist points
+[   56.342] [t38836] Case: end two_longsword (#1): 24 check(s) passed, 0 failed

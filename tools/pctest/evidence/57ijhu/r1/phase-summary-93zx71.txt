@@ -1,0 +1,12 @@
+sm_two_hand_heavy_l-fresh
+  static trail n=0 max apart 0.0 (Two hands line 29.9), main grip behind 0.0, pull 0 N, weapon 0 deg/s, right point held 4.4, stopped 4.4
+  slow   trail n=40 max apart 58.9 (Two hands line 52.6), main grip behind 22.4, pull 173 N, weapon 236 deg/s, right point held 20.8, stopped 20.4
+  fast   trail n=34 max apart 58.9 (Two hands line 52.6), main grip behind 29.9, pull 204 N, weapon 100 deg/s, right point held 29.2, stopped 26.0
+sm_two_hand_light_l-fresh
+  static trail n=0 max apart 0.0 (Two hands line 30.0), main grip behind 0.0, pull 0 N, weapon 0 deg/s, right point held 4.2, stopped 4.2
+  slow   trail n=39 max apart 59.2 (Two hands line 58.7), main grip behind 34.6, pull 203 N, weapon 128 deg/s, right point held 30.7, stopped 30.1
+  fast   trail n=35 max apart 58.9 (Two hands line 55.6), main grip behind 28.6, pull 205 N, weapon 81 deg/s, right point held 26.9, stopped 24.3
+two_hand_strapped-fresh
+  static trail n=0 max apart 0.0 (Two hands line 29.9), main grip behind 0.0, pull 0 N, weapon 0 deg/s, right point held 4.6, stopped 4.5
+  slow   trail n=39 max apart 59.2 (Two hands line 59.0), main grip behind 21.3, pull 198 N, weapon 131 deg/s, right point held 20.6, stopped 19.5
+  fast   trail n=34 max apart 58.9 (Two hands line 43.7), main grip behind 28.4, pull 192 N, weapon 96 deg/s, right point held 17.5, stopped 17.7

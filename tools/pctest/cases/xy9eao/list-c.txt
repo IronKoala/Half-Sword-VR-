@@ -1,0 +1,5 @@
+# Round 4 xy9eao, copy C (big-Willie save, full giga size): second hand beside the first on a short handle, his gains (1.05 / 25).
+# Knight 1 = longsword (its grip had room in the first run), 2 = bastard sword, 3 = arming sword (short handles).
+giga_two_hand|steps-giga_two_hand.txt|test_room_foes=0;pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+giga_two_hand_bastard|steps-giga_two_hand_k2.txt|test_room_foes=0;pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+giga_two_hand_arming|steps-giga_two_hand_k3.txt|test_room_foes=0;pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25

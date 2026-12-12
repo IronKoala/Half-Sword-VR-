@@ -1,0 +1,21 @@
+[   24.625] [t32552] EXPECT PASS: held_r = 0 (is 0) - right hand empty
+[   27.711] [t32552] EXPECT PASS: held_r = 1 (is 1) - weapon in the right hand
+[   32.211] [t32552] EXPECT PASS: two_hand = 1 (is 1) - second hand took it
+[   32.211] [t32552] EXPECT PASS: two_gap >= 8.9 (is 30.7598) - hands a hand's width apart, never inside each other
+[   34.211] [t32552] EXPECT PASS: two_line_max < 44 (is 6.95486) - static: within B&S's own gap to the hands' line
+[   34.211] [t32552] EXPECT PASS: two_off_max < 11 (is 1.89114) - static: second grip within B&S's gap
+[   37.711] [t32552] EXPECT PASS: two_hand = 1 (is 1) - spread + wrist: still held
+[   37.711] [t32552] EXPECT PASS: two_line_max < 55 (is 16.2035) - spread + wrist: within B&S's own gap to the hands' line
+[   37.711] [t32552] EXPECT PASS: two_off_max < 20 (is 8.67388) - spread + wrist: second grip within B&S's gap
+[   42.211] [t32552] EXPECT PASS: two_hand = 1 (is 1) - slow swing: still held
+[   42.211] [t32552] EXPECT PASS: two_line_max < 61 (is 19.5149) - slow swing: within B&S's own gap to the hands' line
+[   42.211] [t32552] EXPECT PASS: two_off_max < 19 (is 12.0719) - slow swing: second grip within B&S's gap
+[   46.212] [t32552] EXPECT PASS: two_hand = 1 (is 1) - fast swing: still held
+[   46.212] [t32552] EXPECT PASS: two_line_max < 57 (is 25.4647) - fast swing: within B&S's own gap to the hands' line
+[   46.212] [t32552] EXPECT PASS: two_off_max < 26 (is 17.3763) - fast swing: second grip within B&S's gap
+[   46.212] [t32552] EXPECT PASS: two_jitter_own < 1.5 (is 0) - fast swing: spin reversals not the hands' own (B&S 1.2%)
+[   49.712] [t32552] EXPECT PASS: two_hand = 1 (is 1) - rest: still held
+[   49.712] [t32552] EXPECT PASS: two_line_max < 44 (is 9.23403) - rest: within B&S's own gap to the hands' line
+[   49.712] [t32552] EXPECT PASS: two_off_max < 11 (is 2.63898) - rest: second grip within B&S's gap
+[   49.823] [t32552] EXPECT PASS: two_gap >= 8.9 (is 30.7598) - rest: hands apart
+[   50.712] [t32552] Case: end two_polehammer (#1): 20 check(s) passed, 0 failed

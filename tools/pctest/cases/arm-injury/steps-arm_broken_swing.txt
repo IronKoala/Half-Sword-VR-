@@ -1,0 +1,10 @@
+# Broken arm: hangs (inj_arm_r 2), then the game's own Restore Bone from a hard controller swing puts it back (arm_broken_r 0, inj 0).
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+2.0:hsvr.player_event Break Arm R
+2.5:hsvr.wait arm_broken_r = 1 3 0 the game broke the arm
+3.5:hsvr.expect inj_arm_r = 2 a broken arm hangs
+3.6:hsvr.injury_fake_swing 1 7 20
+3.7:hsvr.wait arm_broken_r = 0 20 0 swung back in
+4.0:hsvr.expect arm_broken_r = 0 the swing put it back
+4.5:hsvr.expect inj_arm_r = 0 driven again
+4.6:hsvr.expect arm_health_r >= 24.9 the game sets 25 when a bone is put back
