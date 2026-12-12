@@ -3255,7 +3255,7 @@ namespace
         UObject* limb = pawn ? object_property(pawn, STR("Dismembered Limb")) : nullptr;
         if (!limb || gone(limb)) return;
         std::string s;
-        for (const char* b : {"pelvis", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"})
+        for (const char* b : {"pelvis", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r", "ball_r", "upperarm_l", "lowerarm_l", "hand_l"})
         {
             Call cm(limb, STR("GetCenterOfMass"));
             cm.name(STR("BoneName"), bone_fname(b));
