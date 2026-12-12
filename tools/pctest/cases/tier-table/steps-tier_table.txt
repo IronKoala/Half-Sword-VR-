@@ -1,0 +1,5 @@
+# fresh
+# The table is built the first time a tier is asked for; here by the dump itself, in a fresh launch.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+1.0:hsvr.tier_table
+3:quit

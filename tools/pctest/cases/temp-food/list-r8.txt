@@ -1,0 +1,5 @@
+# temp-food round 8 (thread 0m92i2): round 7 again with HIS pose_stamina_cap_power=2 (copy J lacked it -> code default 3 gave cap x24 empty).
+r8_swing_vr_p2_1|steps-r6_swing_vr.txt|test_room_foes=0;pose_stamina_cap_power=2
+r8_swing_vr_p2_2|steps-r6_swing_vr.txt|test_room_foes=0;pose_stamina_cap_power=2
+r8_swing_flat_1|steps-r6_swing_flat.txt|test_room_foes=0;pose_stamina_cap_power=2
+r8_swing_vr_p2_3|steps-r6_swing_vr.txt|test_room_foes=0;pose_stamina_cap_power=2

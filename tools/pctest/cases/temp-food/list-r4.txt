@@ -1,0 +1,5 @@
+# temp-food round 4 (thread 0m92i2): Rest Rate's pelvis-vs-control twist rule during swings.
+r4_swing_flat_1|steps-r4_swing_flat.txt|test_room_foes=0
+r4_swing_vr_1|steps-r4_swing_vr.txt|test_room_foes=0
+r4_swing_flat_2|steps-r4_swing_flat.txt|test_room_foes=0
+r4_swing_vr_2|steps-r4_swing_vr.txt|test_room_foes=0

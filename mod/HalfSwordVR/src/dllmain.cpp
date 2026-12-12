@@ -21,6 +21,7 @@
 #include <map>
 #include <memory>
 #include <thread>
+#include <chrono>
 #include <share.h>
 #include <mutex>
 #include <unordered_set>
@@ -3520,6 +3521,17 @@ namespace
                 double t = now * w + side * 0.3, st = std::sin(t);
                 local = Vec3{45.0, out * 10.0 + 55.0 * st, 5.0 - 30.0 * st * st};
             }
+            else if (mode == 28)
+            {
+                // Chest-centred cut, hsvr.arm_move 28 <rad/s>: mode 26's smooth cut, swept +-55 cm about his chest's midline at chest
+                // height (modes 21/26 swing about the shoulder, so the right hand spends half of each cut past the right edge of the
+                // game's aim disc and the swing feed sees a hand running round the rim; a flat mouse cut runs the aim straight
+                // through the centre, -90..90 on X: temp-food round 9).
+                double w = (std::max)(1.0, g_fake_two_up.load());
+                double t = now * w + side * 0.3, st = std::sin(t);
+                Vec3 c = body.inverse().rotate(socket_location(g_pose.driver, bone_fname("spine_03")) - shoulder);
+                local = Vec3{45.0, c.y + 55.0 * st, c.z - 20.0 * st * st};
+            }
             else if (mode == 27)
             {
                 // Single cuts (parry tests), hsvr.arm_move 27 <cut ms>: the right hand waits wound up high on its side, cuts
@@ -7013,6 +7025,58 @@ namespace
             last_log = now;
             HSVR_LOG("Swing: hands %.1f / %.1f m/s, swing speed wanted %.0f, game's now %.1f (input kept %.2f per tick); aim step %.0f units/s (Player %d)",
                      g_swing_v[0], g_swing_v[1], g_swing_want, read_number_variable(pawn, STR("Aim Swing Speed")), g_swing_keep, g_swing_aim_cap, g_swing_player);
+        }
+    }
+
+    // The game's rest-cut by body twist (every tick): Look Rotation (Read Only) RInterpTo (speed 20) toward
+    // NormalizedDelta(pelvis socket + 90 yaw, Current Control Rotation), and Rest Rate -= |yaw of that tick's step| x 0.05 x SMH Energy
+    // (clamped at 0). In flat every mouse cut twists his physics pelvis against his facing (thread 0m92i2 round 4: +-5..8 deg around the
+    // cut, Rest Rate 0.075 -> 0.0002 within the first cut, so a fight never counts as rest). In VR the mod sets his facing and poses his
+    // pelvis on it, so that delta is 0 in every tick and Rest Rate kept climbing through 20 s of hard cuts (0.06 -> 0.11): fights cost
+    // ~57% of flat's nutrients and 44% of its body liquid and heated him less (rounds 2-3). This feeds the same rule the twist a flat cut
+    // gives: the swinging hand's game-style aim across his chest (the mouse's input in flat, -90..90) x pose_rest_twist_deg / 90.
+    double number_var(UObject* owner, const TCHAR* name, bool& found);
+    double g_rest_twist = 0.0, g_rest_look = 0.0, g_rest_cut = 0.0;
+    double g_burn_int = 0.0, g_burn_max = 0.0; // test: Stamina Burn x dt summed since hsvr.mark, and its most
+    void rest_twist_after_tick(UObject* pawn)
+    {
+        const hsvr::Config& cfg = hsvr::config();
+        if (!pawn || cfg.pose_rest_twist_deg <= 0.0) return;
+        static double last_t = -1.0;
+        static UObject* last_pawn = nullptr;
+        static bool tracked = track_freed(&last_pawn);
+        const double now = hsvr::now_seconds();
+        if (pawn != last_pawn) last_pawn = pawn, g_rest_twist = g_rest_look = 0.0, last_t = -1.0;
+        const double dt = last_t < 0.0 ? 0.0 : now - last_t;
+        last_t = now;
+        if (!(dt > 0.0 && dt < 0.1)) return;
+        // The hand that swings hardest (the larger game-style swing proxy) is his mouse; no hand that holds anything: no twist.
+        int side = -1;
+        for (int s = 0; s < 2; ++s)
+            if (g_swing_aim[s].have && (side < 0 || g_swing_aim[s].proxy > g_swing_aim[side].proxy)) side = s;
+        // Only a hand that really swings (over pose_swing_speed_lo, the swing feed's "no swing" speed) moves the twist; below it the twist
+        // stays where it was, as a still flat pelvis does: tracking jitter and a guard held still are not cuts (a 1 mm wobble a tick at
+        // 72 fps, fed through, would take ~0.01 a second off Rest Rate, about what it regains).
+        if (side >= 0 && g_swing_v[side] >= cfg.pose_swing_speed_lo)
+            g_rest_twist = (std::clamp)(g_swing_aim[side].x, -90.0, 90.0) / 90.0 * cfg.pose_rest_twist_deg;
+        const double before = g_rest_look;
+        g_rest_look += (g_rest_twist - g_rest_look) * (std::min)(1.0, dt * 20.0); // RInterpTo speed 20
+        const double step = std::fabs(g_rest_look - before);
+        if (step <= 0.0) return;
+        bool has_rest = false, has_smh = false;
+        const double rest = number_var(pawn, STR("Rest Rate"), has_rest), smh = number_var(pawn, STR("SMH Energy"), has_smh);
+        if (!has_rest || !has_smh) return;
+        const double cut = step * 0.05 * smh;
+        set_variable(pawn, STR("Rest Rate"), (std::max)(0.0, rest - cut), nullptr, nullptr);
+        g_rest_cut += cut;
+        static double last_log = -1e9;
+        if (now - last_log >= 1.0)
+        {
+            last_log = now;
+            HSVR_LOG("Rest: swing twist %.1f deg (%s hand aim %.0f), look %.1f; Rest Rate %.5f -> %.5f (cut %.3f in the last second, the game's x0.05 x SMH %.2f)",
+                     g_rest_twist, side == 0 ? "left" : side == 1 ? "right" : "no", side < 0 ? 0.0 : g_swing_aim[side].x, g_rest_look, rest, (std::max)(0.0, rest - cut),
+                     g_rest_cut, smh);
+            g_rest_cut = 0.0;
         }
     }
 
@@ -23706,7 +23770,7 @@ namespace
     // with the bar never below 95. The game's own data ranks both sides:
     //  - every weapon by Enum_Ranks (0 Beggar .. 8 Lord): the lowest tier whose ready-made list (DA_Equipment_Weapons_PreMade_*)
     //    holds its class, else its highest forge part's tier (DA_Equipment_Weapons_Modules_Tier_*, forge "Current Tier");
-    //    weapon_tiers.inc, generated by tools/weapon_tiers/gen_weapon_tiers.py;
+    //    both read live from the running game's data assets (weapon_tier_table below; nothing of the game's is shipped);
     //  - every body by the same ranks: BP_Generator_Characters_Random "Generate Character" gives a tier-t fighter passport Weight
     //    (= Muscle Rate) base(t) + RandomFloatInRange(-0.25, 0.25) with base = 0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.0, 1.25.
     // So his Muscle Rate reads off the ladder as the tier he is built for, shifted so the weakest body the free-mode sliders
@@ -23715,19 +23779,107 @@ namespace
     // burns (x 1 + pose_tier_stamina_gain x n^pose_tier_stamina_power: steep from the first tier, flattening after, so one
     // tier over already tires him fast; test run 4dc206b on his flurry: x3.7 at 2 tiers barely dented the bar). At or under
     // his tier nothing changes.
-    struct WeaponTierEntry
-    {
-        const wchar_t* name;
-        int tier;
-    };
-#include "weapon_tiers.inc"
     const double k_tier_weight[9] = {0.0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.0, 1.25};
     const char* k_tier_names[9] = {"Beggar", "Peasant", "Commoner", "Militia", "Soldier", "Veteran", "Man at Arms", "Knight", "Lord"};
-    template <size_t N> int tier_lookup(const WeaponTierEntry (&t)[N], const std::wstring& name)
+    const TCHAR* k_tier_asset_names[9] = {STR("Beggar"), STR("Peasant"), STR("Commoner"), STR("Militia"), STR("Soldier"),
+                                          STR("Veteran"), STR("ManAtArms"), STR("Knight"), STR("Lord")};
+    // Every class a data asset's variables name (class / object references, soft or hard, in arrays and structs), by object
+    // name: "BP_Weapon_Tool_Axe_C". Soft references are read off their FSoftObjectPath, the last 32 bytes of the property
+    // (FTopLevelAssetPath {PackageName, AssetName} + SubPathString), so the class need not be loaded.
+    void tier_asset_names(FProperty* p, const uint8_t* at, std::vector<std::wstring>& out, int depth)
     {
-        for (const WeaponTierEntry& e : t)
-            if (name == e.name) return e.tier;
-        return -1;
+        const std::wstring kind = p->GetClass().GetName();
+        if (kind == STR("ArrayProperty"))
+        {
+            FProperty* inner = static_cast<FArrayProperty*>(p)->GetInner();
+            const auto* arr = reinterpret_cast<const RawArray*>(at);
+            if (!inner || !arr->Data || arr->Num <= 0 || arr->Num > arr->Max) return;
+            const size_t stride = (size_t)inner->GetSize();
+            for (int32_t i = 0; i < arr->Num; ++i) tier_asset_names(inner, reinterpret_cast<const uint8_t*>(arr->Data) + stride * i, out, depth + 1);
+        }
+        else if (kind == STR("StructProperty"))
+        {
+            UScriptStruct* type = static_cast<FStructProperty*>(p)->GetStruct();
+            if (!type || depth > 6) return;
+            for (FProperty* m : type->ForEachProperty()) tier_asset_names(m, at + m->GetOffset_Internal(), out, depth + 1);
+        }
+        else if (kind == STR("ClassProperty") || kind == STR("ObjectProperty"))
+        {
+            if (UObject* o = *reinterpret_cast<UObject* const*>(at)) out.push_back(o->GetName());
+        }
+        else if (kind == STR("SoftClassProperty") || kind == STR("SoftObjectProperty"))
+        {
+            if (p->GetSize() < 32) return;
+            const FName* asset = reinterpret_cast<const FName*>(at + p->GetSize() - 32 + sizeof(FName));
+            if (asset->GetComparisonIndex()) out.push_back(asset->ToString());
+        }
+        else if (kind == STR("SetProperty") || kind == STR("MapProperty"))
+            HSVR_LOG("Tier table: %ls is a %ls, which the tier read doesn't walk", p->GetName().c_str(), kind.c_str());
+    }
+    // The game ranks every weapon by Enum_Ranks (0 Beggar .. 8 Lord) in its own data assets, read here from the running game:
+    //  - DA_Equipment_Weapons_PreMade_<Tier>: the ready-made weapon classes each tier's generator may hand out;
+    //  - DA_Equipment_Weapons_Modules_Tier_<Tier>: the forge parts each tier may use (cumulative lists); a built weapon's tier
+    //    is its highest part's (forge "Current Tier").
+    // Each class or part gets the lowest tier whose list holds it. Built once, the first time a tier is asked for (game thread).
+    struct WeaponTierTable
+    {
+        bool built = false;
+        std::unordered_map<std::wstring, int> premade, parts; // class or part name without _C -> tier
+    };
+    WeaponTierTable g_tier_table;
+    void weapon_tier_list(std::unordered_map<std::wstring, int>& into, const std::wstring& folder, const std::wstring& prefix)
+    {
+        for (int t = 0; t < 9; ++t)
+        {
+            const std::wstring name = prefix + k_tier_asset_names[t];
+            const std::wstring path = folder + name + STR(".") + name;
+            const auto t0 = std::chrono::steady_clock::now();
+            bool was_loaded = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, path.c_str()) != nullptr;
+            UObject* da = load_asset_object(path);
+            const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+            if (!da)
+            {
+                HSVR_LOG("Tier table: no %ls in the game: its weapons stay unranked", path.c_str());
+                continue;
+            }
+            std::vector<std::wstring> names;
+            const uint8_t* base = reinterpret_cast<const uint8_t*>(da);
+            for (UStruct* level = da->GetClassPrivate(); level; level = level->GetSuperStruct())
+                for (FProperty* p : level->ForEachProperty()) tier_asset_names(p, base + p->GetOffset_Internal(), names, 0);
+            int added = 0;
+            for (const std::wstring& n : names)
+            {
+                if (n.size() < 3 || n.compare(n.size() - 2, 2, STR("_C")) != 0 || n.rfind(STR("Default__"), 0) == 0 || n.rfind(STR("DA_"), 0) == 0) continue;
+                if (into.emplace(n.substr(0, n.size() - 2), t).second) ++added;
+            }
+            HSVR_LOG("Tier table: %ls %ls (%.1f ms): %d classes named, %d first ranked %s", name.c_str(), was_loaded ? STR("was loaded") : STR("loaded now"), ms,
+                     (int)names.size(), added, k_tier_names[t]);
+        }
+    }
+    const WeaponTierTable& weapon_tier_table()
+    {
+        if (g_tier_table.built) return g_tier_table;
+        g_tier_table.built = true;
+        weapon_tier_list(g_tier_table.premade, STR("/Game/Blueprints/DataAssets/Equipment/Weapons/PreMade/Tiers/"), STR("DA_Equipment_Weapons_PreMade_"));
+        weapon_tier_list(g_tier_table.parts, STR("/Game/Blueprints/DataAssets/Equipment/Weapons/Modules/Tiers/"), STR("DA_Equipment_Weapons_Modules_Tier_"));
+        HSVR_LOG("Tier table: %d ready-made classes, %d forge parts", (int)g_tier_table.premade.size(), (int)g_tier_table.parts.size());
+        return g_tier_table;
+    }
+    int tier_lookup(const std::unordered_map<std::wstring, int>& t, const std::wstring& name)
+    {
+        auto it = t.find(name);
+        return it == t.end() ? -1 : it->second;
+    }
+    // dev_script step "hsvr.tier_table": the whole live table to the log, sorted ("Tier table entry: premade <name> <tier>").
+    void tier_table_dump()
+    {
+        const WeaponTierTable& tt = weapon_tier_table();
+        for (const auto* list : {&tt.premade, &tt.parts})
+        {
+            std::vector<std::pair<std::wstring, int>> rows(list->begin(), list->end());
+            std::sort(rows.begin(), rows.end());
+            for (const auto& r : rows) HSVR_LOG("Tier table entry: %s %ls %d", list == &tt.premade ? "premade" : "part", r.first.c_str(), r.second);
+        }
     }
     std::wstring class_base_name(const std::wstring& n)
     {
@@ -23742,8 +23894,13 @@ namespace
             if (n == STR("ModularWeaponBP") || n == STR("Actor")) break;
             for (std::wstring p = n;;)
             {
-                int t = tier_lookup(k_premade_tiers, p);
+                int t = tier_lookup(weapon_tier_table().premade, p);
                 if (t >= 0) { found = p; return t; }
+                // A family is also ranked by its "_C" variant (ModularWeaponBP_Halberd -> ModularWeaponBP_Halberd_C), as the
+                // compiled table did: its generator read that variant's package path as a class named after the family
+                // (thread 725g8b compared it live: 9 such family names, each with exactly its _C variant's tier).
+                t = tier_lookup(weapon_tier_table().premade, p + STR("_C"));
+                if (t >= 0) { found = p + STR("_C"); return t; }
                 size_t u = p.rfind(L'_');
                 if (u == std::wstring::npos || u < 16) break; // keep at least "ModularWeaponBP_"/"BP_Weapon_Tool_" + a word
                 p.resize(u);
@@ -23782,7 +23939,7 @@ namespace
                 std::wstring n = object_name_or_empty(weapon, p);
                 if (n.empty() || n[0] == L'(') continue;
                 n = class_base_name(n);
-                int pt = tier_lookup(k_part_tiers, n);
+                int pt = tier_lookup(weapon_tier_table().parts, n);
                 w.why += (w.why.empty() ? "" : ", ") + narrow(n) + " " + (pt >= 0 ? k_tier_names[pt] : "?");
                 if (pt > w.tier) w.tier = pt;
             }
@@ -24636,6 +24793,17 @@ namespace
         return 1.0 + ((std::max)(0.05, cfg.pose_swing_cap_cold) - 1.0) * (std::clamp)(sh, 0.0, 1.0);
     }
 
+    // The swing cap's stamina term (pose_swing_cap_stamina, Matthew 2026-12-10 13:34Z): flat's aim rate ratio, x1 at a full bar,
+    // x100/175 at an empty one, x75/175 exhausted. Shared by the cap and by the stamina burn's give-back for it.
+    double swing_cap_stamina_k(UObject* pawn, double stamina, const hsvr::Config& cfg)
+    {
+        if (!pawn || !cfg.pose_swing_cap_stamina) return 1.0;
+        const double st = (std::clamp)(stamina, 0.0, 100.0);
+        const double ex = (std::clamp)(read_number_variable(pawn, STR("Exhaustion")), 0.0, 1.0);
+        const double low = 100.0 + (75.0 - 100.0) * ex;
+        return (low + (175.0 - low) * (st / 100.0)) / 175.0;
+    }
+
     // The hand's stamina burn with the flat-arm hold: the game's own (R Hand Stamina Burn Rate), read off
     // the hold's joint as the game reads its hand joint (the item is on the mod's joint, the game's is left free):
     //   s = (|lin| + |ang| of GetConstraintForce) x (fist ? Hands Rigidity (Gauntlets) x MRC(Fisting Rate, 0.1..1 -> 0..1) : 0.01)
@@ -24687,12 +24855,17 @@ namespace
         // is not given back. No cap (the giga Willie, or pose_swing_cap 0): x1.
         // Cold (885fjl pose_swing_cap_cold) is the cap's too: flat's shiver slows the arm yet the game's cold rule still makes
         // flat drain ~1.8x more when cold; the cap's cold slowdown cut the joint's load instead (VR cold 72 vs warm 50 after 8 s).
-        // So the give-back covers scale x cold. Not the per-kind cap (pose_kind_*_cap_*): Matthew 2026-12-11 chose "speed only,
+        // So the give-back covers scale x cold. And the cap's stamina term (pose_swing_cap_stamina): flat keeps paying full price
+        // with an empty bar (temp-food round 6, hard cuts on copy J: flat summed Stamina Burn 63/s at a full bar and 55/s empty,
+        // Aim Swing Speed 75 throughout), while the VR cap slowed his arm x100/175 there and the joint's load fell with it (VR
+        // 46/s full, 20/s empty: food, water and heat paid 46% of flat's; Matthew 2026-12-12 chose "Burn like flat").
+        // Not the per-kind cap (pose_kind_*_cap_*): Matthew 2026-12-11 chose "speed only,
         // stamina as today" (rig: mace cap 0.5 with the give-back burned ~8x per swing).
         double cap_k = 1.0;
         if (!fist && cfg.pose_swing_cap && cfg.pose_stamina_cap_power > 0.0 && has_mr && mr < cfg.pose_swing_cap_free_from_mr && cfg.pose_swing_cap_scale > 0.0)
         {
-            const double cap_f = (std::max)(0.05, cfg.pose_swing_cap_scale) * swing_cap_cold_k(pawn, cfg);
+            const double cap_f = (std::max)(0.05, cfg.pose_swing_cap_scale) * swing_cap_cold_k(pawn, cfg) *
+                                 swing_cap_stamina_k(pawn, read_number_variable(pawn, STR("Stamina")), cfg);
             if (cap_f < 1.0) cap_k = std::pow(1.0 / cap_f, cfg.pose_stamina_cap_power);
         }
         double burn = game >= cfg.pose_stamina_gate ? game * cap_k * cfg.pose_stamina_scale * tl.stamina : 0.0;
@@ -24766,13 +24939,7 @@ namespace
         // Stamina (Matthew 2026-12-10 13:34Z): flat's arm aim rate falls with stamina, MRC(Stamina, 100..0 -> 175..MRC(Exhaustion,
         // 0..1 -> 100..75)) (Willie's event graph), so the cap tightens by the same ratio: x1 at a full bar, x100/175 = 0.57
         // at an empty one, x75/175 = 0.43 when also exhausted. The giga Willie stays uncapped (returned above).
-        double stamina_k = 1.0;
-        if (cfg.pose_swing_cap_stamina)
-        {
-            const double ex = (std::clamp)(read_number_variable(pawn, STR("Exhaustion")), 0.0, 1.0);
-            const double low = 100.0 + (75.0 - 100.0) * ex;
-            stamina_k = (low + (175.0 - low) * (st / 100.0)) / 175.0;
-        }
+        const double stamina_k = swing_cap_stamina_k(pawn, st, cfg);
         // Cold (Matthew 2026-12-11 "in flat the cold slows down willies joints, find out by how much"): in flat the only thing cold
         // does to the arm is the shiver animation pulling it off its aim (no strength/tonus/aim reader of Temperature or Shivers,
         // 885fjl round 5a). Measured on the flat med Willie's arming swings at Shivers 1, stamina held 100 (round 5c): top hand speed
@@ -36383,6 +36550,19 @@ namespace
                     write_three(reinterpret_cast<uint8_t*>(movement) + vp->GetOffset_Internal(), vp, 0.0, 0.0, 0.0);
     }
 
+    // Test measure (thread 0m92i2, hsvr.burn_watch): the game's Stamina Burn summed over his ticks (x dt) since hsvr.mark, flat or
+    // VR (expect burn_int / burn_max). Its samples are too spiky to integrate (flat: 0.5 one tick, 460 the next).
+    bool g_burn_watch = false;
+    void burn_watch_tick(UObject* pawn)
+    {
+        static double last_t = -1.0;
+        const double now = hsvr::now_seconds(), dt = last_t < 0.0 ? 0.0 : now - last_t;
+        last_t = now;
+        if (!g_burn_watch || !(dt > 0.0 && dt < 0.1)) return;
+        const double b = read_number_variable(pawn, STR("Stamina Burn"));
+        if (b > -1.0) g_burn_int += b * dt, g_burn_max = (std::max)(g_burn_max, b);
+    }
+
     void capsule_after_tick(Hook::TCallbackIterationData<void>&, UObject* context, UFunction* function, void*)
     {
         gc_sync();
@@ -36398,7 +36578,7 @@ namespace
             // (Posing is off there, so his pawn is looked up once a second; the check order keeps other calls cheap.)
             // (hsvr.weapon_push runs here too: flat Half Sword's own hold is the blade-on-blade reference.)
             // (hsvr.player_dismember too: its Dismember Function Delayed call is 0.1 s after Initiate.)
-            if ((hsvr::config().dev_ai_threat_log > 0.0 || g_push.on || g_dismember_test.pending) && context && function &&
+            if ((hsvr::config().dev_ai_threat_log > 0.0 || g_push.on || g_burn_watch || g_dismember_test.pending) && context && function &&
                 (g_receive_tick ? function == g_receive_tick : function->GetName() == STR("ReceiveTick")))
             {
                 static UObject* me = nullptr;
@@ -36409,6 +36589,7 @@ namespace
                 {
                     if (hsvr::config().dev_ai_threat_log > 0.0) ai_threat_log(context);
                     weapon_push_tick(context);
+                    burn_watch_tick(context);
                     player_dismember_tick(context);
                 }
             }
@@ -36416,6 +36597,7 @@ namespace
         }
         if (!is_receive_tick(context, function)) return;
         scabbard_restore(context); // first, posed or not: it was hidden for his tick only
+        burn_watch_tick(context);
         for (auto& pin : g_pawn_pins) set_variable(context, pin.first.c_str(), pin.second, nullptr, nullptr);
         if (!g_pose_active.load()) mount_tick(context); // its anchor follows the arm posed or not
         bool capsule_done = false;
@@ -36428,6 +36610,7 @@ namespace
             capsule_done = true;
             { HSVR_SUB("after:weapon_spring_after_tick"); weapon_spring_after_tick(context); }
             { HSVR_SUB("after:swing_speed_after_tick"); swing_speed_after_tick(context); }
+            { HSVR_SUB("after:rest_twist_after_tick"); rest_twist_after_tick(context); }
             { HSVR_SUB("after:vr_stance_after_tick"); vr_stance_after_tick(context); }
             { HSVR_SUB("after:vr_parry_after_tick"); vr_parry_after_tick(context); }
             { HSVR_SUB("after:ai_threat_log"); ai_threat_log(context); } // after the stance is written
@@ -41628,6 +41811,9 @@ namespace
     // ("# fresh" in its steps file) or add it here.
     void case_reset_inputs()
     {
+        g_test_inputs.clear(); // a held hsvr.input (e.g. a 40 s Right_Guard_Axis) ran on into the next case (temp-food round 9: R Down on in a VR case)
+        g_burn_watch = false;
+        g_burn_int = g_burn_max = 0.0;
         g_knockout_force = -1.0;
         g_mod_releases = g_mod_release_waits = g_meat_left = 0;
         g_arm_trace_s = 0.0;
@@ -42622,6 +42808,46 @@ namespace
         else if (w == "mount_rides_l" || w == "mount_rides_r") value = g_mount_ride[w.back() == 'l' ? 0 : 1].t; // drawn forearm on it, 0..1
         else if (w == "food") value = read_number_variable(pawn, STR("Nutrients Due"));
         else if (w == "liquid") value = read_number_variable(pawn, STR("Body Liquid"));
+        else if (w == "burn_int") value = g_burn_int;
+        else if (w == "burn_max") value = g_burn_max;
+        else if (w == "game_aim_x" || w == "game_aim_y" || w == "game_aim_len")
+        {
+            // The game's own Aim Vector (flat: the mouse's aim; VR: whatever the game made of it)
+            FProperty* ap = pawn ? prop_chain(pawn, STR("Aim Vector")) : nullptr;
+            if (!ap) return false;
+            double v[3] = {0.0, 0.0, 0.0};
+            read_three(reinterpret_cast<uint8_t*>(pawn) + ap->GetOffset_Internal(), ap, v);
+            value = w == "game_aim_x" ? v[0] : w == "game_aim_y" ? v[1] : std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+        }
+        else if (w == "vr_aim_r_len") value = std::sqrt(g_swing_aim[1].x * g_swing_aim[1].x + g_swing_aim[1].y * g_swing_aim[1].y); // the VR feed's aim, right hand
+        else if (w == "vr_swing_p_r") value = g_swing_aim[1].proxy; // the VR feed's swing proxy, right hand
+        else if (w == "vr_swing_v_r") value = g_swing_v[1];         // m/s, right hand target against his chest
+        else if (w == "vr_aim_cap") value = g_swing_aim_cap;        // aim units/s this tick (5 game steps)
+        else if (w == "r_down") value = pawn && bool_property(pawn, STR("R Down")) ? 1.0 : 0.0;
+        else if (w == "rest_twist_vr") value = g_rest_twist; // deg, the swing twist fed to the game's rest-cut rule (rest_twist_after_tick)
+        // Rest Rate's twist rule: Rest Rate -= |yaw change of NormalizedDelta(pelvis socket composed with yaw 90,
+        // Current Control Rotation)| x 0.05 x SMH Energy, through Look Rotation (Read Only). rest_twist = that delta's yaw now (deg),
+        // pelvis_yaw = pelvis + 90 yaw, control_yaw / look_yaw = the pawn's Current Control Rotation / Look Rotation (Read Only) yaw.
+        else if ((w == "rest_twist" || w == "pelvis_yaw" || w == "control_yaw" || w == "look_yaw") && pawn)
+        {
+            double pel = 0.0, ctl = 0.0;
+            if (UObject* m = object_property(pawn, STR("Mesh")))
+            {
+                hsvr::Vec3 f = (hsvr::quat_from_yaw_deg(90.0) * socket_rotation(m, bone_fname("pelvis"))).rotate(hsvr::Vec3{1.0, 0.0, 0.0});
+                pel = std::atan2(f.y, f.x) * 180.0 / 3.14159265358979;
+            }
+            else known = false;
+            if (ue::FRotator* r = value_ptr<ue::FRotator>(pawn, STR("Current Control Rotation"))) ctl = r->Yaw;
+            else if (w != "pelvis_yaw") known = false;
+            if (w == "look_yaw")
+            {
+                if (ue::FRotator* r = value_ptr<ue::FRotator>(pawn, STR("Look Rotation (Read Only)"))) value = r->Yaw;
+                else known = false;
+            }
+            else if (w == "pelvis_yaw") value = pel;
+            else if (w == "control_yaw") value = ctl;
+            else value = std::remainder(pel - ctl, 360.0);
+        }
         else if (w == "actor_z") value = pawn ? actor_location(pawn).z : 0.0;
         else if (w == "xbow_string" || w == "xbow_bolt")
         {
@@ -43044,6 +43270,11 @@ namespace
                 script_dump();
                 continue;
             }
+            if (entry.command == "hsvr.tier_table")
+            {
+                tier_table_dump();
+                continue;
+            }
             // hsvr.book_photo <book> [cm]: the test camera <cm> (55) in front of that book's page, looking at
             // it (for a screenshot of how the page reads); "hsvr.photo_cam off" ends it.
             if (entry.command.rfind("hsvr.book_photo ", 0) == 0)
@@ -43124,8 +43355,15 @@ namespace
                 g_ghost_force.store(atoi(entry.command.c_str() + 16) != 0);
                 continue;
             }
+            if (entry.command == "hsvr.burn_watch")
+            {
+                g_burn_watch = true;
+                g_burn_int = g_burn_max = 0.0;
+                continue;
+            }
             if (entry.command == "hsvr.mark")
             {
+                g_burn_int = g_burn_max = 0.0;
                 g_move_view_dz_max = g_move_ffr_max = g_move_speed_max = g_move_foot_float_max = 0.0;
                 g_count_letgo.store(0);
                 g_count_neck_snaps.store(0); for (int gs = 0; gs < 2; ++gs) { g_grab_sink[gs].store(0.0); g_grab_palm_in[gs].store(0.0); g_grab_off[gs].store(0.0); g_grab_yank[gs].store(0.0); g_grab_speed[gs].store(0.0); g_grab_close[gs].store(0.0); g_grab_trail[gs].store(0.0); }
