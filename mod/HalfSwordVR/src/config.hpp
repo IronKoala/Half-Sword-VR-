@@ -1757,8 +1757,8 @@ namespace hsvr
         // back broken -> both tonus 0), then the tilt check sets Fallen. The posed VR body can't sag, so when one of those
         // happens (a leg cut off, both legs at the game's zero tonus, the back broken) the mod hands his body to the game
         // (physics on, the view on his head) and gives it back when the game has him up again: Fallen set and then cleared
-        // (tilt under 15 deg after the game's own Get Up Rate, raised by moving the stick as flat's keys do). If the game's
-        // body never reaches Fallen within injury_fall_wait_s it held him and he is posed again.
+        // (tilt under 15 deg after the game's own Get Up Rate, raised by moving the stick as flat's keys do). Not Fallen for
+        // injury_fall_wait_s without a get-up = the game's body holds him up: posed again.
         // Leg health alone never drops you (flat with both legs at 5 health sags but stays up: round 2 legs_low).
         bool injury_leg_collapse = true;
         double injury_fall_wait_s = 12.0; // flat fell 4-9 s after a cut (round 2)

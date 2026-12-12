@@ -2708,6 +2708,8 @@ namespace
         int collapse_bits = 0;
         bool legs_down = false, legs_fell = false;
         double legs_down_since = -1.0;
+        double legs_gur_t = -100.0;     // last time the game's Get Up Rate was above 0 while down from his legs
+        double legs_upright_since = -1.0; // since when the game has had him not Fallen (while down from his legs)
         bool leg_cut[2] = {false, false};
         hsvr::Vec3 p[2], v[2];   // the hanging/flopping wrist point
         bool p_valid[2] = {false, false};
@@ -2870,7 +2872,7 @@ namespace
             g_inj.collapse_bits = bits;
             if (fresh && !g_inj.dead)
             {
-                if (!g_inj.legs_down) g_inj.legs_fell = false, g_inj.legs_down_since = now_s;
+                if (!g_inj.legs_down) g_inj.legs_fell = false, g_inj.legs_down_since = now_s, g_inj.legs_gur_t = -100.0, g_inj.legs_upright_since = -1.0;
                 g_inj.legs_down = true;
                 HSVR_LOG("Injury: legs give way (%s%s%s%s): the game's body takes over until it has him up again (Fallen %d, Leg L Tonus %.2f, Leg R Tonus %.2f)",
                          (fresh & 1) ? "left leg cut off " : "", (fresh & 2) ? "right leg cut off " : "", (fresh & 4) ? "both legs broken/dislocated " : "",
@@ -2883,13 +2885,22 @@ namespace
                     g_inj.legs_fell = true;
                     HSVR_LOG("Injury: the game has him Fallen %.1f s after his legs gave way", now_s - g_inj.legs_down_since);
                 }
+                double gur = read_number_variable(pawn, STR("Get Up Rate"));
+                if (gur > 0.01) g_inj.legs_gur_t = now_s;
+                if (fallen) g_inj.legs_upright_since = -1.0;
+                else if (g_inj.legs_upright_since < 0.0) g_inj.legs_upright_since = now_s;
+                // Up is the game's own get-up: its Get Up Rate working (from moving while Fallen) and then Fallen cleared
+                // (tilt under 15 deg). Fallen alone can drop to 0 for a moment while the body is still going down (round 4:
+                // cleared 0.5 s and 2.4 s after a cut with Get Up Rate 0, and he was posed upright on the stump). Not Fallen for
+                // injury_fall_wait_s without any get-up = the game's body is holding him up.
                 const char* up = nullptr;
+                double upright_s = g_inj.legs_upright_since < 0.0 ? 0.0 : now_s - g_inj.legs_upright_since;
                 if (!cfg.injury_limbs || !cfg.injury_leg_collapse || g_inj.dead)
                     up = "off";
-                else if (g_inj.legs_fell && !fallen)
-                    up = "the game has him up (Fallen cleared)";
-                else if (!g_inj.legs_fell && now_s - g_inj.legs_down_since >= cfg.injury_fall_wait_s)
-                    up = "the game's body held him (never Fallen)";
+                else if (g_inj.legs_fell && !fallen && now_s - g_inj.legs_gur_t < 1.0)
+                    up = "the game got him up (Get Up Rate, then Fallen cleared)";
+                else if (upright_s >= cfg.injury_fall_wait_s)
+                    up = g_inj.legs_fell ? "the game's body has held him upright (not Fallen) since" : "the game's body held him (never Fallen)";
                 if (up)
                 {
                     g_inj.legs_down = false;
