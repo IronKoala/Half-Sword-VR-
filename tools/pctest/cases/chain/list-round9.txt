@@ -1,0 +1,7 @@
+# Round 9 (2026-12-09): repeat the Flail_A swing at full fps (round 8's slow repeat had one 446 J sample), and the lantern
+# held still with and without mass conditioning (round 8: 0.63 J at rest, 1.8 J under tremor).
+swing_flail_a|steps-swing_flail_a.txt
+swing_flail_a_2|steps-swing_flail_a.txt
+swing_flail_a_3|steps-swing_flail_a.txt
+lantern|steps-lantern.txt
+lantern_nomass|steps-lantern.txt|pose_chain_mass_conditioning=0

@@ -1,0 +1,40 @@
+# Strapped shield on the left forearm, the left hand squeezes its handle twice (6 s, then 4 s). Fingers solved once the fist
+# settles, against the bar held in the hand (pose_wrap_mount_handle_in_hand), then kept: solves and shown curls must not change
+# between 2 s and 5 s of the grip. Thumb: the rig's thumb sensor reads lifted (a thumbs-up), the case Matthew saw jump.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.8:hsvr.player_immortal
+1:hsvr.squeeze 0 1
+1.5:hsvr.squeeze 0 0
+2.5:hsvr.clear_belt
+3:hsvr.give_weapon loadout left /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Heavy.Shield_Pavise_Heavy_C
+3.5:hsvr.arm_move 1
+4.5:hsvr.wait mount_off_l >= 0 2 0 strapped on the left forearm
+5.5:hsvr.expect finger_tips_l >= 0 (record) fingertips from the hand, open, cm
+5.55:hsvr.trigger 0 1
+5.6:hsvr.squeeze 0 1
+6.5:hsvr.expect mount_handle_l = 1 the fist is on a handle of the strapped shield
+7.5:hsvr.expect item_wrap_l = 1 the fingers wrap the handle (measured)
+7.55:hsvr.expect item_wrap_in_hand_l >= 0 (record) 1 = the bar is held in the hand, fingers kept
+7.6:hsvr.expect item_wrap_touch_l >= 0 (record) fingers touching the handle at 2 s
+7.7:hsvr.expect finger_tips_l >= 0 (record) fingertips from the hand at 2 s, cm
+7.75:hsvr.expect item_wrap_solves_l >= 0 (record) finger solves at 2 s
+7.8:hsvr.expect finger_curls_l >= 0 (record) shown curls summed at 2 s
+10.5:hsvr.expect item_wrap_touch_l >= 0 (record) fingers touching the handle at 5 s
+10.6:hsvr.expect finger_tips_l >= 0 (record) fingertips from the hand at 5 s, cm
+10.65:hsvr.expect item_wrap_solves_l >= 0 (record) finger solves at 5 s
+10.7:hsvr.expect finger_curls_l >= 0 (record) shown curls summed at 5 s
+10.8:hsvr.replay_mark
+11.5:hsvr.squeeze 0 0
+11.5:hsvr.trigger 0 0
+12.5:hsvr.expect item_wrap_l = 0 let go: no wrap
+13.5:hsvr.trigger 0 1
+13.55:hsvr.squeeze 0 1
+15.5:hsvr.expect finger_tips_l >= 0 (record) second grip: fingertips at 2 s, cm
+15.6:hsvr.expect finger_curls_l >= 0 (record) second grip: shown curls summed at 2 s
+15.7:hsvr.expect item_wrap_solves_l >= 0 (record) second grip: solves at 2 s
+17.5:hsvr.expect finger_curls_l >= 0 (record) second grip: shown curls summed at 4 s
+17.6:hsvr.expect item_wrap_solves_l >= 0 (record) second grip: solves at 4 s
+18:hsvr.squeeze 0 0
+18:hsvr.trigger 0 0
+21:quit

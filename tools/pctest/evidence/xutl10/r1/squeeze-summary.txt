@@ -1,0 +1,262 @@
+===== quick_strong-1
+  freeze  (929, 449, 85) -> unfreeze  (927, 451, 68) (1.50 s)
+  player actor 945,490 -> 940,499 over that time
+  at squeeze+: hand_l (947, 469, 141) tgt (961, 451, 121) | hand_r (977, 445, 130) tgt (976, 445, 129)
+  while frozen: 1 foe-part hits on the player; max moved 1.5 cm
+   [  134.294 b: left hand is held 41.6 cm short of your hand by his reach: looking at your controller (959 443 121)
+   [  134.295 b: left grip on Willie_BP_C_2147478427.CharacterMesh0 bone spine_05 (6.2 cm from the hand), a body: handed to the game's latch
+   [  134.296 b: right grip on Willie_BP_C_2147478427.CharacterMesh0 bone upperarm_l (16.1 cm from the hand), a body: handed to the game's latch
+   [  134.298 b: right hand: the game latched bone spine_05 (the mod picked upperarm_l; neck only within the aimed-hand 10 cm)
+   [  134.310 b: left hand: the game latched bone spine_05 (the mod picked spine_05; neck only within the aimed-hand 10 cm)
+   [  134.461 T OK: grabbed_r = 1 (is 1) after 0.02 s - his head is held (right)
+   [  134.475 T OK: grabbed_l = 1 (is 1) after 0.02 s - his head is held (left)
+  trap lines: 0 
+  neck_01 twist max -26
+===== quick_strong-2
+  freeze  (470, 720, 83) -> unfreeze  (472, 726, 70) (1.50 s)
+  player actor 433,708 -> 433,708 over that time
+  at squeeze+: hand_l (463, 713, 145) tgt (465, 715, 146) | hand_r (464, 742, 149) tgt (468, 740, 145)
+  while frozen: 4 foe-part hits on the player; max moved 0 cm
+   [  118.601 b: left grip on Willie_BP_C_2147478731.CharacterMesh0 bone Head (0.0 cm from the hand), a body: handed to the game's latch
+   [  118.601 b: right grip on Willie_BP_C_2147478731.CharacterMesh0 bone Head (4.9 cm from the hand), a body: handed to the game's latch
+   [  118.604 b: left hand: the game latched bone Head (the mod picked Head; neck only within the aimed-hand 10 cm)
+   [  118.604 b: right hand: the game latched bone Head (the mod picked Head; neck only within the aimed-hand 10 cm)
+   [  118.767 T OK: grabbed_r = 1 (is 1) after 0.02 s - his head is held (right)
+   [  118.780 T OK: grabbed_l = 1 (is 1) after 0.02 s - his head is held (left)
+  trap lines: 0 
+  neck_01 twist max -28
+===== quick_strong-3
+  freeze  (932, 447, 81) -> unfreeze  (929, 456, 73) (1.50 s)
+  player actor 942,491 -> 917,503 over that time
+  at squeeze+: hand_l (929, 466, 131) tgt (931, 463, 134) | hand_r (935, 453, 149) tgt (935, 453, 149)
+  while frozen: 3 foe-part hits on the player; max moved 4.1 cm
+   [  161.215 b: left hand is held 21.1 cm short of your hand by his reach: looking at your controller (934 450 137)
+   [  161.216 b: left grip on Willie_BP_C_2147478431.CharacterMesh0 bone upperarm_l (12.1 cm from the hand), a body: handed to the game's latch
+   [  161.217 b: right grip squeezed, nothing to grab within 18 cm 
+   [  161.219 b: left hand: the game latched bone clavicle_l (the mod picked upperarm_l; neck only within the aimed-hand 10 cm)
+   [  163.368 T TIMEOUT: grabbed_r = 1 (is 0) after 2.00 s - his head is held (right)
+   [  163.382 T OK: grabbed_l = 1 (is 1) after 0.02 s - his head is held (left)
+  trap lines: 0 
+  neck_01 twist max 34
+===== quick_strong-4
+  freeze  (721, 472, 81) -> unfreeze  (705, 482, 70) (1.49 s)
+  player actor 722,442 -> 722,442 over that time
+  at squeeze+: hand_l (716, 474, 146) tgt (716, 474, 146) | hand_r (692, 478, 146) tgt (692, 478, 146)
+  while frozen: 5 foe-part hits on the player; max moved 0 cm
+   [  166.158 b: left grip on Willie_BP_C_2147478522.CharacterMesh0 bone neck_01 (0.0 cm from the hand), a body: handed to the game's latch
+   [  166.159 b: right grip on Willie_BP_C_2147478522.CharacterMesh0 bone upperarm_l (9.8 cm from the hand), a body: handed to the game's latch
+   [  166.170 b: right hand: the game latched bone clavicle_l (the mod picked upperarm_l; neck only within the aimed-hand 10 cm)
+   [  166.301 T OK: grabbed_r = 1 (is 1) after 0.03 s - his head is held (right)
+   [  166.322 T OK: grabbed_l = 1 (is 1) after 0.02 s - his head is held (left)
+  trap lines: 0 
+  neck_01 twist max 26
+===== quick_weak-1
+  freeze  (959, 899, 92) -> unfreeze  (960, 907, 69) (1.49 s)
+  player actor 926,924 -> 900,877 over that time
+  at squeeze+: hand_l (933, 894, 148) tgt (940, 894, 154) | hand_r (957, 907, 144) tgt (957, 907, 144)
+  while frozen: 4 foe-part hits on the player; max moved 3.4 cm
+   [  109.292 b: left grip on Willie_BP_C_2147479207.CharacterMesh0 bone Head (0.0 cm from the hand), a body: handed to the game's latch
+   [  109.292 b: right grip on Willie_BP_C_2147479207.CharacterMesh0 bone hand_l (15.7 cm from the hand), a body: handed to the game's latch
+   [  109.295 b: left hand: the game latched bone Head (the mod picked Head; neck only within the aimed-hand 10 cm)
+   [  109.295 b: right hand: the game latched bone lowerarm_l (the mod picked hand_l; neck only within the aimed-hand 10 cm)
+   [  109.458 T OK: grabbed_r = 1 (is 1) after 0.02 s - his head is held (right)
+   [  109.472 T OK: grabbed_l = 1 (is 1) after 0.02 s - his head is held (left)
+   [  113.680 T TIMEOUT: neck_snaps = 1 (is 0) after 2.00 s - a quick two-handed twist snaps a badly hurt foe's neck
+  trap lines: 0 
+  neck_01 twist max 29
+===== quick_weak-2
+  freeze  (989, 739, 77) -> unfreeze  (977, 736, 71) (1.50 s)
+  player actor 1010,708 -> 1010,708 over that time
+  at squeeze+: hand_l (985, 724, 143) tgt (991, 733, 146) | hand_r (969, 724, 142) tgt (968, 725, 146)
+  while frozen: 4 foe-part hits on the player; max moved 0 cm
+   [   97.303 b: left grip on Willie_BP_C_2147479686.CharacterMesh0 bone Head (0.1 cm from the hand), a body: handed to the game's latch
+   [   97.303 b: right grip on Willie_BP_C_2147479686.CharacterMesh0 bone Head (3.4 cm from the hand), a body: handed to the game's latch
+   [   97.306 b: left hand: the game latched bone Head (the mod picked Head; neck only within the aimed-hand 10 cm)
+   [   97.306 b: right hand: the game latched bone Head (the mod picked Head; neck only within the aimed-hand 10 cm)
+   [   97.469 T OK: grabbed_r = 1 (is 1) after 0.02 s - his head is held (right)
+   [   97.483 T OK: grabbed_l = 1 (is 1) after 0.02 s - his head is held (left)
+   [   97.957 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 4 deg (dot 1.00) twist -25 [strain 0.00 state 1.00 health 0] neck_02(of neck_01)
+   [   98.165 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 13 deg (dot 0.97) twist -27 [strain 0.00 state 1.00 health 0] neck_02(of neck_01
+   [   98.377 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 5 deg (dot 1.00) twist -25 [strain 0.00 state 1.00 health 0] neck_02(of neck_01)
+   [   98.585 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 7 deg (dot 0.99) twist 9 [strain 0.00 state 1.00 health 0] neck_02(of neck_01): 
+   [   98.793 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 12 deg (dot 0.98) twist 18 [strain 0.00 state 1.00 health 0] neck_02(of neck_01)
+   [   99.002 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 9 deg (dot 0.99) twist 24 [strain 0.00 state 1.00 health 0] neck_02(of neck_01):
+   [   99.214 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 2 deg (dot 1.00) twist 19 [strain 0.00 state 1.00 health 0] neck_02(of neck_01):
+   [   99.423 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 5 deg (dot 1.00) twist 15 [strain 0.00 state 1.00 health 0] neck_02(of neck_01):
+   [   99.627 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 5 deg (dot 1.00) twist 23 [strain 0.00 state 0.99 health 0] neck_02(of neck_01):
+   [   99.694 T OK: neck_snaps = 1 (is 1) after 0.02 s - a quick two-handed twist snaps a badly hurt foe's neck
+   [   99.835 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 25 deg (dot 0.91) twist 16 [strain 0.00 state 0.99 health 0] neck_02(of neck_01)
+   [  100.044 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 20 deg (dot 0.94) twist 21 [strain 0.00 state 0.99 health 0] neck_02(of neck_01)
+   [  100.252 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 25 deg (dot 0.90) twist 22 [strain 0.00 state 0.99 health 0] neck_02(of neck_01)
+   [  100.460 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 24 deg (dot 0.91) twist 16 [strain 0.00 state 0.99 health 0] neck_02(of neck_01)
+   [  100.669 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 14 deg (dot 0.97) twist 15 [strain 0.00 state 0.99 health 0] neck_02(of neck_01)
+   [  100.877 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 23 deg (dot 0.92) twist 19 [strain 0.00 state 0.98 health 0] neck_02(of neck_01)
+   [  101.085 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 11 deg (dot 0.98) twist 27 [strain 0.00 state 0.98 health 0] neck_02(of neck_01)
+   [  101.294 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 25 deg (dot 0.91) twist 21 [strain 0.00 state 0.98 health 0] neck_02(of neck_01)
+   [  101.502 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 25 deg (dot 0.90) twist 10 [strain 0.00 state 0.98 health 0] neck_02(of neck_01)
+   [  101.710 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 28 deg (dot 0.88) twist -15 [strain 0.00 state 0.97 health 0] neck_02(of neck_01
+   [  101.919 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 22 deg (dot 0.93) twist 27 [strain 0.00 state 0.97 health 0] neck_02(of neck_01)
+   [  102.127 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 27 deg (dot 0.89) twist -21 [strain 0.00 state 0.97 health 0] neck_02(of neck_01
+   [  102.335 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 27 deg (dot 0.89) twist -5 [strain 0.00 state 0.97 health 0] neck_02(of neck_01)
+   [  102.544 nts: Willie_BP_C_2147479686 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 12 deg (dot 0.98) twist 18 [strain 0.00 state 0.97 health 0] neck_02(of neck_01)
+  trap lines: 0 
+  neck_01 twist max -27
+===== quick_weak-3
+  freeze  (454, 745, 79) -> unfreeze  (461, 732, 73) (1.50 s)
+  player actor 439,703 -> 465,686 over that time
+  at squeeze+: hand_l (420, 719, 144) tgt (430, 717, 144) | hand_r (421, 736, 152) tgt (442, 742, 145)
+  while frozen: 6 foe-part hits on the player; max moved 0.4 cm
+   [  140.195 b: left grip on Willie_BP_C_2147479418.CharacterMesh0 bone Head (5.7 cm from the hand), a body: handed to the game's latch
+   [  140.195 b: right grip on Willie_BP_C_2147479418.CharacterMesh0 bone Head (15.5 cm from the hand), a body: handed to the game's latch
+   [  140.198 b: left hand: the game latched bone Head (the mod picked Head; neck only within the aimed-hand 10 cm)
+   [  140.198 b: right hand: the game latched bone Head (the mod picked Head; neck only within the aimed-hand 10 cm)
+   [  140.347 T OK: grabbed_r = 1 (is 1) after 0.02 s - his head is held (right)
+   [  140.361 T OK: grabbed_l = 1 (is 1) after 0.02 s - his head is held (left)
+   [  140.877 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 11 deg (dot 0.98) twist -10 [strain 0.00 state 1.00 health 0] neck_02(of neck_01
+   [  141.085 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 10 deg (dot 0.98) twist 27 [strain 0.00 state 1.00 health 0] neck_02(of neck_01)
+   [  141.295 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 15 deg (dot 0.97) twist 27 [strain 0.00 state 1.00 health 0] neck_02(of neck_01)
+   [  141.503 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 5 deg (dot 1.00) twist 25 [strain 0.00 state 1.00 health 0] neck_02(of neck_01):
+   [  141.712 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 7 deg (dot 0.99) twist 24 [strain 0.00 state 1.00 health 0] neck_02(of neck_01):
+   [  141.920 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 1 deg (dot 1.00) twist 25 [strain 0.00 state 1.00 health 0] neck_02(of neck_01):
+   [  142.129 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 11 deg (dot 0.98) twist 25 [strain 0.00 state 1.00 health 0] neck_02(of neck_01)
+   [  142.336 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 16 deg (dot 0.96) twist 25 [strain 0.00 state 1.00 health 0] neck_02(of neck_01)
+   [  142.546 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 24 deg (dot 0.91) twist 24 [strain 0.00 state 0.99 health 0] neck_02(of neck_01)
+   [  142.585 T OK: neck_snaps = 1 (is 1) after 0.02 s - a quick two-handed twist snaps a badly hurt foe's neck
+   [  142.759 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 17 deg (dot 0.96) twist 18 [strain 0.00 state 0.99 health 0] neck_02(of neck_01)
+   [  142.965 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 15 deg (dot 0.96) twist 23 [strain 0.00 state 0.99 health 0] neck_02(of neck_01)
+   [  143.178 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 10 deg (dot 0.99) twist 18 [strain 0.00 state 0.99 health 0] neck_02(of neck_01)
+   [  143.385 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 23 deg (dot 0.92) twist 24 [strain 0.00 state 0.99 health 0] neck_02(of neck_01)
+   [  143.597 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 21 deg (dot 0.94) twist 25 [strain 0.00 state 0.99 health 0] neck_02(of neck_01)
+   [  143.807 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 14 deg (dot 0.97) twist 25 [strain 0.00 state 0.98 health 0] neck_02(of neck_01)
+   [  144.020 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 12 deg (dot 0.98) twist 23 [strain 0.00 state 0.98 health 0] neck_02(of neck_01)
+   [  144.235 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 16 deg (dot 0.96) twist 24 [strain 0.00 state 0.98 health 0] neck_02(of neck_01)
+   [  144.455 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 26 deg (dot 0.90) twist -6 [strain 0.00 state 0.98 health 0] neck_02(of neck_01)
+   [  144.660 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 10 deg (dot 0.98) twist 25 [strain 0.00 state 0.97 health 0] neck_02(of neck_01)
+   [  144.867 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 27 deg (dot 0.89) twist 20 [strain 0.00 state 0.97 health 0] neck_02(of neck_01)
+   [  145.076 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 22 deg (dot 0.93) twist 7 [strain 0.00 state 0.97 health 0] neck_02(of neck_01):
+   [  145.285 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 26 deg (dot 0.90) twist 22 [strain 0.00 state 0.97 health 0] neck_02(of neck_01)
+   [  145.494 nts: Willie_BP_C_2147479418 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 19 deg (dot 0.95) twist 11 [strain 0.00 state 0.96 health 0] neck_02(of neck_01)
+  trap lines: 0 
+  neck_01 twist max 28
+===== quick_weak-4
+  freeze  (498, 939, 76) -> unfreeze  (524, 948, 72) (1.46 s)
+  player actor 482,958 -> 485,963 over that time
+  at squeeze+: hand_l (515, 946, 148) tgt (517, 944, 148) | hand_r (528, 966, 142) tgt (529, 966, 143)
+  while frozen: 3 foe-part hits on the player; max moved 0.7 cm
+   [  141.991 b: left grip on Willie_BP_C_2147479355.CharacterMesh0 bone Head (3.0 cm from the hand), a body: handed to the game's latch
+   [  141.991 b: right grip on Willie_BP_C_2147479355.CharacterMesh0 bone upperarm_l (10.5 cm from the hand), a body: handed to the game's latch
+   [  141.997 b: left hand: the game latched bone Head (the mod picked Head; neck only within the aimed-hand 10 cm)
+   [  141.997 b: right hand: the game latched bone clavicle_l (the mod picked upperarm_l; neck only within the aimed-hand 10 cm)
+   [  142.182 T OK: grabbed_r = 1 (is 1) after 0.03 s - his head is held (right)
+   [  142.216 T OK: grabbed_l = 1 (is 1) after 0.05 s - his head is held (left)
+   [  146.418 T TIMEOUT: neck_snaps = 1 (is 0) after 2.00 s - a quick two-handed twist snaps a badly hurt foe's neck
+  trap lines: 0 
+  neck_01 twist max 26
+===== two_hand_head-1
+  freeze  (420, 504, 86) -> unfreeze  (419, 492, 71) (1.50 s)
+  player actor 459,466 -> 477,442 over that time
+  at squeeze+: hand_l (420, 476, 140) tgt (423, 476, 140) | hand_r (409, 464, 139) tgt (409, 464, 139)
+  while frozen: 0 foe-part hits on the player; max moved 4.6 cm
+   [   59.303 b: left grip squeezed, nothing to grab within 18 cm 
+   [   59.304 b: right grip squeezed, nothing to grab within 18 cm 
+   [   61.441 T TIMEOUT: grabbed_r = 1 (is 0) after 2.00 s - his head is held (right)
+   [   63.434 T TIMEOUT: grabbed_l = 1 (is 0) after 2.00 s - his head is held (left)
+   [   68.851 T TIMEOUT: neck_snaps = 1 (is 0) after 4.00 s - the two-handed wrench snaps his neck
+  trap lines: 0 
+===== two_hand_head-2
+  freeze  (970, 739, 89) -> unfreeze  (972, 732, 68) (1.50 s)
+  player actor 1014,707 -> 1039,699 over that time
+  at squeeze+: hand_l (1007, 744, 154) tgt (988, 747, 141) | hand_r (1003, 732, 156) tgt (984, 728, 142)
+  while frozen: 0 foe-part hits on the player; max moved 1.0 cm
+   [   51.315 b: left grip on Willie_BP_C_2147481227.CharacterMesh0 bone upperarm_r (6.8 cm from the hand), a body: handed to the game's latch
+   [   51.315 b: right hand is held 12.2 cm short of your hand by his reach: looking at your controller (976 730 142)
+   [   51.316 b: right grip on Willie_BP_C_2147481227.CharacterMesh0 bone upperarm_r (4.8 cm from the hand), a body: handed to the game's latch
+   [   51.320 b: left hand: the game latched bone upperarm_r (the mod picked upperarm_r; neck only within the aimed-hand 10 cm)
+   [   51.320 b: right hand: the game latched bone upperarm_r (the mod picked upperarm_r; neck only within the aimed-hand 10 cm)
+   [   51.467 T OK: grabbed_r = 1 (is 1) after 0.02 s - his head is held (right)
+   [   51.481 T OK: grabbed_l = 1 (is 1) after 0.02 s - his head is held (left)
+   [   56.884 T TIMEOUT: neck_snaps = 1 (is 0) after 4.00 s - the two-handed wrench snaps his neck
+  trap lines: 0 
+  neck_01 twist max -40
+===== two_hand_head-3
+  freeze  (927, 454, 69) -> unfreeze  (929, 456, 68) (3.33 s)
+  player actor 945,490 -> 949,482 over that time
+  at squeeze+: hand_l (955, 487, 145) tgt (964, 493, 145) | hand_r (927, 463, 152) tgt (907, 468, 145)
+  while frozen: 4 foe-part hits on the player; max moved 0.7 cm
+   [   87.898 b: left grip squeezed, nothing to grab within 18 cm 
+   [   87.899 b: right grip on Willie_BP_C_2147481066.CharacterMesh0 bone hand_r (16.9 cm from the hand), a body: handed to the game's latch
+   [   87.904 b: right hand: the game latched bone hand_r (the mod picked hand_r; neck only within the aimed-hand 10 cm)
+   [   88.012 T OK: grabbed_r = 1 (is 1) after 0.22 s - his head is held (right)
+   [   90.188 T TIMEOUT: grabbed_l = 1 (is 0) after 2.19 s - his head is held (left)
+   [   95.772 T TIMEOUT: neck_snaps = 1 (is 0) after 4.16 s - the two-handed wrench snaps his neck
+  trap lines: 0 
+  neck_01 twist max -27
+===== two_hand_head-4
+  freeze  (872, 918, 83) -> unfreeze  (865, 907, 79) (1.49 s)
+  player actor 926,930 -> 926,930 over that time
+  at squeeze+: hand_l (876, 917, 154) tgt (876, 917, 154) | hand_r (865, 895, 154) tgt (865, 894, 154)
+  while frozen: 0 foe-part hits on the player; max moved 0 cm
+   [   73.634 b: left grip on Willie_BP_C_2147481211.CharacterMesh0 bone clavicle_r (4.6 cm from the hand), a body: handed to the game's latch
+   [   73.635 b: right grip on Willie_BP_C_2147481211.CharacterMesh0 bone clavicle_l (9.0 cm from the hand), a body: handed to the game's latch
+   [   73.640 b: left hand: the game latched bone spine_05 (the mod picked clavicle_r; neck only within the aimed-hand 10 cm)
+   [   73.640 b: right hand: the game latched bone spine_05 (the mod picked clavicle_l; neck only within the aimed-hand 10 cm)
+   [   73.748 T OK: grabbed_r = 1 (is 1) after 0.05 s - his head is held (right)
+   [   73.794 T OK: grabbed_l = 1 (is 1) after 0.05 s - his head is held (left)
+   [   79.484 T TIMEOUT: neck_snaps = 1 (is 0) after 4.02 s - the two-handed wrench snaps his neck
+  trap lines: 0 
+  neck_01 twist max -36
+===== two_hand_head_70-1
+  freeze  (753, 969, 81) -> unfreeze  (750, 974, 72) (1.50 s)
+  player actor 713,1000 -> 656,985 over that time
+  at squeeze+: hand_l (749, 981, 134) tgt (749, 981, 134) | hand_r (760, 983, 146) tgt (760, 983, 146)
+  while frozen: 3 foe-part hits on the player; max moved 7.7 cm
+   [   29.280 b: left grip on Willie_BP_C_2147481949.CharacterMesh0 bone upperarm_l (6.8 cm from the hand), a body: handed to the game's latch
+   [   29.280 b: right grip squeezed, nothing to grab within 18 cm 
+   [   29.283 b: left hand: the game latched bone clavicle_l (the mod picked upperarm_l; neck only within the aimed-hand 10 cm)
+   [   31.423 T TIMEOUT: grabbed_r = 1 (is 0) after 2.00 s - his head is held (right)
+   [   33.424 T TIMEOUT: grabbed_l = 1 (is 0) after 2.00 s - his head is held (left)
+   [   39.623 T TIMEOUT: neck_snaps = 1 (is 0) after 3.00 s - a 70 deg two-handed wrench on an awake foe snaps his neck
+  trap lines: 0 
+  neck_01 twist max 37
+===== two_hand_head_70-2
+  freeze  (494, 908, 90) -> unfreeze  (497, 914, 68) (1.50 s)
+  player actor 482,958 -> 481,958 over that time
+  at squeeze+: hand_l (503, 904, 132) tgt (498, 901, 145) | hand_r (518, 921, 123) tgt (524, 923, 145)
+  while frozen: 1 foe-part hits on the player; max moved 0.3 cm
+   [   25.256 b: left grip on Willie_BP_C_2147482025.CharacterMesh0 bone Head (1.0 cm from the hand), a body: handed to the game's latch
+   [   25.257 b: right grip on Willie_BP_C_2147482025.CharacterMesh0 bone Head (7.6 cm from the hand), a body: handed to the game's latch
+   [   25.259 b: left hand: the game latched bone Head (the mod picked Head; neck only within the aimed-hand 10 cm)
+   [   25.259 b: right hand: the game latched bone Head (the mod picked Head; neck only within the aimed-hand 10 cm)
+   [   25.422 T OK: grabbed_r = 1 (is 1) after 0.02 s - his head is held (right)
+   [   25.435 T OK: grabbed_l = 1 (is 1) after 0.02 s - his head is held (left)
+   [   31.644 T TIMEOUT: neck_snaps = 1 (is 0) after 3.00 s - a 70 deg two-handed wrench on an awake foe snaps his neck
+  trap lines: 0 
+  neck_01 twist max 30
+===== two_hand_head_70-3
+  freeze  (480, 495, 72) -> unfreeze  (477, 516, 69) (1.62 s)
+  player actor 460,477 -> 458,475 over that time
+  at squeeze+: hand_l (474, 495, 144) tgt (474, 495, 144) | hand_r (465, 520, 147) tgt (465, 520, 147)
+  while frozen: 6 foe-part hits on the player; max moved 0 cm
+   [   45.270 b: left grip on Willie_BP_C_2147481965.CharacterMesh0 bone upperarm_l (8.8 cm from the hand), a body: handed to the game's latch
+   [   45.271 b: right grip on Willie_BP_C_2147481965.CharacterMesh0 bone upperarm_l (10.8 cm from the hand), a body: handed to the game's latch
+   [   45.277 b: left hand: the game latched bone clavicle_l (the mod picked upperarm_l; neck only within the aimed-hand 10 cm)
+   [   45.277 b: right hand: the game latched bone clavicle_l (the mod picked upperarm_l; neck only within the aimed-hand 10 cm)
+   [   45.396 T OK: grabbed_r = 1 (is 1) after 0.12 s - his head is held (right)
+   [   45.517 T OK: grabbed_l = 1 (is 1) after 0.12 s - his head is held (left)
+   [   51.788 T TIMEOUT: neck_snaps = 1 (is 0) after 3.03 s - a 70 deg two-handed wrench on an awake foe snaps his neck
+  trap lines: 0 
+  neck_01 twist max -26
+===== two_hand_head_70-4
+  freeze  (462, 520, 90) -> unfreeze  (457, 517, 69) (1.50 s)
+  player actor 460,477 -> 460,477 over that time
+  at squeeze+: hand_l (467, 506, 148) tgt (465, 504, 147) | hand_r (446, 520, 147) tgt (445, 519, 147)
+  while frozen: 5 foe-part hits on the player; max moved 0 cm
+   [   30.917 b: left grip on Willie_BP_C_2147481971.CharacterMesh0 bone Head (4.6 cm from the hand), a body: handed to the game's latch
+   [   30.918 b: right grip on Willie_BP_C_2147481971.CharacterMesh0 bone Head (7.8 cm from the hand), a body: handed to the game's latch
+   [   30.924 b: left hand: the game latched bone Head (the mod picked Head; neck only within the aimed-hand 10 cm)
+   [   30.924 b: right hand: the game latched bone Head (the mod picked Head; neck only within the aimed-hand 10 cm)
+   [   31.136 T OK: grabbed_r = 1 (is 1) after 0.06 s - his head is held (right)
+   [   31.206 T OK: grabbed_l = 1 (is 1) after 0.06 s - his head is held (left)
+   [   37.439 T TIMEOUT: neck_snaps = 1 (is 0) after 3.02 s - a 70 deg two-handed wrench on an awake foe snaps his neck
+  trap lines: 0 
+  neck_01 twist max -33

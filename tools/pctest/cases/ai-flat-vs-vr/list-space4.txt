@@ -1,0 +1,5 @@
+# Foe spacing fix (2026-12-10): + head pitch in the look dot; 4 runs
+sp4_r1|steps-vr-look.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3
+sp4_r2|steps-vr-look.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3
+sp4_r3|steps-vr-look.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3
+sp4_r4|steps-vr-look.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3

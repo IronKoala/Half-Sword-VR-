@@ -1,0 +1,19 @@
+# Round 3: arm levers to his hand (not the weapon's drifting point) = the small-Willie runaway fix; and the contact gain swept
+# (1 / 2 / 4) to find the one whose give matches flat Half Sword's (run 1 flat_* rows). Free hold checks: vr_small_sword, vr_small_pollaxe.
+vr_small_sword|steps-vr_small_sword.txt
+vr_small_pollaxe|steps-vr_small_pollaxe.txt
+c1_small_sword|steps-c_vr_small_sword.txt|pose_contact_gain=1
+c1_med_knife|steps-c_vr_med_knife.txt|pose_contact_gain=1
+c1_med_sword|steps-c_vr_med_sword.txt|pose_contact_gain=1
+c1_big_sword|steps-c_vr_big_sword.txt|pose_contact_gain=1
+c1_med_pollaxe|steps-c_vr_med_pollaxe.txt|pose_contact_gain=1
+c2_small_sword|steps-c_vr_small_sword.txt|pose_contact_gain=2
+c2_med_knife|steps-c_vr_med_knife.txt|pose_contact_gain=2
+c2_med_sword|steps-c_vr_med_sword.txt|pose_contact_gain=2
+c2_big_sword|steps-c_vr_big_sword.txt|pose_contact_gain=2
+c2_med_pollaxe|steps-c_vr_med_pollaxe.txt|pose_contact_gain=2
+c4_small_sword|steps-c_vr_small_sword.txt|pose_contact_gain=4
+c4_med_knife|steps-c_vr_med_knife.txt|pose_contact_gain=4
+c4_med_sword|steps-c_vr_med_sword.txt|pose_contact_gain=4
+c4_big_sword|steps-c_vr_big_sword.txt|pose_contact_gain=4
+c4_med_pollaxe|steps-c_vr_med_pollaxe.txt|pose_contact_gain=4

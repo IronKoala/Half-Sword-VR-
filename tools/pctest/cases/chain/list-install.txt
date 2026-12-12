@@ -1,0 +1,5 @@
+# Sanity before installing the flail fix merged with the pavise hang build (dtzv14 b7844fd).
+swing_flail_a|steps-swing_flail_a.txt
+flail_a|steps-flail_a.txt
+swing_lantern|steps-swing_lantern.txt
+swing_flail_b|steps-swing_flail_b.txt

@@ -1,0 +1,7 @@
+# Round 37: which UFunctions does the MOD call on the held flail (actor, parts, its joints) each second? "Chain: mod calls on" lines. VR hold, VR with the game's grip, and flat. Runs 1 on C, 2 on D.
+rest_kin_1|steps-flail_a_nokick_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_gamegrip_1|steps-flail_a_nokick_gamegrip.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+flat_flail_a_1|steps-flat_flail_a.txt
+rest_kin_2|steps-flail_a_nokick_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_gamegrip_2|steps-flail_a_nokick_gamegrip.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+flat_flail_a_2|steps-flat_flail_a.txt

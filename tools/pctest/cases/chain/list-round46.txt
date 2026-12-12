@@ -1,0 +1,13 @@
+# Round 46: in VR his body is kinematic, so the held flail is its OWN physics island (in flat it shares Willie's island, solved with his bodies' iteration counts). Matched swing from a dead stop with the solver's position/velocity iterations raised to 32/8 (global cvar, TEST ONLY) vs as is; 6 runs each. Odd runs on C, even on D.
+sw12_it_1|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_it32_1|steps-swing12_flail_a_still_it32.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_it_2|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_it32_2|steps-swing12_flail_a_still_it32.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_it_3|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_it32_3|steps-swing12_flail_a_still_it32.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_it_4|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_it32_4|steps-swing12_flail_a_still_it32.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_it_5|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_it32_5|steps-swing12_flail_a_still_it32.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_it_6|steps-swing12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_it32_6|steps-swing12_flail_a_still_it32.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25

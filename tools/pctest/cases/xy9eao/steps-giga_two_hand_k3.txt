@@ -1,0 +1,29 @@
+# xy9eao (b): big Willie (copy with the big save, Muscle Rate 2), a Knight sword (Knight 3) in the right hand, the left hand squeezes
+# right beside the first hand on the handle. Before: "no room beside the first hand"; now the second hand takes the handle's end
+# ("Two hands: left hand on ... at its end") or there is room.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+0.7:hsvr.pawn_set Muscle Rate 2
+0.7:hsvr.passport_set Weight 2
+0.7:hsvr.passport_set Height 2
+0.8:hsvr.player_event Set Character Height
+0.8:hsvr.pawn_call Event Gain Muscle
+0.8:hsvr.player_immortal
+1:hsvr.squeeze 0 1
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 0 0
+1.5:hsvr.squeeze 1 0
+2.4:hsvr.expect held_r = 0 right hand empty
+2.5:hsvr.arm_move 1
+2.6:hsvr.pawn_call Event Clear Sheathed Weapon Slots
+3:hsvr.squeeze 1 1
+3.5:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+5.5:hsvr.expect held_r = 1 sword (Knight 3) in the right hand
+5.6:hsvr.expect var:Muscle_Rate > -5 (record) his Muscle Rate
+6:hsvr.arm_move 7 6 1
+7.5:hsvr.arm_move 7 6 1
+8:hsvr.squeeze 0 1
+9.5:hsvr.expect two_hand = 1 the second hand took the handle beside the first
+9.6:hsvr.expect two_gap >= 0 (record) hands apart, cm
+10.5:quit

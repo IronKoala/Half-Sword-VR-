@@ -1,0 +1,8 @@
+# 57ijhu r5: lock on (bcbeccb defaults) vs off (pose_mount_locked_cm=0): strap grip twist and bash strength, each twice.
+grip_twist_fist|../dec07-pavise/steps-grip_twist_fist.txt
+bash_heavy_r|../pavise-bash/steps-bash_heavy_r.txt
+bash_light_r|../pavise-bash/steps-bash_light_r.txt
+sm_grip_heavy_l|../shield-mount/steps-sm_grip_heavy_l.txt
+old_grip_twist_fist|../dec07-pavise/steps-grip_twist_fist.txt|pose_mount_locked_cm=0
+old_bash_heavy_r|../pavise-bash/steps-bash_heavy_r.txt|pose_mount_locked_cm=0
+old_bash_light_r|../pavise-bash/steps-bash_light_r.txt|pose_mount_locked_cm=0
