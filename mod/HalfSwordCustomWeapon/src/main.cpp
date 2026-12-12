@@ -2671,7 +2671,7 @@ namespace
     {
         std::wstring id, dir, title, model; // dir ends with a slash; model: file name without .obj
         bool free_play = true, progression = false;
-        int tier = 3;      // progression: the player's rank it needs (0 Beggar .. 7 Knight)
+        int tier = 3;      // the weapon's Tier (Enum_Ranks 0 Beggar .. 8 Lord); progression: the rank it needs
         int price = 0;     // progression: the merchant's asking price in crowns (0: by tier)
         std::string scabbard = "fit"; // fit, a game scabbard's short name (SS25 .. LS110), own, none
         int kind = K_ARMING;
@@ -2751,7 +2751,7 @@ namespace
             pk.model = widen(model);
             pk.free_play = !kv.count("free_play") || kv["free_play"] != "0";
             pk.progression = kv.count("progression") && kv["progression"] == "1";
-            if (kv.count("tier")) pk.tier = (std::max)(0, (std::min)(7, atoi(kv["tier"].c_str())));
+            if (kv.count("tier")) pk.tier = (std::max)(0, (std::min)(8, atoi(kv["tier"].c_str())));
             if (kv.count("price")) pk.price = (std::max)(0, atoi(kv["price"].c_str()));
             if (kv.count("scabbard")) pk.scabbard = kv["scabbard"];
             const ModelData* d = model_data(pk.dir + pk.model);
@@ -2902,6 +2902,8 @@ namespace
         return !g_tmpl[K_ARMING].empty();
     }
 
+    void put_number(uint8_t* passport, FProperty* p, double v);
+
     bool make_passport(const Pack& pk, std::vector<uint8_t>& out)
     {
         if (!carrier_templates()) return false;
@@ -2911,6 +2913,8 @@ namespace
         out = g_tmpl[k];
         passport_name(out.data()) = pk.marker;
         *reinterpret_cast<int32_t*>(out.data() + g_pp.id) = pk.hash;
+        // The chosen tier, in free play too (ModularWeaponBP copies a non-zero passport Tier onto the weapon).
+        put_number(out.data(), g_pp.tier_p, pk.tier);
         return true;
     }
 

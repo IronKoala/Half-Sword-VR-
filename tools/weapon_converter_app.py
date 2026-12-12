@@ -68,7 +68,8 @@ SCABBARDS = [("Game scabbard, best fit", "fit"), ("Game: short sword 25", "SS25"
              ("Game: arming sword 60", "AS60"), ("Game: arming sword 70", "AS70"), ("Game: long sword 75", "LS75"),
              ("Game: bastard sword 85", "BS85"), ("Game: bastard sword 100", "BS100"), ("Game: long sword 110", "LS110"),
              ("Own model...", "own"), ("None (on the belt)", "none")]
-RANKS = ["Beggar", "Peasant", "Commoner", "Militia", "Soldier", "Veteran", "Man-at-arms", "Knight"]
+# The game's Enum_Ranks, 0..8 (a weapon passport's Tier is one of these).
+RANKS = ["Beggar", "Peasant", "Commoner", "Militia", "Soldier", "Veteran", "Man-at-arms", "Knight", "Lord"]
 STAT_FIELDS = (("edge_sharp", "Edge sharpness"), ("tip_sharp", "Point sharpness"), ("rigidity", "Rigidity"))
 ZONE_COLOURS = {"Pommel": "#b07a3c", "Grip": "#7a4a2a", "Guard": "#c9a227", "Head": "#8fa3b8"}
 # Display units. Everything inside stays centimetres and kilograms; only what is shown and typed changes.
@@ -528,7 +529,7 @@ class App:
         game4.pack(anchor="w", pady=(4, 0))
         ttk.Checkbutton(game4, text="Half-size textures (spawns faster, less video memory, a bit softer)",
                         variable=self.half_tex_var).pack(side="left")
-        ttk.Label(game2, text="Progression: sold from rank").pack(side="left", padx=(0, 3))
+        ttk.Label(game2, text="Tier").pack(side="left", padx=(0, 3))
         self.rank_var = tk.StringVar(value=RANKS[3])
         ttk.Combobox(game2, textvariable=self.rank_var, values=RANKS, state="readonly", width=12).pack(side="left", padx=(0, 10))
         ttk.Label(game2, text="price (crowns)").pack(side="left", padx=(0, 3))
@@ -543,8 +544,8 @@ class App:
         self.scab_flip_var = tk.BooleanVar(value=False)
         ttk.Checkbutton(game2, text="mouth is the narrow end", variable=self.scab_flip_var).pack(side="left")
         ttk.Label(form, text="Install adds the weapon to the game as a new weapon: in free play's weapon list, "
-                             "and/or for sale at the merchant in progression once you reach that rank (price "
-                             "empty: by rank).",
+                             "and/or for sale at the merchant in progression once you reach its tier (price "
+                             "empty: by tier). The tier is the weapon's rank, Beggar to Lord.",
                   foreground="#777", wraplength=640).grid(row=15, column=1, columnspan=2, sticky="w", padx=8)
         ttk.Label(form, text="Damage").grid(row=12, column=0, sticky="w", **pad)
         dmg = ttk.Frame(form)
