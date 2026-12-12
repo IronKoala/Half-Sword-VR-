@@ -829,7 +829,7 @@ namespace
             {
                 std::wstring n = member->GetName();
                 if (n == want) return member;
-                if (n.size() < want.size() + 36 || n.compare(0, want.size(), want) != 0 || n[want.size()] != L'_') continue;
+                if (n.size() < want.size() + 35 || n.compare(0, want.size(), want) != 0 || n[want.size()] != L'_') continue;
                 size_t i = want.size() + 1, digits = 0;
                 while (i < n.size() && std::iswdigit(n[i])) ++i, ++digits;
                 if (!digits || i >= n.size() || n[i] != L'_' || n.size() - i - 1 != 32) continue;
@@ -896,7 +896,9 @@ namespace
             UFunction* fn = bp_bound_function(cls, STR("InputActionDelegateBinding"), STR("InputActionDelegateBindings"), [&](UScriptStruct* type, const uint8_t* e) {
                 FProperty* an = struct_member(type, STR("InputActionName"));
                 FProperty* ke = struct_member(type, STR("InputKeyEvent"));
-                return an && ke && reinterpret_cast<const FName*>(e + an->GetOffset_Internal())->ToString() == want && *(e + ke->GetOffset_Internal()) == (uint8_t)key_event;
+                // FNames compare without case, and the stored text's case can differ from the editor's ("SloMo").
+                return an && ke && _wcsicmp(reinterpret_cast<const FName*>(e + an->GetOffset_Internal())->ToString().c_str(), want.c_str()) == 0 &&
+                       *(e + ke->GetOffset_Internal()) == (uint8_t)key_event;
             });
             HSVR_LOG("Bindings: %ls input action %ls %s runs %ls", cls->GetName().c_str(), action, key_event ? "released" : "pressed",
                      fn ? fn->GetName().c_str() : STR("NOTHING FOUND"));
@@ -913,8 +915,8 @@ namespace
             UFunction* fn = bp_bound_function(cls, STR("ComponentDelegateBinding"), STR("ComponentDelegateBindings"), [&](UScriptStruct* type, const uint8_t* e) {
                 FProperty* cn = struct_member(type, STR("ComponentPropertyName"));
                 FProperty* dn = struct_member(type, STR("DelegatePropertyName"));
-                return cn && dn && reinterpret_cast<const FName*>(e + cn->GetOffset_Internal())->ToString() == c &&
-                       reinterpret_cast<const FName*>(e + dn->GetOffset_Internal())->ToString() == d;
+                return cn && dn && _wcsicmp(reinterpret_cast<const FName*>(e + cn->GetOffset_Internal())->ToString().c_str(), c.c_str()) == 0 &&
+                       _wcsicmp(reinterpret_cast<const FName*>(e + dn->GetOffset_Internal())->ToString().c_str(), d.c_str()) == 0;
             });
             HSVR_LOG("Bindings: %ls %ls.%ls runs %ls", cls->GetName().c_str(), component, delegate, fn ? fn->GetName().c_str() : STR("NOTHING FOUND"));
             return fn;
