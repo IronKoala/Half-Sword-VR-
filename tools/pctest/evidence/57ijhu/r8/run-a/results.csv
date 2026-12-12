@@ -1,0 +1,6 @@
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+bash_heavy_r,fresh,1,1,16,0,pass,19,722 1001,,72
+bash_light_r,fresh,2,1,16,0,pass,19,433 708,,72
+sm_grip_heavy_l,fresh,3,1,19,0,pass,45,923 927,,72
+sm_two_hand_heavy_l,fresh,4,1,22,0,pass,58,923 927,,71.2
+heavy_fingers,fresh,5,1,18,0,pass,27,1010 708,replay-2026-12-11_23-27-59.csv,72

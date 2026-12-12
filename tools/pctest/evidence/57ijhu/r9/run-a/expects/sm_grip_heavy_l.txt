@@ -1,0 +1,20 @@
+32.656 EXPECT PASS: strap_l = 1 (is 1) - B1: in the hand by the strap
+32.656 EXPECT PASS: mount_off_l < 0 (is -1) - B1: not on the forearm
+39.086 EXPECT PASS: strap_r = 1 (is 1) - B2: passed, by the strap
+39.086 EXPECT PASS: held_l = 0 (is 0) - B2: the first hand has it no more
+40.586 EXPECT PASS: strap_r = 1 (is 1) - B2: the first hand opening takes nothing away
+50.992 EXPECT PASS: mount_off_l >= 0 (is 0.899742) - B3: on the other forearm
+50.992 EXPECT PASS: held_r = 0 (is 0) - B3: let go
+50.992 EXPECT PASS: held_l = 0 (is 0) - B3: Weapon of that side stays None
+56.576 EXPECT PASS: mount_handle_l = 1 (is 1) - grip: fist on its handle
+56.576 EXPECT PASS: mount_off_l >= 0 (is 0.0157376) - grip: still strapped on the forearm
+56.576 EXPECT PASS: held_l = 0 (is 0) - grip: not taken into the hand
+57.284 EXPECT PASS: mount_off_l < 4 (is 0.0249153) - grip: not moved off its place on the forearm
+58.784 EXPECT PASS: mount_off_l >= 0 (is 0.0126202) - held: still strapped after 3 s
+58.784 EXPECT PASS: mount_handle_l = 1 (is 1) - held: fist still on the handle
+58.784 EXPECT PASS: mount_off_l < 4 (is 0.0126202) - held: on its place
+59.576 EXPECT PASS: mount_off_l >= 0 (is 0.0160416) - open: still strapped
+59.576 EXPECT PASS: mount_handle_l = 0 (is 0) - open: hand off the handle
+59.576 EXPECT PASS: held_l = 0 (is 0) - open: that hand free
+60.993 EXPECT PASS: mount_off_l >= 0 (is 0.0234982) - open: still mounted, not dropped
+62.285 Case: end sm_grip_heavy_l (#1): 19 check(s) passed, 0 failed

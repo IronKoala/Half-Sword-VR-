@@ -1,0 +1,89 @@
+[   20.644] [t45956] Script: 13 s: hsvr.case_here bash_heavy_r (05:34:47.333 UTC)
+[   21.144] [t45956] Script: 14 s: hsvr.wait room_ready = 1 6 0 room revealed (05:34:47.832 UTC)
+[   21.269] [t45956] Script: 14 s: hsvr.expect room_foes = 1 the one passive foe (05:34:47.957 UTC)
+[   21.269] [t45956] EXPECT PASS: room_foes = 1 (is 1) - the one passive foe
+[   21.463] [t45956] Script: 14 s: hsvr.player_immortal (05:34:48.152 UTC)
+[   21.658] [t45956] Script: 14 s: hsvr.squeeze 0 1 (05:34:48.346 UTC)
+[   21.658] [t45956] Script: 14 s: hsvr.squeeze 1 1 (05:34:48.346 UTC)
+[   22.060] [t45956] Script: 14 s: hsvr.squeeze 0 0 (05:34:48.749 UTC)
+[   22.060] [t45956] Script: 14 s: hsvr.squeeze 1 0 (05:34:48.749 UTC)
+[   22.560] [t45956] Script: 15 s: hsvr.expect held_r = 0 right hand empty (the test room starts him with a crossbow) (05:34:49.249 UTC)
+[   22.560] [t45956] EXPECT PASS: held_r = 0 (is 0) - right hand empty (the test room starts him with a crossbow)
+[   22.602] [t45956] Script: 15 s: hsvr.pawn_set Muscle Rate 0 (05:34:49.291 UTC)
+[   22.602] [t45956] Script: 15 s: hsvr.passport_set Weight 0 (05:34:49.291 UTC)
+[   22.602] [t45956] Script: 15 s: hsvr.passport_set Height 0 (05:34:49.291 UTC)
+[   22.616] [t45956] Script: 15 s: hsvr.player_event Set Character Height (05:34:49.304 UTC)
+[   22.644] [t45956] Script: 15 s: hsvr.pawn_call Event Gain Muscle (05:34:49.332 UTC)
+[   22.658] [t45956] Script: 15 s: hsvr.arm_move 1 (05:34:49.347 UTC)
+[   23.658] [t45956] Script: 16 s: hsvr.give_weapon loadout right /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Heavy.Shield_Pavise_Heavy_C (05:34:50.346 UTC)
+[   23.673] [t45956] Pavise: right forearm's Shield_Pavise_Heavy_C_2147481697 on his arm's drive: 0.0 cm / 0 deg off; pull 340435/340435/340435 N/m (cap 3404 N), turn 1019.6 N m/rad (cap 35.6 N m); arm K 9200, mass at the hand 1.78 kg, reach 0.53 m; shield 1.01 kg; locked 1.00
+[   23.674] [t45956] Pavise: on the right forearm: 0.0 cm, 0.0 deg off its place
+[   23.769] [t45956] Script: 16 s: hsvr.wait mount_off_r >= 0 2 0 strapped on the right forearm (record cm off its place) (05:34:50.457 UTC)
+[   23.894] [t45956] Script: 16 s: hsvr.foe_front 80 (05:34:50.582 UTC)
+[   24.674] [t45956] Pavise: right forearm's Shield_Pavise_Heavy_C_2147481697 on his arm's drive: 0.0 cm / 0 deg off; pull 591917/591917/591917 N/m (cap 5919 N), turn 2052.5 N m/rad (cap 71.6 N m); arm K 9200, mass at the hand 1.78 kg, reach 0.53 m; shield 3.01 kg; locked 1.00
+[   24.687] [t45956] Pavise: on the right forearm: 0.0 cm, 0.0 deg off its place
+[   25.186] [t45956] Script: 18 s: hsvr.foe_front 80 (05:34:51.875 UTC)
+[   25.477] [t45956] Script: 18 s: hsvr.expect foe_cons >= 0 (record) his consciousness before (05:34:52.166 UTC)
+[   25.477] [t45956] EXPECT PASS: foe_cons >= 0 (is 99.9134) - (record) his consciousness before
+[   25.477] [t45956] Script: 18 s: hsvr.expect foe_health >= 0 (record) his health before (05:34:52.166 UTC)
+[   25.477] [t45956] EXPECT PASS: foe_health >= 0 (is 100) - (record) his health before
+[   25.477] [t45956] Script: 18 s: hsvr.expect foe_dist >= 0 (record) where he stands after the placement (actor to actor, cm) (05:34:52.166 UTC)
+[   25.477] [t45956] EXPECT PASS: foe_dist >= 0 (is 80.0141) - (record) where he stands after the placement (actor to actor, cm)
+[   25.588] [t45956] Script: 18 s: hsvr.stick 0 1 (05:34:52.276 UTC)
+[   25.686] [t45956] Script: 18 s: hsvr.wait foe_dist < 70 4 0 walked up to him (05:34:52.374 UTC)
+[   25.687] [t45956] Pavise: right forearm's Shield_Pavise_Heavy_C_2147481697 on his arm's drive: 1.4 cm / 2 deg off; pull 591917/591917/591917 N/m (cap 5919 N), turn 2263.6 N m/rad (cap 79.0 N m); arm K 9200, mass at the hand 1.78 kg, reach 0.53 m; shield 3.01 kg; locked 1.00
+[   25.687] [t45956] Pavise: on the right forearm: 1.3 cm, 2.1 deg off its place
+[   26.687] [t45956] Pavise: right forearm's Shield_Pavise_Heavy_C_2147481697 on his arm's drive: 3.7 cm / 0 deg off; pull 591917/591917/591917 N/m (cap 5919 N), turn 1523.6 N m/rad (cap 53.2 N m); arm K 9200, mass at the hand 1.78 kg, reach 0.53 m; shield 3.01 kg; locked 1.00
+[   26.687] [t45956] Pavise: on the right forearm: 3.7 cm, 0.0 deg off its place
+[   27.687] [t45956] Pavise: right forearm's Shield_Pavise_Heavy_C_2147481697 on his arm's drive: 3.7 cm / 0 deg off; pull 591917/591917/591917 N/m (cap 5919 N), turn 1520.0 N m/rad (cap 53.1 N m); arm K 9200, mass at the hand 1.78 kg, reach 0.53 m; shield 3.01 kg; locked 1.00
+[   27.687] [t45956] Pavise: on the right forearm: 3.7 cm, 0.0 deg off its place
+[   28.701] [t45956] Pavise: right forearm's Shield_Pavise_Heavy_C_2147481697 on his arm's drive: 3.7 cm / 0 deg off; pull 591917/591917/591917 N/m (cap 5919 N), turn 1673.7 N m/rad (cap 58.4 N m); arm K 9200, mass at the hand 1.78 kg, reach 0.53 m; shield 3.01 kg; locked 1.00
+[   28.701] [t45956] Pavise: on the right forearm: 3.6 cm, 0.0 deg off its place
+[   29.701] [t45956] Pavise: right forearm's Shield_Pavise_Heavy_C_2147481697 on his arm's drive: 3.7 cm / 19 deg off; pull 591917/591917/591917 N/m (cap 5919 N), turn 2401.5 N m/rad (cap 83.8 N m); arm K 9200, mass at the hand 1.78 kg, reach 0.53 m; shield 3.01 kg; locked 1.00
+[   29.701] [t45956] Pavise: on the right forearm: 10.8 cm, 19.1 deg off its place
+[   29.797] [t45956] Script: 22 s: hsvr.stick -9 0 (05:34:56.485 UTC)
+[   30.297] [t45956] Script: 23 s: hsvr.expect foe_dist < 95 he stands within reach (actor to actor, cm) (05:34:56.985 UTC)
+[   30.297] [t45956] EXPECT FAIL: foe_dist < 95 (is 1025.9) - he stands within reach (actor to actor, cm)
+[   30.297] [t45956] Script: 23 s: hsvr.mark (05:34:56.985 UTC)
+[   30.297] [t45956] Script: 23 s: hsvr.arm_move 16 (05:34:56.985 UTC)
+[   30.685] [t45956] Script: 23 s: hsvr.expect foe_dist >= 0 (record) distance 0.4 s into the first punch (05:34:57.374 UTC)
+[   30.686] [t45956] EXPECT PASS: foe_dist >= 0 (is 1025.91) - (record) distance 0.4 s into the first punch
+[   30.715] [t45956] Pavise: right forearm's Shield_Pavise_Heavy_C_2147481697 on his arm's drive: 0.1 cm / 60 deg off; pull 591917/591917/591917 N/m (cap 5919 N), turn 2438.8 N m/rad (cap 85.1 N m); arm K 9200, mass at the hand 1.78 kg, reach 0.53 m; shield 3.01 kg; locked 1.00
+[   30.715] [t45956] Pavise: on the right forearm: 23.4 cm, 60.5 deg off its place
+[   31.185] [t45956] Script: 24 s: hsvr.expect foe_dist >= 0 (record) distance 0.9 s after (05:34:57.874 UTC)
+[   31.186] [t45956] EXPECT PASS: foe_dist >= 0 (is 1025.91) - (record) distance 0.9 s after
+[   31.727] [t45956] Fist: right hand no slap (hand swing speed 65): a shield is strapped on that forearm
+[   31.729] [t45956] Pavise: right forearm's Shield_Pavise_Heavy_C_2147481697 on his arm's drive: 78.2 cm / 163 deg off; pull 591917/591917/591917 N/m (cap 5919 N), turn 2317.6 N m/rad (cap 80.9 N m); arm K 9200, mass at the hand 1.78 kg, reach 0.53 m; shield 3.01 kg; locked 1.00
+[   31.729] [t45956] Pavise: on the right forearm: 40.9 cm, 163.3 deg off its place
+[   32.491] [t45956] Script: 25 s: hsvr.expect foe_dist < 250 (record) distance after the first punch: not thrown across the room (05:34:59.180 UTC)
+[   32.491] [t45956] EXPECT FAIL: foe_dist < 250 (is 1025.91) - (record) distance after the first punch: not thrown across the room
+[   32.491] [t45956] Script: 25 s: hsvr.expect mount_off_r >= 0 (record) the pavise's distance off its place on the forearm (05:34:59.180 UTC)
+[   32.491] [t45956] EXPECT PASS: mount_off_r >= 0 (is 15.8859) - (record) the pavise's distance off its place on the forearm
+[   32.729] [t45956] Pavise: right forearm's Shield_Pavise_Heavy_C_2147481697 on his arm's drive: 0.2 cm / 52 deg off; pull 591917/591917/591917 N/m (cap 5919 N), turn 2259.0 N m/rad (cap 78.9 N m); arm K 9200, mass at the hand 1.78 kg, reach 0.53 m; shield 3.01 kg; locked 1.00
+[   32.729] [t45956] Pavise: on the right forearm: 18.5 cm, 52.1 deg off its place
+[   33.743] [t45956] Pavise: right forearm's Shield_Pavise_Heavy_C_2147481697 on his arm's drive: 0.2 cm / 55 deg off; pull 591917/591917/591917 N/m (cap 5919 N), turn 2272.8 N m/rad (cap 79.3 N m); arm K 9200, mass at the hand 1.78 kg, reach 0.53 m; shield 3.01 kg; locked 1.00
+[   33.743] [t45956] Pavise: on the right forearm: 19.2 cm, 55.1 deg off its place
+[   33.935] [t45956] Fist: right hand no slap (hand swing speed 75): a shield is strapped on that forearm
+[   34.757] [t45956] Pavise: right forearm's Shield_Pavise_Heavy_C_2147481697 on his arm's drive: 0.6 cm / 60 deg off; pull 591917/591917/591917 N/m (cap 5919 N), turn 2280.0 N m/rad (cap 79.6 N m); arm K 9200, mass at the hand 1.78 kg, reach 0.53 m; shield 3.01 kg; locked 1.00
+[   34.757] [t45956] Pavise: on the right forearm: 19.9 cm, 60.0 deg off its place
+[   35.770] [t45956] Pavise: right forearm's Shield_Pavise_Heavy_C_2147481697 on his arm's drive: 0.3 cm / 46 deg off; pull 591917/591917/591917 N/m (cap 5919 N), turn 2135.0 N m/rad (cap 74.5 N m); arm K 9200, mass at the hand 1.78 kg, reach 0.53 m; shield 3.01 kg; locked 1.00
+[   35.770] [t45956] Pavise: on the right forearm: 14.7 cm, 45.6 deg off its place
+[   36.130] [t45956] Fist: right hand no slap (hand swing speed 75): a shield is strapped on that forearm
+[   36.784] [t45956] Pavise: right forearm's Shield_Pavise_Heavy_C_2147481697 on his arm's drive: 0.3 cm / 1 deg off; pull 591917/591917/591917 N/m (cap 5919 N), turn 1450.6 N m/rad (cap 50.6 N m); arm K 9200, mass at the hand 1.78 kg, reach 0.53 m; shield 3.01 kg; locked 1.00
+[   36.784] [t45956] Pavise: on the right forearm: 0.2 cm, 0.6 deg off its place
+[   36.991] [t45956] Script: 29 s: hsvr.expect foe_cons >= 0 (record) his consciousness after three punches (05:35:03.680 UTC)
+[   36.991] [t45956] EXPECT PASS: foe_cons >= 0 (is 97.4211) - (record) his consciousness after three punches
+[   36.991] [t45956] Script: 29 s: hsvr.expect foe_health >= 0 (record) his health after (05:35:03.680 UTC)
+[   36.991] [t45956] EXPECT PASS: foe_health >= 0 (is 100) - (record) his health after
+[   36.991] [t45956] Script: 29 s: hsvr.expect stamina >= 0 (record) your stamina after (05:35:03.680 UTC)
+[   36.991] [t45956] EXPECT PASS: stamina >= 0 (is 100) - (record) your stamina after
+[   37.088] [t45956] Script: 29 s: hsvr.expect foe_dist < 300 (record) distance after three punches (05:35:03.776 UTC)
+[   37.088] [t45956] EXPECT FAIL: foe_dist < 300 (is 1025.91) - (record) distance after three punches
+[   37.088] [t45956] Script: 29 s: hsvr.expect mount_off_r < 8 the pavise still in its place on the forearm (05:35:03.777 UTC)
+[   37.088] [t45956] EXPECT FAIL: mount_off_r < 8 (is 20.5464) - the pavise still in its place on the forearm
+[   37.088] [t45956] Script: 29 s: hsvr.expect held_r = 0 the right hand stays free (strapped on) (05:35:03.777 UTC)
+[   37.088] [t45956] EXPECT PASS: held_r = 0 (is 0) - the right hand stays free (strapped on)
+[   37.185] [t45956] Script: 30 s: hsvr.arm_move 1 (05:35:03.874 UTC)
+[   37.784] [t45956] Pavise: right forearm's Shield_Pavise_Heavy_C_2147481697 on his arm's drive: 0.1 cm / 70 deg off; pull 591917/591917/591917 N/m (cap 5919 N), turn 2315.8 N m/rad (cap 80.8 N m); arm K 9200, mass at the hand 1.78 kg, reach 0.53 m; shield 3.01 kg; locked 1.00
+[   37.784] [t45956] Pavise: on the right forearm: 22.1 cm, 69.9 deg off its place
+[   37.991] [t45956] Script: 30 s: hsvr.case_end (05:35:04.680 UTC)

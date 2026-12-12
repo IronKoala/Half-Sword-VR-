@@ -1,0 +1,4 @@
+﻿08:01:07Z run slow start, others: 
+08:05:21Z run slow end
+done
+H ini now: 0DAFF6F9

@@ -1,0 +1,11 @@
+# 57ijhu r11: ride v3 + target kept within his arm reach (r10: target ran 96-172 cm past the drawn socket on a past-reach test punch) vs noride_.
+# Bash cases record mount_off/lag/rides in contact. Run -Fresh twice; watch sm_grip_heavy_l, heavy_fingers, grip_twist_fist.
+bash_heavy_r|../pavise-bash/steps-bash_heavy_r.txt
+bash_light_r|../pavise-bash/steps-bash_light_r.txt
+noride_bash_heavy_r|../pavise-bash/steps-bash_heavy_r.txt|pose_mount_arm_rides=0
+noride_bash_light_r|../pavise-bash/steps-bash_light_r.txt|pose_mount_arm_rides=0
+sm_two_hand_heavy_l|../shield-mount/steps-sm_two_hand_heavy_l.txt
+sm_grip_heavy_l|../shield-mount/steps-sm_grip_heavy_l.txt
+grip_twist_fist|../dec07-pavise/steps-grip_twist_fist.txt
+heavy_fingers|../shield-fingers/steps-heavy.txt
+spawn_strapped_heavy|../dec07-pavise/steps-spawn_strapped_heavy.txt
