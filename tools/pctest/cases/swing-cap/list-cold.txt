@@ -1,0 +1,6 @@
+# 885fjl: cold slows the VR swing by flat's measured shiver slowdown (flat med arming tip -42%/-52% at Shivers 1)
+med_arming_r1|steps-med_arming.txt|
+med_arming_r2|steps-med_arming.txt|
+med_arming_cold_r1|steps-med_arming_cold.txt|
+med_arming_cold_r2|steps-med_arming_cold.txt|
+med_arming_cold_off|steps-med_arming_cold.txt|pose_swing_cap_cold=1

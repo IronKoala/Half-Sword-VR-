@@ -1,0 +1,13 @@
+# Round 14 (2026-12-09): Matthew: 3 weeks ago (Nov 21 hold: turn spring 1100 N m/rad, cap 30 -> 250 at the wrist stop) the flail head worked. Today's flat-arm turn is ~64 N m/rad (K x hand inertia), same cap range. Raise the flat arm's gain (stiffness and damping only; caps unchanged) to x30 / x100 / x170 (~190 / 640 / 1090 N m/rad) vs as is (~x10).
+swing_gbase|steps-swing_flail_a.txt
+swing_gbase_2|steps-swing_flail_a.txt
+still_gbase|steps-flail_a.txt
+swing_g30|steps-swing_flail_a.txt|pose_hold_flat_gain_small=30;pose_hold_flat_gain_big=30
+swing_g30_2|steps-swing_flail_a.txt|pose_hold_flat_gain_small=30;pose_hold_flat_gain_big=30
+still_g30|steps-flail_a.txt|pose_hold_flat_gain_small=30;pose_hold_flat_gain_big=30
+swing_g100|steps-swing_flail_a.txt|pose_hold_flat_gain_small=100;pose_hold_flat_gain_big=100
+swing_g100_2|steps-swing_flail_a.txt|pose_hold_flat_gain_small=100;pose_hold_flat_gain_big=100
+still_g100|steps-flail_a.txt|pose_hold_flat_gain_small=100;pose_hold_flat_gain_big=100
+swing_g170|steps-swing_flail_a.txt|pose_hold_flat_gain_small=170;pose_hold_flat_gain_big=170
+swing_g170_2|steps-swing_flail_a.txt|pose_hold_flat_gain_small=170;pose_hold_flat_gain_big=170
+still_g170|steps-flail_a.txt|pose_hold_flat_gain_small=170;pose_hold_flat_gain_big=170

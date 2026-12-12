@@ -1,0 +1,7 @@
+# Round 15: is it his VR left arm sitting in the pavise? Arms overhead (off it) vs the usual still rig (arm_move 1), six each.
+up_1|steps-rig_still_up.txt
+up_2|steps-rig_still_up.txt
+up_3|steps-rig_still_up.txt
+up_4|steps-rig_still_up.txt
+up_5|steps-rig_still_up.txt
+up_6|steps-rig_still_up.txt
