@@ -52,9 +52,32 @@ namespace hsvr
         int gamma_mode = 0;
         // Show the game's flat picture (menus, HUD) on a floating panel.
         bool ui_panel = true;
-        // 0 = always shown (the menu-panel key hides it). 1 = the panel only shows while a menu is
-        // up (game paused, intro, main menu, or a mouse pointer showing); the key forces it on.
-        bool ui_panel_auto = false;
+        // The panel shows while a menu is up (game paused, intro, main menu, or a mouse pointer
+        // showing); the menu-panel key puts it up during play too.
+        // During play the game window holds only the game's HUD (UI_HUD): full-screen pictures (pain, blood, heat, cold,
+        // waking up, low stamina/consciousness, the limb blood splats at the screen edges). 1 = that whole picture is laid over
+        // both eyes, fixed to the head, as flat shows it on the monitor. 0 = not shown in the headset.
+        bool hud_vignette = true;
+        // Where the flat picture's edges sit: this many degrees left/right and up/down of straight ahead (beyond them its edge
+        // colour carries on to the edge of the view). Flat on a monitor is about 45 x 29.
+        double hud_picture_deg = 45.0;
+        double hud_picture_deg_v = 40.0;
+        // The game window's picture holds the HUD's coverage in its alpha. The game's default window format keeps only 2 bits
+        // of it, which loses the dark layers (dark vignette, waking up, heat, stamina shading). 1 = the mod puts
+        // r.DefaultBackBufferPixelFormat=0 (8-bit alpha) in the game's Engine.ini [SystemSettings]; it takes effect from the next start.
+        bool hud_window_8bit = true;
+        // The flat game's blackout (BLACK: consciousness 10..0, waking up) as an aggressive dark vignette that never blacks out:
+        // as dark as the game makes it, at most hud_black_max, none within hud_black_clear_deg of straight ahead, full darkness
+        // hud_black_ramp_deg further out. (Matthew 2026-12-09.) The game's own BLACK layer is hidden in the headset.
+        double hud_black_max = 0.85;
+        double hud_black_clear_deg = 12.0;
+        double hud_black_ramp_deg = 15.0;
+        // 1 = the floating panel comes up where he looks (ui_distance_m out) and stays there until it goes; 0 = at the last
+        // recenter's spot (Home, or the start) every time.
+        bool ui_panel_at_view = true;
+        // The game's full-screen after-fight and death screens (the win picture, the next-fight menu, the defeat screens)
+        // go on the floating panel, not over the eyes with the HUD: comma-separated widget class names.
+        std::string ui_panel_widgets = "UI_WIN_C,UI_NextFIght_C,UI_Lose_C,UI_DeathDoor_C";
         double ui_distance_m = 1.1;
         double ui_width_m = 1.25;
         double ui_height_offset_m = -0.05;
@@ -161,6 +184,16 @@ namespace hsvr
         double jump_marker_guard_s = 0.15;
         double replay_before_s = 10.0;
         double replay_after_s = 5.0;
+        // How much of earlier runs the mod keeps (Dec 8 2026: logs\ had grown to 39 GB and filled C:).
+        // Checked once at launch; the oldest go first. logs\ holds each earlier run's log and its deep
+        // recording folder (up to ~2 GB a run with log_frames): at most keep_logs_gb in all and
+        // keep_logs_count of each, the newest 2 of each always kept. replays\: at most keep_replays_gb,
+        // the newest 50 always kept. save_backups\: the newest keep_save_backups test-room save copies.
+        // 0 = no cap.
+        double keep_logs_gb = 8.0;
+        int keep_logs_count = 40;
+        double keep_replays_gb = 3.0;
+        int keep_save_backups = 30;
         // Write "Input:" lines to the log: which window has the keyboard, Esc and menu clicks,
         // gamepad sticks, and how fast the view is turning.
         bool log_input = true;
@@ -176,6 +209,8 @@ namespace hsvr
         // The pretend headset holds still, looking dev_fake_yaw degrees to the left and
         // dev_fake_pitch degrees up of where it looked when the game started.
         bool dev_fake_still = false;
+        bool dev_cap_diag = false; // tests: one "CapDiag" log line per tick of a flat-arm hold (drives, caps, loads); changes nothing
+        bool dev_overswing = false; // tests: measure the weapon's overswing past the hand after the hand stops sharply (hsvr.expect over_*); changes nothing
         double dev_fake_yaw = 0.0;
         double dev_fake_pitch = 0.0;
         // How much the pretend headset moves when it is not held still: 1 = the full slow look
@@ -239,6 +274,16 @@ namespace hsvr
         // Use SteamVR's native Steam Frame controller layout when offered (D-pad directions each get
         // their own job: Down jump, Up grip flip, Left bug marker). 0 = SteamVR remaps the Touch layout.
         bool input_frame_layout = true;
+        // Controller tracking jumps (ctl_jump_filter.hpp): a controller moving faster than input_jump_cms
+        // (cm/s, relative to the head; + input_jump_slack_cm a tick) is a tracking jump, not a hand: its last
+        // good pose is held until the tracker jumps back and then moves like a hand for input_jump_calm_ticks
+        // ticks (or comes back to the held pose, or input_jump_hold_max_s passes), then eased in over input_jump_ease_s.
+        bool input_jump_filter = true;
+        double input_jump_cms = 3000.0;
+        double input_jump_slack_cm = 5.0;
+        int input_jump_calm_ticks = 3;
+        double input_jump_hold_max_s = 1.5;
+        double input_jump_ease_s = 0.1;
         bool haptics_test = false;
         // 1 = once a second, where your character's body, head and hands are.
         bool log_body = false;
@@ -272,6 +317,11 @@ namespace hsvr
         // 1 = his visible body updates after his posed skeleton every frame (it copies its pose), never before.
         bool pose_mesh_after_driver = true;
         bool pose_arms = true;
+        // The elbow solver's costs (the framework's values): wrist bend past flex_deg / sideways past dev_a (thumb way) or dev_b,
+        // x wrist_weight; forearm twist past twist_deg x twist_weight; ribcage half-width (cm); elbow tucked across the body x tuck_weight.
+        double pose_elbow_wrist_weight = 8.0, pose_elbow_wrist_flex_deg = 50.0, pose_elbow_wrist_dev_a_deg = 30.0, pose_elbow_wrist_dev_b_deg = 15.0;
+        double pose_elbow_twist_weight = 4.0, pose_elbow_twist_deg = 70.0, pose_elbow_ribs_half_cm = 14.0, pose_elbow_tuck_weight = 2.0;
+        bool pose_arm_chest_frame = true; // the elbow solver's forward/outward from his drawn chest, not the capsule heading
         bool pose_follow_room = true;
         // 1 = while posed, your character's capsule only moves when you walk: the game's own pull
         // toward the body (and hit stumbles, dodges and leans) is undone after each of his ticks.
@@ -287,8 +337,9 @@ namespace hsvr
         // his posed legs never kick what lies at his feet (Matthew 2026-11-24: "I dont want willies feet kicking stuff
         // around"; PC run 10 d82b641: a crouch to 85 cm pushed a lantern 50 cm at 2.5 m/s). The game's own kick still hits.
         bool pose_legs_pass_loose = true;
+        bool pose_slot_anchor = true; // what hangs on his back slot is held by a kinematic sphere put on his drawn chest/bone every frame, not his kinematic skeletal body (that made it buzz 25-55 rad/s standing still; rounds 19-21 2026-12-09)
+        bool pose_slot_anchor_belt = true; // the same anchors for his belt slots and the scabbard pins on him (they hang on his kinematic pelvis body; round 27 belt seen 9x flat)
         bool pose_shoulder_slot_on_chest = true; // a shield slung on his shoulder slot hangs from his chest (spine_05), not his tracked left upper arm (Matthew 11-24: pavise jitters on his back standing still)
-        double pose_hanging_damping_held = 0.05; // a held item's hanging bodies (chain lantern lamp, links): linear and angular damping while held, B&S-like (Unity drag 0 / angular 0.05); the asset has 1.0 / 5.0 (Matthew 11-24: "zero gravity"); < 0 = leave as is
         double pose_stamina_still_m_s = 0.5; // stamina: below this hand speed against his body only the held weight tires him, from 3x it all the hold's force/turn (Matthew 11-24: walking, crouch-walking, stairs drained stamina); 0 = off
         // How near his legs (hip, knee, ankle or toe point) a loose weapon must come to pass through them (cm). It
         // collides with them again once 15 cm farther than this for 0.3 s, or when a hand takes it.
@@ -296,10 +347,6 @@ namespace hsvr
         // Test switch: 1 = while a loose weapon passes through his legs it also ignores his capsule's whole object channel
         // (channel-wide, so off: the project keeps to per-pair ignores; his capsule's moves ignore the item instead).
         bool pose_legs_pass_capsule_channel = false;
-        // A chain item (chain lantern, flail): its own bodies (handle, links, lamp) no longer bump each other, and the
-        // hanging ones get this much linear/angular damping (0 = the game's own). Loose, it rolled 0.5-2.6 m on its own.
-        bool pose_chain_no_self_collision = false;
-        double pose_chain_damping = 0.0;
         // 1 = his body faces where you face: it follows your headset once you look more than
         // pose_turn_dead_zone_deg away, turning at pose_turn_speed_dps. The mouse or stick still
         // turns you as well.
@@ -333,15 +380,13 @@ namespace hsvr
         double pose_stick_turn_dps = 150.0;
         double pose_snap_turn_deg = 30.0;
         double pose_stick_dead_zone = 0.15;
-        // Walking speed at Health 0 (x of a whole body's); between it scales with his Health, as the game's own walk speed does with
-        // stamina. 1 = health doesn't slow him.
-        double pose_move_health_min = 0.5;
         // Walk and run (see sprint_before_tick, move_speed_after_tick in dllmain.cpp). The stick walks at the game's
         // "Walk Speed Rate Run" = pose_move_walk_rate (1 = the flat game's walk, its CapsLock state; 2 = its default run;
         // 0 = leave the game's own value). Swinging your arms (Blade & Sorcery's run) blends up to the game's
         // "Running Speed Rate": each hand's up-and-down speed pose_sprint_min_ms..max_ms (m/s) -> 0..1, averaged,
-        // eased at pose_sprint_smoothing per second, only while walking within acos(pose_sprint_run_dot) of your body's
-        // facing, never with both hands on one item.
+        // eased at pose_sprint_smoothing per second, only while the stick points within acos(pose_sprint_run_dot) of
+        // straight ahead in the frame it steers by (pose_move_relative: the head, as B&S's body follows its head), never
+        // with both hands on one item.
         double pose_move_walk_rate = 1.0;
         bool pose_sprint = true;
         double pose_sprint_min_ms = 0.5;
@@ -354,8 +399,12 @@ namespace hsvr
         // 3 = both (default: Matthew 2026-12-07 23:57Z moved the kick to the right stick so the left click is the sprint).
         // pose_sprint 0 turns all of it off.
         int pose_sprint_mode = 3;
-        // The game's backward/sideways slow-down (x0.75) read from the stick against your body's facing instead of from
-        // where his ragdoll hips sit under the capsule.
+        // The left stick click's sprint survives the stick passing through centre for this long (s): reversing or a
+        // loose thumb crosses centre for ~40 ms (Dec 10 m22). Let go longer than this and the sprint ends.
+        double pose_sprint_release_s = 0.25;
+        // The game's backward/sideways slow-down (x0.75) read from the stick's own way (forward = where the stick steers
+        // from, pose_move_relative; the flat game's forward is where you look) instead of from where his ragdoll hips
+        // sit under the capsule.
         bool pose_move_dir = true;
         // What you carry (held, belted, on the back, strapped pavise; the game's "Mass Default") slows the walk:
         // x MapRange(kg / FClamp(MapRange(Muscle Rate 0..1 -> 20..40), 1) 0..1 -> 1..pose_move_weight_floor), the game's
@@ -382,6 +431,7 @@ namespace hsvr
         // (capped) go into the game's per-hand burn (as its hand joint would), x Muscle Rate's factor x
         // this scale, kept from pose_stamina_gate up (the game's 10); the game then applies its swing
         // speed, fat, temperature and armour factors and regenerates as usual.
+        bool pose_stamina_game_rule = true; // hold burn = the game's own factors x pose_stamina_scale (no size-gain discount, no tier x)
         double pose_stamina_scale = 4.0; // Matthew 2026-11-21: 12 was far too much in play (one swing emptied the bar), back to 4
         // The game keeps a hand burn only from 10 up. Its hand joint is spiky (flat runs 2026-11-21: 30%
         // of fast-swing ticks over 10), the mod's spring hold smooth (never over 10 at the same
@@ -407,6 +457,20 @@ namespace hsvr
         // in reach then stops committing to an attack regardless (AI_BP Being Threatened -> Attack Anyway off).
         bool pose_vr_stance = true;
         double pose_vr_stance_deg = 30.0;
+        // Round 7 (2026-12-10): flat's stance is the attack button held with the aim centred, i.e. the weapon held still
+        // out in front, wherever its point is; the blade-at-his-chest rule above gave 4% of a VR guard vs flat's 100%.
+        // So the stance is also on while a held weapon is up in a guard: hand in front of you and above your hips, the
+        // blade not hanging down, the hand (relative to you) slower than pose_vr_stance_still_cms (flat: a swing moves
+        // the aim off centre and drops it). Part of pose_vr_stance.
+        double pose_vr_stance_still_cms = 150.0;
+        // The foe's AI reads where you look from your control rotation (AI's event graph Target Look Dot): in flat that is
+        // your view; in VR it is your body, which trails your head by up to pose_turn_dead_zone_deg (60), so a foe you
+        // look at read you as looking away (|dot| < 0.9: never Threatened; < 0.5: he attacks your flank).
+        // 1 = each foe's Target Look Dot is worked out from your head's facing instead, as flat's from its view.
+        bool pose_vr_look_dot = true;
+        // 1 = a blade held still in a guard (the stance above) no longer counts as a blade in his space (pose_vr_blade_space_cm):
+        // the game's own Being Threatened answers it; a moving blade in his space still does.
+        bool pose_vr_blade_space_guard_off = true;
         // Foes parry your real blade (Matthew 2026-12-07 23:17Z): the game's own parry cue (Send Threat Location R,
         // switched off in the shipped game) sent to a foe when a held blade within pose_vr_parry_cm of his chest moves
         // at him at >= pose_vr_parry_cms, at where the blade is heading.
@@ -429,19 +493,16 @@ namespace hsvr
         // A weapon the mod holds is never left "Being Rubber Banded" by the game (it then can't stick and hits at x0.1).
         bool stab_no_rubber_band = true;
         double stab_pickup_grace_s = 0.3; // the game's 2 s "Just Picked Up" (no sticking) cut to this; < 0 = the game's
-        // A body with the weapon stuck in it is dragged by the hand (all its strength x
-        // stab_drag_force_scale across the wound) instead of the hand letting go; the weapon slips
-        // only after pulling at full strength with the grip past reach for stab_drag_grip_s x his
-        // strength. A yank (pull-out) counts only the hand's distance out along the wound.
-        bool stab_drag = true;
-        double stab_drag_grip_s = 2.0; // (unused since the arm's-length pull-out)
-        double stab_drag_reach_slack_cm = 8.0; // a stuck thrust past arm's length by this much ...
-        double stab_drag_reach_s = 0.15;       // ... this long comes out of the body (stays in the hand)
         // Every other hit of a held weapon on a person gets his arm's mass behind it (kg, times his
         // strength), at the speed the struck point closes on the surface (from hit_assist_min_cms).
         bool hit_assist = true;
         double hit_arm_mass_kg = 3.0;
         double hit_assist_min_cms = 150.0;
+        // 0 = fists get no assist: the game's own 0.01 kg fist ball (impulse ~21, under its consciousness gate of 50) as in flat,
+        // knockouts from the arm's body contact (player_body_contact_arm, the game's limb rule, clamp 1500). Matthew 2026-12-09
+        // 13:37Z: "for punching, nerf it and bring it back down to flat screen values" (the assist made 1100-1930 per punch,
+        // 60-70 consciousness, one or two punches to a knockout). 1 = the Dec 9 06:3xZ assist.
+        bool hit_assist_fists = false;
         // A lodged cut (not a thrust) is let go once the hand is cut_release_cm past it.
         bool cut_follow_through = true;
         double cut_release_cm = 10.0;
@@ -450,10 +511,11 @@ namespace hsvr
         // turns a one-handed weapon end for end at the same spot on its handle, gliding over grip_flip_s.
         bool grip_flip = true;
         bool grip_flip_short_only = true; // only daggers, short swords and one-handed swords flip (Matthew 2026-11-21)
-        // A blade stuck in someone is torn out when your hand is more than stab_yank_cm from its grip
-        // for stab_yank_s (0 = never).
-        double stab_yank_cm = 35.0;
-        double stab_yank_s = 0.25;
+        // A blade stuck in someone comes out when your hand pulls more than stab_yank_cm from its grip for stab_yank_s
+        // (0 = never). Matthew 2026-12-10: pulling out must never drag the body (was 35 cm for 0.25 s, plus stab_drag).
+        double stab_yank_cm = 10.0;
+        bool stab_yank_any_way = true; // the pull counts in any direction but deeper (0 = only straight back out along the wound)
+        double stab_yank_s = 0.0;
         double grip_flip_open_hand = 1.0; // Matthew 2026-12-07: the hand opens as the flip starts, closed by its end (0 = off, 1 = fully open mid-turn)
         double grip_flip_s = 0.4; // Matthew 2026-11-21: 0.3 flipped too fast, 25% slower
         double grip_flip_tap_s = 0.4;
@@ -554,6 +616,20 @@ namespace hsvr
         // body (hold size x0.58) to pose_hold_flat_gain_big for the biggest (x1.75), evenly on a log scale between. 1 / 1 = flat's own.
         double pose_hold_flat_gain_small = 3.0;
         double pose_hold_flat_gain_big = 30.0;
+        // The damping's own gain by size, the same way (smallest .. biggest, log scale between); -1 = the stiffness gain above
+        // (as before). Lets a lower stiffness gain (more lag and trail) keep a clean stop: damping by the stiffness gain alone
+        // made a weapon bouncier the more it trailed (damping ratio ~ sqrt(gain); Matthew 2026-12-10 chose "give stopping its
+        // own value").
+        double pose_hold_flat_damp_small = -1.0;
+        double pose_hold_flat_damp_big = -1.0;
+        // Blade on blade (Matthew 2026-12-09, "Flat's spring during contact"): while a held weapon touches another Willie or a weapon
+        // in another Willie's hands, the gain above is off for it (flat Half Sword's own arm spring), so the game's physics decides who
+        // pushes whose blade. Kept off _hold_s after the last touch, then eased back over _ease_s. 0 = the gain always (before).
+        bool pose_contact_flat = true;
+        double pose_contact_hold_s = 0.15;
+        double pose_contact_ease_s = 0.3;
+        double pose_hold_stretch_max_cm = 40.0; // most a held item can be pushed off his hand (flat: his arm's joints stop it); 0 = no limit (before)
+        double pose_contact_gain = 4.0; // the gain during contact: 4 matched flat Half Sword's measured give (blade-push round 3: median x1.10 of flat; 1 gave x6.6, 2 x2.5)
         // A heavy weapon is hard to turn (flat_item_weight): its share of the arm + weapon swing against the arming sword's, w;
         // past _from his turn strength is (w / from) ^ _power, at least _floor. Tuned on his own 12-06 swings: a medium Willie's
         // knight swords (w 0.84-0.98) keep x0.9-1, a 2.8 kg short sword or 100 cm longsword (0.65) x0.35, the 3.75 kg 110 cm
@@ -562,6 +638,7 @@ namespace hsvr
         double pose_hold_flat_weight_max_power = 3.7;
         double pose_hold_flat_weight_max_from = 0.86;
         double pose_hold_flat_weight_max_floor = 0.2;
+        double pose_hold_flat_weight_max_floor_power = 0.0; // floor x (swing share)^this: heavier weapons get a lower floor (0 = one floor)
         double pose_hold_flat_weight_two_cm = 25.0;
         bool pose_hold_flat_weight_one_handers = false; // 1 = the heavy-weapon cut on the game's one-handed weapons too (0: two-handers held in one hand only; Matthew 2026-12-07 axe)
         // 1 = one hand's whole turn first carries the weapon's weight about where that hand grips it (m g x its centre's sideways
@@ -572,8 +649,6 @@ namespace hsvr
         double pose_hold_flat_weight_ref_kg = 1.56;  // the arming sword (Blade_F_60): mass,
         double pose_hold_flat_weight_ref_I = 471.0;  // its inertia about its centre (kg cm^2, crosswise),
         double pose_hold_flat_weight_ref_com = 11.4; // its centre of mass from the grip (cm)
-        // Test switch: linear and angular damping set on those hanging parts once held (0 = the game's own).
-        double pose_hold_hanging_damping = 0.0;
         // Thin bits on a haft the hand slides over: a wide stretch no longer than ring_max_len_cm along the
         // haft and reaching no more than ring_max_width_cm from its axis, or a gap between parts no longer
         // than gap_max_cm, with narrow haft past it (ring_max_len_cm 0 = every wide bit stops the hand).
@@ -671,6 +746,10 @@ namespace hsvr
         // was at the grip, its twist goes into the forearm; eased in and out over pose_mount_wrist_lock_s. 0 = wrist free.
         bool pose_mount_wrist_lock = true;
         double pose_mount_wrist_lock_s = 0.15;
+        // ...and its fist turned onto the handle's line (the least turn) as the wrist locks, the shield sliding to keep the
+        // handle in the palm: a fist on a handle as the flat game's grip pose and B&S put it (Dec 10 playtest: locked as it
+        // was, the bar crossed the fist 62-65 deg off its grip line and the fingers bunched on air). 0 = locked as it was.
+        bool pose_mount_hand_on_handle = true;
         // The shield slides along the forearm to put the handle in the palm over about this long (time constant), never
         // in one jump (Matthew 2026-12-07: "it snaps into place. I don't like that"). 0 = in one step.
         double pose_mount_slide_s = 0.08;
@@ -689,6 +768,10 @@ namespace hsvr
         // pose_grab_world_floor_cm above his feet (the floor) is skipped, so a grip near the floor takes
         // what lies there or nothing.
         bool pose_grab_world_no_floor = true;
+        // 1 = items before scenery: a loose weapon within pose_grab_radius_cm of the hand is taken instead of fixed scenery
+        // (a table, wall, shelf), or instead of an empty fist when nothing else is in reach (Matthew 2026-12-09). Inside the
+        // touch distance weapons already win; 0 = the old rule (only within pose_grab_touch_cm; past it the table won).
+        bool pose_grab_items_first = true;
         double pose_grab_world_floor_cm = 12.0;
         // Two hands on one weapon (B&S rules): squeeze the free hand on a weapon the other hand holds,
         // on its grip or anywhere along its blade (half-swording, Matthew 2026-11-18). Each hand then has
@@ -802,6 +885,8 @@ namespace hsvr
         // far off it for 0.3 s lets go. block_auto: keep the game's own teleporting off-hand grab from firing.
         bool pose_scabbard_grab = true;
         double pose_scabbard_touch_cm = 10.0; // 12-07: 8 -> 10, as a belt item's zone (his misses at 8.5-10.6 cm)
+        // Matthew 2026-12-08: one buzz when an empty hand comes within reach of a belt scabbard it could take, two when it takes it.
+        bool pose_scabbard_reach_buzz = true;
         double pose_scabbard_angle_deg = 30.0;
         double pose_scabbard_follow_s = 0.015; // ~1 tick: it carries a sheathed sword and the soft cone (0.05 left 11-18 deg)
         double pose_scabbard_let_go_cm = 25.0;
@@ -811,6 +896,11 @@ namespace hsvr
         double pose_grab_seat_reverse_bias_deg = 0.0; // a reversed seat must be this much nearer to win (Matthew 2026-11-25: 0, B&S nearest pose; was 45)
         double pose_swing_speed_lo = 1.5;
         double pose_swing_speed_hi = 7.0;
+        double pose_swing_aim_cm = 60.0; // the swing feed's aim: your hand this far from your chest (sideways/up) = the game's aim rim (90)
+        bool pose_swing_cap = true;          // the held item can't move faster than the flat game's own arm (round 6, 2026-12-10)
+        double pose_swing_cap_scale = 1.0;   // x the flat game's top speeds
+        double pose_swing_cap_free_from_mr = 1.99; // Muscle Rate at or above which there is no cap (the giga Willie, 2); below it the full flat cap
+        bool pose_swing_cap_stamina = true; // the cap tightens with low stamina by flat's aim-rate rule (x0.57 empty, x0.43 exhausted)
         // Test switch: 1 = hand swing speed (slaps, the game's swing feed) is measured against his posed chest; 0 = against his
         // capsule. Off: run 16 34f9db2 showed the run-14 slaps came from the test rig's hand jump, not the capsule, and against
         // the chest his bend and twist alone made the still left hand slap (swing speed 33-67).
@@ -1000,6 +1090,12 @@ namespace hsvr
         // A held weapon whose blade comes out of the fist (push dagger): the fingers wrap its own collision (its bar), not the
         // game's dagger grip shape, which closes 31 deg off the bar (Matthew 2026-12-08). 0 = the game's grip shape.
         bool pose_wrap_fist_blade = true;
+        // The handle of a shield strapped on that forearm (the pavise's top handle, upright handle, strap): the fingers wrap it,
+        // measured as a bar of pose_wrap_mount_handle_r_cm round the handle's line, from your curls where they touch nothing.
+        // 0 = the game's grip shape pose_shield_hand_grip_type (a fixed sword-grip curl: it fit a min-size hand, not a medium one;
+        // Dec 9 playtest).
+        bool pose_wrap_mount_handle = true;
+        double pose_wrap_mount_handle_r_cm = 1.6;
         // ...measured on its bar only: its collision out along the blade past this many cm from the grip line is left out
         // (the blade lies along the straight fingers the wrap starts from). 0 = the whole part.
         double pose_wrap_fist_blade_cut_cm = 2.5;
@@ -1033,7 +1129,10 @@ namespace hsvr
         // from there. The pull keeps this much slack (cm).
         bool pose_grab_body_in_place = true;
         double pose_grab_body_in_place_slack_cm = 2.0;
-        double pose_grab_body_skin_reach_cm = 12.0; // no_sink: a held Willie up to this far off your palm gets his drawn hand set onto his skin
+        // no_sink: a held Willie up to this far off your palm gets his drawn hand set onto his skin (at least pose_grab_radius_cm).
+        // 40 (was 12): Matthew 2026-12-09 "I want my hands and my fingers to stay connected to their bodies when I grab them";
+        // pulled apart on a head his hands showed 24-32 cm off it.
+        double pose_grab_body_skin_reach_cm = 40.0;
         bool pose_grab_body_no_sink = true; // held in place, his drawn hand stops at the held spot's surface instead of going into him (Matthew 12-07: hand into the middle of the neck)
         bool pose_grab_body_in_place_ride = false; // the drawn hand rides onto the held spot (and the game joint's hand end with it)
         // His drawn hand rides a held body (his framework): it stays with the palm on the held spot, fully
@@ -1092,6 +1191,16 @@ namespace hsvr
         double joint_break_wrench_nm_per_deg = 1.5;
         double joint_break_wrench_from_deg = 20.0;
         double joint_break_wrench_max_nm = 150.0;
+        // Quick neck snap (Matthew 2026-12-10: "When they're down, surrendered, have low consciousness, low health, I want to
+        // take two hands, grab them by the head, and if I quickly twist his neck, that should snap it."): with both hands on his
+        // head, a Willie who is down or yielding (Fallen, Downed, Give Up, Asleep), at or under _consciousness, or at or under
+        // _health, has his neck snapped at once when both your wrists turn the same way at least _deg within _s seconds (from any
+        // start). Anyone else still takes the slow strain above.
+        bool joint_break_neck_quick = true;
+        double joint_break_neck_quick_deg = 35.0;
+        double joint_break_neck_quick_s = 0.6;
+        double joint_break_neck_quick_consciousness = 30.0;
+        double joint_break_neck_quick_health = 30.0;
         // The quickest a joint can go from unstrained to gone (seconds): a snap takes a held wrench, never
         // a single jolt (the neck went in 0.15 s before). 0 = no limit (old).
         double joint_break_min_s = 0.5;
@@ -1120,6 +1229,20 @@ namespace hsvr
         // lets go instead when pulled pose_grab_body_let_go_cm off its hold (B&S). His grip strength T
         // still counts: below pose_grab_body_slip_below_t (a broken or numb arm) the game's slip applies.
         bool pose_grab_body_no_slip = true;
+        // Grabs by weight (Matthew 2026-12-09: "if an object is too heavy, then it'll move slower, and the hand will move slower"):
+        // his drawn hand follows your controller through the flat arm's spring with the grabbed mass on it (a body's part and what
+        // hangs off it; the trunk, the whole body), so a heavy load lags the way a heavy weapon does. Only the load's share: an empty
+        // hand or a cup moves as before. Two hands on one thing share it. 0 = the hand on your controller whatever it holds.
+        bool pose_grab_load_lag = true;
+        double pose_grab_load_lag_max_cm = 40.0;
+        bool pose_grab_load_gain_tuned = false; // 1 = the held weapons' size gain (pose_hold_flat_gain_*) on this arm too (stiffer, ~3x less lag)
+        double pose_grab_load_damping = 0.8;    // the lag's damping, at least this share of critical (no ringing under a heavy load) // the lag never puts his hand further than this behind your controller
+        // The flat game's grip slip, on that load: once his grip T (tonus x body tonus x 5 x consciousness x pain x muscle) is under
+        // 500 (hurt, tired), a load needing more force than T slips out in 1 / (10 (1 - T/500)) s. A fresh Willie never slips.
+        bool pose_grab_body_flat_slip = true;
+        // A hurt or tired arm lags your controller (Matthew 2026-12-09: no droop, no stagger, the arm lags): its spring is the flat
+        // game's tonus product (arm, upper body, extra, All Body Tonus, stamina) against a fresh arm's. Not with a weapon in that hand.
+        bool pose_hurt_arm_lag = true;
         // A body grab the mod hands to the game takes his neck only when your hand is at it. The game moves
         // any grab within 30 cm of the throat (20 for other bones) onto neck_02 unless the hand is aimed
         // ("R/L Hand Active", then 10 cm), and in VR the hand
@@ -1127,6 +1250,9 @@ namespace hsvr
         // While the mod's own pick (the body nearest your palm) is not the neck or head, that hand reads as
         // aimed for Willie's ticks until the game latches, so the game's own aimed-hand 10 cm applies.
         bool pose_grab_neck_precise = true;
+        // A grab the mod picked on his HEAD that the game's latch still moved to neck_02 (the hand within its aimed-hand 10 cm of
+        // the throat) is put back on the head: the joint re-joined to Head, Grab Bone = Head, his My Throat Is Held cleared.
+        bool pose_grab_head_keep = true;
         double pose_grab_body_slip_below_t = 20.0;
         // Eating and drinking: grabbed food within pose_eat_cm of your mouth is bitten (the game's
         // Bite Event); a held bottle at your mouth with its neck below pose_drink_tip (the dot of its
@@ -1243,6 +1369,13 @@ namespace hsvr
         // 2 = left D-pad Down (Steam Frame; left X on other controllers, the old binding; it takes the button from the weapon
         // wheel), 0 = off.
         int jump_input = 1;
+        // A tap of the jump button (let go before the game's Jump Rate reached 0.5): 1 = a small hop through the game's own
+        // jump (Jump Rate raised to 0.5 so its release jumps, then Last Jump Power = jump_tap_power: the game lifts his body
+        // by Last Jump Power x 50 cm x his scale while Jump Pressed), 0 = the game's tap-kick (the old way).
+        // Matthew 2026-12-09: "Tapping jump should do a small hop ... The kick button should be what issues a kick, nothing
+        // else." With 1 a release with no foot near the ground (or already jumping) does nothing, not the game's Kick Event.
+        bool jump_tap_hop = true;
+        double jump_tap_power = 0.3;
         // The weapon wheel (wheel.hpp; Matthew 2026-12-08): wheel_input 1 = a press of left D-pad Down (left X on other
         // controllers) opens it in front of your view, drawn over everything (a full helmet too); each hand points at a slot
         // and its grip puts that slot's item straight into that hand; another press (or taking one) closes it. 0 = off.
@@ -1298,6 +1431,9 @@ namespace hsvr
         // 1 = while the game's kick has a leg (Kicking L/R), the body solver leaves that leg to the game's
         // kick (playtest 2026-11-21: a planted foot turned backwards mid-kick).
         bool pose_feet_free_on_kick = true;
+        // Each planted foot presses whatever physics part it stands on (a trap's pressure plate) with its share of his
+        // weight: his body mass x this, split over the planted feet (flat: his simulated legs stand on it). 0 = off.
+        double pose_foot_press_weight = 1.0;
         double pose_foot_sole_clear_cm = 1.0; // a planted foot's collision (foot + ball bodies) stays this far over the floor; < 0 = off (the reference pose's ankle height only)
         double pose_feet_kick_free_s = 1.0; // and this long after right A / the left-X tap fires a kick (kicks rise 0.2-0.3 s after the press and last ~0.5 s)
         // The body solver (body_solver.cpp; Matthew 2026-11-24, design "VR body rebuild: our own body
@@ -1313,6 +1449,7 @@ namespace hsvr
         double body_turn_head_min_deg = 20.0;  // body turns toward your view past this (B&S headMinAngle 30; Matthew 2026-12-07 23:04Z: "make it 20 degrees")
         bool body_loco_from_input = true; // Matthew 12-07 "he kept readjusting his legs": the walk clips play from the stick, stick turn and room walking, not capsule creep or his root following your head
         double body_floor_cms = 200.0;
+        bool body_floor_swing_at_once = true; // a foot in the air takes the floor under it at once (only a planted foot's floor is held to body_floor_cms)
         // 1 = moving, his legs play Blade & Sorcery's own walk/run/crouch-walk clips (bs-crouch folder), as B&S does;
         // 0 = the solver's computed gait.
         bool body_bs_clips = true;         // the floor under a foot changes at most this fast (a step's edge)
@@ -1321,6 +1458,14 @@ namespace hsvr
         // TEST ONLY: the head and hands follow a slow made-up path instead of the headset and
         // controllers, so an unattended run (no one wearing the headset) can check the posing.
         bool dev_pose_fake_tracking = false;
+        // Holster jitter experiment (2026-12-08): 1 = every item hung on his belt/back slots gets no-collide pairs with his body's
+        // bodies within 40 cm of it and his capsule; 2 = also with the other hung items; 3 = only with his own physics parts that
+        // are not bone bodies (CM_* armour proxies, his worn gear); 4 = 1 and 3 together; 5 = only its simulating bodies vs his arms and CM_Arm proxies; 6 = his capsule's moves (sweeps) ignore the item (queries, which
+        // no-collide joints do not reach); 7 = the back slot item's parts ignore his Mesh's object channel (every Willie's: test only). 8 = the back item ignores every channel. 0 = off (the game's own collision).
+        double dev_hung_pass_body = 0.0;
+        // Holster jitter experiment (2026-12-08): 1 = the back slot's joint gets its position and orientation drives switched off
+        // (its limits stay). 0 = the game's joint. 2 = projection off; 3 = parent dominates off (no such BP function); 4 = held by the world, not his chest; 5 = held by a kinematic anchor sphere put on his drawn chest each frame.
+        double dev_back_joint = 0.0;
         // Log the right-hand grip every tick (hand bone, hand physics body, weapon anchor, wrist target).
         bool dev_grip_trace = false;
         // Log how foes read his attacks ("AiSee:" lines, this many per second; 0 off): his Aim Vector, Aim Swing
@@ -1465,6 +1610,16 @@ namespace hsvr
         bool player_body_contact_speed = true;
         double player_body_contact_mass_scale = 1.0;
         bool player_body_contact_log = true;
+        // 1 = in that cap, a contact of your hand or forearm (a punch, slap or shove) counts at the tracked hand's speed
+        // with hit_arm_mass_kg x your strength behind the part, as a flat Willie's simulated arm brings it; the posed
+        // hand's own velocity is the pose snapping (Dec 8: closing median 70 cm/s while punching, hand hits 840 -> 46,
+        // under the game's limb-hit gate of 100). 0 = the bare posed part (Nov 21 to Dec 8 behaviour).
+        bool player_body_contact_arm = true;
+        bool player_body_contact_held_free = true; // his body pressing into the Willie he holds does him no damage
+        // 1 = in that cap, a contact of your leg while the game's kick has it counts at the drawn foot's speed with your
+        // thigh + calf + foot mass behind it (Dec 9: the posed foot read 34-338 cm/s while kicking at 1500-1800, so kicks
+        // were cut under the game's limb-hit gate). 0 = the bare posed part.
+        bool player_body_contact_kick = true;
         // 1 = your thigh, calf, foot or ball touching another Willie carries no impulse (his hit event and
         // yours) unless a kick is running (yours or his): walking over a downed Willie, or into one, never
         // hurts him; only kicks do (Matthew 2026-12-08).

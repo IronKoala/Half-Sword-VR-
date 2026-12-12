@@ -1,0 +1,6 @@
+# 7260ccb: a loose weapon within 18 cm taken when nothing else is in reach; floor and fist checks
+items_first|steps-items_first.txt|test_room_foes=1
+floor_no_grab|../ground-neck/steps-floor_no_grab.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;pose_crouch_max_cm=85
+floor_pickup|../ground-neck/steps-floor_pickup.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;pose_crouch_max_cm=85
+fist_rest|../dec08-markers/steps-fist_rest.txt
+items_first_b|steps-items_first.txt|test_room_foes=1

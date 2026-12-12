@@ -1,0 +1,6 @@
+# Round 11: his own recorded still stand (head + hands, log 4144) on the belt + back pavise, four runs; run once with the
+# build under test and once with the Dec 8 05209598 dll for before/after.
+his_still_1|steps-his_still.txt
+his_still_2|steps-his_still.txt
+his_still_3|steps-his_still.txt
+his_still_4|steps-his_still.txt

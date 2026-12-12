@@ -1,0 +1,9 @@
+# Round 24: pose_hold_chain_load=1 (flat arm counts the hanging parts in the heavy-weapon cut and carried weight), his gains. Run on A and C.
+swing_flail_a|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_flail_a_2|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_flail_b|steps-swing_flail_b.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_flail_b_2|steps-swing_flail_b.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_flail_b_off|steps-swing_flail_b.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_load=0
+flail_a|steps-flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_lantern|steps-swing_lantern.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_halberd_b|steps-swing_cmp_halberd_b.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25

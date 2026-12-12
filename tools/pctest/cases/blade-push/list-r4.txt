@@ -1,0 +1,27 @@
+# Round 4: pose_hold_stretch_max_cm 40 (the joint's linear limit: a push moves the item off his hand at most that far) and
+# pose_contact_gain 4 defaults. Free (no contact) and contact pushes; _nolim = limit off, the same push.
+vr_small_sword|steps-vr_small_sword.txt
+vr_small_pollaxe|steps-vr_small_pollaxe.txt
+vr_small_sword_nolim|steps-vr_small_sword.txt|pose_hold_stretch_max_cm=0
+vr_med_sword|steps-vr_med_sword.txt
+vr_big_pollaxe|steps-vr_big_pollaxe.txt
+c_vr_small_knife|steps-c_vr_small_knife.txt
+c_vr_small_sword|steps-c_vr_small_sword.txt
+c_vr_med_knife|steps-c_vr_med_knife.txt
+c_vr_med_sword|steps-c_vr_med_sword.txt
+c_vr_big_sword|steps-c_vr_big_sword.txt
+c_vr_med_pollaxe|steps-c_vr_med_pollaxe.txt
+c_detect|steps-c_detect.txt
+# Regression: hold feel with the limit (should match the installed numbers)
+med_axe|../dec07-feel/steps-med_axe.txt
+med_ls1h|../dec07-feel/steps-med_ls1h.txt
+med_halberd|../dec07-feel/steps-med_halberd.txt
+# Flail regression (the limit is on every held item): matched swing, limit 40 vs 0, 4 runs each; compare worst POP like chain round 52
+flail_lim40_1|../chain/steps-smooth12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_flat_weight_one_handers=1;pose_hold_flat_weight_max_from=1.0;pose_hold_flat_weight_max_floor=0.1;pose_hold_flat_weight_two_cm=25;pose_two_hand_far_strength=0.8
+flail_lim0_1|../chain/steps-smooth12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_flat_weight_one_handers=1;pose_hold_flat_weight_max_from=1.0;pose_hold_flat_weight_max_floor=0.1;pose_hold_flat_weight_two_cm=25;pose_two_hand_far_strength=0.8;pose_hold_stretch_max_cm=0
+flail_lim40_2|../chain/steps-smooth12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_flat_weight_one_handers=1;pose_hold_flat_weight_max_from=1.0;pose_hold_flat_weight_max_floor=0.1;pose_hold_flat_weight_two_cm=25;pose_two_hand_far_strength=0.8
+flail_lim0_2|../chain/steps-smooth12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_flat_weight_one_handers=1;pose_hold_flat_weight_max_from=1.0;pose_hold_flat_weight_max_floor=0.1;pose_hold_flat_weight_two_cm=25;pose_two_hand_far_strength=0.8;pose_hold_stretch_max_cm=0
+flail_lim40_3|../chain/steps-smooth12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_flat_weight_one_handers=1;pose_hold_flat_weight_max_from=1.0;pose_hold_flat_weight_max_floor=0.1;pose_hold_flat_weight_two_cm=25;pose_two_hand_far_strength=0.8
+flail_lim0_3|../chain/steps-smooth12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_flat_weight_one_handers=1;pose_hold_flat_weight_max_from=1.0;pose_hold_flat_weight_max_floor=0.1;pose_hold_flat_weight_two_cm=25;pose_two_hand_far_strength=0.8;pose_hold_stretch_max_cm=0
+flail_lim40_4|../chain/steps-smooth12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_flat_weight_one_handers=1;pose_hold_flat_weight_max_from=1.0;pose_hold_flat_weight_max_floor=0.1;pose_hold_flat_weight_two_cm=25;pose_two_hand_far_strength=0.8
+flail_lim0_4|../chain/steps-smooth12_flail_a_still.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_flat_weight_one_handers=1;pose_hold_flat_weight_max_from=1.0;pose_hold_flat_weight_max_floor=0.1;pose_hold_flat_weight_two_cm=25;pose_two_hand_far_strength=0.8;pose_hold_stretch_max_cm=0
