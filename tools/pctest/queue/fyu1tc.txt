@@ -37,3 +37,15 @@ call's bool and vector arguments (e.g. K2_SetWorldLocation NewLocation, bSweep, 
    each K2_SetWorldLocation's NewLocation and bTeleport vs where the capsule was, and the bodies' reported vs real speed. Does the capsule
    go down and come back each tick (how far, which call moves it back, teleport?), does the mesh pitch/roll change? Flat vs VR.
    Commit + push. Then KEEP POLLING the queue (Matthew: one Allow per night) for ROUND 26 and later rounds.
+
+ROUND 26: THE GAME'S CAPSULE PLACEMENT READ, NOT APPLIED (test; install only if it fixes the drop). Round 25: each tick the game places
+his capsule 10 cm low without teleport and the mod teleports it back. New test switch "hsvr.capsule_take 1": the game's K2_SetWorldLocation
+on his capsule during his tick is rewritten to place it where it already is (asked location kept as data; the hold then places it once).
+Log lines "Capsule take: ..." show the asked vs actual location (the call must leave it where it is, 0.00 cm moved).
+1. Installed check (expect 0B4119A8; test only unless step 4). Half Sword not running. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc: tools\pctest\cases\leg-injury\list-r26.txt and tools\pctest\cases\arm-injury\list-r26.txt.
+3. docs/research/fyu1tc/round26.md (plain words; check_private.py passes): did the rewrite take (Capsule take lines: placed where it is,
+   after-call distance)? Body trace reported vs moved per bone, take vs control (r26_vr_body_trace_ctl), ~20 ticks. Per cut case (foot,
+   forearm, take vs control): copy distance from his stump at 0 / 0.5 / 1.5 / 2 s, hold force before/after ~0.22 s, broken? Thigh case:
+   min pelvis_abs_z, Fallen. Compare flat (forearm 21-23 cm, foot 32-35 cm).
+4. Do NOT install this round (the switch is off by default). Commit + push. KEEP POLLING for ROUND 27.

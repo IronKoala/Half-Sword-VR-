@@ -6280,6 +6280,52 @@ namespace
         g_knock_asleep_ticks = 0;
         g_knock_mark_t = hsvr::now_seconds();
     }
+    // ---- The game's capsule placement is read, not applied (round 26) ----
+    // In his tick the game places his capsule with K2_SetWorldLocation (not a teleport) where its leash wants it: posed, that is
+    // 10 cm under where the mod keeps it, every tick, and the hold then put it back with a teleport. The non-teleport move hands
+    // the move to his posed (kinematic) bodies as a speed they never move at (forearm ~640 cm/s down, flat 2-4). With
+    // capsule_take on, the game's asked location is noted and the call places the capsule where it already is; the hold then
+    // works from the asked location exactly as before and places the capsule once. Test switch hsvr.capsule_take 0/1.
+    bool g_capsule_take = false;
+    bool g_capsule_asked_have = false;
+    hsvr::Vec3 g_capsule_asked{};
+    UFunction* g_set_world_location = nullptr;
+    void capsule_set_pre(Unreal::UnrealScriptFunctionCallableContext& context, void*)
+    {
+        if (!g_capsule_take || !g_hold_have || !g_hold_capsule.load() || !g_pose.pawn || !context.Context) return;
+        if (context.TheStack.Node() != g_set_world_location) return; // its parameters are not in this frame
+        if (context.Context != object_property(g_pose.pawn, STR("CapsuleComponent"))) return;
+        uint8_t* locals = context.TheStack.Locals();
+        if (!locals) return;
+        for (FProperty* p : g_set_world_location->ForEachProperty())
+        {
+            if (p->GetName() != STR("NewLocation") || p->GetSize() != 24) continue;
+            double v[3];
+            std::memcpy(v, locals + p->GetOffset_Internal(), sizeof(v));
+            g_capsule_asked = hsvr::Vec3{v[0], v[1], v[2]};
+            g_capsule_asked_have = true;
+            hsvr::Vec3 at = actor_location(g_pose.pawn);
+            double w[3] = {at.x, at.y, at.z};
+            std::memcpy(locals + p->GetOffset_Internal(), w, sizeof(w));
+            HSVR_LOG_EVERY(1.0, "Capsule take: the game asked (%.2f %.2f %.2f), placed where it is (%.2f %.2f %.2f)", v[0], v[1], v[2], at.x, at.y, at.z);
+        }
+    }
+    void capsule_set_post(Unreal::UnrealScriptFunctionCallableContext& context, void*)
+    {
+        if (!g_capsule_take || !g_capsule_asked_have || !g_pose.pawn || context.Context != object_property(g_pose.pawn, STR("CapsuleComponent"))) return;
+        hsvr::Vec3 at = actor_location(g_pose.pawn);
+        HSVR_LOG_EVERY(1.0, "Capsule take: after the game's call it sits at (%.2f %.2f %.2f), %.2f cm from what the game asked", at.x, at.y, at.z,
+                       hsvr::length(at - g_capsule_asked));
+    }
+    void install_capsule_take()
+    {
+        static bool installed = false;
+        if (installed) return;
+        installed = true;
+        g_set_world_location = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, STR("/Script/Engine.SceneComponent:K2_SetWorldLocation"));
+        if (g_set_world_location) UObjectGlobals::RegisterHook(g_set_world_location, &capsule_set_pre, &capsule_set_post, nullptr);
+        HSVR_LOG("Capsule take: hook %s", g_set_world_location ? "on" : "not found");
+    }
     // Step Height 2 just before his tick: the leash's height uses this value (walking_floor_loss.md).
     bool g_step_h2_have = false;
     double g_step_h2_pre = 0.0;
@@ -7533,6 +7579,8 @@ namespace
             }
         }
         if (!is_receive_tick(context, function)) return;
+        install_capsule_take();
+        g_capsule_asked_have = false;
         g_hold_location = actor_location(context);
         // The character movement (your stick) has moved him since the last tick: not into a wall.
         if (context != g_wall_pawn) g_wall_pawn = context, g_wall_ok_have = false, g_kept_have = false;
@@ -36686,7 +36734,9 @@ namespace
         g_hold_have = false;
         HSVR_SUB("after:capsule_hold");
         using namespace hsvr;
-        Vec3 now_at = actor_location(context);
+        const Vec3 actual = actor_location(context);
+        Vec3 now_at = g_capsule_asked_have ? g_capsule_asked : actual; // capsule_take: where the game asked for it
+        g_capsule_asked_have = false;
         // Sideways the capsule goes back where it was. Its height is the game's own: it sets it
         // from where his feet stand (so he lands and follows the floor), except a rise of more
         // than 30 cm in one tick (the game's climb over an opponent's head), which is undone.
@@ -37011,7 +37061,7 @@ namespace
             step_off_max = 0.0;
             climbs = 0;
         }
-        if (length(moved) > 0.01 || keep.z != now_at.z)
+        if (length(keep - actual) > 0.01)
         {
             Call put(context, STR("K2_SetActorLocation"));
             put.three(STR("NewLocation"), keep.x, keep.y, keep.z);
@@ -43629,6 +43679,12 @@ namespace
                 g_cut_call_until = g_body_trace_until;
                 g_cut_trace_until = (std::max)(g_cut_trace_until, g_body_trace_until); // flat runs: keeps the watch tick going
                 HSVR_LOG("Script: hsvr.body_trace %.1f s", secs);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.capsule_take ", 0) == 0)
+            {
+                g_capsule_take = entry.command.back() != '0';
+                HSVR_LOG("Script: hsvr.capsule_take %d", (int)g_capsule_take);
                 continue;
             }
             if (entry.command.rfind("hsvr.cut_hold_unbreakable ", 0) == 0)
