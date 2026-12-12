@@ -1546,12 +1546,7 @@ namespace
     };
     PoseState g_pose;
     void frame_probe(const char* tag); // round 27 test trace
-    bool g_posed_zero_v = false;        // round 28 test: hsvr.posed_zero_v 1
-    bool g_posed_zero_once = false;     // round 29 test: hsvr.posed_zero_once
-    bool g_posed_teleport = false;      // round 29 test: hsvr.posed_teleport 1
-    bool g_posed_no_gravity_once = false; // round 31 test: hsvr.posed_no_gravity
-    bool g_posed_reassert = false;      // round 31 test: hsvr.posed_reassert 1
-    bool g_posed_reassert_once = false; // round 32 test: hsvr.posed_reassert_once
+    bool g_posed_lock = true;           // hsvr.posed_lock 0: test, his bodies not told every frame (fyu1tc round 31)
 
     // ---- Test aids for the pretend headset, and the pose's shared state ----------------------------
     // Test: hsvr.fake_head_tilt <pitch down> <roll right> <drop cm> nods the TRACKED headset about the
@@ -1581,7 +1576,6 @@ namespace
     // Posed and calibrated this frame (crouch and body turning run around his tick).
     std::atomic<bool> g_pose_active{false};
     // Until when (now_seconds) the pose checks physics every tick after a strength gain (muscle_gain_post).
-    double g_physics_watch_until = -1.0;
     bool g_body_turning = false;
     // Crouch: how far your headset is below where you stood at recentering (cm, 0 standing).
     std::atomic<int> g_count_steps{0}; // foot steps since hsvr.mark (hsvr.expect steps)
@@ -5920,26 +5914,32 @@ namespace
         // Dead, or both legs out: he falls (physics on) and nothing below poses him.
         if (g_pose.calibrated && injury_down_tick(cfg, pawn, mesh)) return;
         HSVR_SUB_BEGIN(start_sub, "pose:start_to_room");
-        // Keep physics off: the game turns it on again after a spawn and when it rescales the body.
+        // Keep his posed bodies posed, every frame. The game turns his physics on again after a spawn and when it rescales the
+        // body, and that the game-side flag shows. But the bodies also end up simulating in the physics scene while the
+        // game-side flag reads off (fyu1tc rounds 23-32): told once, they simulate again by the next frame, with no script call
+        // doing it. Simulating, they fell for a physics step each frame and were put back on the pose keeping that speed
+        // (pelvis ~100 cm/s down, forearm ~600, flat 2-4), and the stuck speed overloaded the game's hold on a cut-off forearm or
+        // foot, so it dropped to the floor instead of hanging from the stump as in flat. So every frame every body is told it
+        // doesn't simulate (the engine only acts on a body that does, and zeroes its speed). Test: hsvr.posed_lock 0 = the old
+        // half-second check of the game-side flag only.
         double now = now_seconds();
-        // For a moment after a strength gain the check runs every tick: the game's rescale switches his
-        // ragdoll on ~70 ms after Gain Muscle returns (test eb248e7), past the hook.
-        if (now < g_physics_watch_until && now - g_pose.last_check < 0.5 && is_simulating(mesh, "pelvis") == 1)
+        const bool game_on = is_simulating(mesh, "pelvis") == 1;
+        if (game_on)
         {
-            set_simulate(mesh, false);
-            HSVR_LOG("Strength: the game switched his physics on %.0f ms after the gain; switched off this tick",
-                     (now - (g_physics_watch_until - 1.5)) * 1000.0);
+            HSVR_LOG_EVERY(5.0, "Pose: the game switched physics on again; switching it off");
+            if (g_joint_trace.load()) HSVR_LOG("Joint: physics found on at the pelvis and switched off again (this tick)");
+        }
+        if (game_on) set_simulate(mesh, false);
+        else if (g_posed_lock)
+        {
+            Call k(mesh, STR("SetAllBodiesSimulatePhysics"));
+            k.flag(STR("bNewSimulate"), false);
+            k.run();
         }
         if (now - g_pose.last_check >= 0.5)
         {
             g_pose.last_check = now;
             pose_tick_group(cfg, driver, mesh);
-            if (is_simulating(mesh, "pelvis") == 1)
-            {
-                HSVR_LOG_EVERY(5.0, "Pose: the game switched physics on again; switching it off");
-                if (g_joint_trace.load()) HSVR_LOG("Joint: physics found on at the pelvis and switched off again (this tick)");
-                apply_arm_physics(cfg);
-            }
         }
 
         ControllerState state = controllers_state();
@@ -6101,48 +6101,6 @@ namespace
             g_pose.calib_snap = false;
             set_component_transform(mesh, place, (body * g_pose.mesh_rotation_local).normalized(), jump || !cfg.pose_move_bodies);
             frame_probe(jump || !cfg.pose_move_bodies ? "mesh placed (teleport)" : "mesh placed (move)");
-            if (g_posed_no_gravity_once)
-            {
-                // Round 31 test: gravity off on his mesh's bodies. A truly kinematic body is never moved by gravity, so the drift
-                // between his tick and the pose only changes if the bodies simulate on the physics side.
-                g_posed_no_gravity_once = false;
-                Call g(mesh, STR("SetEnableGravity"));
-                g.flag(STR("bGravityEnabled"), false);
-                g.run();
-                HSVR_LOG("Posed test: gravity off on his mesh");
-            }
-            if (g_posed_reassert || g_posed_reassert_once)
-            {
-                g_posed_reassert_once = false;
-                // Round 31 test: every frame his bodies are told again they don't simulate (SetAllBodiesSimulatePhysics false).
-                Call k(mesh, STR("SetAllBodiesSimulatePhysics"));
-                k.flag(STR("bNewSimulate"), false);
-                k.run();
-                frame_probe("kinematic again");
-            }
-            if (g_posed_teleport)
-            {
-                // Round 29 test: every frame the mesh is put 0.01 cm off and back, both by teleport, so every posed body is placed
-                // on its pose directly (not by a target the physics step moves it to).
-                Quat mr = (body * g_pose.mesh_rotation_local).normalized();
-                set_component_transform(mesh, Vec3{place.x, place.y, place.z + 0.01}, mr, true);
-                set_component_transform(mesh, place, mr, true);
-                frame_probe("teleported in place");
-            }
-            if (g_posed_zero_v || g_posed_zero_once)
-            {
-                g_posed_zero_once = false;
-                // Round 28 test: every frame after the mesh is placed, his posed bodies' speeds are set to 0 (read back below).
-                Call l(mesh, STR("SetAllPhysicsLinearVelocity"));
-                l.three(STR("NewVel"), 0.0, 0.0, 0.0);
-                l.flag(STR("bAddToCurrent"), false);
-                l.run();
-                Call a(mesh, STR("SetAllPhysicsAngularVelocityInRadians"));
-                a.three(STR("NewAngVel"), 0.0, 0.0, 0.0);
-                a.flag(STR("bAddToCurrent"), false);
-                a.run();
-                frame_probe("speeds zeroed");
-            }
             last_place = place;
             have_last = true;
         }
@@ -6330,52 +6288,6 @@ namespace
         g_knock_first_fall_t = -1.0;
         g_knock_asleep_ticks = 0;
         g_knock_mark_t = hsvr::now_seconds();
-    }
-    // ---- The game's capsule placement is read, not applied (round 26) ----
-    // In his tick the game places his capsule with K2_SetWorldLocation (not a teleport) where its leash wants it: posed, that is
-    // 10 cm under where the mod keeps it, every tick, and the hold then put it back with a teleport. The non-teleport move hands
-    // the move to his posed (kinematic) bodies as a speed they never move at (forearm ~640 cm/s down, flat 2-4). With
-    // capsule_take on, the game's asked location is noted and the call places the capsule where it already is; the hold then
-    // works from the asked location exactly as before and places the capsule once. Test switch hsvr.capsule_take 0/1.
-    bool g_capsule_take = false;
-    bool g_capsule_asked_have = false;
-    hsvr::Vec3 g_capsule_asked{};
-    UFunction* g_set_world_location = nullptr;
-    void capsule_set_pre(Unreal::UnrealScriptFunctionCallableContext& context, void*)
-    {
-        if (!g_capsule_take || !g_hold_have || !g_hold_capsule.load() || !g_pose.pawn || !context.Context) return;
-        if (context.TheStack.Node() != g_set_world_location) return; // its parameters are not in this frame
-        if (context.Context != object_property(g_pose.pawn, STR("CapsuleComponent"))) return;
-        uint8_t* locals = context.TheStack.Locals();
-        if (!locals) return;
-        for (FProperty* p : g_set_world_location->ForEachProperty())
-        {
-            if (p->GetName() != STR("NewLocation") || p->GetSize() != 24) continue;
-            double v[3];
-            std::memcpy(v, locals + p->GetOffset_Internal(), sizeof(v));
-            g_capsule_asked = hsvr::Vec3{v[0], v[1], v[2]};
-            g_capsule_asked_have = true;
-            hsvr::Vec3 at = actor_location(g_pose.pawn);
-            double w[3] = {at.x, at.y, at.z};
-            std::memcpy(locals + p->GetOffset_Internal(), w, sizeof(w));
-            HSVR_LOG_EVERY(1.0, "Capsule take: the game asked (%.2f %.2f %.2f), placed where it is (%.2f %.2f %.2f)", v[0], v[1], v[2], at.x, at.y, at.z);
-        }
-    }
-    void capsule_set_post(Unreal::UnrealScriptFunctionCallableContext& context, void*)
-    {
-        if (!g_capsule_take || !g_capsule_asked_have || !g_pose.pawn || context.Context != object_property(g_pose.pawn, STR("CapsuleComponent"))) return;
-        hsvr::Vec3 at = actor_location(g_pose.pawn);
-        HSVR_LOG_EVERY(1.0, "Capsule take: after the game's call it sits at (%.2f %.2f %.2f), %.2f cm from what the game asked", at.x, at.y, at.z,
-                       hsvr::length(at - g_capsule_asked));
-    }
-    void install_capsule_take()
-    {
-        static bool installed = false;
-        if (installed) return;
-        installed = true;
-        g_set_world_location = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, STR("/Script/Engine.SceneComponent:K2_SetWorldLocation"));
-        if (g_set_world_location) UObjectGlobals::RegisterHook(g_set_world_location, &capsule_set_pre, &capsule_set_post, nullptr);
-        HSVR_LOG("Capsule take: hook %s", g_set_world_location ? "on" : "not found");
     }
     // Step Height 2 just before his tick: the leash's height uses this value (walking_floor_loss.md).
     bool g_step_h2_have = false;
@@ -7631,8 +7543,6 @@ namespace
         }
         if (!is_receive_tick(context, function)) return;
         frame_probe("before his tick");
-        install_capsule_take();
-        g_capsule_asked_have = false;
         g_hold_location = actor_location(context);
         // The character movement (your stick) has moved him since the last tick: not into a wall.
         if (context != g_wall_pawn) g_wall_pawn = context, g_wall_ok_have = false, g_kept_have = false;
@@ -16896,7 +16806,6 @@ namespace
         if (!context.Context || context.Context != g_pose.pawn || !g_pose.mesh || !g_pose_active.load()) return;
         int was = is_simulating(g_pose.mesh, "pelvis");
         if (was == 1) set_simulate(g_pose.mesh, false);
-        g_physics_watch_until = hsvr::now_seconds() + 1.5;
         HSVR_LOG("Strength: %s ran on him: Muscle Rate now %.4f, Mass Scale %.4f, physics %s", static_cast<const char*>(which),
                  read_number_variable(g_pose.pawn, STR("Muscle Rate")), read_number_variable(g_pose.pawn, STR("Mass Scale (Set in BP)")),
                  was == 1 ? "was switched on; switched off again" : "stayed off");
@@ -36840,9 +36749,7 @@ namespace
         g_hold_have = false;
         HSVR_SUB("after:capsule_hold");
         using namespace hsvr;
-        const Vec3 actual = actor_location(context);
-        Vec3 now_at = g_capsule_asked_have ? g_capsule_asked : actual; // capsule_take: where the game asked for it
-        g_capsule_asked_have = false;
+        Vec3 now_at = actor_location(context);
         // Sideways the capsule goes back where it was. Its height is the game's own: it sets it
         // from where his feet stand (so he lands and follows the floor), except a rise of more
         // than 30 cm in one tick (the game's climb over an opponent's head), which is undone.
@@ -37167,7 +37074,7 @@ namespace
             step_off_max = 0.0;
             climbs = 0;
         }
-        if (length(keep - actual) > 0.01)
+        if (length(moved) > 0.01 || keep.z != now_at.z)
         {
             Call put(context, STR("K2_SetActorLocation"));
             put.three(STR("NewLocation"), keep.x, keep.y, keep.z);
@@ -43810,52 +43717,16 @@ namespace
                 }
                 continue;
             }
+            if (entry.command.rfind("hsvr.posed_lock ", 0) == 0)
+            {
+                g_posed_lock = entry.command.back() != '0';
+                HSVR_LOG("Script: hsvr.posed_lock %d", (int)g_posed_lock);
+                continue;
+            }
             if (entry.command.rfind("hsvr.cut_hold_early_breakable ", 0) == 0)
             {
                 g_cut_hold_early = atof(entry.command.c_str() + 30);
                 HSVR_LOG("Script: hsvr.cut_hold_early_breakable %.0f", g_cut_hold_early);
-                continue;
-            }
-            if (entry.command == "hsvr.posed_reassert_once")
-            {
-                g_posed_reassert_once = true;
-                HSVR_LOG("Script: hsvr.posed_reassert_once");
-                continue;
-            }
-            if (entry.command == "hsvr.posed_no_gravity")
-            {
-                g_posed_no_gravity_once = true;
-                HSVR_LOG("Script: hsvr.posed_no_gravity");
-                continue;
-            }
-            if (entry.command.rfind("hsvr.posed_reassert ", 0) == 0)
-            {
-                g_posed_reassert = entry.command.back() != '0';
-                HSVR_LOG("Script: hsvr.posed_reassert %d", (int)g_posed_reassert);
-                continue;
-            }
-            if (entry.command == "hsvr.posed_zero_once")
-            {
-                g_posed_zero_once = true;
-                HSVR_LOG("Script: hsvr.posed_zero_once");
-                continue;
-            }
-            if (entry.command.rfind("hsvr.posed_teleport ", 0) == 0)
-            {
-                g_posed_teleport = entry.command.back() != '0';
-                HSVR_LOG("Script: hsvr.posed_teleport %d", (int)g_posed_teleport);
-                continue;
-            }
-            if (entry.command.rfind("hsvr.posed_zero_v ", 0) == 0)
-            {
-                g_posed_zero_v = entry.command.back() != '0';
-                HSVR_LOG("Script: hsvr.posed_zero_v %d", (int)g_posed_zero_v);
-                continue;
-            }
-            if (entry.command.rfind("hsvr.capsule_take ", 0) == 0)
-            {
-                g_capsule_take = entry.command.back() != '0';
-                HSVR_LOG("Script: hsvr.capsule_take %d", (int)g_capsule_take);
                 continue;
             }
             if (entry.command.rfind("hsvr.cut_hold_unbreakable ", 0) == 0)
