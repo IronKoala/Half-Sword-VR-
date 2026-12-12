@@ -31,6 +31,7 @@ namespace hsvr
         XrAction g_trigger_touch = XR_NULL_HANDLE;
         XrAction g_thumb_touch = XR_NULL_HANDLE;
         XrAction g_marker = XR_NULL_HANDLE; // bug-marker button (only on layouts with a spare one: Steam Frame left D-pad Left)
+        XrAction g_surrender = XR_NULL_HANDLE; // the game's G, surrender (only on layouts with a spare button: Steam Frame left D-pad Right)
         std::atomic<bool> g_frame_active{false}; // left hand's current layout is the Steam Frame one
         bool g_ext_frame = false;           // XR_VALVE_frame_controller_interaction enabled (Steam Frame layout)
         const char* kFrameExt = "XR_VALVE_frame_controller_interaction";
@@ -331,6 +332,7 @@ namespace hsvr
         make_action(xr, XR_ACTION_TYPE_BOOLEAN_INPUT, "trigger_touch", "Finger on trigger", g_trigger_touch);
         make_action(xr, XR_ACTION_TYPE_BOOLEAN_INPUT, "thumb_touch", "Thumb resting", g_thumb_touch);
         make_action(xr, XR_ACTION_TYPE_BOOLEAN_INPUT, "bug_marker", "Bug marker (replay)", g_marker);
+        make_action(xr, XR_ACTION_TYPE_BOOLEAN_INPUT, "surrender", "Surrender (hold, the game's G)", g_surrender);
 
         const char* grip = "/input/grip/pose";
         const char* aim = "/input/aim/pose";
@@ -380,10 +382,11 @@ namespace hsvr
                  {&g_haptic, haptic, haptic}});
         // Steam Frame controllers, native (Matthew's, 2026-11-22). Without this SteamVR runs the mod as
         // Touch and puts left Y on D-pad Up, Left AND Right (frame_controller_remapping.json), so the
-        // grip flip and the bug marker shared three directions. Here: left D-pad Down = A/X (jump),
-        // Up = B/Y (grip flip), Left = bug marker only, Right free; View = menu; right A/B as Touch.
-        // Paths from SteamVR's vrclient_x64.dll table and the Frame driver profile. One unknown path
-        // refuses the whole layout, so a smaller set is tried next; if both fail, the Touch remap stays.
+        // grip flip and the bug marker shared three directions. Here: left D-pad Down = A/X (the weapon wheel),
+        // Up = B/Y (grip flip), Left = bug marker only, Right = surrender (the game's G, held); View = menu;
+        // right A/B as Touch. Paths from SteamVR's vrclient_x64.dll table and the Frame driver profile. One
+        // unknown path refuses the whole layout, so smaller sets are tried next (the surrender button last of
+        // all, so it can never cost the rest); if all fail, the Touch remap stays.
         if (g_ext_frame)
         {
             const char* fp = "/interaction_profiles/valve/frame_controller";
@@ -405,7 +408,14 @@ namespace hsvr
             full.push_back({&g_thumb_touch, "/input/dpad_down/touch", "/input/b/touch"});
             full.push_back({&g_thumb_touch, "/input/dpad_left/touch", "/input/x/touch"});
             full.push_back({&g_thumb_touch, "/input/dpad_right/touch", "/input/y/touch"});
-            if (!suggest(xr, fp, full) && !suggest(xr, fp, core)) HSVR_LOG("Controllers: Steam Frame layout refused; SteamVR will remap the Touch layout instead");
+            std::vector<Binding> full_s = full, core_s = core;
+            full_s.push_back({&g_surrender, "/input/dpad_right/click", nullptr});
+            core_s.push_back({&g_surrender, "/input/dpad_right/click", nullptr});
+            if (!suggest(xr, fp, full_s) && !suggest(xr, fp, core_s))
+            {
+                HSVR_LOG("Controllers: Steam Frame layout with the surrender button (left D-pad Right) refused; trying it without");
+                if (!suggest(xr, fp, full) && !suggest(xr, fp, core)) HSVR_LOG("Controllers: Steam Frame layout refused; SteamVR will remap the Touch layout instead");
+            }
         }
         // The minimal layout every runtime supports.
         suggest(xr, "/interaction_profiles/khr/simple_controller",
@@ -538,12 +548,13 @@ namespace hsvr
             hand.secondary = read_bool(xr, session, g_secondary, h);
             hand.menu = read_bool(xr, session, g_menu, h);
             hand.marker = read_bool(xr, session, g_marker, h);
+            hand.surrender = read_bool(xr, session, g_surrender, h);
             hand.trigger_touch = read_bool(xr, session, g_trigger_touch, h);
             hand.thumb_touch = read_bool(xr, session, g_thumb_touch, h);
             // Sensor curls (as Matthew's framework, ik/fingers.rs): the thumb resting on a control is
             // closed, pressing one is fully closed; the index follows the trigger (a finger resting on
             // it is a little curled); the other three follow the grip.
-            bool thumb_press = hand.stick_click || hand.primary || hand.secondary;
+            bool thumb_press = hand.stick_click || hand.primary || hand.secondary || hand.surrender;
             hand.sensor_curl[0] = thumb_press ? 1.0f : (hand.thumb_touch ? 0.8f : 0.1f);
             hand.sensor_curl[1] = (std::max)(hand.trigger, hand.trigger_touch ? 0.25f : 0.0f);
             hand.sensor_curl[2] = hand.sensor_curl[3] = hand.sensor_curl[4] = hand.squeeze;

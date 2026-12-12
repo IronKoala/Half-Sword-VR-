@@ -169,6 +169,7 @@ LAYOUT = [
         ('wheel_size_m', "The weapon wheel's width (m)."),
         ('wheel_pixels', "The weapon wheel layer's resolution (pixels; read when VR starts). The picture is the game's own wheel."),
         ('slowmo_input', "Slow motion on/off: 1 = a short tap of right A, 2 = right stick click, 0 = off."),
+        ('surrender_input', "Surrender (the game's G: hold to surrender, or to continue after a won fight; press twice to bite): 1 = left D-pad Right (Steam Frame controllers; other controllers have no free button), 0 = off."),
     ]),
     ('Body solver', 'His hips, spine, neck, head and legs, solved from your headset and controllers (Chasm\'s VR Framework IK, Blade & Sorcery\'s standing/moving legs).', [
         ('body_solver', '1 = the body solver poses him; 0 = those bones are the game\'s own animation.'),

@@ -2646,6 +2646,8 @@ namespace
     std::atomic<bool> g_mouse_off_now{false};  // turn_body: the mouse is ignored this tick (hsvr.expect mouse_off)
     double g_floor_miss_until = -1.0;         // test: hsvr.floor_miss <s>: the capsule's floor traces (middle and feet) find nothing until then
     std::atomic<bool> g_fake_rstick{false};   // test: hsvr.press_rstick 1 holds the right stick click (slow motion)
+    std::atomic<bool> g_fake_surrender{false}; // test: hsvr.press_surrender 1 holds the surrender button (left D-pad Right, the game's G)
+    std::atomic<int> g_count_surrender_presses{0}; // G presses the surrender button sent to the character (hsvr.expect surrender_presses)
     std::atomic<bool> g_fake_stick_click{false}; // test: hsvr.stick_click 1 holds the left stick click
     std::atomic<double> g_fake_stick[2] = {-9.0, 0.0}; // test: hsvr.stick <x> <y> holds the left stick (x -9 = off)
     std::string g_park_socket;                  // test: hsvr.arm_park <socket> (arm mode 13): right hand there
@@ -42450,6 +42452,8 @@ namespace
         g_floor_miss_until = -1.0;
         g_fake_rstick.store(false);
         g_fake_stick_click.store(false);
+        g_fake_surrender.store(false);
+        g_count_surrender_presses.store(0);
         g_fake_rstick_y.store(-9.0);
         g_fake_wheel_button.store(false);
         g_fake_wheel_hover[0].store(-2);
@@ -43199,6 +43203,7 @@ namespace
             else known = false;
         }
         else if (w == "kicks") value = g_count_kicks.load();
+        else if (w == "surrender_presses") value = g_count_surrender_presses.load();
         else if (w == "wheel_open") value = g_wheel.open ? 1.0 : 0.0;          // the weapon wheel is up
         else if (w == "build_known") value = hsvr::game_build_poll().known;      // 1 tested build, 0 not, -1 not decided yet
         else if (w == "build_source") value = hsvr::game_build_poll().source;    // 2 Steam build id, 1 exe hash, 0 nothing read
@@ -46309,6 +46314,12 @@ namespace
                 HSVR_LOG("Script: hsvr.press_x %d", (int)g_fake_x.load());
                 continue;
             }
+            if (entry.command.rfind("hsvr.press_surrender ", 0) == 0)
+            {
+                g_fake_surrender.store(atoi(entry.command.c_str() + 21) != 0);
+                HSVR_LOG("Script: hsvr.press_surrender %d", (int)g_fake_surrender.load());
+                continue;
+            }
             if (entry.command.rfind("hsvr.press_rstick ", 0) == 0)
             {
                 g_fake_rstick.store(atoi(entry.command.c_str() + 18) != 0);
@@ -47315,7 +47326,7 @@ namespace
             for (int h = 0; h < 2; ++h)
             {
                 const HandState& hs = state.hand[h];
-                if (hs.trigger > 0.5f || hs.squeeze > 0.5f || hs.primary || hs.secondary || hs.stick_click || hs.menu || hs.marker ||
+                if (hs.trigger > 0.5f || hs.squeeze > 0.5f || hs.primary || hs.secondary || hs.stick_click || hs.menu || hs.marker || hs.surrender ||
                     std::fabs(hs.stick_x) > 0.7f || std::fabs(hs.stick_y) > 0.7f)
                     ctl = true;
             }
@@ -47587,6 +47598,91 @@ namespace
             UObject* gi = object_property(pawn, STR("GI Settings"));
             HSVR_LOG("SloMo: on, time dilation %.2f, stamina %.2f", gi ? read_number_variable(gi, STR("Time Dilation")) : -1.0,
                      read_number_variable(pawn, STR("Stamina")));
+        }
+    }
+
+    // Surrender (surrender_input 1, Steam Frame left D-pad Right): the game's G key. The button calls the character's
+    // own input-action events for G, pressed when it goes down and released when it comes up, the way the key itself
+    // does, so the game alone decides what the hold or the double press does (surrender while the fight is on, continue
+    // after a won fight, bite). Nothing is sent while a menu is up or the game is paused (the key reaches no character
+    // then either). The bug marker (D-pad Left) sits under the same thumb, so a press waits jump_marker_guard_s and is
+    // dropped when the marker comes with it; a marker during the hold lets go of G.
+    constexpr const TCHAR* kSurrenderAction = STR("Talk");
+    void surrender_button(const hsvr::Config& cfg, bool menu_up)
+    {
+        using namespace hsvr;
+        static bool down = false, spent = false;
+        static double wait = -1.0, since = -1.0, marker_at = -1e9;
+        static UObject* down_pawn = nullptr;
+        ControllerState state = controllers_state();
+        const bool live = state.active && state.focused && !g_kbm.load();
+        const bool fake = g_fake_surrender.load();
+        bool b = fake || (cfg.surrender_input == 1 && live && state.hand[0].surrender);
+        const bool marker = live && state.hand[0].marker;
+        const double now = now_seconds();
+        if (marker) marker_at = now;
+        UObject* pawn = nullptr;
+        find_pawn_mesh(&pawn);
+        auto call = [&](UObject* who, int key_event) -> bool {
+            UFunction* fn = who ? input_action_event(who->GetClassPrivate(), kSurrenderAction, key_event) : nullptr;
+            if (!fn) return false;
+            std::vector<uint8_t> block = param_block(fn);
+            who->ProcessEvent(fn, block.data());
+            return true;
+        };
+        auto state_line = [&](UObject* who) {
+            static char line[200];
+            snprintf(line, sizeof line, "Give Up %d, Player Match End %d, Match Won (Player) %d, health %.0f", (int)bool_property(who, STR("Give Up")),
+                     (int)bool_property(who, STR("Player Match End")), (int)bool_property(who, STR("Match Won (Player)")), read_number_variable(who, STR("Health")));
+            return line;
+        };
+        if (!b)
+        {
+            wait = -1.0;
+            spent = false;
+        }
+        else if (!down && !spent)
+        {
+            if (wait < 0.0) wait = now;
+            if (!fake && (marker || now - marker_at < cfg.jump_marker_guard_s))
+            {
+                spent = true;
+                HSVR_LOG("Surrender: left D-pad Right came with the bug marker (D-pad Left): not sent");
+            }
+            else if (menu_up)
+            {
+                spent = true;
+                HSVR_LOG("Surrender: left D-pad Right pressed with a menu up or the game paused: not sent (G reaches no character then)");
+            }
+            else if (!fake && now - wait < cfg.jump_marker_guard_s)
+                b = false; // not yet
+        }
+        if (spent && !down) b = false;
+        if (down && (marker && !fake))
+        {
+            b = false;
+            spent = true;
+            HSVR_LOG("Surrender: the bug marker came during the hold: G let go");
+        }
+        if (down && pawn != down_pawn) { b = false; spent = true; } // a new character (level change): G is let go; press again
+        if (b && !down)
+        {
+            down = true;
+            since = now;
+            down_pawn = pawn;
+            bool ok = call(pawn, 0);
+            g_count_surrender_presses.fetch_add(ok ? 1 : 0);
+            HSVR_LOG("Surrender: left D-pad Right down%s: game's G (%ls) press %s [%s]", fake ? " (test)" : "", kSurrenderAction,
+                     ok ? "called" : (pawn ? "NOT FOUND on the character" : "skipped (no character)"), pawn ? state_line(pawn) : "-");
+        }
+        else if (!b && down)
+        {
+            down = false;
+            UObject* who = down_pawn == pawn ? pawn : nullptr; // the old character may be gone: nothing is called on it
+            down_pawn = nullptr;
+            bool ok = call(who, 1);
+            HSVR_LOG("Surrender: left D-pad Right let go after %.2f s: game's G (%ls) release %s [%s]", now - since, kSurrenderAction,
+                     ok ? "called" : (who ? "NOT FOUND on the character" : "skipped (character changed)"), who ? state_line(who) : "-");
         }
     }
 
@@ -48651,6 +48747,7 @@ namespace
         {
             menu_buttons(cfg, nullptr); // lets a held Escape go
             jump_slowmo_buttons(cfg);
+            surrender_button(cfg, shared.menu_up.load() || shared.game_paused.load());
             // Like the jump: the controllers count while the headset has the game (OpenXR focus), whatever window has the desktop's
             // keyboard (a test copy's window took it in the 2026-12-08 run and the wheel refused every press).
             wheel_tick(cfg, shared.menu_up.load() || shared.game_paused.load());
@@ -48658,6 +48755,7 @@ namespace
         }
         menu_buttons(cfg, GetForegroundWindow());
         jump_slowmo_buttons(cfg);
+        surrender_button(cfg, shared.menu_up.load() || shared.game_paused.load());
         wheel_tick(cfg, shared.menu_up.load() || shared.game_paused.load());
         if (recenter)
         {
