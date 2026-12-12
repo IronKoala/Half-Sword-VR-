@@ -942,6 +942,7 @@ namespace hsvr
         num("pose_grab_load_flat_max_cm", c.pose_grab_load_flat_max_cm);
         num("pose_grab_load_force_s", c.pose_grab_load_force_s);
         num("pose_grab_load_joint_sign", c.pose_grab_load_joint_sign);
+        num("pose_grab_load_weight_x", c.pose_grab_load_weight_x);
         num("pose_grab_load_ref_size", c.pose_grab_load_ref_size);
         num("pose_grab_load_max_kg", c.pose_grab_load_max_kg);
         flag("pose_grab_body_flat_slip", c.pose_grab_body_flat_slip);

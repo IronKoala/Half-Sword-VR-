@@ -1374,9 +1374,10 @@ namespace hsvr
         // (the held part's mass, no weight).
         bool pose_grab_load_flat = true;
         double pose_grab_load_flat_max_cm = 90.0; // the most it puts his hand off your controller (flat: 83 cm short under a standing foe)
-        double pose_grab_load_force_s = 0.1;      // the joint's force eased over this (s)
-        double pose_grab_load_joint_sign = -1.0;  // the grab joint's force as read is on his hand (1) or on what it holds (-1)
-        double pose_grab_load_ref_size = 1.0;     // body_size_factor of the Willie flat's sag was measured on
+        double pose_grab_load_force_s = 0.25;     // the joint's force eased over this (s)
+        double pose_grab_load_joint_sign = 1.0;   // the grab joint's force as read is on his hand (1, the engine's: on Component1 = his hand) or on what it holds (-1)
+        double pose_grab_load_weight_x = 1.0;     // the load is never more than the held Willie's whole weight x this
+        double pose_grab_load_ref_size = 1.02;    // body_size_factor of the Willie flat's sag was measured on (test room: scale 0.9603, Mass Scale 1.096)
         double pose_grab_load_max_kg = 200.0;     // the most mass the load can add to his hand's motion
         // The flat game's grip slip, on that load: once his grip T (tonus x body tonus x 5 x consciousness x pain x muscle) is under
         // 500 (hurt, tired), a load needing more force than T slips out in 1 / (10 (1 - T/500)) s. A fresh Willie never slips.

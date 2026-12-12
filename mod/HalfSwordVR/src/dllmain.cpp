@@ -25228,7 +25228,14 @@ namespace
                     F = lin * (cfg.pose_grab_load_joint_sign / (100.0 * g_grab_substep[side]));
                 }
             }
-            if (now - g_grab_pull_t[side] < 0.1) F = F - g_grab_pull_n[side];
+            // Never more than his whole weight (GetMass: the game's doubling of a fallen or airborne Willie included) x
+            // pose_grab_load_weight_x. The joint is rigid on a posed hand, so the hand's own moves read as spikes of 10,000-100,000 N
+            // (lift round 4) that are no weight his arm holds up.
+            // (The mod's own pull on the held bone is not counted: it pulls toward a spot near your controller, so with his hand
+            // sunk it grew with the sag and fed it, 450-580 N on a foe just standing there; round 4 ran to the cap.)
+            Call m(g.comp, STR("GetMass"));
+            double whole = m.run() ? m.number() : 0.0;
+            if (whole > 0.0 && whole < 2000.0) F = clamp_length(F, whole * 9.81 * (std::max)(0.0, cfg.pose_grab_load_weight_x));
         }
         double dt = now - g_grab_force_t[side];
         if (g_grab_force_t[side] < 0.0 || !(dt > 0.0) || dt > 0.5) g_grab_force_lp[side] = F;
@@ -25242,6 +25249,20 @@ namespace
     // a standing foe's 188 N 18.5 cm (lift round 3, 2026-12-12). Past the last rock it goes on at that slope. His arm's drives work
     // in acceleration mode (each bone pushes its own mass), so a heavier, bigger arm sags less: `strength` = his arm mass at the
     // hand against that Willie's.
+    double g_grab_lag_cm[2] = {0.0, 0.0}, g_grab_lag_max_cm[2] = {0.0, 0.0}, g_grab_load_n[2] = {0.0, 0.0}, g_grab_load_kg[2] = {0.0, 0.0}; // test measures
+    // Test measures by name (one branch in the expect chain: MSVC's block nesting limit, C1061).
+    bool grab_measure(const std::string& w, int sd, double& value)
+    {
+        if (w == "grab_lag") value = g_grab_lag_cm[sd];
+        else if (w == "grab_lag_max") value = g_grab_lag_max_cm[sd];
+        else if (w == "grab_load_n") value = g_grab_load_n[sd];
+        else if (w == "grab_load_kg") value = g_grab_load_kg[sd];
+        else if (w == "grab_flat_sag") value = g_grab_flat_sag_cm[sd];
+        else if (w == "grab_force") value = g_grab_force_n[sd];
+        else if (w == "grab_force_down") value = -g_grab_force_lp[sd].z;
+        else return false;
+        return true;
+    }
     double flat_load_sag_cm(double force_n, double strength)
     {
         static const double F[4] = {0.0, 48.0, 119.0, 218.0}, S[4] = {0.0, 7.4, 14.7, 25.1};
@@ -25250,7 +25271,6 @@ namespace
             if (x <= F[i]) return S[i - 1] + (S[i] - S[i - 1]) * (x - F[i - 1]) / (F[i] - F[i - 1]);
         return S[3] + (S[3] - S[2]) / (F[3] - F[2]) * (x - F[3]);
     }
-    double g_grab_lag_cm[2] = {0.0, 0.0}, g_grab_lag_max_cm[2] = {0.0, 0.0}, g_grab_load_n[2] = {0.0, 0.0}, g_grab_load_kg[2] = {0.0, 0.0}; // test measures
     hsvr::Vec3 grab_load_lag(int side, const hsvr::Vec3& target, const hsvr::Config& cfg)
     {
         using namespace hsvr;
@@ -25394,7 +25414,7 @@ namespace
             grab_load_kg(side, &what);
             HSVR_LOG("Arm lag: %s hand carries %.1f kg (%s), arm at x%.2f of fresh (tonus %.2f x upper body %.2f x extra %.2f = %.2f, x %.2f All Body Tonus %.0f / stamina %.0f): "
                      "hand %.1f cm behind your controller (most %.1f), %.0f N into the load; arm %.2f kg at the hand, spring %.0f N/m (fresh %.0f), cap %.0f N; grip T %.0f, slip %.2f; "
-                     "flat load %s: the grab holds %.0f N (%.0f N down; joint %.0f in the game's unit, substep %.1f ms, mod pull %.0f N) -> flat's sag %.1f cm at x%.2f strength",
+                     "flat load %s: the grab holds %.0f N (%.0f N down; joint %.0f in the game's unit, substep %.1f ms; mod pull %.0f N not counted) -> flat's sag %.1f cm at x%.2f strength",
                      side == 0 ? "left" : "right", kg, kg > 0.0 ? what.c_str() : "nothing", h_k, fa.tonus, fa.upper, fa.extra, fa.k, fa.M, fa.all, fa.stamina,
                      g_grab_lag_cm[side], g_grab_lag_max_cm[side], f_load, m_arm, Kp, Kp0, fmax, T, g_grab_slip_rate[side], flat_load ? "on" : "off", F_n,
                      -g_grab_force_lp[side].z, g_grab_joint_raw[side], g_grab_substep[side] * 1000.0, length(g_grab_pull_n[side]), sag,
@@ -43825,13 +43845,8 @@ namespace
             std::wstring name(w.begin() + 6, w.end());
             value = hud_image_alpha(name.c_str());
         }
-        else if (w == "grab_lag_r" || w == "grab_lag_l") value = g_grab_lag_cm[w.back() == 'l' ? 0 : 1];
-        else if (w == "grab_lag_max_r" || w == "grab_lag_max_l") value = g_grab_lag_max_cm[w.back() == 'l' ? 0 : 1];
-        else if (w == "grab_load_n_r" || w == "grab_load_n_l") value = g_grab_load_n[w.back() == 'l' ? 0 : 1];
-        else if (w == "grab_flat_sag_r" || w == "grab_flat_sag_l") value = g_grab_flat_sag_cm[w.back() == 'l' ? 0 : 1];
-        else if (w == "grab_force_r" || w == "grab_force_l") value = g_grab_force_n[w.back() == 'l' ? 0 : 1];
-        else if (w == "grab_force_down_r" || w == "grab_force_down_l") value = -g_grab_force_lp[w.back() == 'l' ? 0 : 1].z;
-        else if (w == "grab_load_kg_r" || w == "grab_load_kg_l") value = g_grab_load_kg[w.back() == 'l' ? 0 : 1];
+        else if (w.rfind("grab_", 0) == 0 && (w.back() == 'l' || w.back() == 'r') && w.size() > 2 && w[w.size() - 2] == '_' &&
+                 grab_measure(w.substr(0, w.size() - 2), w.back() == 'l' ? 0 : 1, value)) {} // grab_lag/_max/load_n/load_kg/flat_sag/force/force_down _r/_l
         else if (w == "held_spin_max_r" || w == "held_spin_max_l") value = g_held_spin_max[w.back() == 'l' ? 0 : 1].load(); // deg/s, worst sustained since hsvr.spin_kick / spin_reset
         else if (w == "two_spin_max") value = g_two_spin_max.load(); // deg/s since hsvr.two_reset
         else if (w == "two_spot_off") value = g_two_spot_now.load(); // cm, now
