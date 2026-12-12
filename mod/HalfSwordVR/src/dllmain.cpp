@@ -3249,6 +3249,7 @@ namespace
 
     // Diagnostic (fyu1tc round 15): the cut-off copy's (Dismembered Limb) bodies, where they are and how fast. Round 14: one game
     // tick after the cut his kinematic bodies were ~10 m off, near the world origin; the copy is tied to his Spawn Bone by the -61 hold.
+    double g_cut_trace_until = -1.0; // a test cut (hsvr.player_dismember) traces the bodies this long, flat runs too
     void injury_copy_report(UObject* pawn, const char* tag)
     {
         UObject* limb = pawn ? object_property(pawn, STR("Dismembered Limb")) : nullptr;
@@ -16797,7 +16798,7 @@ namespace
         if (t.mesh) injury_body_report(t.mesh, initiate ? "before the cut (Initiate)" : "before the cut (Delayed)");
         c.run();
         if (t.mesh) injury_body_report(t.mesh, initiate ? "right after Initiate" : "right after Delayed");
-        if (!initiate) injury_copy_report(t.pawn, "right after Delayed");
+        if (!initiate) injury_copy_report(t.pawn, "right after Delayed"), g_cut_trace_until = hsvr::now_seconds() + 6.0;
         // The array points at our own storage: take it back out of the buffer.
         put_object_array(c, STR("Overlapped Markers"), nullptr);
         UObject* cut = object_property(t.pawn, STR("Currently Dismembered Mesh"));
@@ -17527,6 +17528,8 @@ namespace
     // (fyu1tc round 15: every copy body reads (0 0 0), not simulating), and while the hold lasts it drags his body ~10 m toward
     // there; his legs give way 0.1 s after a leg cut and the first physics step put him under the floor (rounds 9-15). Done whatever
     // player_stump_blood says (that only moves the blood).
+    // Test switch (dev_script "hsvr.cut_hold_keep 1"): the mod leaves the game's hold to the cut-off copy alone (flat-vs-VR comparison).
+    std::atomic<bool> g_cut_hold_keep{false};
     void player_cut_release_tick(UObject* pawn)
     {
         using namespace hsvr;
@@ -17539,7 +17542,7 @@ namespace
         if (limb && limb != last_limb)
         {
             last_limb = limb;
-            release_at = now;
+            release_at = g_cut_hold_keep.load() ? -1.0 : now;
         }
         // Blood on any of his cut-off copies goes to his stump: his mesh at the same bone (the cut
         // part's Spawn Bone, whose origin is the stump joint: elbow, ankle, neck base) and follows
@@ -17617,8 +17620,9 @@ namespace
     {
         using namespace hsvr;
         static UObject* last_limb = nullptr;
-        static double until = 0.0, next = 0.0;
+        static double until = 0.0, next = 0.0, cut_at = -1.0, next_fast = 0.0;
         UObject* mesh = g_pose.mesh;
+        if (!mesh && pawn) mesh = object_property(pawn, STR("Mesh")); // flat runs
         if (!pawn || !mesh) return;
         UObject* limb = object_property(pawn, STR("Dismembered Limb"));
         double now = now_seconds();
@@ -17627,6 +17631,17 @@ namespace
             last_limb = limb;
             until = now + 5.0;
             next = now;
+            cut_at = now;
+            next_fast = now;
+        }
+        // fyu1tc round 17: flat vs VR, his bodies and the cut-off copy's every 0.05 s for 1.5 s after a cut.
+        if (cut_at >= 0.0 && now - cut_at < 1.5 && now >= next_fast)
+        {
+            next_fast = now + 0.05;
+            char tag[48];
+            snprintf(tag, sizeof(tag), "cut t+%.3f", now - cut_at);
+            injury_body_report(mesh, tag);
+            injury_copy_report(pawn, tag);
         }
         if (now > until || now < next) return;
         next = now + 0.5;
@@ -36642,7 +36657,7 @@ namespace
             // (Posing is off there, so his pawn is looked up once a second; the check order keeps other calls cheap.)
             // (hsvr.weapon_push runs here too: flat Half Sword's own hold is the blade-on-blade reference.)
             // (hsvr.player_dismember too: its Dismember Function Delayed call is 0.1 s after Initiate.)
-            if ((hsvr::config().dev_ai_threat_log > 0.0 || g_push.on || g_burn_watch || g_dismember_test.pending) && context && function &&
+            if ((hsvr::config().dev_ai_threat_log > 0.0 || g_push.on || g_burn_watch || g_dismember_test.pending || hsvr::now_seconds() < g_cut_trace_until) && context && function &&
                 (g_receive_tick ? function == g_receive_tick : function->GetName() == STR("ReceiveTick")))
             {
                 static UObject* me = nullptr;
@@ -36655,6 +36670,7 @@ namespace
                     weapon_push_tick(context);
                     burn_watch_tick(context);
                     player_dismember_tick(context);
+                    if (hsvr::now_seconds() < g_cut_trace_until) dismember_watch_tick(context); // read-only trace, flat reference
                 }
             }
             return;
@@ -43185,6 +43201,12 @@ namespace
                 // second, also across respawns), so an unattended fight stays a fight.
                 g_script_player_immortal = true;
                 HSVR_LOG("Script: hsvr.player_immortal: on");
+                continue;
+            }
+            if (entry.command.rfind("hsvr.cut_hold_keep ", 0) == 0)
+            {
+                g_cut_hold_keep.store(entry.command.back() != '0');
+                HSVR_LOG("Script: hsvr.cut_hold_keep %d", (int)g_cut_hold_keep.load());
                 continue;
             }
             if (entry.command.rfind("hsvr.handover_keep_cut ", 0) == 0)
