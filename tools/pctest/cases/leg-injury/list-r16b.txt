@@ -1,0 +1,7 @@
+r16_vr_thigh_1|steps-r9_vr_thigh_capsule.txt
+r16_vr_thigh_2|steps-r9_vr_thigh_capsule.txt
+r16_vr_thigh_3|steps-r9_vr_thigh_capsule.txt
+r16_vr_thigh_4|steps-r9_vr_thigh_capsule.txt
+r6_vr_thigh_cut_1|steps-r6_vr_thigh_cut.txt
+r6_vr_thigh_cut_2|steps-r6_vr_thigh_cut.txt
+r6_vr_thigh_cut_3|steps-r6_vr_thigh_cut.txt
