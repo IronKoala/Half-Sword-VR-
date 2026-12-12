@@ -1,0 +1,162 @@
+== bash_heavy_r
+  28.328 EXPECT PASS: foe_cons >= 0 (is 96.617) - (record) his consciousness before
+  28.329 EXPECT PASS: foe_health >= 0 (is 100) - (record) his health before
+  28.329 EXPECT PASS: foe_dist >= 0 (is 80.0151) - (record) where he stands after the placement (actor to actor, cm)
+  29.273 EXPECT PASS: foe_dist < 95 (is 36.5338) - he stands within reach (actor to actor, cm)
+  29.662 EXPECT PASS: foe_dist >= 0 (is 36.5338) - (record) distance 0.4 s into the first punch
+  30.163 EXPECT PASS: foe_dist >= 0 (is 36.5338) - (record) distance 0.9 s after
+  31.485 EXPECT PASS: foe_dist < 250 (is 74.2059) - (record) distance after the first punch: not thrown across the room
+  31.485 EXPECT PASS: mount_off_r >= 0 (is 2.87157) - (record) the pavise's distance off its place on the forearm
+  35.985 EXPECT PASS: foe_cons >= 0 (is 43.027) - (record) his consciousness after three punches
+  35.985 EXPECT PASS: foe_health >= 0 (is 88.3688) - (record) his health after
+  36.068 EXPECT PASS: foe_dist < 300 (is 33.6522) - (record) distance after three punches
+  36.068 EXPECT PASS: mount_off_r < 8 (is 1.68912) - the pavise still in its place on the forearm
+  Body hit lines 16; impulse max 1147, nonzero 14; distinct impulses [0, 140, 426, 921, 1147]
+  30.725 Contact: Shield_Pavise_Heavy_C_2147481744 touches Willie_BP_C_2147481986: his hold on it is flat's own spring while they touch (pose_contact_flat)
+  32.934 Contact: Shield_Pavise_Heavy_C_2147481744 touches Willie_BP_C_2147481986: his hold on it is flat's own spring while they touch (pose_contact_flat)
+  36.546 Contact: Shield_Pavise_Heavy_C_2147481744 touches BP_Weapon_Tool_Axe_D_C_2147481919: his hold on it is flat's own spring while they touch (pose_contact_flat)
+  drive: 26.523 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481744 on his arm's drive: 0.0 cm / 0 deg off; locked 0.00
+  drive: 27.525 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481744 on his arm's drive: 2.6 cm / 1 deg off; locked 0.00
+  drive: 28.526 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481744 on his arm's drive: 2.6 cm / 1 deg off; locked 0.00
+  drive: 29.539 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481744 on his arm's drive: 3.7 cm / 2 deg off; locked 0.00
+  drive: 30.539 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481744 on his arm's drive: 3.2 cm / 2 deg off; locked 0.00
+  drive: 31.542 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481744 on his arm's drive: 2.0 cm / 2 deg off; locked 0.00
+  drive: 32.543 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481744 on his arm's drive: 3.2 cm / 2 deg off; locked 0.00
+  drive: 33.556 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481744 on his arm's drive: 11.4 cm / 9 deg off; locked 0.00
+  drive: 34.556 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481744 on his arm's drive: 27.2 cm / 16 deg off; locked 0.00
+  drive: 35.570 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481744 on his arm's drive: 14.2 cm / 33 deg off; locked 0.00
+  drive: 36.571 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481744 on his arm's drive: 3.0 cm / 0 deg off; locked 0.00
+  hit: 30.804 Body hit: Willie_BP_C_2147481986 last hit impulse 426, health 99.8 -> 98.3, consciousness 96 -> 92, hit by limbs 0, by Willie_BP_C_2147481961.CharacterMesh0 (you)
+  hit: 30.818 Body hit: Willie_BP_C_2147481986 last hit impulse 426, health 98.3 -> 95.8, consciousness 92 -> 84, hit by limbs 0, by Shield_Pavise_Heavy_C_2147481744.Pavise
+  hit: 30.834 Body hit: Willie_BP_C_2147481986 last hit impulse 426, health 95.8 -> 93.8, consciousness 84 -> 77, hit by limbs 0, by Willie_BP_C_2147481961.CharacterMesh0 (you)
+  hit: 30.847 Body hit: Willie_BP_C_2147481986 last hit impulse 426, health 93.8 -> 92.2, consciousness 77 -> 72, hit by limbs 0, by Willie_BP_C_2147481961.CharacterMesh0 (you)
+  hit: 30.862 Body hit: Willie_BP_C_2147481986 last hit impulse 426, health 92.2 -> 90.7, consciousness 72 -> 67, hit by limbs 0, by Willie_BP_C_2147481961.CharacterMesh0 (you)
+  hit: 30.903 Body hit: Willie_BP_C_2147481986 last hit impulse 426, health 89.8 -> 88.6, consciousness 64 -> 59, hit by limbs 0, by Willie_BP_C_2147481961.CharacterMesh0 (you)
+  hit: 30.960 Body hit: Willie_BP_C_2147481986 last hit impulse 140, health 88.7 -> 87.4, consciousness 59 -> 54, hit by limbs 0, by Willie_BP_C_2147481961.CharacterMesh0 (you)
+== bash_light_r
+  27.475 EXPECT PASS: foe_cons >= 0 (is 97.3997) - (record) his consciousness before
+  27.476 EXPECT PASS: foe_health >= 0 (is 100) - (record) his health before
+  27.476 EXPECT PASS: foe_dist >= 0 (is 80.0876) - (record) where he stands after the placement (actor to actor, cm)
+  28.420 EXPECT PASS: foe_dist < 95 (is 40.2538) - he stands within reach (actor to actor, cm)
+  28.823 EXPECT PASS: foe_dist >= 0 (is 40.2538) - (record) distance 0.4 s into the first punch
+  29.323 EXPECT PASS: foe_dist >= 0 (is 40.2538) - (record) distance 0.9 s after
+  30.628 EXPECT PASS: foe_dist < 250 (is 87.0985) - (record) distance after the first punch: not thrown across the room
+  30.628 EXPECT PASS: mount_off_r >= 0 (is 3.18251) - (record) the pavise's distance off its place on the forearm
+  35.128 EXPECT PASS: foe_cons >= 0 (is 75.0401) - (record) his consciousness after three punches
+  35.128 EXPECT PASS: foe_health >= 0 (is 95.0843) - (record) his health after
+  35.226 EXPECT PASS: foe_dist < 300 (is 210.215) - (record) distance after three punches
+  35.226 EXPECT PASS: mount_off_r < 8 (is 1.22641) - the pavise still in its place on the forearm
+  35.226 EXPECT FAIL: held_r = 0 (is 1) - the right hand stays free (strapped on)
+  Body hit lines 11; impulse max 971, nonzero 11; distinct impulses [186, 279, 971]
+  29.882 Contact: Shield_Pavise_Light_C_2147481782 touches Willie_BP_C_2147482025: his hold on it is flat's own spring while they touch (pose_contact_flat)
+  drive: 25.656 Pavise: right forearm's Shield_Pavise_Light_C_2147481782 on his arm's drive: 0.0 cm / 0 deg off; locked 0.00
+  drive: 26.658 Pavise: right forearm's Shield_Pavise_Light_C_2147481782 on his arm's drive: 1.3 cm / 0 deg off; locked 0.00
+  drive: 27.658 Pavise: right forearm's Shield_Pavise_Light_C_2147481782 on his arm's drive: 1.3 cm / 0 deg off; locked 0.00
+  drive: 28.671 Pavise: right forearm's Shield_Pavise_Light_C_2147481782 on his arm's drive: 1.9 cm / 1 deg off; locked 0.00
+  drive: 29.671 Pavise: right forearm's Shield_Pavise_Light_C_2147481782 on his arm's drive: 1.7 cm / 0 deg off; locked 0.00
+  drive: 30.672 Pavise: right forearm's Shield_Pavise_Light_C_2147481782 on his arm's drive: 1.0 cm / 1 deg off; locked 0.00
+  drive: 31.672 Pavise: right forearm's Shield_Pavise_Light_C_2147481782 on his arm's drive: 1.7 cm / 0 deg off; locked 0.00
+  drive: 32.672 Pavise: right forearm's Shield_Pavise_Light_C_2147481782 on his arm's drive: 4.6 cm / 2 deg off; locked 0.00
+  drive: 33.672 Pavise: right forearm's Shield_Pavise_Light_C_2147481782 on his arm's drive: 1.7 cm / 0 deg off; locked 0.00
+  drive: 34.686 Pavise: right forearm's Shield_Pavise_Light_C_2147481782 on his arm's drive: 8.2 cm / 1 deg off; locked 0.00
+  drive: 35.687 Pavise: right forearm's Shield_Pavise_Light_C_2147481782 on his arm's drive: 1.4 cm / 1 deg off; locked 0.00
+  hit: 29.894 Body hit: Willie_BP_C_2147482025 last hit impulse 279, health 100.0 -> 98.8, consciousness 97 -> 63, hit by limbs 0, by Shield_Pavise_Light_C_2147481782.Pavise
+  hit: 29.963 Body hit: Willie_BP_C_2147482025 last hit impulse 971, health 98.5 -> 96.1, consciousness 65 -> 66, hit by limbs 0, by Willie_BP_C_2147482000.CharacterMesh0 (you)
+== grip_twist_fist
+  51.329 EXPECT FAIL: mount_twist_l < 4 (is 70.7449) - grip: closing the hand (wrist turned 40 deg) does not turn the forearm and shield (Matthew 12-07: "a little twist")
+  51.329 EXPECT PASS: mount_twist_l >= 0 (is 70.7449) - grip: measured
+  50.344 Pavise: left hand closes by Shield_Pavise_Light_C_2147481746 on its own forearm: palm at (0.1, -5.9, 15.1) on it; to each fitting: upright handle 11.7 cm, top handle 3.0 cm, lower strap 23.9 cm; nearest handle: top handle
+  50.344 Pavise: left hand closes on the top handle of Shield_Pavise_Light_C_2147481746 on its own forearm: was 3.0 cm from the palm, the shield slides 3.0 cm along the arm to put it in the hand (eased, pose_mount_slide_s); it stays strapped on
+  50.348 Wrist: left fist turned 73 deg onto the line of the handle it closed on
+  50.348 Wrist: left wrist locked to its forearm and the shield (bend 37 deg off the forearm, twist 67 deg into it; the forearm keeps its 34)
+  50.401 Pavise: left forearm's Shield_Pavise_Light_C_2147481746 on his arm's drive: 1.1 cm / 0 deg off; pull 1339/710/892 N/m (cap 4190 N), turn 78.4 N m/rad (cap 74.7 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 0.00
+  50.401 Pavise: on the left forearm: 1.1 cm, 0.2 deg off its place (gripped)
+== old_bash_heavy_r
+  27.964 EXPECT PASS: foe_cons >= 0 (is 95.3216) - (record) his consciousness before
+  27.964 EXPECT PASS: foe_health >= 0 (is 100) - (record) his health before
+  27.964 EXPECT PASS: foe_dist >= 0 (is 80.0101) - (record) where he stands after the placement (actor to actor, cm)
+  28.910 EXPECT PASS: foe_dist < 95 (is 36.3644) - he stands within reach (actor to actor, cm)
+  29.299 EXPECT PASS: foe_dist >= 0 (is 36.3781) - (record) distance 0.4 s into the first punch
+  29.799 EXPECT PASS: foe_dist >= 0 (is 36.3898) - (record) distance 0.9 s after
+  31.118 EXPECT PASS: foe_dist < 250 (is 81.1252) - (record) distance after the first punch: not thrown across the room
+  31.118 EXPECT PASS: mount_off_r >= 0 (is 3.27527) - (record) the pavise's distance off its place on the forearm
+  35.616 EXPECT PASS: foe_cons >= 0 (is 0) - (record) his consciousness after three punches
+  35.616 EXPECT PASS: foe_health >= 0 (is 86.4829) - (record) his health after
+  35.713 EXPECT PASS: foe_dist < 300 (is 50.5974) - (record) distance after three punches
+  35.713 EXPECT FAIL: mount_off_r < 8 (is 8.53791) - the pavise still in its place on the forearm
+  35.713 EXPECT FAIL: held_r = 0 (is 1) - the right hand stays free (strapped on)
+  Body hit lines 20; impulse max 1495, nonzero 19; distinct impulses [0, 123, 363, 773, 1495]
+  30.359 Contact: Shield_Pavise_Heavy_C_2147481785 touches Willie_BP_C_2147482037: his hold on it is flat's own spring while they touch (pose_contact_flat)
+  32.590 Contact: Shield_Pavise_Heavy_C_2147481785 touches Willie_BP_C_2147482037: his hold on it is flat's own spring while they touch (pose_contact_flat)
+  34.818 Contact: Shield_Pavise_Heavy_C_2147481785 touches Willie_BP_C_2147482037: his hold on it is flat's own spring while they touch (pose_contact_flat)
+  drive: 26.112 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481785 on his arm's drive: 0.0 cm / 0 deg off; locked 0.00
+  drive: 27.118 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481785 on his arm's drive: 2.6 cm / 1 deg off; locked 0.00
+  drive: 28.119 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481785 on his arm's drive: 2.6 cm / 1 deg off; locked 0.00
+  drive: 29.120 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481785 on his arm's drive: 4.2 cm / 3 deg off; locked 0.00
+  drive: 30.121 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481785 on his arm's drive: 3.2 cm / 2 deg off; locked 0.00
+  drive: 31.133 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481785 on his arm's drive: 4.3 cm / 12 deg off; locked 0.00
+  drive: 32.142 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481785 on his arm's drive: 3.2 cm / 2 deg off; locked 0.00
+  drive: 33.149 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481785 on his arm's drive: 12.5 cm / 12 deg off; locked 0.00
+  drive: 34.162 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481785 on his arm's drive: 3.6 cm / 2 deg off; locked 0.00
+  drive: 35.174 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481785 on his arm's drive: 13.6 cm / 5 deg off; locked 0.00
+  drive: 36.187 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481785 on his arm's drive: 2.9 cm / 0 deg off; locked 0.00
+  hit: 30.439 Body hit: Willie_BP_C_2147482037 last hit impulse 773, health 100.0 -> 98.5, consciousness 95 -> 91, hit by limbs 0, by Willie_BP_C_2147482012.CharacterMesh0 (you)
+  hit: 30.454 Body hit: Willie_BP_C_2147482037 last hit impulse 773, health 98.5 -> 95.8, consciousness 91 -> 83, hit by limbs 0, by Willie_BP_C_2147482012.CharacterMesh0 (you)
+  hit: 30.467 Body hit: Willie_BP_C_2147482037 last hit impulse 773, health 95.8 -> 93.7, consciousness 83 -> 77, hit by limbs 0, by Willie_BP_C_2147482012.CharacterMesh0 (you)
+  hit: 30.759 Body hit: Willie_BP_C_2147482037 last hit impulse 773, health 88.2 -> 87.1, consciousness 59 -> 57, hit by limbs 0, by Shield_Pavise_Heavy_C_2147481785.Pavise
+  hit: 34.828 Body hit: Willie_BP_C_2147482037 last hit impulse 0, health 88.6 -> 86.4, consciousness 36 -> 0, hit by limbs 0, by Willie_BP_C_2147482037.CharacterMesh0
+== old_bash_light_r
+  28.040 EXPECT PASS: foe_cons >= 0 (is 96.1094) - (record) his consciousness before
+  28.040 EXPECT PASS: foe_health >= 0 (is 100) - (record) his health before
+  28.041 EXPECT PASS: foe_dist >= 0 (is 80.0083) - (record) where he stands after the placement (actor to actor, cm)
+  28.999 EXPECT PASS: foe_dist < 95 (is 36.6872) - he stands within reach (actor to actor, cm)
+  29.388 EXPECT PASS: foe_dist >= 0 (is 36.6872) - (record) distance 0.4 s into the first punch
+  29.888 EXPECT PASS: foe_dist >= 0 (is 36.6872) - (record) distance 0.9 s after
+  31.193 EXPECT PASS: foe_dist < 250 (is 50.3095) - (record) distance after the first punch: not thrown across the room
+  31.193 EXPECT PASS: mount_off_r >= 0 (is 12.5996) - (record) the pavise's distance off its place on the forearm
+  35.693 EXPECT PASS: foe_cons >= 0 (is 65.3188) - (record) his consciousness after three punches
+  35.694 EXPECT PASS: foe_health >= 0 (is 93.2202) - (record) his health after
+  35.791 EXPECT PASS: foe_dist < 300 (is 158.287) - (record) distance after three punches
+  35.791 EXPECT PASS: mount_off_r < 8 (is 1.52295) - the pavise still in its place on the forearm
+  Body hit lines 14; impulse max 483, nonzero 10; distinct impulses [0, 136, 192, 309, 483]
+  30.448 Contact: Shield_Pavise_Light_C_2147481728 touches Willie_BP_C_2147482002: his hold on it is flat's own spring while they touch (pose_contact_flat)
+  35.073 Contact: Shield_Pavise_Light_C_2147481728 touches Willie_BP_C_2147482002: his hold on it is flat's own spring while they touch (pose_contact_flat)
+  drive: 26.222 Pavise: right forearm's Shield_Pavise_Light_C_2147481728 on his arm's drive: 0.0 cm / 0 deg off; locked 0.00
+  drive: 27.223 Pavise: right forearm's Shield_Pavise_Light_C_2147481728 on his arm's drive: 1.3 cm / 0 deg off; locked 0.00
+  drive: 28.237 Pavise: right forearm's Shield_Pavise_Light_C_2147481728 on his arm's drive: 1.4 cm / 0 deg off; locked 0.00
+  drive: 29.237 Pavise: right forearm's Shield_Pavise_Light_C_2147481728 on his arm's drive: 2.0 cm / 1 deg off; locked 0.00
+  drive: 30.250 Pavise: right forearm's Shield_Pavise_Light_C_2147481728 on his arm's drive: 1.7 cm / 0 deg off; locked 0.00
+  drive: 31.251 Pavise: right forearm's Shield_Pavise_Light_C_2147481728 on his arm's drive: 9.0 cm / 1 deg off; locked 0.00
+  drive: 32.251 Pavise: right forearm's Shield_Pavise_Light_C_2147481728 on his arm's drive: 17.5 cm / 3 deg off; locked 0.00
+  drive: 33.265 Pavise: right forearm's Shield_Pavise_Light_C_2147481728 on his arm's drive: 13.1 cm / 2 deg off; locked 0.00
+  drive: 34.265 Pavise: right forearm's Shield_Pavise_Light_C_2147481728 on his arm's drive: 1.7 cm / 0 deg off; locked 0.00
+  drive: 35.278 Pavise: right forearm's Shield_Pavise_Light_C_2147481728 on his arm's drive: 2.3 cm / 1 deg off; locked 0.00
+  drive: 36.279 Pavise: right forearm's Shield_Pavise_Light_C_2147481728 on his arm's drive: 1.4 cm / 0 deg off; locked 0.00
+  hit: 30.529 Body hit: Willie_BP_C_2147482002 last hit impulse 483, health 99.3 -> 98.1, consciousness 78 -> 78, hit by limbs 0, by BP_Weapon_Tool_Tongs_C_2147481935.Weapon
+  hit: 30.543 Body hit: Willie_BP_C_2147482002 last hit impulse 483, health 98.1 -> 94.6, consciousness 78 -> 72, hit by limbs 0, by Willie_BP_C_2147481977.CharacterMesh0 (you)
+  hit: 34.945 Body hit: Willie_BP_C_2147482002 last hit impulse 0, health 94.0 -> 92.9, consciousness 65 -> 65, hit by limbs 0, by Weapon_Fists_C_2147481681.BaseMesh
+== old_grip_twist_fist
+  50.523 EXPECT PASS: mount_twist_l < 4 (is 7.96479e-05) - grip: closing the hand (wrist turned 40 deg) does not turn the forearm and shield (Matthew 12-07: "a little twist")
+  50.523 EXPECT PASS: mount_twist_l >= 0 (is 7.96479e-05) - grip: measured
+  49.539 Pavise: left hand closes by Shield_Pavise_Light_C_2147481756 on its own forearm: palm at (0.1, -5.9, 15.1) on it; to each fitting: upright handle 11.7 cm, top handle 3.0 cm, lower strap 23.9 cm; nearest handle: top handle
+  49.539 Pavise: left hand closes on the top handle of Shield_Pavise_Light_C_2147481756 on its own forearm: was 3.0 cm from the palm, the shield slides 3.0 cm along the arm to put it in the hand (eased, pose_mount_slide_s); it stays strapped on
+  49.544 Wrist: left fist turned 73 deg onto the line of the handle it closed on
+  49.544 Wrist: left wrist locked to its forearm and the shield (bend 37 deg off the forearm, twist 67 deg into it; the forearm keeps its 34)
+  49.614 Pavise: left forearm's Shield_Pavise_Light_C_2147481756 on his arm's drive: 1.0 cm / 0 deg off; pull 1339/709/892 N/m (cap 4190 N), turn 77.0 N m/rad (cap 73.4 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 1.36 kg; locked 0.00
+  49.614 Pavise: on the left forearm: 1.0 cm, 0.2 deg off its place (gripped)
+== sm_grip_heavy_l
+  33.473 EXPECT PASS: strap_l = 1 (is 1) - B1: in the hand by the strap
+  33.473 EXPECT PASS: mount_off_l < 0 (is -1) - B1: not on the forearm
+  39.896 EXPECT PASS: strap_r = 1 (is 1) - B2: passed, by the strap
+  41.396 EXPECT PASS: strap_r = 1 (is 1) - B2: the first hand opening takes nothing away
+  51.783 EXPECT PASS: mount_off_l >= 0 (is 2.68517) - B3: on the other forearm
+  57.395 EXPECT PASS: mount_handle_l = 1 (is 1) - grip: fist on its handle
+  57.395 EXPECT PASS: mount_off_l >= 0 (is 2.71124) - grip: still strapped on the forearm
+  58.089 EXPECT PASS: mount_off_l < 4 (is 2.69952) - grip: not moved off its place on the forearm
+  59.589 EXPECT PASS: mount_off_l >= 0 (is 2.70206) - held: still strapped after 3 s
+  59.589 EXPECT PASS: mount_handle_l = 1 (is 1) - held: fist still on the handle
+  59.589 EXPECT PASS: mount_off_l < 4 (is 2.70206) - held: on its place
+  60.395 EXPECT PASS: mount_off_l >= 0 (is 2.70449) - open: still strapped
+  60.395 EXPECT PASS: mount_handle_l = 0 (is 0) - open: hand off the handle
+  61.784 EXPECT PASS: mount_off_l >= 0 (is 2.68662) - open: still mounted, not dropped
+  63.090 Case: end sm_grip_heavy_l (#1): 19 check(s) passed, 0 failed

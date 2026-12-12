@@ -1,0 +1,23 @@
+out C:\Users\matth\Documents\Codex\HSVR-Private\suite-57ijhu-r5b
+test dll 654a628f7fe6dfd651e6b910708f0d76a988c537
+game window: offscreen
+launch 1 (fresh): test room after 34 s
+grip_twist_fist                          fresh   SLOW      pass 13 fail 0   39 s spawn 722 1001 fps 39
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 2 (fresh): test room after 49 s
+bash_heavy_r                             fresh   SLOW      pass 15 fail 1   23 s spawn 923 927 fps 37.6
+  launch 2 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 3 (fresh): test room after 21 s
+bash_light_r                             fresh   SLOW      pass 15 fail 1   23 s spawn 722 442 fps 14.8
+  launch 3 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 4 (fresh): test room after 36 s
+sm_grip_heavy_l                          fresh   SLOW      pass 19 fail 0   46 s spawn 1010 708 fps 36.9
+  launch 4 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 5 (fresh): test room after 53 s
+old_grip_twist_fist                      fresh   SLOW      pass 13 fail 0   39 s spawn 945 490 fps 7.1
+  launch 5 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+  launch 6 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+RUN ERROR: HIS GAME started mid-run: HalfSwordUE5-Win64-Shipping.exe pid 53164 (); stopping
+SLOW (game below 65 fps, not counted): grip_twist_fist, bash_heavy_r, bash_light_r, sm_grip_heavy_l, old_grip_twist_fist
+RESTORE PENDING: a Half Sword this run did not start is running (pid 37768); nothing restored
+all done in 8 min; results C:\Users\matth\Documents\Codex\HSVR-Private\suite-57ijhu-r5b\results.csv

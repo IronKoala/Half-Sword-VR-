@@ -1,0 +1,2 @@
+# m20 round 19: still_2h_min with forced lag (weapon_push 150 N and 400 N in each pose)
+still_2h_min_push|steps-still_2h_min_push.txt|hold_blocker_log=1

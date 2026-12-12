@@ -1,0 +1,33 @@
+out C:\Users\matth\Documents\Codex\HSVR-Private\suite-93zx71-r1
+test dll e952776843887779a9e834577cd367fff64f4b4e
+game window: offscreen
+launch 1 (shared): test room after 40 s
+grip_twist_fist                          shared  SLOW      pass 11 fail 2   40 s spawn 482 958 fps 5.7
+two_hand_strapped                        shared  SLOW      pass 16 fail 4   68 s spawn 433 708 fps 26.9
+sm_grip_heavy_l                          shared  pass      pass 19 fail 0   52 s spawn 722 442 fps 67.1
+sm_unmount_light_l                       shared  pass      pass 12 fail 0   45 s spawn 722 442 fps 70.5
+back_hang                                shared  pass      pass 3 fail 0   24 s spawn 945 490 fps 72
+remount_far_palm                         shared  FAIL      pass 0 fail 1   34 s spawn 923 927 fps 72
+sm_grip_light_l                          shared  pass      pass 16 fail 0   44 s spawn 482 958 fps 72
+sm_grip_targe_l                          shared  pass      pass 16 fail 0   44 s spawn 722 1001 fps 72
+sm_unmount_heavy_l                       shared  pass      pass 15 fail 0   53 s spawn 1010 708 fps 70.2
+sm_two_hand_light_l                      shared  FAIL      pass 17 fail 2   55 s spawn 945 490 fps 70.6
+sm_two_hand_heavy_l                      shared  FAIL      pass 19 fail 3   64 s spawn 1010 708 fps 69.8
+top_light_l                              shared  pass      pass 24 fail 0   44 s spawn 460 477 fps 70.4
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+confirming 3 failed case(s) in launches of their own
+launch 2 (fresh): test room after 17 s
+remount_far_palm                         fresh   FAIL      pass 0 fail 1   28 s spawn 482 958 fps 72
+  launch 2 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 3 (fresh): test room after 17 s
+sm_two_hand_light_l                      fresh   FAIL      pass 17 fail 2   50 s spawn 482 958 fps 72
+  launch 3 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 4 (fresh): test room after 17 s
+sm_two_hand_heavy_l                      fresh   FAIL      pass 19 fail 3   57 s spawn 722 442 fps 72
+  launch 4 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+SLOW (game below 65 fps, not counted): grip_twist_fist, two_hand_strapped
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 14 min; results C:\Users\matth\Documents\Codex\HSVR-Private\suite-93zx71-r1\results.csv

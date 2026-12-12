@@ -1,0 +1,4 @@
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+remount_far_palm,shared,1,1,1,0,pass,25,1010 708,,72
+remount_far_palm_b,shared,1,2,1,0,pass,31,945 490,,72
+grip_twist_fist,shared,1,3,13,0,pass,45,923 927,,71.9
