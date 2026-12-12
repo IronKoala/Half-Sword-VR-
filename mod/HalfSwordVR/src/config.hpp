@@ -998,6 +998,9 @@ namespace hsvr
         double pose_swing_cap_free_from_mr = 1.99; // Muscle Rate at or above which there is no cap (the giga Willie, 2); below it the full flat cap
         bool pose_swing_cap_stamina = true; // the cap tightens with low stamina by flat's aim-rate rule (x0.57 empty, x0.43 exhausted)
         double pose_swing_cap_cold = 0.5;   // the cap at full cold shiver (flat's measured slowdown, 885fjl round 5); 1 = cold doesn't slow
+        // Two hands: the turn cap's inertia about the midpoint of the two grips, where both arms push (Matthew 2026-12-12 card pick:
+        // a polearm held at its butt read 6.07 kg m^2 about the rear hand -> 2.2 rad/s); 0 = about the main hand's grip as before.
+        bool pose_swing_cap_two_mid = true;
         // The game's rest-cut by body twist (Rest Rate -= |twist change| x 0.05 x SMH Energy) fed the twist a flat cut gives: the swinging
         // hand's game-style aim (-90..90) x this / 90, in deg (flat measured +-5..8, thread 0m92i2). 0 = off (VR fights count as rest).
         double pose_rest_twist_deg = 7.0;

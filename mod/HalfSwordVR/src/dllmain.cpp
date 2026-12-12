@@ -25466,7 +25466,12 @@ namespace
         // By Muscle Rate (min -1 .. giga 2), not body_size_factor: that read 0.74 / 1.09 / 1.14 for min / medium / giga.
         if (mr >= cfg.pose_swing_cap_free_from_mr) { g_swing_cap_stamina_slow[side] = 1.0; s.t = now, s.grip = grip_t, s.rot = target_rot, s.body = body; return; }
         const Vec3 I = bs_joint_inertia(base);                         // kg cm^2 about its centre, crosswise in X/Y
-        const double r = length(com - (pos + rot.rotate(pivot)));     // cm, grip to centre
+        // The point the turn is about: the main hand's grip, or with two hands (pose_swing_cap_two_mid) midway between both grips,
+        // where both arms push. About the rear hand alone a polearm held at its butt end (centre 132 cm out, 6.07 kg m^2) was
+        // capped at 2.2 rad/s on 30-37 of every ~36 ticks in two hands (Dec 12 8:33 AM playtest: "I can't even really strike with it").
+        const bool two = cfg.pose_swing_cap_two_mid && g_two.active && g_two.main == side && g_two.weapon == weapon && g_two.bs_valid;
+        const Vec3 turn_at = two ? (pivot + g_two.bs_local) * 0.5 : pivot;
+        const double r = length(com - (pos + rot.rotate(turn_at)));   // cm, turn point to centre
         const double I_grip = ((std::max)(I.x, I.y) + mass * r * r) * 1e-4; // kg m^2
         // Against his body: his own walking and turning carry the item freely; only the arm's part is capped.
         const Vec3 carried = body - s.body;
@@ -25518,9 +25523,9 @@ namespace
             s.worst = (std::max)(s.worst, (std::max)(dl / (vmax > 1e-6 ? vmax : 1e-6), ang / (amax > 1e-6 ? amax : 1e-6)));
             if (now - s.last_log >= 0.5)
             {
-                HSVR_LOG("SwingCap: %s %ls: asked %.0f cm/s grip, %.1f rad/s turn; cap %.0f cm/s, %.1f rad/s (mass %.2f kg, inertia about the grip %.3f kg m^2, "
+                HSVR_LOG("SwingCap: %s %ls: asked %.0f cm/s grip, %.1f rad/s turn; cap %.0f cm/s, %.1f rad/s (mass %.2f kg, inertia about the %s %.3f kg m^2, "
                          "Muscle Rate %.2f, stamina %.0f, cold x%.2f, kind x%.2f, x%.2f); %d tick(s) capped, worst x%.1f over",
-                         side == 0 ? "left" : "right", weapon->GetName().c_str(), dl / dt, ang / dt, vcap, wcap, mass, I_grip, mr, st, cold_k, kind_k, strength, s.bites, s.worst);
+                         side == 0 ? "left" : "right", weapon->GetName().c_str(), dl / dt, ang / dt, vcap, wcap, mass, two ? "hands' midpoint" : "grip", I_grip, mr, st, cold_k, kind_k, strength, s.bites, s.worst);
                 s.last_log = now, s.bites = 0, s.worst = 0.0;
             }
         }
@@ -43361,6 +43366,8 @@ namespace
         else if (w == "arm_trace_tip_speed") value = g_arm_trace_tip_speed;   // cm/s, the weapon's fastest end against his capsule
         else if (w == "arm_trace_tip_world") value = g_arm_trace_tip_world;   // cm/s, the same in the world
         else if (w == "arm_trace_weapon_deg") value = g_arm_trace_weapon;
+        else if (w == "swing_cap_w_l" || w == "swing_cap_w_r") value = g_swing_cap_w[w.back() == 'l' ? 0 : 1]; // swing cap's turn this tick (rad/s)
+        else if (w == "swing_cap_v_l" || w == "swing_cap_v_r") value = g_swing_cap_v[w.back() == 'l' ? 0 : 1]; // swing cap's grip speed (cm/s)
         else if (w == "flat_k_l" || w == "flat_k_r") value = g_flat_k[w.back() == 'l' ? 0 : 1];       // flat-arm hold: K (1/s^2), -1 = not run
         else if (w == "flat_arm_kg_l" || w == "flat_arm_kg_r") value = g_flat_m[w.back() == 'l' ? 0 : 1]; // its arm mass at the hand (kg)
         else if (w == "flat_pull_l" || w == "flat_pull_r") value = g_flat_pull[w.back() == 'l' ? 0 : 1]; // whole-arm pull, softest axis (N/m)
