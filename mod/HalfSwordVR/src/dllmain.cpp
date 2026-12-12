@@ -3214,6 +3214,24 @@ namespace
                 Call hv(mesh, STR("GetPhysicsLinearVelocity"));
                 hv.name(STR("BoneName"), bone_fname("pelvis"));
                 hsvr::Vec3 pv = hv.run() ? hv.vec() : hsvr::Vec3{};
+                // His posed bodies were kinematic: the tick physics comes on (and the first ticks after), a body can carry a speed
+                // read from a kinematic jump, 200-320 m/s after a cut (round 10b; ~1 m/s after a knockout), and pass through the
+                // floor. A real body moves with him: past injury_handover_max_speed (cm/s) every body is set to his capsule's speed.
+                if (cfg.injury_handover_max_speed > 0.0 && hsvr::now_seconds() - g_inj.out_since < 0.2 && hsvr::length(pv) > cfg.injury_handover_max_speed)
+                {
+                    Call gv(pawn, STR("GetVelocity"));
+                    hsvr::Vec3 cv = gv.run() ? gv.vec() : hsvr::Vec3{};
+                    Call lin(mesh, STR("SetAllPhysicsLinearVelocity"));
+                    lin.three(STR("NewVel"), cv.x, cv.y, cv.z);
+                    lin.flag(STR("bAddToCurrent"), false);
+                    lin.run();
+                    Call ang(mesh, STR("SetAllPhysicsAngularVelocityInDegrees"));
+                    ang.three(STR("NewAngVel"), 0.0, 0.0, 0.0);
+                    ang.flag(STR("bAddToCurrent"), false);
+                    ang.run();
+                    HSVR_LOG("Injury handover: his pelvis had %.0f cm/s from the posed (kinematic) body: every body set to his capsule's (%.0f, %.0f, %.0f)",
+                             hsvr::length(pv), cv.x, cv.y, cv.z);
+                }
                 Call ce(mesh, STR("GetCollisionEnabled"));
                 ce.run();
                 Call ot(mesh, STR("GetCollisionObjectType"));
