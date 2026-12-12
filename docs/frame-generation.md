@@ -48,6 +48,24 @@ SteamVR uses the depth for its own reprojection; the mod's own spacewarp (next) 
 near and far things by their real distance. `xr_depth=0` turns it off. `dev_fake_depth=1` (tests)
 makes the pretend headset ask for depth the way a headset does: `tools/pctest/cases/xr-depth`.
 
+## SteamVR frame synthesis (`xr_frame_synthesis=1`)
+
+SteamVR's documentation for Steam Frame titles asks for depth and motion vectors with each frame:
+depth alone allows depth-assisted reprojection (`XR_KHR_composition_layer_depth`), depth + motion
+allows its frame synthesis (`XR_EXT_frame_synthesis`, the cross-vendor successor of
+`XR_FB_space_warp`): the runtime makes the frames the game doesn't. SteamVR 2.19.7's runtime
+contains that extension; whether it offers it for a given headset shows in the log line
+`OpenXR: depth with each frame on; frame synthesis (SteamVR's spacewarp) ...`.
+
+When it is offered and on, each projection view carries an `XrFrameSynthesisInfoEXT` with the
+eye's depth (as above) and a motion vector image of the size the runtime asks for. Step 1 sends
+**no object motion** (all zero) and an identity `appSpaceDeltaPose`, so head movement and depth
+are used, while moving foes and weapons and the game moving the view (walking) are not carried
+forward yet; those are the next steps (motion from the engine's velocity, the view's own movement
+per frame). `xr_frame_synthesis_relaxed=1` asks SteamVR to let the game run at a lower rate while
+it fills in frames. If the runtime refuses a frame carrying synthesis or depth, the mod logs it and
+stops sending that for the session; pictures keep going.
+
 ## Self-test
 
 `tools/xr_layer_test` builds a stand-in runtime and three stand-in layers and checks the chain order,

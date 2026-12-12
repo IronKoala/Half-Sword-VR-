@@ -31,6 +31,39 @@
 #include <thread>
 #include <vector>
 
+// XR_EXT_frame_synthesis (OpenXR extension 212), newer than the OpenXR headers in third_party.
+#ifndef XR_EXT_frame_synthesis
+#define XR_EXT_frame_synthesis 1
+#define XR_EXT_FRAME_SYNTHESIS_EXTENSION_NAME "XR_EXT_frame_synthesis"
+typedef XrFlags64 XrFrameSynthesisInfoFlagsEXT;
+static const XrFrameSynthesisInfoFlagsEXT XR_FRAME_SYNTHESIS_INFO_USE_2D_MOTION_VECTOR_BIT_EXT = 0x00000001;
+static const XrFrameSynthesisInfoFlagsEXT XR_FRAME_SYNTHESIS_INFO_REQUEST_RELAXED_FRAME_INTERVAL_BIT_EXT = 0x00000002;
+static const XrStructureType XR_TYPE_FRAME_SYNTHESIS_INFO_EXT = (XrStructureType)1000211000;
+static const XrStructureType XR_TYPE_FRAME_SYNTHESIS_CONFIG_VIEW_EXT = (XrStructureType)1000211001;
+typedef struct XrFrameSynthesisInfoEXT
+{
+    XrStructureType type;
+    const void* next;
+    XrFrameSynthesisInfoFlagsEXT layerFlags;
+    XrSwapchainSubImage motionVectorSubImage;
+    XrVector4f motionVectorScale;
+    XrVector4f motionVectorOffset;
+    XrPosef appSpaceDeltaPose;
+    XrSwapchainSubImage depthSubImage;
+    float minDepth;
+    float maxDepth;
+    float nearZ;
+    float farZ;
+} XrFrameSynthesisInfoEXT;
+typedef struct XrFrameSynthesisConfigViewEXT
+{
+    XrStructureType type;
+    void* next;
+    uint32_t recommendedMotionVectorImageRectWidth;
+    uint32_t recommendedMotionVectorImageRectHeight;
+} XrFrameSynthesisConfigViewEXT;
+#endif
+
 namespace hsvr
 {
     // The head (between the eyes) in OpenXR LOCAL space, metres, and its heading about +Y (positive to the left).
@@ -382,6 +415,12 @@ namespace hsvr
             DXGI_FORMAT depth_format = DXGI_FORMAT_UNKNOWN;
             UINT dsv_size = 0;
             Com<ID3D12PipelineState> depth_pipeline;
+            // Frame synthesis (XR_EXT_frame_synthesis): per-eye motion vector images. No motion of its own is sent yet
+            // (all zero: only head and depth), so moving things are not carried forward between the game's frames.
+            XrSwap eye_motion[2];
+            bool synthesis_ok = false;
+            DXGI_FORMAT motion_format = DXGI_FORMAT_UNKNOWN;
+            uint64_t synthesis_frames = 0;
             uint64_t depth_frames = 0, depth_missing = 0;
             bool depth_rect_logged = false;
             // One look at the engine's depth on the CPU, a while into VR, to check what it drew and where (log only).
@@ -428,6 +467,8 @@ namespace hsvr
 
         // ---- the engine's eye depth in the mod's own texture (xr_depth) ----
         bool g_xr_depth_extension = false;                 // XR_KHR_composition_layer_depth enabled on the instance
+        bool g_xr_synthesis_extension = false;             // XR_EXT_frame_synthesis enabled on the instance
+        uint32_t g_mv_width = 0, g_mv_height = 0;          // the runtime's motion vector image size per eye
         std::atomic<ID3D12Device*> g_depth_device{nullptr}; // set once the depth swapchains exist (identity; the game's device)
         struct EyeDepthTexture
         {
@@ -1030,6 +1071,80 @@ float PSDepth(VSOut i) : SV_Depth
             return true;
         }
 
+        // Motion vector images for frame synthesis: 16-bit float RGBA, cleared each frame (no motion sent yet).
+        bool create_eye_motion(const std::vector<int64_t>& formats)
+        {
+            if (g_mv_width == 0 || g_mv_height == 0) return false;
+            if (std::find(formats.begin(), formats.end(), (int64_t)DXGI_FORMAT_R16G16B16A16_FLOAT) == formats.end())
+            {
+                HSVR_LOG("OpenXR: no 16-bit float swapchain format for frame synthesis motion vectors");
+                return false;
+            }
+            g.motion_format = DXGI_FORMAT_R16G16B16A16_FLOAT;
+            for (int e = 0; e < 2; ++e)
+            {
+                XrSwap& swap = g.eye_motion[e];
+                XrSwapchainCreateInfo info{XR_TYPE_SWAPCHAIN_CREATE_INFO};
+                info.usageFlags = XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT;
+                info.format = g.motion_format;
+                info.sampleCount = 1;
+                info.width = g_mv_width;
+                info.height = g_mv_height;
+                info.faceCount = 1;
+                info.arraySize = 1;
+                info.mipCount = 1;
+                XrResult r = xr.CreateSwapchain(g_session.load(), &info, &swap.handle);
+                if (XR_FAILED(r))
+                {
+                    HSVR_LOG("OpenXR: motion vector swapchain %ux%u failed: %s", g_mv_width, g_mv_height, xr_result_name(r));
+                    return false;
+                }
+                uint32_t count = 0;
+                xr.EnumerateSwapchainImages(swap.handle, 0, &count, nullptr);
+                swap.images.assign(count, {XR_TYPE_SWAPCHAIN_IMAGE_D3D12_KHR});
+                r = xr.EnumerateSwapchainImages(swap.handle, count, &count, reinterpret_cast<XrSwapchainImageBaseHeader*>(swap.images.data()));
+                if (XR_FAILED(r) || count == 0) return false;
+                D3D12_DESCRIPTOR_HEAP_DESC hd{};
+                hd.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
+                hd.NumDescriptors = count;
+                if (FAILED(g.device->CreateDescriptorHeap(&hd, IID_PPV_ARGS(swap.rtv_heap.put())))) return false;
+                for (uint32_t i = 0; i < count; ++i)
+                {
+                    D3D12_RENDER_TARGET_VIEW_DESC rtv{};
+                    rtv.Format = g.motion_format;
+                    rtv.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D;
+                    D3D12_CPU_DESCRIPTOR_HANDLE h = swap.rtv_heap->GetCPUDescriptorHandleForHeapStart();
+                    h.ptr += (SIZE_T)i * g.rtv_size;
+                    g.device->CreateRenderTargetView(swap.images[i].texture, &rtv, h);
+                }
+                swap.width = (int)g_mv_width;
+                swap.height = (int)g_mv_height;
+            }
+            HSVR_LOG("OpenXR: frame synthesis on: motion vector swapchains %ux%u (no object motion sent yet)", g_mv_width, g_mv_height);
+            return true;
+        }
+
+        // Acquires the next motion vector image and clears it to no motion.
+        bool motion_to_swapchain(XrSwap& swap)
+        {
+            uint32_t index = 0;
+            XrSwapchainImageAcquireInfo ai{XR_TYPE_SWAPCHAIN_IMAGE_ACQUIRE_INFO};
+            if (XR_FAILED(xr.AcquireSwapchainImage(swap.handle, &ai, &index))) return false;
+            XrSwapchainImageWaitInfo wi{XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO};
+            wi.timeout = 100000000;
+            if (xr.WaitSwapchainImage(swap.handle, &wi) != XR_SUCCESS)
+            {
+                XrSwapchainImageReleaseInfo ri{XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};
+                xr.ReleaseSwapchainImage(swap.handle, &ri);
+                return false;
+            }
+            D3D12_CPU_DESCRIPTOR_HANDLE rtv = swap.rtv_heap->GetCPUDescriptorHandleForHeapStart();
+            rtv.ptr += (SIZE_T)index * g.rtv_size;
+            const float zero[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+            g.cmd->ClearRenderTargetView(rtv, zero, 0, nullptr);
+            return true;
+        }
+
         // Acquires the next image of a depth swapchain and fills it from `source` (the engine's depth),
         // reading the texel rectangle `texel_rect` (x, y, width, height).
         bool depth_to_swapchain(XrSwap& swap, D3D12_GPU_DESCRIPTOR_HANDLE source, const float texel_rect[4])
@@ -1361,6 +1476,7 @@ float PSDepth(VSOut i) : SV_Depth
             if (config().xr_depth && g_xr_depth_extension)
             {
                 g.depth_ok = create_eye_depth(formats, w, h); // without it VR goes on, pictures only
+                if (g.depth_ok && g_xr_synthesis_extension) g.synthesis_ok = create_eye_motion(formats);
                 g_depth_device.store(g.depth_ok ? g.device.get() : nullptr);
             }
             else if (config().xr_depth)
@@ -2541,6 +2657,8 @@ float PSDepth(VSOut i) : SV_Depth
             XrCompositionLayerProjectionView views[2]{{XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}, {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}};
             XrCompositionLayerDepthInfoKHR depth_info[2]{{XR_TYPE_COMPOSITION_LAYER_DEPTH_INFO_KHR}, {XR_TYPE_COMPOSITION_LAYER_DEPTH_INFO_KHR}};
             bool depth_acquired[2]{false, false};
+            XrFrameSynthesisInfoEXT synthesis[2]{};
+            bool motion_acquired[2]{false, false};
             XrCompositionLayerProjection projection{XR_TYPE_COMPOSITION_LAYER_PROJECTION};
             XrCompositionLayerQuad quad{XR_TYPE_COMPOSITION_LAYER_QUAD};
             XrCompositionLayerQuad wheel_quad{XR_TYPE_COMPOSITION_LAYER_QUAD};
@@ -2781,6 +2899,7 @@ float PSDepth(VSOut i) : SV_Depth
                             depth_info[e].maxDepth = 1.0f;
                             depth_info[e].nearZ = FLT_MAX;
                             depth_info[e].farZ = (float)shared().depth_near_m.load();
+                            if (depth_acquired[e] && g.synthesis_ok) motion_acquired[e] = motion_to_swapchain(g.eye_motion[e]);
                         }
                         views[e].pose.position = {eye.px, eye.py, eye.pz};
                         views[e].pose.orientation = {eye.qx, eye.qy, eye.qz, eye.qw};
@@ -2792,6 +2911,28 @@ float PSDepth(VSOut i) : SV_Depth
                     {
                         views[0].next = &depth_info[0];
                         views[1].next = &depth_info[1];
+                        if (motion_acquired[0] && motion_acquired[1])
+                        {
+                            for (int e = 0; e < 2; ++e)
+                            {
+                                XrFrameSynthesisInfoEXT& f = synthesis[e];
+                                f.type = XR_TYPE_FRAME_SYNTHESIS_INFO_EXT;
+                                f.next = &depth_info[e];
+                                f.layerFlags = cfg.xr_frame_synthesis_relaxed ? XR_FRAME_SYNTHESIS_INFO_REQUEST_RELAXED_FRAME_INTERVAL_BIT_EXT : 0;
+                                f.motionVectorSubImage.swapchain = g.eye_motion[e].handle;
+                                f.motionVectorSubImage.imageRect = {{0, 0}, {g.eye_motion[e].width, g.eye_motion[e].height}};
+                                f.motionVectorScale = {1.0f, 1.0f, 1.0f, 1.0f};
+                                f.motionVectorOffset = {0.0f, 0.0f, 0.0f, 0.0f};
+                                f.appSpaceDeltaPose.orientation.w = 1.0f; // the game's own movement of the view is not sent yet
+                                f.depthSubImage = depth_info[e].subImage;
+                                f.minDepth = depth_info[e].minDepth;
+                                f.maxDepth = depth_info[e].maxDepth;
+                                f.nearZ = depth_info[e].nearZ;
+                                f.farZ = depth_info[e].farZ;
+                                views[e].next = &f;
+                            }
+                            ++g.synthesis_frames;
+                        }
                     }
                     if (eyes_acquired[0] && eyes_acquired[1])
                     {
@@ -3003,6 +3144,7 @@ float PSDepth(VSOut i) : SV_Depth
                 {
                     if (eyes_acquired[e]) release_swapchain(g.eye[e]);
                     if (depth_acquired[e]) release_swapchain(g.eye_depth[e]);
+                    if (motion_acquired[e]) release_swapchain(g.eye_motion[e]);
                 }
                 if (ui_acquired) release_swapchain(g.ui);
                 if (wheel_acquired) release_swapchain(g.wheel);
@@ -3016,6 +3158,21 @@ float PSDepth(VSOut i) : SV_Depth
             fei.layers = layer_count ? layers : nullptr;
             XrResult r = xr.EndFrame(g_session.load(), &fei);
             if (XR_FAILED(r)) HSVR_LOG_EVERY(5.0, "xrEndFrame failed: %s", xr_result_name(r));
+            if (XR_FAILED(r) && layer_count && views[0].next)
+            {
+                // The runtime refused a frame that carried depth or frame synthesis: stop sending that (pictures
+                // keep going) rather than lose every frame.
+                if (views[0].next == &synthesis[0])
+                {
+                    g.synthesis_ok = false;
+                    HSVR_LOG("OpenXR: the runtime refused a frame with frame synthesis (%s); frame synthesis off for this session", xr_result_name(r));
+                }
+                else
+                {
+                    g.depth_ok = false;
+                    HSVR_LOG("OpenXR: the runtime refused a frame with depth (%s); depth off for this session", xr_result_name(r));
+                }
+            }
             g.frame_begun = false;
             if (layer_count) shared().frames_submitted.fetch_add(1);
         }
@@ -3391,6 +3548,16 @@ float PSDepth(VSOut i) : SV_Depth
             extensions.push_back(XR_KHR_COMPOSITION_LAYER_DEPTH_EXTENSION_NAME);
             g_xr_depth_extension = true;
         }
+        g_xr_synthesis_extension = false;
+        bool synthesis_offered =
+                std::find(offered_extensions.begin(), offered_extensions.end(), std::string(XR_EXT_FRAME_SYNTHESIS_EXTENSION_NAME)) != offered_extensions.end();
+        if (g_xr_depth_extension && cfg.xr_frame_synthesis && synthesis_offered)
+        {
+            extensions.push_back(XR_EXT_FRAME_SYNTHESIS_EXTENSION_NAME);
+            g_xr_synthesis_extension = true;
+        }
+        HSVR_LOG("OpenXR: depth with each frame %s; frame synthesis (SteamVR's spacewarp) %s", g_xr_depth_extension ? "on" : "off",
+                 g_xr_synthesis_extension ? "on" : (synthesis_offered ? "offered, switched off (xr_frame_synthesis / xr_depth)" : "not offered by the runtime"));
         XrInstanceCreateInfo ici{XR_TYPE_INSTANCE_CREATE_INFO};
         strncpy(ici.applicationInfo.applicationName, "Half Sword VR", XR_MAX_APPLICATION_NAME_SIZE - 1);
         ici.applicationInfo.applicationVersion = 1;
@@ -3430,7 +3597,16 @@ float PSDepth(VSOut i) : SV_Depth
         uint32_t view_count = 0;
         xr.EnumerateViewConfigurationViews(g_instance, g_system, XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO, 0, &view_count, nullptr);
         std::vector<XrViewConfigurationView> views(view_count, {XR_TYPE_VIEW_CONFIGURATION_VIEW});
+        std::vector<XrFrameSynthesisConfigViewEXT> synthesis_views(view_count, {XR_TYPE_FRAME_SYNTHESIS_CONFIG_VIEW_EXT});
+        if (g_xr_synthesis_extension)
+            for (uint32_t i = 0; i < view_count; ++i) views[i].next = &synthesis_views[i];
         r = xr.EnumerateViewConfigurationViews(g_instance, g_system, XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO, view_count, &view_count, views.data());
+        if (XR_SUCCEEDED(r) && g_xr_synthesis_extension && view_count >= 1)
+        {
+            g_mv_width = synthesis_views[0].recommendedMotionVectorImageRectWidth;
+            g_mv_height = synthesis_views[0].recommendedMotionVectorImageRectHeight;
+            HSVR_LOG("OpenXR: frame synthesis wants %ux%u motion vectors per eye", g_mv_width, g_mv_height);
+        }
         if (XR_FAILED(r) || view_count < 2)
         {
             HSVR_LOG("OpenXR: could not read the headset's view sizes (%s)", xr_result_name(r));

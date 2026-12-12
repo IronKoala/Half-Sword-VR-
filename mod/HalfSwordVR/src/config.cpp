@@ -345,6 +345,8 @@ namespace hsvr
         flag("xr_api_layers", c.xr_api_layers);
         text("xr_api_layers_skip", c.xr_api_layers_skip);
         flag("xr_depth", c.xr_depth);
+        flag("xr_frame_synthesis", c.xr_frame_synthesis);
+        flag("xr_frame_synthesis_relaxed", c.xr_frame_synthesis_relaxed);
         {
             // Older name: only read when it is in the file, never added.
             auto it = kv.find("require_steamvr_running");

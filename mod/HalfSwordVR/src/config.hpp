@@ -25,6 +25,12 @@ namespace hsvr
         // the picture (OpenXR depth layer), so SteamVR's reprojection and the mod's own spacewarp can move near and far
         // things by their real distance. 0 = the engine keeps its own depth and the headset gets the picture only.
         bool xr_depth = true;
+        // 1 = when SteamVR offers frame synthesis (XR_EXT_frame_synthesis, its spacewarp: it makes the frames the game
+        // doesn't, from each frame's depth and motion), each frame goes with what it needs for that. Needs xr_depth=1.
+        bool xr_frame_synthesis = true;
+        // 1 = also ask SteamVR to let the game run at a lower rate while frame synthesis fills in (more time per frame,
+        // like a locked half-rate spacewarp). 0 = SteamVR decides.
+        bool xr_frame_synthesis_relaxed = false;
         // Older name of the same switch: require_steamvr_running=0 is the same as vr_auto=0.
         bool require_steamvr_running = true;
         // Unknown game build warning (game_build.cpp): 1 = check which Half Sword build runs (Steam build id, else the exe's

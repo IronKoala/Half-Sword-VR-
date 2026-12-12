@@ -27,6 +27,8 @@ LAYOUT = [
         ('xr_api_layers', '1 = load the OpenXR API layers other programs install for every OpenXR game (such as a frame generation tool); 0 = talk to SteamVR directly.'),
         ('xr_api_layers_skip', 'API layer names to leave out, comma separated (the log names each layer it loads).'),
         ('xr_depth', "1 = send the game's depth to SteamVR with each frame (better reprojection, needed for the mod's own spacewarp); 0 = picture only."),
+        ('xr_frame_synthesis', "1 = when SteamVR offers frame synthesis (its spacewarp), send what it needs with each frame. Needs xr_depth=1."),
+        ('xr_frame_synthesis_relaxed', '1 = also let the game run at a lower rate while SteamVR fills in frames; 0 = SteamVR decides.'),
         ('require_steamvr_running', 'Older name of vr_auto (only read when present; 0 = same as vr_auto=0).'),
     ]),
     ('Test room', 'The practice arena (Free Mode tavern: Train button).', [
