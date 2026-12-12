@@ -52,9 +52,17 @@ namespace hsvr
         int gamma_mode = 0;
         // Show the game's flat picture (menus, HUD) on a floating panel.
         bool ui_panel = true;
-        // 0 = always shown (the menu-panel key hides it). 1 = the panel only shows while a menu is
-        // up (game paused, intro, main menu, or a mouse pointer showing); the key forces it on.
-        bool ui_panel_auto = false;
+        // The panel shows while a menu is up (game paused, intro, main menu, or a mouse pointer
+        // showing); the menu-panel key puts it up during play too.
+        // During play the game window holds only the game's HUD: full-screen edge pictures (pain,
+        // blood, heat, cold, waking up, low stamina). 1 = each becomes a vignette in the eyes, in the
+        // colour the game draws at that edge of the screen. 0 = not shown in the headset.
+        bool hud_vignette = true;
+        // Where the vignette starts: 0 = the middle of the view, 1 = its edge.
+        double hud_vignette_start = 0.55;
+        // 1 = the dark effects (waking up, dark vignette) too, from the flat picture's coverage
+        // alpha; skipped by itself when that alpha does not look like coverage.
+        bool hud_vignette_dark = true;
         double ui_distance_m = 1.1;
         double ui_width_m = 1.25;
         double ui_height_offset_m = -0.05;
@@ -161,6 +169,16 @@ namespace hsvr
         double jump_marker_guard_s = 0.15;
         double replay_before_s = 10.0;
         double replay_after_s = 5.0;
+        // How much of earlier runs the mod keeps (Dec 8 2026: logs\ had grown to 39 GB and filled C:).
+        // Checked once at launch; the oldest go first. logs\ holds each earlier run's log and its deep
+        // recording folder (up to ~2 GB a run with log_frames): at most keep_logs_gb in all and
+        // keep_logs_count of each, the newest 2 of each always kept. replays\: at most keep_replays_gb,
+        // the newest 50 always kept. save_backups\: the newest keep_save_backups test-room save copies.
+        // 0 = no cap.
+        double keep_logs_gb = 8.0;
+        int keep_logs_count = 40;
+        double keep_replays_gb = 3.0;
+        int keep_save_backups = 30;
         // Write "Input:" lines to the log: which window has the keyboard, Esc and menu clicks,
         // gamepad sticks, and how fast the view is turning.
         bool log_input = true;
@@ -287,8 +305,12 @@ namespace hsvr
         // his posed legs never kick what lies at his feet (Matthew 2026-11-24: "I dont want willies feet kicking stuff
         // around"; PC run 10 d82b641: a crouch to 85 cm pushed a lantern 50 cm at 2.5 m/s). The game's own kick still hits.
         bool pose_legs_pass_loose = true;
+        bool pose_slot_anchor = true; // what hangs on his back slot is held by a kinematic sphere put on his drawn chest/bone every frame, not his kinematic skeletal body (that made it buzz 25-55 rad/s standing still; rounds 19-21 2026-12-09)
+        bool pose_slot_anchor_belt = true; // the same anchors for his belt slots and the scabbard pins on him (they hang on his kinematic pelvis body; round 27 belt seen 9x flat)
         bool pose_shoulder_slot_on_chest = true; // a shield slung on his shoulder slot hangs from his chest (spine_05), not his tracked left upper arm (Matthew 11-24: pavise jitters on his back standing still)
-        double pose_hanging_damping_held = 0.05; // a held item's hanging bodies (chain lantern lamp, links): linear and angular damping while held, B&S-like (Unity drag 0 / angular 0.05); the asset has 1.0 / 5.0 (Matthew 11-24: "zero gravity"); < 0 = leave as is
+        double pose_hanging_damping_held = 0.05; // a held hanging item's bodies (chain lantern lamp and links; not flail heads: they keep the game's 0.5, see hanging_damping_tick): linear and angular damping while held, B&S-like (Unity drag 0 / angular 0.05); the asset has 1.0 / 5.0 (Matthew 11-24: "zero gravity"); < 0 = leave as is
+        bool pose_chain_mass_conditioning = true; // a held item's own joints (flail head/links, lantern chain): Chaos mass conditioning on (bEnableMassConditioning, re-joined); Flail_A's 2.6 kg head on a pole with ~0.08 kg at its tip wound up without it (chain cases round 7)
+        bool pose_chain_free_ball = true; // a held item's own joint with a half-turn cone (Flail_A head: cone 180, twist 45): cone and twist made free = ball joint (Chaos swing-twist is singular at a half turn; chain rounds 20-21)
         double pose_stamina_still_m_s = 0.5; // stamina: below this hand speed against his body only the held weight tires him, from 3x it all the hold's force/turn (Matthew 11-24: walking, crouch-walking, stairs drained stamina); 0 = off
         // How near his legs (hip, knee, ankle or toe point) a loose weapon must come to pass through them (cm). It
         // collides with them again once 15 cm farther than this for 0.3 s, or when a hand takes it.
@@ -548,6 +570,7 @@ namespace hsvr
         // StrengthMultiplier per unit of the arm's own mass, from tonus, stamina and Muscle Rate through Mass Scale), shared
         // with the item, and the hand's stamina burn is the game's own formula on that joint's force. 0 = the B&S hold.
         bool pose_hold_flat_arm = true;
+        bool pose_hold_chain_fixed = true; // an item with parts hanging on its own joints (flails, chain lantern) is held with the fixed-strength drive, not the flat arm (Flail_A head "floaty", chain cases round 16)
         // Tuning on the flat arm's drive (Matthew 2026-11-28 3:32-3:44 PM: max Willie far too weak, "one-handed weapons should move
         // 1-to-1 with his hands" for max height and weight; "maybe instead of completely reconstructing ... just tune the values"):
         // the whole drive (wrist turn, pull, their caps and damping) times this gain, from pose_hold_flat_gain_small for the smallest
@@ -802,6 +825,8 @@ namespace hsvr
         // far off it for 0.3 s lets go. block_auto: keep the game's own teleporting off-hand grab from firing.
         bool pose_scabbard_grab = true;
         double pose_scabbard_touch_cm = 10.0; // 12-07: 8 -> 10, as a belt item's zone (his misses at 8.5-10.6 cm)
+        // Matthew 2026-12-08: one buzz when an empty hand comes within reach of a belt scabbard it could take, two when it takes it.
+        bool pose_scabbard_reach_buzz = true;
         double pose_scabbard_angle_deg = 30.0;
         double pose_scabbard_follow_s = 0.015; // ~1 tick: it carries a sheathed sword and the soft cone (0.05 left 11-18 deg)
         double pose_scabbard_let_go_cm = 25.0;
@@ -1321,6 +1346,14 @@ namespace hsvr
         // TEST ONLY: the head and hands follow a slow made-up path instead of the headset and
         // controllers, so an unattended run (no one wearing the headset) can check the posing.
         bool dev_pose_fake_tracking = false;
+        // Holster jitter experiment (2026-12-08): 1 = every item hung on his belt/back slots gets no-collide pairs with his body's
+        // bodies within 40 cm of it and his capsule; 2 = also with the other hung items; 3 = only with his own physics parts that
+        // are not bone bodies (CM_* armour proxies, his worn gear); 4 = 1 and 3 together; 5 = only its simulating bodies vs his arms and CM_Arm proxies; 6 = his capsule's moves (sweeps) ignore the item (queries, which
+        // no-collide joints do not reach); 7 = the back slot item's parts ignore his Mesh's object channel (every Willie's: test only). 8 = the back item ignores every channel. 0 = off (the game's own collision).
+        double dev_hung_pass_body = 0.0;
+        // Holster jitter experiment (2026-12-08): 1 = the back slot's joint gets its position and orientation drives switched off
+        // (its limits stay). 0 = the game's joint. 2 = projection off; 3 = parent dominates off (no such BP function); 4 = held by the world, not his chest; 5 = held by a kinematic anchor sphere put on his drawn chest each frame.
+        double dev_back_joint = 0.0;
         // Log the right-hand grip every tick (hand bone, hand physics body, weapon anchor, wrist target).
         bool dev_grip_trace = false;
         // Log how foes read his attacks ("AiSee:" lines, this many per second; 0 off): his Aim Vector, Aim Swing
@@ -1465,6 +1498,11 @@ namespace hsvr
         bool player_body_contact_speed = true;
         double player_body_contact_mass_scale = 1.0;
         bool player_body_contact_log = true;
+        // 1 = in that cap, a contact of your hand or forearm (a punch, slap or shove) counts at the tracked hand's speed
+        // with hit_arm_mass_kg x your strength behind the part, as a flat Willie's simulated arm brings it; the posed
+        // hand's own velocity is the pose snapping (Dec 8: closing median 70 cm/s while punching, hand hits 840 -> 46,
+        // under the game's limb-hit gate of 100). 0 = the bare posed part (Nov 21 to Dec 8 behaviour).
+        bool player_body_contact_arm = true;
         // 1 = your thigh, calf, foot or ball touching another Willie carries no impulse (his hit event and
         // yours) unless a kick is running (yours or his): walking over a downed Willie, or into one, never
         // hurts him; only kicks do (Matthew 2026-12-08).
