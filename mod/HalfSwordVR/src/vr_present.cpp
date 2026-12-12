@@ -355,6 +355,8 @@ namespace hsvr
             HANDLE fence_event = nullptr;
             Com<ID3D12RootSignature> root_signature;
             Com<ID3D12PipelineState> pipeline;
+            // The same shader laying its source over what an eye already holds (the game's HUD over the view).
+            Com<ID3D12PipelineState> blend_pipeline;
             // The same shader set up for drawing into the game window (monitor picture).
             Com<ID3DBlob> vs_blob, ps_blob;
             Com<ID3D12PipelineState> window_pipeline, window_blend_pipeline;
@@ -387,6 +389,9 @@ namespace hsvr
             ID3D12Resource* wiped_buffer = nullptr; // identity only, never used as a reference
             UINT wiped_index = 0;
             uint64_t wipes = 0, wipe_mismatches = 0, wipe_checks = 0;
+            // Eye pictures with the game's HUD laid over them, and frames with the weapon wheel cut out of the HUD/panel.
+            uint64_t hud_frames = 0, wheel_cut_frames = 0;
+            int last_flat_place = -1; // where the flat picture went last frame: 0 nowhere, 1 the view, 2 the panel
             bool swapchain_logged = false;
             ID3D12Resource* logged_scene = nullptr;
             uint64_t presents = 0;
@@ -578,6 +583,14 @@ cbuffer Constants : register(b0)
     float4 view2;
     float4 eyeTan;
     float4 cursor2;  // a second pointer, drawn orange (the weapon wheel's right hand); xy = uv (negative = none), z = aspect, w = radius
+    // hud.x > 0: a vignette over one eye made from the flat UI's screen edges (the game's HUD edge
+    // effects). eyeTan = the eye's tangent extents (left, right, up, down); each edge of the flat
+    // picture belongs to the same edge of the eye's view. hud.y = where the vignette starts (0 = the
+    // middle, 1 = the edge of the view), hud.z = 1: dark effects too (from the picture's coverage alpha).
+    float4 hud;
+    // A rectangle of the source (xy = top left, zw = bottom right, in source uv) drawn as nothing:
+    // the game's weapon wheel, which has a layer of its own. zw <= xy = none.
+    float4 cut;
 };
 Texture2D sourceTexture : register(t0);
 SamplerState linearSampler : register(s0);
@@ -609,6 +622,47 @@ float4 PSMain(VSOut i) : SV_Target
         if (any(e < 0.0) || any(e > 1.0)) return float4(0.0, 0.0, 0.0, 1.0);
         uv = uvRect.xy + e * uvRect.zw;
     }
+    if (hud.x > 0.5)
+    {
+        // Where this eye pixel is: -1..1 across the eye's view, straight ahead 0 (y down).
+        float tx = lerp(eyeTan.x, eyeTan.y, i.uv.x);
+        float ty = lerp(eyeTan.z, eyeTan.w, i.uv.y);
+        float2 n = float2(tx / (tx < 0.0 ? -eyeTan.x : eyeTan.y), -ty / (ty > 0.0 ? eyeTan.z : -eyeTan.w));
+        float m = max(abs(n.x), abs(n.y));
+        float f = smoothstep(hud.y, 1.0, m);
+        if (f <= 0.0) return float4(0.0, 0.0, 0.0, 0.0);
+        // The flat picture's middle is empty during play; if its coverage alpha says otherwise the
+        // alpha is not coverage and only brightness is used.
+        float mid = 0.0;
+        mid += sourceTexture.SampleLevel(linearSampler, float2(0.4, 0.4), 0).a;
+        mid += sourceTexture.SampleLevel(linearSampler, float2(0.6, 0.4), 0).a;
+        mid += sourceTexture.SampleLevel(linearSampler, float2(0.4, 0.6), 0).a;
+        mid += sourceTexture.SampleLevel(linearSampler, float2(0.6, 0.6), 0).a;
+        float use_alpha = (hud.z > 0.5 && mid < 1.0) ? 1.0 : 0.0;
+        // The colour of the flat picture's edge band in this direction, averaged: the vignette's colour.
+        float2 dir = n / max(m, 1e-4);
+        float2 along = abs(dir.x) >= abs(dir.y) ? float2(0.0, 1.0) : float2(1.0, 0.0);
+        float4 sum = float4(0.0, 0.0, 0.0, 0.0);
+        float taps = 0.0;
+        [unroll] for (int k = 0; k < 4; ++k)
+        {
+            [unroll] for (int j = -2; j <= 2; ++j)
+            {
+                float2 p = saturate(0.5 + 0.5 * (dir * (0.97 - 0.06 * k) + along * (0.08 * j)));
+                taps += 1.0;
+                if (cut.z > cut.x && cut.w > cut.y && all(p >= cut.xy) && all(p <= cut.zw)) continue;
+                float4 t = sourceTexture.SampleLevel(linearSampler, p, 0);
+                float3 c = saturate(t.rgb);
+                float al = saturate(max(max(c.r, max(c.g, c.b)), use_alpha * t.a));
+                sum += float4(c, al);
+            }
+        }
+        sum /= taps;
+        float3 vc = sum.rgb;
+        if (params.x > 0.5) vc = SrgbToLinear(vc);
+        return float4(vc * f, sum.a * f);
+    }
+    if (cut.z > cut.x && cut.w > cut.y && all(uv >= cut.xy) && all(uv <= cut.zw)) return float4(0.0, 0.0, 0.0, 0.0);
     float4 texel = sourceTexture.SampleLevel(linearSampler, uv, 0);
     float3 rgb = saturate(texel.rgb);
     float a = 1.0;
@@ -661,6 +715,8 @@ float4 PSMain(VSOut i) : SV_Target
             float view[3][4]; // see the shader: zero = a plain copy of uv_rect
             float eye_tan[4];
             float cursor2[4]; // see the shader (zero radius = none)
+            float hud[4];     // see the shader: x 1 = the flat UI laid over an eye (eye_tan = that eye's tangents)
+            float cut[4];     // see the shader: a source rectangle drawn as nothing (zero = none)
         };
 
         DXGI_FORMAT sampling_format(DXGI_FORMAT f, bool& is_float)
@@ -807,6 +863,7 @@ float4 PSMain(VSOut i) : SV_Target
             g.vs_blob = vs;
             g.ps_blob = ps;
             g.pipeline = make_pipeline(g.xr_format, false);
+            g.blend_pipeline = make_pipeline(g.xr_format, true);
             return (bool)g.pipeline;
         }
 
@@ -2165,22 +2222,44 @@ float4 PSMain(VSOut i) : SV_Target
                         pointer_showing = p.x >= 0 && p.y >= 0 && p.x < client.right && p.y < client.bottom;
                     }
                 }
-                // The panel shows the game window: menus, and during a fight the game's own edge
-                // tints (heat, cold, pain), which tell the player things, so it is on by default.
-                // The game's weapon wheel shows the mouse pointer too (UI-only input while it is open); it is shown on its own
-                // layer, not on the panel.
+                // The game window holds two kinds of thing. Menus are read and clicked: they go on the
+                // floating panel. During play it holds only the game's HUD, which is made of
+                // full-screen edge pictures (UI_HUD: pain, blood, heat, cold, waking up, the win/defeat
+                // words) drawn to tint the player's whole view: on a panel they were a flat coloured
+                // frame hanging in front of him. During play the panel stays away (Matthew: only a
+                // menu button brings it) and the edge effects become vignettes in the eyes, each in
+                // the colour the game draws at that edge of the screen (hud_vignette).
+                // The game's weapon wheel shows the mouse pointer too (UI-only input while it is open);
+                // it is shown on its own layer and cut out of everything else.
                 WheelFrame wf;
                 wheel_take_frame(wf);
                 if (wf.open) pointer_showing = game_pointer = false;
                 bool menu_showing = shared().menu_up.load() || pointer_showing || game_pointer;
                 bool toggled = shared().ui_toggled.load();
-                // The End key hides the panel during play only: a menu always brings it up, or a
-                // player who hid it would be left with no way to see the pause menu.
-                bool panel_on = cfg.ui_panel_auto ? (menu_showing || toggled) : (!toggled || menu_showing);
+                // The End key puts the whole flat picture on the panel during play too; a menu always brings the panel up.
+                bool panel_on = menu_showing || toggled;
                 bool want_ui = separate && cfg.ui_panel && panel_on;
+                bool want_hud = separate && render && cfg.hud_vignette && !want_ui;
+                float wheel_cut[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+                if (wf.open && (want_ui || want_hud))
+                {
+                    memcpy(wheel_cut, wf.crop, sizeof(wheel_cut));
+                    ++g.wheel_cut_frames;
+                }
+                if (separate && render)
+                {
+                    int place = want_ui ? 2 : (want_hud ? 1 : 0);
+                    if (place != g.last_flat_place)
+                    {
+                        g.last_flat_place = place;
+                        HSVR_LOG("Panel: the game window's flat picture now goes %s (menu up %d, game pointer %d, Windows pointer %d, End key %d, wheel open %d)",
+                                 place == 2 ? "on the floating panel" : (place == 1 ? "into the eyes as vignettes of the game's edge effects" : "nowhere"), shared().menu_up.load() ? 1 : 0,
+                                 game_pointer ? 1 : 0, pointer_showing ? 1 : 0, toggled ? 1 : 0, wf.open ? 1 : 0);
+                    }
+                }
                 bool want_monitor = separate && cfg.mirror_window;
                 bool want_wheel = separate && render && g.wheel_ok && wf.open;
-                bool need_back_buffer = separate ? (want_ui || want_monitor || want_wheel) : (render && have_item);
+                bool need_back_buffer = separate ? (want_ui || want_hud || want_monitor || want_wheel) : (render && have_item);
                 bool have_back_buffer = need_back_buffer && copy_back_buffer(swapchain);
 
                 ID3D12Resource* scene = separate ? item.scene.get() : (have_back_buffer ? g.ui_copy.get() : nullptr);
@@ -2240,6 +2319,29 @@ float4 PSMain(VSOut i) : SV_Target
                         c.cursor[1] = (std::min)(1.0f, (std::max)(0.0f, shared().blackout.load())); // the test room hides its building
                         eyes_acquired[e] = blit_to_swapchain(g.eye[e], srv, c);
                         const XrEyeRaw& eye = item.pose.eye[e];
+                        if (eyes_acquired[e] && want_hud && have_back_buffer && ui_srv.ptr && g.blend_pipeline)
+                        {
+                            // The game's edge effects as a vignette over this eye (see want_hud and the
+                            // shader). Drawn over black, the flat picture's colour is already colour x
+                            // opacity, so brightness is its opacity (the dark ones: its coverage alpha).
+                            BlitConstants h{};
+                            h.params[0] = (is_srgb_format(g.xr_format) && !ui_is_float) ? 1.0f : 0.0f;
+                            h.cursor[0] = -1.0f;
+                            h.hud[1] = (float)std::clamp(cfg.hud_vignette_start, 0.0, 0.99);
+                            h.hud[2] = cfg.hud_vignette_dark ? 1.0f : 0.0f;
+                            h.eye_tan[0] = std::tan(eye.angle_left);
+                            h.eye_tan[1] = std::tan(eye.angle_right);
+                            h.eye_tan[2] = std::tan(eye.angle_up);
+                            h.eye_tan[3] = std::tan(eye.angle_down);
+                            h.hud[0] = 1.0f;
+                            memcpy(h.cut, wheel_cut, sizeof(h.cut));
+                            g.cmd->SetPipelineState(g.blend_pipeline.get());
+                            g.cmd->SetGraphicsRootDescriptorTable(0, ui_srv);
+                            g.cmd->SetGraphicsRoot32BitConstants(1, sizeof(BlitConstants) / 4, &h, 0);
+                            g.cmd->DrawInstanced(3, 1, 0, 0);
+                            g.cmd->SetPipelineState(g.pipeline.get());
+                            ++g.hud_frames;
+                        }
                         views[e].pose.position = {eye.px, eye.py, eye.pz};
                         views[e].pose.orientation = {eye.qx, eye.qy, eye.qz, eye.qw};
                         views[e].fov = {eye.angle_left, eye.angle_right, eye.angle_up, eye.angle_down};
@@ -2376,6 +2478,7 @@ float4 PSMain(VSOut i) : SV_Target
                     // A menu (the game is paused or wants a mouse pointer): put a dark sheet behind
                     // the panel so every button can be read whatever is behind it.
                     if (pointer_showing || game_pointer || shared().game_paused.load()) c.params[3] = (float)cfg.ui_menu_backdrop;
+                    memcpy(c.cut, wheel_cut, sizeof(c.cut)); // the wheel has its own layer: never a second copy on the panel
                     ui_acquired = blit_to_swapchain(g.ui, srv, c);
                     if (ui_acquired)
                     {
@@ -2529,6 +2632,8 @@ float4 PSMain(VSOut i) : SV_Target
                      (unsigned long long)shared().frames_without_image.load(), game_depth, present_depth,
                      (unsigned long long)dropped_game, (unsigned long long)dropped_present, (unsigned long long)reused,
                      (double)g_lead_ns.load() / 1e6);
+            HSVR_LOG("Panel: game edge effects drawn as vignettes in %llu eye picture(s), weapon wheel cut out of the HUD/panel on %llu frame(s)",
+                     (unsigned long long)g.hud_frames, (unsigned long long)g.wheel_cut_frames);
             HSVR_LOG("Window: wiped %llu, checked %llu, the game drew into a different buffer than the wiped one %llu time(s)", (unsigned long long)g.wipes,
                      (unsigned long long)g.wipe_checks, (unsigned long long)g.wipe_mismatches);
             {
