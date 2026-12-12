@@ -1546,6 +1546,8 @@ namespace
     };
     PoseState g_pose;
     void frame_probe(const char* tag); // round 27 test trace
+    bool g_arm_hang_physics = true;     // hsvr.arm_hang_physics 0: test, a broken/cut arm hangs as the mod's posed pendulum (old)
+    bool g_arm_hanging[2] = {false, false};
     bool g_mount_slide_placed = true;   // hsvr.mount_slide_live 1: test, the strapped shield's handle slide measured on the live shield (old, winds up)
     bool g_posed_lock = true;           // hsvr.posed_lock 0: test, his bodies not told every frame (fyu1tc round 31)
 
@@ -5955,12 +5957,60 @@ namespace
             HSVR_LOG_EVERY(5.0, "Pose: the game switched physics on again; switching it off");
             if (g_joint_trace.load()) HSVR_LOG("Joint: physics found on at the pelvis and switched off again (this tick)");
         }
-        if (game_on) set_simulate(mesh, false);
-        else if (g_posed_lock)
+        // A broken or cut-off arm (no input of yours moves it) hangs by the game's physics, as in flat: its bodies from the upper
+        // arm down simulate (the game's own arm tonus, 0 for such an arm, drives them), so its stump swings with the arm's own
+        // weight and the cut-off part the game hangs from it. Posed instead (the mod's own kinematic pendulum, infinitely heavy to
+        // the physics) the stump swung it at up to ~300 cm/s and the game's hold on a cut-off forearm broke (fyu1tc rounds 35-37:
+        // 15 of 20 VR runs, flat 4 of 4 held). Test: hsvr.arm_hang_physics 0 = the old posed pendulum.
+        bool hang[2] = {false, false};
+        for (int side = 0; side < 2; ++side) hang[side] = g_arm_hang_physics && g_inj.pawn == pawn && g_inj.arm[side] == 2;
+        if (game_on) set_simulate(mesh, false), g_arm_hanging[0] = g_arm_hanging[1] = false;
+        else if (g_posed_lock && !hang[0] && !hang[1])
         {
             Call k(mesh, STR("SetAllBodiesSimulatePhysics"));
             k.flag(STR("bNewSimulate"), false);
             k.run();
+        }
+        else if (g_posed_lock)
+        {
+            // Everything but the hanging arm(s), part by part (no body is posed then switched back: that would zero its swing).
+            auto body_off = [&](const char* b) {
+                Call k(mesh, STR("SetBodySimulatePhysics"));
+                if (!k.fn) { HSVR_LOG_EVERY(10.0, "Injury: no SetBodySimulatePhysics on his mesh: %s stays as it is", b); return; }
+                k.name(STR("InBoneName"), bone_fname(b));
+                k.flag(STR("bSimulate"), false);
+                k.run();
+            };
+            auto below_off = [&](const char* b) {
+                Call k(mesh, STR("SetAllBodiesBelowSimulatePhysics"));
+                k.name(STR("InBoneName"), bone_fname(b));
+                k.flag(STR("bNewSimulate"), false);
+                k.flag(STR("bIncludeSelf"), true);
+                k.run();
+            };
+            for (const char* b : {"pelvis", "spine_01", "spine_02", "spine_03", "spine_04", "spine_05", "clavicle_l", "clavicle_r"}) body_off(b);
+            below_off("neck_01");
+            below_off("thigh_l");
+            below_off("thigh_r");
+            if (!hang[0]) below_off("upperarm_l");
+            if (!hang[1]) below_off("upperarm_r");
+        }
+        for (int side = 0; side < 2; ++side)
+        {
+            const char* upper = side == 0 ? "upperarm_l" : "upperarm_r";
+            if (hang[side] && (!g_arm_hanging[side] || is_simulating(mesh, upper) != 1))
+            {
+                Call k(mesh, STR("SetAllBodiesBelowSimulatePhysics"));
+                k.name(STR("InBoneName"), bone_fname(upper));
+                k.flag(STR("bNewSimulate"), true);
+                k.flag(STR("bIncludeSelf"), true);
+                k.run();
+                injury_keep_cut_bodies_off(mesh); // what the game cut off stays off
+                HSVR_LOG("Injury: your %s arm hangs by the game's physics (broken or cut off)", side == 0 ? "left" : "right");
+            }
+            else if (!hang[side] && g_arm_hanging[side])
+                HSVR_LOG("Injury: your %s arm is yours again (posed)", side == 0 ? "left" : "right");
+            g_arm_hanging[side] = hang[side];
         }
         if (now - g_pose.last_check >= 0.5)
         {
@@ -28094,10 +28144,12 @@ namespace
             HSVR_LOG_EVERY(0.2, "Shove: your %ls hit by %ls's %ls (%.1f kg) at %.0f cm/s: push %.0f kg cm/s (game's %.0f)", mb.c_str(), him->GetName().c_str(),
                            his_bone.ToString().c_str(), m_his, closing, j, raw);
     }
+    void cut_copy_contact_log(Unreal::UnrealScriptFunctionCallableContext& context, UFunction* fn);
     void body_contact_hook(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
     {
         gc_sync();
         HSVR_PROF(PerfHitBody);
+        if (hsvr::now_seconds() < g_cut_trace_until) cut_copy_contact_log(context, static_cast<UFunction*>(custom_data));
         UObject* pawn = g_hitf.pawn;
         if (!pawn) return;
         UFunction* fn = static_cast<UFunction*>(custom_data);
@@ -28387,6 +28439,32 @@ namespace
             HSVR_LOG_EVERY(0.2, "Pinned item: %ls on your %ls: velocity %.0f -> %.0f cm/s, impulse %.0f -> %.0f (closing %.0f cm/s, your part %.0f cm/s, item %.1f kg, part %.1f kg%s%s)",
                            item->GetName().c_str(), bone.ToString().c_str(), speed, new_speed, impulse, new_impulse, closing, length(v_mine), m_item, m_mine,
                            flipped ? ", normal turned out of you" : "", scenery ? ", scenery: your part's speed into it" : "");
+    }
+
+    // Round 36 (test trace, during a test cut): his mesh touching his own cut-off copy: which of his bones, which copy bone, how hard.
+    void cut_copy_contact_log(Unreal::UnrealScriptFunctionCallableContext& context, UFunction* fn)
+    {
+        uint8_t* locals = context.TheStack.Locals();
+        UObject* self = context.Context;
+        if (!fn || !locals || !self || !is_a(self, STR("Willie_BP_C"))) return;
+        UObject* limb = object_property(self, STR("Dismembered Limb"));
+        if (!limb) return;
+        UObject* other_comp = nullptr;
+        FProperty* imp_p = nullptr;
+        FProperty* hit_p = nullptr;
+        for (FProperty* p : fn->ForEachProperty())
+        {
+            std::wstring n = p->GetName();
+            if (n == STR("OtherComp") || n == STR("Other Comp")) other_comp = *reinterpret_cast<UObject**>(locals + p->GetOffset_Internal());
+            else if (n == STR("NormalImpulse") || n == STR("A")) imp_p = p;
+            else if (n == STR("Hit") || n == STR("Body Hit")) hit_p = p;
+        }
+        if (other_comp != limb || !imp_p) return;
+        double ni[3];
+        read_three(locals + imp_p->GetOffset_Internal(), imp_p, ni);
+        HitInfo hit = break_hit(context, hit_p);
+        HSVR_LOG("Cut contact: his %ls touches the cut-off copy's %ls, impulse %.0f at (%.0f %.0f %.0f)", hit.my_bone.ToString().c_str(),
+                 hit.bone.ToString().c_str(), hsvr::length(hsvr::Vec3{ni[0], ni[1], ni[2]}), hit.point.x, hit.point.y, hit.point.z);
     }
 
     void install_body_contact()
@@ -44435,6 +44513,12 @@ namespace
                     }
                     HSVR_LOG("Body trace: his mesh %s", props.c_str());
                 }
+                continue;
+            }
+            if (entry.command.rfind("hsvr.arm_hang_physics ", 0) == 0)
+            {
+                g_arm_hang_physics = entry.command.back() != '0';
+                HSVR_LOG("Script: hsvr.arm_hang_physics %d", (int)g_arm_hang_physics);
                 continue;
             }
             if (entry.command.rfind("hsvr.mount_slide_live ", 0) == 0)
