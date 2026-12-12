@@ -1,0 +1,4 @@
+# Round 18a: where do Flail_A / Flail_B pops come from? (Chain: POP lines, fixed-strength drive, installed settings)
+swing_flail_a|steps-swing_flail_a.txt
+swing_flail_a_2|steps-swing_flail_a.txt
+swing_flail_a_3|steps-swing_flail_a.txt

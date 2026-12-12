@@ -1,0 +1,9 @@
+# Round 4 xy9eao reruns on the head-keep build: head grab (fix), two-hands-on-head, stuck pull with a frozen foe / faster thrust
+head_grab|steps-head_grab.txt|test_room_foes=1
+head_grab_b|steps-head_grab.txt|test_room_foes=1
+two_hand_head|../neck-grab/steps-two_hand_head_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+stuck_frozen_1|steps-stuck_pull_frozen.txt|test_room_foes=1
+stuck_frozen_2|steps-stuck_pull_frozen.txt|test_room_foes=1
+stuck_fast_1|steps-stuck_pull_fast.txt|test_room_foes=1
+stuck_fast_2|steps-stuck_pull_fast.txt|test_room_foes=1
+stuck_frozen_old|steps-stuck_pull_frozen.txt|test_room_foes=1;stab_yank_any_way=0

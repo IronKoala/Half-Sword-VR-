@@ -1,0 +1,4 @@
+# 27ijkn round 4: cuts again with hsvr.foe_front moving only the nearest live foe (r4 vr_cut_2 had two live foes moved).
+vr_cut_1|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_cut_2|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_cut_3|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;test_room_foes=1;test_room_tier=0

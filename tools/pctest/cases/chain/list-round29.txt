@@ -1,0 +1,11 @@
+# Round 29: vanilla chain, Flail_A at rest in VR: does the head blow up against his (kinematic) body? self collision on (his) vs off (test only), with and without the kick. C and D.
+flail_a_self_1|steps-flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+flail_a_noself_1|steps-flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_self_collision=0
+flail_a_self_2|steps-flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+flail_a_noself_2|steps-flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_self_collision=0
+flail_a_self_3|steps-flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+flail_a_noself_3|steps-flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_self_collision=0
+flail_a_nokick_1|steps-flail_a_nokick.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_flail_a_noself_1|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_self_collision=0
+flail_a_nokick_2|steps-flail_a_nokick.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_flail_a_noself_2|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_self_collision=0

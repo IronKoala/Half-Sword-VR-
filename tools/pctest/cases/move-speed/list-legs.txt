@@ -1,0 +1,3 @@
+# Walk slowdown from leg health only (Matthew 2026-12-10). Cellar like the other walk cases.
+walk_legs|steps-walk_legs.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+walk_body_hurt|steps-walk_body_hurt.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar

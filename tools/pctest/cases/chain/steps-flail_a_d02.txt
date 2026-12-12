@@ -1,0 +1,27 @@
+# Same as steps-flail_a.txt with the head and link damping 0.2 (hsvr.chain_damping).
+# Held chain item (Matthew 2026-12-08: flails and the hanging lantern's chain behave wrong in VR; Nov 25: grabbing a flail
+# = perpetual physics feedback loop). Hand held still (no tracking noise): pushed once, does the swing die away (energy
+# lost) or keep / grow (energy put in)? Then with 0.5 cm tracking noise, as in the headset. Read the Chain: lines.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+0.9:hsvr.fake_head_drop 0
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+2.0:hsvr.arm_move 1
+2.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/ModularWeaponBP_Flail_A.ModularWeaponBP_Flail_A_C
+2.4:hsvr.wait held_r = 1 3 0 the item is in the right hand
+2.5:hsvr.chain_watch 1
+2.7:hsvr.chain_damping 0.2
+6.0:hsvr.mark
+6.0:hsvr.expect chain_e < 0.2 held still 3.5 s: the hanging parts have settled (motion energy, J)
+6.1:hsvr.chain_kick 1 150
+6.6:hsvr.chain_ref
+11.6:hsvr.expect chain_decay < 0.5 hand still: 5 s after a push the swing has lost at least half its energy
+16.6:hsvr.expect chain_decay < 0.2 hand still: 10 s after a push most of it is gone
+16.7:hsvr.fake_jitter 0.5
+16.7:hsvr.mark
+26.7:hsvr.expect chain_e_max < 0.3 hand with tracking noise 10 s: the hanging parts don't wind up
+26.8:hsvr.fake_jitter 0
+26.9:hsvr.chain_watch 0
