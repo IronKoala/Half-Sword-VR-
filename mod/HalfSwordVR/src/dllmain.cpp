@@ -21826,6 +21826,26 @@ namespace
         }
         if (!cfg.pose_grab_button || !pawn || !mesh || (!faked && (!state.active || !state.focused)) || !g_pose_active.load())
         {
+            // The game's body has him (a leg cut, Fallen) while he is awake and the controllers are live: a grip he opens
+            // lets go of the weapon in that hand now, through the game's own drop, as it does when he is up. Before, the
+            // release waited until the body was posed again, so the sword stayed in his hand while he lay there
+            // (playtest 2026-12-12 49:13: let go after the leg cut, never got up, the sword never fell). A strapped pavise
+            // stays strapped; objects and scabbards keep waiting for the posed body.
+            if (cfg.pose_grab_button && pawn && mesh && (faked || (state.active && state.focused)) && !g_pose_active.load())
+            {
+                double conscious = read_number_variable(pawn, STR("Consciousness"));
+                for (int side = 0; side < 2 && conscious != 0.0; ++side)
+                {
+                    float sq = g_fake_squeeze[side].load() >= 0.0f ? g_fake_squeeze[side].load() : state.hand[side].squeeze;
+                    if (!held[side] || stale[side] || sq > 0.35f) continue;
+                    UObject* w = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
+                    if (!w || is_fist(w) || is_mounted(w)) continue;
+                    held[side] = false;
+                    if (g_two.active && (side == g_two.second || side == g_two.main)) end_two_hand("grip released while down");
+                    drop_weapon(side, pawn, false, true);
+                    HSVR_LOG("Grab: %s grip let go while the game's body has him: dropped %ls", side == 0 ? "left" : "right", w->GetName().c_str());
+                }
+            }
             if (held[0] || held[1])
                 HSVR_LOG_EVERY(2.0, "Grab: skipped a tick with a grip held (pawn %d, mesh %d, faked %d, controllers active %d focused %d, body posed %d)", pawn != nullptr,
                                mesh != nullptr, (int)faked, (int)state.active, (int)state.focused, (int)g_pose_active.load());
@@ -25541,7 +25561,7 @@ namespace
     // target (where the hold pulls it) may not run ahead of that; a faster controller leaves it behind for a moment.
     struct SwingCapState { UObject* weapon = nullptr; double t = -1.0; hsvr::Vec3 grip{}; hsvr::Quat rot{}; hsvr::Vec3 body{}; double last_log = -1e9; int bites = 0; double worst = 0.0; };
     SwingCapState g_swing_cap[2];
-    double g_swing_cap_v[2] = {-1.0, -1.0}, g_swing_cap_w[2] = {-1.0, -1.0}; // test measures: this tick's caps (cm/s, rad/s)
+    double g_swing_cap_v[2] = {-1.0, -1.0}, g_swing_cap_w[2] = {-1.0, -1.0}, g_swing_cap_r[2] = {-1.0, -1.0}; // test measures: this tick's caps (cm/s, rad/s); turn point to centre (cm)
     void swing_cap(int side, UObject* pawn, UObject* base, UObject* weapon, double mass, const hsvr::Vec3& pivot, const hsvr::Vec3& com,
                    const hsvr::Vec3& pos, const hsvr::Quat& rot, hsvr::Vec3& target_pos, hsvr::Quat& target_rot, const hsvr::Config& cfg)
     {
@@ -25570,7 +25590,17 @@ namespace
         // By Muscle Rate (min -1 .. giga 2), not body_size_factor: that read 0.74 / 1.09 / 1.14 for min / medium / giga.
         if (mr >= cfg.pose_swing_cap_free_from_mr) { g_swing_cap_stamina_slow[side] = 1.0; s.t = now, s.grip = grip_t, s.rot = target_rot, s.body = body; return; }
         const Vec3 I = bs_joint_inertia(base);                         // kg cm^2 about its centre, crosswise in X/Y
-        const double r = length(com - (pos + rot.rotate(pivot)));     // cm, grip to centre
+        // The point the turn is about: the main hand's grip, or with two hands (pose_swing_cap_two_mid) midway between both grips,
+        // where both arms push. About the rear hand alone a polearm held at its butt end (centre 132 cm out, 6.07 kg m^2) was
+        // capped at 2.2 rad/s on 30-37 of every ~36 ticks in two hands (Dec 12 8:33 AM playtest: "I can't even really strike with it").
+        // Whichever of the two is nearer the centre (swing-cap-mid r1: with the second hand toward the butt the midpoint is FURTHER
+        // out, 103 -> 115 cm, and the midpoint alone cut a normal polearm grip's cap 2.09 -> 1.77 rad/s), so only holds like the
+        // butt grip gain and every other hold stays as before.
+        const bool two_ok = cfg.pose_swing_cap_two_mid && g_two.active && g_two.main == side && g_two.weapon == weapon && g_two.bs_valid;
+        const double r_grip = length(com - (pos + rot.rotate(pivot)));
+        const double r_mid = two_ok ? length(com - (pos + rot.rotate((pivot + g_two.bs_local) * 0.5))) : r_grip;
+        const bool two = two_ok && r_mid < r_grip;
+        const double r = two ? r_mid : r_grip;                         // cm, turn point to centre
         const double I_grip = ((std::max)(I.x, I.y) + mass * r * r) * 1e-4; // kg m^2
         // Against his body: his own walking and turning carry the item freely; only the arm's part is capped.
         const Vec3 carried = body - s.body;
@@ -25594,7 +25624,7 @@ namespace
         const double strength = (std::max)(0.3, 1.0 + 0.11 * mr) * (std::max)(0.05, cfg.pose_swing_cap_scale) * stamina_k * cold_k * kind_k;
         const double vcap = 1880.0 * strength / (1.0 + mass / 2.73);   // cm/s
         const double wcap = 28.7 * strength / (1.0 + I_grip / 0.6);    // rad/s
-        g_swing_cap_v[side] = vcap, g_swing_cap_w[side] = wcap;
+        g_swing_cap_v[side] = vcap, g_swing_cap_w[side] = wcap, g_swing_cap_r[side] = r;
         const double vmax = vcap * dt, amax = wcap * dt;
         const bool bite_v = dl > vmax, bite_w = ang > amax;
         {
@@ -25622,9 +25652,9 @@ namespace
             s.worst = (std::max)(s.worst, (std::max)(dl / (vmax > 1e-6 ? vmax : 1e-6), ang / (amax > 1e-6 ? amax : 1e-6)));
             if (now - s.last_log >= 0.5)
             {
-                HSVR_LOG("SwingCap: %s %ls: asked %.0f cm/s grip, %.1f rad/s turn; cap %.0f cm/s, %.1f rad/s (mass %.2f kg, inertia about the grip %.3f kg m^2, "
-                         "Muscle Rate %.2f, stamina %.0f, cold x%.2f, kind x%.2f, x%.2f); %d tick(s) capped, worst x%.1f over",
-                         side == 0 ? "left" : "right", weapon->GetName().c_str(), dl / dt, ang / dt, vcap, wcap, mass, I_grip, mr, st, cold_k, kind_k, strength, s.bites, s.worst);
+                HSVR_LOG("SwingCap: %s %ls: asked %.0f cm/s grip, %.1f rad/s turn; cap %.0f cm/s, %.1f rad/s (mass %.2f kg, inertia about the %s %.3f kg m^2, "
+                         "centre %.0f cm out, Muscle Rate %.2f, stamina %.0f, cold x%.2f, kind x%.2f, x%.2f); %d tick(s) capped, worst x%.1f over",
+                         side == 0 ? "left" : "right", weapon->GetName().c_str(), dl / dt, ang / dt, vcap, wcap, mass, two ? "hands' midpoint" : two_ok ? "grip (nearer than the hands' midpoint)" : "grip", I_grip, r, mr, st, cold_k, kind_k, strength, s.bites, s.worst);
                 s.last_log = now, s.bites = 0, s.worst = 0.0;
             }
         }
@@ -43501,6 +43531,10 @@ namespace
         else if (w == "arm_trace_tip_speed") value = g_arm_trace_tip_speed;   // cm/s, the weapon's fastest end against his capsule
         else if (w == "arm_trace_tip_world") value = g_arm_trace_tip_world;   // cm/s, the same in the world
         else if (w == "arm_trace_weapon_deg") value = g_arm_trace_weapon;
+        // swing_cap_w_*: the cap's turn this tick (rad/s); _v_*: its grip speed (cm/s); _r_*: cm from the turn point (grip or hands'
+        // midpoint) to the centre. One branch for all three (the chain is at MSVC's nesting limit, C1061).
+        else if (w.size() == 13 && w.rfind("swing_cap_", 0) == 0 && (w[10] == 'w' || w[10] == 'v' || w[10] == 'r') && w[11] == '_' && (w[12] == 'l' || w[12] == 'r'))
+            value = (w[10] == 'w' ? g_swing_cap_w : w[10] == 'v' ? g_swing_cap_v : g_swing_cap_r)[w[12] == 'l' ? 0 : 1];
         else if (w == "flat_k_l" || w == "flat_k_r") value = g_flat_k[w.back() == 'l' ? 0 : 1];       // flat-arm hold: K (1/s^2), -1 = not run
         else if (w == "flat_arm_kg_l" || w == "flat_arm_kg_r") value = g_flat_m[w.back() == 'l' ? 0 : 1]; // its arm mass at the hand (kg)
         else if (w == "flat_pull_l" || w == "flat_pull_r") value = g_flat_pull[w.back() == 'l' ? 0 : 1]; // whole-arm pull, softest axis (N/m)
