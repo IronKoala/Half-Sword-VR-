@@ -1,0 +1,11 @@
+# Round 8 (2026-12-10): flat real punches (mouse swings with empty fists) per size, 10 aimed high + 10 aimed low at the
+# passive foe held 70 cm in front; then VR real punches (punch-feel) with hit_assist_fists=1 x hit_arm_mass_kg
+flat_min_r1|steps-flat_min.txt|
+flat_med_r1|steps-flat_med.txt|
+flat_max_r1|steps-flat_max.txt|
+vr_min_m0.5|steps-vr_min.txt|hit_assist_fists=1;hit_arm_mass_kg=0.5
+vr_min_m2|steps-vr_min.txt|hit_assist_fists=1;hit_arm_mass_kg=2
+vr_med_m0.5|steps-vr_med.txt|hit_assist_fists=1;hit_arm_mass_kg=0.5
+vr_med_m2|steps-vr_med.txt|hit_assist_fists=1;hit_arm_mass_kg=2
+vr_max_m0.5|steps-vr_max.txt|hit_assist_fists=1;hit_arm_mass_kg=0.5
+vr_max_m2|steps-vr_max.txt|hit_assist_fists=1;hit_arm_mass_kg=2

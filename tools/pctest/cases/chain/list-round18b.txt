@@ -1,0 +1,5 @@
+# Round 18b: same on the flat arm (pose_hold_chain_fixed=0) + Flail_B
+swing_flail_a_flat|steps-swing_flail_a.txt|pose_hold_chain_fixed=0
+swing_flail_a_flat_2|steps-swing_flail_a.txt|pose_hold_chain_fixed=0
+swing_flail_b|steps-swing_flail_b.txt
+swing_flail_b_2|steps-swing_flail_b.txt

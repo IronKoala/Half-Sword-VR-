@@ -1,0 +1,77 @@
+# Round 6: the FLAT game's top swing speed (no VR): min Willie (sliders -> -1), pollaxe, stamina held at 30. Attack held (Right_Guard_Axis), mouse at
+# the axis clamp (+-10) for 0.25 s each way: 12 side cuts (Left_Mouse) then 12 overheads (Down_Mouse). replay_mark after each set.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+0.9:hsvr.input_mode keyboard
+1.0:hsvr.pawn_set Muscle Rate -1
+1.0:hsvr.passport_set Weight -1
+1.0:hsvr.passport_set Height -1
+1.1:hsvr.player_event Set Character Height
+1.2:hsvr.pawn_call Event Gain Muscle
+1.5:hsvr.pawn_call Event Clear Sheathed Weapon Slots
+2.0:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 0
+3.0:hsvr.wait held_r = 1 3 0 weapon in the right hand
+3.5:hsvr.weapon_dump 1
+4.0:hsvr.expect input_kbm = 1 on mouse and keyboard
+4.1:hsvr.expect var:Muscle_Rate > -5 (record) Muscle Rate
+4.1:hsvr.expect var:Mass_Scale_(Set_in_BP) > 0 (record) Mass Scale
+4.2:hsvr.expect var:Mouse_Sesitivity > -100 (record) mouse sensitivity
+4.2:hsvr.expect var:All_Body_Tonus > -1 (record) All Body Tonus
+4.3:hsvr.expect var:Upper_Body_Tonus > -1 (record) Upper Body Tonus
+4.9:hsvr.pawn_set Stamina 30
+5.0:hsvr.input Right_Guard_Axis 1 16
+5.1:hsvr.mark
+5.40:hsvr.input Left_Mouse 10 0.25
+5.65:hsvr.pawn_set Stamina 30
+5.70:hsvr.input Left_Mouse -10 0.25
+5.95:hsvr.pawn_set Stamina 30
+6.00:hsvr.input Left_Mouse 10 0.25
+6.25:hsvr.pawn_set Stamina 30
+6.30:hsvr.input Left_Mouse -10 0.25
+6.55:hsvr.pawn_set Stamina 30
+6.60:hsvr.input Left_Mouse 10 0.25
+6.85:hsvr.pawn_set Stamina 30
+6.90:hsvr.input Left_Mouse -10 0.25
+7.15:hsvr.pawn_set Stamina 30
+7.20:hsvr.input Left_Mouse 10 0.25
+7.45:hsvr.pawn_set Stamina 30
+7.50:hsvr.input Left_Mouse -10 0.25
+7.75:hsvr.pawn_set Stamina 30
+7.80:hsvr.input Left_Mouse 10 0.25
+8.05:hsvr.pawn_set Stamina 30
+8.10:hsvr.input Left_Mouse -10 0.25
+8.35:hsvr.pawn_set Stamina 30
+8.40:hsvr.input Left_Mouse 10 0.25
+8.65:hsvr.pawn_set Stamina 30
+8.70:hsvr.input Left_Mouse -10 0.25
+8.95:hsvr.pawn_set Stamina 30
+9.00:hsvr.expect stamina >= 0 (record) bar after the Left_Mouse set
+9.00:hsvr.expect var:Aim_Swing_Speed >= -1 (record) Aim Swing Speed at the end of the Left_Mouse set
+9.50:hsvr.input Down_Mouse 10 0.25
+9.75:hsvr.pawn_set Stamina 30
+9.80:hsvr.input Down_Mouse -10 0.25
+10.05:hsvr.pawn_set Stamina 30
+10.10:hsvr.input Down_Mouse 10 0.25
+10.35:hsvr.pawn_set Stamina 30
+10.40:hsvr.input Down_Mouse -10 0.25
+10.65:hsvr.pawn_set Stamina 30
+10.70:hsvr.input Down_Mouse 10 0.25
+10.95:hsvr.pawn_set Stamina 30
+11.00:hsvr.input Down_Mouse -10 0.25
+11.25:hsvr.pawn_set Stamina 30
+11.30:hsvr.input Down_Mouse 10 0.25
+11.55:hsvr.pawn_set Stamina 30
+11.60:hsvr.input Down_Mouse -10 0.25
+11.85:hsvr.pawn_set Stamina 30
+11.90:hsvr.input Down_Mouse 10 0.25
+12.15:hsvr.pawn_set Stamina 30
+12.20:hsvr.input Down_Mouse -10 0.25
+12.45:hsvr.pawn_set Stamina 30
+12.50:hsvr.input Down_Mouse 10 0.25
+12.75:hsvr.pawn_set Stamina 30
+12.80:hsvr.input Down_Mouse -10 0.25
+13.05:hsvr.pawn_set Stamina 30
+13.10:hsvr.expect stamina >= 0 (record) bar after the Down_Mouse set
+13.10:hsvr.expect var:Aim_Swing_Speed >= -1 (record) Aim Swing Speed at the end of the Down_Mouse set
+13.60:hsvr.replay_mark
+14.60:quit
