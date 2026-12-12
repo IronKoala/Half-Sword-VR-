@@ -1,0 +1,26 @@
+22.262 EXPECT PASS: room_foes = 1 (is 1) - the one passive foe
+23.553 EXPECT PASS: held_r = 0 (is 0) - right hand empty (the test room starts him with a crossbow)
+26.487 EXPECT PASS: foe_cons >= 0 (is 95.2108) - (record) his consciousness before
+26.487 EXPECT PASS: foe_health >= 0 (is 100) - (record) his health before
+26.487 EXPECT PASS: foe_dist >= 0 (is 80.0001) - (record) where he stands after the placement (actor to actor, cm)
+27.431 EXPECT PASS: foe_dist < 95 (is 36.6692) - he stands within reach (actor to actor, cm)
+27.820 EXPECT PASS: foe_dist >= 0 (is 36.6692) - (record) distance 0.4 s into the first punch
+28.320 EXPECT PASS: foe_dist >= 0 (is 36.6692) - (record) distance 0.9 s after
+28.986 EXPECT PASS: mount_off_r >= 0 (is 26.7419) - (record) in contact: cm off the drawn forearm
+28.986 EXPECT PASS: mount_lag_r >= 0 (is 0) - (record) in contact: cm off where your forearm puts it
+28.987 EXPECT PASS: mount_rides_r >= 0 (is 0) - (record) in contact: drawn forearm on it (0..1)
+29.070 EXPECT PASS: mount_off_r >= 0 (is 16.731) - (record) in contact: cm off the drawn forearm
+29.070 EXPECT PASS: mount_lag_r >= 0 (is 0) - (record) in contact: cm off where your forearm puts it
+29.639 EXPECT PASS: foe_dist < 250 (is 88.4266) - (record) distance after the first punch: not thrown across the room
+29.639 EXPECT PASS: mount_off_r >= 0 (is 16.4745) - (record) the pavise's distance off its place on the forearm
+31.181 EXPECT PASS: mount_off_r >= 0 (is 12.1378) - (record) second punch: cm off the drawn forearm
+31.181 EXPECT PASS: mount_lag_r >= 0 (is 0) - (record) second punch: cm off where your forearm puts it
+33.389 EXPECT PASS: mount_off_r >= 0 (is 21.6028) - (record) third punch: cm off the drawn forearm
+33.389 EXPECT PASS: mount_lag_r >= 0 (is 0) - (record) third punch: cm off where your forearm puts it
+34.140 EXPECT PASS: foe_cons >= 0 (is 58.5112) - (record) his consciousness after three punches
+34.140 EXPECT PASS: foe_health >= 0 (is 91.7374) - (record) his health after
+34.140 EXPECT PASS: stamina >= 0 (is 100) - (record) your stamina after
+34.237 EXPECT PASS: foe_dist < 300 (is 47.42) - (record) distance after three punches
+34.237 EXPECT PASS: mount_off_r < 8 (is 0.4158) - the pavise still in its place on the forearm
+34.237 EXPECT PASS: held_r = 0 (is 0) - the right hand stays free (strapped on)
+35.139 Case: end noride_bash_heavy_r (#1): 25 check(s) passed, 0 failed

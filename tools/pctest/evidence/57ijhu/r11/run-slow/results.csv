@@ -1,0 +1,5 @@
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+bash_light_r,fresh,1,1,25,0,pass,19,460 477,,68.1
+grip_twist_fist,fresh,2,1,13,0,pass,39,923 927,,71.9
+sm_grip_heavy_l,fresh,3,1,19,0,pass,46,482 958,,68.5
+sm_two_hand_heavy_l,fresh,4,1,22,0,pass,58,722 442,,71.6

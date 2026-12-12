@@ -1,0 +1,23 @@
+32.608 EXPECT PASS: strap_l = 1 (is 1) - B1: in the hand by the strap
+32.608 EXPECT PASS: mount_off_l < 0 (is -1) - B1: not on the forearm
+39.025 EXPECT PASS: strap_r = 1 (is 1) - B2: passed, by the strap
+39.025 EXPECT PASS: held_l = 0 (is 0) - B2: the first hand has it no more
+40.525 EXPECT PASS: strap_r = 1 (is 1) - B2: the first hand opening takes nothing away
+50.930 EXPECT PASS: mount_off_l >= 0 (is 3.41993) - B3: on the other forearm
+50.930 EXPECT PASS: held_r = 0 (is 0) - B3: let go
+50.930 EXPECT PASS: held_l = 0 (is 0) - B3: Weapon of that side stays None
+57.235 EXPECT PASS: held_r = 1 (is 1) - weapon in the right hand
+57.318 EXPECT PASS: mount_off_l >= 0 (is 0.0259185) - still strapped on the left forearm
+61.721 EXPECT PASS: two_hand = 1 (is 1) - left hand took it as the second hand
+61.721 EXPECT PASS: mount_off_l >= 0 (is 0.0168938) - two hands: pavise still strapped
+63.735 EXPECT PASS: two_line_max < 44 (is 2.10884) - static: weapon on the hands line (no shield knocks)
+63.735 EXPECT PASS: mount_off_l < 5 (is 0.0172351) - static: pavise on its place
+68.224 EXPECT PASS: two_hand = 1 (is 1) - slow swing: still held
+68.224 EXPECT PASS: two_line_max < 61 (is 15.1537) - slow swing: weapon on the hands line
+68.224 EXPECT PASS: mount_off_l >= 0 (is 0.645647) - slow swing: pavise still strapped
+68.224 EXPECT PASS: mount_off_l < 6 (is 0.645647) - slow swing: pavise on its place
+72.224 EXPECT PASS: two_hand = 1 (is 1) - fast swing: still held
+72.224 EXPECT PASS: two_line_max < 57 (is 9.93554) - fast swing: weapon on the hands line
+72.224 EXPECT PASS: mount_off_l >= 0 (is 7.62802) - fast swing: pavise still strapped
+72.224 EXPECT PASS: mount_off_l < 8 (is 7.62802) - fast swing: pavise on its place
+74.224 Case: end sm_two_hand_heavy_l (#1): 22 check(s) passed, 0 failed

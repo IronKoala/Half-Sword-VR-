@@ -1,0 +1,14 @@
+34.792 EXPECT PASS: strap_r = 1 (is 1) - B1: in the hand by the strap
+34.792 EXPECT PASS: mount_off_r < 0 (is -1) - B1: not on the forearm
+45.182 EXPECT PASS: mount_off_l >= 0 (is 0.00787441) - B3: on the other forearm
+45.182 EXPECT PASS: held_r = 0 (is 0) - B3: let go
+45.182 EXPECT PASS: held_l = 0 (is 0) - B3: Weapon of that side stays None
+51.684 EXPECT PASS: mount_handle_l = 1 (is 1) - grip: fist on a handle, strapped on
+51.684 EXPECT PASS: item_wrap_l = 1 (is 1) - grip: fingers wrap the handle, measured (Matthew 12-07: "bend unnaturally"
+51.684 EXPECT FAIL: mount_twist_l < 4 (is 81.893) - grip: closing the hand (wrist turned 40 deg) does not turn the forearm and shield (Matthew 12-07: "a little twist")
+51.684 EXPECT PASS: mount_twist_l >= 0 (is 81.893) - grip: measured
+53.392 EXPECT PASS: mount_off_l >= 0 (is 0.0204124) - open: still strapped
+55.393 EXPECT PASS: mount_handle_l = 1 (is 1) - fist: grip + trigger closes on the handle, strapped on (12-07: 159 "waits ... inside loose Shield_Pavise_Light")
+55.393 EXPECT PASS: item_wrap_l = 1 (is 1) - fist: fingers wrap the handle (measured)
+55.393 EXPECT PASS: mount_off_l >= 0 (is 0.0203889) - fist: still strapped
+57.380 Case: end grip_twist_fist (#1): 12 check(s) passed, 1 failed; replay marked at the first failure

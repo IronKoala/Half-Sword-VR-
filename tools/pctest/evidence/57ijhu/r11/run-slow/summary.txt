@@ -1,0 +1,44 @@
+== bash_light_r: pass 25/25 min_fps 68.1
+  mount_off_r: 6.44, 5.12, 4.00, 6.88, 7.80, 0.03
+  mount_lag_r: 15.27, 16.32, 11.03, 10.60
+  mount_rides_r: 1.00
+  held_r: 0.00, 0.00
+  worst drive: 35.469 Pavise: right forearm's Shield_Pavise_Light_C_2147481724 on his arm's drive: 4.3 cm / 1 deg off; pull 1270/908/930 N/m (cap 4075 N), turn 78.5 N m/rad (cap 65.4 N m); locked 0.00
+  locked values: 0.00 0.60 1.00
+  worst forearm: 33.454 Pavise: on the right forearm: 3.9 cm, 28.1 deg off its place
+  ride check: 95 lines, max target 21.9 cm off the drawn socket
+  goes-with lines 14; worst: 35.237 Pavise: right forearm goes with P: 22.6 cm / 3 deg off where its drive sent it, drawn hand moved 22.5 cm (1.00)
+  goes-with cm series: 1.1 1.4 4.5 15.5 6.5 1.0 3.5 9.7 2.8 4.0 4.0 22.6 3.5 1.2
+  no-slap lines 3: 30.607 Fist: right hand no slap (hand swing speed 33): a shield is strapped on that forearm
+  foe_dist: 80, 37, 37, 37, 30, 30
+  foe_cons 96.8 -> 53.0; foe_health 100.0 -> 95.4
+  Body hits 16 (6 by the pavise); biggest impulse 372
+== grip_twist_fist: pass 13/13 min_fps 71.9
+  mount_off_r: -1.00
+  mount_off_l: 0.02, 0.02, 0.02
+  held_r: 0.00
+  worst drive: 42.109 Pavise: left forearm's Shield_Pavise_Light_C_2147481763 on his arm's drive: 1.8 cm / 2 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 2108.1 N m/rad (cap 73.6 N m); locked 1.00
+  locked values: 1.00
+  worst forearm: 42.123 Pavise: on the left forearm: 0.8 cm, 1.1 deg off its place
+  ride check: 109 lines, max target 2.3 cm off the drawn socket
+  goes-with lines 4; worst: 41.616 Pavise: left forearm goes with P: 2.1 cm / 3 deg off where its drive sent it, drawn hand moved 1.2 cm (0.56)
+  goes-with cm series: 2.1 1.7 1.7 1.7
+== sm_grip_heavy_l: pass 19/19 min_fps 68.5
+  mount_off_l: -1.00, 0.99, 0.01, 0.02, 0.02, 0.02, 0.01, 0.02
+  held_r: 0.00
+  worst drive: 47.537 Pavise: left forearm's Shield_Pavise_Heavy_C_2147481761 on his arm's drive: 0.0 cm / 0 deg off; pull 616340/616340/616340 N/m (cap 6163 N), turn 2559.1 N m/rad (cap 89.3 N m); locked 1.00
+  locked values: 1.00
+  worst forearm: 47.541 Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+  ride check: 107 lines, max target 0.6 cm off the drawn socket
+  goes-with lines 3; worst: 50.958 Pavise: left forearm goes with P: 1.8 cm / 2 deg off where its drive sent it, drawn hand moved 0.7 cm (0.38)
+  goes-with cm series: 1.6 1.8 1.8
+== sm_two_hand_heavy_l: pass 22/22 min_fps 71.6
+  mount_off_l: -1.00, 0.02, 0.03, 0.05, 0.01, 0.36, 0.36, 3.89, 3.89
+  held_r: 0.00, 1.00
+  worst drive: 70.094 Pavise: left forearm's Shield_Pavise_Heavy_C_2147481676 on his arm's drive: 3.0 cm / 4 deg off; pull 616340/616340/616340 N/m (cap 6163 N), turn 2401.6 N m/rad (cap 83.8 N m); locked 1.00
+  locked values: 1.00
+  worst forearm: 70.094 Pavise: on the left forearm: 3.5 cm, 4.2 deg off its place
+  ride check: 116 lines, max target 2.2 cm off the drawn socket
+  goes-with lines 4; worst: 50.597 Pavise: left forearm goes with P: 1.7 cm / 2 deg off where its drive sent it, drawn hand moved 0.5 cm (0.31)
+  goes-with cm series: 1.7 1.7 1.7 0.0
+  no-slap lines 4: 70.635 Fist: left hand no slap (hand swing speed 33): a shield is strapped on that forearm
