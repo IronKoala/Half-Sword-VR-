@@ -6783,6 +6783,57 @@ namespace
         }
     }
 
+    // The game's rest-cut by body twist (every tick): Look Rotation (Read Only) RInterpTo (speed 20) toward
+    // NormalizedDelta(pelvis socket + 90 yaw, Current Control Rotation), and Rest Rate -= |yaw of that tick's step| x 0.05 x SMH Energy
+    // (clamped at 0). In flat every mouse cut twists his physics pelvis against his facing (thread 0m92i2 round 4: +-5..8 deg around the
+    // cut, Rest Rate 0.075 -> 0.0002 within the first cut, so a fight never counts as rest). In VR the mod sets his facing and poses his
+    // pelvis on it, so that delta is 0 in every tick and Rest Rate kept climbing through 20 s of hard cuts (0.06 -> 0.11): fights cost
+    // ~57% of flat's nutrients and 44% of its body liquid and heated him less (rounds 2-3). This feeds the same rule the twist a flat cut
+    // gives: the swinging hand's game-style aim across his chest (the mouse's input in flat, -90..90) x pose_rest_twist_deg / 90.
+    double number_var(UObject* owner, const TCHAR* name, bool& found);
+    double g_rest_twist = 0.0, g_rest_look = 0.0, g_rest_cut = 0.0;
+    void rest_twist_after_tick(UObject* pawn)
+    {
+        const hsvr::Config& cfg = hsvr::config();
+        if (!pawn || cfg.pose_rest_twist_deg <= 0.0) return;
+        static double last_t = -1.0;
+        static UObject* last_pawn = nullptr;
+        static bool tracked = track_freed(&last_pawn);
+        const double now = hsvr::now_seconds();
+        if (pawn != last_pawn) last_pawn = pawn, g_rest_twist = g_rest_look = 0.0, last_t = -1.0;
+        const double dt = last_t < 0.0 ? 0.0 : now - last_t;
+        last_t = now;
+        if (!(dt > 0.0 && dt < 0.1)) return;
+        // The hand that swings hardest (the larger game-style swing proxy) is his mouse; no hand that holds anything: no twist.
+        int side = -1;
+        for (int s = 0; s < 2; ++s)
+            if (g_swing_aim[s].have && (side < 0 || g_swing_aim[s].proxy > g_swing_aim[side].proxy)) side = s;
+        // Only a hand that really swings (over pose_swing_speed_lo, the swing feed's "no swing" speed) moves the twist; below it the twist
+        // stays where it was, as a still flat pelvis does: tracking jitter and a guard held still are not cuts (a 1 mm wobble a tick at
+        // 72 fps, fed through, would take ~0.01 a second off Rest Rate, about what it regains).
+        if (side >= 0 && g_swing_v[side] >= cfg.pose_swing_speed_lo)
+            g_rest_twist = (std::clamp)(g_swing_aim[side].x, -90.0, 90.0) / 90.0 * cfg.pose_rest_twist_deg;
+        const double before = g_rest_look;
+        g_rest_look += (g_rest_twist - g_rest_look) * (std::min)(1.0, dt * 20.0); // RInterpTo speed 20
+        const double step = std::fabs(g_rest_look - before);
+        if (step <= 0.0) return;
+        bool has_rest = false, has_smh = false;
+        const double rest = number_var(pawn, STR("Rest Rate"), has_rest), smh = number_var(pawn, STR("SMH Energy"), has_smh);
+        if (!has_rest || !has_smh) return;
+        const double cut = step * 0.05 * smh;
+        set_variable(pawn, STR("Rest Rate"), (std::max)(0.0, rest - cut), nullptr, nullptr);
+        g_rest_cut += cut;
+        static double last_log = -1e9;
+        if (now - last_log >= 1.0)
+        {
+            last_log = now;
+            HSVR_LOG("Rest: swing twist %.1f deg (%s hand aim %.0f), look %.1f; Rest Rate %.5f -> %.5f (cut %.3f in the last second, the game's x0.05 x SMH %.2f)",
+                     g_rest_twist, side == 0 ? "left" : side == 1 ? "right" : "no", side < 0 ? 0.0 : g_swing_aim[side].x, g_rest_look, rest, (std::max)(0.0, rest - cut),
+                     g_rest_cut, smh);
+            g_rest_cut = 0.0;
+        }
+    }
+
     void fist_flags_before_tick(UObject* pawn);
     void body_grab_before_tick(UObject* pawn);
     void hud_values_tick(const hsvr::Config& cfg);
@@ -35980,6 +36031,7 @@ namespace
             capsule_done = true;
             { HSVR_SUB("after:weapon_spring_after_tick"); weapon_spring_after_tick(context); }
             { HSVR_SUB("after:swing_speed_after_tick"); swing_speed_after_tick(context); }
+            { HSVR_SUB("after:rest_twist_after_tick"); rest_twist_after_tick(context); }
             { HSVR_SUB("after:vr_stance_after_tick"); vr_stance_after_tick(context); }
             { HSVR_SUB("after:vr_parry_after_tick"); vr_parry_after_tick(context); }
             { HSVR_SUB("after:ai_threat_log"); ai_threat_log(context); } // after the stance is written
@@ -42157,6 +42209,7 @@ namespace
         else if (w == "mount_rides_l" || w == "mount_rides_r") value = g_mount_ride[w.back() == 'l' ? 0 : 1].t; // drawn forearm on it, 0..1
         else if (w == "food") value = read_number_variable(pawn, STR("Nutrients Due"));
         else if (w == "liquid") value = read_number_variable(pawn, STR("Body Liquid"));
+        else if (w == "rest_twist_vr") value = g_rest_twist; // deg, the swing twist fed to the game's rest-cut rule (rest_twist_after_tick)
         // Rest Rate's twist rule: Rest Rate -= |yaw change of NormalizedDelta(pelvis socket composed with yaw 90,
         // Current Control Rotation)| x 0.05 x SMH Energy, through Look Rotation (Read Only). rest_twist = that delta's yaw now (deg),
         // pelvis_yaw = pelvis + 90 yaw, control_yaw / look_yaw = the pawn's Current Control Rotation / Look Rotation (Read Only) yaw.
