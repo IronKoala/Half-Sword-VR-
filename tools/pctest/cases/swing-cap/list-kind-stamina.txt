@@ -1,0 +1,2 @@
+min_mace1h|steps-min_mace1h.txt|
+min_mace1h_k05|steps-min_mace1h.txt|pose_kind_mace1h_cap_small=0.5;pose_kind_mace1h_cap_big=0.5

@@ -1,0 +1,13 @@
+# Round 28: vanilla chain in VR (3626720+): do Flail_A's pops scale with the hold's stiffness? gain big 25 (his) / 5 / 1. Run on C (his-like save).
+flail_a_g25_1|steps-flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_flail_a_g25_1|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+flail_a_g25_2|steps-flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_flail_a_g25_2|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+flail_a_g5_1|steps-flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=5
+swing_flail_a_g5_1|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=5
+flail_a_g5_2|steps-flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=5
+swing_flail_a_g5_2|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=5
+flail_a_g1_1|steps-flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=1
+swing_flail_a_g1_1|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=1
+flail_a_g1_2|steps-flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=1
+swing_flail_a_g1_2|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=1

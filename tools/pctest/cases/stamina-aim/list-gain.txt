@@ -1,0 +1,7 @@
+# Giga drains fastest (Dec 10 5:50 AM playtest): is the hold joint's load set by the size tuning gain? Same scripted cuts + wrist rolls
+# (steps-stamina_*.txt). Run on copy E with HIS installed HalfSwordVR.ini copied in (gain_small 1.05, gain_big 25, scale 3).
+g_his|steps-stamina_giga.txt|test_room_foes=0
+g_gain1|steps-stamina_giga.txt|test_room_foes=0;pose_hold_flat_gain_big=1.05
+g_nolimit|steps-stamina_giga.txt|test_room_foes=0;pose_hold_stretch_max_cm=0
+m_his|steps-stamina_min.txt|test_room_foes=0
+m_gain25|steps-stamina_min.txt|test_room_foes=0;pose_hold_flat_gain_small=25

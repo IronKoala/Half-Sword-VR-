@@ -1,0 +1,4 @@
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+vr_cut_1,shared,1,1,2,0,pass,21,722 442,,71.2
+vr_cut_2,shared,1,2,2,0,pass,26,923 927,,71.8
+vr_cut_3,shared,1,3,2,0,pass,26,722 1001,,71
