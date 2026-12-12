@@ -36035,7 +36035,6 @@ namespace
         if (!is_receive_tick(context, function)) return;
         scabbard_restore(context); // first, posed or not: it was hidden for his tick only
         burn_watch_tick(context);
-        }
         for (auto& pin : g_pawn_pins) set_variable(context, pin.first.c_str(), pin.second, nullptr, nullptr);
         if (!g_pose_active.load()) mount_tick(context); // its anchor follows the arm posed or not
         bool capsule_done = false;
