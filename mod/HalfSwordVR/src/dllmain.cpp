@@ -35294,6 +35294,17 @@ namespace
             diag_add_vec(f, "AV0", foe, STR("Aim Vector_0"));
             diag_add(f, "dodging", diag_value(foe, STR("Dodging")));
             diag_add(f, "skill", diag_value(foe, STR("Weapon Skill (Temp)")));
+            // His stamina and what burns it (the game's tick: swing burn = hand burn rate x Aim Swing Speed x Lawnmower x turn).
+            diag_add(f, "stam", diag_value(foe, STR("Stamina")));
+            diag_add(f, "burn", diag_value(foe, STR("Stamina Burn")));
+            diag_add(f, "swR", diag_value(foe, STR("Stamina Burn Swing R")));
+            diag_add(f, "swL", diag_value(foe, STR("Stamina Burn Swing L")));
+            diag_add(f, "low", diag_value(foe, STR("Stamina Burn Lower Body")));
+            diag_add(f, "hbR", diag_value(foe, STR("R Hand Stamina Burn Rate")));
+            diag_add(f, "hbL", diag_value(foe, STR("L Hand Stamina Burn Rate")));
+            diag_add(f, "ass", diag_value(foe, STR("Aim Swing Speed")));
+            diag_add(f, "lawn", diag_value(foe, STR("Lawnmower Rate")));
+            diag_add(f, "sdcr", diag_value(foe, STR("Swing Direction Change Rate")));
             // His hands: an active hand follows his aim (a shield in the left goes up only while it is active,
             // AI's event graph: Combat Stance and a left grip type 5-8, shields being 6/7).
             diag_add(f, "actR", diag_value(foe, STR("R Hand Active")));
