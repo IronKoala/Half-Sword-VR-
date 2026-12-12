@@ -1,0 +1,1 @@
+analyse|python tools/pctest/cases/advance-thrust/adv.py <the r1 results folder>; report its whole output
