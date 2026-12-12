@@ -25,4 +25,11 @@ ROUND 3 (INSTALL, only if round 2 passed): (1) his Half Sword closed. (2) The in
  HSVR-Private\backup-<UTC time>-install-o8841z-<commit>. (4) Copy the round-2 dll in. Do not edit his ini (the mod adds the
  new non-dev keys itself at their defaults on next launch). (5) Report new dll SHA1 + CRC32 and the backup folder; append to round2.md; push.
 
+
+ROUND 4 (rebuild on the new install + INSTALL; replaces the STOP above): fyu1tc (F26D6D9E) and then xutl10 installed since round 2.
+ Installed now: VR dll 92D71356 (CRC 23F15884) = claude/project-thread-xutl10 e9d50a3 (which contains fyu1tc 937734dd).
+ Build the branch tip (merge of e9d50a3). Re-run tools/pctest/cases/build-check/list.txt on a free test copy. If all 5 pass, install
+ exactly as ROUND 3 except step (2) expects installed SHA1 starting 92D71356 (anything else: do not install, report it, stop).
+ Write tools/pctest/evidence/o8841z/round4.md (results, new dll SHA1 + CRC32, backup folder), push.
+
 STOP
