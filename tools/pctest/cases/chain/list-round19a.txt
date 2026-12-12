@@ -1,0 +1,5 @@
+# Round 19a: inertia floor on the hanging bodies (fixed-strength drive). Pops / energy from nothing with a steady hand?
+swing_flail_a_if20|steps-swing_flail_a_if20.txt
+swing_flail_a_if100|steps-swing_flail_a_if100.txt
+swing_flail_a_if20_2|steps-swing_flail_a_if20.txt
+swing_flail_a_if100_2|steps-swing_flail_a_if100.txt

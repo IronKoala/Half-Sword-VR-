@@ -1,0 +1,4 @@
+# Real attacks in the Yard, slot D (thread xxiis9)
+at_vr_2|steps-attack-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+at_flat_3|steps-attack-flat.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+at_vr_3|steps-attack-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
