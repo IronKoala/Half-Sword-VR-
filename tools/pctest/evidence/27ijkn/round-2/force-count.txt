@@ -1,0 +1,21 @@
+Whole Dec 10 05:50 log (mod/HalfSwordVR.log, dll 52D61EFF f3c99cc)
+"Stab: stuck tick" lines: 574
+  with force lin > 0: 0 (max 0)
+  with force ang > 0: 0 (max 0)
+  with either > 0: 0
+  with hitting body 1: 362
+  distinct stuck joints: 170
+  keep limit range: 0 .. 5783488
+  lines NOT matching 'force lin 0 + ang 0': 0
+  keep limits of exactly 0: 145
+
+Examples (first 5, then 5 spread):
+[  158.455] [t15808] Stab: stuck tick: joint Constraint_Weapon_Stuck_BP_C_2147480609 hitting body 1, activate 1, distance 37.1, force lin 0 + ang 0 vs keep limit 64126 (bone mass 0.64); hold lag 66.1 cm, force 185 N, torque 21.5 N m
+[  158.472] [t15808] Stab: stuck tick: joint Constraint_Weapon_Stuck_BP_C_2147480609 hitting body 0, activate 1, distance 37.1, force lin 0 + ang 0 vs keep limit 64126 (bone mass 0.64); hold lag 64.2 cm, force 37 N, torque 37.6 N m
+[  163.860] [t15808] Stab: stuck tick: joint Constraint_Weapon_Stuck_BP_C_2147480170 hitting body 1, activate 1, distance 14.9, force lin 0 + ang 0 vs keep limit 1608026 (bone mass 16.08); hold lag 51.4 cm, force 5 N, torque 11.3 N m
+[  163.880] [t15808] Stab: stuck tick: joint Constraint_Weapon_Stuck_BP_C_2147480170 hitting body 1, activate 1, distance 25.6, force lin 0 + ang 0 vs keep limit 1608026 (bone mass 16.08); hold lag 43.7 cm, force 17 N, torque 23.2 N m
+[  173.424] [t15808] Stab: stuck tick: joint Constraint_Weapon_Stuck_BP_C_2147479963 hitting body 1, activate 1, distance 51.0, force lin 0 + ang 0 vs keep limit 532365 (bone mass 5.32); hold lag 26.1 cm, force 11 N, torque 1.6 N m
+[ 1779.914] [t15808] Stab: stuck tick: joint Constraint_Weapon_Stuck_BP_C_2147459629 hitting body 1, activate 1, distance 55.3, force lin 0 + ang 0 vs keep limit 2252831 (bone mass 22.53); hold lag 0.9 cm, force 63 N, torque 31.3 N m
+[ 2711.516] [t15808] Stab: stuck tick: joint Constraint_Weapon_Stuck_BP_C_2147447785 hitting body 0, activate 1, distance 0.0, force lin 0 + ang 0 vs keep limit 0 (bone mass 0.00); hold lag 8.2 cm, force 67 N, torque 43.1 N m
+[ 3344.566] [t15808] Stab: stuck tick: joint Constraint_Weapon_Stuck_BP_C_2147429268 hitting body 1, activate 1, distance 66.7, force lin 0 + ang 0 vs keep limit 119954 (bone mass 1.20); hold lag 4.7 cm, force 19 N, torque 21.4 N m
+[ 3868.675] [t15808] Stab: stuck tick: joint Constraint_Weapon_Stuck_BP_C_2147409582 hitting body 1, activate 1, distance 97.8, force lin 0 + ang 0 vs keep limit 4963573 (bone mass 49.64); hold lag 6.7 cm, force 334 N, torque 0.0 N m

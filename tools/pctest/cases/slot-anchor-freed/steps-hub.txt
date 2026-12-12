@@ -1,0 +1,94 @@
+# Slot anchors of a freed body (crashes 2026-12-09 05:35/06:14 local): knife on the belt + light pavise on the back, then hub x4.
+# Pass = the game lives to the end; the log should say 'Freed: slot anchor: its object was freed by the game; dropped' after each body change.
+# fresh (travel leaves the launch without its test room)
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+0.85:hsvr.fake_head_drop 0
+0.9:hsvr.arm_move 1
+1.0:hsvr.squeeze 1 1
+1.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/BP_Weapon_Reforged_Baurnwehr_B_1.BP_Weapon_Reforged_Baurnwehr_B_1_C
+2.0:hsvr.arm_park Sheath_Slot_R_1
+4.5:hsvr.squeeze 1 0
+5.5:hsvr.arm_move 1
+6.0:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C
+7.5:hsvr.sheathe_spawn 2
+8.5:hsvr.slot_state
+8.7:hsvr.expect slot_back = 1 pavise hung on his back
+8.8:hsvr.expect held_r = 0 knife let go
+8.9:hsvr.expect slot_r1 >= 0 (record) belt slot R 1
+9.0:hsvr.expect slot_r2 >= 0 (record) belt slot R 2
+9.5:open /Game/Maps/Menus/Map_Menu_Startup
+15.5:open /Game/Maps/Arenas/Map_Arena_Cellar
+17.5:hsvr.wait room_ready = 1 20 0 room revealed
+17.8:hsvr.player_immortal
+17.85:hsvr.fake_head_drop 0
+17.9:hsvr.arm_move 1
+18.0:hsvr.squeeze 1 1
+18.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/BP_Weapon_Reforged_Baurnwehr_B_1.BP_Weapon_Reforged_Baurnwehr_B_1_C
+19.0:hsvr.arm_park Sheath_Slot_R_1
+21.5:hsvr.squeeze 1 0
+22.5:hsvr.arm_move 1
+23.0:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C
+24.5:hsvr.sheathe_spawn 2
+25.5:hsvr.slot_state
+25.7:hsvr.expect slot_back = 1 pavise hung on his back
+25.8:hsvr.expect held_r = 0 knife let go
+25.9:hsvr.expect slot_r1 >= 0 (record) belt slot R 1
+26.0:hsvr.expect slot_r2 >= 0 (record) belt slot R 2
+26.5:open /Game/Maps/Menus/Map_Menu_Startup
+32.5:open /Game/Maps/Arenas/Map_Arena_Cellar
+34.5:hsvr.wait room_ready = 1 20 0 room revealed
+34.8:hsvr.player_immortal
+34.85:hsvr.fake_head_drop 0
+34.9:hsvr.arm_move 1
+35.0:hsvr.squeeze 1 1
+35.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/BP_Weapon_Reforged_Baurnwehr_B_1.BP_Weapon_Reforged_Baurnwehr_B_1_C
+36.0:hsvr.arm_park Sheath_Slot_R_1
+38.5:hsvr.squeeze 1 0
+39.5:hsvr.arm_move 1
+40.0:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C
+41.5:hsvr.sheathe_spawn 2
+42.5:hsvr.slot_state
+42.7:hsvr.expect slot_back = 1 pavise hung on his back
+42.8:hsvr.expect held_r = 0 knife let go
+42.9:hsvr.expect slot_r1 >= 0 (record) belt slot R 1
+43.0:hsvr.expect slot_r2 >= 0 (record) belt slot R 2
+43.5:open /Game/Maps/Menus/Map_Menu_Startup
+49.5:open /Game/Maps/Arenas/Map_Arena_Cellar
+51.5:hsvr.wait room_ready = 1 20 0 room revealed
+51.8:hsvr.player_immortal
+51.85:hsvr.fake_head_drop 0
+51.9:hsvr.arm_move 1
+52.0:hsvr.squeeze 1 1
+52.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/BP_Weapon_Reforged_Baurnwehr_B_1.BP_Weapon_Reforged_Baurnwehr_B_1_C
+53.0:hsvr.arm_park Sheath_Slot_R_1
+55.5:hsvr.squeeze 1 0
+56.5:hsvr.arm_move 1
+57.0:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C
+58.5:hsvr.sheathe_spawn 2
+59.5:hsvr.slot_state
+59.7:hsvr.expect slot_back = 1 pavise hung on his back
+59.8:hsvr.expect held_r = 0 knife let go
+59.9:hsvr.expect slot_r1 >= 0 (record) belt slot R 1
+60.0:hsvr.expect slot_r2 >= 0 (record) belt slot R 2
+60.5:open /Game/Maps/Menus/Map_Menu_Startup
+66.5:open /Game/Maps/Arenas/Map_Arena_Cellar
+68.5:hsvr.wait room_ready = 1 20 0 room revealed
+68.8:hsvr.player_immortal
+68.85:hsvr.fake_head_drop 0
+68.9:hsvr.arm_move 1
+69.0:hsvr.squeeze 1 1
+69.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/BP_Weapon_Reforged_Baurnwehr_B_1.BP_Weapon_Reforged_Baurnwehr_B_1_C
+70.0:hsvr.arm_park Sheath_Slot_R_1
+72.5:hsvr.squeeze 1 0
+73.5:hsvr.arm_move 1
+74.0:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C
+75.5:hsvr.sheathe_spawn 2
+76.5:hsvr.slot_state
+76.7:hsvr.expect slot_back = 1 pavise hung on his back
+76.8:hsvr.expect held_r = 0 knife let go
+76.9:hsvr.expect slot_r1 >= 0 (record) belt slot R 1
+77.0:hsvr.expect slot_r2 >= 0 (record) belt slot R 2
+77.5:hsvr.mark
+77.7:hsvr.expect room_ready = 1 alive after every body change
+78.0:quit

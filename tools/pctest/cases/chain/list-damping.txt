@@ -1,0 +1,10 @@
+# Flail heads' damping while held (Matthew's marker 2026-12-08 16:46: the flail's moving end very floaty, slow to react).
+# Each flail swung with its heads at 0.05 (the fix: every held item's hanging bodies, as the lantern's) and at the game's
+# own 0.5 (pose_hanging_damping_held=-1 leaves them). Compare the Chain: motion energy during the cuts and how fast it settles.
+swing_flail_a|steps-swing_flail_a.txt
+swing_flail_a_game|steps-swing_flail_a.txt|pose_hanging_damping_held=-1
+swing_flail_b|steps-swing_flail_b.txt
+swing_flail_b_game|steps-swing_flail_b.txt|pose_hanging_damping_held=-1
+swing_flail_tool|steps-swing_flail_tool.txt
+swing_flail_tool_game|steps-swing_flail_tool.txt|pose_hanging_damping_held=-1
+swing_lantern|steps-swing_lantern.txt

@@ -1,0 +1,4 @@
+# Dec 11 frame-rate options. Run with -MaxFps 0 on ONE copy (the GPU numbers need the GPU to itself).
+gpu_options|steps-gpu_options.txt|test_room_foes=2;screen_percentage=-1;perf_log_seconds=2
+cpu_9_log|steps-cpu_idle.txt|test_room_foes=9;perf_log_seconds=2;log_frames=1
+cpu_9_nolog|steps-cpu_idle.txt|test_room_foes=9;perf_log_seconds=2;log_frames=0

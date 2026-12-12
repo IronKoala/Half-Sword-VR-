@@ -1,0 +1,45 @@
+# 27ijkn round 7 probe: which test step lays the foe down and keeps him lying? (foe_pelvis_z = his pelvis world z; standing ~86)
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.input_mode keyboard
+3.0:hsvr.foe_front 80
+4.0:hsvr.foe_call Fall
+5.0:hsvr.expect foe_pelvis_z >= -99999 record Fall +1s
+6.0:hsvr.expect foe_pelvis_z >= -99999 record Fall +2s
+7.0:hsvr.expect foe_pelvis_z >= -99999 record Fall +3s
+8.0:hsvr.expect foe_pelvis_z >= -99999 record Fall +4s
+9.0:hsvr.expect foe_pelvis_z >= -99999 record Fall +5s
+10.0:hsvr.expect foe_pelvis_z >= -99999 record Fall +6s
+11.0:hsvr.foe_front 80
+12.0:hsvr.foe_set Consciousness 0
+13.0:hsvr.expect foe_pelvis_z >= -99999 record Cons0 +1s
+14.0:hsvr.expect foe_pelvis_z >= -99999 record Cons0 +2s
+15.0:hsvr.expect foe_pelvis_z >= -99999 record Cons0 +3s
+16.0:hsvr.expect foe_pelvis_z >= -99999 record Cons0 +4s
+17.0:hsvr.expect foe_pelvis_z >= -99999 record Cons0 +5s
+18.0:hsvr.expect foe_pelvis_z >= -99999 record Cons0 +6s
+19.0:hsvr.foe_front 80
+20.0:hsvr.foe_call Fall
+20.1:hsvr.foe_set Consciousness 0
+21.0:hsvr.expect foe_pelvis_z >= -99999 record Fall+Cons0 +1s
+22.0:hsvr.expect foe_pelvis_z >= -99999 record Fall+Cons0 +2s
+23.0:hsvr.expect foe_pelvis_z >= -99999 record Fall+Cons0 +3s
+24.0:hsvr.expect foe_pelvis_z >= -99999 record Fall+Cons0 +4s
+25.0:hsvr.expect foe_pelvis_z >= -99999 record Fall+Cons0 +5s
+26.0:hsvr.expect foe_pelvis_z >= -99999 record Fall+Cons0 +6s
+27.0:hsvr.foe_front 80
+28.0:hsvr.foe_call Fall Asleep Event
+29.0:hsvr.expect foe_pelvis_z >= -99999 record Asleep +1s
+30.0:hsvr.expect foe_pelvis_z >= -99999 record Asleep +2s
+31.0:hsvr.expect foe_pelvis_z >= -99999 record Asleep +3s
+32.0:hsvr.expect foe_pelvis_z >= -99999 record Asleep +4s
+33.0:hsvr.expect foe_pelvis_z >= -99999 record Asleep +5s
+34.0:hsvr.expect foe_pelvis_z >= -99999 record Asleep +6s
+35.0:hsvr.foe_front 80
+36.0:hsvr.test_room_beat
+37.0:hsvr.expect foe_pelvis_z >= -99999 record beat +1s
+38.0:hsvr.expect foe_pelvis_z >= -99999 record beat +2s
+39.0:hsvr.expect foe_pelvis_z >= -99999 record beat +3s
+40.0:hsvr.expect foe_pelvis_z >= -99999 record beat +4s
+41.0:hsvr.expect foe_pelvis_z >= -99999 record beat +5s
+42.0:hsvr.expect foe_pelvis_z >= -99999 record beat +6s

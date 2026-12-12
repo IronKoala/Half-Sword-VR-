@@ -1,0 +1,47 @@
+# Plain flat game (mouse and keyboard, the game's own arm and the asset's own joints: no free ball, no mass conditioning):
+# the flail head held still, pushed, then swung side to side with the game's mouse-driven arm, for comparison with VR
+# (Matthew 2026-12-09: "So the flail's head behaves like it does in vanilla flat screen now?"). Read the Chain: lines.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.input_list
+1.2:hsvr.input_mode keyboard
+1.8:hsvr.expect input_kbm = 1 on mouse and keyboard
+1.8:hsvr.expect posed = 0 plain game
+2.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/ModularWeaponBP_Flail_A.ModularWeaponBP_Flail_A_C
+2.4:hsvr.wait held_r = 1 3 0 the item is in the right hand
+2.5:hsvr.chain_watch 1
+6.0:hsvr.mark
+6.0:hsvr.expect chain_e < 0.2 held still 3.5 s, no input: the hanging parts have settled (motion energy, J)
+6.1:hsvr.chain_kick 1 150
+6.6:hsvr.chain_ref
+11.6:hsvr.expect chain_decay < 0.5 no input: 5 s after a push the swing has lost at least half its energy
+16.6:hsvr.expect chain_decay < 0.2 no input: 10 s after a push most of it is gone
+16.6:hsvr.expect chain_e_max > 0 (log) most motion energy at rest after the push, J
+# Swing: LMB held (right hand active), mouse side to side, sign flipped every 0.5 s for 6 s.
+16.8:hsvr.input Right_Guard_Axis 1 8
+17.4:hsvr.mark
+17.4:hsvr.spin_reset 1
+17.5:hsvr.input Left_Mouse 8 0.5
+18.0:hsvr.input Left_Mouse -8 0.5
+18.2:hsvr.expect hand_speed_r > 0 (log) the game's right hand speed mid-swing, cm/s
+18.5:hsvr.input Left_Mouse 8 0.5
+19.0:hsvr.input Left_Mouse -8 0.5
+19.5:hsvr.input Left_Mouse 8 0.5
+19.7:hsvr.expect hand_speed_r > 0 (log) hand speed, cm/s
+20.0:hsvr.input Left_Mouse -8 0.5
+20.5:hsvr.input Left_Mouse 8 0.5
+21.0:hsvr.input Left_Mouse -8 0.5
+21.2:hsvr.expect hand_speed_r > 0 (log) hand speed, cm/s
+21.5:hsvr.input Left_Mouse 8 0.5
+22.0:hsvr.input Left_Mouse -8 0.5
+22.5:hsvr.input Left_Mouse 8 0.5
+22.7:hsvr.expect hand_speed_r > 0 (log) hand speed, cm/s
+23.0:hsvr.input Left_Mouse -8 0.5
+23.5:hsvr.expect held_r = 1 still in the hand after 6 s of swings
+23.5:hsvr.expect held_spin_max_r > 0 (log) the handle's worst spin while swinging, deg/s
+23.5:hsvr.expect chain_e_max > 0 (log) the hanging parts' most motion energy while swinging, J
+23.5:hsvr.expect chain_tip_max > 0 (log) the head's most swing at the chain's end, deg
+23.5:hsvr.expect chain_rel_max > 0 (log) the fastest the head moved against the handle, m/s
+23.6:hsvr.chain_ref
+28.6:hsvr.expect chain_decay < 0.5 mouse stopped: 5 s later the chain has lost at least half its energy
+29.0:hsvr.chain_watch 0

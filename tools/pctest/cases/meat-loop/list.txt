@@ -1,0 +1,4 @@
+# 0ploo4 endless flesh sound: release gated on the stuck joint's setup. 3 runs (sticks are spawn-dependent).
+stab_frozen_pull_1|steps-stab_frozen_pull.txt|test_room_foes=1
+stab_frozen_pull_2|steps-stab_frozen_pull.txt|test_room_foes=1
+stab_frozen_pull_3|steps-stab_frozen_pull.txt|test_room_foes=1

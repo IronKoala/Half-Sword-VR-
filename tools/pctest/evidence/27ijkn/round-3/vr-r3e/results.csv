@@ -1,0 +1,3 @@
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+vr_thrust_low25,shared,1,1,2,0,pass,26,1010 708,,67.6
+vr_thrust_low40,shared,1,2,2,0,pass,31,1010 708,,71.9
