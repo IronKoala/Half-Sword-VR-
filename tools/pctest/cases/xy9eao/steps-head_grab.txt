@@ -1,0 +1,19 @@
+# xy9eao (a): one hand closes on the passive foe's HEAD. The mod's pick stays Head and the game's latch must not move it to
+# neck_02 (no "strangle"). Look for "Grab: right grip on ... bone Head" and "Body grab: right hand holds ... bone Head".
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.6:hsvr.expect room_foes = 1 the one passive foe
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+1.9:hsvr.expect held_r = 0 right hand empty
+2.0:hsvr.arm_move 1
+2.6:hsvr.foe_bone_at_hand 1 3 head
+2.7:hsvr.foe_bone_at_hand 1 3 head
+2.7:hsvr.squeeze 1 1
+3.4:hsvr.wait grabbed_r = 1 2 0 he is held
+6.0:hsvr.expect grabbed_r = 1 still held after 2.5 s
+6.1:hsvr.expect foe_cons >= 0 (record) his consciousness (a strangle drops it)
+6.5:hsvr.squeeze 1 0
+8.0:quit

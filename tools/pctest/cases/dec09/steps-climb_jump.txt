@@ -1,0 +1,33 @@
+# 03c3ad3 (playtest 2026-12-09 marker 12): a charged jump into a foe; the game's climb (Climbing In Air) took over and the mod's own
+# capsule height followed it, holding him 240 cm up for ~2 s. A standing passive foe 45 cm ahead, three charged jumps walking into
+# him. Look for "Capsule: the game's climb took over a jump" when it happens and "Jump: capsule rose at most" under ~60 cm.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.6:hsvr.expect room_foes = 1 one passive foe
+0.7:hsvr.player_immortal
+0.8:hsvr.fake_head_pose 1
+0.9:hsvr.fake_look 0
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+2.0:hsvr.arm_move 1
+2.5:hsvr.foe_set Health 100
+3.0:hsvr.foe_front 45
+3.5:hsvr.rstick_y 1
+3.6:hsvr.stick 0 1
+4.5:hsvr.rstick_y 0
+6.0:hsvr.stick -9 0
+6.5:hsvr.foe_front 45
+7.0:hsvr.rstick_y 1
+7.1:hsvr.stick 0 1
+8.0:hsvr.rstick_y 0
+9.5:hsvr.stick -9 0
+10.0:hsvr.foe_front 45
+10.5:hsvr.rstick_y 1
+10.6:hsvr.stick 0 1
+11.5:hsvr.rstick_y 0
+13.0:hsvr.stick -9 0
+13.5:hsvr.rstick_y -9
+14.0:hsvr.expect kicks = 0 no kick
+14.1:hsvr.replay_mark
+14.4:quit

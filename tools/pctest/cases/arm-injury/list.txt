@@ -1,0 +1,5 @@
+# Arm injuries like flat (thread ll3jvy, 2026-12-11): a low-health arm stays driven (weaker), a broken one hangs and swings back in,
+# a cut-off one hangs.
+arm_low_health|steps-arm_low_health.txt
+arm_broken_swing|steps-arm_broken_swing.txt
+arm_cut|steps-arm_cut.txt

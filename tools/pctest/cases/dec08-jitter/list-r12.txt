@@ -1,0 +1,5 @@
+# Round 12: the back pavise anchored where the game's idle arm hangs it (not where his tracked arm was); four still runs.
+anchor_1|steps-rig_still_dump.txt
+anchor_2|steps-rig_still_dump.txt
+anchor_3|steps-rig_still_dump.txt
+anchor_4|steps-rig_still_dump.txt

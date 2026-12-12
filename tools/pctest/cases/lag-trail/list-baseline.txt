@@ -1,0 +1,5 @@
+# lag/trail split, baseline on the installed dll (5fd8fcc): old single stiff key. 2 runs each.
+B_1h_r1|steps-min_arming_1h.txt|dev_overswing=1;pose_kind_sword1h_stiff_small=1.25;pose_kind_sword2h_stiff_small=1.25
+B_1h_r2|steps-min_arming_1h.txt|dev_overswing=1;pose_kind_sword1h_stiff_small=1.25;pose_kind_sword2h_stiff_small=1.25
+B_2h_r1|steps-min_bastard_2h.txt|dev_overswing=1;pose_kind_sword1h_stiff_two_small=0.7;pose_kind_sword2h_stiff_two_small=0.7
+B_2h_r2|steps-min_bastard_2h.txt|dev_overswing=1;pose_kind_sword1h_stiff_two_small=0.7;pose_kind_sword2h_stiff_two_small=0.7
