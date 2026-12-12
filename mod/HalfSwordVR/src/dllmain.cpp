@@ -17790,6 +17790,8 @@ namespace
          {{-5.6523, -0.1168, 0.0444}, {-5.2377, -1.4348, 0.3300}, {-2.3807, -1.7362, 0.3971}},
          {{-4.8346, -0.6900, 0.4773}, {-4.1104, -1.3272, 0.5208}, {-2.0856, -1.6524, 0.6421}}}};
     std::atomic<bool> g_finger_pivot_on{true};
+    // Each finger laid straight before its spread and curl are posed (pose_hand_fingers); test hsvr.finger_plane 0 = as before.
+    std::atomic<bool> g_finger_plane_on{true};
     const double g_finger_spread[5] = {0.35, 0.21, 0.03, -0.14, -0.31};
     const char* kFingerNames[5] = {"thumb", "index", "middle", "ring", "pinky"};
 
@@ -18454,6 +18456,24 @@ namespace
             auto seg = [&](int j) { return normalized(xf_rot(B[ch[f][j]]).rotate(ul[j])); };
 
             Vec3 tip_before = P(b2) + xf_rot(B[b2]).rotate(u) * 2.5;
+            // The finger laid straight along the hand first (each segment turned the least onto the one before it, the first
+            // onto the hand's line), so the spread and the curl below start from a straight finger and the finger ends in
+            // its own bending plane. Posed from the game's curled grip instead, the base's spread was read and turned on a
+            // finger already bent ~80 deg (the turn about the palm's normal then rolls it), and only each joint's bend IN
+            // the new plane was replaced: the grip pose's sideways lean stayed in the middle and end segments. Test
+            // 2026-12-12 (Dec 12 playtest marker 6, heavy pavise side bar): knuckles 5.8 cm across, fingertips 2.4 cm,
+            // pinky tip 4.2 cm and ring 4.5 cm toward the index: "all the fingers bunch up to one point".
+            // Only where this pose replaces the grip's whole (blend 1); a part-way blend keeps the pose's own shape.
+            const bool straight_first = !thumb && blend >= 1.0 && g_finger_plane_on.load();
+            if (straight_first)
+                for (int j = 0; j < 3; ++j)
+                {
+                    Vec3 from = seg(j), to = j == 0 ? along : seg(j - 1);
+                    Vec3 n = cross(from, to);
+                    double sn = length(n);
+                    if (sn < 1e-6) continue;
+                    turn_subtree(B, R.subtree[side][f][j], P(ch[f][j]), quat_axis_angle(n * (1.0 / sn), std::atan2(sn, dot(from, to))));
+                }
             // Per-joint curls (the wrap's, joint_curl) or one curl for the whole finger.
             const double* jc = joint_curl ? joint_curl[f] : nullptr;
             double c0 = (std::max)(-g_finger_lift[f], (std::min)(1.0, jc ? jc[0] : curl[f]));
@@ -46277,6 +46297,65 @@ namespace
                 }
                 g_finger_log_now.store(true);
                 HSVR_LOG("Script: hsvr.fingers %d %.2f %.2f %.2f %.2f %.2f", side, v[0], v[1], v[2], v[3], v[4]);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.finger_plane ", 0) == 0)
+            {
+                // hsvr.finger_plane 0|1: 1 (default) lays each finger straight before posing its spread and curl; 0 = as before.
+                g_finger_plane_on.store(atoi(entry.command.c_str() + 18) != 0);
+                HSVR_LOG("Script: hsvr.finger_plane %d", g_finger_plane_on.load() ? 1 : 0);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.finger_dump ", 0) == 0)
+            {
+                // hsvr.finger_dump <side>: every finger bone of that hand as drawn, in the hand bone's frame (cm; x along the
+                // fingers' side of the bone, y thumbward, z back of the hand), each _03's tip 2.5 cm on along its bone, and the
+                // strapped shield's gripped handle line in the same frame: the hand's shape as numbers, to be drawn off line.
+                using namespace hsvr;
+                const int side = atoi(entry.command.c_str() + 17) != 0 ? 1 : 0;
+                if (!g_pose.mesh) { HSVR_LOG("Script: hsvr.finger_dump: no mesh"); continue; }
+                const std::string sx = side == 0 ? "_l" : "_r";
+                const Vec3 hp = socket_location(g_pose.mesh, bone_fname("hand" + sx));
+                const Quat hq = socket_rotation(g_pose.mesh, bone_fname("hand" + sx));
+                const Quat hi = hq.inverse();
+                std::string out;
+                char b[160];
+                for (int f = 0; f < 5; ++f)
+                {
+                    Vec3 prev;
+                    for (int j = 1; j <= 3; ++j)
+                    {
+                        const std::string bn = std::string(kFingerNames[f]) + "_0" + std::to_string(j) + sx;
+                        const Vec3 p = socket_location(g_pose.mesh, bone_fname(bn));
+                        const Vec3 l = hi.rotate(p - hp);
+                        snprintf(b, sizeof b, " %s (%.2f %.2f %.2f)", bn.c_str(), l.x, l.y, l.z);
+                        out += b;
+                        if (j == 3)
+                        {
+                            const Vec3 t = hi.rotate(p + normalized(p - prev) * 2.5 - hp);
+                            snprintf(b, sizeof b, " %s_tip (%.2f %.2f %.2f);", kFingerNames[f], t.x, t.y, t.z);
+                            out += b;
+                        }
+                        prev = p;
+                    }
+                }
+                const Vec3 palm = hi.rotate(hand_grab_point(g_pose.mesh, side) - hp);
+                snprintf(b, sizeof b, " palm point (%.2f %.2f %.2f);", palm.x, palm.y, palm.z);
+                out += b;
+                Vec3 ha, hb;
+                if (mount_handle_line(side, ha, hb))
+                {
+                    const Vec3 la = hi.rotate(ha - hp), lb = hi.rotate(hb - hp);
+                    snprintf(b, sizeof b, " handle %s (%.2f %.2f %.2f)-(%.2f %.2f %.2f)", g_mount[side].handle.c_str(), la.x, la.y, la.z, lb.x, lb.y, lb.z);
+                    out += b;
+                }
+                const WrapGrab& wg = g_wrap_item[side];
+                if (wg.on && wg.capsule && wg.hand_frame)
+                {
+                    snprintf(b, sizeof b, "; wrap bar r %.2f (%.2f %.2f %.2f)-(%.2f %.2f %.2f)", wg.cap_r, wg.cap_a.x, wg.cap_a.y, wg.cap_a.z, wg.cap_b.x, wg.cap_b.y, wg.cap_b.z);
+                    out += b;
+                }
+                HSVR_LOG("Script: hsvr.finger_dump %s:%s", side == 0 ? "left" : "right", out.c_str());
                 continue;
             }
             if (entry.command.rfind("hsvr.fist_shape ", 0) == 0)
