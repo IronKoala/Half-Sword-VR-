@@ -2849,6 +2849,8 @@ namespace
         double legs_down_since = -1.0;
         double legs_gur_t = -100.0;     // last time the game's Get Up Rate was above 0 while down from his legs
         double legs_upright_since = -1.0; // since when the game has had him not Fallen (while down from his legs)
+        double legs_pelvis0 = 0.0;        // his pelvis over his capsule when his legs gave way (standing, posed)
+        bool legs_pelvis0_have = false;
         bool leg_cut[2] = {false, false};
         hsvr::Vec3 p[2], v[2];   // the hanging/flopping wrist point
         bool p_valid[2] = {false, false};
@@ -2927,6 +2929,16 @@ namespace
         m.flag(STR("bScaleMass"), true); // as the game asks it
         if (!m.run()) return false;
         return m.number() <= 0.0;
+    }
+
+    // His pelvis bone's height over his capsule's centre (cm).
+    bool injury_pelvis_over_capsule(UObject* pawn, double& out)
+    {
+        UObject* mesh = object_property(pawn, STR("Mesh"));
+        hsvr::Vec3 p{};
+        if (!mesh || !bone_location(mesh, "pelvis", p)) return false;
+        out = p.z - actor_location(pawn).z;
+        return true;
     }
 
     void injury_update(const hsvr::Config& cfg, UObject* pawn)
@@ -3011,7 +3023,11 @@ namespace
             g_inj.collapse_bits = bits;
             if (fresh && !g_inj.dead)
             {
-                if (!g_inj.legs_down) g_inj.legs_fell = false, g_inj.legs_down_since = now_s, g_inj.legs_gur_t = -100.0, g_inj.legs_upright_since = -1.0;
+                if (!g_inj.legs_down)
+                {
+                    g_inj.legs_fell = false, g_inj.legs_down_since = now_s, g_inj.legs_gur_t = -100.0, g_inj.legs_upright_since = -1.0;
+                    g_inj.legs_pelvis0_have = injury_pelvis_over_capsule(pawn, g_inj.legs_pelvis0);
+                }
                 g_inj.legs_down = true;
                 HSVR_LOG("Injury: legs give way (%s%s%s%s): the game's body takes over until it has him up again (Fallen %d, Leg L Tonus %.2f, Leg R Tonus %.2f)",
                          (fresh & 1) ? "left leg cut off " : "", (fresh & 2) ? "right leg cut off " : "", (fresh & 4) ? "both legs broken/dislocated " : "",
@@ -3034,6 +3050,11 @@ namespace
                 // injury_fall_wait_s without any get-up = the game's body is holding him up.
                 const char* up = nullptr;
                 double upright_s = g_inj.legs_upright_since < 0.0 ? 0.0 : now_s - g_inj.legs_upright_since;
+                // "Held him" also needs his body really up: pelvis within injury_held_pelvis_cm of where it was standing. Lying with
+                // Fallen never set is not up (round 6 thigh_cut_2: never Fallen, pelvis ~78 cm down, posed on the stump at 12 s).
+                double pel = 0.0;
+                bool pelvis_up = g_inj.legs_pelvis0_have && injury_pelvis_over_capsule(pawn, pel) && pel > g_inj.legs_pelvis0 - cfg.injury_held_pelvis_cm;
+                if (!pelvis_up) upright_s = 0.0, g_inj.legs_upright_since = fallen ? -1.0 : now_s;
                 if (!cfg.injury_limbs || !cfg.injury_leg_collapse || g_inj.dead)
                     up = "off";
                 else if (g_inj.legs_fell && !fallen && now_s - g_inj.legs_gur_t < 1.0)
@@ -3158,6 +3179,101 @@ namespace
 
     void set_simulate(UObject* mesh, bool simulate, bool report);
     void knock_reset_body();
+    int byte_result(Call& c);
+    // Test switch (dev_script "hsvr.handover_keep_cut 0"): turn off injury_keep_cut_bodies_off, to compare a cut hand-over with and without it.
+    std::atomic<bool> g_handover_keep_cut{true};
+
+    bool bone_hidden(UObject* mesh, const char* bone)
+    {
+        Call h(mesh, STR("IsBoneHiddenByName"));
+        if (!h.fn) return false;
+        h.name(STR("BoneName"), bone_fname(bone));
+        h.run();
+        FProperty* r = h.param(STR("ReturnValue"));
+        return r && read_param_bool(h.buffer.data(), r);
+    }
+
+    // The flat game's cut (Dismember Function Delayed) hides the cut part's bone on his mesh and switches its bodies off:
+    // SetAllBodiesBelowPhysicsDisabled(bone, true) and SetAllBodiesBelowSimulatePhysics(bone, false). In flat his mesh already
+    // simulates, so nothing turns them back on. The mod's set_simulate (SetAllBodiesSimulatePhysics(true)) turns on EVERY body,
+    // the cut ones too: this puts the game's switch-off back for each hidden bone, as the game left it.
+    void injury_keep_cut_bodies_off(UObject* mesh)
+    {
+        if (!g_handover_keep_cut.load()) return;
+        std::string done;
+        for (const char* b : {"thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r",
+                              "neck_01", "neck_02", "head"})
+        {
+            if (!bone_hidden(mesh, b)) continue;
+            Call d(mesh, STR("SetAllBodiesBelowPhysicsDisabled"));
+            if (d.fn)
+            {
+                d.name(STR("InBoneName"), bone_fname(b));
+                d.flag(STR("bDisabled"), true);
+                d.flag(STR("bIncludeSelf"), true);
+                d.run();
+            }
+            Call s(mesh, STR("SetAllBodiesBelowSimulatePhysics"));
+            if (s.fn)
+            {
+                s.name(STR("InBoneName"), bone_fname(b));
+                s.flag(STR("bNewSimulate"), false);
+                s.flag(STR("bIncludeSelf"), true);
+                s.run();
+            }
+            done += std::string(b) + " ";
+        }
+        if (!done.empty()) HSVR_LOG("Injury handover: his cut-off bodies stay off as the game left them (hidden: %s)", done.c_str());
+    }
+
+    // Diagnostic (fyu1tc round 13): each leg body's bone, physics body (centre of mass) and speed around the hand-over.
+    void injury_body_report(UObject* mesh, const char* tag)
+    {
+        std::string s;
+        for (const char* b : {"pelvis", "spine_03", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"})
+        {
+            hsvr::Vec3 bl{};
+            bone_location(mesh, b, bl);
+            Call cm(mesh, STR("GetCenterOfMass"));
+            cm.name(STR("BoneName"), bone_fname(b));
+            hsvr::Vec3 com = cm.run() ? cm.vec() : hsvr::Vec3{};
+            Call v(mesh, STR("GetPhysicsLinearVelocity"));
+            v.name(STR("BoneName"), bone_fname(b));
+            hsvr::Vec3 vel = v.run() ? v.vec() : hsvr::Vec3{};
+            char buf[200];
+            snprintf(buf, sizeof(buf), "%s%s sim %d bone z %.0f body (%.0f %.0f %.0f) %.0f cm off, %.0f cm/s; ", b, bone_hidden(mesh, b) ? " HIDDEN" : "",
+                     is_simulating(mesh, b), bl.z, com.x, com.y, com.z, hsvr::length(com - bl), hsvr::length(vel));
+            s += buf;
+        }
+        HSVR_LOG("Injury bodies %s: %s", tag, s.c_str());
+    }
+
+    // Diagnostic (fyu1tc round 15): the cut-off copy's (Dismembered Limb) bodies, where they are and how fast. Round 14: one game
+    // tick after the cut his kinematic bodies were ~10 m off, near the world origin; the copy is tied to his Spawn Bone by the -61 hold.
+    double g_cut_trace_until = -1.0; // a test cut (hsvr.player_dismember) traces the bodies this long, flat runs too
+    void injury_copy_report(UObject* pawn, const char* tag)
+    {
+        UObject* limb = pawn ? object_property(pawn, STR("Dismembered Limb")) : nullptr;
+        if (!limb || gone(limb)) return;
+        std::string s;
+        for (const char* b : {"pelvis", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"})
+        {
+            Call cm(limb, STR("GetCenterOfMass"));
+            cm.name(STR("BoneName"), bone_fname(b));
+            hsvr::Vec3 com = cm.run() ? cm.vec() : hsvr::Vec3{};
+            Call v(limb, STR("GetPhysicsLinearVelocity"));
+            v.name(STR("BoneName"), bone_fname(b));
+            hsvr::Vec3 vel = v.run() ? v.vec() : hsvr::Vec3{};
+            hsvr::Vec3 bl{};
+            bone_location(limb, b, bl);
+            char buf[160];
+            snprintf(buf, sizeof(buf), "%s%s sim %d bone (%.0f %.0f %.0f) body (%.0f %.0f %.0f) %.0f cm/s; ", b, bone_hidden(limb, b) ? " HIDDEN" : "", is_simulating(limb, b), bl.x, bl.y,
+                     bl.z, com.x, com.y, com.z, hsvr::length(vel));
+            s += buf;
+        }
+        HSVR_LOG("Injury copy bodies %s: %ls: %s", tag, limb->GetName().c_str(), s.c_str());
+    }
+
     // Dead, or fallen with both legs out: the mod stops posing him (the game's body, physics on, as
     // in the flat game) and the view follows his head bone. Back up when a leg recovers (not dead).
     // Returns true while he is down (pose_body does nothing else then).
@@ -3170,9 +3286,35 @@ namespace
             if (!g_inj.down_now)
             {
                 g_inj.down_now = true;
+                {
+                    hsvr::Vec3 pel{};
+                    bone_location(mesh, "pelvis", pel);
+                    HSVR_LOG("Injury handover t-0: pelvis z %.1f, capsule z %.1f, simulating pelvis %d (before physics on)", pel.z, actor_location(pawn).z,
+                             is_simulating(mesh, "pelvis"));
+                }
+                injury_body_report(mesh, "t-0 (posed)");
+                {
+                    std::vector<UObject*> cons;
+                    find_all_of(STR("PhysicsConstraintComponent"), cons);
+                    for (UObject* c : cons)
+                    {
+                        if (!c || gone(c) || c->GetOuterPrivate() != pawn || c->GetName().find(STR("PhysicsConstraintComponent-61")) == std::wstring::npos) continue;
+                        Call br(c, STR("IsBroken"));
+                        br.run();
+                        FProperty* r = br.param(STR("ReturnValue"));
+                        Call cc(c, STR("GetConstrainedComponents"));
+                        cc.run();
+                        UObject* c1 = cc.object_result(STR("OutComponent1"));
+                        UObject* c2 = cc.object_result(STR("OutComponent2"));
+                        HSVR_LOG("Injury handover t-0: hold constraint %ls broken %d, links %ls and %ls", c->GetName().c_str(), r ? (int)read_param_bool(br.buffer.data(), r) : -1,
+                                 c1 ? c1->GetName().c_str() : STR("none"), c2 ? c2->GetName().c_str() : STR("none"));
+                    }
+                }
                 for (auto& [bone, n] : g_pose.chain) node_release(n);
                 for (int side = 0; side < 2; ++side) arm_stretch_release(side), ghost_hand(side, cfg, false, hsvr::Vec3{}, hsvr::Quat{});
                 set_simulate(mesh, true, true);
+                injury_keep_cut_bodies_off(mesh);
+                injury_body_report(mesh, "t+0 (physics on)");
                 g_pose_anchor_fixed = false; // the view sits on his head bone
                 g_turn_valid = false;
                 g_inj.out_since = hsvr::now_seconds();
@@ -3184,6 +3326,39 @@ namespace
                 g_inj.out_at = actor_location(pawn);
                 HSVR_LOG("Injury: %s: physics on, the mod stops posing you; the view stays on his head",
                          g_inj.dead ? "you died, he ragdolls" : (g_inj.knocked_out ? "knocked out, he goes limp and falls" : "his legs gave way, the game's body falls"));
+            }
+            // Diagnostic (fyu1tc round 10): the first 1.5 s after the hand-over, his pelvis and what the physics makes of his
+            // body (round 9: in 6 of 8 VR thigh cuts the body fell through the floor in 0.3-0.55 s; flat never does).
+            if (hsvr::now_seconds() - g_inj.out_since < 0.3)
+            {
+                char tag[32];
+                snprintf(tag, sizeof(tag), "t+%.3f", hsvr::now_seconds() - g_inj.out_since);
+                injury_body_report(mesh, tag);
+            }
+            if (hsvr::now_seconds() - g_inj.out_since < 1.5)
+            {
+                hsvr::Vec3 pel{}, cap = actor_location(pawn);
+                bone_location(mesh, "pelvis", pel);
+                Call hv(mesh, STR("GetPhysicsLinearVelocity"));
+                hv.name(STR("BoneName"), bone_fname("pelvis"));
+                hsvr::Vec3 pv = hv.run() ? hv.vec() : hsvr::Vec3{};
+                Call ce(mesh, STR("GetCollisionEnabled"));
+                ce.run();
+                Call ot(mesh, STR("GetCollisionObjectType"));
+                ot.run();
+                int rs[3] = {-1, -1, -1};
+                for (int ch = 0; ch < 3; ++ch)
+                {
+                    Call r(mesh, STR("GetCollisionResponseToChannel"));
+                    r.byte(STR("Channel"), (uint8_t)ch);
+                    r.run();
+                    rs[ch] = byte_result(r);
+                }
+                HSVR_LOG("Injury handover t+%.3f: pelvis z %.1f (capsule z %.1f) v (%.0f, %.0f, %.0f), simulating pelvis %d thigh_r %d calf_r %d foot_r %d, "
+                         "mesh collision %d type %d, response WorldStatic %d WorldDynamic %d Pawn %d, Fallen %d",
+                         hsvr::now_seconds() - g_inj.out_since, pel.z, cap.z, pv.x, pv.y, pv.z, is_simulating(mesh, "pelvis"), is_simulating(mesh, "thigh_r"),
+                         is_simulating(mesh, "calf_r"), is_simulating(mesh, "foot_r"), byte_result(ce), byte_result(ot), rs[0], rs[1], rs[2],
+                         (int)bool_property(pawn, STR("Fallen")));
             }
             g_pose_active.store(false);
             g_hold_capsule.store(false);
@@ -16354,9 +16529,92 @@ namespace
     // Counters for the "Player damage: checks" line (which test fails when no hit is counted).
     std::atomic<uint64_t> g_pd_sim_calls{0}, g_pd_sim_in_gd{0}, g_pd_sim_on_mesh{0}, g_pd_gd_calls{0}, g_pd_gd_player{0};
     std::wstring g_pd_first_in_gd;
+    // ---- His cut: the game's own copy of the cut-off part keeps its bodies, as in flat ----------------
+    // Dismember Function Delayed (Willie_BP) gives the cut-off copy (Dismembered Limb, -39) its bodies only for bones his own
+    // mesh simulates: for each Rigid Bone, if NOT Master Mesh.IsSimulatingPhysics(bone) or no mass, every child
+    // part, the copy included, gets HideBoneByName(bone, PBO_Term) (bodies deleted), physics disabled and simulate
+    // off. In flat his mesh simulates; his posed VR mesh is kinematic, so every answer was no and the copy lost every body
+    // and bone (fyu1tc round 17: copy all HIDDEN, bodies (0 0 0); flat: bodies simulating, it hangs from his stump). Its -61 hold
+    // to his stump then held him to nothing (a fixed point near the world origin) and dragged him through the floor (rounds 13-16).
+    // While his own Dismember Function Delayed runs, IsSimulatingPhysics on his mesh answers as flat's simulating mesh would:
+    // yes, except for a bone the game has hidden on his mesh (a cut part, whose bodies the game switched off).
+    UFunction* g_dismember_fn = nullptr;
+    int g_in_player_dismember = 0;     // game thread only: depth of Dismember Function Delayed calls on his mesh
+    UObject* g_pdm_pawn = nullptr;      // compared only
+    std::atomic<bool> g_cut_sim_flat{true}; // test switch "hsvr.cut_sim_flat 0": the old (kinematic) answer, for comparison
+    FName g_cut_sim_bone;
+    bool g_cut_sim_bone_known = false;
+    bool bone_hidden(UObject* mesh, const char* bone);
+    void player_dismember_pre(Unreal::UnrealScriptFunctionCallableContext& context, void*)
+    {
+        UObject* pawn = context.Context;
+        if (!pawn || !g_pose_active.load() || !g_pose.mesh) return;
+        // His own cut: on his Willie, or with his mesh as the Master Mesh argument (whoever runs it).
+        bool his = pawn == g_pose.pawn;
+        if (!his)
+            if (uint8_t* locals = context.TheStack.Locals(); locals && g_dismember_fn)
+                for (FProperty* p : g_dismember_fn->ForEachProperty())
+                    if (p->GetName() == STR("Master Mesh") && p->GetClass().GetName() == STR("ObjectProperty"))
+                        his = *reinterpret_cast<UObject**>(locals + p->GetOffset_Internal()) == g_pose.mesh;
+        if (!his) return;
+        g_pdm_pawn = pawn;
+        ++g_in_player_dismember;
+    }
+    void player_dismember_post(Unreal::UnrealScriptFunctionCallableContext& context, void*)
+    {
+        if (g_in_player_dismember > 0 && context.Context && context.Context == g_pdm_pawn) --g_in_player_dismember;
+    }
+    void player_sim_check_pre(Unreal::UnrealScriptFunctionCallableContext& context, void*)
+    {
+        g_cut_sim_bone_known = false;
+        if (g_in_player_dismember <= 0 || !context.Context || context.Context != g_pose.mesh) return;
+        // The bone name argument, when the call passes a local variable (EX_LocalVariable 0x00 + FProperty*): the Rigid Bone
+        // loop's element. Anything else: unknown (answered yes).
+        const uint8_t* code = context.TheStack.Code();
+        uint8_t* locals = context.TheStack.Locals();
+        static int logged = 0;
+        if (code && locals && code[0] == 0x00)
+        {
+            FProperty* p = nullptr;
+            std::memcpy(&p, code + 1, sizeof(p));
+            if (p && p->GetClass().GetName() == STR("NameProperty"))
+            {
+                g_cut_sim_bone = *reinterpret_cast<FName*>(locals + p->GetOffset_Internal());
+                g_cut_sim_bone_known = true;
+            }
+        }
+        if (logged < 40)
+        {
+            ++logged;
+            UFunction* node = context.TheStack.Node();
+            HSVR_LOG("Cut: IsSimulatingPhysics on his mesh from %ls, first op 0x%02x, bone %ls", node ? node->GetName().c_str() : STR("?"), code ? code[0] : 0xff,
+                     g_cut_sim_bone_known ? g_cut_sim_bone.ToString().c_str() : STR("(not read)"));
+        }
+    }
     void player_sim_check_post(Unreal::UnrealScriptFunctionCallableContext& context, void*)
     {
         g_pd_sim_calls.fetch_add(1);
+        if (g_in_player_dismember > 0 && g_cut_sim_flat.load() && context.Context && context.Context == g_pose.mesh && context.RESULT_DECL)
+        {
+            bool yes = true;
+            if (g_cut_sim_bone_known)
+            {
+                Call h(g_pose.mesh, STR("IsBoneHiddenByName"));
+                if (h.fn)
+                {
+                    h.name(STR("BoneName"), g_cut_sim_bone);
+                    h.run();
+                    FProperty* r = h.param(STR("ReturnValue"));
+                    if (r && read_param_bool(h.buffer.data(), r)) yes = false;
+                }
+            }
+            *static_cast<bool*>(context.RESULT_DECL) = yes;
+            HSVR_LOG("Cut: his mesh answers IsSimulatingPhysics(%ls) = %d as flat's simulating mesh would (Dismember Function Delayed)",
+                           g_cut_sim_bone_known ? g_cut_sim_bone.ToString().c_str() : STR("?"), (int)yes);
+            g_cut_sim_bone_known = false;
+            return;
+        }
+        g_cut_sim_bone_known = false;
         // Only while his own Get Damage runs (set by its pre hook, cleared by its post hook). The
         // native hook's TheStack.Node() is not the calling Blueprint function (test dmg-dbg1: 0 of
         // 44792 calls), so the caller can't be read from the stack.
@@ -16465,6 +16723,11 @@ namespace
         static double last_try = -10.0;
         double now = hsvr::now_seconds();
         // After his tick nothing of his Get Damage is running: the flag can never stay on.
+        if (after_his_tick && g_in_player_dismember != 0)
+        {
+            HSVR_LOG_EVERY(10.0, "Cut: Dismember Function Delayed flag was left at %d after his tick; cleared", g_in_player_dismember);
+            g_in_player_dismember = 0;
+        }
         if (after_his_tick && g_in_player_get_damage != 0)
         {
             HSVR_LOG_EVERY(10.0, "Player damage: Get Damage flag was left at %d after his tick; cleared", g_in_player_get_damage);
@@ -16500,7 +16763,14 @@ namespace
         }
         installed = true;
         g_get_damage_fn = gd;
-        UObjectGlobals::RegisterHook(sim, [](Unreal::UnrealScriptFunctionCallableContext&, void*) {}, &player_sim_check_post, nullptr);
+        UObjectGlobals::RegisterHook(sim, &player_sim_check_pre, &player_sim_check_post, nullptr);
+        if (UFunction* dm = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, STR("/Game/Character/Blueprints/Willie_BP.Willie_BP_C:Dismember Function Delayed")))
+        {
+            g_dismember_fn = dm;
+            UObjectGlobals::RegisterHook(dm, &player_dismember_pre, &player_dismember_post, nullptr);
+            HSVR_LOG("Cut: his Dismember Function Delayed sees his posed mesh as simulating (the cut-off part keeps its bodies, as in flat)");
+        }
+        else HSVR_LOG("Cut: Dismember Function Delayed NOT found: the cut-off part of him loses its bodies");
         UObjectGlobals::RegisterHook(gd, &player_get_damage_pre, &player_get_damage_post, nullptr);
         HSVR_LOG("Player damage: his Get Damage counts his posed body as simulating (player_takes_damage)");
     }
@@ -16762,7 +17032,10 @@ namespace
         c.object(STR("VP Box Collision 2"), t.vp2);
         c.object(STR("Dismember Weapon"), t.weapon);
         if (initiate) c.name(STR("Dismember Bone Name"), t.bone);
+        if (t.mesh) injury_body_report(t.mesh, initiate ? "before the cut (Initiate)" : "before the cut (Delayed)");
         c.run();
+        if (t.mesh) injury_body_report(t.mesh, initiate ? "right after Initiate" : "right after Delayed");
+        if (!initiate) injury_copy_report(t.pawn, "right after Delayed"), g_cut_trace_until = hsvr::now_seconds() + 6.0;
         // The array points at our own storage: take it back out of the buffer.
         put_object_array(c, STR("Overlapped Markers"), nullptr);
         UObject* cut = object_property(t.pawn, STR("Currently Dismembered Mesh"));
@@ -17481,106 +17754,16 @@ namespace
     // attached to his mesh or to the cut-off copy (position, parent and bone), the stump (parent joint
     // of the part's Spawn Bone), the copy, his -61 hold constraint, and each nearby bone's hidden flag
     // and world scale (how the cut-off part disappears from his mesh).
-    // ---- His cut-off limb falls (player_stump_blood) -----------------------------------------------
-    // Dismember Function Delayed makes a copy of the cut-off part (Dismembered Limb, template -39) and
-    // holds it to his mesh's Spawn Bone with a locked constraint (template -61, break 100000); the game
-    // also re-attaches his Attached Blood Emitters to that copy. His cut bones are physics-disabled on
-    // his non-simulating posed mesh, so the hold never moves or breaks: the copy and all its blood hung
-    // in the air where the cut happened (test cut-dbg5: arm and neck copies did not move in 5 s while
-    // he walked on; only the foot's broke under its weight). 0.2 s after a new copy appears, his holds
-    // to it are broken, so it falls with its blood like a flat-game limb that tears off.
-    void player_cut_release_tick(UObject* pawn)
-    {
-        using namespace hsvr;
-        static UObject* last_limb = nullptr;
-        static double release_at = -1.0;
-        UObject* mesh = g_pose.mesh;
-        if (!pawn || !mesh || !config().player_stump_blood) return;
-        UObject* limb = object_property(pawn, STR("Dismembered Limb"));
-        double now = now_seconds();
-        if (limb && limb != last_limb)
-        {
-            last_limb = limb;
-            release_at = now + 0.2;
-        }
-        // Blood on any of his cut-off copies goes to his stump: his mesh at the same bone (the cut
-        // part's Spawn Bone, whose origin is the stump joint: elbow, ankle, neck base) and follows
-        // his body there. The copy never simulates for him (test cut-dbg7: simulating 0 even after
-        // SetAllBodiesSimulatePhysics), so it stays where it was made, and the game keeps moving his
-        // Attached Blood Emitters onto the newest copy: checked every 0.25 s.
-        static double next_scan = 0.0;
-        if (now >= next_scan)
-        {
-            next_scan = now + 0.25;
-            for (const TCHAR* cls : {STR("Blood_BP_P4_C"), STR("RunningBlood_BP_C")})
-            {
-                std::vector<UObject*> all;
-                find_all_of(cls, all);
-                for (UObject* a : all)
-                {
-                    if (!a || gone(a) || a->GetName().rfind(STR("Default__"), 0) == 0) continue;
-                    Call root(a, STR("K2_GetRootComponent"));
-                    root.run();
-                    UObject* comp = root.object_result();
-                    if (!comp) continue;
-                    Call ap(comp, STR("GetAttachParent"));
-                    ap.run();
-                    UObject* parent = ap.object_result();
-                    if (!parent || parent == mesh || parent->GetOuterPrivate() != pawn ||
-                        parent->GetName().find(STR("AddSkeletalMeshComponent-39")) == std::wstring::npos)
-                        continue;
-                    Call sn(comp, STR("GetAttachSocketName"));
-                    sn.run();
-                    FProperty* rp = sn.param(STR("ReturnValue"));
-                    if (!rp) continue;
-                    FName bone = *reinterpret_cast<FName*>(sn.buffer.data() + rp->GetOffset_Internal());
-                    if (bone.ToString() == STR("None")) continue;
-                    Call wl(comp, STR("K2_GetComponentLocation"));
-                    wl.run();
-                    Vec3 was = wl.vec();
-                    Vec3 stump = socket_location(mesh, bone);
-                    Call at_call(comp, STR("K2_AttachToComponent"));
-                    at_call.object(STR("Parent"), mesh);
-                    at_call.name(STR("SocketName"), bone);
-                    at_call.byte(STR("LocationRule"), 2); // SnapToTarget: onto the joint
-                    at_call.byte(STR("RotationRule"), 1); // KeepWorld
-                    at_call.byte(STR("ScaleRule"), 1);
-                    at_call.flag(STR("bWeldSimulatedBodies"), false);
-                    at_call.run();
-                    HSVR_LOG("Stump blood: %ls was on his cut-off %ls:%ls %.0f cm from his stump; now on his %ls (stump)", a->GetName().c_str(), parent->GetName().c_str(),
-                             bone.ToString().c_str(), length(was - stump), bone.ToString().c_str());
-                }
-            }
-        }
-        if (release_at < 0.0 || now < release_at) return;
-        release_at = -1.0;
-        if (!limb || gone(limb)) return;
-        std::vector<UObject*> cons;
-        find_all_of(STR("PhysicsConstraintComponent"), cons);
-        for (UObject* c : cons)
-        {
-            if (!c || gone(c) || c->GetOuterPrivate() != pawn || c->GetName().find(STR("PhysicsConstraintComponent-61")) == std::wstring::npos) continue;
-            Call cc(c, STR("GetConstrainedComponents"));
-            if (!cc.run()) continue;
-            UObject* c1 = cc.object_result(STR("OutComponent1"));
-            UObject* c2 = cc.object_result(STR("OutComponent2"));
-            if (!((c1 == limb && c2 == mesh) || (c1 == mesh && c2 == limb))) continue;
-            Call br(c, STR("IsBroken"));
-            br.run();
-            FProperty* r = br.param(STR("ReturnValue"));
-            if (r && read_param_bool(br.buffer.data(), r)) continue;
-            Call b(c, STR("BreakConstraint"));
-            b.run();
-            HSVR_LOG("Stump blood: let go of his cut-off %ls (hold %ls broken) so it falls with its blood", limb->GetName().c_str(), c->GetName().c_str());
-        }
-    }
-
+    // (Removed fyu1tc round 18: player_cut_release_tick broke his -61 hold to the cut-off copy and moved the copy's blood onto his
+    // stump, because the copy had no bodies in VR and hung frozen. The copy now keeps its bodies (player_dismember_pre), hangs
+    // from his stump and falls as in flat: vanilla.)
     void dismember_watch_tick(UObject* pawn)
     {
         using namespace hsvr;
         static UObject* last_limb = nullptr;
-        static double until = 0.0, next = 0.0;
+        static double until = 0.0, next = 0.0, cut_at = -1.0, next_fast = 0.0;
         UObject* mesh = g_pose.mesh;
+        if (!mesh && pawn) mesh = object_property(pawn, STR("Mesh")); // flat runs
         if (!pawn || !mesh) return;
         UObject* limb = object_property(pawn, STR("Dismembered Limb"));
         double now = now_seconds();
@@ -17589,6 +17772,17 @@ namespace
             last_limb = limb;
             until = now + 5.0;
             next = now;
+            cut_at = now;
+            next_fast = now;
+        }
+        // fyu1tc round 17: flat vs VR, his bodies and the cut-off copy's every 0.05 s for 1.5 s after a cut.
+        if (cut_at >= 0.0 && now - cut_at < 1.5 && now >= next_fast)
+        {
+            next_fast = now + 0.05;
+            char tag[48];
+            snprintf(tag, sizeof(tag), "cut t+%.3f", now - cut_at);
+            injury_body_report(mesh, tag);
+            injury_copy_report(pawn, tag);
         }
         if (now > until || now < next) return;
         next = now + 0.5;
@@ -17645,6 +17839,7 @@ namespace
             bones += buf;
         }
         HSVR_LOG("Cut watch: his bones (hidden, world scale): %ls", bones.c_str());
+        injury_body_report(mesh, "cut watch (posed)");
         std::vector<UObject*> cons;
         find_all_of(STR("PhysicsConstraintComponent"), cons);
         for (UObject* c : cons)
@@ -23918,22 +24113,57 @@ namespace
     struct WeaponTier
     {
         UObject* cls = nullptr;
+        FName marker;
         int tier = -1;
         std::string why;
     };
+    // A converted weapon (mod HalfSwordCustomWeapon) rides on a game weapon's class and parts (its "carrier"), so the class
+    // and parts give the carrier's tier. Its passport Name is the converter's marker ("cw <id>", "cw sword <id>") and its
+    // passport Tier the tier chosen in the converter (Matthew 2026-12-12: "if a lord is wielding a militia tier weapon, it's a
+    // lot easier than if a beggar was wielding that same militia weapon"). Returns the passport's Name and its Tier byte (-1: none).
+    FName passport_marker(UObject* weapon, int& tier)
+    {
+        tier = -1;
+        FProperty* pp = prop_chain(weapon, STR("Weapon Passport"));
+        UScriptStruct* type = struct_type(pp);
+        static UScriptStruct* seen = nullptr;
+        static FProperty *name_p = nullptr, *tier_p = nullptr;
+        if (type != seen)
+        {
+            seen = type;
+            name_p = bp_struct_member(type, STR("Name"));
+            tier_p = bp_struct_member(type, STR("Tier"));
+            if (name_p && name_p->GetClass().GetName() != STR("NameProperty")) name_p = nullptr;
+            if (tier_p && tier_p->GetClass().GetName() != STR("ByteProperty") && tier_p->GetClass().GetName() != STR("EnumProperty")) tier_p = nullptr;
+        }
+        if (!type || !name_p) return FName();
+        const uint8_t* base = reinterpret_cast<const uint8_t*>(weapon) + pp->GetOffset_Internal();
+        const FName name = *reinterpret_cast<const FName*>(base + name_p->GetOffset_Internal());
+        if (tier_p) tier = base[tier_p->GetOffset_Internal()]; // used only when the Name is a converter marker
+        return name;
+    }
     std::unordered_map<UObject*, WeaponTier> g_weapon_tier;
     const WeaponTier& weapon_tier(UObject* weapon)
     {
         static const WeaponTier none;
         if (!weapon || is_fist(weapon)) return none;
         WeaponTier& w = g_weapon_tier[weapon];
-        if (w.cls == weapon->GetClassPrivate() && w.cls) return w;
+        int cw_tier = -1;
+        const FName marker = passport_marker(weapon, cw_tier);
+        if (w.cls == weapon->GetClassPrivate() && w.cls && w.marker == marker) return w;
+        if (cw_tier > 8 || marker.ToString().rfind(STR("cw "), 0) != 0) cw_tier = -1;
         w = WeaponTier{};
         w.cls = weapon->GetClassPrivate();
+        w.marker = marker;
         auto narrow = [](const std::wstring& s) { return std::string(s.begin(), s.end()); };
         std::wstring found;
-        int t = premade_tier(weapon, found);
-        if (t >= 0)
+        int t = cw_tier >= 0 ? cw_tier : premade_tier(weapon, found);
+        if (cw_tier >= 0)
+        {
+            w.tier = cw_tier;
+            w.why = "converted weapon, tier chosen in the converter (passport " + narrow(marker.ToString()) + ")";
+        }
+        else if (t >= 0)
         {
             w.tier = t;
             w.why = "ready-made " + narrow(found);
@@ -24800,6 +25030,7 @@ namespace
         return 1.0 + ((std::max)(0.05, cfg.pose_swing_cap_cold) - 1.0) * (std::clamp)(sh, 0.0, 1.0);
     }
 
+    double g_swing_cap_stamina_slow[2] = {1.0, 1.0}; // the cap's stamina term's actual slowdown of the held item (1 = none), smoothed
     // The swing cap's stamina term (pose_swing_cap_stamina, Matthew 2026-12-10 13:34Z): flat's aim rate ratio, x1 at a full bar,
     // x100/175 at an empty one, x75/175 exhausted. Shared by the cap and by the stamina burn's give-back for it.
     double swing_cap_stamina_k(UObject* pawn, double stamina, const hsvr::Config& cfg)
@@ -24865,14 +25096,17 @@ namespace
         // So the give-back covers scale x cold. And the cap's stamina term (pose_swing_cap_stamina): flat keeps paying full price
         // with an empty bar (temp-food round 6, hard cuts on copy J: flat summed Stamina Burn 63/s at a full bar and 55/s empty,
         // Aim Swing Speed 75 throughout), while the VR cap slowed his arm x100/175 there and the joint's load fell with it (VR
-        // 46/s full, 20/s empty: food, water and heat paid 46% of flat's; Matthew 2026-12-12 chose "Burn like flat").
+        // 46/s full, 20/s empty: food, water and heat paid 46% of flat's; Matthew 2026-12-12 chose "Burn like flat"). Given back by how
+        // much that term actually slowed the item (g_swing_cap_stamina_slow, from swing_cap), not by its nominal x100/175..75/175: the
+        // nominal one, squared, gave x8.5 while exhausted whether or not the cap bit, and a chest-centred VR cut then burned 1.2x flat
+        // (round 13) and held Exhaustion at 1 (flat ~0.3).
         // Not the per-kind cap (pose_kind_*_cap_*): Matthew 2026-12-11 chose "speed only,
         // stamina as today" (rig: mace cap 0.5 with the give-back burned ~8x per swing).
         double cap_k = 1.0;
         if (!fist && cfg.pose_swing_cap && cfg.pose_stamina_cap_power > 0.0 && has_mr && mr < cfg.pose_swing_cap_free_from_mr && cfg.pose_swing_cap_scale > 0.0)
         {
             const double cap_f = (std::max)(0.05, cfg.pose_swing_cap_scale) * swing_cap_cold_k(pawn, cfg) *
-                                 swing_cap_stamina_k(pawn, read_number_variable(pawn, STR("Stamina")), cfg);
+                                 (std::clamp)(g_swing_cap_stamina_slow[g_two.active && g_two.weapon == weapon ? g_two.main : side], 0.05, 1.0);
             if (cap_f < 1.0) cap_k = std::pow(1.0 / cap_f, cfg.pose_stamina_cap_power);
         }
         double burn = game >= cfg.pose_stamina_gate ? game * cap_k * cfg.pose_stamina_scale * tl.stamina : 0.0;
@@ -24918,6 +25152,7 @@ namespace
         const double dt = now - s.t;
         if (!cfg.pose_swing_cap || s.weapon != weapon || s.t < 0.0 || dt <= 1e-4 || dt > 0.1 || mass <= 0.06)
         {
+            g_swing_cap_stamina_slow[side] = 1.0;
             // Start where the item is now (never jump it to the controller).
             s.weapon = weapon, s.t = now, s.rot = cfg.pose_swing_cap ? rot : target_rot, s.body = body;
             s.grip = cfg.pose_swing_cap ? pos + rot.rotate(pivot) : grip_t;
@@ -24932,7 +25167,7 @@ namespace
         // 2026-12-09 "shouldn't have any speed cap"). The first version loosened x10 on a log scale with Muscle Rate, which left
         // his medium Willie (0.53) at 3.4x flat's speed: capped 17 times in that playtest against 263 on min ("one-to-one").
         // By Muscle Rate (min -1 .. giga 2), not body_size_factor: that read 0.74 / 1.09 / 1.14 for min / medium / giga.
-        if (mr >= cfg.pose_swing_cap_free_from_mr) { s.t = now, s.grip = grip_t, s.rot = target_rot, s.body = body; return; }
+        if (mr >= cfg.pose_swing_cap_free_from_mr) { g_swing_cap_stamina_slow[side] = 1.0; s.t = now, s.grip = grip_t, s.rot = target_rot, s.body = body; return; }
         const Vec3 I = bs_joint_inertia(base);                         // kg cm^2 about its centre, crosswise in X/Y
         const double r = length(com - (pos + rot.rotate(pivot)));     // cm, grip to centre
         const double I_grip = ((std::max)(I.x, I.y) + mass * r * r) * 1e-4; // kg m^2
@@ -24961,6 +25196,19 @@ namespace
         g_swing_cap_v[side] = vcap, g_swing_cap_w[side] = wcap;
         const double vmax = vcap * dt, amax = wcap * dt;
         const bool bite_v = dl > vmax, bite_w = ang > amax;
+        {
+            // How much of this tick's move the cap's stamina term alone took away (1 = none): the part of the move let through
+            // with it, over the part let through without it. The stamina burn gives back exactly that (drain_stamina_flat).
+            auto let = [&](double sk) {
+                double f = 1.0;
+                if (dl > 1e-6) f = (std::min)(f, vmax / sk / dl);
+                if (ang > 1e-6) f = (std::min)(f, amax / sk / ang);
+                return f;
+            };
+            const double with = let(1.0), without = let(stamina_k > 1e-3 ? stamina_k : 1e-3);
+            const double slow = without > 1e-6 ? (std::min)(1.0, with / without) : 1.0;
+            g_swing_cap_stamina_slow[side] += (slow - g_swing_cap_stamina_slow[side]) * (std::min)(1.0, dt / 0.1); // ~0.1 s, as the joint's load follows
+        }
         Vec3 grip = grip_t;
         Quat q = target_rot;
         if (bite_v) grip = s.grip + carried + d * (vmax / dl);
@@ -36585,7 +36833,7 @@ namespace
             // (Posing is off there, so his pawn is looked up once a second; the check order keeps other calls cheap.)
             // (hsvr.weapon_push runs here too: flat Half Sword's own hold is the blade-on-blade reference.)
             // (hsvr.player_dismember too: its Dismember Function Delayed call is 0.1 s after Initiate.)
-            if ((hsvr::config().dev_ai_threat_log > 0.0 || g_push.on || g_burn_watch || g_dismember_test.pending) && context && function &&
+            if ((hsvr::config().dev_ai_threat_log > 0.0 || g_push.on || g_burn_watch || g_dismember_test.pending || hsvr::now_seconds() < g_cut_trace_until) && context && function &&
                 (g_receive_tick ? function == g_receive_tick : function->GetName() == STR("ReceiveTick")))
             {
                 static UObject* me = nullptr;
@@ -36598,6 +36846,7 @@ namespace
                     weapon_push_tick(context);
                     burn_watch_tick(context);
                     player_dismember_tick(context);
+                    if (hsvr::now_seconds() < g_cut_trace_until) dismember_watch_tick(context); // read-only trace, flat reference
                 }
             }
             return;
@@ -36658,7 +36907,6 @@ namespace
             { HSVR_SUB("after:elbow_tick"); elbow_tick(context); }
             { HSVR_SUB("after:stump_blood_tick"); stump_blood_tick(context); }
             { HSVR_SUB("after:player_dismember_tick"); player_dismember_tick(context); }
-            { HSVR_SUB("after:player_cut_release_tick"); player_cut_release_tick(context); }
             { HSVR_SUB("after:dismember_watch_tick"); dismember_watch_tick(context); }
             { HSVR_SUB("after:thrown_tick"); thrown_tick(context); }
             { HSVR_SUB("after:frames_tick"); frames_tick(context); }
@@ -42253,6 +42501,28 @@ namespace
         if (w == "leg_broken_l" || w == "leg_broken_r") { value = pawn && bool_property(pawn, w.back() == 'l' ? STR("Leg L Broken") : STR("Leg R Broken")) ? 1.0 : 0.0; return true; }
         if (w == "inj_leg_l" || w == "inj_leg_r") { value = g_inj.pawn == pawn && g_inj.leg_out[w.back() == 'l' ? 0 : 1] ? 1.0 : 0.0; return true; }
         if (w == "inj_down") { value = g_inj.down_now ? 1.0 : 0.0; return true; }
+        // Capsule vs body while the game's body has him (fyu1tc round 9): absolute heights, capsule velocity z, CharacterMovement mode.
+        if (w == "cap_z" || w == "pelvis_abs_z" || w == "cap_vz" || w == "cap_mode" || w == "cap_pelvis_xy")
+        {
+            UObject* m = find_pawn_mesh();
+            UObject* mv = pawn ? object_property(pawn, STR("CharacterMovement")) : nullptr;
+            hsvr::Vec3 b{}, a = pawn ? actor_location(pawn) : hsvr::Vec3{};
+            value = -99999.0;
+            if (w == "cap_z" && pawn) value = a.z;
+            else if (w == "pelvis_abs_z" && m && bone_location(m, "pelvis", b)) value = b.z;
+            else if (w == "cap_pelvis_xy" && pawn && m && bone_location(m, "pelvis", b)) value = std::sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
+            else if (pawn && w == "cap_vz")
+            {
+                Call gv(pawn, STR("GetVelocity"));
+                if (gv.run()) value = gv.vec().z;
+            }
+            else if (mv && w == "cap_mode")
+            {
+                FProperty* mp = prop_chain(mv, STR("MovementMode"));
+                if (mp) value = *(reinterpret_cast<uint8_t*>(mv) + mp->GetOffset_Internal());
+            }
+            return true;
+        }
         if (w == "head_z" || w == "pelvis_z")
         {
             UObject* m = find_pawn_mesh();
@@ -42817,6 +43087,7 @@ namespace
         else if (w == "liquid") value = read_number_variable(pawn, STR("Body Liquid"));
         else if (w == "burn_int") value = g_burn_int;
         else if (w == "burn_max") value = g_burn_max;
+        else if (w == "cap_slow_r") value = g_swing_cap_stamina_slow[1]; // the swing cap's stamina term's actual slowdown, right hand (1 = none)
         else if (w == "game_aim_x" || w == "game_aim_y" || w == "game_aim_len")
         {
             // The game's own Aim Vector (flat: the mouse's aim; VR: whatever the game made of it)
@@ -43107,6 +43378,18 @@ namespace
                 // second, also across respawns), so an unattended fight stays a fight.
                 g_script_player_immortal = true;
                 HSVR_LOG("Script: hsvr.player_immortal: on");
+                continue;
+            }
+            if (entry.command.rfind("hsvr.cut_sim_flat ", 0) == 0)
+            {
+                g_cut_sim_flat.store(entry.command.back() != '0');
+                HSVR_LOG("Script: hsvr.cut_sim_flat %d", (int)g_cut_sim_flat.load());
+                continue;
+            }
+            if (entry.command.rfind("hsvr.handover_keep_cut ", 0) == 0)
+            {
+                g_handover_keep_cut.store(entry.command.back() != '0');
+                HSVR_LOG("Script: hsvr.handover_keep_cut %d", (int)g_handover_keep_cut.load());
                 continue;
             }
             if (entry.command == "hsvr.test_room_boot")

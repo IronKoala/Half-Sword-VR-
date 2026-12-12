@@ -1789,6 +1789,7 @@ namespace hsvr
         // Leg health alone never drops you (flat with both legs at 5 health sags but stays up: round 2 legs_low).
         bool injury_leg_collapse = true;
         double injury_fall_wait_s = 12.0; // flat fell 4-9 s after a cut (round 2)
+        double injury_held_pelvis_cm = 20.0; // "held him" only with his pelvis this close to its standing height
         // A broken, cut-off or badly hurt arm: the controller no longer moves it; it hangs and swings
         // from the shoulder and its hand lets go. (Dislocated without broken: it flops after your
         // controller, this lag, s, and this much sag, cm; normal Willies never get that flag.)
