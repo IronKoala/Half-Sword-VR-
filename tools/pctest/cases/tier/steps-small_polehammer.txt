@@ -20,18 +20,18 @@
 3.5:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 0
 5:hsvr.weapon_dump 1
 5.5:hsvr.expect held_r = 1 weapon in the right hand
-6:hsvr.arm_move 7 30
-7.7:hsvr.arm_move 7 30
+6:hsvr.arm_move 7 30 1
+7.7:hsvr.arm_move 7 30 1
 8:hsvr.squeeze 0 1
 8.8:hsvr.if_free 0 hsvr.squeeze 0 0
-9:hsvr.if_free 0 hsvr.arm_move 7 30
+9:hsvr.if_free 0 hsvr.arm_move 7 30 1
 9.3:hsvr.if_free 0 hsvr.squeeze 0 1
 9.5:hsvr.if_free 0 hsvr.squeeze 0 0
-9.6:hsvr.if_free 0 hsvr.arm_move 7 30
+9.6:hsvr.if_free 0 hsvr.arm_move 7 30 1
 9.85:hsvr.if_free 0 hsvr.squeeze 0 1
 10:hsvr.expect two_hand = 1 second hand took it
 10.2:hsvr.expect stamina > 90 (record) the bar before his flurry
-10.2:hsvr.ctl_replay C:\dev\hsvr-weak\tools\pctest\cases\tier\polearm-flurry-dec06.csv 0.5
+10.2:hsvr.ctl_replay {here}/polearm-flurry-dec06.csv 0.5
 11.3:hsvr.hold_rebase 1
 11.5:hsvr.two_reset
 12.5:hsvr.expect stamina >= 0 (record) the bar 2 s into his flurry
