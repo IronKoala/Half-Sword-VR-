@@ -1272,6 +1272,7 @@ namespace hsvr
         // With that on, your wrist must have turned at least this far past where it was (degrees) before the
         // twist strains him, however weak he is (his own free range shrinks to 16 deg out cold).
         double joint_break_wrist_free_deg = 35.0;
+        double joint_break_neck_wrist_free_deg = 45.0; // the same for the two-hands-on-head neck wrench
         // Your wrist turns him: once your controller has turned past joint_break_wrench_from_deg about his
         // neck (or upper arm), a torque on his head (upper arm) toward your wrist's turn, this many N m per
         // degree he lags, at most joint_break_wrench_max_nm x your grip strength (T/121). 0 = off.
@@ -1340,6 +1341,10 @@ namespace hsvr
         // A grab the mod picked on his HEAD that the game's latch still moved to neck_02 (the hand within its aimed-hand 10 cm of
         // the throat) is put back on the head: the joint re-joined to Head, Grab Bone = Head, his My Throat Is Held cleared.
         bool pose_grab_head_keep = true;
+        // A grip the pick put on his neck_01/neck_02 with your hand above the base of his skull (his Head bone) and within
+        // pose_grab_head_above_neck_cm as close to his head's collision goes on his head (two hands on his head can wrench his neck).
+        bool pose_grab_head_above_neck = true;
+        double pose_grab_head_above_neck_cm = 3.0;
         double pose_grab_body_slip_below_t = 20.0;
         // Eating and drinking: grabbed food within pose_eat_cm of your mouth is bitten (the game's
         // Bite Event); a held bottle at your mouth with its neck below pose_drink_tip (the dot of its

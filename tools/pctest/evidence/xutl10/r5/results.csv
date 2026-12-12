@@ -1,0 +1,25 @@
+case,run,result,passed,failed,launch,spawn,min_fps,failed_checks
+two_hand_head_70,1,pass,5,0,1,460 477,70.7,
+two_hand_head,1,pass,5,0,1,722 442,71.4,
+one_hand_wrench,1,pass,4,0,1,460 477,72,
+quick_weak,1,FAIL,4,2,1,433 708,72,"EXPECT FAIL: grab_head_r = 1 (is 0) - the right hand is on his head, not a shoulder or arm | WAIT TIMEOUT: neck_snaps = 1 (is 0) after 2.00 s - a quick two-handed twist snaps a badly hurt foe's neck"
+quick_strong,1,FAIL,4,2,1,460 477,72,"EXPECT FAIL: grab_head_r = 1 (is 0) - the right hand is on his head, not a shoulder or arm | EXPECT FAIL: grab_head_l = 1 (is 0) - the left hand is on his head, not a shoulder or arm"
+two_hand_head_70,2,FAIL,3,5,1,945 490,69.3,"WAIT TIMEOUT: grabbed_r = 1 (is 0) after 2.00 s - his head is held (right) | WAIT TIMEOUT: grabbed_l = 1 (is 0) after 2.00 s - his head is held (left) | EXPECT FAIL: grab_head_r = 1 (is 0) - the right hand is on his head, not a shoulder or arm | EXPECT FAIL: grab_head_l = 1 (is 0) - the left hand is on his head, not a shoulder or arm | WAIT TIMEOUT: neck_snaps = 1 (is 0) after 3.00 s - a 70 deg two-handed wrench on an awake foe snaps his neck"
+two_hand_head,2,FAIL,3,5,1,460 477,68.2,"WAIT TIMEOUT: grabbed_r = 1 (is 0) after 2.00 s - his head is held (right) | WAIT TIMEOUT: grabbed_l = 1 (is 0) after 2.00 s - his head is held (left) | EXPECT FAIL: grab_head_r = 1 (is 0) - the right hand is on his head, not a shoulder or arm | EXPECT FAIL: grab_head_l = 1 (is 0) - the left hand is on his head, not a shoulder or arm | WAIT TIMEOUT: neck_snaps = 1 (is 0) after 4.00 s - the two-handed wrench snaps his neck"
+one_hand_wrench,2,pass,4,0,1,722 442,72,
+quick_weak,2,FAIL,3,3,1,433 708,72,"EXPECT FAIL: grab_head_r = 1 (is 0) - the right hand is on his head, not a shoulder or arm | EXPECT FAIL: grab_head_l = 1 (is 0) - the left hand is on his head, not a shoulder or arm | WAIT TIMEOUT: neck_snaps = 1 (is 0) after 2.00 s - a quick two-handed twist snaps a badly hurt foe's neck"
+quick_strong,2,FAIL,4,4,1,722 1001,68.2,"WAIT TIMEOUT: grabbed_r = 1 (is 0) after 2.00 s - his head is held (right) | WAIT TIMEOUT: grabbed_l = 1 (is 0) after 2.00 s - his head is held (left) | EXPECT FAIL: grab_head_r = 1 (is 0) - the right hand is on his head, not a shoulder or arm | EXPECT FAIL: grab_head_l = 1 (is 0) - the left hand is on his head, not a shoulder or arm"
+neck_deep,sanity,pass,7,0,1,722 1001,72,
+neck10,sanity,pass,8,0,1,1010 708,70,
+chest10,sanity,pass,8,0,1,460 477,72,
+neck_drag,sanity,SLOW,4,0,1,722 442,60.2,
+two_hand_head_b,sanity,SLOW,3,3,1,945 490,22.7,"EXPECT FAIL: grab_head_r = 1 (is 0) - the right hand is on his head, not a shoulder or arm | EXPECT FAIL: grab_head_l = 1 (is 0) - the left hand is on his head, not a shoulder or arm | WAIT TIMEOUT: neck_snaps = 1 (is 0) after 4.00 s - the two-handed wrench snaps his neck"
+neck_wrench_right,sanity,SLOW,3,1,1,722 442,6.8,WAIT TIMEOUT: neck_snaps = 1 (is 0) after 4.02 s - the wrench snaps his neck
+neck_wrench_left,sanity,SLOW,3,1,1,482 958,6.8,WAIT TIMEOUT: neck_snaps = 1 (is 0) after 4.09 s - the wrench snaps his neck
+neck_deep_old,sanity,FAIL,6,1,2,722 442,65.5,"EXPECT FAIL: grab_palm_in_r >= -1.5 (is -3.7047) - drawn palm on his skin, not short of it (fingers close on him)"
+one_hand_wrench_old,sanity,SLOW,3,1,3,722 1001,34.4,EXPECT FAIL: neck_snaps = 0 (is 1) - one hand on his neck never snaps it (only both hands on his head)
+two_hand_head_old,sanity,SLOW,3,5,3,945 490,29.7,"WAIT TIMEOUT: grabbed_r = 1 (is 0) after 2.00 s - his head is held (right) | WAIT TIMEOUT: grabbed_l = 1 (is 0) after 2.00 s - his head is held (left) | EXPECT FAIL: grab_head_r = 1 (is 0) - the right hand is on his head, not a shoulder or arm | EXPECT FAIL: grab_head_l = 1 (is 0) - the left hand is on his head, not a shoulder or arm | WAIT TIMEOUT: neck_snaps = 1 (is 0) after 4.97 s - the two-handed wrench snaps his neck"
+two_hand_head_nofb,sanity,pass,5,0,4,923 927,70.3,
+arm_low_health,sanity,pass,8,0,5,482 958,65.4,
+arm_broken_swing,sanity,pass,4,0,5,945 490,72,
+arm_cut,sanity,pass,2,0,6,923 927,71.5,
