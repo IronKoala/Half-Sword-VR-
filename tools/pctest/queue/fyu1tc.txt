@@ -107,3 +107,20 @@ linear-breakable at ... by the mod (test)").
 4. docs/research/fyu1tc/round30.md (plain words; check_private.py passes): per case, when the hold force freezes (t+0.05 right after the
    mod's call, or only at the game's t+0.22, or never), force before/after, broken, copy distance from the stump at 0 / 0.5 / 1.5 / 2 s;
    flat with the early call too. Then the engine-source answers (a)-(d). Commit + push. KEEP POLLING for ROUND 31.
+
+ROUND 31: ARE HIS POSED BODIES SIMULATING ON THE PHYSICS SIDE? (no install). Round 30: the breakable call is harmless; the VR hold breaks
+from load. Engine source: a truly kinematic body can't drift or fall, so his "posed" bodies may be dynamic on the physics side while the
+game side says not. New test switches: "hsvr.posed_no_gravity" turns gravity off on his mesh's bodies once (a kinematic body ignores
+gravity; a dynamic one stops sinking); "hsvr.posed_reassert 1" tells every body it doesn't simulate (SetAllBodiesSimulatePhysics false)
+every frame after the mesh is placed (Frame probe "kinematic again").
+1. Installed check (expect 0B4119A8; test only). Half Sword not running. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc: tools\pctest\cases\leg-injury\list-r31.txt and tools\pctest\cases\arm-injury\list-r31.txt.
+3. Engine source (same copy; names only, no code quotes): which paths can leave a skeletal mesh body dynamic in the physics scene while
+   its game-side simulate flag reads false? E.g. physics asset body type Kinematic vs the component's simulate flag, RecreatePhysicsState
+   / InitBody, SetAllBodiesSimulatePhysics vs SetSimulatePhysics vs SetAllBodiesBelowSimulatePhysics (early-outs when the flag already
+   matches?), physics blend weight, physical animation component, constraint profiles, the "is kinematic" call down to Chaos. And is
+   there a game-side way (Blueprint-callable or a readable field) to see the physics-side object state of one body?
+4. docs/research/fyu1tc/round31.md (plain words; check_private.py passes): drift per frame (pelvis, forearm) and reported vs real speed,
+   no-gravity and reassert vs the control (rounds 26-29: pelvis 96-99 / forearm 590-637, drift 2.4 / 12 cm). Cut cases: hold force
+   before/after ~0.22 s, freeze yes/no, copy distance at 0 / 0.5 / 1.5 / 2 s (flat forearm 21-23, foot 32-35). Then the source answers.
+   Commit + push. KEEP POLLING for ROUND 32.

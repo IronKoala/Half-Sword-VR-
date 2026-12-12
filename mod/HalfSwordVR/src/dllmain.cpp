@@ -1549,6 +1549,8 @@ namespace
     bool g_posed_zero_v = false;        // round 28 test: hsvr.posed_zero_v 1
     bool g_posed_zero_once = false;     // round 29 test: hsvr.posed_zero_once
     bool g_posed_teleport = false;      // round 29 test: hsvr.posed_teleport 1
+    bool g_posed_no_gravity_once = false; // round 31 test: hsvr.posed_no_gravity
+    bool g_posed_reassert = false;      // round 31 test: hsvr.posed_reassert 1
 
     // ---- Test aids for the pretend headset, and the pose's shared state ----------------------------
     // Test: hsvr.fake_head_tilt <pitch down> <roll right> <drop cm> nods the TRACKED headset about the
@@ -6098,6 +6100,24 @@ namespace
             g_pose.calib_snap = false;
             set_component_transform(mesh, place, (body * g_pose.mesh_rotation_local).normalized(), jump || !cfg.pose_move_bodies);
             frame_probe(jump || !cfg.pose_move_bodies ? "mesh placed (teleport)" : "mesh placed (move)");
+            if (g_posed_no_gravity_once)
+            {
+                // Round 31 test: gravity off on his mesh's bodies. A truly kinematic body is never moved by gravity, so the drift
+                // between his tick and the pose only changes if the bodies simulate on the physics side.
+                g_posed_no_gravity_once = false;
+                Call g(mesh, STR("SetEnableGravity"));
+                g.flag(STR("bGravityEnabled"), false);
+                g.run();
+                HSVR_LOG("Posed test: gravity off on his mesh");
+            }
+            if (g_posed_reassert)
+            {
+                // Round 31 test: every frame his bodies are told again they don't simulate (SetAllBodiesSimulatePhysics false).
+                Call k(mesh, STR("SetAllBodiesSimulatePhysics"));
+                k.flag(STR("bNewSimulate"), false);
+                k.run();
+                frame_probe("kinematic again");
+            }
             if (g_posed_teleport)
             {
                 // Round 29 test: every frame the mesh is put 0.01 cm off and back, both by teleport, so every posed body is placed
@@ -43785,6 +43805,18 @@ namespace
             {
                 g_cut_hold_early = atof(entry.command.c_str() + 30);
                 HSVR_LOG("Script: hsvr.cut_hold_early_breakable %.0f", g_cut_hold_early);
+                continue;
+            }
+            if (entry.command == "hsvr.posed_no_gravity")
+            {
+                g_posed_no_gravity_once = true;
+                HSVR_LOG("Script: hsvr.posed_no_gravity");
+                continue;
+            }
+            if (entry.command.rfind("hsvr.posed_reassert ", 0) == 0)
+            {
+                g_posed_reassert = entry.command.back() != '0';
+                HSVR_LOG("Script: hsvr.posed_reassert %d", (int)g_posed_reassert);
                 continue;
             }
             if (entry.command == "hsvr.posed_zero_once")
