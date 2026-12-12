@@ -1,0 +1,7 @@
+# Round 20 (fyu1tc): bone name read in the IsSimulatingPhysics hook (flat answer per bone) + hold force / Spawn Bone bodies.
+r20_vr_thigh_1|steps-r9_vr_thigh_capsule.txt
+r20_vr_thigh_2|steps-r9_vr_thigh_capsule.txt
+r20_flat_thigh|steps-r9_flat_thigh_capsule.txt
+r20_vr_foot_then_calf|steps-r19_vr_foot_then_calf.txt
+r6_vr_calf_cut_1|steps-r6_vr_calf_cut.txt
+r18_vr_ko_capsule|steps-r10_vr_ko_capsule.txt
