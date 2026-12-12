@@ -1,0 +1,2 @@
+r22_vr_foot_cut|steps-r21_vr_foot_cut.txt
+r22_flat_foot_cut|steps-r21_flat_foot_cut.txt

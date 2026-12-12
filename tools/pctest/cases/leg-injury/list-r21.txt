@@ -1,0 +1,4 @@
+# Round 21 (fyu1tc): foot copy hold trace, flat vs VR vs VR unbreakable
+r21_flat_foot_cut|steps-r21_flat_foot_cut.txt
+r21_vr_foot_cut|steps-r21_vr_foot_cut.txt
+r21_vrunb_foot_cut|steps-r21_vrunb_foot_cut.txt

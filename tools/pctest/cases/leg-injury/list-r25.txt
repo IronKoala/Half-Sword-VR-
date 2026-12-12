@@ -1,0 +1,4 @@
+# Round 25 (fyu1tc): who gives the posed body its fake speed (capsule/mesh per tick + call arguments)
+r25_vr_body_trace|steps-r23_vr_body_trace.txt
+r25_flat_body_trace|steps-r23_flat_body_trace.txt
+r25_vrcut_body_trace|steps-r23_vrcut_body_trace.txt
