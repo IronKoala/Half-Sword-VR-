@@ -1,0 +1,6 @@
+# 27ijkn round 7 batch 3: more sticks into a lying foe
+r7_vr_70_2|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-r7_vr_70.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+r7_vr_70_3|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-r7_vr_70.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+r7_vr_70_4|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-r7_vr_70.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+r7_flat_up_walk_2|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-r7_flat_up_walk.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+r7_flat_walkmouse_2|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-r7_flat_walkmouse.txt|stab_log=1;test_room_foes=1;test_room_tier=0

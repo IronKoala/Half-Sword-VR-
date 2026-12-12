@@ -14,6 +14,8 @@ namespace hsvr
     {
         bool grip_valid = false; // position and orientation of the grip are known this frame
         bool aim_valid = false;
+        bool jump_held = false;  // grip/aim are the held or eased pose, not the live one (a tracking jump, ctl_jump_filter.hpp)
+        uint32_t grip_flags = 0; // the runtime's XrSpaceLocationFlags for the grip (VALID / TRACKED bits), as read
         XrPoseRaw grip; // where the hand holds the controller (tracking space)
         XrPoseRaw aim;  // the pointing ray, from the front of the controller
         float trigger = 0.0f;

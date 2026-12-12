@@ -1,0 +1,45 @@
+out C:\Users\matth\Documents\Codex\HSVR-Private\suite-list-2026-12-11T145244Z
+test dll 3f4193b1daabfce9eac5a7ac90b2bf2e28bdd088
+game window: offscreen
+launch 1 (shared): test room after 21 s
+new_1                                    shared  pass      pass 7 fail 0   44 s spawn 1 438 fps 68
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 2 (shared): test room after 20 s
+old_1                                    shared  pass      pass 7 fail 0   43 s spawn 315 292 fps 68.9
+  launch 2 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 3 (shared): test room after 19 s
+new_2                                    shared  pass      pass 7 fail 0   44 s spawn -324 -315 fps 67.4
+  launch 3 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 4 (shared): test room after 19 s
+old_2                                    shared  pass      pass 7 fail 0   44 s spawn 1 -472 fps 66.8
+  launch 4 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 5 (shared): test room after 19 s
+new_3                                    shared  pass      pass 7 fail 0   44 s spawn 329 -324 fps 66.3
+  launch 5 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 6 (shared): test room after 18 s
+old_3                                    shared  pass      pass 7 fail 0   44 s spawn 315 292 fps 69.7
+  launch 6 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 7 (shared): test room after 19 s
+new_4                                    shared  pass      pass 7 fail 0   44 s spawn 1 438 fps 68.5
+  launch 7 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 8 (shared): test room after 18 s
+old_4                                    shared  pass      pass 7 fail 0   44 s spawn 1 -472 fps 70.7
+  launch 8 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 9 (shared): test room after 18 s
+new_5                                    shared  pass      pass 7 fail 0   43 s spawn -435 3 fps 70.4
+  launch 9 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 10 (shared): test room after 18 s
+old_5                                    shared  pass      pass 7 fail 0   44 s spawn 1 -472 fps 69.7
+  launch 10 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 11 (shared): test room after 18 s
+new_6                                    shared  pass      pass 7 fail 0   44 s spawn 329 -324 fps 71.8
+  launch 11 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 12 (shared): test room after 18 s
+old_6                                    shared  SLOW      pass 7 fail 0   44 s spawn 1 -472 fps 52.3
+  launch 12 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+SLOW (game below 65 fps, not counted): old_6
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 13 min; results C:\Users\matth\Documents\Codex\HSVR-Private\suite-list-2026-12-11T145244Z\results.csv

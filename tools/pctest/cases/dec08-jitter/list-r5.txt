@@ -1,0 +1,4 @@
+# Round 5: does his body's wander against its drawn bones stop when the hung items are taken off? (one launch, three runs)
+clear_1|steps-rig_still_clear.txt
+clear_2|steps-rig_still_clear.txt
+clear_3|steps-rig_still_clear.txt

@@ -2,6 +2,11 @@
 0.6:hsvr.expect room_books = 2 two books
 0.65:hsvr.expect room_wall = 1 tables and books against the north wall
 0.7:hsvr.expect room_tables = 2 two tables
+0.75:hsvr.expect room_candles = 3 three candle stands on the wall (his order), counted by the stand mesh (its simulating Holder)
+0.76:hsvr.expect room_candle_spots = 3 a stand mesh at x 745, 1100 and 1455
+0.77:hsvr.expect room_candle_bad = 0 every stand carries its own three candles (Matthew 12-11: none floating, no spares)
+0.78:hsvr.expect room_candle_stray = 0 no candle on the strip away from a stand
+0.79:hsvr.expect room_candle_old = 0 nothing left at x 840 (inside the weapon book)
 0.8:hsvr.expect room_lost = 0 no weapon fell out of the world
 0.9:hsvr.expect room_on_tables >= 6 weapons lying on the tables
 1.0:hsvr.expect room_on_floor = 0 none on the floor
@@ -11,5 +16,7 @@
 1.4:hsvr.expect room_mark > 0 marked the weapons
 4.4:hsvr.expect room_moved = 0 nothing moved in 3 s
 4.5:hsvr.expect room_won = 0 no win screen
+4.55:hsvr.expect room_candle_spots = 3 the stands still where they were put after 4 s (physics)
+4.56:hsvr.expect room_candle_bad = 0 still three candles on each
 4.6:hsvr.test_room_report
 4.7:hsvr.expect room_page_clip < 0.2 no part of either lectern comes through its page

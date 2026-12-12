@@ -1,0 +1,9 @@
+# Round 2 (thread 2dhhpm): room_moved leaves worn gear (slot items, held, forearm-strapped) out. vr/noanc should now pass whatever the
+# made-up head's look-about phase; vr_nolook proves the cause (head held straight: pelvis never turns, buckler fixed in the world).
+vr_1|steps-vr.txt
+vr_2|steps-vr.txt
+vr_3|steps-vr.txt
+noanc_1|steps-vr.txt|pose_slot_anchor_belt=0
+flat_1|steps-flat.txt
+vr_nolook_1|steps-vr-nolook.txt
+vr_nolook_2|steps-vr-nolook.txt
