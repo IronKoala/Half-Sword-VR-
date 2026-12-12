@@ -1,8 +1,11 @@
-ROUND 1: PICTURES OF THE LEFT FIST ON THE HEAVY PAVISE SIDE BAR (no install, no ini change).
-Build this branch's tip as it is now. Run tools/pctest/cases/z4ujy9/list-r1.txt on one free test copy (not one another thread is
-using; -Window offscreen). The game window must be captured at each "SNAP <name>" expect (hand_front, hand_outside, hand_above,
-hand_inside, hand_behind): use a window capture that works offscreen (PrintWindow / the runner's own capture if it has one), not a
-desktop grab, and check each PNG is not black before moving on. Save them as
-tools/pctest/evidence/z4ujy9/r1/<case>-<snap>.png (downscale to max 1280 px wide), plus lines-<case>.txt with every log line of
-the case containing "Pavise:", "Wrap:", "Wrist:", "Fingers left", "EXPECT". Commit those files (only those) to this branch and push,
-then report: pass/fail, the EXPECT values, and the commit sha.
+ROUND 2: SAME PICTURES AS ROUND 1, ON A COPY WHOSE START LOADOUT HAS NO PAVISE (no install, no ini change).
+Round 1 missed because copy K's save (a copy of his) straps a Shield_Pavise_Light on the left forearm at spawn, so the heavy one
+went into the hand by its long strap. Same build (a88ad855 code; rebuild only if src changed). Same list tools/pctest/cases/z4ujy9/list-r1.txt.
+Use a test copy whose save does NOT put a pavise on the forearm at spawn: the 57ijhu round 4 heavy_fingers run at 13:35 UTC today
+got the heavy pavise strapped and the fist on the side bar, so its copy's save works (find which copy from that run). If none is
+free, put that working save into a free copy for this run only (the runner restores it afterwards); never touch his own save.
+Gate before pictures: the case log must show "the game put Shield_Pavise_Heavy... strapped on that forearm" and
+"left hand closes on the side bar"; if not, stop and report instead of taking pictures.
+Pictures exactly as round 1 (console "shot" 0.05 s after each SNAP expect, max 1280 wide, non-black) to
+tools/pctest/evidence/z4ujy9/r2/<case>-<snap>.png plus lines-<case>.txt (Pavise:/Wrap:/Wrist:/Fingers left/EXPECT lines).
+Commit only those files, push, report pass/fail, EXPECT values, sha.
