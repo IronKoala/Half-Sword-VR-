@@ -25469,9 +25469,14 @@ namespace
         // The point the turn is about: the main hand's grip, or with two hands (pose_swing_cap_two_mid) midway between both grips,
         // where both arms push. About the rear hand alone a polearm held at its butt end (centre 132 cm out, 6.07 kg m^2) was
         // capped at 2.2 rad/s on 30-37 of every ~36 ticks in two hands (Dec 12 8:33 AM playtest: "I can't even really strike with it").
-        const bool two = cfg.pose_swing_cap_two_mid && g_two.active && g_two.main == side && g_two.weapon == weapon && g_two.bs_valid;
-        const Vec3 turn_at = two ? (pivot + g_two.bs_local) * 0.5 : pivot;
-        const double r = length(com - (pos + rot.rotate(turn_at)));   // cm, turn point to centre
+        // Whichever of the two is nearer the centre (swing-cap-mid r1: with the second hand toward the butt the midpoint is FURTHER
+        // out, 103 -> 115 cm, and the midpoint alone cut a normal polearm grip's cap 2.09 -> 1.77 rad/s), so only holds like the
+        // butt grip gain and every other hold stays as before.
+        const bool two_ok = cfg.pose_swing_cap_two_mid && g_two.active && g_two.main == side && g_two.weapon == weapon && g_two.bs_valid;
+        const double r_grip = length(com - (pos + rot.rotate(pivot)));
+        const double r_mid = two_ok ? length(com - (pos + rot.rotate((pivot + g_two.bs_local) * 0.5))) : r_grip;
+        const bool two = two_ok && r_mid < r_grip;
+        const double r = two ? r_mid : r_grip;                         // cm, turn point to centre
         const double I_grip = ((std::max)(I.x, I.y) + mass * r * r) * 1e-4; // kg m^2
         // Against his body: his own walking and turning carry the item freely; only the arm's part is capped.
         const Vec3 carried = body - s.body;
@@ -25525,7 +25530,7 @@ namespace
             {
                 HSVR_LOG("SwingCap: %s %ls: asked %.0f cm/s grip, %.1f rad/s turn; cap %.0f cm/s, %.1f rad/s (mass %.2f kg, inertia about the %s %.3f kg m^2, "
                          "centre %.0f cm out, Muscle Rate %.2f, stamina %.0f, cold x%.2f, kind x%.2f, x%.2f); %d tick(s) capped, worst x%.1f over",
-                         side == 0 ? "left" : "right", weapon->GetName().c_str(), dl / dt, ang / dt, vcap, wcap, mass, two ? "hands' midpoint" : "grip", I_grip, r, mr, st, cold_k, kind_k, strength, s.bites, s.worst);
+                         side == 0 ? "left" : "right", weapon->GetName().c_str(), dl / dt, ang / dt, vcap, wcap, mass, two ? "hands' midpoint" : two_ok ? "grip (nearer than the hands' midpoint)" : "grip", I_grip, r, mr, st, cold_k, kind_k, strength, s.bites, s.worst);
                 s.last_log = now, s.bites = 0, s.worst = 0.0;
             }
         }

@@ -1,5 +1,5 @@
 # Two-hand swing cap about the hands' midpoint (Matthew 2026-12-12 card pick). Same dll, ini switch.
-# Game-grip pollaxe in two hands: swing_cap_w_r should rise a little with mid=1; two_turn_mean / lag recorded.
+# Game-grip pollaxe in two hands: mid=1 must equal mid=0 here (2nd hand toward the butt: the grip is nearer the centre); butt cases must gain; two_turn_mean / lag recorded.
 old_r1|steps-min_pollaxe_2h.txt|dev_overswing=1;pose_swing_cap_two_mid=0
 old_r2|steps-min_pollaxe_2h.txt|dev_overswing=1;pose_swing_cap_two_mid=0
 mid_r1|steps-min_pollaxe_2h.txt|dev_overswing=1;pose_swing_cap_two_mid=1
