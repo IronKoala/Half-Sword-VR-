@@ -42239,6 +42239,20 @@ namespace
         else if (w == "liquid") value = read_number_variable(pawn, STR("Body Liquid"));
         else if (w == "burn_int") value = g_burn_int;
         else if (w == "burn_max") value = g_burn_max;
+        else if (w == "game_aim_x" || w == "game_aim_y" || w == "game_aim_len")
+        {
+            // The game's own Aim Vector (flat: the mouse's aim; VR: whatever the game made of it)
+            FProperty* ap = pawn ? prop_chain(pawn, STR("Aim Vector")) : nullptr;
+            if (!ap) return false;
+            double v[3] = {0.0, 0.0, 0.0};
+            read_three(reinterpret_cast<uint8_t*>(pawn) + ap->GetOffset_Internal(), ap, v);
+            value = w == "game_aim_x" ? v[0] : w == "game_aim_y" ? v[1] : std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+        }
+        else if (w == "vr_aim_r_len") value = std::sqrt(g_swing_aim[1].x * g_swing_aim[1].x + g_swing_aim[1].y * g_swing_aim[1].y); // the VR feed's aim, right hand
+        else if (w == "vr_swing_p_r") value = g_swing_aim[1].proxy; // the VR feed's swing proxy, right hand
+        else if (w == "vr_swing_v_r") value = g_swing_v[1];         // m/s, right hand target against his chest
+        else if (w == "vr_aim_cap") value = g_swing_aim_cap;        // aim units/s this tick (5 game steps)
+        else if (w == "r_down") value = pawn && bool_property(pawn, STR("R Down")) ? 1.0 : 0.0;
         else if (w == "rest_twist_vr") value = g_rest_twist; // deg, the swing twist fed to the game's rest-cut rule (rest_twist_after_tick)
         // Rest Rate's twist rule: Rest Rate -= |yaw change of NormalizedDelta(pelvis socket composed with yaw 90,
         // Current Control Rotation)| x 0.05 x SMH Energy, through Look Rotation (Read Only). rest_twist = that delta's yaw now (deg),
