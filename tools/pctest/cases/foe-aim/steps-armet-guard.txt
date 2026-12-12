@@ -1,0 +1,32 @@
+# Weak-spot aim with a helmet on (thread 32m3az): he puts an armet on (as armor/steps-armet_one_hold), then holds a
+# sword still in a guard for 50 s while a free foe in the Yard swings at him. Read "FoeAim:" armour kg per bone and spots.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.7:hsvr.fake_look 0
+0.75:hsvr.fake_look_foe 1
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+2.5:hsvr.arm_move 1
+2.8:hsvr.spawn /Game/Assets/Armor/Blueprints/Modular_Armor/BP_Armor_Modular_Core_Head_Armet.BP_Armor_Modular_Core_Head_Armet_C
+2.9:hsvr.squeeze 1 1
+3.3:hsvr.expect carried_r = 1 the armet in the hand
+3.5:hsvr.arm_park head
+3.6:hsvr.trigger 1 1
+4.6:hsvr.trigger 1 0
+4.7:hsvr.wait carried_r = 0 4 0 the armet goes on with the one hold
+9.0:hsvr.expect worn >= 11 the armet is worn
+9.1:hsvr.squeeze 1 0
+9.5:hsvr.arm_move 1
+10:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+10.5:hsvr.squeeze 1 1
+11:hsvr.arm_move 1
+12:hsvr.expect held_r = 1 a sword in the right hand
+12.5:hsvr.foe_front 180
+12.7:hsvr.foe_wake
+12.8:hsvr.mark
+40:hsvr.expect foe_dist >= 0 (record) the foe's distance, cm
+62:hsvr.expect foe_dist >= 0 (record) the foe's distance, cm
+63:quit

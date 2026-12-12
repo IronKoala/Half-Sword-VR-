@@ -1,0 +1,7 @@
+# Knockout collapse (Matthew 2026-12-10: at 0 consciousness the VR player collapses like flat, very dark vignette while down).
+# ko_cap: the game's knockout forced through its own Consciousness Cap, then woken by raising it again.
+# ko_blows / ko_blows_mortal: a foe's weapon hits your head until the game knocks you out (his "can't be KO'd in a brawl").
+ko_cap|steps-ko_cap.txt
+ko_blows|steps-ko_blows.txt|test_room_tier=3
+ko_blows_mortal|steps-ko_blows_mortal.txt|test_room_tier=3
+ko_off|steps-ko_off.txt|knockout_collapse=0

@@ -1,0 +1,14 @@
+# Dec 8 (Matthew 4:46 PM playtest: "it wasn't sitting on my shoulder like it's supposed to. It was sitting down low by my ribcage"):
+# where the flat game's own idle arm holds the back pavise against his chest (spine_05), to anchor it there in VR.
+# His loadout's light pavise hangs on his shoulder slot from the start.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.7:hsvr.player_immortal
+1:hsvr.input_mode keyboard
+8:hsvr.arm_rest_dump
+12:hsvr.arm_rest_dump
+12.5:hsvr.input_mode controllers
+12.6:hsvr.fake_head_pose 1
+12.7:hsvr.arm_move 1
+18:hsvr.arm_rest_dump
+18.1:hsvr.slot_dump
+20:quit

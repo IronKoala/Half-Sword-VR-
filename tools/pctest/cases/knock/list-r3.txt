@@ -1,0 +1,10 @@
+# Foes push you (txot25) round 3: blow follow speed (knock_damp) vs flat blow_flat 109/199/244 cm; kicks at 55/62 cm, push scale
+blow_vr_d17|steps-blow_vr.txt|knock_damp=17
+blow_vr_d25|steps-blow_vr.txt|knock_damp=25
+blow_vr_d12|steps-blow_vr.txt|knock_damp=12
+kick_flat_55|steps-kick_flat_55.txt
+kick_vr_55|steps-kick_vr_55.txt|knock_damp=17
+kick_vr_55_s3|steps-kick_vr_55.txt|knock_damp=17;knock_body_scale=3
+kick_flat_62|steps-kick_flat_62.txt
+kick_vr_62|steps-kick_vr_62.txt|knock_damp=17
+kick_vr_62_s3|steps-kick_vr_62.txt|knock_damp=17;knock_body_scale=3

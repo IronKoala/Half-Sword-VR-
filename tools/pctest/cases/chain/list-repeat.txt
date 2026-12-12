@@ -1,0 +1,7 @@
+# Flake or regression: Flail_A held still on the merged build 7323324, with and without mass conditioning, interleaved.
+flail_a|steps-flail_a.txt
+flail_a_nomass|steps-flail_a.txt|pose_chain_mass_conditioning=0
+flail_a_2|steps-flail_a.txt
+flail_a_nomass_2|steps-flail_a.txt|pose_chain_mass_conditioning=0
+flail_a_3|steps-flail_a.txt
+flail_a_nomass_3|steps-flail_a.txt|pose_chain_mass_conditioning=0

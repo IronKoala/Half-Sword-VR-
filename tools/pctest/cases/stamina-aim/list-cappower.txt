@@ -1,0 +1,8 @@
+# Stamina under the swing cap (Matthew 2026-12-11: "stamina should accommodate the new swing cap"). His installed ini; 20 s hard cuts.
+# Reference: scale 1 (flat's speed). Then his 0.8 with cap power 0 (off), 2, 3. Flat: min/medium arming empty in ~5-5.5 s.
+s1_min|steps-stamina_min.txt|test_room_foes=0;pose_swing_cap_scale=1;pose_stamina_cap_power=0
+p0_min|steps-stamina_min.txt|test_room_foes=0;pose_stamina_cap_power=0
+p2_min|steps-stamina_min.txt|test_room_foes=0;pose_stamina_cap_power=2
+p3_min|steps-stamina_min.txt|test_room_foes=0;pose_stamina_cap_power=3
+s1_med|steps-stamina_med.txt|test_room_foes=0;pose_swing_cap_scale=1;pose_stamina_cap_power=0
+p2_med|steps-stamina_med.txt|test_room_foes=0;pose_stamina_cap_power=2

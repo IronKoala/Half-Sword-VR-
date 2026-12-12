@@ -1,0 +1,10 @@
+# Foes push you (thread txot25) round 2 (kick contacts now counted before the leg damage rule; blows 900 cm/s, fresh launches)
+fight_flat1|steps-fight_flat.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+fight_vr1|steps-fight_vr.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+fight_vr_off1|steps-fight_vr.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;knock_on=0
+fight_flat2|steps-fight_flat.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+fight_vr2|steps-fight_vr.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+blow_flat|steps-blow_flat.txt
+blow_vr|steps-blow_vr.txt
+kick_flat|steps-kick_flat.txt
+kick_vr|steps-kick_vr.txt

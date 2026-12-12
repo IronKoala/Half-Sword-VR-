@@ -1,0 +1,14 @@
+# Round 27: belt items alone (no back pavise), installed build. Is the belt's seen motion on him in VR any worse than the flat game's?
+# rig = dead-still fake head/hands; his = his recorded 5.6 s still stand (real sway); flat = keyboard flat game.
+rig_1|steps-rig_still_noback.txt
+flat_1|steps-flat_still_noback.txt
+his_1|steps-his_still_noback.txt
+rig_2|steps-rig_still_noback.txt
+flat_2|steps-flat_still_noback.txt
+his_2|steps-his_still_noback.txt
+rig_3|steps-rig_still_noback.txt
+flat_3|steps-flat_still_noback.txt
+his_3|steps-his_still_noback.txt
+rig_4|steps-rig_still_noback.txt
+flat_4|steps-flat_still_noback.txt
+his_4|steps-his_still_noback.txt
