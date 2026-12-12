@@ -1,0 +1,26 @@
+# Playtest 2026-12-09 marker 2: the belt check read "Sheath_Slot_L_1 ... worst 60.28" rad/s and "12.53 m/s off the pelvis" right after a
+# lantern was hung on the belt a second time. Its first tick back was compared with the sample kept from when it last hung there.
+# This hangs the lantern, draws it, holds it 8 s (past a 5 s check), and hangs it again. Read the next "Holster jitter (5 s)" lines:
+# "slotted items seen turning on him worst" and "worst ... m/s off the pelvis as drawn" should stay near the real swing (under ~20
+# rad/s and 3 m/s), not jump to 60 rad/s or 12 m/s.
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2:hsvr.clear_belt
+2.5:hsvr.arm_move 1
+3:hsvr.squeeze 1 1
+3.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Improvized/BP_Weapon_Improv_Lantern.BP_Weapon_Improv_Lantern_C
+4.5:hsvr.expect held_r = 1 the lantern in the right hand
+5:hsvr.arm_park Sheath_Slot_R_3
+8:hsvr.squeeze 1 0
+9.5:hsvr.expect slot_r1 = 1 hung on the belt the first time
+9.7:hsvr.arm_move 1
+12:hsvr.arm_to_slot 1 0 0 0
+14:hsvr.squeeze 1 1
+15.5:hsvr.expect held_r = 1 drawn
+16:hsvr.arm_move 1
+24:hsvr.arm_park Sheath_Slot_R_3
+27:hsvr.squeeze 1 0
+28.5:hsvr.expect slot_r1 = 1 hung on the belt again
+36:quit

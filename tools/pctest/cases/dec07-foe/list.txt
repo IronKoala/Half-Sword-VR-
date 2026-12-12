@@ -4,3 +4,4 @@
 #   value foe_slot_r1 = 1 while the foe's "Weapon Slot R 1" names an item
 foe_sword_down|steps-foe_sword_down.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;test_room_tier=3;test_room_respawn=0
 foe_sword_standing|steps-foe_sword_standing.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;test_room_tier=3;test_room_respawn=0
+foe_sword_wheel|steps-foe_sword_wheel.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;test_room_tier=3;test_room_respawn=0

@@ -1,0 +1,4 @@
+# Round 25: trail diagnosis (joint stretch vs anchor offset, chain joint pull, a line at every new worst trail), his gains. Run on A and C.
+swing_flail_a|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0
+swing_flail_b|steps-swing_flail_b.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0
+swing_halberd_b|steps-swing_cmp_halberd_b.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0

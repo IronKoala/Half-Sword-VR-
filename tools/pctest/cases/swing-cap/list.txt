@@ -1,0 +1,14 @@
+# Swing speed cap (2026-12-10): VR cuts far faster than any arm (arm_move 26 at 30 rad/s: controller ~16.5 m/s) per size and weapon.
+# The held item's top grip/tip speed should land near the flat game's own (round 6: round6.md) instead of the controller's.
+min_arming|steps-min_arming.txt|
+min_mace1h|steps-min_mace1h.txt|
+min_axe2h|steps-min_axe2h.txt|
+med_arming|steps-med_arming.txt|
+med_arming_capoff|steps-med_arming.txt|pose_swing_cap=0
+med_mace1h|steps-med_mace1h.txt|
+med_mace1h_capoff|steps-med_mace1h.txt|pose_swing_cap=0
+med_axe2h|steps-med_axe2h.txt|
+med_axe2h_capoff|steps-med_axe2h.txt|pose_swing_cap=0
+max_arming|steps-max_arming.txt|
+max_mace1h|steps-max_mace1h.txt|
+max_axe2h|steps-max_axe2h.txt|

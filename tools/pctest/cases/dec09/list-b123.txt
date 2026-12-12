@@ -1,0 +1,5 @@
+# B3 vignettes: values and cap
+foot_grab|steps-foot_grab.txt
+items_first|steps-items_first.txt|test_room_foes=1
+real_punches|../punch-feel/steps-real_punches.txt
+walk|../body/steps-walk.txt
