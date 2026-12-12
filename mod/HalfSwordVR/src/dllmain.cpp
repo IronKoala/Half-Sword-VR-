@@ -27634,10 +27634,12 @@ namespace
             HSVR_LOG_EVERY(0.2, "Shove: your %ls hit by %ls's %ls (%.1f kg) at %.0f cm/s: push %.0f kg cm/s (game's %.0f)", mb.c_str(), him->GetName().c_str(),
                            his_bone.ToString().c_str(), m_his, closing, j, raw);
     }
+    void cut_copy_contact_log(Unreal::UnrealScriptFunctionCallableContext& context, UFunction* fn);
     void body_contact_hook(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
     {
         gc_sync();
         HSVR_PROF(PerfHitBody);
+        if (hsvr::now_seconds() < g_cut_trace_until) cut_copy_contact_log(context, static_cast<UFunction*>(custom_data));
         UObject* pawn = g_hitf.pawn;
         if (!pawn) return;
         UFunction* fn = static_cast<UFunction*>(custom_data);
@@ -27927,6 +27929,32 @@ namespace
             HSVR_LOG_EVERY(0.2, "Pinned item: %ls on your %ls: velocity %.0f -> %.0f cm/s, impulse %.0f -> %.0f (closing %.0f cm/s, your part %.0f cm/s, item %.1f kg, part %.1f kg%s%s)",
                            item->GetName().c_str(), bone.ToString().c_str(), speed, new_speed, impulse, new_impulse, closing, length(v_mine), m_item, m_mine,
                            flipped ? ", normal turned out of you" : "", scenery ? ", scenery: your part's speed into it" : "");
+    }
+
+    // Round 36 (test trace, during a test cut): his mesh touching his own cut-off copy: which of his bones, which copy bone, how hard.
+    void cut_copy_contact_log(Unreal::UnrealScriptFunctionCallableContext& context, UFunction* fn)
+    {
+        uint8_t* locals = context.TheStack.Locals();
+        UObject* self = context.Context;
+        if (!fn || !locals || !self || !is_a(self, STR("Willie_BP_C"))) return;
+        UObject* limb = object_property(self, STR("Dismembered Limb"));
+        if (!limb) return;
+        UObject* other_comp = nullptr;
+        FProperty* imp_p = nullptr;
+        FProperty* hit_p = nullptr;
+        for (FProperty* p : fn->ForEachProperty())
+        {
+            std::wstring n = p->GetName();
+            if (n == STR("OtherComp") || n == STR("Other Comp")) other_comp = *reinterpret_cast<UObject**>(locals + p->GetOffset_Internal());
+            else if (n == STR("NormalImpulse") || n == STR("A")) imp_p = p;
+            else if (n == STR("Hit") || n == STR("Body Hit")) hit_p = p;
+        }
+        if (other_comp != limb || !imp_p) return;
+        double ni[3];
+        read_three(locals + imp_p->GetOffset_Internal(), imp_p, ni);
+        HitInfo hit = break_hit(context, hit_p);
+        HSVR_LOG("Cut contact: his %ls touches the cut-off copy's %ls, impulse %.0f at (%.0f %.0f %.0f)", hit.my_bone.ToString().c_str(),
+                 hit.bone.ToString().c_str(), hsvr::length(hsvr::Vec3{ni[0], ni[1], ni[2]}), hit.point.x, hit.point.y, hit.point.z);
     }
 
     void install_body_contact()
