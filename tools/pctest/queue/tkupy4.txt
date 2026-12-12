@@ -1,1 +1,1 @@
-tools/pctest/cases/advance-thrust/list-r3.txt|build|r3
+tools/pctest/cases/advance-thrust/list-r4.txt|build|r4

@@ -526,6 +526,7 @@ LAYOUT = [
         ('foe_point_answers', '1 = every foe on his feet answers your point coming at him (beat it aside, step off its line, bob and weave); 0 = only the usual slip/lean/parry rolls.'),
         ('foe_point_two_skill', 'His weapon skill from which he answers your point two ways at once.'),
         ('foe_point_three_skill', 'His weapon skill from which he answers your point all three ways (beat aside, step off, weave).'),
+        ('foe_point_reach_cm', 'A point held aimed at a foe with its tip this near his body line (cm) is answered too, closing or not (0 = only a closing point).'),
         ('foe_point_beat_s', 'How long his beat sweeps across your blade (s).'),
         ('foe_point_side_s', 'How long he keeps circling off your point\'s line (s).'),
         ('pose_vr_thrust_space_cm', 'Your blade\'s tip pointed at a foe this near (cm) is a thrust ready to go: he treats it as a blade in his space (0 = off).'),

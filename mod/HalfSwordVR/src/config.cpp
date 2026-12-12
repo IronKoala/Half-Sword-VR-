@@ -537,6 +537,7 @@ namespace hsvr
         flag("foe_point_answers", c.foe_point_answers);
         num("foe_point_two_skill", c.foe_point_two_skill);
         num("foe_point_three_skill", c.foe_point_three_skill);
+        num("foe_point_reach_cm", c.foe_point_reach_cm);
         num("foe_point_beat_s", c.foe_point_beat_s);
         num("foe_point_side_s", c.foe_point_side_s);
         num("pose_vr_thrust_space_cm", c.pose_vr_thrust_space_cm);

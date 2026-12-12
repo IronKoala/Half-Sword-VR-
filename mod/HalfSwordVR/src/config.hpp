@@ -519,6 +519,8 @@ namespace hsvr
         bool foe_point_answers = true;
         double foe_point_two_skill = 0.4;
         double foe_point_three_skill = 0.75;
+        // A point held aimed at him with its tip this near his body line is answered too, closing or not (0 = only a closing point).
+        double foe_point_reach_cm = 120.0;
         double foe_point_beat_s = 0.3;
         double foe_point_side_s = 0.8;
         // A tip pointed at a foe (within pose_vr_stance_deg) within this of his body line counts as a blade in his space

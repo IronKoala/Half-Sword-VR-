@@ -36135,6 +36135,7 @@ namespace
         int point_mask = 0; // act 4: 1 beat it aside, 2 step off its line, 4 bob and weave
         double beat_side = 1.0, beat_s = 0.3; // the side his sweep starts from (+1 his right of the point), its length
         bool riposte_done = false;
+        bool last_point = false; // the last roll was for your point
         bool lean_only = false; // the slip on now is the body lean alone (act 3)
         bool slipping = false;
         // What the blow did (foe_blow_touch/_bone): when your blade first met his weapon or his hands/forearms behind it, and
@@ -36206,7 +36207,11 @@ namespace
         (void)tracked;
         double now = hsvr::now_seconds();
         FoeGuard& g = g_guard[foe];
-        if (now - g.last_blow > 0.4)
+        // A point that stays on him is answered again once his last answer to it has played out (round 3: one roll per
+        // approach left him standing on the point after it), or at once when his last roll was for a cut.
+        double answer_s = (std::max)({g.beat_s, cfg.foe_point_side_s, cfg.pose_vr_slip_s});
+        bool again = point && cfg.foe_point_answers && (g.last_point ? now - g.start > answer_s : now - g.start > 0.3);
+        if (now - g.last_blow > 0.4 || again)
         {
             double skill = std::clamp(read_number_variable(foe, STR("Weapon Skill (Temp)")), 0.0, 1.0);
             bool fallen = bool_property(foe, STR("Fallen")) || bool_property(foe, STR("Downed"));
@@ -36215,6 +36220,7 @@ namespace
             g.act = 0, g.rate_peak = 0.0, g.acc = 0.0, g.acc_t = 0.0;
             bool can_lean = !fallen && high && seq != 3.0;
             g.riposte_done = false;
+            g.last_point = point;
             // Your point held at him and coming in (a thrust, or the point walked into him; Matthew 2026-12-12: "strike
             // first, beat the point to the side, sidestep, and bob and weave"; "a knight tier foe would beat it to the side,
             // sidestep, and weave ... the lowest tier of foe should still have an answer for this and always attempt to
@@ -36473,6 +36479,12 @@ namespace
             double best_t = 1e9, best_d = 0.0, best_c = 0.0;
             bool best_point = false; // that blade is a point coming at him: aimed at his body line and its tip closing on it
             Vec3 best_at;
+            // A point held at him (aimed at his body line within pose_vr_stance_deg, its tip within foe_point_reach_cm of
+            // it), closing or not: walked in, it reaches him at walking speed with no blow for the cue (round 3: a
+            // Beggar took 210 point touches on the head and was never cued).
+            bool held_point = false;
+            Vec3 held_tip;
+            double held_td = 1e9;
             // The blade point nearest his body line, moving or held still (pose_vr_blade_space_cm, below).
             double space_d = cfg.pose_vr_blade_space_cm;
             Vec3 space_at;
@@ -36498,6 +36510,17 @@ namespace
                 // a weapon at them, they don't seem to understand that that means I'm primed to thrust"): within
                 // pose_vr_thrust_space_cm of his body line and aimed at it within pose_vr_stance_deg, the tip counts as in
                 // his space, scaled so that cm out there weighs as pose_vr_blade_space_cm does for a blade beside him.
+                if (cfg.foe_point_answers && cfg.foe_point_reach_cm > 0.0)
+                {
+                    double bl = std::sqrt(l2);
+                    Vec3 along = seg * (1.0 / bl);
+                    Vec3 tb = ll > 1.0 ? pelvis + line * std::clamp(((b.tip - pelvis).x * line.x + (b.tip - pelvis).y * line.y + (b.tip - pelvis).z * line.z) / ll, 0.0, 1.0) : chest;
+                    Vec3 tt = tb - b.tip;
+                    double td = hsvr::length(tt);
+                    double aim = td > 1.0 ? (along.x * tt.x + along.y * tt.y + along.z * tt.z) / td : 1.0;
+                    if (td <= cfg.foe_point_reach_cm && td < held_td && aim >= std::cos(cfg.pose_vr_stance_deg * 3.14159265358979 / 180.0))
+                        held_point = true, held_tip = b.tip, held_td = td;
+                }
                 if (cfg.pose_vr_thrust_space_cm > cfg.pose_vr_blade_space_cm && cfg.pose_vr_blade_space_cm > 20.0)
                 {
                     double bl = std::sqrt(l2);
@@ -36542,6 +36565,13 @@ namespace
             // (foe spacing runs 2026-12-10, 4 runs each: guard Threatened 20% -> 53%, distance 1.5 -> 1.75 m without it).
             if (in_space && cfg.pose_vr_blade_space_guard_off && hsvr::now_seconds() - g_guard_stance_t < 0.1) in_space = false;
             if (in_space) blade_in_space(foe, chest, space_at, space_d, best_t < 0.35);
+            if (held_point && !(best_t < 0.35))
+            {
+                double ly, lz, gx, gy;
+                guard_point(foe, chest, held_tip, ly, lz, gx, gy);
+                foe_guard_blow(foe, object_property(foe, STR("Controller")), held_tip.z > chest.z, gx, gy, true);
+                HSVR_LOG_EVERY(0.5, "Threat: your point held %.0f cm from %ls's body line, aimed at it: he answers it", held_td, foe->GetName().c_str());
+            }
             if (best_t >= 1e9) continue;
             bool immediate = best_t < 0.35;
             Call cue(foe, STR("Send Threat Location R"));
