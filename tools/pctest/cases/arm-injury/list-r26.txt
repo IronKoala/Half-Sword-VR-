@@ -1,0 +1,3 @@
+# Round 26 (fyu1tc): cut-off forearm with the game's capsule placement read, not applied
+r26_vr_arm_cut_take|steps-r26_vr_arm_cut_take.txt
+r26_vr_arm_cut_ctl|steps-arm_cut.txt
