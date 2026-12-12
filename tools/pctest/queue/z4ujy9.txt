@@ -1,6 +1,5 @@
-ROUND 5: FAIR A/B + SWORD (no install, no ini change). Same build as round 4 (28540540, dll 2D0ADE79; only case files changed, no rebuild).
-Run tools/pctest/cases/z4ujy9/list-r5.txt on copy H, one launch, -NoConfirm. Gate per heavy case as before. For the sword cases,
-check the log shows the ArmingSword held in the right hand when the pictures are taken (not Weapon_Fists); if it's fists, say so.
-Pictures + 2x crops to tools/pctest/evidence/z4ujy9/r5/<case>-<snap>.png; lines-<case>.txt as round 4 (+ "Hold: right", "Grab: right").
-Commit only those files, push. Report: pass/fail, every finger_dump line, and for each heavy case the "settled ... deg off the grip
-line" line and the "Wrist: left fist turned" line.
+ROUND 6: SWORD A/B + HEAVY PAIR (no install, no ini change). Same dll as rounds 4-5 (28540540 code, 2D0ADE79; only case files
+changed, no rebuild). Run tools/pctest/cases/z4ujy9/list-r6.txt on copy H, one launch, -NoConfirm. Gate the heavy cases as before;
+for the sword cases check a sword (not Weapon_Fists) is in the right hand at the pictures; if not, say what it was.
+Pictures + 2x crops to tools/pctest/evidence/z4ujy9/r6/; lines-<case>.txt as round 5. Commit only those, push, report pass/fail,
+every finger_dump line, and the "Fingers right" line nearest the pictures for each sword case.
