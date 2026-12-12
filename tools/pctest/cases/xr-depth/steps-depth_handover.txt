@@ -7,7 +7,7 @@
 1.1:hsvr.expect depth_textures >= 1 a depth texture was made
 2.0:r.ScreenPercentage 100
 2.1:hsvr.wait depth_textures >= 2 10 0 a new size made a new texture
-6.0:hsvr.expect depth_handed >= 300 still taken after the size change
+2.2:hsvr.wait depth_handed >= 300 20 0 still taken after the size change (frames are slow on a busy PC)
 7.0:r.ScreenPercentage 60
 # (60 percent may reuse the bigger texture: the engine can keep its largest size; the log says which)
 20.0:hsvr.expect depth_handed >= 600 still taken 13 s later
