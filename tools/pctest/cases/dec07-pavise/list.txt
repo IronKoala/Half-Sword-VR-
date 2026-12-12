@@ -1,4 +1,4 @@
-# Dec 7 playtest (pavise strapped on the left forearm). Needs the usual test hook patch (hand_at / slot_state / strap_ / mount_ / item_ expects).
+# Dec 7 playtest (pavise strapped on the left forearm). hand_at is in the mod since 93zx71 (it was an uncommitted test hook patch before; slot_state/clear_belt/mount_/item_ replaced by in-repo words).
 grip_twist_fist|steps-grip_twist_fist.txt
 two_hand_strapped|steps-two_hand_strapped.txt
 # Same with the weapon-feel thread's pole-arm drive off (round 2: two_line_max 62 vs 40-44 before merging d29d9n)

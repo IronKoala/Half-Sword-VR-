@@ -1,0 +1,22 @@
+﻿14:22:32Z his=False others=C:\HSTest\pjl86y\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\E\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+14:24:32Z his=False others=C:\HSTest\pjl86y\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\C\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\E\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+14:26:33Z his=False others=C:\HSTest\C\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\pjl86y\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+14:28:33Z his=False others=C:\HSTest\pjl86y\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+14:30:33Z his=False others=C:\HSTest\pjl86y\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\C\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+14:32:35Z his=False others=C:\HSTest\E\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\pjl86y\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+14:34:35Z his=False others=C:\HSTest\pjl86y\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+14:36:35Z his=False others=C:\HSTest\pjl86y\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\E\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+14:38:36Z his=False others=C:\HSTest\E\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\C\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+14:40:36Z his=False others=C:\HSTest\pjl86y\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\E\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+14:42:36Z his=False others=C:\HSTest\E\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\pjl86y\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\F\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+14:44:36Z his=False others=C:\HSTest\pjl86y\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\F\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\fyu1tc\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\C\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+14:46:37Z his=False others=C:\HSTest\pjl86y\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\F\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\C\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+14:48:37Z his=False others=C:\HSTest\fyu1tc\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\F\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\C\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+14:50:37Z his=False others=C:\HSTest\fyu1tc\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+14:52:37Z his=False others=C:\HSTest\fyu1tc\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\C\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+30 min up: starting with others running
+14:52:37Z run a start, others: C:\HSTest\fyu1tc\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\C\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+14:58:49Z run a end
+14:58:49Z run b start, others: C:\HSTest\fyu1tc\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe, C:\HSTest\F\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+15:04:59Z run b end
+done

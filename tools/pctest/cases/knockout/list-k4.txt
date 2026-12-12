@@ -1,0 +1,3 @@
+# k4: how the game wakes and gets him up on its own, flat vs VR (2c4bca6)
+flat_wake|steps-flat_wake.txt
+vr_wake|steps-vr_wake.txt

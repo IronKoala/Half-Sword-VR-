@@ -1,0 +1,10 @@
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+vr_cut_1,fresh,1,1,2,0,pass,22,1010 708,,71.7
+vr_cut_2,fresh,2,1,2,0,pass,21,722 1001,,71.7
+vr_cut_3,fresh,3,1,2,0,pass,21,722 1001,,71.7
+vr_thrust_c20_1,fresh,4,1,2,0,pass,25,923 927,,68.2
+vr_thrust_c20_2,fresh,5,1,2,0,pass,25,1010 708,,71.6
+vr_thrust_c20_low20_1,fresh,6,1,2,0,pass,25,722 1001,,66.7
+vr_thrust_c20_low20_2,fresh,7,1,2,0,pass,25,460 477,,71.3
+vr_thrust_c20_low35_1,fresh,8,1,2,0,SLOW,25,482 958,,54.2
+vr_thrust_c20_low35_2,fresh,9,1,2,0,pass,25,945 490,,70.2

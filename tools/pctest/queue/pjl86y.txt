@@ -1,0 +1,48 @@
+# Queue for thread pjl86y ("Fix crossbow bolt loading and grip": xbow_r/xbow_l never take a bolt from the quiver since ~Nov 28;
+# two_crossbow grips 4 cm off the two-hand pose). Branch claude/project-thread-pjl86y (from tkext1 5b70a8c = installed 6EA8A7EE).
+# The PC session runs each ROUND once, in order, then keeps polling this file on origin claude/project-thread-pjl86y
+# (git fetch every ~3 min; at most 4 h idle, then stop) for new rounds. A line "STOP" ends the session.
+# Write reports as files under docs/research/pjl86y/ on this branch, commit + push (fetch + merge first if rejected).
+
+ROUND 1: READ LOGS (no game, no build). Sources: the Dec 11 sweep result folders in HSVR-Private\ (names start
+sweep-k7qk7k-, e.g. sweep-k7qk7k-reg-2026-12-11T092804Z; also the r4/r5 comparison folders), case folders reg-crossbow__xbow_r,
+reg-crossbow__xbow_l, reg-two-hand__two_crossbow (shared AND fresh runs). Also the newest PASSING xbow_r run you can find from
+Nov 22-28 (any private\ results folder with a results.csv row "xbow_r ... pass", e.g. dll 984D06AB / 65EB484D runs); say which folder.
+Write docs/research/pjl86y/round1.txt with, VERBATIM (whole log lines, no paraphrase):
+ a) xbow_r fresh (sweep) case log: every line from the "hsvr.xbow_hand 0 quiver" step to the "expect bolt_l" line that starts with
+    Draw:, Grab:, Crossbow:, Holster, Hold: left, Test:, Script:, Pavise:, Two hands:, Scabbard, Wheel; plus every line in the whole
+    case log containing "Buckler" up to its first 30 (and the count of all). Plus the whole output of "hsvr.weapon_dump" and every
+    "Crossbow: report" line.
+ b) The same for xbow_l (right hand at the quiver).
+ c) The same as a) for the passing Nov xbow_r run.
+ d) two_crossbow fresh (sweep): every "Hold: BP_Weapon_Ranged_Weapon_Crossbow" line, every "Two hands" line, and every EXPECT line,
+    from 10 s to the end of the case; plus the first 20 lines containing "Grab:" or "takes its fixed pose".
+ e) The same as d) for the newest PASSING two_crossbow run from Nov 22-28 you can find (say which folder/dll), if any.
+ f) In the sweep copies' save (the copy's user\Saved\SaveGames\GameProgress.sav or whatever the sweep copy used) and in Matthew's live
+    save: is there a buckler/shield in a sheath/belt slot? (Grep the save for "Buckler" and list the surrounding readable strings.)
+Commit + push. Then keep polling for ROUND 2.
+
+ROUND 2: BUILD + TEST (do NOT install). Rules as in the session brief (own copy C:\HSTest\pjl86y, max 2 test games PC-wide, never while
+Matthew plays, /m:4). The fix: a squeeze picks the NEAREST of the bolt quiver / a belt scabbard / what hangs on his slots (the buckler in
+Weapon Slot L 2 was drawn because the draw was looked at first). The copy must have his live save (it has Shield_Buckler_3 in slot 5).
+1. Build the branch tip in C:\dev\hsvr-pjl86y as other threads build for pctest. Compile errors: paste verbatim, stop this round.
+2. run-suite.ps1 -Copy C:\HSTest\pjl86y -List tools\pctest\lists\crossbow\list.txt
+3. run-suite.ps1 -Copy C:\HSTest\pjl86y -List tools\pctest\lists\two-hand\list.txt  (only the two_crossbow line: make a temp list with
+   that one line next to the steps file, or use the runner's own case filter if it has one).
+Write docs/research/pjl86y/round2.txt: built commit + main.dll SHA1 (first 8); per case pass/fail + every FAILED expect verbatim; for
+xbow_r and xbow_l every Draw:/Crossbow:/Grab: line from the "xbow_hand ... quiver" step to "expect bolt_" verbatim. For two_crossbow
+(fresh and shared), case time 5-13 s, VERBATIM: every "Test: xbow_hand", "Pose: left arm stretched", "Pose: right arm stretched",
+"Turn: view straight ahead", "Pose: capsule velocity" (the on-screen head/chest/hips one), "Pose: actor", "Hold: left drawn hand",
+"Two hands:" and "Hold: BP_Weapon_Ranged_Weapon_Crossbow" line. Copy results to private\pjl86y\round-2\. Commit + push. Keep polling.
+
+ROUND 3: INSTALL (Matthew's standing rules: VR-mod builds are installed without asking him; his words: "Don't ask for permission. Just do
+it. Standing rule." and "install and stop asking me to install damn it"). Never while Half Sword is running (check processes; if he is
+playing, wait, cap 2 h, then report).
+1. The installed main.dll must be SHA1 00E649ED... (claude/project-thread-77we87 0825220, which this branch merges). If it is anything
+   else, STOP and report its SHA1 (another thread installed since: I must merge first).
+2. Build the branch tip (release build as other installs) in C:\dev\hsvr-pjl86y (code is the same as round 2's 91003869; only docs/queue
+   changed since).
+3. Back up the installed main.dll, GameProgress.sav and HalfSwordVR.ini to private\backup-<UTC stamp>-install-pjl86y-<commit8>.
+4. Install the new main.dll. Do not touch his ini (no new keys).
+Report: built commit, new main.dll SHA1 + CRC32, ini SHA1 (first 8, unchanged), backup folder. Then STOP (this thread is done with the PC).
+STOP

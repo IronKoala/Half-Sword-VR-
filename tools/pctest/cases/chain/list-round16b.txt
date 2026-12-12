@@ -1,0 +1,7 @@
+# Round 16b (2026-12-09): how much the head swings at the pole's tip (chain_tip_max) and against it (chain_rel_max), with his ini's gains (1.05 / 25) set in every case: as is, no heavy-weapon cut, the fixed-drive hold, no mass conditioning, head damping 0.2.
+swing_asis_2|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_nocut_2|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_flat_weight_max_floor=1
+swing_fixed_2|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_flat_arm=0
+swing_nomass_2|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_chain_mass_conditioning=0
+swing_h02_2|steps-swing_flail_a_h02.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_flail_b|steps-swing_flail_b.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25

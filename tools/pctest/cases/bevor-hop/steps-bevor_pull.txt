@@ -1,0 +1,24 @@
+# Dec 10 marker m16: taking off your bevor (Neck 2) it hopped out of the hand, 30-40 cm off the palm 0.9 s after the take-off.
+# Right hand on the neck, grip + trigger 0.5 s takes it off; at 4.6 s the hand pulls it out in front. take_far_r = worst palm gap 0.5-2.5 s after.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+1.9:hsvr.expect held_r = 0 right hand empty (the test room starts him with a crossbow)
+2.0:hsvr.wear /Game/Assets/Armor/Blueprints/Modular_Armor/BP_Armor_Modular_Core_Neck_Bevor_18.BP_Armor_Modular_Core_Neck_Bevor_18_C
+2.4:hsvr.expect worn >= 1 bevor on (record the count)
+2.5:hsvr.arm_move 1
+2.9:hsvr.squeeze 1 1
+3.0:hsvr.expect grabbed_r = 0 grip closed on nothing
+3.1:hsvr.arm_park neck_01
+3.2:hsvr.wait hand_speed_r < 5 3 0.2 hand at the neck
+3.6:hsvr.trigger 1 1
+3.9:hsvr.wait carried_r = 1 1.5 0 bevor in the hand after 0.5 s
+4.2:hsvr.trigger 1 0
+4.6:hsvr.arm_move 1
+7.5:hsvr.expect grabbed_r = 1 still held 3 s later
+7.6:hsvr.expect take_far_r < 15 never pushed off the palm (Dec 10: 29-41 cm)
+7.6:hsvr.expect take_touch_r >= 0 record: samples it touched him
+7.8:hsvr.squeeze 1 0

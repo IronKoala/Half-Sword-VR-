@@ -1,0 +1,13 @@
+out C:\Users\matth\Documents\Codex\HSVR-Private\suite-93zx71-r2
+test dll 5589d55caafb492a260f399c13a9ec687bc35686
+game window: offscreen
+launch 1 (shared): test room after 19 s
+remount_far_palm                         shared  pass      pass 1 fail 0   25 s spawn 1010 708 fps 72
+remount_far_palm_b                       shared  pass      pass 1 fail 0   31 s spawn 945 490 fps 72
+grip_twist_fist                          shared  pass      pass 13 fail 0   45 s spawn 923 927 fps 71.9
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 2 min; results C:\Users\matth\Documents\Codex\HSVR-Private\suite-93zx71-r2\results.csv

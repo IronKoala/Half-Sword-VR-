@@ -1,0 +1,18 @@
+# B2 (Matthew 2026-12-09: "no physical stagger ... instead of arm drooping, we simply add arm lagging"): his right arm hurt
+# (Arm_R Health 25: the game's Arm R Tonus falls with it), the empty hand swung fast side to side. Record how far his hand
+# lags your controller (grab_lag_max_r also measures the hurt lag) and the arm's tonus in the "Arm lag:" lines.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+1.9:hsvr.expect held_r = 0 right hand empty
+2.0:hsvr.arm_move 1
+2.5:hsvr.pawn_set Arm_R Health 25
+3.0:hsvr.pawn_set Arm_R Health 25
+4.0:hsvr.arm_move 3
+7.0:hsvr.pawn_set Arm_R Health 25
+8.0:hsvr.expect grab_lag_max_r >= 0 (record) most his empty hurt hand lagged your controller, cm
+8.4:hsvr.replay_mark
+13.5:quit

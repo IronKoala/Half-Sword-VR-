@@ -1,0 +1,13 @@
+# knockout_collapse=0: the old behaviour (stays posed while the game has him asleep).
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.arm_move 1
+2.5:hsvr.pawn_set Consciousness Cap -50
+2.6:hsvr.pawn_set Consciousness 0
+2.7:hsvr.wait var:Asleep = 1 10 0 the game puts him to sleep at cap -50 (the tick raises a cap of 0 before its check)
+3.5:hsvr.expect ko_out = 0 off: the mod leaves it
+3.6:hsvr.expect posed = 1 off: still posed
+3.7:hsvr.expect ko_vignette = 0 off: no vignette
+4.0:hsvr.pawn_set Consciousness Cap 100
+4.1:hsvr.pawn_set Consciousness 100
+5:quit
