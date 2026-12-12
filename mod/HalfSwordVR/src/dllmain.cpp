@@ -14293,6 +14293,13 @@ namespace
         const Vec3 up = r.last_p + r.last_q.rotate(r.c_p);
         r.tq = (uq * r.rel_q).normalized();
         r.tp = up + uq.rotate(r.rel_p);
+        {
+            // Diagnostic (r9: drawn forearm 228 cm off the shield while the shield was 36 cm off this target).
+            const Vec3 ds = socket_location(m.mesh, sockets[side]);
+            const Vec3 dh = socket_location(m.mesh, hands[side]);
+            HSVR_LOG_EVERY(0.1, "Pavise: %s ride check: target %.1f cm off the drawn socket, |c| %.1f cm, c turn %.0f deg, last input %.1f cm off the drawn hand, this input %.1f cm from last, t %.2f, ok %d",
+                           side == 0 ? "left" : "right", length(r.tp - ds), length(r.c_p), length(scaled_axis(r.c_q)) * 57.2958, length(r.last_p - dh), length(in_p - r.last_p), r.t, (int)r.ok);
+        }
         r.last_p = in_p, r.last_q = in_q;
         // The shield's socket now.
         const Vec3 pa = component_location(m.base);

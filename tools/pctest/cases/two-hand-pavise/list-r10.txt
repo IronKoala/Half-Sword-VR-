@@ -1,0 +1,3 @@
+# 57ijhu r10: ride v3 diagnostic ("ride check" lines every 0.1 s). Run -Fresh once; send the full ride-check + Pavise + EXPECT lines.
+bash_light_r|../pavise-bash/steps-bash_light_r.txt
+bash_heavy_r|../pavise-bash/steps-bash_heavy_r.txt
