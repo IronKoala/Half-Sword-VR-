@@ -1,0 +1,8 @@
+# temp-food round 5 (thread 0m92i2): pose_rest_twist_deg (swing twist fed to the game's rest-cut rule), on vs off, flat for reference.
+r5_swing_flat_1|steps-r3_swing_flat.txt|test_room_foes=0
+r5_swing_vr_on_1|steps-r3_swing_vr.txt|test_room_foes=0
+r5_swing_vr_off|steps-r3_swing_vr.txt|test_room_foes=0;pose_rest_twist_deg=0
+r5_swing_flat_2|steps-r3_swing_flat.txt|test_room_foes=0
+r5_swing_vr_on_2|steps-r3_swing_vr.txt|test_room_foes=0
+r5_hold_vr_on|steps-r3_hold_vr.txt|test_room_foes=0
+r5_hold_flat_guard|steps-r3_hold_flat_guard.txt|test_room_foes=0

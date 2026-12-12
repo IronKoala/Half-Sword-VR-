@@ -1,0 +1,323 @@
+# temp-food swing, FLAT: the game's own temperature/nutrient tick, nothing forced after the start.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.input_mode keyboard
+2.0:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+3.0:hsvr.wait held_r = 1 3 0 sword in the right hand
+3.5:hsvr.input Right_Guard_Axis 1 40
+4.00:hsvr.pawn_set Temperature 0
+4.00:hsvr.pawn_set Stamina 100
+4.10:hsvr.expect var:Temperature >= -1000000 (record) t=0 Temperature
+4.10:hsvr.expect var:Wetness >= -1000000 (record) t=0 Wetness
+4.10:hsvr.expect var:Shivers >= -1000000 (record) t=0 Shivers
+4.10:hsvr.expect var:Stamina >= -1000000 (record) t=0 Stamina
+4.10:hsvr.expect var:Stamina_Burn >= -1000000 (record) t=0 Stamina_Burn
+4.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=0 Rest_Rate
+4.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=0 Nutrients_Due
+4.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=0 Body_Liquid
+4.10:hsvr.expect var:In_Light_Meter_(Pre_Armor) >= -1000000 (record) t=0 In_Light_Meter_(Pre_Armor)
+4.10:hsvr.expect var:Heat_Retention_Overall >= -1000000 (record) t=0 Heat_Retention_Overall
+4.10:hsvr.expect var:Fat_Rate >= -1000000 (record) t=0 Fat_Rate
+4.10:hsvr.expect var:Energy_Spent >= -1000000 (record) t=0 Energy_Spent
+4.10:hsvr.expect var:Health >= -1000000 (record) t=0 Health
+4.10:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=0 Muscle_Rate
+4.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=0 Aim_Swing_Speed
+4.10:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=0 Dodge_Rate
+4.10:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=0 Get_Up_Rate
+4.10:hsvr.expect var:Dehydration >= -1000000 (record) t=0 Dehydration
+4.30:hsvr.input Left_Mouse 8 0.3
+4.60:hsvr.input Left_Mouse -8 0.3
+4.90:hsvr.input Left_Mouse 8 0.3
+5.20:hsvr.input Left_Mouse -8 0.3
+5.50:hsvr.input Left_Mouse 8 0.3
+5.80:hsvr.input Left_Mouse -8 0.3
+6.10:hsvr.input Left_Mouse 8 0.3
+6.40:hsvr.input Left_Mouse -8 0.3
+6.70:hsvr.input Left_Mouse 8 0.3
+7.00:hsvr.input Left_Mouse -8 0.3
+7.00:hsvr.expect var:Temperature >= -1000000 (record) t=3 Temperature
+7.00:hsvr.expect var:Wetness >= -1000000 (record) t=3 Wetness
+7.00:hsvr.expect var:Shivers >= -1000000 (record) t=3 Shivers
+7.00:hsvr.expect var:Stamina >= -1000000 (record) t=3 Stamina
+7.00:hsvr.expect var:Stamina_Burn >= -1000000 (record) t=3 Stamina_Burn
+7.00:hsvr.expect var:Rest_Rate >= -1000000 (record) t=3 Rest_Rate
+7.00:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=3 Nutrients_Due
+7.00:hsvr.expect var:Body_Liquid >= -1000000 (record) t=3 Body_Liquid
+7.00:hsvr.expect var:In_Light_Meter_(Pre_Armor) >= -1000000 (record) t=3 In_Light_Meter_(Pre_Armor)
+7.00:hsvr.expect var:Heat_Retention_Overall >= -1000000 (record) t=3 Heat_Retention_Overall
+7.00:hsvr.expect var:Fat_Rate >= -1000000 (record) t=3 Fat_Rate
+7.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=3 Energy_Spent
+7.00:hsvr.expect var:Health >= -1000000 (record) t=3 Health
+7.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=3 Muscle_Rate
+7.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=3 Aim_Swing_Speed
+7.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=3 Dodge_Rate
+7.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=3 Get_Up_Rate
+7.00:hsvr.expect var:Dehydration >= -1000000 (record) t=3 Dehydration
+7.30:hsvr.input Left_Mouse 8 0.3
+7.60:hsvr.input Left_Mouse -8 0.3
+7.90:hsvr.input Left_Mouse 8 0.3
+8.20:hsvr.input Left_Mouse -8 0.3
+8.50:hsvr.input Left_Mouse 8 0.3
+8.80:hsvr.input Left_Mouse -8 0.3
+9.10:hsvr.input Left_Mouse 8 0.3
+9.40:hsvr.input Left_Mouse -8 0.3
+9.70:hsvr.input Left_Mouse 8 0.3
+10.00:hsvr.input Left_Mouse -8 0.3
+10.00:hsvr.expect var:Temperature >= -1000000 (record) t=6 Temperature
+10.00:hsvr.expect var:Wetness >= -1000000 (record) t=6 Wetness
+10.00:hsvr.expect var:Shivers >= -1000000 (record) t=6 Shivers
+10.00:hsvr.expect var:Stamina >= -1000000 (record) t=6 Stamina
+10.00:hsvr.expect var:Stamina_Burn >= -1000000 (record) t=6 Stamina_Burn
+10.00:hsvr.expect var:Rest_Rate >= -1000000 (record) t=6 Rest_Rate
+10.00:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=6 Nutrients_Due
+10.00:hsvr.expect var:Body_Liquid >= -1000000 (record) t=6 Body_Liquid
+10.00:hsvr.expect var:In_Light_Meter_(Pre_Armor) >= -1000000 (record) t=6 In_Light_Meter_(Pre_Armor)
+10.00:hsvr.expect var:Heat_Retention_Overall >= -1000000 (record) t=6 Heat_Retention_Overall
+10.00:hsvr.expect var:Fat_Rate >= -1000000 (record) t=6 Fat_Rate
+10.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=6 Energy_Spent
+10.00:hsvr.expect var:Health >= -1000000 (record) t=6 Health
+10.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=6 Muscle_Rate
+10.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=6 Aim_Swing_Speed
+10.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=6 Dodge_Rate
+10.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=6 Get_Up_Rate
+10.00:hsvr.expect var:Dehydration >= -1000000 (record) t=6 Dehydration
+10.30:hsvr.input Left_Mouse 8 0.3
+10.60:hsvr.input Left_Mouse -8 0.3
+10.90:hsvr.input Left_Mouse 8 0.3
+11.20:hsvr.input Left_Mouse -8 0.3
+11.50:hsvr.input Left_Mouse 8 0.3
+11.80:hsvr.input Left_Mouse -8 0.3
+12.10:hsvr.input Left_Mouse 8 0.3
+12.40:hsvr.input Left_Mouse -8 0.3
+12.70:hsvr.input Left_Mouse 8 0.3
+13.00:hsvr.input Left_Mouse -8 0.3
+13.00:hsvr.expect var:Temperature >= -1000000 (record) t=9 Temperature
+13.00:hsvr.expect var:Wetness >= -1000000 (record) t=9 Wetness
+13.00:hsvr.expect var:Shivers >= -1000000 (record) t=9 Shivers
+13.00:hsvr.expect var:Stamina >= -1000000 (record) t=9 Stamina
+13.00:hsvr.expect var:Stamina_Burn >= -1000000 (record) t=9 Stamina_Burn
+13.00:hsvr.expect var:Rest_Rate >= -1000000 (record) t=9 Rest_Rate
+13.00:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=9 Nutrients_Due
+13.00:hsvr.expect var:Body_Liquid >= -1000000 (record) t=9 Body_Liquid
+13.00:hsvr.expect var:In_Light_Meter_(Pre_Armor) >= -1000000 (record) t=9 In_Light_Meter_(Pre_Armor)
+13.00:hsvr.expect var:Heat_Retention_Overall >= -1000000 (record) t=9 Heat_Retention_Overall
+13.00:hsvr.expect var:Fat_Rate >= -1000000 (record) t=9 Fat_Rate
+13.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=9 Energy_Spent
+13.00:hsvr.expect var:Health >= -1000000 (record) t=9 Health
+13.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=9 Muscle_Rate
+13.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=9 Aim_Swing_Speed
+13.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=9 Dodge_Rate
+13.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=9 Get_Up_Rate
+13.00:hsvr.expect var:Dehydration >= -1000000 (record) t=9 Dehydration
+13.30:hsvr.input Left_Mouse 8 0.3
+13.60:hsvr.input Left_Mouse -8 0.3
+13.90:hsvr.input Left_Mouse 8 0.3
+14.20:hsvr.input Left_Mouse -8 0.3
+14.50:hsvr.input Left_Mouse 8 0.3
+14.80:hsvr.input Left_Mouse -8 0.3
+15.10:hsvr.input Left_Mouse 8 0.3
+15.40:hsvr.input Left_Mouse -8 0.3
+15.70:hsvr.input Left_Mouse 8 0.3
+16.00:hsvr.input Left_Mouse -8 0.3
+16.00:hsvr.expect var:Temperature >= -1000000 (record) t=12 Temperature
+16.00:hsvr.expect var:Wetness >= -1000000 (record) t=12 Wetness
+16.00:hsvr.expect var:Shivers >= -1000000 (record) t=12 Shivers
+16.00:hsvr.expect var:Stamina >= -1000000 (record) t=12 Stamina
+16.00:hsvr.expect var:Stamina_Burn >= -1000000 (record) t=12 Stamina_Burn
+16.00:hsvr.expect var:Rest_Rate >= -1000000 (record) t=12 Rest_Rate
+16.00:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=12 Nutrients_Due
+16.00:hsvr.expect var:Body_Liquid >= -1000000 (record) t=12 Body_Liquid
+16.00:hsvr.expect var:In_Light_Meter_(Pre_Armor) >= -1000000 (record) t=12 In_Light_Meter_(Pre_Armor)
+16.00:hsvr.expect var:Heat_Retention_Overall >= -1000000 (record) t=12 Heat_Retention_Overall
+16.00:hsvr.expect var:Fat_Rate >= -1000000 (record) t=12 Fat_Rate
+16.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=12 Energy_Spent
+16.00:hsvr.expect var:Health >= -1000000 (record) t=12 Health
+16.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=12 Muscle_Rate
+16.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=12 Aim_Swing_Speed
+16.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=12 Dodge_Rate
+16.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=12 Get_Up_Rate
+16.00:hsvr.expect var:Dehydration >= -1000000 (record) t=12 Dehydration
+16.30:hsvr.input Left_Mouse 8 0.3
+16.60:hsvr.input Left_Mouse -8 0.3
+16.90:hsvr.input Left_Mouse 8 0.3
+17.20:hsvr.input Left_Mouse -8 0.3
+17.50:hsvr.input Left_Mouse 8 0.3
+17.80:hsvr.input Left_Mouse -8 0.3
+18.10:hsvr.input Left_Mouse 8 0.3
+18.40:hsvr.input Left_Mouse -8 0.3
+18.70:hsvr.input Left_Mouse 8 0.3
+19.00:hsvr.input Left_Mouse -8 0.3
+19.00:hsvr.expect var:Temperature >= -1000000 (record) t=15 Temperature
+19.00:hsvr.expect var:Wetness >= -1000000 (record) t=15 Wetness
+19.00:hsvr.expect var:Shivers >= -1000000 (record) t=15 Shivers
+19.00:hsvr.expect var:Stamina >= -1000000 (record) t=15 Stamina
+19.00:hsvr.expect var:Stamina_Burn >= -1000000 (record) t=15 Stamina_Burn
+19.00:hsvr.expect var:Rest_Rate >= -1000000 (record) t=15 Rest_Rate
+19.00:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=15 Nutrients_Due
+19.00:hsvr.expect var:Body_Liquid >= -1000000 (record) t=15 Body_Liquid
+19.00:hsvr.expect var:In_Light_Meter_(Pre_Armor) >= -1000000 (record) t=15 In_Light_Meter_(Pre_Armor)
+19.00:hsvr.expect var:Heat_Retention_Overall >= -1000000 (record) t=15 Heat_Retention_Overall
+19.00:hsvr.expect var:Fat_Rate >= -1000000 (record) t=15 Fat_Rate
+19.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=15 Energy_Spent
+19.00:hsvr.expect var:Health >= -1000000 (record) t=15 Health
+19.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=15 Muscle_Rate
+19.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=15 Aim_Swing_Speed
+19.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=15 Dodge_Rate
+19.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=15 Get_Up_Rate
+19.00:hsvr.expect var:Dehydration >= -1000000 (record) t=15 Dehydration
+19.30:hsvr.input Left_Mouse 8 0.3
+19.60:hsvr.input Left_Mouse -8 0.3
+19.90:hsvr.input Left_Mouse 8 0.3
+20.20:hsvr.input Left_Mouse -8 0.3
+20.50:hsvr.input Left_Mouse 8 0.3
+20.80:hsvr.input Left_Mouse -8 0.3
+21.10:hsvr.input Left_Mouse 8 0.3
+21.40:hsvr.input Left_Mouse -8 0.3
+21.70:hsvr.input Left_Mouse 8 0.3
+22.00:hsvr.input Left_Mouse -8 0.3
+22.00:hsvr.expect var:Temperature >= -1000000 (record) t=18 Temperature
+22.00:hsvr.expect var:Wetness >= -1000000 (record) t=18 Wetness
+22.00:hsvr.expect var:Shivers >= -1000000 (record) t=18 Shivers
+22.00:hsvr.expect var:Stamina >= -1000000 (record) t=18 Stamina
+22.00:hsvr.expect var:Stamina_Burn >= -1000000 (record) t=18 Stamina_Burn
+22.00:hsvr.expect var:Rest_Rate >= -1000000 (record) t=18 Rest_Rate
+22.00:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=18 Nutrients_Due
+22.00:hsvr.expect var:Body_Liquid >= -1000000 (record) t=18 Body_Liquid
+22.00:hsvr.expect var:In_Light_Meter_(Pre_Armor) >= -1000000 (record) t=18 In_Light_Meter_(Pre_Armor)
+22.00:hsvr.expect var:Heat_Retention_Overall >= -1000000 (record) t=18 Heat_Retention_Overall
+22.00:hsvr.expect var:Fat_Rate >= -1000000 (record) t=18 Fat_Rate
+22.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=18 Energy_Spent
+22.00:hsvr.expect var:Health >= -1000000 (record) t=18 Health
+22.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=18 Muscle_Rate
+22.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=18 Aim_Swing_Speed
+22.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=18 Dodge_Rate
+22.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=18 Get_Up_Rate
+22.00:hsvr.expect var:Dehydration >= -1000000 (record) t=18 Dehydration
+22.30:hsvr.input Left_Mouse 8 0.3
+22.60:hsvr.input Left_Mouse -8 0.3
+22.90:hsvr.input Left_Mouse 8 0.3
+23.20:hsvr.input Left_Mouse -8 0.3
+23.50:hsvr.input Left_Mouse 8 0.3
+23.80:hsvr.input Left_Mouse -8 0.3
+24.10:hsvr.input Left_Mouse 8 0.3
+24.40:hsvr.input Left_Mouse -8 0.3
+24.70:hsvr.input Left_Mouse 8 0.3
+25.00:hsvr.input Left_Mouse -8 0.3
+25.00:hsvr.expect var:Temperature >= -1000000 (record) t=21 Temperature
+25.00:hsvr.expect var:Wetness >= -1000000 (record) t=21 Wetness
+25.00:hsvr.expect var:Shivers >= -1000000 (record) t=21 Shivers
+25.00:hsvr.expect var:Stamina >= -1000000 (record) t=21 Stamina
+25.00:hsvr.expect var:Stamina_Burn >= -1000000 (record) t=21 Stamina_Burn
+25.00:hsvr.expect var:Rest_Rate >= -1000000 (record) t=21 Rest_Rate
+25.00:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=21 Nutrients_Due
+25.00:hsvr.expect var:Body_Liquid >= -1000000 (record) t=21 Body_Liquid
+25.00:hsvr.expect var:In_Light_Meter_(Pre_Armor) >= -1000000 (record) t=21 In_Light_Meter_(Pre_Armor)
+25.00:hsvr.expect var:Heat_Retention_Overall >= -1000000 (record) t=21 Heat_Retention_Overall
+25.00:hsvr.expect var:Fat_Rate >= -1000000 (record) t=21 Fat_Rate
+25.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=21 Energy_Spent
+25.00:hsvr.expect var:Health >= -1000000 (record) t=21 Health
+25.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=21 Muscle_Rate
+25.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=21 Aim_Swing_Speed
+25.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=21 Dodge_Rate
+25.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=21 Get_Up_Rate
+25.00:hsvr.expect var:Dehydration >= -1000000 (record) t=21 Dehydration
+25.30:hsvr.input Left_Mouse 8 0.3
+25.60:hsvr.input Left_Mouse -8 0.3
+25.90:hsvr.input Left_Mouse 8 0.3
+26.20:hsvr.input Left_Mouse -8 0.3
+26.50:hsvr.input Left_Mouse 8 0.3
+26.80:hsvr.input Left_Mouse -8 0.3
+27.10:hsvr.input Left_Mouse 8 0.3
+27.40:hsvr.input Left_Mouse -8 0.3
+27.70:hsvr.input Left_Mouse 8 0.3
+28.00:hsvr.expect var:Temperature >= -1000000 (record) t=24 Temperature
+28.00:hsvr.expect var:Wetness >= -1000000 (record) t=24 Wetness
+28.00:hsvr.expect var:Shivers >= -1000000 (record) t=24 Shivers
+28.00:hsvr.expect var:Stamina >= -1000000 (record) t=24 Stamina
+28.00:hsvr.expect var:Stamina_Burn >= -1000000 (record) t=24 Stamina_Burn
+28.00:hsvr.expect var:Rest_Rate >= -1000000 (record) t=24 Rest_Rate
+28.00:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=24 Nutrients_Due
+28.00:hsvr.expect var:Body_Liquid >= -1000000 (record) t=24 Body_Liquid
+28.00:hsvr.expect var:In_Light_Meter_(Pre_Armor) >= -1000000 (record) t=24 In_Light_Meter_(Pre_Armor)
+28.00:hsvr.expect var:Heat_Retention_Overall >= -1000000 (record) t=24 Heat_Retention_Overall
+28.00:hsvr.expect var:Fat_Rate >= -1000000 (record) t=24 Fat_Rate
+28.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=24 Energy_Spent
+28.00:hsvr.expect var:Health >= -1000000 (record) t=24 Health
+28.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=24 Muscle_Rate
+28.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=24 Aim_Swing_Speed
+28.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=24 Dodge_Rate
+28.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=24 Get_Up_Rate
+28.00:hsvr.expect var:Dehydration >= -1000000 (record) t=24 Dehydration
+31.00:hsvr.expect var:Temperature >= -1000000 (record) t=27 Temperature
+31.00:hsvr.expect var:Wetness >= -1000000 (record) t=27 Wetness
+31.00:hsvr.expect var:Shivers >= -1000000 (record) t=27 Shivers
+31.00:hsvr.expect var:Stamina >= -1000000 (record) t=27 Stamina
+31.00:hsvr.expect var:Stamina_Burn >= -1000000 (record) t=27 Stamina_Burn
+31.00:hsvr.expect var:Rest_Rate >= -1000000 (record) t=27 Rest_Rate
+31.00:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=27 Nutrients_Due
+31.00:hsvr.expect var:Body_Liquid >= -1000000 (record) t=27 Body_Liquid
+31.00:hsvr.expect var:In_Light_Meter_(Pre_Armor) >= -1000000 (record) t=27 In_Light_Meter_(Pre_Armor)
+31.00:hsvr.expect var:Heat_Retention_Overall >= -1000000 (record) t=27 Heat_Retention_Overall
+31.00:hsvr.expect var:Fat_Rate >= -1000000 (record) t=27 Fat_Rate
+31.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=27 Energy_Spent
+31.00:hsvr.expect var:Health >= -1000000 (record) t=27 Health
+31.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=27 Muscle_Rate
+31.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=27 Aim_Swing_Speed
+31.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=27 Dodge_Rate
+31.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=27 Get_Up_Rate
+31.00:hsvr.expect var:Dehydration >= -1000000 (record) t=27 Dehydration
+34.00:hsvr.expect var:Temperature >= -1000000 (record) t=30 Temperature
+34.00:hsvr.expect var:Wetness >= -1000000 (record) t=30 Wetness
+34.00:hsvr.expect var:Shivers >= -1000000 (record) t=30 Shivers
+34.00:hsvr.expect var:Stamina >= -1000000 (record) t=30 Stamina
+34.00:hsvr.expect var:Stamina_Burn >= -1000000 (record) t=30 Stamina_Burn
+34.00:hsvr.expect var:Rest_Rate >= -1000000 (record) t=30 Rest_Rate
+34.00:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=30 Nutrients_Due
+34.00:hsvr.expect var:Body_Liquid >= -1000000 (record) t=30 Body_Liquid
+34.00:hsvr.expect var:In_Light_Meter_(Pre_Armor) >= -1000000 (record) t=30 In_Light_Meter_(Pre_Armor)
+34.00:hsvr.expect var:Heat_Retention_Overall >= -1000000 (record) t=30 Heat_Retention_Overall
+34.00:hsvr.expect var:Fat_Rate >= -1000000 (record) t=30 Fat_Rate
+34.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=30 Energy_Spent
+34.00:hsvr.expect var:Health >= -1000000 (record) t=30 Health
+34.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=30 Muscle_Rate
+34.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=30 Aim_Swing_Speed
+34.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=30 Dodge_Rate
+34.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=30 Get_Up_Rate
+34.00:hsvr.expect var:Dehydration >= -1000000 (record) t=30 Dehydration
+37.00:hsvr.expect var:Temperature >= -1000000 (record) t=33 Temperature
+37.00:hsvr.expect var:Wetness >= -1000000 (record) t=33 Wetness
+37.00:hsvr.expect var:Shivers >= -1000000 (record) t=33 Shivers
+37.00:hsvr.expect var:Stamina >= -1000000 (record) t=33 Stamina
+37.00:hsvr.expect var:Stamina_Burn >= -1000000 (record) t=33 Stamina_Burn
+37.00:hsvr.expect var:Rest_Rate >= -1000000 (record) t=33 Rest_Rate
+37.00:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=33 Nutrients_Due
+37.00:hsvr.expect var:Body_Liquid >= -1000000 (record) t=33 Body_Liquid
+37.00:hsvr.expect var:In_Light_Meter_(Pre_Armor) >= -1000000 (record) t=33 In_Light_Meter_(Pre_Armor)
+37.00:hsvr.expect var:Heat_Retention_Overall >= -1000000 (record) t=33 Heat_Retention_Overall
+37.00:hsvr.expect var:Fat_Rate >= -1000000 (record) t=33 Fat_Rate
+37.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=33 Energy_Spent
+37.00:hsvr.expect var:Health >= -1000000 (record) t=33 Health
+37.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=33 Muscle_Rate
+37.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=33 Aim_Swing_Speed
+37.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=33 Dodge_Rate
+37.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=33 Get_Up_Rate
+37.00:hsvr.expect var:Dehydration >= -1000000 (record) t=33 Dehydration
+40.00:hsvr.expect var:Temperature >= -1000000 (record) t=36 Temperature
+40.00:hsvr.expect var:Wetness >= -1000000 (record) t=36 Wetness
+40.00:hsvr.expect var:Shivers >= -1000000 (record) t=36 Shivers
+40.00:hsvr.expect var:Stamina >= -1000000 (record) t=36 Stamina
+40.00:hsvr.expect var:Stamina_Burn >= -1000000 (record) t=36 Stamina_Burn
+40.00:hsvr.expect var:Rest_Rate >= -1000000 (record) t=36 Rest_Rate
+40.00:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=36 Nutrients_Due
+40.00:hsvr.expect var:Body_Liquid >= -1000000 (record) t=36 Body_Liquid
+40.00:hsvr.expect var:In_Light_Meter_(Pre_Armor) >= -1000000 (record) t=36 In_Light_Meter_(Pre_Armor)
+40.00:hsvr.expect var:Heat_Retention_Overall >= -1000000 (record) t=36 Heat_Retention_Overall
+40.00:hsvr.expect var:Fat_Rate >= -1000000 (record) t=36 Fat_Rate
+40.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=36 Energy_Spent
+40.00:hsvr.expect var:Health >= -1000000 (record) t=36 Health
+40.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=36 Muscle_Rate
+40.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=36 Aim_Swing_Speed
+40.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=36 Dodge_Rate
+40.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=36 Get_Up_Rate
+40.00:hsvr.expect var:Dehydration >= -1000000 (record) t=36 Dehydration
+40.50:quit

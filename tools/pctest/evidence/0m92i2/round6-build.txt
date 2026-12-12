@@ -1,0 +1,96 @@
+﻿0m92i2 round 6 build of branch tip 97685f4e FAILED (cmake --build build-mod --config Game__Shipping__Win64 --target HalfSwordVR). No test run, nothing installed.
+
+Compiler errors:
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(196,37): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(229,48): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(808,45): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(826,40): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(845,40): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(895,47): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(1025,37): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(1041,41): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(1062,37): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(2284,44): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(2308,48): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(6867,44): warning C4996: 'RC::Unreal::UStruct::ForEachFunction': Use TFieldRange<UFunction>(struct, EFieldIterationFlags::None) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(6879,44): warning C4996: 'RC::Unreal::UStruct::ForEachFunction': Use TFieldRange<UFunction>(struct, EFieldIterationFlags::None) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(6885,44): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(6922,44): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(7388,40): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(7413,40): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(8882,33): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(9033,33): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(9108,40): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(10911,35): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(11723,33): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(12227,59): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(12538,36): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(15799,37): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(15835,33): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(16054,50): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(17345,40): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(18282,35): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(18295,35): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(19225,39): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(19975,33): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(20102,44): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(20418,35): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(20453,33): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(25839,37): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(26080,37): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(26119,33): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(26224,33): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(26553,37): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(26734,37): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(26853,37): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(26995,33): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(27028,33): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(27099,33): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(27428,33): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(27525,51): warning C4996: 'RC::Unreal::FNameEntryId::operator RC::Unreal::uint32': Use ToUnstableInt() instead - this implicit conversion will be removed in a future version [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(27562,76): warning C4996: 'RC::Unreal::FNameEntryId::operator RC::Unreal::uint32': Use ToUnstableInt() instead - this implicit conversion will be removed in a future version [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(28656,37): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(28846,35): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(29021,45): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(29386,42): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(29509,45): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(29701,39): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(29742,37): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(29749,85): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(32246,35): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(33511,44): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(33586,43): warning C4996: 'RC::Unreal::UStruct::ForEachProperty': Use TFieldRange<FProperty>(struct, EFieldIterationFlags::IncludeDeprecated) directly [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(36039,9): error C2447: '{': missing function header (old-style formal list?) [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(47381,48): error C2065: 'ev_pre': undeclared identifier [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(47382,49): error C2065: 'ev_post': undeclared identifier [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(47392,21): error C3861: 'game_tick': identifier not found [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(47390,15): error C2665: 'RC::Unreal::Hook::RegisterEngineTickPreCallback': no overloaded function could convert all the argument types [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+C:\dev\hsvr-0m92i2\mod\HalfSwordVR\src\dllmain.cpp(47412,1): error C1004: unexpected end-of-file found [C:\dev\hsvr-0m92i2\build-mod\HalfSwordVR\HalfSwordVR.vcxproj]
+
+dllmain.cpp lines 36020-36045:
+36020:                 (g_receive_tick ? function == g_receive_tick : function->GetName() == STR("ReceiveTick")))
+36021:             {
+36022:                 static UObject* me = nullptr;
+36023:                 static double look_at = 0.0;
+36024:                 double t = hsvr::now_seconds();
+36025:                 if (t >= look_at) look_at = t + 1.0, me = nullptr, find_pawn_mesh(&me);
+36026:                 if (context == me)
+36027:                 {
+36028:                     if (hsvr::config().dev_ai_threat_log > 0.0) ai_threat_log(context);
+36029:                     weapon_push_tick(context);
+36030:                     burn_watch_tick(context);
+36031:                 }
+36032:             }
+36033:             return;
+36034:         }
+36035:         if (!is_receive_tick(context, function)) return;
+36036:         scabbard_restore(context); // first, posed or not: it was hidden for his tick only
+36037:         burn_watch_tick(context);
+36038:         }
+36039:         for (auto& pin : g_pawn_pins) set_variable(context, pin.first.c_str(), pin.second, nullptr, nullptr);
+36040:         if (!g_pose_active.load()) mount_tick(context); // its anchor follows the arm posed or not
+36041:         bool capsule_done = false;
+36042:         if (g_pose_active.load())
+36043:         {
+36044:             { HSVR_SUB("after:keep_player_off_knees"); keep_player_off_knees(context, true); }
+36045:             { HSVR_SUB("after:crouch_after_tick"); crouch_after_tick(context); }
