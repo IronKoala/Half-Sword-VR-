@@ -5,6 +5,7 @@
 #include "log.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <atomic>
 #include <cstring>
@@ -495,6 +496,9 @@ namespace hsvr
             s.head_valid = true;
             s.head = *head;
         }
+        // Real time of this read, for the jump filter's step allowance (ctl_jump_filter.hpp: the predicted XrTime
+        // alone is not the interval between reads).
+        const int64_t wall_ns = (int64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
         for (int h = 0; h < 2; ++h)
         {
             HandState& hand = s.hand[h];
@@ -515,14 +519,14 @@ namespace hsvr
                 const float head_p[3] = {head ? head->px : 0.0f, head ? head->py : 0.0f, head ? head->pz : 0.0f};
                 CtlJumpFilter& jf = g_jump[h];
                 const XrPoseRaw live = hand.grip;
-                CtlJumpEvent ev = jf.update(js, hand.grip, hand.aim, hand.aim_valid, head ? head_p : nullptr, time);
+                CtlJumpEvent ev = jf.update(js, hand.grip, hand.aim, hand.aim_valid, head ? head_p : nullptr, time, wall_ns);
                 hand.jump_held = jf.holding || jf.ease_left_s > 0.0;
                 const char* side = kHandName[h];
                 switch (ev)
                 {
                 case CtlJumpEvent::started:
-                    HSVR_LOG("Controllers: %s controller tracking jumped %.1f cm in %.1f ms (%.0f cm/s vs the head, limit %.0f) to (%.1f %.1f %.1f) cm, flags 0x%x: holding its last pose",
-                             side, jf.last_step_cm, jf.last_dt_ms, jf.last_step_cms, js.jump_cms, live.px * 100.0f, live.py * 100.0f, live.pz * 100.0f,
+                    HSVR_LOG("Controllers: %s controller tracking jumped %.1f cm in %.1f ms (predicted %.1f ms, real %.1f ms; %.0f cm/s vs the head, limit %.0f) to (%.1f %.1f %.1f) cm, flags 0x%x: holding its last pose",
+                             side, jf.last_step_cm, jf.last_dt_ms, jf.last_pred_dt_ms, jf.last_wall_dt_ms, jf.last_step_cms, js.jump_cms, live.px * 100.0f, live.py * 100.0f, live.pz * 100.0f,
                              (unsigned)hand.grip_flags);
                     break;
                 case CtlJumpEvent::jumped_back:
