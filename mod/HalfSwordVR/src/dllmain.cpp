@@ -23213,22 +23213,57 @@ namespace
     struct WeaponTier
     {
         UObject* cls = nullptr;
+        FName marker;
         int tier = -1;
         std::string why;
     };
+    // A converted weapon (mod HalfSwordCustomWeapon) rides on a game weapon's class and parts (its "carrier"), so the class
+    // and parts give the carrier's tier. Its passport Name is the converter's marker ("cw <id>", "cw sword <id>") and its
+    // passport Tier the tier chosen in the converter (Matthew 2026-12-12: "if a lord is wielding a militia tier weapon, it's a
+    // lot easier than if a beggar was wielding that same militia weapon"). Returns the passport's Name and its Tier byte (-1: none).
+    FName passport_marker(UObject* weapon, int& tier)
+    {
+        tier = -1;
+        FProperty* pp = prop_chain(weapon, STR("Weapon Passport"));
+        UScriptStruct* type = struct_type(pp);
+        static UScriptStruct* seen = nullptr;
+        static FProperty *name_p = nullptr, *tier_p = nullptr;
+        if (type != seen)
+        {
+            seen = type;
+            name_p = bp_struct_member(type, STR("Name"));
+            tier_p = bp_struct_member(type, STR("Tier"));
+            if (name_p && name_p->GetClass().GetName() != STR("NameProperty")) name_p = nullptr;
+            if (tier_p && tier_p->GetClass().GetName() != STR("ByteProperty") && tier_p->GetClass().GetName() != STR("EnumProperty")) tier_p = nullptr;
+        }
+        if (!type || !name_p) return FName();
+        const uint8_t* base = reinterpret_cast<const uint8_t*>(weapon) + pp->GetOffset_Internal();
+        const FName name = *reinterpret_cast<const FName*>(base + name_p->GetOffset_Internal());
+        if (tier_p) tier = base[tier_p->GetOffset_Internal()]; // used only when the Name is a converter marker
+        return name;
+    }
     std::unordered_map<UObject*, WeaponTier> g_weapon_tier;
     const WeaponTier& weapon_tier(UObject* weapon)
     {
         static const WeaponTier none;
         if (!weapon || is_fist(weapon)) return none;
         WeaponTier& w = g_weapon_tier[weapon];
-        if (w.cls == weapon->GetClassPrivate() && w.cls) return w;
+        int cw_tier = -1;
+        const FName marker = passport_marker(weapon, cw_tier);
+        if (w.cls == weapon->GetClassPrivate() && w.cls && w.marker == marker) return w;
+        if (cw_tier > 8 || marker.ToString().rfind(STR("cw "), 0) != 0) cw_tier = -1;
         w = WeaponTier{};
         w.cls = weapon->GetClassPrivate();
+        w.marker = marker;
         auto narrow = [](const std::wstring& s) { return std::string(s.begin(), s.end()); };
         std::wstring found;
-        int t = premade_tier(weapon, found);
-        if (t >= 0)
+        int t = cw_tier >= 0 ? cw_tier : premade_tier(weapon, found);
+        if (cw_tier >= 0)
+        {
+            w.tier = cw_tier;
+            w.why = "converted weapon, tier chosen in the converter (passport " + narrow(marker.ToString()) + ")";
+        }
+        else if (t >= 0)
         {
             w.tier = t;
             w.why = "ready-made " + narrow(found);
