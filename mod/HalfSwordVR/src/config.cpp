@@ -907,6 +907,7 @@ namespace hsvr
         flag("joint_break_twist_needs_wrist", c.joint_break_twist_needs_wrist);
         flag("joint_break_neck_two_hands_head", c.joint_break_neck_two_hands_head);
         num("joint_break_wrist_free_deg", c.joint_break_wrist_free_deg);
+        num("joint_break_neck_wrist_free_deg", c.joint_break_neck_wrist_free_deg);
         num("joint_break_wrench_nm_per_deg", c.joint_break_wrench_nm_per_deg);
         num("joint_break_wrench_from_deg", c.joint_break_wrench_from_deg);
         num("joint_break_wrench_max_nm", c.joint_break_wrench_max_nm);
@@ -931,6 +932,8 @@ namespace hsvr
         flag("pose_hurt_arm_lag", c.pose_hurt_arm_lag);
         flag("pose_grab_neck_precise", c.pose_grab_neck_precise);
         flag("pose_grab_head_keep", c.pose_grab_head_keep);
+        flag("pose_grab_head_above_neck", c.pose_grab_head_above_neck);
+        num("pose_grab_head_above_neck_cm", c.pose_grab_head_above_neck_cm);
         num("pose_grab_body_slip_below_t", c.pose_grab_body_slip_below_t);
         num("pose_grab_body_let_go_cm", c.pose_grab_body_let_go_cm);
         flag("input_hand_tracking", c.input_hand_tracking);
@@ -1125,8 +1128,8 @@ namespace hsvr
         flag("injury_limbs", c.injury_limbs);
         num("injury_limb_health", c.injury_limb_health);
         num("injury_one_leg_speed", c.injury_one_leg_speed);
-        flag("injury_two_legs_fall", c.injury_two_legs_fall);
-        flag("injury_back_broken_falls", c.injury_back_broken_falls);
+        flag("injury_leg_collapse", c.injury_leg_collapse);
+        num("injury_fall_wait_s", c.injury_fall_wait_s);
         num("injury_dislocated_follow_s", c.injury_dislocated_follow_s);
         num("injury_dislocated_sag_cm", c.injury_dislocated_sag_cm);
         flag("injury_swing_relocate", c.injury_swing_relocate);
