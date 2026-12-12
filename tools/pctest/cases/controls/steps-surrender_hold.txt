@@ -1,0 +1,12 @@
+# Surrender (surrender_input 1, Steam Frame left D-pad Right): the button sends the game's own G press and release.
+# Held past the game's hold (about 2 s at full health) with the fight still on, he gives up as with G held in flat.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+2.0:hsvr.mark
+2.0:hsvr.expect var:Give_Up = 0 not given up before
+2.0:hsvr.expect var:Health >= 0 (record) his health (the hold's length follows it)
+2.2:hsvr.press_surrender 1
+5.2:hsvr.expect surrender_presses = 1 one G press sent
+5.2:hsvr.expect var:Give_Up = 1 held 3 s: he gave up (the game's own surrender)
+5.3:hsvr.press_surrender 0

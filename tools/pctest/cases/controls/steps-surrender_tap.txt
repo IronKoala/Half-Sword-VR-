@@ -1,0 +1,9 @@
+# A quick tap of the surrender button (under the game's 0.2 s) is G tapped: no surrender (flat: an insult line).
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+2.0:hsvr.mark
+2.2:hsvr.press_surrender 1
+2.3:hsvr.press_surrender 0
+3.5:hsvr.expect surrender_presses = 1 one G press sent
+3.5:hsvr.expect var:Give_Up = 0 tap: no surrender

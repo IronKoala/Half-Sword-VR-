@@ -1510,8 +1510,8 @@ namespace hsvr
         // Body Skill, stamina drains faster, it ends by itself at stamina 0.5 or consciousness 50). Control: 0 = off, 1 = a short tap (under kick_tap_s) of right A (since the
         // kick took the right stick click, 2026-12-07), 2 = right stick click (the old way).
         int slowmo_input = 1;
-        // Surrender: the game's G key (held: surrender while the fight is on, or continue after a won one; pressed twice:
-        // bite). surrender_input 1 = left D-pad Right on the Steam Frame controllers (the only free button; other
+        // Surrender: the game's G key (held about 2 s at full health, less when hurt: surrender while the fight is on, or
+        // continue after a won one; a quick tap: an insult; pressed twice: bite; pressed after giving up: takes it back). surrender_input 1 = left D-pad Right on the Steam Frame controllers (the only free button; other
         // controllers have none), 0 = off. The button calls the game's own G pressed/released events, so the game decides
         // everything exactly as with G (Matthew 2026-12-12 playtest: VR had no way to surrender). A press that comes with
         // the bug marker (D-pad Left, same thumb) within jump_marker_guard_s is dropped.
