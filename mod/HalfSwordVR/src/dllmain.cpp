@@ -3521,6 +3521,17 @@ namespace
                 double t = now * w + side * 0.3, st = std::sin(t);
                 local = Vec3{45.0, out * 10.0 + 55.0 * st, 5.0 - 30.0 * st * st};
             }
+            else if (mode == 28)
+            {
+                // Chest-centred cut, hsvr.arm_move 28 <rad/s>: mode 26's smooth cut, swept +-55 cm about his chest's midline at chest
+                // height (modes 21/26 swing about the shoulder, so the right hand spends half of each cut past the right edge of the
+                // game's aim disc and the swing feed sees a hand running round the rim; a flat mouse cut runs the aim straight
+                // through the centre, -90..90 on X: temp-food round 9).
+                double w = (std::max)(1.0, g_fake_two_up.load());
+                double t = now * w + side * 0.3, st = std::sin(t);
+                Vec3 c = body.inverse().rotate(socket_location(g_pose.driver, bone_fname("spine_03")) - shoulder);
+                local = Vec3{45.0, c.y + 55.0 * st, c.z - 20.0 * st * st};
+            }
             else if (mode == 27)
             {
                 // Single cuts (parry tests), hsvr.arm_move 27 <cut ms>: the right hand waits wound up high on its side, cuts
