@@ -139,3 +139,19 @@ simulate calls made on his mesh through ProcessEvent (the mod or C++), besides s
        (~1.0-1.5 s): does his lowerarm_l (stump) body or the copy jump, and what else happens then (the fake hand track wrapping,
        a grab, a hit, the copy touching his body or the floor)?
    Commit + push. KEEP POLLING for ROUND 33.
+
+ROUND 33: WHAT SWITCHES HIS POSED BODIES BACK TO SIMULATING EVERY FRAME? (research only, no build, no install). Round 32: told kinematic
+once, they simulate again by the next frame; no script or ProcessEvent call on his mesh does it (force watch: only the mod's mesh
+placement). So it is C++: the engine, or the game's own small C++ module (the one Craft Anything could open). Read, don't run anything:
+1. Engine source (5.4.4 copy; names only, no code quotes): every place that sets a physics body's object state to dynamic on the game
+   side or the physics side (the state setter's callers: add-force / add-torque / add-impulse helpers, wake-up, sleep, kinematic switch,
+   proxy push/pull, physics-thread force APIs used by sim callbacks / async physics tick). For each: does it run every frame for a
+   character's skeletal mesh (CharacterMovement incl. downward/repulsion/impact forces, physics handle tick, physical animation tick,
+   skeletal mesh tick / end-physics sync, constraint components, ragdoll-related ticks), and which settings gate it?
+2. The game's own C++ module (private only; never into the repo): which engine physics calls does it import/use (add force, impulse,
+   torque, set velocity, physics handle, async physics tick / sim callback, set simulate/kinematic, body instance access)? Any class that
+   ticks every frame and touches his mesh's bodies? Which Blueprint-callable functions does it expose (names), and does Willie's tick
+   call one each frame?
+3. docs/research/fyu1tc/round33.md (plain words; check_private.py passes): the list from 1 with "per frame for him?" yes/no/maybe and why;
+   the game-module findings in prose (no code, no offsets); the best 1-3 suspects, and a test that would tell them apart (e.g. a setting to
+   switch off, or a C++ read of one body's physics-side state at points in the frame). Commit + push. KEEP POLLING for ROUND 34.
