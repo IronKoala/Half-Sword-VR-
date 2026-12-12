@@ -3177,6 +3177,7 @@ namespace
 
     void set_simulate(UObject* mesh, bool simulate, bool report);
     void knock_reset_body();
+    int byte_result(Call& c);
     // Dead, or fallen with both legs out: the mod stops posing him (the game's body, physics on, as
     // in the flat game) and the view follows his head bone. Back up when a leg recovers (not dead).
     // Returns true while he is down (pose_body does nothing else then).
