@@ -1,0 +1,6 @@
+r6_vr_calf_cut_2|steps-r6_vr_calf_cut.txt
+r6_vr_calf_cut_3|steps-r6_vr_calf_cut.txt
+r6_vr_thigh_cut_1|steps-r6_vr_thigh_cut.txt
+r6_vr_thigh_cut_2|steps-r6_vr_thigh_cut.txt
+r6_vr_thigh_cut_3|steps-r6_vr_thigh_cut.txt
+r18_vr_ko_capsule|steps-r10_vr_ko_capsule.txt

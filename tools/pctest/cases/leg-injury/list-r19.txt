@@ -1,0 +1,3 @@
+# Round 19 (fyu1tc): a foot cut, then the calf above it: the calf copy's foot, flat vs VR.
+r19_flat_foot_then_calf|steps-r19_flat_foot_then_calf.txt
+r19_vr_foot_then_calf|steps-r19_vr_foot_then_calf.txt

@@ -3256,7 +3256,7 @@ namespace
         UObject* limb = pawn ? object_property(pawn, STR("Dismembered Limb")) : nullptr;
         if (!limb || gone(limb)) return;
         std::string s;
-        for (const char* b : {"pelvis", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"})
+        for (const char* b : {"pelvis", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r", "ball_r", "upperarm_l", "lowerarm_l", "hand_l"})
         {
             Call cm(limb, STR("GetCenterOfMass"));
             cm.name(STR("BoneName"), bone_fname(b));
@@ -16573,7 +16573,18 @@ namespace
         const uint8_t* code = context.TheStack.Code();
         uint8_t* locals = context.TheStack.Locals();
         static int logged = 0;
-        if (code && locals && code[0] == 0x00)
+        // Round 18: the hook's frame is IsSimulatingPhysics's own (Node() = IsSimulatingPhysics, Code() null): its Locals are
+        // the call's parameters, BoneName among them.
+        if (UFunction* node = context.TheStack.Node(); node && locals && node->GetName() == STR("IsSimulatingPhysics"))
+        {
+            for (FProperty* p : node->ForEachProperty())
+                if (p->GetName() == STR("BoneName") && p->GetClass().GetName() == STR("NameProperty"))
+                {
+                    g_cut_sim_bone = *reinterpret_cast<FName*>(locals + p->GetOffset_Internal());
+                    g_cut_sim_bone_known = true;
+                }
+        }
+        else if (code && locals && code[0] == 0x00)
         {
             FProperty* p = nullptr;
             std::memcpy(&p, code + 1, sizeof(p));
@@ -17852,8 +17863,35 @@ namespace
             cc.run();
             UObject* c1 = cc.object_result(STR("OutComponent1"));
             UObject* c2 = cc.object_result(STR("OutComponent2"));
-            HSVR_LOG("Cut watch: hold constraint %ls broken %d, links %ls and %ls", c->GetName().c_str(), r ? (int)read_param_bool(br.buffer.data(), r) : -1,
-                     c1 ? c1->GetName().c_str() : STR("none"), c2 ? c2->GetName().c_str() : STR("none"));
+            Call f(c, STR("GetConstraintForce"));
+            bool fr = f.run();
+            HSVR_LOG("Cut watch: hold constraint %ls broken %d, links %ls and %ls, force lin %.0f ang %.0f", c->GetName().c_str(), r ? (int)read_param_bool(br.buffer.data(), r) : -1,
+                     c1 ? c1->GetName().c_str() : STR("none"), c2 ? c2->GetName().c_str() : STR("none"), fr ? length(f.vec(STR("OutLinearForce"))) : -1.0,
+                     fr ? length(f.vec(STR("OutAngularForce"))) : -1.0);
+            // Both ends' Spawn Bone bodies: his and the copy's (round 19: in VR the copy fell to the floor with the hold unbroken).
+            for (UObject* end : {mesh, limb})
+            {
+                if (!end || gone(end)) continue;
+                Call cm(end, STR("GetCenterOfMass"));
+                cm.name(STR("BoneName"), spawn);
+                Vec3 com = cm.run() ? cm.vec() : Vec3{};
+                Call bm(end, STR("GetBoneMass"));
+                bm.name(STR("BoneName"), spawn);
+                bm.flag(STR("bScaleMass"), true);
+                double mass = bm.run() ? bm.number() : -1.0;
+                Call sm(end, STR("IsSimulatingPhysics"));
+                sm.name(STR("BoneName"), spawn);
+                sm.run();
+                FProperty* sr = sm.param(STR("ReturnValue"));
+                Call ce(end, STR("GetCollisionEnabled"));
+                ce.run();
+                std::wstring sw = spawn.ToString();
+                std::string sn;
+                for (wchar_t ch : sw) sn += (char)ch;
+                HSVR_LOG("Cut watch: %ls %ls body at %.0f %.0f %.0f, mass %.2f, simulating %d, collision %d, hidden %d", end == mesh ? STR("his") : STR("copy"),
+                         spawn.ToString().c_str(), com.x, com.y, com.z, mass, sr ? (int)read_param_bool(sm.buffer.data(), sr) : -1, byte_result(ce),
+                         (int)bone_hidden(end, sn.c_str()));
+            }
         }
         for (const TCHAR* cls : {STR("Blood_BP_P4_C"), STR("RunningBlood_BP_C")})
         {

@@ -1,0 +1,7 @@
+# fresh
+# vr: foot cut, then the calf above it: does the calf's cut-off copy show the already-cut foot? (copy HIDDEN flags)
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+2.0:hsvr.player_dismember custom foot_r 11 DM+Sphere+Foot_R+ 1 10
+5.0:hsvr.player_dismember calf_r
+9.0:hsvr.expect leg_health_r <= 0.5 cut leg held at 0

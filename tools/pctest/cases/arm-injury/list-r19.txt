@@ -1,0 +1,5 @@
+# Round 19 (fyu1tc): where a cut-off forearm copy goes, flat vs VR.
+r19_flat_arm_cut_1|steps-r19_flat_arm_cut.txt
+r19_flat_arm_cut_2|steps-r19_flat_arm_cut.txt
+r19_vr_arm_cut_1|steps-arm_cut.txt
+r19_vr_arm_cut_2|steps-arm_cut.txt
