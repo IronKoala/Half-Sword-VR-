@@ -1,0 +1,8 @@
+# Round 17b (2026-12-09): the other chained items under the fixed-strength drive, and Flail_A head damping 0.2 under it.
+swing_flail_b|steps-swing_flail_b.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_flail_tool|steps-swing_flail_tool.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_lantern|steps-swing_lantern.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+lantern|steps-lantern.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_flail_a_h02|steps-swing_flail_a_h02.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_flail_a_h02_2|steps-swing_flail_a_h02.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+flail_a_h02|steps-flail_a_h02.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25

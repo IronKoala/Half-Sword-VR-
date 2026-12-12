@@ -1,0 +1,30 @@
+hooks running: True
+12:58:43.7Z Windows last-input reset; hook real 0.1s ago (1 events), injected ∞s ago (0 events)
+12:58:44.8Z Windows last-input reset; hook real 0.9s ago (4 events), injected ∞s ago (0 events)
+12:58:48.1Z Windows last-input reset; hook real 0.0s ago (28 events), injected ∞s ago (0 events)
+12:58:50.2Z game start pid 14176 C:\HSTest\sweep\A\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+12:59:01.1Z Windows last-input reset; hook real 0.0s ago (513 events), injected ∞s ago (0 events)
+12:59:11.9Z Windows last-input reset; hook real 0.1s ago (780 events), injected ∞s ago (0 events)
+12:59:18.3Z Windows last-input reset; hook real 0.0s ago (1528 events), injected ∞s ago (0 events)
+12:59:31.2Z game start pid 54056 C:\HSTest\sweep\A\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+12:59:41.0Z Windows last-input reset; hook real 0.1s ago (6667 events), injected ∞s ago (0 events)
+13:00:03.6Z Windows last-input reset; hook real 0.0s ago (11291 events), injected ∞s ago (0 events)
+13:00:10.0Z Windows last-input reset; hook real 5.6s ago (11802 events), injected ∞s ago (0 events)
+13:00:11.1Z Windows last-input reset; hook real 0.0s ago (12232 events), injected ∞s ago (0 events)
+13:00:15.4Z Windows last-input reset; hook real 0.2s ago (12998 events), injected ∞s ago (0 events)
+13:00:17.5Z game start pid 19872 C:\HSTest\sweep\A\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+13:00:24.0Z Windows last-input reset; hook real 0.0s ago (14937 events), injected ∞s ago (0 events)
+13:00:26.1Z Windows last-input reset; hook real 0.0s ago (15215 events), injected ∞s ago (0 events)
+13:00:31.5Z Windows last-input reset; hook real 0.2s ago (15223 events), injected ∞s ago (0 events)
+13:00:44.3Z Windows last-input reset; hook real 0.0s ago (16229 events), injected ∞s ago (0 events)
+13:00:51.8Z Windows last-input reset; hook real 3.9s ago (16479 events), injected ∞s ago (0 events)
+13:00:55.0Z Windows last-input reset; hook real 0.0s ago (16790 events), injected ∞s ago (0 events)
+13:00:59.3Z game start pid 50796 C:\HSTest\sweep\A\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+13:01:27.3Z Windows last-input reset; hook real 0.1s ago (17913 events), injected ∞s ago (0 events)
+13:01:33.7Z Windows last-input reset; hook real 0.0s ago (19148 events), injected ∞s ago (0 events)
+13:01:34.8Z game start pid 25452 C:\HSTest\sweep\A\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+13:02:12.2Z Windows last-input reset; hook real 37.0s ago (19619 events), injected ∞s ago (0 events)
+13:02:15.4Z game start pid 44752 C:\HSTest\sweep\A\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+13:02:50.7Z Windows last-input reset; hook real 75.5s ago (19619 events), injected ∞s ago (0 events)
+13:02:57.1Z game start pid 41316 C:\HSTest\sweep\A\game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe
+done: real events 19619, injected 0

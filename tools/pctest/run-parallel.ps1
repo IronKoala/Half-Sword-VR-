@@ -9,7 +9,10 @@ param(
   [int]$MaxFps = 72,
   [int]$SlowTries = 3,                           # a case that keeps running on a starved game is reported, not retried forever
   [string]$Out = "",
-  [switch]$Away                                  # he said he is away (e.g. at work): SteamVR left open and no idle wait; only his own Half Sword limits to one
+  [switch]$Away,                                 # he said he is away (e.g. at work): SteamVR left open and no idle wait; only his own Half Sword limits to one
+  [ValidateSet("offscreen", "min", "shown")][string]$Window = "offscreen",   # run-suite.ps1 -Window
+  [int]$PcCap = 2,                               # test games PC-wide, other threads' copies included
+  [string]$GameArgs = ""                         # run-suite.ps1 -GameArgs
 )
 # Runs a case list on test copies (docs/pctest.md, "Test copies"). Matthew 2026-11-23:
 #   at the PC (keyboard or mouse used in the last -IdleMinutes, or his own Half Sword running): ONE test game,
@@ -20,25 +23,37 @@ param(
 # <Out>\STOP stops handing out chunks and stops every copy's run.
 $ErrorActionPreference = "Stop"
 $here = Split-Path $MyInvocation.MyCommand.Path -Parent
+. "$here\bg.ps1"
 $priv = "C:\Users\matth\Documents\Codex\HSVR-Private"
 if (-not $Out) { $Out = "$priv\parallel-" + [IO.Path]::GetFileNameWithoutExtension($List) + "-" + (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHHmmss") + "Z" }
 New-Item -ItemType Directory -Force $Out | Out-Null
+& (Join-Path $here "prune-runs.ps1") -Private $priv -Skip $Out   # old results folders past their caps go
 function Say([string]$t) { $line = (Get-Date).ToUniversalTime().ToString("HH:mm:ss") + "Z " + $t; Add-Content "$Out\run.txt" $line -Encoding ascii; Write-Host $line }
 
-Add-Type -Namespace HsvrPc -Name Idle -MemberDefinition @'
-[StructLayout(LayoutKind.Sequential)] public struct LASTINPUTINFO { public uint cbSize; public uint dwTime; }
-[DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUTINFO p);
-public static double Seconds() { var i = new LASTINPUTINFO(); i.cbSize = (uint)Marshal.SizeOf(i); GetLastInputInfo(ref i); return ((uint)Environment.TickCount - i.dwTime) / 1000.0; }
-'@
+# Real keyboard/mouse events only (HumanInput.cs): a test game's start-up moves Windows' last-input time without any input.
+Add-Type -Path "$here\HumanInput.cs"
+[HsvrPc.HumanInput]::Start()
+if (-not [HsvrPc.HumanInput]::Running) { throw "input hooks did not start" }
+$script:startedAt = Get-Date
 # He is using the PC for games: his own Half Sword (not from a test copy) or SteamVR is running.
-function His-GameRuns { [bool](Get-CimInstance Win32_Process | Where-Object { $_.Name -like "vrserver*" -or $_.Name -like "vrcompositor*" -or ($_.Name -like "HalfswordUE5*" -and -not ($_.ExecutablePath -and $_.ExecutablePath -like "$Root\*")) }) }
+# His own Half Sword = a game from his install (or one whose path we can't read). Test games from ANY copy (this -Root or
+# another thread's, e.g. C:\HSTest\X) are not his: 2026-12-11 a copy under C:\HSTest\X counted as his game for -Root C:\HSTest\sweep.
+function Is-HisGame($p) { $p.Name -like "HalfswordUE5*" -and -not ($p.ExecutablePath -and ($p.ExecutablePath -like "$Root\*" -or $p.ExecutablePath -like "C:\HSTest\*")) }
+function His-GameRuns { [bool](Get-CimInstance Win32_Process | Where-Object { $_.Name -like "vrserver*" -or $_.Name -like "vrcompositor*" -or (Is-HisGame $_) }) }
+# He is at the keyboard: a real (or remote, injected) key/mouse event in the last -IdleMinutes. Until the hooks have run that
+# long we can't know, so the first -IdleMinutes after start count as "at the PC" unless -Away.
+function Human-IdleSeconds {
+  $since = [HsvrPc.HumanInput]::SinceAny()
+  $up = ((Get-Date) - $script:startedAt).TotalSeconds
+  [Math]::Min($since, $up)
+}
 function Allowed {
   if ($Away) {
-    if (Get-CimInstance Win32_Process | Where-Object { $_.Name -like "HalfswordUE5*" -and -not ($_.ExecutablePath -and $_.ExecutablePath -like "$Root\*") }) { return 1 }
+    if (Get-CimInstance Win32_Process | Where-Object { Is-HisGame $_ }) { return 1 }
     return $Slots
   }
   if (His-GameRuns) { return 1 }
-  if ([HsvrPc.Idle]::Seconds() -lt $IdleMinutes * 60) { return 1 }
+  if ((Human-IdleSeconds) -lt $IdleMinutes * 60) { return 1 }
   return $Slots
 }
 
@@ -102,6 +117,9 @@ try {
     # Hand out chunks up to what is allowed right now (a running copy is never stopped for this:
     # chunks are short, so a second game ends within a few minutes after he comes back).
     $allowed = Allowed
+    # PC-wide cap (coordinator rule 2026-12-10): at most -PcCap test games, other threads' copies included.
+    $others = @(Get-CimInstance Win32_Process | Where-Object { $_.Name -like "HalfswordUE5*" -and $_.ExecutablePath -and $_.ExecutablePath -like "C:\HSTest\*" -and -not ($_.ExecutablePath -like "$Root\*") } | ForEach-Object { ($_.ExecutablePath -split "\\")[2] } | Sort-Object -Unique).Count   # one game per copy (a bootstrap exe and its shipping exe are one game)
+    $allowed = [Math]::Max(0, [Math]::Min($allowed, $PcCap - $others))
     if ($allowed -ne $lastAllowed) { Say "test games allowed now: $allowed"; $lastAllowed = $allowed }
     foreach ($n in $names) {
       if (-not $queue.Count -or $running.Count -ge $allowed) { break }
@@ -113,7 +131,15 @@ try {
       $co = "$Out\chunk-$chunkNo-$n"
       $argList = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$here\run-suite.ps1`"", "-List", "`"$chunkList`"", "-Dll", "`"$Dll`"",
                    "-Copy", "`"$Root\$n`"", "-Out", "`"$co`"", "-MinFps", $MinFps, "-MaxFps", $MaxFps)
-      $proc = Start-Process powershell -ArgumentList $argList -WindowStyle Minimized -PassThru
+      $argList += @("-Window", $Window)
+      if ($GameArgs) { $argList += @("-GameArgs", "`"$GameArgs`"") }
+      # No console window at all (a "Minimized" one is activated and took the keyboard from his game every chunk);
+      # its progress is in <chunk folder>\run.txt.
+      $ps = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+      $cpid = [HsvrPc.Bg]::Start($ps, "`"$ps`" " + ($argList -join " "), $here, [HsvrPc.Bg]::SW_HIDE, $true)
+      $proc = Get-Process -Id $cpid -ErrorAction SilentlyContinue
+      if ($proc) { try { $null = $proc.Handle } catch {} }   # held open: HasExited stays right after it ends
+      if (-not $proc) { $proc = [pscustomobject]@{ HasExited = $true } }
       $running[$n] = @{ proc = $proc; out = $co; chunk = $chunkNo; cases = $cases }
       Say ("copy $n chunk ${chunkNo}: " + (($cases | ForEach-Object Name) -join ", "))
     }

@@ -1,0 +1,3 @@
+# Combined install smoke (ttgwhd): stamina arm cap one-hand + a two-handed case (jl23w6 f85a0cd second-hand target). His installed ini on copy E.
+a_min|steps-stamina_min.txt|test_room_foes=0
+smoke_min_bastard_2h|steps-smoke_min_bastard_2h.txt|test_room_foes=0

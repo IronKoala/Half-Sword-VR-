@@ -1,0 +1,10 @@
+# Round 8 (2026-12-09): the candidate fix as defaults: the hold sized from the handle only (hanging-load reverted), flail
+# heads keep the game's 0.5 damping (held 0.05 only for the lantern), mass conditioning on held items' own joints.
+swing_flail_a|steps-swing_flail_a.txt
+swing_flail_a_2|steps-swing_flail_a.txt
+flail_a|steps-flail_a.txt
+swing_flail_b|steps-swing_flail_b.txt
+swing_flail_tool|steps-swing_flail_tool.txt
+swing_lantern|steps-swing_lantern.txt
+lantern|steps-lantern.txt
+flail_a_nomass|steps-flail_a.txt|pose_chain_mass_conditioning=0

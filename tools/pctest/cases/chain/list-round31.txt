@@ -1,0 +1,7 @@
+# Round 31: where does the head sit? "Chain: fold" lines (0 = head straight out past the pole's tip, 180 = folded back along the pole) and the fold at every POP, flat vs VR, vanilla chain. Split over C and D.
+flat_flail_a_1|steps-flat_flail_a.txt
+rest_vr_1|steps-flail_a_nokick_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_vr_1|steps-swing_flail_a_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+flat_flail_a_2|steps-flat_flail_a.txt
+rest_vr_2|steps-flail_a_nokick_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+swing_vr_2|steps-swing_flail_a_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25

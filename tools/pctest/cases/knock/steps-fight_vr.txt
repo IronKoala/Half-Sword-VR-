@@ -1,0 +1,27 @@
+# A live foe (Yard, tier 3) fights you for 45 s while you hold the sword still in front, VR
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.7:hsvr.fake_look 0
+0.8:hsvr.player_immortal
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2.5:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+3:hsvr.squeeze 1 1
+3.5:hsvr.arm_move 1
+4.5:hsvr.expect held_r = 1 a sword in the right hand
+5:hsvr.foe_front 180
+5.2:hsvr.foe_wake
+5.3:hsvr.mark
+20:hsvr.expect player_moved_max >= 0 (record) fight 15 s player_moved_max
+20.01:hsvr.expect player_moved >= 0 (record) fight 15 s player_moved
+20.02:hsvr.expect knock_pushes >= 0 (record) fight 15 s knock_pushes
+20.03:hsvr.expect player_fallen_ticks >= 0 (record) fight 15 s player_fallen_ticks
+35:hsvr.expect player_moved_max >= 0 (record) fight 30 s player_moved_max
+35.01:hsvr.expect player_moved >= 0 (record) fight 30 s player_moved
+35.02:hsvr.expect knock_pushes >= 0 (record) fight 30 s knock_pushes
+35.03:hsvr.expect player_fallen_ticks >= 0 (record) fight 30 s player_fallen_ticks
+50:hsvr.expect player_moved_max >= 0 (record) fight 45 s player_moved_max
+50.01:hsvr.expect player_moved >= 0 (record) fight 45 s player_moved
+50.02:hsvr.expect knock_pushes >= 0 (record) fight 45 s knock_pushes
+50.03:hsvr.expect player_fallen_ticks >= 0 (record) fight 45 s player_fallen_ticks
+51:quit

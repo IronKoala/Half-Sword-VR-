@@ -1,0 +1,7 @@
+# v2: first 6 cases of list-main.txt (idle fix take 2)
+neck-grab__two_hand_head_70|..\neck-grab\steps-two_hand_head_70.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck-grab__two_hand_head|..\neck-grab\steps-two_hand_head_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck-grab__one_hand_wrench|..\neck-grab\steps-one_hand_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck-grab__quick_weak|..\neck-grab\steps-quick_weak.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck-grab__quick_strong|..\neck-grab\steps-quick_strong.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+dec10__rock_slip|..\dec10\steps-rock_slip.txt|test_room_foes=1

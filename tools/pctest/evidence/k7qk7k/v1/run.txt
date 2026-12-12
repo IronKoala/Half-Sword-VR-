@@ -1,0 +1,17 @@
+11:52:54Z test games allowed now: 1
+11:52:54Z copy A chunk 1: neck-grab__two_hand_head_70
+11:54:25Z copy A chunk 1 done: restored GameProgress.sav: True / restored Settings.sav: True / all done in 1 min; results C:\Users\matth\Documents\Codex\HSVR-Private\sweep-k7qk7k-v1-2026-12-11T115252Z\chunk-1-A\results.csv
+11:54:26Z copy A chunk 2: neck-grab__two_hand_head
+11:55:47Z copy A chunk 2 done: restored GameProgress.sav: True / restored Settings.sav: True / all done in 1 min; results C:\Users\matth\Documents\Codex\HSVR-Private\sweep-k7qk7k-v1-2026-12-11T115252Z\chunk-2-A\results.csv
+11:55:47Z copy A chunk 3: neck-grab__one_hand_wrench
+11:56:28Z copy A chunk 3 done: restored GameProgress.sav: True / restored Settings.sav: True / all done in 1 min; results C:\Users\matth\Documents\Codex\HSVR-Private\sweep-k7qk7k-v1-2026-12-11T115252Z\chunk-3-A\results.csv
+11:56:28Z copy A chunk 4: neck-grab__quick_weak
+11:57:19Z copy A chunk 4 done: restored GameProgress.sav: True / restored Settings.sav: True / all done in 1 min; results C:\Users\matth\Documents\Codex\HSVR-Private\sweep-k7qk7k-v1-2026-12-11T115252Z\chunk-4-A\results.csv
+11:57:19Z   queued again (SLOW): neck-grab__quick_weak
+11:57:19Z copy A chunk 5: neck-grab__quick_weak
+11:58:05Z copy A chunk 5 done: restored GameProgress.sav: True / restored Settings.sav: True / all done in 1 min; results C:\Users\matth\Documents\Codex\HSVR-Private\sweep-k7qk7k-v1-2026-12-11T115252Z\chunk-5-A\results.csv
+11:58:05Z   queued again (SLOW): neck-grab__quick_weak
+11:58:05Z copy A chunk 6: neck-grab__quick_weak
+11:59:09Z copy A chunk 6 done: restored GameProgress.sav: True / restored Settings.sav: True / all done in 1 min; results C:\Users\matth\Documents\Codex\HSVR-Private\sweep-k7qk7k-v1-2026-12-11T115252Z\chunk-6-A\results.csv
+11:59:09Z   neck-grab__quick_weak ran SLOW 3 times: reported as SLOW, not run again
+11:59:14Z all done in 6 min: FAIL 3, pass 2, SLOW 3; results C:\Users\matth\Documents\Codex\HSVR-Private\sweep-k7qk7k-v1-2026-12-11T115252Z\results.csv

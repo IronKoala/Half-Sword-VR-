@@ -1,0 +1,4 @@
+# m20 round 7: upright hold (track from replay -6.0 s), Knight passport 2, spawn forced like round 2 (433,708).
+up_a_bare|steps-walk_upright_bare.txt|hold_blocker_log=1
+up_b_armour|steps-walk_upright_armour.txt|hold_blocker_log=1
+up_c_armour_noself|steps-walk_upright_armour.txt|hold_blocker_log=1;pose_hold_self_collision=0

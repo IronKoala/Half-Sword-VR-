@@ -1,0 +1,138 @@
+# from cases/neck-grab/list-dec10.txt
+neck-grab__two_hand_head_70|..\neck-grab\steps-two_hand_head_70.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck-grab__two_hand_head|..\neck-grab\steps-two_hand_head_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck-grab__one_hand_wrench|..\neck-grab\steps-one_hand_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck-grab__quick_weak|..\neck-grab\steps-quick_weak.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck-grab__quick_strong|..\neck-grab\steps-quick_strong.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+# from cases/dec10/list-rock-slip.txt
+dec10__rock_slip|..\dec10\steps-rock_slip.txt|test_room_foes=1
+dec10__grabload_rock|..\dec09\steps-grabload_rock.txt|test_room_foes=1
+# from cases/dec10/list-pavise-heavy-wrap.txt
+dec10__pavise_heavy_wrap|..\dec10\steps-pavise_heavy_wrap.txt|test_room_foes=1;log_wrap=1
+dec10__pavise_wrap|..\dec09\steps-pavise_wrap.txt|test_room_foes=1;log_wrap=1
+# from cases/dec10/list-hud.txt
+dec10__hud_picture|..\dec10\steps-hud_picture.txt|test_room_foes=1
+# from cases/controls/list.txt
+controls__stick_kick|..\controls\steps-stick_kick.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+controls__rstick_crouch_toggle|..\controls\steps-rstick_crouch_toggle.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+controls__run_click_no_kick|..\controls\steps-run_click_no_kick.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+controls__bad_leg_walk|..\controls\steps-bad_leg_walk.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;injury_one_leg_speed=0.7
+controls__slomo_a_tap|..\controls\steps-slomo_a_tap.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+controls__click_sprint|..\controls\steps-click_sprint.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;pose_sprint_mode=2
+controls__click_sprint_centre|..\controls\steps-click_sprint_centre.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+# from cases/pavise-bash/list.txt
+pavise-bash__bash_heavy_r|..\pavise-bash\steps-bash_heavy_r.txt
+pavise-bash__bash_light_r|..\pavise-bash\steps-bash_light_r.txt
+# from cases/pavise-bash/list-regress.txt
+pavise-bash__spawn_strapped|..\dec07-pavise\steps-spawn_strapped.txt
+pavise-bash__spawn_strapped_heavy|..\dec07-pavise\steps-spawn_strapped_heavy.txt
+pavise-bash__grip_twist_fist|..\dec07-pavise\steps-grip_twist_fist.txt
+pavise-bash__two_hand_strapped|..\dec07-pavise\steps-two_hand_strapped.txt
+pavise-bash__sm_grip_heavy_l|..\shield-mount\steps-sm_grip_heavy_l.txt
+pavise-bash__sm_unmount_light_l|..\shield-mount\steps-sm_unmount_light_l.txt
+# from cases/stairs/list.txt
+stairs__stairs_run_down|..\stairs\steps-stairs_run_down.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+stairs__stairs_run_down_old|..\stairs\steps-stairs_run_down.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;body_floor_swing_at_once=0
+# from cases/merge-73wynj/list.txt
+merge-73wynj__heavy_trail_rock|..\dec10\steps-heavy_trail_rock.txt|test_room_foes=1
+merge-73wynj__walk_sword_now|..\held-jitter\steps-walk_sword.txt|log_frames=1
+merge-73wynj__stab_frozen_pull_1|..\meat-loop\steps-stab_frozen_pull.txt|test_room_foes=1
+# from cases/meat-loop/list.txt
+# from cases/stab-back/list-meat.txt
+stab-back__stuck_pull_fast_1|..\xy9eao\steps-stuck_pull_fast.txt|test_room_foes=1
+stab-back__stuck_pull_1|..\xy9eao\steps-stuck_pull.txt|test_room_foes=1
+# from cases/stab-back/list.txt
+stab-back__stuck_pull_frozen_1|..\xy9eao\steps-stuck_pull_frozen.txt|test_room_foes=1
+stab-back__flip_sword|..\grab-flip\steps-flip_sword.txt
+# from cases/no-stick/list2.txt
+no-stick__stab_frozen_1|..\no-stick\steps-stab_frozen.txt|test_room_foes=1
+# from cases/dec07-foe/list.txt
+dec07-foe__foe_sword_down|..\dec07-foe\steps-foe_sword_down.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;test_room_tier=3;test_room_respawn=0
+dec07-foe__foe_sword_standing|..\dec07-foe\steps-foe_sword_standing.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;test_room_tier=3;test_room_respawn=0
+dec07-foe__foe_sword_wheel|..\dec07-foe\steps-foe_sword_wheel.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;test_room_tier=3;test_room_respawn=0
+# from cases/knockout/list.txt
+# from cases/offhand/list.txt
+offhand__oh_health|..\offhand\steps-oh_health.txt
+offhand__oh_cons|..\offhand\steps-oh_cons.txt
+offhand__oh_pain|..\offhand\steps-oh_pain.txt
+# from cases/stop-weight/list-kind.txt
+stop-weight__k0_A__min_arming_1h|..\stop-weight\steps-min_arming_1h.txt|pose_tier_drive_power=0.2;pose_hold_flat_weight_two_cm=25;pose_hold_flat_weight_one_handers=1;pose_two_hand_far_strength=0.8;pose_hold_flat_weight_max_from=1.0;pose_hold_flat_weight_max_floor=0.1;pose_stamina_scale=3;dev_overswing=1;pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_swing_cap=1;pose_swing_cap_scale=1;pose_swing_cap_free_from_mr=1.99
+stop-weight__k0_A__min_bastard_1h|..\stop-weight\steps-min_bastard_1h.txt|pose_tier_drive_power=0.2;pose_hold_flat_weight_two_cm=25;pose_hold_flat_weight_one_handers=1;pose_two_hand_far_strength=0.8;pose_hold_flat_weight_max_from=1.0;pose_hold_flat_weight_max_floor=0.1;pose_stamina_scale=3;dev_overswing=1;pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_swing_cap=1;pose_swing_cap_scale=1;pose_swing_cap_free_from_mr=1.99
+stop-weight__k0_A__min_mace1h_1h|..\stop-weight\steps-min_mace1h_1h.txt|pose_tier_drive_power=0.2;pose_hold_flat_weight_two_cm=25;pose_hold_flat_weight_one_handers=1;pose_two_hand_far_strength=0.8;pose_hold_flat_weight_max_from=1.0;pose_hold_flat_weight_max_floor=0.1;pose_stamina_scale=3;dev_overswing=1;pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_swing_cap=1;pose_swing_cap_scale=1;pose_swing_cap_free_from_mr=1.99
+stop-weight__k0_A__min_mace2h_2h|..\stop-weight\steps-min_mace2h_2h.txt|pose_tier_drive_power=0.2;pose_hold_flat_weight_two_cm=25;pose_hold_flat_weight_one_handers=1;pose_two_hand_far_strength=0.8;pose_hold_flat_weight_max_from=1.0;pose_hold_flat_weight_max_floor=0.1;pose_stamina_scale=3;dev_overswing=1;pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_swing_cap=1;pose_swing_cap_scale=1;pose_swing_cap_free_from_mr=1.99
+stop-weight__k0_A__min_axe1h_1h|..\stop-weight\steps-min_axe1h_1h.txt|pose_tier_drive_power=0.2;pose_hold_flat_weight_two_cm=25;pose_hold_flat_weight_one_handers=1;pose_two_hand_far_strength=0.8;pose_hold_flat_weight_max_from=1.0;pose_hold_flat_weight_max_floor=0.1;pose_stamina_scale=3;dev_overswing=1;pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_swing_cap=1;pose_swing_cap_scale=1;pose_swing_cap_free_from_mr=1.99
+stop-weight__k0_A__min_pollaxe_2h|..\stop-weight\steps-min_pollaxe_2h.txt|pose_tier_drive_power=0.2;pose_hold_flat_weight_two_cm=25;pose_hold_flat_weight_one_handers=1;pose_two_hand_far_strength=0.8;pose_hold_flat_weight_max_from=1.0;pose_hold_flat_weight_max_floor=0.1;pose_stamina_scale=3;dev_overswing=1;pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_swing_cap=1;pose_swing_cap_scale=1;pose_swing_cap_free_from_mr=1.99
+stop-weight__k0_A__med_axe2h_1h|..\stop-weight\steps-med_axe2h_1h.txt|pose_tier_drive_power=0.2;pose_hold_flat_weight_two_cm=25;pose_hold_flat_weight_one_handers=1;pose_two_hand_far_strength=0.8;pose_hold_flat_weight_max_from=1.0;pose_hold_flat_weight_max_floor=0.1;pose_stamina_scale=3;dev_overswing=1;pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_swing_cap=1;pose_swing_cap_scale=1;pose_swing_cap_free_from_mr=1.99
+# from cases/swing-cap/list-v3.txt
+swing-cap__med_arming|..\swing-cap\steps-med_arming.txt
+swing-cap__med_arming_lowstam|..\swing-cap\steps-med_arming_lowstam.txt
+swing-cap__med_arming_lowstam_off|..\swing-cap\steps-med_arming_lowstam.txt|pose_swing_cap_stamina=0
+# from cases/swing-cap/list-cold.txt
+swing-cap__med_arming_cold_r1|..\swing-cap\steps-med_arming_cold.txt
+swing-cap__med_arming_cold_off|..\swing-cap\steps-med_arming_cold.txt|pose_swing_cap_cold=1
+# from cases/ai-flat-vs-vr/list-defence-c.txt
+ai-flat-vs-vr__def_on_c1|..\ai-flat-vs-vr\steps-defence-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+ai-flat-vs-vr__def_off_c|..\ai-flat-vs-vr\steps-defence-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_slip_chance=0;pose_vr_parry_chance=0;pose_vr_riposte_chance=0
+# from cases/bevor-hop/list.txt
+bevor-hop__bevor_still_A|..\bevor-hop\steps-bevor_still.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;armor_take_ignore=0
+bevor-hop__bevor_pull_A|..\bevor-hop\steps-bevor_pull.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;armor_take_ignore=0
+bevor-hop__bevor_still_B|..\bevor-hop\steps-bevor_still.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;armor_take_ignore=1
+bevor-hop__bevor_pull_B|..\bevor-hop\steps-bevor_pull.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;armor_take_ignore=1
+# from cases/arm-injury/list.txt
+arm-injury__arm_low_health|..\arm-injury\steps-arm_low_health.txt
+arm-injury__arm_broken_swing|..\arm-injury\steps-arm_broken_swing.txt
+arm-injury__arm_cut|..\arm-injury\steps-arm_cut.txt
+# from cases/shield-fingers/list.txt
+shield-fingers__heavy|..\shield-fingers\steps-heavy.txt|test_room_foes=1;log_wrap=1
+shield-fingers__light|..\shield-fingers\steps-light.txt|test_room_foes=1;log_wrap=1
+shield-fingers__targe|..\shield-fingers\steps-targe.txt|test_room_foes=1;log_wrap=1
+shield-fingers__heavy_old|..\shield-fingers\steps-heavy.txt|test_room_foes=1;log_wrap=1;pose_wrap_mount_handle_in_hand=0;pose_wrap_mount_thumb_curl=-1
+shield-fingers__light_old|..\shield-fingers\steps-light.txt|test_room_foes=1;log_wrap=1;pose_wrap_mount_handle_in_hand=0;pose_wrap_mount_thumb_curl=-1
+# from cases/foe-aim/list-r1.txt
+foe-aim__wk_on_1|..\foe-aim\steps-guard.txt|foe_aim_weak_spots=1;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+foe-aim__wk_off_1|..\foe-aim\steps-guard.txt|foe_aim_weak_spots=0;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+# from cases/foe-aim/list-r5.txt
+foe-aim__wk_armet_1|..\foe-aim\steps-armet-guard.txt|foe_aim_weak_spots=1;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+# from cases/foe-back-off/list-c.txt
+foe-back-off__bo_on_1|..\foe-back-off\steps-winded.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;foe_back_off=1
+foe-back-off__bo_off_1|..\foe-back-off\steps-winded.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;foe_back_off=0
+# from cases/fps/list-mod-cost.txt
+fps__mod_cost|..\fps\steps-mod_cost.txt|test_room_foes=4;perf_log_seconds=10
+# from cases/stamina-aim/list-cappower.txt
+stamina-aim__s1_min|..\stamina-aim\steps-stamina_min.txt|test_room_foes=0;pose_swing_cap_scale=1;pose_stamina_cap_power=0
+stamina-aim__p0_min|..\stamina-aim\steps-stamina_min.txt|test_room_foes=0;pose_stamina_cap_power=0
+stamina-aim__p2_min|..\stamina-aim\steps-stamina_min.txt|test_room_foes=0;pose_stamina_cap_power=2
+stamina-aim__p3_min|..\stamina-aim\steps-stamina_min.txt|test_room_foes=0;pose_stamina_cap_power=3
+stamina-aim__s1_med|..\stamina-aim\steps-stamina_med.txt|test_room_foes=0;pose_swing_cap_scale=1;pose_stamina_cap_power=0
+stamina-aim__p2_med|..\stamina-aim\steps-stamina_med.txt|test_room_foes=0;pose_stamina_cap_power=2
+# from cases/stamina-aim/list-cold.txt
+stamina-aim__w2_min|..\stamina-aim\steps-stamina_min.txt|test_room_foes=0;pose_stamina_cap_power=2;pose_no_shiver=1;pose_swing_cap_cold=0.5
+stamina-aim__c2_min|..\stamina-aim\steps-stamina_min_cold.txt|test_room_foes=0;pose_stamina_cap_power=2;pose_no_shiver=1;pose_swing_cap_cold=0.5
+stamina-aim__c2_med|..\stamina-aim\steps-stamina_med_cold.txt|test_room_foes=0;pose_stamina_cap_power=2;pose_no_shiver=1;pose_swing_cap_cold=0.5
+stamina-aim__c0_min|..\stamina-aim\steps-stamina_min_cold.txt|test_room_foes=0;pose_stamina_cap_power=0;pose_no_shiver=1;pose_swing_cap_cold=0.5
+stamina-aim__w0_min|..\stamina-aim\steps-stamina_min.txt|test_room_foes=0;pose_stamina_cap_power=0;pose_no_shiver=1;pose_swing_cap_cold=0.5
+# from cases/stamina-aim/list-armcap.txt
+stamina-aim__a_giga|..\stamina-aim\steps-stamina_giga.txt|test_room_foes=0
+stamina-aim__a_min|..\stamina-aim\steps-stamina_min.txt|test_room_foes=0
+# from cases/cold-speed/list.txt
+cold-speed__warm_r1|..\cold-speed\steps-warm.txt|test_room_foes=0
+cold-speed__cold_r1|..\cold-speed\steps-cold.txt|test_room_foes=0
+cold-speed__cold_noshiver_r1|..\cold-speed\steps-cold_noshiver.txt|test_room_foes=0
+cold-speed__cold_free_r1|..\cold-speed\steps-cold_free.txt|test_room_foes=0
+# from cases/shiver/list-fix.txt
+shiver__vr_warm_r1|..\shiver\steps-vr_warm.txt|test_room_foes=0
+shiver__vr_cold_r1|..\shiver\steps-vr_cold.txt|test_room_foes=0
+shiver__vr_cold_shiver_on|..\shiver\steps-vr_cold.txt|test_room_foes=0;pose_no_shiver=0
+# from cases/e3ufm3/list.txt
+e3ufm3__room_built|..\e3ufm3\steps-room_built.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+e3ufm3__book_weapons|..\e3ufm3\steps-book_weapons.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+e3ufm3__book_photo|..\e3ufm3\steps-book_photo.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+# from cases/move-speed/list-legs.txt
+move-speed__walk_legs|..\move-speed\steps-walk_legs.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+move-speed__walk_body_hurt|..\move-speed\steps-walk_body_hurt.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+# from cases/walk-trail/list.txt
+walk-trail__trail_a|..\walk-trail\steps-walk_trail.txt|hold_blocker_log=1
+walk-trail__trail_b_no_follow|..\walk-trail\steps-walk_trail.txt|hold_blocker_log=1;pose_hold_hand_follows=0
+walk-trail__trail_c_no_self|..\walk-trail\steps-walk_trail.txt|hold_blocker_log=1;pose_hold_self_collision=0
+# from cases/stamina-aim/list-smoke-final.txt
+stamina-aim__smoke_min_bastard_2h|..\stamina-aim\steps-smoke_min_bastard_2h.txt

@@ -1,0 +1,10 @@
+out,case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+sweep-k7qk7k-push-2026-12-11T091958Z,knock__kick_flat,shared,1,1,12,0,pass,22,460 477,,72
+sweep-k7qk7k-push-2026-12-11T091958Z,knock__kick_vr,shared,1,2,12,0,pass,28,460 477,,72
+sweep-k7qk7k-push-2026-12-11T091958Z,knock__kick_vr_off,shared,2,1,12,0,pass,22,722 442,,72
+sweep-k7qk7k-push-2026-12-11T091958Z,knock__blow_flat,shared,3,1,12,0,pass,24,1010 708,,72
+sweep-k7qk7k-push-2026-12-11T091958Z,knock__blow_vr,shared,4,1,12,0,pass,24,722 1001,,72
+sweep-k7qk7k-push-2026-12-11T091958Z,knock__blow_vr_off,shared,5,1,12,0,pass,24,945 490,,72
+sweep-k7qk7k-push-2026-12-11T091958Z,knock__fight_flat1,shared,6,1,12,0,pass,56,-435 3,,69.7
+sweep-k7qk7k-push-2026-12-11T091958Z,knock__fight_vr1,shared,6,2,13,0,pass,62,329 -324,,69.9
+sweep-k7qk7k-push-2026-12-11T091958Z,knock__fight_vr_off1,shared,7,1,13,0,pass,57,1 438,,70.5

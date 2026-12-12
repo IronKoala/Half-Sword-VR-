@@ -101,10 +101,15 @@ Judge scripts that read a run folder's `HalfSwordVR.log` work on a case folder a
 
 ## Side effects to know
 
-- The mod keeps its newest 40 `logs\HalfSwordVR-*.log`; the runner copies any not yet kept to
-  `private\play-logs` before it launches, so test launches never lose his play logs.
-- Every launch with the test room adds one save copy (~5 MB) to the mod's `save_backups` (3.3 GB on
-  2026-11-22). Nothing deletes them.
+- The mod keeps its newest `keep_logs_count` (40) `logs\HalfSwordVR-*.log` and deep folders, at most
+  `keep_logs_gb` (8 GB) of them; the runner copies any log not yet kept to `private\play-logs` before it
+  launches, so test launches never lose his play logs.
+- A launch with the test room copies the save (~11 MB) to the mod's `save_backups` only when it differs from
+  the newest copy there; the newest `keep_save_backups` (30) stay.
+- `prune-runs.ps1` runs at the start of every run of its own: runner results folders in `private\` (top-level
+  folders holding `run.txt` or `results.csv`) over 20 GB in all go oldest first, but never the newest 10
+  nor any written in the last 48 h; `private\play-logs` is capped at 10 GB (newest 10 always stay). Nothing
+  else in `private\` (install backups, playtest copies, builds) is touched.
 - Worked examples (steps with waits): `HSVR-Private\pctest-check\wait\`.
 
 ## Test copies: background and parallel runs (2026-11-23)
@@ -128,12 +133,16 @@ or names a folder outside the copy.
     the updated big files again).
 - `run-suite.ps1 -Copy C:\HSTest\A -List ... -Dll ...` runs a list in that copy. No `-Master`: the copy's
   own files are the master backup. Only a game running from THIS copy stops it: his own game and other
-  copies don't. The test game starts minimized; while his game runs it gets lower processor priority.
+  copies don't. The test game never shows a window or takes the keyboard (see "Focus" below); while his
+  game runs it gets lower processor priority.
   Picture keys in the copy's mod ini: `mirror_window_res=1280x720`, `screen_percentage=50`,
   `extra_commands` + `t.MaxFPS 72` (the headset's rate; `-MaxFps 0` = no cap), `perf_log_seconds=2`.
   A case whose game logged a frame rate below `-MinFps` (65) is **SLOW**: neither pass nor fail.
 - `run-parallel.ps1 -List ... -Dll ... [-Slots 2]` hands chunks of the list (`-Chunk 8`) to copies A, B, ...
   Keyboard or mouse used in the last `-IdleMinutes` (10), or his own Half Sword open = ONE test game.
+  "Used" = a real key or mouse event seen by low-level hooks (`HumanInput.cs`), not Windows' last-input time: a test game
+  starting moves that time with no input at all (measured 2026-12-11, cursor still, 10/10 resets on launches). The first
+  `-IdleMinutes` after the runner starts count as at the PC (it can't know yet). `input-watch.ps1` shows both side by side.
   Otherwise up to `-Slots`. A running copy is never stopped when he comes back; its chunk is short.
   SLOW cases are queued again (up to `-SlowTries` 3). `<Out>\STOP` stops everything.
 - His install, mod ini and save are never written by any of this.
@@ -144,3 +153,22 @@ killed vrserver/vrcompositor three times while he started VR ("Failed Watchdog t
 Now: logs, save_backups and replays are never copied (robocopy /XD), the copy runs at Idle priority, it refuses
 to run while SteamVR or his Half Sword runs, and it stops if the copied mod folder is over 2 GB. A test copy
 loading a level still READS GBs from C:; while he plays, the runner keeps one test game at lower priority.
+
+## Focus: test games never come to the front (2026-12-09)
+
+Matthew: test launches kept taking the front and the keyboard while he watched a video or played another game.
+Two causes: `run-parallel.ps1` started each chunk's PowerShell with `-WindowStyle Minimized` (SW_SHOWMINIMIZED
+*activates* the window), and `run-suite.ps1` started `HalfswordUE5.exe`, Unreal's bootstrap, which starts
+`HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe HalfswordUE5 <args>` with its own STARTUPINFO, so the
+show mode never reached the game.
+
+Now (`bg.ps1`): the runner starts the shipping exe directly with CreateProcess + SW_SHOWMINNOACTIVE, and chunk
+PowerShells with CREATE_NO_WINDOW. A process that was never activated cannot take the foreground (the game does
+import SetForegroundWindow / SetActiveWindow, not AttachThreadInput).
+- `-Window offscreen` (default, both scripts): adds `-RenderOffScreen`: no window at all; the game still renders
+  (GPU used as before) and simulates normally. `-Window min`: minimized, not activated. `-Window shown`: shown, not
+  activated.
+- `-GameArgs "..."`: more game arguments. `-nullrhi` is ignored by this shipping build (D3D12 still loads, same
+  VRAM and GPU use), so there is no headless mode.
+- Every launch logs `launch N focus: in front X s (...), on screen Y s` in run.txt (50 ms foreground poll).
+  Check 2026-12-09 on copy F: 7 launches, 0.0 s in front and 0.0 s on screen each, his YouTube in front throughout.
