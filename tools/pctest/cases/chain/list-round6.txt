@@ -1,0 +1,11 @@
+# Round 6 (2026-12-09): round 5 showed the hold sized from the head (pose_hold_hanging_load=1) winds Flail_A up with the hand
+# still; handle-only (flat arm or B&S) stays quiet. Now the swings: handle-only flat arm vs B&S fixed drive, held head
+# damping 0.05 vs the game's 0.5; the other chain items handle-only; and the still case under B&S with the game's damping.
+swing_flail_a_noload|steps-swing_flail_a.txt|pose_hold_hanging_load=0
+swing_flail_a_noload_game|steps-swing_flail_a.txt|pose_hold_hanging_load=0;pose_hanging_damping_held=-1
+swing_flail_a_bs|steps-swing_flail_a.txt|pose_hold_flat_arm=0
+swing_flail_a_bs_game|steps-swing_flail_a.txt|pose_hold_flat_arm=0;pose_hanging_damping_held=-1
+flail_a_noload_game|steps-flail_a.txt|pose_hold_hanging_load=0;pose_hanging_damping_held=-1
+swing_flail_b_noload|steps-swing_flail_b.txt|pose_hold_hanging_load=0
+swing_flail_tool_noload|steps-swing_flail_tool.txt|pose_hold_hanging_load=0
+swing_lantern_noload|steps-swing_lantern.txt|pose_hold_hanging_load=0

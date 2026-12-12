@@ -1,0 +1,8 @@
+# Swing cap v2 (2026-12-10, thread jl23w6): flat cap for min AND medium (no log-scale loosening), giga uncapped, no stamina strain.
+min_arming|steps-min_arming.txt|
+min_mace1h|steps-min_mace1h.txt|
+med_arming|steps-med_arming.txt|
+med_arming_capoff|steps-med_arming.txt|pose_swing_cap=0
+med_mace1h|steps-med_mace1h.txt|
+med_axe2h|steps-med_axe2h.txt|
+max_arming|steps-max_arming.txt|

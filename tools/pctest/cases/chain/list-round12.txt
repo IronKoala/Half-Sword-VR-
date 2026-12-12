@@ -1,0 +1,11 @@
+# Round 12 (2026-12-09): the pops have the handle and head fast in the same tick, and the head rests propped on the pole's
+# tip: Flail_A's head and pole are not jointed to each other, so they collide (his ini pose_chain_no_self_collision=0).
+# With the item's own parts not colliding: at the game's 0.5 head damping, and at 0.1 (round 11: winds up with collision).
+swing_flail_a_nsc|steps-swing_flail_a.txt|pose_chain_no_self_collision=1
+swing_flail_a_nsc_d01|steps-swing_flail_a_d01.txt|pose_chain_no_self_collision=1
+swing_flail_a_nsc_2|steps-swing_flail_a.txt|pose_chain_no_self_collision=1
+swing_flail_a_nsc_d01_2|steps-swing_flail_a_d01.txt|pose_chain_no_self_collision=1
+swing_flail_a_nsc_3|steps-swing_flail_a.txt|pose_chain_no_self_collision=1
+swing_flail_a_nsc_d01_3|steps-swing_flail_a_d01.txt|pose_chain_no_self_collision=1
+flail_a_nsc|steps-flail_a.txt|pose_chain_no_self_collision=1
+flail_a_nsc_d01|steps-flail_a_d01.txt|pose_chain_no_self_collision=1

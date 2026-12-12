@@ -1,0 +1,14 @@
+# Round 9: hung items pass through only his arms and arm proxies (dev_hung_pass_body=5, a few pairs, no frame-rate cost)
+# vs the game's collision, six of each, alternating (the back pavise rests against his left arm in the still rig).
+base_1|steps-rig_still_dump.txt
+pass5_1|steps-rig_still_dump.txt|dev_hung_pass_body=5
+base_2|steps-rig_still_dump.txt
+pass5_2|steps-rig_still_dump.txt|dev_hung_pass_body=5
+base_3|steps-rig_still_dump.txt
+pass5_3|steps-rig_still_dump.txt|dev_hung_pass_body=5
+base_4|steps-rig_still_dump.txt
+pass5_4|steps-rig_still_dump.txt|dev_hung_pass_body=5
+base_5|steps-rig_still_dump.txt
+pass5_5|steps-rig_still_dump.txt|dev_hung_pass_body=5
+base_6|steps-rig_still_dump.txt
+pass5_6|steps-rig_still_dump.txt|dev_hung_pass_body=5
