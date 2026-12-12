@@ -17993,8 +17993,8 @@ namespace
             injury_body_report(mesh, tag);
             injury_copy_report(pawn, tag);
         }
-        // Round 21: the hold every tick for 0.5 s: force, broken, distance of the copy's Spawn Bone from his.
-        if (cut_at >= 0.0 && now - cut_at < 0.5 && limb && !gone(limb))
+        // Round 21 (round 35: 2 s): the hold every tick: force, broken, distance of the copy's Spawn Bone from his.
+        if (cut_at >= 0.0 && now - cut_at < 2.0 && limb && !gone(limb))
         {
             static UObject* hold = nullptr;
             static UObject* hold_limb = nullptr;

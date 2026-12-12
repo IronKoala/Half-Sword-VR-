@@ -1,0 +1,9 @@
+# Round 35 (fyu1tc): why the cut-off forearm's hold still breaks in some runs (per-tick hold lines for 2 s), on the installed fix
+r35_vr_arm_cut_1|steps-r34_vr_arm_cut_trace.txt
+r35_vr_arm_cut_2|steps-r34_vr_arm_cut_trace.txt
+r35_vr_arm_cut_3|steps-r34_vr_arm_cut_trace.txt
+r35_vr_arm_cut_4|steps-r34_vr_arm_cut_trace.txt
+r35_vr_arm_cut_5|steps-r34_vr_arm_cut_trace.txt
+r35_vr_arm_cut_6|steps-r34_vr_arm_cut_trace.txt
+r35_flat_arm_cut_1|steps-r19_flat_arm_cut.txt
+r35_flat_arm_cut_2|steps-r19_flat_arm_cut.txt
