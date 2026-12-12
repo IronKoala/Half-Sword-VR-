@@ -1,7 +1,9 @@
 # fresh
 # Built-in list ignored: an untested build. The note is up, 80 cm from the eyes, 24 deg under the view.
+# The pretend headset has no head pose until hsvr.fake_head_pose 1 (a real headset always has one), so the note waits for it.
 0.5:hsvr.wait room_ready = 1 20 0 room revealed
 0.6:hsvr.wait build_known >= 0 20 0 build decided
+0.7:hsvr.fake_head_pose 1
 1.0:hsvr.expect build_known = 0 untested build
 1.1:hsvr.expect build_source = 1 decided by the exe hash
 1.2:hsvr.wait build_note = 1 5 0 note up

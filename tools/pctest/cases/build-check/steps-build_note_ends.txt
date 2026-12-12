@@ -1,9 +1,12 @@
 # fresh
 # game_build_warning_s=3: the note shows for 3 s once a launch, then is gone for good.
+# The pretend headset has no head pose until hsvr.fake_head_pose 1 (a real headset always has one), so the note waits for it.
 0.5:hsvr.wait room_ready = 1 20 0 room revealed
 0.6:hsvr.wait build_known >= 0 20 0 build decided
+0.7:hsvr.fake_head_pose 1
 1.0:hsvr.expect build_known = 0 untested build
-1.1:hsvr.wait build_note_s >= 3 10 0 shown its 3 s
+1.1:hsvr.wait build_note = 1 5 0 note up (pretend head on)
+1.2:hsvr.wait build_note_s >= 3 10 0 shown its 3 s
 2.0:hsvr.expect build_note = 0 gone after its time
 2.1:hsvr.expect build_note_s >= 2.9 it was shown about 3 s
 2.2:hsvr.expect build_note_s < 3.5 and no longer
