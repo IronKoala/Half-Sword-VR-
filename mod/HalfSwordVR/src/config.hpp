@@ -115,11 +115,9 @@ namespace hsvr
         // While a menu is up, point a controller at the panel to move the mouse pointer there; the
         // trigger clicks (held drags).
         bool ui_pointer = true;
-        // Menu buttons on the controllers: left menu button = Escape (pause / close the pause menu,
-        // held while held); right A held menu_continue_hold_s after a won fight = the game's "Hold G
-        // to continue" (only then, so it can never surrender or bite).
+        // Menu button on the controllers: left menu button = Escape (pause / close the pause menu, held while held).
+        // (Continue after a won fight is right A held, the game's own G: surrender_input.)
         bool menu_buttons = true;
-        double menu_continue_hold_s = 1.0;
         // Also use the coverage the game's UI pass leaves in the window's alpha channel. Off by
         // default: the window only has four levels of alpha, which shows as rings on soft overlays,
         // and the dark sheet behind menus already keeps dark menu parts visible.
@@ -526,6 +524,21 @@ namespace hsvr
         // 1 = while your blade is in his space he defends as his own defend mode does: his aim goes to the guard toward
         // it (Threat Direction, clamped 45) instead of his swing (Matthew's choice 2026-12-08).
         bool pose_vr_blade_defend = true;
+        // A blade held in his space leaves a foe in attack mode to his own tick (the game strikes first at a blade within
+        // 50-100 cm of his chest); the guard takeover then only acts outside attack mode. 0 = the Dec 8 takeover always.
+        bool pose_vr_blade_defend_attack_free = true;
+        // Your point coming at a foe (aimed at his body line, its tip closing; a thrust or the point walked in) is always
+        // answered by a foe on his feet: beat it aside (his aim sweeps across your blade over foe_point_beat_s, slower the
+        // lower his skill, then he strikes), step off its line (the game's circle strafe + its dash, held foe_point_side_s),
+        // bob and weave. One answer below foe_point_two_skill (his Weapon Skill), two from it, all three from
+        // foe_point_three_skill. 0 = off: the slip/lean/parry rolls as for any blow (Matthew 2026-12-12).
+        bool foe_point_answers = true;
+        double foe_point_two_skill = 0.4;
+        double foe_point_three_skill = 0.75;
+        // A point held aimed at him with its tip this near his body line is answered too, closing or not (0 = only a closing point).
+        double foe_point_reach_cm = 120.0;
+        double foe_point_beat_s = 0.3;
+        double foe_point_side_s = 0.8;
         // A tip pointed at a foe (within pose_vr_stance_deg) within this of his body line counts as a blade in his space
         // (a thrust ready to go); 0 = off.
         double pose_vr_thrust_space_cm = 100.0;
@@ -1016,6 +1029,10 @@ namespace hsvr
         double pose_swing_cap_free_from_mr = 1.99; // Muscle Rate at or above which there is no cap (the giga Willie, 2); below it the full flat cap
         bool pose_swing_cap_stamina = true; // the cap tightens with low stamina by flat's aim-rate rule (x0.57 empty, x0.43 exhausted)
         double pose_swing_cap_cold = 0.5;   // the cap at full cold shiver (flat's measured slowdown, 885fjl round 5); 1 = cold doesn't slow
+        // Two hands: the turn cap's inertia about the midpoint of the two grips, where both arms push (Matthew 2026-12-12 card pick:
+        // a polearm held at its butt read 6.07 kg m^2 about the rear hand -> 2.2 rad/s), when the midpoint is nearer the weapon's
+        // centre than the main grip (else the main grip, so no hold gets slower); 0 = always about the main hand's grip as before.
+        bool pose_swing_cap_two_mid = true;
         // The game's rest-cut by body twist (Rest Rate -= |twist change| x 0.05 x SMH Energy) fed the twist a flat cut gives: the swinging
         // hand's game-style aim (-90..90) x this / 90, in deg (flat measured +-5..8, thread 0m92i2). 0 = off (VR fights count as rest).
         double pose_rest_twist_deg = 7.0;
@@ -1528,6 +1545,14 @@ namespace hsvr
         // Body Skill, stamina drains faster, it ends by itself at stamina 0.5 or consciousness 50). Control: 0 = off, 1 = a short tap (under kick_tap_s) of right A (since the
         // kick took the right stick click, 2026-12-07), 2 = right stick click (the old way).
         int slowmo_input = 1;
+        // Surrender: the game's G key, the same button as continuing after a won fight, as in flat (Matthew 2026-12-12).
+        // G held: continue after a won fight; during the fight, held long enough (about 2 s at full health, less when hurt,
+        // sooner when down) he gives up; pressed after giving up: takes it back. The button calls the character's own G
+        // pressed/released events, so the game decides everything as with the key.
+        // surrender_input 1 = right A held past kick_tap_s (a shorter tap stays slow motion), 2 = Steam Frame left D-pad
+        // Right (whole presses as the key: a tap insults, two quick presses bite; dropped when the bug marker, D-pad Left,
+        // comes with it within jump_marker_guard_s), 0 = off.
+        int surrender_input = 1;
         // Crouching keeps his legs on the leg IK: the animation's kneel and falling leg poses are kept
         // off (they sank the whole body 50-100 cm at a deep crouch). And the capsule is never put more
         // than 15 cm below its standing height over the floor (the game drops it ~77 cm when its foot
