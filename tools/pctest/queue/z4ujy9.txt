@@ -1,0 +1,10 @@
+ROUND 7: RECHECK ON THE MERGED BUILD, THEN INSTALL (Matthew's standing install rule; ini untouched).
+1. Fetch and build this branch's tip (it merges claude/project-thread-tkupy4 66973265, the installed 0A2F9D31, with the finger fix).
+2. Run tools/pctest/cases/z4ujy9/list-r7.txt on copy H, one launch, -NoConfirm. Pictures + crops to tools/pctest/evidence/z4ujy9/r7/,
+   lines-<case>.txt as before. Pass condition: heavy_look gate met, and its finger_dump has the four fingertips' y values
+   (index/middle/ring/pinky) spread >= 5.0 cm; sword_look has a sword (not fists) in the right hand. Commit evidence, push.
+3. If it passes: install. Half Sword must not be running (check processes; if it is, wait and re-check every 3 min, never close it).
+   The installed main.dll must still be SHA1 0A2F9D31... (tkupy4 66973265); if it is anything else, DO NOT install, report what it is.
+   Back up the installed dll + GameProgress.sav + HalfSwordVR.ini to HSVR-Private\backup-<UTC>-install-z4ujy9-<sha>, copy the
+   built dll in, leave his ini untouched, report the new dll SHA1 and the backup path. Then STOP polling.
+4. If it fails: don't install; report and keep polling.
