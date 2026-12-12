@@ -17718,6 +17718,41 @@ namespace
         }
         return nullptr;
     }
+    // Round 23 test (dev_script "hsvr.body_trace <seconds>"): every tick, for his pelvis / lowerarm_l / hand_r / foot_r: the bone, the
+    // physics body (centre of mass) to 0.1 cm, the speed the physics reports and the speed from the body's own move since the last
+    // tick. Round 21: his posed (kinematic) forearm read 350-890 cm/s while moving ~50 cm/s, a standing foot 44-67 cm/s (flat 0-4):
+    // where does that speed come from? (Also turns on the "Cut call" watch for the same time.)
+    double g_body_trace_until = -1.0;
+    void body_trace_tick(UObject* pawn, UObject* mesh)
+    {
+        double now = hsvr::now_seconds();
+        if (now > g_body_trace_until || !pawn || !mesh) return;
+        static double last_t = -1.0;
+        static hsvr::Vec3 last_com[4];
+        static const char* bones[4] = {"pelvis", "lowerarm_l", "hand_r", "foot_r"};
+        double dt = last_t < 0.0 ? 0.0 : now - last_t;
+        std::string line;
+        for (int i = 0; i < 4; ++i)
+        {
+            hsvr::Vec3 bl{};
+            bone_location(mesh, bones[i], bl);
+            Call cm(mesh, STR("GetCenterOfMass"));
+            cm.name(STR("BoneName"), bone_fname(bones[i]));
+            hsvr::Vec3 com = cm.run() ? cm.vec() : hsvr::Vec3{};
+            Call v(mesh, STR("GetPhysicsLinearVelocity"));
+            v.name(STR("BoneName"), bone_fname(bones[i]));
+            hsvr::Vec3 vel = v.run() ? v.vec() : hsvr::Vec3{};
+            double moved = dt > 0.0 ? hsvr::length(com - last_com[i]) / dt : -1.0;
+            last_com[i] = com;
+            char buf[220];
+            snprintf(buf, sizeof(buf), "%s sim %d bone (%.1f %.1f %.1f) body (%.1f %.1f %.1f) v (%.0f %.0f %.0f) |v| %.0f, moved %.0f cm/s; ", bones[i],
+                     is_simulating(mesh, bones[i]), bl.x, bl.y, bl.z, com.x, com.y, com.z, vel.x, vel.y, vel.z, hsvr::length(vel), moved);
+            line += buf;
+        }
+        last_t = now;
+        HSVR_LOG("Body trace dt %.4f: %s", dt, line.c_str());
+    }
+
     void dismember_watch_tick(UObject* pawn)
     {
         using namespace hsvr;
@@ -17726,6 +17761,7 @@ namespace
         UObject* mesh = g_pose.mesh;
         if (!mesh && pawn) mesh = object_property(pawn, STR("Mesh")); // flat runs
         if (!pawn || !mesh) return;
+        body_trace_tick(pawn, mesh);
         UObject* limb = object_property(pawn, STR("Dismembered Limb"));
         double now = now_seconds();
         if (limb && limb != last_limb)
@@ -43413,6 +43449,16 @@ namespace
                 // second, also across respawns), so an unattended fight stays a fight.
                 g_script_player_immortal = true;
                 HSVR_LOG("Script: hsvr.player_immortal: on");
+                continue;
+            }
+            if (entry.command.rfind("hsvr.body_trace ", 0) == 0)
+            {
+                double secs = atof(entry.command.c_str() + 16);
+                install_cut_call_watch();
+                g_body_trace_until = hsvr::now_seconds() + secs;
+                g_cut_call_until = g_body_trace_until;
+                g_cut_trace_until = (std::max)(g_cut_trace_until, g_body_trace_until); // flat runs: keeps the watch tick going
+                HSVR_LOG("Script: hsvr.body_trace %.1f s", secs);
                 continue;
             }
             if (entry.command.rfind("hsvr.cut_hold_unbreakable ", 0) == 0)
