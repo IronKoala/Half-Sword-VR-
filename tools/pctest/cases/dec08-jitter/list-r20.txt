@@ -1,0 +1,6 @@
+# Round 20: r19 held the back joint by the world and the pavise went dead still (0.02 rad/s against ~41). So it is the body it hangs
+# from: his chest's physics body (kinematic in VR, simulated in flat). Does that body move against its drawn bone frame to frame?
+flat_1|steps-flat_still_dump.txt
+vr_1|steps-rig_still_dump.txt
+flat_2|steps-flat_still_dump.txt
+vr_2|steps-rig_still_dump.txt

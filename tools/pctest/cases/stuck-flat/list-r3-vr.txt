@@ -1,0 +1,7 @@
+# 27ijkn round 3 B: VR stick times on the installed build (+ test log), foe tier 0 not woken. Twice: as is, and cut_follow_through=0.
+stuck_pull|C:/dev/hsvr-27ijkn/tools/pctest/cases/xy9eao/steps-stuck_pull.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+stuck_pull_fast|C:/dev/hsvr-27ijkn/tools/pctest/cases/xy9eao/steps-stuck_pull_fast.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_cut|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+stuck_pull_cft0|C:/dev/hsvr-27ijkn/tools/pctest/cases/xy9eao/steps-stuck_pull.txt|stab_log=1;test_room_foes=1;test_room_tier=0;cut_follow_through=0
+stuck_pull_fast_cft0|C:/dev/hsvr-27ijkn/tools/pctest/cases/xy9eao/steps-stuck_pull_fast.txt|stab_log=1;test_room_foes=1;test_room_tier=0;cut_follow_through=0
+vr_cut_cft0|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;test_room_foes=1;test_room_tier=0;cut_follow_through=0

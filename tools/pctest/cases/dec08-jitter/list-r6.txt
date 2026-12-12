@@ -1,0 +1,5 @@
+# Round 6: what the back pavise's slot joint and parts are (slot_dump), and the belt without it.
+dump_1|steps-rig_still_dump.txt
+dump_2|steps-rig_still_dump.txt
+noback_1|steps-rig_still_noback.txt
+noback_2|steps-rig_still_noback.txt

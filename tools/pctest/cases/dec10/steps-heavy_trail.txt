@@ -1,0 +1,18 @@
+# Dec 10 5:50 AM marker 9: a heavy carried thing (Cooking_Kettle 8.8 kg) swung 4 s must stay at his hand (his arm lags by its weight instead), no slip.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+1.9:hsvr.expect held_r = 0 right hand empty
+2.0:hsvr.arm_move 1
+2.6:hsvr.spawn /Game/Blueprints/Procedural/Clutter/BP_Physical_Clutter_Spawner.BP_Physical_Clutter_Spawner_C mesh /Game/Assets/Props/Cooking_Utencils/Meshes/SM_Prop_Cooking_Kettle_001.SM_Prop_Cooking_Kettle_001
+2.62:hsvr.squeeze 1 1
+3.8:hsvr.mark
+4.0:hsvr.arm_move 3
+8.0:hsvr.expect grab_load_kg_r > 0 still carried after the swings
+8.1:hsvr.expect grab_trail_r < 30 most its held spot trailed his drawn palm, cm
+8.2:hsvr.expect grab_lag_max_r >= 0 (record) most his hand lagged your controller, cm
+8.4:hsvr.replay_mark
+13.5:quit
