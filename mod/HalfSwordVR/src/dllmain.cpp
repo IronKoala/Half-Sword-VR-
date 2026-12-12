@@ -3228,6 +3228,31 @@ namespace
         if (!done.empty()) HSVR_LOG("Injury handover: his cut-off bodies stay off as the game left them (hidden: %s)", done.c_str());
     }
 
+    // Test switch (dev_script "hsvr.handover_sync 0"): turn off injury_sync_bodies_to_pose.
+    std::atomic<bool> g_handover_sync{true};
+
+    // Round 13 trace: after a cut, his posed (kinematic) bodies sat 5-12 m from his posed bones at 30-1000 m/s (a knockout's: 3 cm),
+    // and the first physics step snapped the bones onto them, often under the floor. Before physics goes on, his bodies are put
+    // onto the pose: a moved component with Teleport re-places every kinematic body on its bone (USkeletalMeshComponent::
+    // OnUpdateTransform -> UpdateKinematicBonesToAnim with TeleportPhysics); moved 0.01 cm up and back.
+    void injury_sync_bodies_to_pose(UObject* mesh)
+    {
+        if (!g_handover_sync.load()) return;
+        for (double dz : {0.01, -0.01})
+        {
+            Call a(mesh, STR("K2_AddRelativeLocation"));
+            if (!a.fn) return;
+            a.three(STR("DeltaLocation"), 0.0, 0.0, dz);
+            a.flag(STR("bSweep"), false);
+            a.flag(STR("bTeleport"), true);
+            a.run();
+        }
+        Call lin(mesh, STR("SetAllPhysicsLinearVelocity"));
+        lin.three(STR("NewVel"), 0.0, 0.0, 0.0);
+        lin.flag(STR("bAddToCurrent"), false);
+        lin.run();
+    }
+
     // Diagnostic (fyu1tc round 13): each leg body's bone, physics body (centre of mass) and speed around the hand-over.
     void injury_body_report(UObject* mesh, const char* tag)
     {
@@ -3257,6 +3282,12 @@ namespace
     {
         injury_update(cfg, pawn);
         injury_relocate_tick(cfg, pawn);
+        if (g_inj.legs_down && !g_inj.down_now && hsvr::now_seconds() - g_inj.legs_down_since < 0.3)
+        {
+            char tag[48];
+            snprintf(tag, sizeof(tag), "posed, %.3f s after his legs gave way", hsvr::now_seconds() - g_inj.legs_down_since);
+            injury_body_report(mesh, tag);
+        }
         if (g_inj.down)
         {
             if (!g_inj.down_now)
@@ -3288,6 +3319,8 @@ namespace
                 }
                 for (auto& [bone, n] : g_pose.chain) node_release(n);
                 for (int side = 0; side < 2; ++side) arm_stretch_release(side), ghost_hand(side, cfg, false, hsvr::Vec3{}, hsvr::Quat{});
+                injury_sync_bodies_to_pose(mesh);
+                injury_body_report(mesh, "t-0 (bodies put on the pose)");
                 set_simulate(mesh, true, true);
                 injury_keep_cut_bodies_off(mesh);
                 injury_body_report(mesh, "t+0 (physics on)");
@@ -16727,7 +16760,9 @@ namespace
         c.object(STR("VP Box Collision 2"), t.vp2);
         c.object(STR("Dismember Weapon"), t.weapon);
         if (initiate) c.name(STR("Dismember Bone Name"), t.bone);
+        if (t.mesh) injury_body_report(t.mesh, initiate ? "before the cut (Initiate)" : "before the cut (Delayed)");
         c.run();
+        if (t.mesh) injury_body_report(t.mesh, initiate ? "right after Initiate" : "right after Delayed");
         // The array points at our own storage: take it back out of the buffer.
         put_object_array(c, STR("Overlapped Markers"), nullptr);
         UObject* cut = object_property(t.pawn, STR("Currently Dismembered Mesh"));
@@ -17610,6 +17645,7 @@ namespace
             bones += buf;
         }
         HSVR_LOG("Cut watch: his bones (hidden, world scale): %ls", bones.c_str());
+        injury_body_report(mesh, "cut watch (posed)");
         std::vector<UObject*> cons;
         find_all_of(STR("PhysicsConstraintComponent"), cons);
         for (UObject* c : cons)
@@ -42923,6 +42959,12 @@ namespace
                 // second, also across respawns), so an unattended fight stays a fight.
                 g_script_player_immortal = true;
                 HSVR_LOG("Script: hsvr.player_immortal: on");
+                continue;
+            }
+            if (entry.command.rfind("hsvr.handover_sync ", 0) == 0)
+            {
+                g_handover_sync.store(entry.command.back() != '0');
+                HSVR_LOG("Script: hsvr.handover_sync %d", (int)g_handover_sync.load());
                 continue;
             }
             if (entry.command.rfind("hsvr.handover_keep_cut ", 0) == 0)
