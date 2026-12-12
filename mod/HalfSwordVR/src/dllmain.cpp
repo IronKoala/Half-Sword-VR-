@@ -4748,18 +4748,26 @@ namespace
     // the physics (as the game ticks it), the hand was placed from where the item was a frame earlier
     // plus a guess, while the hold sets the item a new velocity after that; the guess missed by about
     // the item's own frame-to-frame change and the hand shook on a steady sword (playtest 11:00).
+    // Off by default since 2026-12-12: it also put the hold a frame behind (the hold ran before the pose; pose_hold_target_now
+    // carried the targets over). The skeleton now ticks before the physics as flat's does, and only the visible body after it
+    // (pose_visible_post_physics, hand_on_item_drawn).
     std::atomic<bool> g_pose_post_physics{false};
+    // pose_visible_post_physics: his visible body ticks after the physics while his posed skeleton ticks before it (the flat
+    // game's order for the animation; the drawn body is the physics' result, see hand_on_item_drawn).
+    std::atomic<bool> g_visible_post_physics{false};
     void pose_tick_group(const hsvr::Config& cfg, UObject* driver, UObject* mesh)
     {
         static UObject* set_on[2] = {nullptr, nullptr};
         static bool set_on_tracked = on_freed([] { for (UObject*& o : set_on) if (gone(o)) o = nullptr; });
         static bool set_post[2] = {false, false};
-        bool want = cfg.pose_post_physics && cfg.pose_in_anim_update;
+        bool post = cfg.pose_post_physics && cfg.pose_in_anim_update;
+        bool visible_post = post || (cfg.pose_visible_post_physics && cfg.pose_in_anim_update);
         UObject* comps[2] = {driver, mesh};
         for (int i = 0; i < 2; ++i)
         {
             UObject* c = comps[i];
             if (!c) continue;
+            bool want = i == 0 ? post : visible_post;
             if (set_on[i] == c && set_post[i] == want) continue;
             Call tg(c, STR("SetTickGroup"));
             if (!tg.fn) continue;
@@ -4770,7 +4778,8 @@ namespace
             set_post[i] = want;
             HSVR_LOG("Pose: %s now ticks %s the physics", i == 0 ? "his posed skeleton" : "his visible body", want ? "after" : "before");
         }
-        g_pose_post_physics.store(want && set_on[0] == driver && set_post[0]);
+        g_pose_post_physics.store(post && set_on[0] == driver && set_post[0]);
+        g_visible_post_physics.store(!post && visible_post && set_on[1] == mesh && set_post[1]);
         static UObject* prereq_on = nullptr;
         static bool prereq_on_tracked = track_freed(&prereq_on);
         if (cfg.pose_mesh_after_driver && mesh && driver && prereq_on != mesh)
@@ -20275,6 +20284,45 @@ namespace
     // used). Bend the elbow and turn the upper arm about this frame's shoulder so the hand is back on
     // its target, and keep the hand's own rotation. (The hand's physics bodies are on the visible body,
     // CharacterMesh0, so they follow this too.)
+    // Turns the arm in the copy's snapshot (driver component space) so the hand bone lands on T turned to hq: the elbow
+    // bent in the arm's own plane to the shoulder-to-T distance, the whole arm turned about the shoulder, then the hand's
+    // own rotation. False when the bones are missing or degenerate.
+    bool arm_reach_cs(XForm96* B, int side, const hsvr::Vec3& T, const hsvr::Quat& hq)
+    {
+        using namespace hsvr;
+        FingerRig& R = g_frig;
+        int u = R.arm[side][0], l = R.arm[side][1], h = R.hand[side];
+        if (u < 0 || l < 0 || h < 0 || R.arm_sub[side][0].empty()) return false;
+        Vec3 S = xf_pos(B[u]), E = xf_pos(B[l]), H = xf_pos(B[h]);
+        double a1 = length(E - S), b1 = length(H - E);
+        if (a1 < 1.0 || b1 < 1.0) return false;
+        // The elbow, in the arm's own plane, to the shoulder-to-target distance.
+        Vec3 n = cross(E - S, H - E);
+        if (length(n) > 1e-6)
+        {
+            n = normalized(n);
+            double d = (std::min)(a1 + b1 - 0.01, (std::max)(std::fabs(a1 - b1) + 0.01, length(T - S)));
+            double cur = std::acos((std::max)(-1.0, (std::min)(1.0, dot(normalized(S - E), normalized(H - E)))));
+            double want = std::acos((std::max)(-1.0, (std::min)(1.0, (a1 * a1 + b1 * b1 - d * d) / (2.0 * a1 * b1))));
+            // Turning the forearm about n by +x opens it away from the upper arm: the inside angle shrinks by x.
+            if (std::fabs(cur - want) > 1e-6) turn_subtree(B, R.arm_sub[side][1], E, quat_axis_angle(n, cur - want));
+        }
+        // The whole arm about the shoulder, so the hand is on the target.
+        Vec3 from = xf_pos(B[h]) - S, to = T - S;
+        Vec3 ax = cross(from, to);
+        double sn = length(ax), c = dot(from, to);
+        if (sn > 1e-9) turn_subtree(B, R.arm_sub[side][0], S, quat_axis_angle(ax * (1.0 / sn), std::atan2(sn, c)));
+        // The hand turned to hq.
+        Quat now_q = xf_rot(B[h]);
+        turn_subtree(B, R.arm_sub[side][2], xf_pos(B[h]), (hq * now_q.inverse()).normalized());
+        return true;
+    }
+
+    // pose_arm_fresh_shoulder: in the copy's snapshot (this frame's evaluated driver, component space),
+    // the hand sits off where the solve aimed it by (this frame's shoulder - the shoulder the solve
+    // used). Bend the elbow and turn the upper arm about this frame's shoulder so the hand is back on
+    // its target, and keep the hand's own rotation. (The hand's physics bodies are on the visible body,
+    // CharacterMesh0, so they follow this too.)
     void arm_fresh_shoulder(XForm96* B)
     {
         using namespace hsvr;
@@ -20282,8 +20330,8 @@ namespace
         static unsigned used[2] = {0, 0};
         for (int side = 0; side < 2; ++side)
         {
-            int u = R.arm[side][0], l = R.arm[side][1], h = R.hand[side];
-            if (u < 0 || l < 0 || h < 0 || R.arm_sub[side][0].empty()) continue;
+            int u = R.arm[side][0], h = R.hand[side];
+            if (u < 0 || h < 0) continue;
             Vec3 S = xf_pos(B[u]);
             const ArmFix f = g_arm_fix[side];
             bool fresh = f.seq != used[side];
@@ -20292,32 +20340,51 @@ namespace
             Vec3 shift = S - f.S_cs;
             double m = length(shift);
             if (m < 0.01 || m > 5.0) continue; // over 5 cm: a teleport or recentre, not a step
-            Vec3 E = xf_pos(B[l]), H = xf_pos(B[h]);
-            Vec3 T = H - shift;
-            Quat hq = xf_rot(B[h]);
-            double a1 = length(E - S), b1 = length(H - E);
-            if (a1 < 1.0 || b1 < 1.0) continue;
-            // The elbow, in the arm's own plane, to the shoulder-to-target distance.
-            Vec3 n = cross(E - S, H - E);
-            if (length(n) > 1e-6)
-            {
-                n = normalized(n);
-                double d = (std::min)(a1 + b1 - 0.01, (std::max)(std::fabs(a1 - b1) + 0.01, length(T - S)));
-                double cur = std::acos((std::max)(-1.0, (std::min)(1.0, dot(normalized(S - E), normalized(H - E)))));
-                double want = std::acos((std::max)(-1.0, (std::min)(1.0, (a1 * a1 + b1 * b1 - d * d) / (2.0 * a1 * b1))));
-                // Turning the forearm about n by +x opens it away from the upper arm: the inside angle shrinks by x.
-                if (std::fabs(cur - want) > 1e-6) turn_subtree(B, R.arm_sub[side][1], E, quat_axis_angle(n, cur - want));
-            }
-            // The whole arm about the shoulder, so the hand is on the target.
-            Vec3 from = xf_pos(B[h]) - S, to = T - S;
-            Vec3 ax = cross(from, to);
-            double s = length(ax), c = dot(from, to);
-            if (s > 1e-9) turn_subtree(B, R.arm_sub[side][0], S, quat_axis_angle(ax * (1.0 / s), std::atan2(s, c)));
-            // The hand keeps the rotation it was solved with.
-            Quat now_q = xf_rot(B[h]);
-            turn_subtree(B, R.arm_sub[side][2], xf_pos(B[h]), (hq * now_q.inverse()).normalized());
+            Vec3 T = xf_pos(B[h]) - shift;
+            if (!arm_reach_cs(B, side, T, xf_rot(B[h]))) continue;
             HSVR_LOG_EVERY(2.0, "Pose: %s hand re-aimed from this frame's shoulder: it had moved %.2f cm since the solve; hand now %.2f cm off its target",
                            side == 0 ? "left" : "right", m, length(xf_pos(B[h]) - T));
+        }
+    }
+
+    // pose_visible_post_physics (with pose_post_physics 0, the flat game's order): his posed skeleton is animated before the
+    // physics step, as flat animates its DriverSkeleton, so the hold drives each held item toward this frame's hands. His
+    // visible body is drawn after the step, as flat draws its simulated body from the physics (the post-physics blend), and
+    // here a hand riding a held item (pose_hold_hand_follows) is put on the item's grip where the step left it. Before this
+    // the skeleton's hand was put on a guess of where the item would be (predicted_item_pose) and showed 1-3 cm off the grip
+    // in fast swings (frame-order cases, waggle/cut).
+    void hand_on_item_drawn(XForm96* B)
+    {
+        using namespace hsvr;
+        const Config& cfg = hsvr::config();
+        if (g_pose_post_physics.load() || !g_visible_post_physics.load() || !cfg.pose_hold_hand_follows || !g_pose.driver || !g_pose.pawn) return;
+        FingerRig& R = g_frig;
+        double sc = component_scale_z(g_pose.driver);
+        if (!(sc > 1e-3)) sc = 1.0;
+        Vec3 L = component_location(g_pose.driver);
+        Quat inv = component_rotation(g_pose.driver).inverse();
+        for (int side = 0; side < 2; ++side)
+        {
+            HoldState& h = g_hold[side];
+            if (!h.weapon || gone(h.weapon) || h.on_weapon < 0.99 || h.forearm || R.hand[side] < 0) continue;
+            if (object_property(g_pose.pawn, side == 0 ? STR("Weapon L") : STR("Weapon R")) != h.weapon) continue;
+            UObject* base = object_property(h.weapon, STR("BaseMesh"));
+            if (!base) continue;
+            Vec3 pos = component_location(base);
+            Quat rot = component_rotation(base);
+            Quat hand_rot = (rot * (h.f2 * h.f1.inverse()).normalized().inverse()).normalized();
+            Vec3 hand_at = pos + rot.rotate(h.pivot) - hand_rot.rotate(h.in_hand);
+            Vec3 T = inv.rotate(hand_at - L) * (1.0 / sc);
+            Quat hq = (inv * hand_rot).normalized();
+            double off = length(xf_pos(B[R.hand[side]]) - T);
+            if (off > 25.0) // a teleport, a new grab or a recentre: left to the skeleton's own pose this frame
+            {
+                HSVR_LOG_EVERY(2.0, "Pose: %s drawn hand not put on its item: the skeleton's hand is %.1f cm from the grip", side == 0 ? "left" : "right", off * sc);
+                continue;
+            }
+            if (!arm_reach_cs(B, side, T, hq)) continue;
+            HSVR_LOG_EVERY(2.0, "Pose: %s drawn hand put on its item where the physics left it: the skeleton's hand was %.2f cm off; now %.2f cm",
+                           side == 0 ? "left" : "right", off * sc, length(xf_pos(B[R.hand[side]]) - T) * sc);
         }
     }
 
@@ -20360,6 +20427,7 @@ namespace
         bool log = g_finger_log_now.exchange(false) || (hsvr::config().log_fingers && now - last_log >= 1.0 && (g_fwant[0].on || g_fwant[1].on));
         if (log) last_log = now;
         arm_fresh_shoulder(a->data);
+        hand_on_item_drawn(a->data);
         for (int side = 0; side < 2; ++side)
         {
             const FingerWant& w = g_fwant[side];
