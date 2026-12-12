@@ -769,7 +769,6 @@ namespace
     // Kinematic (decoded 2026-11-17), and the game makes them simulate itself, so SetSimulatePhysics
     // leaves them alone (the pelvis and hand_r still simulated in the same tick). SetAllBodiesSimulatePhysics changes every
     // body regardless, so it is called after it. Each step is logged with what the pelvis reads after.
-    void posed_bodies_at_rest(UObject* mesh);
     void set_simulate(UObject* mesh, bool simulate, bool report = false)
     {
         UFunction* whole = func_chain(mesh, STR("SetSimulatePhysics"));
@@ -785,7 +784,6 @@ namespace
             SimulatePhysicsParams p{simulate};
             mesh->ProcessEvent(every_body, &p);
         }
-        if (!simulate) posed_bodies_at_rest(mesh);
         if (report)
             HSVR_LOG("Physics test: set %d: SetSimulatePhysics %s, pelvis then %d; SetAllBodiesSimulatePhysics %s, pelvis then %d", (int)simulate,
                      whole ? "called" : "not found", after_whole, every_body ? "called" : "not found", is_simulating(mesh, "pelvis"));
@@ -7956,24 +7954,6 @@ namespace
     // channel (0 ignore, 1 overlap, 2 block). Changing responses only updates the physics filter,
     // unlike switching collision off, which rebuilt the body and orphaned the hand joint (test 21).
     std::atomic<int> g_weapon_channel_cmd{-1}, g_weapon_channel_resp{2};
-
-    std::atomic<bool> g_posed_rest{true}; // test switch "hsvr.posed_rest 0": old behaviour, for comparison
-    void posed_bodies_at_rest(UObject* mesh)
-    {
-        if (!g_posed_rest.load()) return;
-        // Posed again: a body keeps the speed it had as a ragdoll when it turns kinematic, and the pose then places it without
-        // changing that speed (fyu1tc round 23: standing still, his pelvis read ~100 cm/s and forearm ~650 cm/s, mostly downward,
-        // without moving; flat's bodies read their real 2-4 cm/s). Joints and contacts on a posed body used that speed: the game's
-        // hold on a cut-off forearm/foot was dragged at it and snapped (rounds 20-22). A posed body starts from rest.
-        Call l(mesh, STR("SetAllPhysicsLinearVelocity"));
-        l.three(STR("NewVel"), 0.0, 0.0, 0.0);
-        l.flag(STR("bAddToCurrent"), false);
-        l.run();
-        Call a(mesh, STR("SetAllPhysicsAngularVelocityInDegrees"));
-        a.three(STR("NewAngVel"), 0.0, 0.0, 0.0);
-        a.flag(STR("bAddToCurrent"), false);
-        a.run();
-    }
 
     int byte_result(Call& c)
     {
@@ -17821,8 +17801,26 @@ namespace
             const auto& script = caller->GetScript();
             if (context.TheStack.Code() && script.GetData()) offset = (long long)(context.TheStack.Code() - script.GetData());
         }
-        HSVR_LOG("Cut call t+%.3f: %ls on %ls from %ls @%lld", hsvr::now_seconds() - (g_cut_call_until - 0.6), hooked->GetName().c_str(), target->GetName().c_str(),
-                 !caller ? STR("?") : (caller == hooked ? STR("ProcessEvent (C++ or the mod)") : caller->GetName().c_str()), offset);
+        // The call's arguments (the hook's frame is the hooked function's own: its Locals are the parameters).
+        std::wstring args;
+        if (uint8_t* locals = context.TheStack.Locals(); locals && caller == hooked)
+            for (FProperty* p : hooked->ForEachProperty())
+            {
+                std::wstring kind = p->GetClass().GetName();
+                uint8_t* at = locals + p->GetOffset_Internal();
+                wchar_t buf[128];
+                if (kind == STR("BoolProperty")) swprintf(buf, 128, L"%ls=%d ", p->GetName().c_str(), (int)(*at != 0));
+                else if (kind == STR("StructProperty") && p->GetSize() == 24)
+                {
+                    double v[3];
+                    std::memcpy(v, at, sizeof(v));
+                    swprintf(buf, 128, L"%ls=(%.2f %.2f %.2f) ", p->GetName().c_str(), v[0], v[1], v[2]);
+                }
+                else continue;
+                args += buf;
+            }
+        HSVR_LOG("Cut call t+%.3f: %ls on %ls from %ls @%lld %ls", hsvr::now_seconds() - (g_cut_call_until - 0.6), hooked->GetName().c_str(), target->GetName().c_str(),
+                 !caller ? STR("?") : (caller == hooked ? STR("ProcessEvent (C++ or the mod)") : caller->GetName().c_str()), offset, args.c_str());
     }
     void install_cut_call_watch()
     {
@@ -17912,7 +17910,15 @@ namespace
             line += buf;
         }
         last_t = now;
-        HSVR_LOG("Body trace dt %.4f: %s", dt, line.c_str());
+        hsvr::Vec3 cap = actor_location(pawn);
+        Call ml(mesh, STR("K2_GetComponentLocation"));
+        hsvr::Vec3 mloc = ml.run() ? ml.vec() : hsvr::Vec3{};
+        Call mr(mesh, STR("K2_GetComponentRotation"));
+        hsvr::Vec3 mrot = mr.run() ? mr.vec() : hsvr::Vec3{};
+        Call cv(pawn, STR("GetVelocity"));
+        hsvr::Vec3 capv = cv.run() ? cv.vec() : hsvr::Vec3{};
+        HSVR_LOG("Body trace dt %.4f: capsule (%.2f %.2f %.2f) v (%.0f %.0f %.0f), mesh (%.2f %.2f %.2f) rot (%.2f %.2f %.2f); %s", dt, cap.x, cap.y, cap.z, capv.x, capv.y,
+                 capv.z, mloc.x, mloc.y, mloc.z, mrot.x, mrot.y, mrot.z, line.c_str());
     }
 
     void dismember_watch_tick(UObject* pawn)
@@ -43613,12 +43619,6 @@ namespace
                 // second, also across respawns), so an unattended fight stays a fight.
                 g_script_player_immortal = true;
                 HSVR_LOG("Script: hsvr.player_immortal: on");
-                continue;
-            }
-            if (entry.command.rfind("hsvr.posed_rest ", 0) == 0)
-            {
-                g_posed_rest.store(entry.command.back() != '0');
-                HSVR_LOG("Script: hsvr.posed_rest %d", (int)g_posed_rest.load());
                 continue;
             }
             if (entry.command.rfind("hsvr.body_trace ", 0) == 0)

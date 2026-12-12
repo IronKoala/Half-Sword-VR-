@@ -25,3 +25,15 @@ linear and angular speed is set to 0. Test switch "hsvr.posed_rest 0" = old beha
    standing), AND the cut-off forearm and foot stay within ~45 cm of the stump through 1.5 s: back up to the private folder
    (backup-<UTC>-install-fyu1tc-<commit8>), copy main.dll, ini unchanged, standing authorization as before. If the speed is fixed but the
    copies still drop, do NOT install; report. Commit + push. Then STOP polling.
+
+ROUND 25: WHO GIVES THE POSED BODY ITS FAKE SPEED (no install). Round 24: zeroing body speeds when physics goes off changed nothing
+(reverted), so the speed is re-made every tick. Suspect: each tick something moves his capsule (and the mesh with it) without teleport
+(posed bodies get a kinematic target = a speed) and something else puts it back with teleport (bodies placed, speed kept). New: "Body
+trace" lines add the capsule location + velocity and the mesh's world location + rotation each tick; "Cut call" lines now print each
+call's bool and vector arguments (e.g. K2_SetWorldLocation NewLocation, bSweep, bTeleport).
+1. Installed check (expect 0B4119A8; test only). Half Sword not running. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc -List tools\pctest\cases\leg-injury\list-r25.txt
+3. docs/research/fyu1tc/round25.md (plain words; check_private.py passes): for ~20 ticks in each case, in order: capsule/mesh location,
+   each K2_SetWorldLocation's NewLocation and bTeleport vs where the capsule was, and the bodies' reported vs real speed. Does the capsule
+   go down and come back each tick (how far, which call moves it back, teleport?), does the mesh pitch/roll change? Flat vs VR.
+   Commit + push. Then KEEP POLLING the queue (Matthew: one Allow per night) for ROUND 26 and later rounds.
