@@ -2240,6 +2240,7 @@ namespace
     // moved, his drawn hand showed the previous frame's solve (96% of the worst ticks, playtest 10:36),
     // which shook the hand on a steady sword. The engine tick still runs it when this has not fired.
     void pose_body(const hsvr::Config& cfg);
+    void order_mark(char tag); // dev_order_probe
     void enter_plain_game(UObject* pawn);
     UObject* g_no_push_for = nullptr; // pose_capsule_no_push was set for this pawn
     std::atomic<double> g_pose_in_anim_at{-1.0};
@@ -2305,6 +2306,7 @@ namespace
         }
         g_pose_in_anim_at.store(hsvr::now_seconds());
         if (cfg.pose_no_fall_arms && g_pose_active.load()) no_fall_arms(context);
+        order_mark('A');
         HSVR_SUB("anim:pose_body");
         pose_body(cfg);
     }
@@ -20034,6 +20036,7 @@ namespace
             g_copy_update_fn = function;
             HSVR_LOG("Fingers: %ls's animation update seen", context->GetClassPrivate()->GetName().c_str());
         }
+        order_mark('C');
         if (!R.ok)
         {
             // Looked for every 2 s, up to 10 times (the snapshot can be empty or a frame apart at first).
@@ -33763,10 +33766,119 @@ namespace
         }
     }
 
+    // ---- Frame order probe (dev_order_probe) --------------------------------------------------------------
+    // Which of his posed skeleton's animation update (A), the hold (H), his visible body's copy of the pose (C) and the
+    // view (V, the frame's view latch, after the whole world tick) run in one frame, and where the physics step falls
+    // between them (the item held in either hand moved between two marks). At the view: his DRAWN hand (the visible body's
+    // hand bone) against the held item's grip as it is drawn, the gap you see in the headset.
+    struct OrderProbe
+    {
+        std::string seq;
+        hsvr::Vec3 last_item{};
+        bool have_item = false;
+        std::vector<double> gap[2], turn[2];
+        double said = 0.0, said_seq = 0.0;
+    };
+    OrderProbe g_order;
+    UObject* order_item()
+    {
+        for (int side = 1; side >= 0; --side)
+            if (g_hold[side].weapon && !gone(g_hold[side].weapon))
+                if (UObject* b = object_property(g_hold[side].weapon, STR("BaseMesh"))) return b;
+        return nullptr;
+    }
+    void order_mark(char tag)
+    {
+        if (hsvr::config().dev_order_probe <= 0) return;
+        OrderProbe& o = g_order;
+        if (o.seq.size() > 120) o.seq.clear();
+        UObject* b = order_item();
+        if (b)
+        {
+            hsvr::Vec3 p = component_location(b);
+            if (o.have_item && hsvr::length(p - o.last_item) > 0.01)
+            {
+                char buf[48];
+                snprintf(buf, sizeof(buf), "[item moved %.2f cm] ", hsvr::length(p - o.last_item));
+                o.seq += buf;
+            }
+            o.last_item = p;
+            o.have_item = true;
+        }
+        else
+            o.have_item = false;
+        const char* name = tag == 'A' ? "skeleton-anim" : tag == 'H' ? "hold" : tag == 'C' ? "visible-copy" : "view";
+        o.seq += name;
+        o.seq += " > ";
+    }
+    void order_latch()
+    {
+        using namespace hsvr;
+        if (config().dev_order_probe <= 0) return;
+        order_mark('V');
+        OrderProbe& o = g_order;
+        double now = now_seconds();
+        if (now - o.said_seq >= 5.0)
+        {
+            o.said_seq = now;
+            HSVR_LOG("Order: one frame: %s (posed skeleton ticks %s the physics)", o.seq.c_str(), g_pose_post_physics.load() ? "after" : "before");
+        }
+        o.seq.clear();
+        if (!g_pose_active.load() || !g_pose.mesh) return;
+        for (int side = 0; side < 2; ++side)
+        {
+            HoldState& h = g_hold[side];
+            if (!h.weapon || gone(h.weapon) || !h.have_last) continue;
+            UObject* base = object_property(h.weapon, STR("BaseMesh"));
+            if (!base) continue;
+            Vec3 pos = component_location(base);
+            Quat rot = component_rotation(base);
+            Quat seen_rot = (rot * (h.f2 * h.f1.inverse()).normalized().inverse()).normalized();
+            Vec3 seen_at = pos + rot.rotate(h.pivot) - seen_rot.rotate(h.in_hand);
+            FName bn = bone_fname(side == 0 ? "hand_l" : "hand_r");
+            Vec3 drawn = socket_location(g_pose.mesh, bn);
+            Quat drawn_rot = socket_rotation(g_pose.mesh, bn);
+            if (o.gap[side].size() < 4096)
+            {
+                o.gap[side].push_back(length(drawn - seen_at));
+                o.turn[side].push_back(length(scaled_axis((drawn_rot * seen_rot.inverse()).normalized())) * 57.2958);
+            }
+        }
+        if (now - o.said < 2.0) return;
+        o.said = now;
+        for (int side = 0; side < 2; ++side)
+        {
+            auto& g = o.gap[side];
+            auto& t = o.turn[side];
+            if (g.empty()) continue;
+            auto stat = [](std::vector<double> v, double& mean, double& p95, double& mx) {
+                std::sort(v.begin(), v.end());
+                double s = 0.0;
+                for (double x : v) s += x;
+                mean = s / v.size();
+                p95 = v[(size_t)((v.size() - 1) * 0.95)];
+                mx = v.back();
+            };
+            double gm, gp, gx, tm, tp, tx;
+            stat(g, gm, gp, gx);
+            stat(t, tm, tp, tx);
+            HSVR_LOG("Order: %s drawn hand vs held item's grip as drawn, %zu frames: %.2f / p95 %.2f / max %.2f cm, %.1f / p95 %.1f / max %.1f deg (skeleton %s physics)",
+                     side == 0 ? "left" : "right", g.size(), gm, gp, gx, tm, tp, tx, g_pose_post_physics.load() ? "after" : "before");
+            g.clear();
+            t.clear();
+        }
+    }
+    void on_view_latch()
+    {
+        helmet_on_latch();
+        order_latch();
+    }
+
     void weapon_spring_after_tick(UObject* pawn)
     {
         using namespace hsvr;
         Config cfg = config();
+        order_mark('H');
         hold_targets_now(pawn, cfg);
         keep_pending_in_hand(pawn);
         draw_tick(pawn);
@@ -48406,7 +48518,7 @@ class HalfSwordVR : public CppUserModBase
         if (g_vr_started)
         {
             hsvr::stereo_set_anchor_provider(&provide_anchor);
-            hsvr::stereo_set_latch_callback(&helmet_on_latch);
+            hsvr::stereo_set_latch_callback(&on_view_latch);
             hsvr::vr_install_present_hook();
         }
         Hook::RegisterProcessEventPreCallback(&capsule_before_tick, {false, false, STR("HalfSwordVR"), STR("CapsuleBefore")});

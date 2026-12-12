@@ -1595,6 +1595,9 @@ namespace hsvr
         // Location, AI Immediate Threat, Aim Vector) and his AI's own sense (Threat Level, AI Threat, Threat
         // Direction, weapon boxes seen, dodging, stamina). Read only; changes nothing in the game.
         double dev_ai_threat_log = 0.0;
+        // Log the frame's order (his posed skeleton's animation, the hold, his visible body's copy, the view) and his drawn
+        // hand against the held item's grip at the view (1 = on).
+        int dev_order_probe = 0;
         // Log every hit of a held weapon on a person ("Stab:" lines): the game's own impulse, tip
         // alignment, cutting rate, rubber-band and stick state, and the controller's speed along the
         // blade. Read only; changes nothing in the game.

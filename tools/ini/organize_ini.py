@@ -810,6 +810,7 @@ LAYOUT = [
         ('dev_pose_fake_tracking', 'Test only: head and hands follow a made-up path.'),
         ('dev_grip_trace', 'Log the right-hand grip every tick.'),
         ('dev_ai_threat_log', 'Log how foes read your attacks (lines per second; 0 = off).'),
+        ('dev_order_probe', 'Log the frame\'s order (skeleton animation, hold, visible copy, view) and the drawn hand against the held item\'s grip (1 = on).'),
     ]),
 ]
 UNUSED_TITLE = "No longer read by the mod"
