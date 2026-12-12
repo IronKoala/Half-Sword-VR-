@@ -121,7 +121,7 @@ The test runs for 2.5 s after the cut, so there is no 4 s reading.
 
 What the lines show:
 - In run 7, the early break, his stump moves down about 3-4 cm a tick and the copy speeds up to 259 cm/s before the jump.
-- In runs 1, 4, 5 and 6 his stump moves 1-2 cm a tick and the copy 30-150 cm/s. The force is steady until the one tick where it jumps.
+- In runs 1, 4, 5 and 6 his stump moves 1-2 cm a tick and the copy 10-160 cm/s (run 5 barely moving at 11-20). The force is steady until the one tick where it jumps.
 - His stump body reads speed 0 on every tick, since it is posed.
 
 ## What this leaves
