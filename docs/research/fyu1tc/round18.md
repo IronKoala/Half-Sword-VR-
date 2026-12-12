@@ -65,6 +65,12 @@ The bone argument is not read (first op 0xff), so every answer is yes (the fallb
 | r6_vr_thigh_cut_2 | rerun | 69.5 | pass 256 fail 0 | head_z -71.2 | 1/95 | thigh_l sim1 (946 499 77) 0 cm/s | thigh_l sim1 (930 506 53) 54 cm/s | thigh_l sim1 (884 535 9) 52 cm/s | 0000000000 |
 | r6_vr_thigh_cut_3 | rerun | 66.5 | pass 256 fail 0 | head_z -70.8 | 2/99 | thigh_l sim1 (721 450 77) 0 cm/s | thigh_l sim1 (701 453 56) 65 cm/s | thigh_l sim1 (665 455 24) 12 cm/s | 0000000000 |
 
+Calf-cut rows show the copy's thigh_l, which has no body (the copy's asset holds only the cut-off right shin). The cut part itself simulates, from the logs:
+- r6_vr_calf_cut_1: t+0 calf_r sim1 body (720 450 37), foot_r sim1 (727 452 14); t+0.5 calf_r sim1 (721 448 26) 7 cm/s; t+1.4 calf_r sim1 (722 450 25) 4 cm/s; `Cut watch: copy simulating 1 at its calf_r`
+- r6_vr_calf_cut_2: t+0 calf_r sim1 (453 482 37); t+0.5 (455 482 26) 9 cm/s; t+1.4 (456 485 25) 4 cm/s
+- r6_vr_calf_cut_3: t+0 calf_r sim1 (425 710 37); t+0.5 (427 712 25) 19 cm/s; t+1.4 (427 713 25) 2 cm/s
+
+The game's own hold broke by itself about 1-1.5 s after the cut in r18_vr_thigh_1 and r6_vr_thigh_cut_1 (`0001111111` / `0011111111`), as it did in round 17's flat_thigh_1. The mod breaks nothing now.
 *r6/r3 cases record head_z (relative to his start), whose -58..-71 lows are normal in every round. r3_vr_legs_low2 has no cut.
 
 ## Cut watch lines, r18_vr_thigh_1 (verbatim)
