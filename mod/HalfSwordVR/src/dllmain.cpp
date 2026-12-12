@@ -4790,6 +4790,14 @@ namespace
             {
                 prereq_on = mesh;
                 HSVR_LOG("Pose: his visible body now always ticks after his posed skeleton");
+                // The engine also has his posed skeleton wait on its attach parent, his visible body: with the prerequisite
+                // above that is a loop, which the engine breaks one way or the other per launch (frame-order cases: 3 of 18
+                // launches drew the copy before the skeleton was animated; with the skeleton before the physics and the body
+                // after it, the loop pulled the skeleton's animation after the physics too). His skeleton's pose doesn't
+                // read the body's (it is placed with the body's component, which the capsule moves), so that wait goes.
+                Call rm(driver, STR("RemoveTickPrerequisiteComponent"));
+                rm.object(STR("PrerequisiteComponent"), mesh);
+                if (rm.fn && rm.run()) HSVR_LOG("Pose: his posed skeleton no longer waits on his visible body (its attach parent)");
             }
         }
     }
