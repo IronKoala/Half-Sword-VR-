@@ -26,6 +26,7 @@ namespace hsvr
         bool secondary = false; // B / Y
         bool menu = false;
         bool marker = false;    // the bug-marker button (Steam Frame left D-pad Left; no other layout has one)
+        bool surrender = false; // the surrender button, the game's G (Steam Frame left D-pad Right; no other layout has one)
         bool trigger_touch = false; // index finger on the trigger (touch sensor)
         bool thumb_touch = false;   // thumb on the stick, a face button or the thumb rest (touch sensors)
         // Finger curls, thumb .. little, 0 open .. 1 closed.
