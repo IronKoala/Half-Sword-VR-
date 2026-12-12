@@ -1,0 +1,8 @@
+# Unknown-game-build warning (thread o8841z). Test copies live outside a Steam library, so the exe hash decides there
+# unless dev_build_game_root points at his Steam folder (read only: the app manifest). Each case is its own launch
+# (the check runs once a launch).
+build_known|steps-build_known.txt
+build_steam|steps-build_steam.txt|dev_build_game_root=C:\Games\Steam\steamapps\common\Half Sword
+build_unknown|steps-build_unknown.txt|dev_build_forget_builtin=1;game_build_warning_s=600
+build_note_ends|steps-build_note_ends.txt|dev_build_forget_builtin=1;game_build_warning_s=3
+build_extra_known|steps-build_extra_known.txt|dev_build_forget_builtin=1;game_builds_known=exe:726c10f7e0f894110d0ba8e289c6ba9d7ed8a2c2111c5e8e29c1a47004ba3826

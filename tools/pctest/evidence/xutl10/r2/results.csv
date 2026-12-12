@@ -1,0 +1,30 @@
+case,run,result,passed,failed,launch,spawn,min_fps,failed_checks
+two_hand_head_70,1,FAIL,3,3,1,722 1001,72,"EXPECT FAIL: grab_head_r = 1 (is 0) - the right hand is on his head, not a shoulder or arm | EXPECT FAIL: grab_head_l = 1 (is 0) - the left hand is on his head, not a shoulder or arm | WAIT TIMEOUT: neck_snaps = 1 (is 0) after 3.00 s - a 70 deg two-handed wrench on an awake foe snaps his neck"
+two_hand_head,1,FAIL,3,5,1,722 1001,69.4,"WAIT TIMEOUT: grabbed_r = 1 (is 0) after 2.00 s - his head is held (right) | WAIT TIMEOUT: grabbed_l = 1 (is 0) after 2.00 s - his head is held (left) | EXPECT FAIL: grab_head_r = 1 (is 0) - the right hand is on his head, not a shoulder or arm | EXPECT FAIL: grab_head_l = 1 (is 0) - the left hand is on his head, not a shoulder or arm | WAIT TIMEOUT: neck_snaps = 1 (is 0) after 4.00 s - the two-handed wrench snaps his neck"
+one_hand_wrench,1,pass,4,0,1,482 958,72,
+quick_weak,1,pass,5,0,1,482 958,69.1,
+quick_strong,1,FAIL,4,4,1,460 477,72,"WAIT TIMEOUT: grabbed_r = 1 (is 0) after 2.00 s - his head is held (right) | WAIT TIMEOUT: grabbed_l = 1 (is 0) after 2.00 s - his head is held (left) | EXPECT FAIL: grab_head_r = 1 (is 0) - the right hand is on his head, not a shoulder or arm | EXPECT FAIL: grab_head_l = 1 (is 0) - the left hand is on his head, not a shoulder or arm"
+two_hand_head_70,2,FAIL,3,4,1,722 442,72,"WAIT TIMEOUT: grabbed_l = 1 (is 0) after 2.00 s - his head is held (left) | EXPECT FAIL: grab_head_r = 1 (is 0) - the right hand is on his head, not a shoulder or arm | EXPECT FAIL: grab_head_l = 1 (is 0) - the left hand is on his head, not a shoulder or arm | WAIT TIMEOUT: neck_snaps = 1 (is 0) after 3.00 s - a 70 deg two-handed wrench on an awake foe snaps his neck"
+two_hand_head,2,FAIL,3,3,1,722 1001,70.6,"EXPECT FAIL: grab_head_r = 1 (is 0) - the right hand is on his head, not a shoulder or arm | EXPECT FAIL: grab_head_l = 1 (is 0) - the left hand is on his head, not a shoulder or arm | WAIT TIMEOUT: neck_snaps = 1 (is 0) after 4.00 s - the two-handed wrench snaps his neck"
+one_hand_wrench,2,pass,4,0,1,945 490,72,
+quick_weak,2,FAIL,4,2,1,945 490,69.1,"EXPECT FAIL: grab_head_r = 1 (is 0) - the right hand is on his head, not a shoulder or arm | WAIT TIMEOUT: neck_snaps = 1 (is 0) after 2.00 s - a quick two-handed twist snaps a badly hurt foe's neck"
+quick_strong,2,FAIL,4,4,1,433 708,71.8,"WAIT TIMEOUT: grabbed_r = 1 (is 0) after 2.00 s - his head is held (right) | WAIT TIMEOUT: grabbed_l = 1 (is 0) after 2.00 s - his head is held (left) | EXPECT FAIL: grab_head_r = 1 (is 0) - the right hand is on his head, not a shoulder or arm | EXPECT FAIL: grab_head_l = 1 (is 0) - the left hand is on his head, not a shoulder or arm"
+two_hand_head_70,3,FAIL,5,1,1,460 477,72,WAIT TIMEOUT: neck_snaps = 1 (is 0) after 3.00 s - a 70 deg two-handed wrench on an awake foe snaps his neck
+two_hand_head,3,FAIL,5,1,1,1010 708,71.7,WAIT TIMEOUT: neck_snaps = 1 (is 0) after 4.00 s - the two-handed wrench snaps his neck
+one_hand_wrench,3,pass,4,0,1,722 1001,72,
+quick_weak,3,pass,5,0,1,923 927,71.1,
+quick_strong,3,pass,6,0,1,482 958,72,
+neck_deep,sanity,pass,7,0,1,945 490,72,
+neck10,sanity,pass,8,0,1,923 927,72,
+chest10,sanity,pass,8,0,1,1010 708,72,
+neck_drag,sanity,pass,4,0,1,433 708,72,
+two_hand_head_b,sanity,pass,5,0,1,722 442,70.4,
+neck_wrench_right,sanity,SLOW,3,1,1,1010 708,59.3,WAIT TIMEOUT: neck_snaps = 1 (is 0) after 4.00 s - the wrench snaps his neck
+neck_wrench_left,sanity,SLOW,3,1,1,1010 708,52.7,WAIT TIMEOUT: neck_snaps = 1 (is 0) after 4.03 s - the wrench snaps his neck
+neck_deep_old,sanity,SLOW,6,1,2,722 442,10.5,EXPECT FAIL: grab_palm_in_r < 1.5 (is 20.8048) - drawn palm not in his neck (cm past the spot)
+one_hand_wrench_old,sanity,SLOW,4,0,3,1010 708,31.8,
+two_hand_head_old,sanity,SLOW,3,2,3,460 477,30,"EXPECT FAIL: grab_head_r = 1 (is 0) - the right hand is on his head, not a shoulder or arm | EXPECT FAIL: grab_head_l = 1 (is 0) - the left hand is on his head, not a shoulder or arm"
+two_hand_head_nofb,sanity,FAIL,3,5,4,460 477,70.6,"WAIT TIMEOUT: grabbed_r = 1 (is 0) after 2.00 s - his head is held (right) | WAIT TIMEOUT: grabbed_l = 1 (is 0) after 2.00 s - his head is held (left) | EXPECT FAIL: grab_head_r = 1 (is 0) - the right hand is on his head, not a shoulder or arm | EXPECT FAIL: grab_head_l = 1 (is 0) - the left hand is on his head, not a shoulder or arm | WAIT TIMEOUT: neck_snaps = 1 (is 0) after 4.00 s - the two-handed wrench snaps his neck"
+arm_low_health,sanity,pass,8,0,5,923 927,72,
+arm_broken_swing,sanity,pass,4,0,5,945 490,71,
+arm_cut,sanity,pass,2,0,6,945 490,72,
