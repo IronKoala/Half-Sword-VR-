@@ -127,6 +127,41 @@ static int real_runtime()
     return 0;
 }
 
+// Layers already installed on this PC are implicit and would join every chain; switch each one off
+// for this process only through its own disable_environment variable (the registry is not touched).
+static void disable_installed_implicit_layers()
+{
+    HKEY hives[2] = {HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER};
+    for (HKEY hive : hives)
+    {
+        HKEY key = nullptr;
+        if (RegOpenKeyExA(hive, "SOFTWARE\\Khronos\\OpenXR\\1\\ApiLayers\\Implicit", 0, KEY_READ | KEY_WOW64_64KEY, &key) != ERROR_SUCCESS)
+            continue;
+        for (DWORD i = 0;; ++i)
+        {
+            char name[2048];
+            DWORD len = sizeof(name) - 1;
+            if (RegEnumValueA(key, i, name, &len, nullptr, nullptr, nullptr, nullptr) != ERROR_SUCCESS) break;
+            FILE* f = fopen(name, "rb");
+            if (!f) continue;
+            std::string text;
+            char buf[4096];
+            size_t n;
+            while ((n = fread(buf, 1, sizeof(buf), f)) > 0) text.append(buf, n);
+            fclose(f);
+            size_t at = text.find("\"disable_environment\"");
+            if (at == std::string::npos) continue;
+            size_t a = text.find('"', text.find(':', at) + 1);
+            size_t b = a == std::string::npos ? a : text.find('"', a + 1);
+            if (b == std::string::npos) continue;
+            std::string var = text.substr(a + 1, b - a - 1);
+            SetEnvironmentVariableA(var.c_str(), "1");
+            printf("installed implicit layer %s switched off for this test (%s=1)\n", name, var.c_str());
+        }
+        RegCloseKey(key);
+    }
+}
+
 int main(int argc, char** argv)
 {
     if (argc >= 2 && std::string(argv[1]) == "--real") return real_runtime();
@@ -135,8 +170,11 @@ int main(int argc, char** argv)
         printf("usage: xr_layer_test <dll folder> [--registry]\n");
         return 2;
     }
-    std::string dir = argv[1];
+    char full[MAX_PATH]{};
+    GetFullPathNameA(argv[1], MAX_PATH, full, nullptr); // manifests need an absolute library path
+    std::string dir = full;
     if (dir.back() != '\\' && dir.back() != '/') dir += '\\';
+    disable_installed_implicit_layers();
     bool registry = argc > 2 && std::string(argv[2]) == "--registry";
 
     write_file(dir + "runtime.json", "{\n \"file_format_version\": \"1.0.0\",\n \"runtime\": {\n  \"library_path\": \"fake_runtime.dll\"\n }\n}\n");
