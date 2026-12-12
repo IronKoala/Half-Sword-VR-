@@ -1,0 +1,15 @@
+# Probe: which built sword is closest to m20's (Blade_G_70, Guard_JC, Grip_15_T2, Pommel_P; 2.07 kg, centre 13.3 cm, blade to 69.6). Reads the Tier/Hold/Handles lines.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 1 0
+2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/ModularWeaponBP_BastardSword_T1.ModularWeaponBP_BastardSword_T1_C
+4:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/ModularWeaponBP_BastardSword_T2.ModularWeaponBP_BastardSword_T2_C
+6:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/ModularWeaponBP_BastardSword_T3.ModularWeaponBP_BastardSword_T3_C
+8:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/ModularWeaponBP_ArmingSword.ModularWeaponBP_ArmingSword_C
+10:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/ModularWeaponBP_ArmingSword_T1.ModularWeaponBP_ArmingSword_T1_C
+12:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/ModularWeaponBP_ArmingSword_T2.ModularWeaponBP_ArmingSword_T2_C
+14:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/ModularWeaponBP_ArmingSword_T3.ModularWeaponBP_ArmingSword_T3_C
+16:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/ModularWeaponBP_LongSword_T2.ModularWeaponBP_LongSword_T2_C
+18:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/ModularWeaponBP_Falchion_Long.ModularWeaponBP_Falchion_Long_C
+20:hsvr.expect held_r = 1 something in the hand

@@ -1,0 +1,11 @@
+# Trip threshold round 5 (txot25): flat single blows by speed, VR same, readers for capsule speed / stumble / lean / first fall
+trip_flat_700|steps-trip_flat_700.txt
+trip_flat_900|steps-trip_flat_900.txt
+trip_flat_1100|steps-trip_flat_1100.txt
+trip_flat_1300|steps-trip_flat_1300.txt
+trip_flat_1500|steps-trip_flat_1500.txt
+trip_flat_1800|steps-trip_flat_1800.txt
+trip_vr_900|steps-trip_vr_900.txt
+trip_vr_1300|steps-trip_vr_1300.txt
+trip_vr_1800|steps-trip_vr_1800.txt
+trip_flat_1500b|steps-trip_flat_1500.txt

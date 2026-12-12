@@ -1,0 +1,7 @@
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+vr_cut_1,shared,1,1,2,0,pass,22,482 958,,71.4
+vr_cut_2,shared,1,2,2,0,pass,27,923 927,,67.3
+vr_thrust_c20,shared,1,3,2,0,pass,30,722 1001,,69.1
+vr_thrust_c30,shared,1,4,2,0,pass,31,722 442,,68.5
+stuck_pull_c20,shared,1,5,2,0,pass,22,482 958,,71.8
+stuck_pull_fast_c20,shared,1,6,2,0,pass,21,482 958,,68

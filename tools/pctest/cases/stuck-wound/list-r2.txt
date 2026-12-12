@@ -1,0 +1,10 @@
+# tk00rr r2: lodged blade = flat spring AND no 40 cm stretch stop while lodged (r1 spikes: item at the stop, hold 333-764 N).
+flat_wound_1|C:/dev/hsvr-tk00rr/tools/pctest/cases/stuck-flat/steps-flat_stuck.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0
+flat_wound_2|C:/dev/hsvr-tk00rr/tools/pctest/cases/stuck-flat/steps-flat_stuck.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0
+vr_off_1|C:/dev/hsvr-tk00rr/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0;pose_stuck_flat=0
+vr_off_2|C:/dev/hsvr-tk00rr/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0;pose_stuck_flat=0
+vr_g1_1|C:/dev/hsvr-tk00rr/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0;pose_stuck_flat=1;pose_stuck_gain=1
+vr_g1_2|C:/dev/hsvr-tk00rr/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0;pose_stuck_flat=1;pose_stuck_gain=1
+vr_g2_1|C:/dev/hsvr-tk00rr/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0;pose_stuck_flat=1;pose_stuck_gain=2
+vr_g1_3|C:/dev/hsvr-tk00rr/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0;pose_stuck_flat=1;pose_stuck_gain=1
+vr_g1_4|C:/dev/hsvr-tk00rr/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0;pose_stuck_flat=1;pose_stuck_gain=1

@@ -1,0 +1,6 @@
+# Blade at his throat in the Yard, slot C (thread xxiis9)
+th_flat_1|steps-throat-flat.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+th_vr_1|steps-throat-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+th_vrsp_1|steps-throat-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_blade_space_guard_off=0
+th_flat_2|steps-throat-flat.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+th_vr_2|steps-throat-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard

@@ -1,0 +1,24 @@
+# Matthew 2026-12-08: "very difficult to actually holster the Pavis ... onto my shoulder / back". Light pavise on the shoulder slot:
+# the right hand takes it off by its strap, carries it in front, then goes back to where the strap hangs (on the chest anchor,
+# not on his tracked left arm) and lets go: it hangs again. The "Holster:" line gives palm / item / where-your-hand-has-it cm.
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2.5:hsvr.pawn_call Event Clear Sheathed Weapon Slots
+3:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C
+4.5:hsvr.sheathe_spawn 2
+6:hsvr.arm_move 1
+7:hsvr.expect slot_back = 1 hung at the start
+7.2:hsvr.arm_park pavise_hang
+10.7:hsvr.squeeze 1 1
+10.8:hsvr.wait strap_r = 1 2 0 in the hand by the strap
+10.9:hsvr.expect strap_r = 1 taken by the strap
+11:hsvr.arm_move 1
+13:hsvr.expect slot_back = 0 off the back, in front
+13.2:hsvr.arm_park pavise_hang
+16.5:hsvr.slot_dump
+16.6:hsvr.squeeze 1 0
+17.6:hsvr.expect slot_back = 1 let go where the strap hangs: hangs again
+18:hsvr.slot_dump
+18.5:quit
