@@ -25470,8 +25470,21 @@ namespace
         Vec3 want = g.ctl_t > 0.0 && now - g.ctl_t < 0.2 ? g.ctl_p + g.ctl_q.rotate(pos1) : x1; // ... where your controller puts it
         Vec3 px = normalized(pri2), py = normalized(sec2 - px * dot(sec2, px));
         Quat r0 = (socket_rotation(b.comp, b.bone) * quat_from_axes(px, py, cross(px, py))).normalized();
+        // Past his reach: flat's straight arm holds the body at its end (its joints, not its drives). A stiff spring on what hangs past
+        // his reach from his shoulder (pose_grab_flat_reach_k), folded into the anchor: want += toward the shoulder x (k_reach / k) x past.
+        // (A hard limit round his posed hand did it with impulses: a foe sagging onto a still hand read 1,000-4,300 N, more than his
+        // weight, and the strangle that reads it knocked him out in 0.5 s; lift round 8.)
+        Vec3 held = socket_location(b.comp, b.bone) +
+                    r0.rotate(Vec3{nested_number(joint, {STR("ConstraintInstance"), STR("Pos2"), STR("X")}),
+                                   nested_number(joint, {STR("ConstraintInstance"), STR("Pos2"), STR("Y")}),
+                                   nested_number(joint, {STR("ConstraintInstance"), STR("Pos2"), STR("Z")})});
+        if (!std::isfinite(held.x)) held = x1;
+        Vec3 sh = socket_location(mesh, bone_fname("upperarm" + sx));
+        const ArmCalibration& ac = g_pose.arm[side];
+        double reach = ac.valid ? ac.upper_length + ac.lower_length : 55.0;
+        double past = length(held - sh) - reach;
         // Error = child (his hand's point) - (parent's point + R0 target): target = R0^-1 (x1 - want) leaves error = want - held point.
-        Vec3 tgt = r0.inverse().rotate(x1 - want);
+        Vec3 tgt;
         // Damping against your controller's motion, not his hand's (which rides the body): velocity target likewise.
         struct Last { Vec3 x1, want; double t = -1.0; const void* comp = nullptr; };
         static Last last[2];
@@ -25495,15 +25508,13 @@ namespace
         double m_bone = (std::max)(0.2, grab_part_mass(b.comp, [&] { std::wstring w = b.bone.ToString(); return std::string(w.begin(), w.end()); }().c_str()));
         // Engine units: cm, acceleration mode (per kg of the held bone): N/m -> (1/s^2), N s/m -> (1/s).
         double ks = k / m_bone, cs = c / m_bone;
-        // The joint's own limit stays, pose_grab_flat_slack_cm round the hand: while his hand rides the body the two points sit together
-        // and only the spring works; once the body hangs past his arm's reach (the arm IK stops the hand) the limit holds it at his
-        // straight arm's end, as flat's locked joint and straight arm do (lift round 6: a fainted foe held by the neck sank 1.4 m off
-        // your controller on the spring alone, joined to the hand by nothing).
+        if (past > 0.0 && k > 1.0) want = want + normalized(sh - held) * ((std::max)(0.0, cfg.pose_grab_flat_reach_k) / k * past);
+        tgt = r0.inverse().rotate(x1 - want);
         for (const TCHAR* fn : {STR("SetLinearXLimit"), STR("SetLinearYLimit"), STR("SetLinearZLimit")})
         {
             Call c1(joint, fn);
-            c1.byte(STR("ConstraintType"), 1);
-            c1.number(STR("LimitSize"), (std::max)(0.5, cfg.pose_grab_flat_slack_cm));
+            c1.byte(STR("ConstraintType"), 0);
+            c1.number(STR("LimitSize"), 0.0);
             c1.run();
         }
         Call pos(joint, STR("SetLinearPositionDrive"));
@@ -25570,15 +25581,15 @@ namespace
             ang.run();
         }
         g_flat_spring_k[side] = k;
-        g_flat_spring_off[side] = length(want - x1);
+        g_flat_spring_off[side] = length(g.ctl_p - hp);
         static double log_at[2] = {-10.0, -10.0};
         if (now - log_at[side] >= 0.5)
         {
             log_at[side] = now;
             HSVR_LOG("Body grab: %s hand on flat's arm spring: %.0f N/m (x%.2f arm, size x%.2f), damping %.0f N s/m; held bone %.2f kg, body %.1f kg (weight %.0f N "
-                     "-> %.0f cm if he hung on this hand alone); his hand %.1f cm (down %.1f) off your controller",
+                     "-> %.0f cm if he hung on this hand alone); his hand %.1f cm (down %.1f) off your controller; held spot %.1f cm past his reach",
                      L ? "left" : "right", k, arm, body_size_factor(pawn), c, m_bone, whole, whole * 9.81, whole * 9.81 / (std::max)(1.0, k) * 100.0,
-                     length(want - x1), want.z - x1.z);
+                     length(g.ctl_p - hp), g.ctl_p.z - hp.z, past);
         }
     }
     // What one of the hold's joints carries, as GetConstraintForce gives it (the game's own unit: an impulse per physics step,
