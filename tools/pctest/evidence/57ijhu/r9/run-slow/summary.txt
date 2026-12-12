@@ -1,0 +1,9 @@
+== grip_twist_fist: pass 13/13 min_fps 72
+  mount_off_r: -1.00
+  mount_off_l: 0.02, 0.02, 0.02
+  held_r: 0.00
+  worst drive: 41.761 Pavise: left forearm's Shield_Pavise_Light_C_2147481753 on his arm's drive: 1.7 cm / 2 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 2108.5 N m/rad (cap 73.6 N m); locked 1.00
+  locked values: 1.00
+  worst forearm: 50.830 Pavise: on the left forearm: 1.4 cm, 2.1 deg off its place (gripped)
+  goes-with lines 2; worst: 41.749 Pavise: left forearm goes with P: 1.7 cm / 2 deg off where its drive sent it, drawn hand moved 0.4 cm (0.26)
+  goes-with cm series: 1.7 1.7

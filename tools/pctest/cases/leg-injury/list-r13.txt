@@ -1,0 +1,16 @@
+# Round 13 (fyu1tc): his cut-off bodies stay off at the hand-over (injury_keep_cut_bodies_off) + per-body trace ("Injury bodies" lines).
+r13_vr_thigh_1|steps-r9_vr_thigh_capsule.txt
+r13_vr_thigh_2|steps-r9_vr_thigh_capsule.txt
+r13_vr_thigh_3|steps-r9_vr_thigh_capsule.txt
+r13_vr_thigh_4|steps-r9_vr_thigh_capsule.txt
+r13_vr_thigh_nokeep_1|steps-r13_vr_thigh_nokeep.txt
+r13_vr_thigh_nokeep_2|steps-r13_vr_thigh_nokeep.txt
+r13_vr_ko_capsule|steps-r10_vr_ko_capsule.txt
+r6_vr_calf_cut_1|steps-r6_vr_calf_cut.txt
+r6_vr_calf_cut_2|steps-r6_vr_calf_cut.txt
+r6_vr_calf_cut_3|steps-r6_vr_calf_cut.txt
+r6_vr_thigh_cut_1|steps-r6_vr_thigh_cut.txt
+r6_vr_thigh_cut_2|steps-r6_vr_thigh_cut.txt
+r6_vr_thigh_cut_3|steps-r6_vr_thigh_cut.txt
+r3_vr_legs_low2|steps-r3_vr_legs_low2.txt
+r3_vr_leg_low1|steps-r3_vr_leg_low1.txt

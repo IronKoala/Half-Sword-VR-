@@ -1,0 +1,7 @@
+# fresh
+# Flat reference: cut-off left forearm, where the cut-off copy goes (Cut watch / Injury copy bodies lines).
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+0.9:hsvr.input_mode keyboard
+2.0:hsvr.player_dismember lowerarm_l
+4.0:hsvr.expect arm_health_l <= 0.5 the game holds a cut-off arm at 0

@@ -1,0 +1,34 @@
+== bash_heavy_r: FAIL 13/17 min_fps 70.7
+  30.286 EXPECT FAIL: foe_dist < 95 (is 1074.38) - he stands within reach (actor to actor, cm)
+  32.494 EXPECT FAIL: foe_dist < 250 (is 1074.65) - (record) distance after the first punch: not thrown across the room
+  37.085 EXPECT FAIL: foe_dist < 300 (is 1074.65) - (record) distance after three punches
+  mount_off_r: 18.91, 0.10
+  held_r: 0.00, 0.00
+  worst drive: 31.718 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481727 on his arm's drive: 82.0 cm / 168 deg off; pull 591917/591917/591917 N/m (cap 5919 N), turn 2221.7 N m/rad (cap 77.6 N m); locked 1.00
+  locked values: 1.00
+  worst forearm: 31.718 Pavise: on the right forearm: 66.8 cm, 167.9 deg off its place
+  ** 4 drive/forearm lines over 45 deg off; worst: 31.718 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481727 on his arm's drive: 82.0 cm / 168 deg off; pull 591917/591917/591917 N/m (cap 5919 N), turn 2221.7 N m/rad (cap 77.6 N m); arm K 9200, m
+  no-slap lines 3: 31.716 Fist: right hand no slap (hand swing speed 52): a shield is strapped on that forearm
+  foe_dist: 80, 1074, 1075, 1075, 1075, 1075  ** over 250 cm **
+  foe_cons 98.6 -> 95.9; foe_health 100.0 -> 100.0
+  Body hits 0 (0 by the pavise); biggest impulse 0
+== bash_heavy_r2: pass 16/16 min_fps 72
+  mount_off_r: 14.61, 3.33
+  held_r: 0.00, 0.00
+  worst drive: 31.898 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481746 on his arm's drive: 20.2 cm / 33 deg off; pull 1046/611/1257 N/m (cap 5919 N), turn 85.6 N m/rad (cap 82.1 N m); locked 0.00
+  locked values: 0.00 0.60 1.00
+  worst forearm: 31.898 Pavise: on the right forearm: 29.4 cm, 32.7 deg off its place
+  no-slap lines 3: 29.091 Fist: right hand no slap (hand swing speed 43): a shield is strapped on that forearm
+  foe_dist: 80, 40, 40, 40, 59, 46
+  foe_cons 99.0 -> 53.5; foe_health 100.0 -> 87.4
+  Body hits 16 (8 by the pavise); biggest impulse 1500
+== bash_heavy_r3: pass 16/16 min_fps 72
+  mount_off_r: 10.44, 0.10
+  held_r: 0.00, 0.00
+  worst drive: 31.333 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481787 on his arm's drive: 5.1 cm / 3 deg off; pull 2961/720/821 N/m (cap 5919 N), turn 84.6 N m/rad (cap 70.5 N m); locked 0.00
+  locked values: 0.00 1.00
+  worst forearm: 31.333 Pavise: on the right forearm: 6.3 cm, 3.2 deg off its place
+  no-slap lines 3: 30.581 Fist: right hand no slap (hand swing speed 32): a shield is strapped on that forearm
+  foe_dist: 80, 37, 37, 37, 85, 201
+  foe_cons 96.9 -> 81.2; foe_health 100.0 -> 96.0
+  Body hits 9 (5 by the pavise); biggest impulse 900

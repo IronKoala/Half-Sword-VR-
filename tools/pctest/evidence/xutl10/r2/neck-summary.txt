@@ -1,0 +1,42 @@
+neck_wrench_left-sanity: snapped 0; neck chain twist max -35 (neck_01 -23, neck_02 -8, Head -4), neck strain max 0.00, state max 0.00, health min 100
+neck_wrench_right-sanity: snapped 0; neck chain twist max 49 (neck_01 30, neck_02 28, Head -9), neck strain max 0.00, state max 0.00, health min 100
+one_hand_wrench-1: snapped 0; neck chain twist max 34 (neck_01 33, neck_02 29, Head -28), neck strain max 0.00, state max 0.00, health min 100
+one_hand_wrench-2: snapped 0; neck chain twist max 23 (neck_01 26, neck_02 25, Head -28), neck strain max 0.00, state max 0.00, health min 100
+one_hand_wrench-3: snapped 0; neck chain twist max 60 (neck_01 7, neck_02 27, Head 26), neck strain max 0.00, state max 0.00, health min 100
+     latched: right hand: the game latched neck_02 for your grab on his head; joint re-joined to Head, h
+     latched: right hand: the game latched bone Head (the mod picked Head; neck only within the aimed-ha
+quick_strong-1: snapped 0
+quick_strong-2: snapped 0
+quick_strong-3: snapped 0; neck chain twist max -40 (neck_01 -15, neck_02 -20, Head -5), neck strain max 0.00, state max 0.00, health min 100; wrench: wrist max 50 deg, his max -32 deg, 41-122 N m
+     latched: left hand: the game latched bone Head (the mod picked Head; neck only within the aimed-han
+     latched: right hand: the game latched bone Head (the mod picked Head; neck only within the aimed-ha
+quick_weak-1: snapped 1; neck chain twist max 31 (neck_01 2, neck_02 4, Head 25), neck strain max 0.00, state max 1.00, health min 0; wrench: wrist max 25 deg, his max 4 deg, 32-32 N m
+     latched: left hand: the game latched bone Head (the mod picked Head; neck only within the aimed-han
+     latched: right hand: the game latched bone Head (the mod picked Head; neck only within the aimed-ha
+quick_weak-2: snapped 0; neck chain twist max -54 (neck_01 -27, neck_02 -22, Head -5), neck strain max 0.00, state max 0.00, health min 100
+     latched: left hand: the game latched neck_02 for your grab on his head; joint re-joined to Head, hi
+     latched: left hand: the game latched bone Head (the mod picked Head; neck only within the aimed-han
+     latched: right hand: the game latched bone spine_05 (the mod picked clavicle_l; neck only within th
+quick_weak-3: snapped 1; neck chain twist max 132 (neck_01 -6, neck_02 122, Head 16), neck strain max 0.00, state max 1.00, health min 0; wrench: wrist max 25 deg, his max 7 deg, 27-27 N m
+     latched: left hand: the game latched bone Head (the mod picked Head; neck only within the aimed-han
+     latched: right hand: the game latched bone Head (the mod picked Head; neck only within the aimed-ha
+two_hand_head-1: snapped 0
+two_hand_head-2: snapped 0; neck chain twist max -59 (neck_01 -22, neck_02 -12, Head -25), neck strain max 0.00, state max 0.00, health min 100; wrench: wrist max 24 deg, his max -106 deg, 15-143 N m
+     latched: left hand: the game latched bone upperarm_r (the mod picked upperarm_r; neck only within t
+     latched: right hand: the game latched bone upperarm_r (the mod picked upperarm_r; neck only within 
+two_hand_head-3: snapped 0; neck chain twist max 47 (neck_01 -4, neck_02 24, Head 27), neck strain max 0.04, state max 0.00, health min 100; BD max 0.008, strain max 0.04; wrench: wrist max 90 deg, his max 39 deg, 34-95 N m
+     latched: left hand: the game latched bone Head (the mod picked Head; neck only within the aimed-han
+     latched: right hand: the game latched bone Head (the mod picked Head; neck only within the aimed-ha
+two_hand_head_70-1: snapped 0; neck chain twist max -55 (neck_01 -21, neck_02 -24, Head -10), neck strain max 0.00, state max 0.00, health min 100
+     latched: left hand: the game latched bone spine_05 (the mod picked clavicle_l; neck only within the
+     latched: right hand: the game latched bone clavicle_l (the mod picked upperarm_l; neck only within 
+two_hand_head_70-2: snapped 0; neck chain twist max 95 (neck_01 37, neck_02 40, Head 18), neck strain max 0.00, state max 0.02, health min 97
+two_hand_head_70-3: snapped 0; neck chain twist max 42 (neck_01 -1, neck_02 16, Head 27), neck strain max 0.03, state max 0.00, health min 100; BD max 0.006, strain max 0.02; wrench: wrist max 70 deg, his max 36 deg, 10-61 N m
+     latched: left hand: the game latched bone Head (the mod picked Head; neck only within the aimed-han
+     latched: right hand: the game latched bone Head (the mod picked Head; neck only within the aimed-ha
+two_hand_head_b-sanity: snapped 1; neck chain twist max 167 (neck_01 20, neck_02 142, Head 5), neck strain max 1.00, state max 1.00, health min 0; BD max 1.822, strain max 0.93; wrench: wrist max 90 deg, his max 76 deg, 21-42 N m
+     latched: left hand: the game latched bone Head (the mod picked Head; neck only within the aimed-han
+     latched: right hand: the game latched bone Head (the mod picked Head; neck only within the aimed-ha
+two_hand_head_nofb-sanity: snapped 0
+two_hand_head_old-sanity: snapped 1; neck chain twist max 123 (neck_01 19, neck_02 120, Head -16), neck strain max 1.00, state max 1.00, health min 0; BD max 2.377, strain max 0.93; wrench: wrist max 90 deg, his max 39 deg, 62-80 N m
+     latched: right hand: the game latched bone clavicle_l (the mod picked clavicle_l; neck only within 

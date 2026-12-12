@@ -1,0 +1,6 @@
+# Marker m20 (thread "Stop held sword trailing while walking"): his controller/head tracks + stick from the m20 replay,
+# one seamless 9 s track (no loop wrap inside the case). Each expect reads the worst lag_r since the last mark.
+# hold_blocker_log=1 everywhere: "Blocker:" lines name what lies along the blade when the hold is stopped short.
+trail_a|steps-walk_trail.txt|hold_blocker_log=1
+trail_b_no_follow|steps-walk_trail.txt|hold_blocker_log=1;pose_hold_hand_follows=0
+trail_c_no_self|steps-walk_trail.txt|hold_blocker_log=1;pose_hold_self_collision=0

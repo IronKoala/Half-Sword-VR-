@@ -1,0 +1,7 @@
+# 57ijhu r8: ride reverted (r7: flung the pavise 1.4-3 m, handle grip cycled 1<->10 cm); kept: no slap fist on a strapped arm.
+# Expect held_r = 0 after the bash and everything else as fc3360d. Run -Fresh twice.
+bash_heavy_r|../pavise-bash/steps-bash_heavy_r.txt
+bash_light_r|../pavise-bash/steps-bash_light_r.txt
+sm_grip_heavy_l|../shield-mount/steps-sm_grip_heavy_l.txt
+sm_two_hand_heavy_l|../shield-mount/steps-sm_two_hand_heavy_l.txt
+heavy_fingers|../shield-fingers/steps-heavy.txt

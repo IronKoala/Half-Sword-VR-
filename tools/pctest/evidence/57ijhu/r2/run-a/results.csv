@@ -1,0 +1,6 @@
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+nopav_knight,fresh,1,1,7,0,pass,33,482 958,,71.9
+sm_two_hand_heavy_l,fresh,2,1,20,2,FAIL,58,1010 708,replay-2026-12-11_06-49-41.csv,72
+sm_two_hand_light_l,fresh,3,1,19,0,pass,50,923 927,,68
+two_hand_strapped,fresh,4,1,20,0,pass,50,460 477,,71.1
+two_polehammer,fresh,5,1,20,0,pass,33,433 708,,71.9

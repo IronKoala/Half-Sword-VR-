@@ -1,0 +1,15 @@
+# Round 18 (VR still rig): r17 showed his drawn chest dead still (0.000 rad/s against the pelvis) while the back pavise turns 1.4 rad/s
+# against it and reads 33-46 rad/s physics spin. Collision at all (8: the pavise ignores every channel), the joint's projection (2),
+# or parent dominance (3)? Four each, one launch per case.
+none_1|steps-rig_still_dump.txt|dev_hung_pass_body=8
+proj_1|steps-rig_still_dump.txt|dev_back_joint=2
+dom_1|steps-rig_still_dump.txt|dev_back_joint=3
+none_2|steps-rig_still_dump.txt|dev_hung_pass_body=8
+proj_2|steps-rig_still_dump.txt|dev_back_joint=2
+dom_2|steps-rig_still_dump.txt|dev_back_joint=3
+none_3|steps-rig_still_dump.txt|dev_hung_pass_body=8
+proj_3|steps-rig_still_dump.txt|dev_back_joint=2
+dom_3|steps-rig_still_dump.txt|dev_back_joint=3
+none_4|steps-rig_still_dump.txt|dev_hung_pass_body=8
+proj_4|steps-rig_still_dump.txt|dev_back_joint=2
+dom_4|steps-rig_still_dump.txt|dev_back_joint=3

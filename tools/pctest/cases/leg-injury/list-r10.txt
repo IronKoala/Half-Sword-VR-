@@ -1,0 +1,6 @@
+# Round 10 (fyu1tc): hand-over trace ("Injury handover" lines) for thigh cuts x4 + one knockout.
+r10_vr_thigh_1|steps-r9_vr_thigh_capsule.txt
+r10_vr_thigh_2|steps-r9_vr_thigh_capsule.txt
+r10_vr_thigh_3|steps-r9_vr_thigh_capsule.txt
+r10_vr_thigh_4|steps-r9_vr_thigh_capsule.txt
+r10_vr_ko_capsule|steps-r10_vr_ko_capsule.txt

@@ -1,0 +1,4 @@
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+bash_heavy_r,fresh,1,1,13,4,FAIL,22,482 958,replay-2026-12-11_23-52-09.csv,70.7
+bash_heavy_r2,fresh,2,1,16,0,pass,19,923 927,,72
+bash_heavy_r3,fresh,3,1,16,0,pass,18,923 927,,72

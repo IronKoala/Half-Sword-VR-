@@ -1,0 +1,2 @@
+# m20 round 18: a still min Willie holding a 2H sword one-handed (the 2026-12-11 1370 sag). Read lag_r per window.
+still_2h_min|steps-still_2h_min.txt|hold_blocker_log=1

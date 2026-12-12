@@ -1,0 +1,5 @@
+# temp-food round 14 (thread 0m92i2): chest-centred VR cut (arm_move 28) vs flat, his cap power 2.
+r14_flat_1|steps-r14_flat.txt|test_room_foes=0;pose_stamina_cap_power=2
+r14_vr28_1|steps-r14_vr28.txt|test_room_foes=0;pose_stamina_cap_power=2
+r14_flat_2|steps-r14_flat.txt|test_room_foes=0;pose_stamina_cap_power=2
+r14_vr28_2|steps-r14_vr28.txt|test_room_foes=0;pose_stamina_cap_power=2

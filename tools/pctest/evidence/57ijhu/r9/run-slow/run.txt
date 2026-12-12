@@ -1,0 +1,11 @@
+out C:\Users\matth\Documents\Codex\HSVR-Private\suite-57ijhu-r9slow
+test dll af79f4af0a70d8e9de207c09cf5fb2cadc91ff73
+game window: offscreen
+launch 1 (fresh): test room after 18 s
+grip_twist_fist                          fresh   pass      pass 13 fail 0   39 s spawn 433 708 fps 72
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 1 min; results C:\Users\matth\Documents\Codex\HSVR-Private\suite-57ijhu-r9slow\results.csv

@@ -1,0 +1,6 @@
+# Round 17 (fyu1tc): flat vs VR cut-off copy + the game's -61 hold. Fresh launches (cut_hold_keep stays on for its launch).
+r17_flat_thigh_1|steps-r9_flat_thigh_capsule.txt
+r17_flat_thigh_2|steps-r9_flat_thigh_capsule.txt
+r17_vr_thigh_holdkeep_1|steps-r17_vr_thigh_holdkeep.txt
+r17_vr_thigh_holdkeep_2|steps-r17_vr_thigh_holdkeep.txt
+r17_vr_thigh_1|steps-r9_vr_thigh_capsule.txt

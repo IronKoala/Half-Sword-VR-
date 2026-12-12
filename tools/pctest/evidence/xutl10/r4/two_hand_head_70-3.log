@@ -1,0 +1,744 @@
+[   24.852] [t29844] Script: 17 s: hsvr.foe_bone_at_hand 1 8 head (13:17:26.806 UTC)
+[   24.853] [t29844] Script: hsvr.foe_bone_at_hand 1 head : Willie_BP_C_2147481944 bone point now (490, 915, 135), hand at (490, 915, 135)
+[   24.857] [t29844] Shove: your spine_04 hit by Willie_BP_C_2147481944's spine_05 (5.6 kg) at 37 cm/s: push 98 kg cm/s (game's 3111)
+[   24.868] [t29844] Shove: 2 hit(s), 451 kg cm/s, body 0.1 cm off, 6 cm/s: within the game's 10 cm slack, no move
+[   24.870] [t29844] Pinned item: Deal Complex Damage parameters found: hit comp 1, collided 1, bone 1, location 1, normal 1, velocity 1, impulse 1
+[   24.884] [t29844] Pinned item: BP_Weapon_Tool_Sickle_A_C_2147481877 on your hand_l: velocity 967 -> 796 cm/s, impulse 0 -> 0 (closing 796 cm/s, your part 353 cm/s, item 1.0 kg, part 1.0 kg)
+[   24.923] [t29844] Shove: 0 hit(s) 0 kg cm/s (59 kg), stumbles 11.7 cm, body 1.9 cm off at 10 cm/s: moved 1.9 cm
+[   24.949] [t29844] Script: 17 s: hsvr.foe_bone_at_hand 1 8 head (13:17:26.904 UTC)
+[   24.950] [t29844] Script: hsvr.foe_bone_at_hand 1 head : Willie_BP_C_2147481944 bone point now (490, 909, 134), hand at (490, 909, 134)
+[   24.996] [t29844] Pose: wrists: left twist 36 deg, bend 31 deg; right twist -36 deg, bend 31 deg (twist before the forearm's share)
+[   24.996] [t29844] Pose: actor (490, 955, 86) heading -113, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (448, 944, 138) target (448, 944, 138), hand_r (507, 906, 135) target (507, 906, 135)
+[   25.061] [t29844] Script: 17 s: hsvr.hand_to_foe_bone 0 25 head 9 follow (13:17:27.015 UTC)
+[   25.061] [t29844] Script: hsvr.hand_to_foe_bone 0 25.0 head (follows until it holds): hand moved (27.8, -39.8, 28.1) cm
+[   25.061] [t29844] Script: 17 s: hsvr.hand_to_foe_bone 1 25 head 9 follow (13:17:27.015 UTC)
+[   25.061] [t29844] Script: hsvr.hand_to_foe_bone 1 25.0 head (follows until it holds): hand moved (21.2, -23.7, 31.1) cm
+[   25.063] [t29844] Capsule: the game moved it sideways up to 10.2 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 54.9, Pain Stumble Delayed 20.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   25.065] [t29844] Pose: left arm stretched x1.07 (B&S): hand 3.9 cm past his reach
+[   25.075] [t29844] Script: fake hand 0 to the foe's head: grab point 3.9 cm from where it should be, shift (28, -40, 28) cm, player at (492, 954), foe bone at (481, 892, 167)
+[   25.075] [t29844] Script: fake hand 1 to the foe's head: grab point 3.8 cm from where it should be, shift (21, -24, 31) cm, player at (492, 954), foe bone at (526, 873, 167)
+[   25.076] [t29844] Turn: view straight ahead -40, body -113 (-73 from it), crouch 0 cm
+[   25.089] [t29844] Fist: left hand slaps: open-hand fist (hand swing speed 75)
+[   25.089] [t29844] Fist: class BlueprintGeneratedClass /Game/Assets/Weapons/Blueprints/Built_Weapons/Weapon_Fists.Weapon_Fists_C
+[   25.089] [t29844] Fist: Set Up Left Hand Weapon takes a 4956-byte parameter block
+[   25.091] [t29844] Fist: its Sphere ball has radius 13.0 cm, collision 2 (0 none, 1 query, 2 physics, 3 both)
+[   25.091] [t29844] Fist: its SearchBeacon ball has radius 32.0 cm, collision 0 (0 none, 1 query, 2 physics, 3 both)
+[   25.091] [t29844] Fist: clearance ball 13.0 cm
+[   25.091] [t29844] Fist: left hand is a fist
+[   25.091] [t29844] Fist: right hand slaps: open-hand fist (hand swing speed 75)
+[   25.091] [t29844] Fist: right hand waits: its 13 cm ball would be inside Willie_BP_C_2147481944 (Head 11.8 cm from the hand, needs 15)
+[   25.094] [t29844] Grip: holder Willie_BP_C_2147481919.PhysicsHandle LowerBody = PhysicsHandle LowerBody (PhysicsHandleComponent) X motion nan: grabs SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147481919.CharacterMesh0
+[   25.094] [t29844] Grip: holder Willie_BP_C_2147481919.PhysicsHandle UpperBody = PhysicsHandle UpperBody (PhysicsHandleComponent) X motion nan: grabs SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147481919.CharacterMesh0
+[   25.094] [t29844] Grip: holder Willie_BP_C_2147481919.PhysicsConstraint L Hand = NODE_AddPhysicsConstraintComponent-79 (PhysicsConstraintComponent) X motion 0: StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.BaseMesh : None SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147481919.CharacterMesh0 : hand_l 
+[   25.094] [t29844] Grip: Weapon_Fists_C /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684 has 28 parts under BaseMesh
+[   25.094] [t29844] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.SubModule 2 Mesh visible 1 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.Pommel visible 1 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.HeadSk visible 1 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.PommelSk visible 1 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.Guard visible 1 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.Head visible 1 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.Grip L Hand Off Hand visible 1 at (476, 881, 174)
+[   25.094] [t29844] Grip:   part ArrowComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.arrow visible 0 at (481, 899, 153)
+[   25.094] [t29844] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.Grip visible 1 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.Sub Module 1 Mesh visible 1 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.Root Scene visible 1 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.GripSk visible 1 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.Trace Length Bottom visible 1 at (665, 1518, -583)
+[   25.094] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.Trace Length Top visible 1 at (289, 253, 921)
+[   25.094] [t29844] Grip:   part AudioComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.Sound Slide visible 1 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.GuardSk visible 1 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.Grip L Hand Alt Pos visible 1 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.Grip R Hand Alt Pos visible 1 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part SphereComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.SearchBeacon visible 0 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.Grip R Hand Default Pos visible 1 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.Grip L Hand Default Pos visible 1 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.Center Scene visible 1 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.Grip R Hand Default Pos Reverse visible 1 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.TippyTipScene visible 1 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part SphereComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.Sphere visible 0 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part BoxComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.Box visible 0 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.Tip1 visible 1 at (477, 885, 169)
+[   25.094] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.Base1_0 visible 1 at (477, 885, 169)
+[   25.102] [t29844] Fist trace 0.011 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[   25.116] [t29844] Fist trace 0.025 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[   25.130] [t29844] Fist trace 0.039 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[   25.133] [t29844] Hold: left hand's Weapon_Fists_C_2147481684 is held to hand_l by the game
+[   25.133] [t29844] Hold: left hand holds Weapon_Fists_C_2147481684: mass 0.05 kg, inertia 1/1/1 kg cm^2 (as the joint sees it), centre of mass (-0.0, 0.0, -0.0), held at (0.0, 0.0, 0.0)
+[   25.133] [t29844] Joint hold: left hand turning joint made on Weapon_Fists_C_2147481684 at (0.0, 0.0, 0.0) on it
+[   25.133] [t29844] Hold: left Weapon_Fists_C_2147481684 (flat arm, one hand on its grip): grip 8.8 cm / 0 deg off (0 past the wrist's limit); pull 172 N/m, 17 N s/m (cap 257 N), turn 0.2 N m/rad, 0.02 N m s/rad (cap 0.7 N m: its weight about the grip 0.0 of his 0.7, the heavy-weapon cut x1.00 on the rest; 0% into the wrist's edge); carried 0 N, 0.0 N m | pull along the joint's X/Y/Z 267/127/121 N/m (whole arm from the shoulder) | arm: K 2932, C 293 (tonus 0.98 x upper body 1.00 x extra 1.00 = 0.98; x 2.00 from All Body Tonus 100, stamina 100; x 1.00 tuning gain for his size (damping x 1.00), 0% of it off for blade contact), arm mass at the hand 1.91 kg, inertia body shapes: hand 18.6, forearm 74/13, upper arm 91/21 kg cm^2 (Mass Scale 1.096, scale 0.9603); item 0.05 kg, 1 kg cm^2 about this turn
+[   25.134] [t29844] Hold: left Weapon_Fists_C_2147481684 trails 8.8 cm (new worst): 0.5 out from him, -8.6 to the side, 1.4 up; hand pull 0 N, turn 0.0 N m; tilted 41 deg (hand wants 41, 0 apart); joint stretch 8.8 cm, its anchor 0.0 cm from the point held; hand's sphere moving 0 cm/s (its target -1 cm/s); hanging: none
+[   25.136] [t29844] Hold: left drawn hand 7.9 cm / 0 deg from its grip on Weapon_Fists_C_2147481684; item 10.2 cm from your controller
+[   25.144] [t29844] Fist trace 0.053 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[   25.146] [t29844] Hold: the game's right off-hand search kept off while the left hand holds a weapon (Block R OffHand Grab NOT FOUND, R Offhand Searching Grip cleared)
+[   25.147] [t29844] Hold: left Weapon_Fists_C_2147481684 trails 10.8 cm (new worst): -1.2 out from him, -10.7 to the side, 1.4 up; hand pull 0 N, turn 0.0 N m; tilted 41 deg (hand wants 41, 0 apart); joint stretch 10.8 cm, its anchor 0.0 cm from the point held; hand's sphere moving 0 cm/s (its target 260 cm/s); hanging: none
+[   25.158] [t29844] Fist trace 0.067 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[   25.160] [t29844] Hold: left Weapon_Fists_C_2147481684 trails 14.2 cm (new worst): -2.7 out from him, -13.8 to the side, 1.9 up; hand pull 0 N, turn 0.0 N m; tilted 41 deg (hand wants 41, 0 apart); joint stretch 14.2 cm, its anchor 0.0 cm from the point held; hand's sphere moving 0 cm/s (its target 508 cm/s); hanging: none
+[   25.172] [t29844] Fist trace 0.081 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[   25.186] [t29844] Fist trace 0.095 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[   25.186] [t29844] Script: fake hand 0 to the foe's head: grab point 12.8 cm from where it should be, shift (51, -55, 26) cm, player at (497, 953), foe bone at (500, 865, 166)
+[   25.186] [t29844] Script: fake hand 1 to the foe's head: grab point 10.5 cm from where it should be, shift (38, -41, 27) cm, player at (497, 953), foe bone at (545, 845, 166)
+[   25.199] [t29844] Fist trace 0.109 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[   25.213] [t29844] Fist trace 0.122 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[   25.227] [t29844] Fist trace 0.136 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[   25.241] [t29844] Fist trace 0.150 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[   25.246] [t29844] Pose: wrists: left twist 21 deg, bend 50 deg; right twist -23 deg, bend 52 deg (twist before the forearm's share)
+[   25.246] [t29844] Pose: actor (499, 952, 86) heading -111, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (510, 866, 165) target (510, 857, 164), hand_r (559, 847, 165) target (557, 845, 164)
+[   25.255] [t29844] Fist trace 0.164 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[   25.269] [t29844] Fist trace 0.178 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[   25.283] [t29844] Fist trace 0.192 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[   25.297] [t29844] Fist trace 0.206 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[   25.297] [t29844] Script: fake hand 0 to the foe's head: grab point 10.7 cm from where it should be, shift (55, -81, 25) cm, player at (501, 951), foe bone at (516, 833, 162)
+[   25.297] [t29844] Script: fake hand 1 to the foe's head: grab point 20.6 cm from where it should be, shift (53, -73, 26) cm, player at (501, 951), foe bone at (563, 821, 162)
+[   25.311] [t29844] Fist trace 0.220 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[   25.313] [t29844] Capsule: the game moved it sideways up to 10.1 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 42.7, Pain Stumble Delayed 20.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   25.324] [t29844] Fist trace 0.234 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[   25.338] [t29844] Fist trace 0.247 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[   25.352] [t29844] Fist trace 0.261 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[   25.366] [t29844] Fist trace 0.275 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.380] [t29844] Fist trace 0.289 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.395] [t29844] Fist trace 0.304 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.408] [t29844] Fist trace 0.317 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.408] [t29844] Script: fake hand 0 to the foe's head: grab point 29.6 cm from where it should be, shift (63, -134, 37) cm, player at (506, 949), foe bone at (528, 808, 166)
+[   25.408] [t29844] Script: fake hand 1 to the foe's head: grab point 33.0 cm from where it should be, shift (79, -143, 36) cm, player at (506, 949), foe bone at (577, 810, 166)
+[   25.422] [t29844] Fist trace 0.331 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.424] [t29844] Fist: right hand is a fist
+[   25.426] [t29844] Grip: his Capsule is channel 2 (collision 3); the weapon's response to that channel is 0
+[   25.428] [t29844] Grip: holder Willie_BP_C_2147481919.PhysicsHandle LowerBody = PhysicsHandle LowerBody (PhysicsHandleComponent) X motion nan: grabs SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147481919.CharacterMesh0
+[   25.428] [t29844] Grip: holder Willie_BP_C_2147481919.PhysicsHandle UpperBody = PhysicsHandle UpperBody (PhysicsHandleComponent) X motion nan: grabs SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147481919.CharacterMesh0
+[   25.428] [t29844] Grip: holder Willie_BP_C_2147481919.PhysicsConstraint R Hand = NODE_AddPhysicsConstraintComponent-77 (PhysicsConstraintComponent) X motion 0: StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.BaseMesh : None SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147481919.CharacterMesh0 : hand_r 
+[   25.428] [t29844] Grip: holder Willie_BP_C_2147481919.PhysicsConstraint L Hand = NODE_AddPhysicsConstraintComponent-79 (PhysicsConstraintComponent) X motion 0: StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684.BaseMesh : None SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147481919.CharacterMesh0 : hand_l 
+[   25.428] [t29844] Grip: Weapon_Fists_C /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665 has 28 parts under BaseMesh
+[   25.428] [t29844] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.SubModule 2 Mesh visible 1 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.Pommel visible 1 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.HeadSk visible 1 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.PommelSk visible 1 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.Guard visible 1 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.Head visible 1 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.Grip L Hand Off Hand visible 1 at (567, 836, 166)
+[   25.428] [t29844] Grip:   part ArrowComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.arrow visible 0 at (567, 854, 145)
+[   25.428] [t29844] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.Grip visible 1 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.Sub Module 1 Mesh visible 1 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.Root Scene visible 1 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.GripSk visible 1 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.Trace Length Bottom visible 1 at (593, 1499, -591)
+[   25.428] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.Trace Length Top visible 1 at (541, 181, 912)
+[   25.428] [t29844] Grip:   part AudioComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.Sound Slide visible 1 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.GuardSk visible 1 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.Grip L Hand Alt Pos visible 1 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.Grip R Hand Alt Pos visible 1 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part SphereComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.SearchBeacon visible 0 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.Grip R Hand Default Pos visible 1 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.Grip L Hand Default Pos visible 1 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.Center Scene visible 1 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.Grip R Hand Default Pos Reverse visible 1 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.TippyTipScene visible 1 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part SphereComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.Sphere visible 0 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part BoxComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.Box visible 0 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.Tip1 visible 1 at (567, 840, 161)
+[   25.428] [t29844] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665.Base1_0 visible 1 at (567, 840, 161)
+[   25.436] [t29844] Fist trace 0.345 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.436] [t29844] Fist trace 0.011 s: right weapon Weapon_Fists_C_2147481665, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.438] [t29844] Stab: left Weapon_Fists_C_2147481684: Just Picked Up cleared after 0.31 s in the hand
+[   25.449] [t29844] Fist trace 0.359 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.449] [t29844] Fist trace 0.025 s: right weapon Weapon_Fists_C_2147481665, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.450] [t29844] Fist: right hand closed over its slap fist (hand swing speed 0)
+[   25.450] [t29844] Item loss: K2_DestroyActor on Weapon_Fists_C_2147481665 (his Weapon R) by Weapon_Fists_C_2147481665.K2_DestroyActor @-1; item at (567, 840, 161), 144 cm from him (he is at z 86), BaseMesh mass 0.011 kg, simulating 0, being destroyed 0; Weapon_Fists_C /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481665
+[   25.450] [t29844] Fist: right hand opens (hand opened); hand now holds nothing
+[   25.450] [t29844] Script: 17 s: hsvr.hand_to_foe_bone 0 25 head 9 follow (13:17:27.404 UTC)
+[   25.450] [t29844] Script: hsvr.hand_to_foe_bone 0 25.0 head (follows until it holds): hand moved (5.7, -34.0, 6.4) cm
+[   25.450] [t29844] Script: 17 s: hsvr.hand_to_foe_bone 1 25 head 9 follow (13:17:27.404 UTC)
+[   25.451] [t29844] Script: hsvr.hand_to_foe_bone 1 25.0 head (follows until it holds): hand moved (12.0, -33.2, 6.3) cm
+[   25.463] [t29844] Fist trace 0.372 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.463] [t29844] Fist trace 0.039 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.477] [t29844] Fist trace 0.386 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.477] [t29844] Fist trace 0.053 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.491] [t29844] Fist trace 0.400 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.491] [t29844] Fist trace 0.067 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.505] [t29844] Fist trace 0.414 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.505] [t29844] Fist trace 0.081 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.509] [t29844] Pose: wrists: left twist 9 deg, bend 27 deg; right twist -13 deg, bend 27 deg (twist before the forearm's share)
+[   25.509] [t29844] Pose: actor (510, 947, 86) heading -71, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (529, 837, 162) target (522, 835, 164), hand_r (577, 850, 163) target (574, 848, 164)
+[   25.519] [t29844] Fist trace 0.428 s: left weapon Weapon_Fists_C_2147481684, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.519] [t29844] Fist trace 0.095 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.519] [t29844] Script: fake hand 0 to the foe's head: grab point 43.1 cm from where it should be, shift (85, -265, 64) cm, player at (510, 947), foe bone at (539, 789, 173)
+[   25.519] [t29844] Script: fake hand 1 to the foe's head: grab point 39.3 cm from where it should be, shift (126, -269, 62) cm, player at (510, 947), foe bone at (585, 805, 173)
+[   25.519] [t29844] Fist: left hand closed over its slap fist (hand swing speed 0)
+[   25.520] [t29844] Item loss: K2_DestroyActor on Weapon_Fists_C_2147481684 (held in the left hand (mod)) by Weapon_Fists_C_2147481684.K2_DestroyActor @-1; item at (531, 830, 162), 141 cm from him (he is at z 86), BaseMesh mass 0.011 kg, simulating 1, being destroyed 0; Weapon_Fists_C /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147481684
+[   25.520] [t29844] Fist: left hand opens (hand opened); hand now holds nothing
+[   25.522] [t29844] Joint hold: left hand's joint on Weapon_Fists_C_2147481684 removed
+[   25.533] [t29844] Fist trace 0.442 s: left weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.533] [t29844] Fist trace 0.109 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.547] [t29844] Fist trace 0.456 s: left weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.547] [t29844] Fist trace 0.122 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.561] [t29844] Fist trace 0.470 s: left weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.561] [t29844] Fist trace 0.136 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.574] [t29844] Fist trace 0.484 s: left weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.574] [t29844] Fist trace 0.150 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.577] [t29844] Capsule: the game moved it sideways up to 9.1 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 32.7, Pain Stumble Delayed 20.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   25.588] [t29844] Fist trace 0.498 s: left weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.588] [t29844] Fist trace 0.164 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.602] [t29844] Fist trace 0.178 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.616] [t29844] Fist trace 0.192 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.630] [t29844] Fist trace 0.206 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.630] [t29844] Script: fake hand 0 to the foe's head: grab point 54.0 cm from where it should be, shift (113, -393, 90) cm, player at (515, 945), foe bone at (549, 774, 172)
+[   25.630] [t29844] Script: fake hand 1 to the foe's head: grab point 43.3 cm from where it should be, shift (159, -376, 86) cm, player at (515, 945), foe bone at (589, 802, 172)
+[   25.644] [t29844] Fist trace 0.220 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.658] [t29844] Fist trace 0.234 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.658] [t29844] Script: 17 s: hsvr.hand_to_foe_bone 0 18 head 9 follow (13:17:27.613 UTC)
+[   25.659] [t29844] Script: hsvr.hand_to_foe_bone 0 18.0 head (follows until it holds): hand moved (14.8, -50.2, 6.7) cm
+[   25.659] [t29844] Script: 17 s: hsvr.hand_to_foe_bone 1 18 head 9 follow (13:17:27.613 UTC)
+[   25.659] [t29844] Script: hsvr.hand_to_foe_bone 1 18.0 head (follows until it holds): hand moved (4.6, -46.3, 5.3) cm
+[   25.672] [t29844] Fist trace 0.247 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.686] [t29844] Fist trace 0.261 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.699] [t29844] Fist trace 0.275 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.713] [t29844] Fist trace 0.289 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.727] [t29844] Fist trace 0.303 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.741] [t29844] Fist trace 0.317 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.741] [t29844] Script: fake hand 0 to the foe's head: grab point 57.5 cm from where it should be, shift (161, -594, 116) cm, player at (520, 944), foe bone at (562, 768, 168)
+[   25.741] [t29844] Script: fake hand 1 to the foe's head: grab point 48.9 cm from where it should be, shift (187, -548, 107) cm, player at (520, 944), foe bone at (584, 796, 168)
+[   25.755] [t29844] Fist trace 0.331 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.769] [t29844] Fist trace 0.345 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.773] [t29844] Pose: wrists: left twist 21 deg, bend 47 deg; right twist -36 deg, bend 49 deg (twist before the forearm's share)
+[   25.773] [t29844] Pose: actor (521, 943, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (551, 825, 163) target (547, 824, 163), hand_r (579, 853, 164) target (575, 852, 164)
+[   25.783] [t29844] Fist trace 0.359 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.797] [t29844] Fist trace 0.372 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.811] [t29844] Fist trace 0.386 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.824] [t29844] Fist trace 0.400 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.827] [t29844] Capsule: the game moved it sideways up to 7.3 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 25.5, Pain Stumble Delayed 20.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   25.838] [t29844] Fist trace 0.414 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.852] [t29844] Fist trace 0.428 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.852] [t29844] Script: fake hand 0 to the foe's head: grab point 59.3 cm from where it should be, shift (190, -755, 131) cm, player at (524, 942), foe bone at (565, 764, 166)
+[   25.853] [t29844] Script: fake hand 1 to the foe's head: grab point 49.7 cm from where it should be, shift (202, -686, 118) cm, player at (524, 942), foe bone at (584, 794, 166)
+[   25.853] [t29844] Script: 18 s: hsvr.hand_to_foe_bone 0 12 head 9 follow (13:17:27.807 UTC)
+[   25.853] [t29844] Script: hsvr.hand_to_foe_bone 0 12.0 head (follows until it holds): hand moved (11.2, -53.1, 3.7) cm
+[   25.853] [t29844] Script: 18 s: hsvr.hand_to_foe_bone 1 12 head 9 follow (13:17:27.807 UTC)
+[   25.853] [t29844] Script: hsvr.hand_to_foe_bone 1 12.0 head (follows until it holds): hand moved (1.7, -53.9, 2.3) cm
+[   25.866] [t29844] Fist trace 0.442 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.880] [t29844] Fist trace 0.456 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.894] [t29844] Fist trace 0.470 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.908] [t29844] Fist trace 0.484 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.922] [t29844] Fist trace 0.497 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   25.964] [t29844] Script: fake hand 0 to the foe's head: grab point 54.4 cm from where it should be, shift (228, -959, 145) cm, player at (529, 940), foe bone at (568, 766, 162)
+[   25.964] [t29844] Script: fake hand 1 to the foe's head: grab point 53.4 cm from where it should be, shift (215, -887, 127) cm, player at (529, 940), foe bone at (580, 786, 162)
+[   26.024] [t29844] Pose: wrists: left twist 29 deg, bend 46 deg; right twist -37 deg, bend 54 deg (twist before the forearm's share)
+[   26.024] [t29844] Pose: actor (532, 939, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (555, 819, 159) target (555, 819, 159), hand_r (575, 844, 160) target (574, 844, 160)
+[   26.061] [t29844] Script: 18 s: hsvr.hand_to_foe_bone 0 9 head 9 follow (13:17:28.015 UTC)
+[   26.061] [t29844] Script: hsvr.hand_to_foe_bone 0 9.0 head (follows until it holds): hand moved (6.9, -49.7, 1.0) cm
+[   26.061] [t29844] Script: 18 s: hsvr.hand_to_foe_bone 1 9 head 9 follow (13:17:28.015 UTC)
+[   26.061] [t29844] Script: hsvr.hand_to_foe_bone 1 9.0 head (follows until it holds): hand moved (0.5, -54.0, 0.4) cm
+[   26.075] [t29844] Script: fake hand 0 to the foe's head: grab point 49.8 cm from where it should be, shift (254, -1158, 152) cm, player at (533, 938), foe bone at (570, 768, 159)
+[   26.075] [t29844] Script: fake hand 1 to the foe's head: grab point 53.4 cm from where it should be, shift (223, -1089, 131) cm, player at (533, 938), foe bone at (579, 783, 159)
+[   26.077] [t29844] Capsule: the game moved it sideways up to 6.8 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 19.8, Pain Stumble Delayed 20.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   26.079] [t29844] Pose: left arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[   26.090] [t29844] Turn: view straight ahead -40, body -32 (+8 from it), crouch 0 cm
+[   26.186] [t29844] Script: fake hand 0 to the foe's head: grab point 48.9 cm from where it should be, shift (270, -1295, 150) cm, player at (537, 937), foe bone at (570, 767, 153)
+[   26.186] [t29844] Script: fake hand 1 to the foe's head: grab point 52.7 cm from where it should be, shift (226, -1237, 128) cm, player at (537, 937), foe bone at (579, 782, 153)
+[   26.241] [t29844] Perf inside (ms a frame, calls a frame): tick:watch_input 0.06 (1.0), tick:grab_button 0.28 (1.0), tick:run_dev_script 0.02 (1.0), tick:test_room_tick 0.03 (1.0), pose:leg_guard 0.07 (1.0), pose:arms_and_log 0.08 (1.0), anim:pose_body 0.28 (1.0), after:capsule_hold 0.05 (1.0), after:weapon_spring_after_tick 0.12 (1.0), after:elbow_tick 0.03 (1.0)
+[   26.242] [t29844] Script: 18 s: hsvr.hand_to_foe_bone 0 9 head 9 follow (13:17:28.196 UTC)
+[   26.242] [t29844] Script: hsvr.hand_to_foe_bone 0 9.0 head (follows until it holds): hand moved (3.1, -48.1, -3.9) cm
+[   26.242] [t29844] Script: 18 s: hsvr.hand_to_foe_bone 1 9 head 9 follow (13:17:28.196 UTC)
+[   26.242] [t29844] Script: hsvr.hand_to_foe_bone 1 9.0 head (follows until it holds): hand moved (-0.2, -52.0, -4.1) cm
+[   26.287] [t29844] Pose: wrists: left twist 23 deg, bend 48 deg; right twist -31 deg, bend 57 deg (twist before the forearm's share)
+[   26.287] [t29844] Pose: actor (541, 935, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (560, 814, 154) target (560, 814, 154), hand_r (576, 839, 154) target (576, 839, 154)
+[   26.297] [t29844] Script: fake hand 0 to the foe's head: grab point 47.1 cm from where it should be, shift (283, -1478, 136) cm, player at (541, 935), foe bone at (570, 767, 152)
+[   26.297] [t29844] Script: fake hand 1 to the foe's head: grab point 50.9 cm from where it should be, shift (226, -1434, 114) cm, player at (541, 935), foe bone at (579, 782, 152)
+[   26.340] [t29844] Capsule: the game moved it sideways up to 6.8 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 15.2, Pain Stumble Delayed 17.6, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   26.408] [t29844] Script: fake hand 0 to the foe's head: grab point 44.6 cm from where it should be, shift (287, -1606, 139) cm, player at (543, 934), foe bone at (569, 768, 158)
+[   26.408] [t29844] Script: fake hand 1 to the foe's head: grab point 48.6 cm from where it should be, shift (224, -1574, 117) cm, player at (543, 934), foe bone at (578, 783, 158)
+[   26.408] [t29844] Script: 18 s: hsvr.squeeze 1 1 (13:17:28.363 UTC)
+[   26.408] [t29844] Script: hsvr.squeeze 1 1.00
+[   26.408] [t29844] Script: 18 s: hsvr.squeeze 0 1 (13:17:28.363 UTC)
+[   26.408] [t29844] Script: hsvr.squeeze 0 1.00
+[   26.424] [t29844] Grab: left grip squeezed, nothing to grab within 18 cm (overlapping: BP_LightDetectionCollider_Box_C_3.Box still, (not scenery) BP_LightDetectionCollider_Sphere_C_1.Sphere still, (not scenery) BP_LightDetectionCollider_Sphere_C_7.Sphere still, (not scenery) AI_BP_C_2147481921.Sphere still, (not scenery) Willie_BP_C_2147481944.Threat Detector still, (not scenery) Willie_BP_C_2147481944.CollisionCylinder still, (not scenery) )
+[   26.424] [t29844] Grab: left grip squeezed, no loose weapon within 10 cm (10 loose of 101; nearest BP_Weapon_Trap_GEN_VARIABLE_BP_Weapon_Trap_Kettle_C_CAT_0 at 292 cm; hand at 569 812 153)
+[   26.425] [t29844] Grab: right grip squeezed, nothing to grab within 18 cm (overlapping: BP_LightDetectionCollider_Box_C_3.Box still, (not scenery) BP_LightDetectionCollider_Sphere_C_1.Sphere still, (not scenery) BP_LightDetectionCollider_Sphere_C_7.Sphere still, (not scenery) AI_BP_C_2147481911.Sphere still, (not scenery) AI_BP_C_2147481921.Sphere still, (not scenery) Willie_BP_C_2147481944.Threat Detector still, (not scenery) )
+[   26.425] [t29844] Grab: right grip squeezed, no loose weapon within 10 cm (10 loose of 101; nearest BP_Weapon_Trap_GEN_VARIABLE_BP_Weapon_Trap_Kettle_C_CAT_0 at 270 cm; hand at 580 831 153)
+[   26.519] [t29844] Script: fake hand 0 to the foe's head: grab point 45.5 cm from where it should be, shift (286, -1727, 169) cm, player at (545, 934), foe bone at (567, 770, 173)
+[   26.519] [t29844] Script: fake hand 1 to the foe's head: grab point 49.3 cm from where it should be, shift (218, -1706, 147) cm, player at (545, 934), foe bone at (577, 785, 173)
+[   26.550] [t29844] Pose: wrists: left twist 22 deg, bend 50 deg; right twist -26 deg, bend 59 deg (twist before the forearm's share)
+[   26.551] [t29844] Pose: actor (545, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (561, 812, 156) target (561, 812, 156), hand_r (575, 838, 156) target (575, 838, 156)
+[   26.561] [t29844] Script: 18 s: hsvr.wait grabbed_r = 1 2 0 his head is held (right) (13:17:28.515 UTC)
+[   26.591] [t29844] Capsule: the game moved it sideways up to 4.4 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 11.8, Pain Stumble Delayed 14.2, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   26.630] [t29844] Script: fake hand 0 to the foe's head: grab point 45.2 cm from where it should be, shift (282, -1843, 222) cm, player at (546, 933), foe bone at (566, 770, 175)
+[   26.630] [t29844] Script: fake hand 1 to the foe's head: grab point 49.1 cm from where it should be, shift (210, -1833, 200) cm, player at (546, 933), foe bone at (576, 785, 175)
+[   26.741] [t29844] Script: fake hand 0 to the foe's head: grab point 45.0 cm from where it should be, shift (279, -1962, 264) cm, player at (546, 933), foe bone at (566, 769, 172)
+[   26.741] [t29844] Script: fake hand 1 to the foe's head: grab point 49.1 cm from where it should be, shift (204, -1963, 242) cm, player at (546, 933), foe bone at (575, 784, 172)
+[   26.801] [t29844] Pose: wrists: left twist 29 deg, bend 51 deg; right twist -25 deg, bend 61 deg (twist before the forearm's share)
+[   26.801] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (559, 813, 160) target (559, 813, 160), hand_r (573, 838, 160) target (573, 838, 160)
+[   26.852] [t29844] Script: fake hand 0 to the foe's head: grab point 45.6 cm from where it should be, shift (278, -2083, 300) cm, player at (546, 933), foe bone at (566, 768, 172)
+[   26.853] [t29844] Script: fake hand 1 to the foe's head: grab point 49.7 cm from where it should be, shift (200, -2097, 278) cm, player at (546, 933), foe bone at (575, 783, 172)
+[   26.854] [t29844] Capsule: the game moved it sideways up to 1.1 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 9.0, Pain Stumble Delayed 11.1, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   26.964] [t29844] Script: fake hand 0 to the foe's head: grab point 45.9 cm from where it should be, shift (278, -2207, 333) cm, player at (546, 933), foe bone at (565, 768, 172)
+[   26.964] [t29844] Script: fake hand 1 to the foe's head: grab point 50.2 cm from where it should be, shift (199, -2232, 312) cm, player at (546, 933), foe bone at (575, 783, 172)
+[   27.051] [t29844] Pose: wrists: left twist 34 deg, bend 52 deg; right twist -24 deg, bend 62 deg (twist before the forearm's share)
+[   27.051] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (557, 813, 162) target (557, 813, 162), hand_r (570, 839, 161) target (571, 839, 161)
+[   27.075] [t29844] Script: fake hand 0 to the foe's head: grab point 46.2 cm from where it should be, shift (280, -2332, 364) cm, player at (546, 933), foe bone at (565, 768, 172)
+[   27.075] [t29844] Script: fake hand 1 to the foe's head: grab point 50.6 cm from where it should be, shift (199, -2370, 344) cm, player at (546, 933), foe bone at (574, 783, 172)
+[   27.090] [t29844] Turn: view straight ahead -40, body -32 (+8 from it), crouch 0 cm
+[   27.093] [t29844] Pose: left arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[   27.118] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 6.9, Pain Stumble Delayed 8.5, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   27.186] [t29844] Script: fake hand 0 to the foe's head: grab point 46.3 cm from where it should be, shift (282, -2458, 392) cm, player at (546, 933), foe bone at (564, 768, 172)
+[   27.186] [t29844] Script: fake hand 1 to the foe's head: grab point 50.8 cm from where it should be, shift (199, -2509, 374) cm, player at (546, 933), foe bone at (574, 783, 172)
+[   27.297] [t29844] Script: fake hand 0 to the foe's head: grab point 46.3 cm from where it should be, shift (285, -2585, 420) cm, player at (546, 933), foe bone at (564, 768, 172)
+[   27.297] [t29844] Script: fake hand 1 to the foe's head: grab point 50.8 cm from where it should be, shift (200, -2648, 403) cm, player at (546, 933), foe bone at (573, 783, 172)
+[   27.315] [t29844] Pose: wrists: left twist 37 deg, bend 52 deg; right twist -22 deg, bend 62 deg (twist before the forearm's share)
+[   27.315] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (555, 813, 163) target (556, 813, 163), hand_r (569, 839, 162) target (569, 839, 162)
+[   27.368] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 5.4, Pain Stumble Delayed 6.6, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   27.408] [t29844] Script: fake hand 0 to the foe's head: grab point 46.1 cm from where it should be, shift (288, -2712, 446) cm, player at (546, 933), foe bone at (564, 768, 172)
+[   27.408] [t29844] Script: fake hand 1 to the foe's head: grab point 50.7 cm from where it should be, shift (202, -2787, 431) cm, player at (546, 933), foe bone at (573, 783, 172)
+[   27.519] [t29844] Script: fake hand 0 to the foe's head: grab point 45.7 cm from where it should be, shift (291, -2838, 472) cm, player at (546, 933), foe bone at (563, 768, 172)
+[   27.519] [t29844] Script: fake hand 1 to the foe's head: grab point 50.4 cm from where it should be, shift (203, -2926, 458) cm, player at (546, 933), foe bone at (573, 783, 172)
+[   27.565] [t29844] Pose: wrists: left twist 39 deg, bend 53 deg; right twist -19 deg, bend 63 deg (twist before the forearm's share)
+[   27.565] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (555, 813, 164) target (555, 813, 164), hand_r (568, 839, 163) target (569, 839, 163)
+[   27.630] [t29844] Script: fake hand 0 to the foe's head: grab point 45.3 cm from where it should be, shift (293, -2963, 497) cm, player at (546, 933), foe bone at (563, 768, 172)
+[   27.630] [t29844] Script: fake hand 1 to the foe's head: grab point 50.0 cm from where it should be, shift (204, -3064, 485) cm, player at (546, 933), foe bone at (572, 783, 172)
+[   27.632] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 4.1, Pain Stumble Delayed 5.1, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   27.741] [t29844] Script: fake hand 0 to the foe's head: grab point 44.8 cm from where it should be, shift (296, -3087, 521) cm, player at (546, 933), foe bone at (563, 769, 172)
+[   27.742] [t29844] Script: fake hand 1 to the foe's head: grab point 49.6 cm from where it should be, shift (205, -3201, 511) cm, player at (546, 933), foe bone at (572, 784, 172)
+[   27.815] [t29844] Pose: wrists: left twist 40 deg, bend 53 deg; right twist -16 deg, bend 63 deg (twist before the forearm's share)
+[   27.815] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (554, 813, 164) target (555, 813, 164), hand_r (568, 839, 163) target (568, 839, 163)
+[   27.852] [t29844] Script: fake hand 0 to the foe's head: grab point 44.3 cm from where it should be, shift (298, -3210, 544) cm, player at (546, 933), foe bone at (563, 769, 172)
+[   27.853] [t29844] Script: fake hand 1 to the foe's head: grab point 49.1 cm from where it should be, shift (206, -3337, 537) cm, player at (546, 933), foe bone at (572, 784, 172)
+[   27.882] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 3.2, Pain Stumble Delayed 4.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   27.964] [t29844] Script: fake hand 0 to the foe's head: grab point 43.9 cm from where it should be, shift (300, -3331, 567) cm, player at (546, 933), foe bone at (563, 769, 172)
+[   27.964] [t29844] Script: fake hand 1 to the foe's head: grab point 48.6 cm from where it should be, shift (207, -3472, 561) cm, player at (546, 933), foe bone at (572, 784, 172)
+[   28.075] [t29844] Script: fake hand 0 to the foe's head: grab point 43.6 cm from where it should be, shift (302, -3451, 589) cm, player at (546, 933), foe bone at (562, 770, 172)
+[   28.075] [t29844] Script: fake hand 1 to the foe's head: grab point 48.3 cm from where it should be, shift (207, -3605, 586) cm, player at (546, 933), foe bone at (572, 785, 172)
+[   28.078] [t29844] Pose: wrists: left twist 41 deg, bend 53 deg; right twist -13 deg, bend 63 deg (twist before the forearm's share)
+[   28.078] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (554, 813, 164) target (554, 813, 164), hand_r (568, 839, 164) target (568, 839, 164)
+[   28.103] [t29844] Turn: view straight ahead -40, body -32 (+8 from it), crouch 0 cm
+[   28.106] [t29844] Pose: left arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[   28.146] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 2.5, Pain Stumble Delayed 3.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   28.186] [t29844] Script: fake hand 0 to the foe's head: grab point 43.4 cm from where it should be, shift (305, -3571, 612) cm, player at (546, 933), foe bone at (562, 770, 172)
+[   28.186] [t29844] Script: fake hand 1 to the foe's head: grab point 48.1 cm from where it should be, shift (208, -3738, 610) cm, player at (546, 933), foe bone at (572, 785, 172)
+[   28.241] [t29844] Perf inside (ms a frame, calls a frame): tick:watch_input 0.07 (1.0), tick:grab_button 0.39 (1.0), tick:test_room_tick 0.03 (1.0), pose:leg_guard 0.07 (1.0), pose:arms_and_log 0.12 (1.0), anim:pose_body 0.25 (1.0), after:capsule_hold 0.03 (1.0), after:weapon_spring_after_tick 0.05 (1.0), after:elbow_tick 0.04 (1.0)
+[   28.297] [t29844] Script: fake hand 0 to the foe's head: grab point 43.4 cm from where it should be, shift (307, -3691, 633) cm, player at (546, 933), foe bone at (562, 770, 172)
+[   28.297] [t29844] Script: fake hand 1 to the foe's head: grab point 48.2 cm from where it should be, shift (209, -3871, 633) cm, player at (546, 933), foe bone at (571, 785, 172)
+[   28.328] [t29844] Pose: wrists: left twist 42 deg, bend 53 deg; right twist -11 deg, bend 63 deg (twist before the forearm's share)
+[   28.328] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (553, 813, 165) target (554, 813, 165), hand_r (567, 839, 164) target (568, 839, 164)
+[   28.408] [t29844] Script: fake hand 0 to the foe's head: grab point 43.6 cm from where it should be, shift (311, -3810, 655) cm, player at (546, 933), foe bone at (562, 769, 172)
+[   28.408] [t29844] Script: fake hand 1 to the foe's head: grab point 48.4 cm from where it should be, shift (210, -4004, 657) cm, player at (546, 933), foe bone at (571, 785, 172)
+[   28.411] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 1.9, Pain Stumble Delayed 2.3, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   28.519] [t29844] Script: fake hand 0 to the foe's head: grab point 43.9 cm from where it should be, shift (314, -3931, 677) cm, player at (546, 933), foe bone at (562, 769, 172)
+[   28.519] [t29844] Script: fake hand 1 to the foe's head: grab point 48.7 cm from where it should be, shift (212, -4138, 680) cm, player at (546, 933), foe bone at (571, 784, 172)
+[   28.561] [t29844] WAIT TIMEOUT: grabbed_r = 1 (is 0) after 2.00 s - his head is held (right)
+[   28.561] [t29844] Script: failed check: replay marked
+[   28.561] [t29844] Script: 20 s: hsvr.wait grabbed_l = 1 2 0 his head is held (left) (13:17:30.515 UTC)
+[   28.579] [t29844] Pose: wrists: left twist 43 deg, bend 53 deg; right twist -8 deg, bend 63 deg (twist before the forearm's share)
+[   28.579] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (553, 813, 165) target (553, 813, 165), hand_r (567, 839, 164) target (567, 839, 164)
+[   28.630] [t29844] Script: fake hand 0 to the foe's head: grab point 44.4 cm from where it should be, shift (319, -4052, 698) cm, player at (546, 933), foe bone at (562, 769, 172)
+[   28.631] [t29844] Script: fake hand 1 to the foe's head: grab point 49.1 cm from where it should be, shift (215, -4272, 704) cm, player at (546, 933), foe bone at (571, 784, 172)
+[   28.674] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 1.4, Pain Stumble Delayed 1.8, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   28.741] [t29844] Script: fake hand 0 to the foe's head: grab point 44.9 cm from where it should be, shift (324, -4175, 720) cm, player at (546, 933), foe bone at (562, 768, 172)
+[   28.742] [t29844] Script: fake hand 1 to the foe's head: grab point 49.6 cm from where it should be, shift (218, -4409, 727) cm, player at (546, 933), foe bone at (571, 784, 172)
+[   28.829] [t29844] Pose: wrists: left twist 43 deg, bend 54 deg; right twist -6 deg, bend 63 deg (twist before the forearm's share)
+[   28.829] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (552, 813, 165) target (552, 813, 164), hand_r (566, 839, 164) target (566, 839, 164)
+[   28.852] [t29844] Script: fake hand 0 to the foe's head: grab point 45.3 cm from where it should be, shift (330, -4299, 741) cm, player at (546, 933), foe bone at (562, 768, 172)
+[   28.853] [t29844] Script: fake hand 1 to the foe's head: grab point 50.1 cm from where it should be, shift (222, -4546, 750) cm, player at (546, 933), foe bone at (571, 783, 172)
+[   28.938] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 1.1, Pain Stumble Delayed 1.4, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   28.964] [t29844] Script: fake hand 0 to the foe's head: grab point 45.7 cm from where it should be, shift (336, -4425, 763) cm, player at (546, 933), foe bone at (562, 768, 172)
+[   28.964] [t29844] Script: fake hand 1 to the foe's head: grab point 50.5 cm from where it should be, shift (226, -4685, 773) cm, player at (546, 933), foe bone at (571, 783, 172)
+[   29.075] [t29844] Script: fake hand 0 to the foe's head: grab point 46.0 cm from where it should be, shift (343, -4551, 784) cm, player at (546, 933), foe bone at (562, 768, 172)
+[   29.075] [t29844] Script: fake hand 1 to the foe's head: grab point 50.8 cm from where it should be, shift (231, -4825, 796) cm, player at (546, 933), foe bone at (571, 783, 172)
+[   29.079] [t29844] Pose: wrists: left twist 43 deg, bend 54 deg; right twist -6 deg, bend 63 deg (twist before the forearm's share)
+[   29.079] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (552, 813, 165) target (552, 813, 164), hand_r (565, 839, 164) target (566, 839, 164)
+[   29.104] [t29844] Turn: view straight ahead -40, body -32 (+8 from it), crouch 0 cm
+[   29.106] [t29844] Pose: left arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[   29.186] [t29844] Script: fake hand 0 to the foe's head: grab point 46.2 cm from where it should be, shift (350, -4678, 806) cm, player at (546, 933), foe bone at (562, 767, 172)
+[   29.186] [t29844] Script: fake hand 1 to the foe's head: grab point 51.0 cm from where it should be, shift (237, -4965, 820) cm, player at (546, 933), foe bone at (571, 782, 172)
+[   29.201] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.9, Pain Stumble Delayed 1.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   29.297] [t29844] Script: fake hand 0 to the foe's head: grab point 46.1 cm from where it should be, shift (358, -4806, 827) cm, player at (546, 933), foe bone at (562, 767, 172)
+[   29.297] [t29844] Script: fake hand 1 to the foe's head: grab point 50.9 cm from where it should be, shift (242, -5106, 843) cm, player at (546, 933), foe bone at (571, 782, 172)
+[   29.343] [t29844] Pose: wrists: left twist 43 deg, bend 54 deg; right twist -5 deg, bend 63 deg (twist before the forearm's share)
+[   29.343] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (552, 813, 165) target (552, 813, 164), hand_r (565, 839, 164) target (566, 839, 164)
+[   29.408] [t29844] Script: fake hand 0 to the foe's head: grab point 45.9 cm from where it should be, shift (365, -4933, 849) cm, player at (546, 933), foe bone at (562, 768, 172)
+[   29.408] [t29844] Script: fake hand 1 to the foe's head: grab point 50.7 cm from where it should be, shift (247, -5246, 866) cm, player at (546, 933), foe bone at (571, 783, 172)
+[   29.452] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.7, Pain Stumble Delayed 0.8, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   29.519] [t29844] Script: fake hand 0 to the foe's head: grab point 45.5 cm from where it should be, shift (372, -5059, 870) cm, player at (546, 933), foe bone at (562, 768, 172)
+[   29.519] [t29844] Script: fake hand 1 to the foe's head: grab point 50.3 cm from where it should be, shift (252, -5386, 889) cm, player at (546, 933), foe bone at (571, 783, 172)
+[   29.606] [t29844] Pose: wrists: left twist 44 deg, bend 54 deg; right twist -4 deg, bend 63 deg (twist before the forearm's share)
+[   29.606] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (552, 813, 165) target (552, 813, 165), hand_r (566, 839, 164) target (566, 839, 164)
+[   29.630] [t29844] Script: fake hand 0 to the foe's head: grab point 45.1 cm from where it should be, shift (378, -5184, 891) cm, player at (546, 933), foe bone at (562, 768, 172)
+[   29.630] [t29844] Script: fake hand 1 to the foe's head: grab point 49.8 cm from where it should be, shift (257, -5524, 912) cm, player at (546, 933), foe bone at (571, 783, 172)
+[   29.715] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.5, Pain Stumble Delayed 0.6, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   29.741] [t29844] Script: fake hand 0 to the foe's head: grab point 44.5 cm from where it should be, shift (385, -5307, 912) cm, player at (546, 933), foe bone at (562, 769, 172)
+[   29.741] [t29844] Script: fake hand 1 to the foe's head: grab point 49.3 cm from where it should be, shift (261, -5661, 934) cm, player at (546, 933), foe bone at (571, 784, 172)
+[   29.852] [t29844] Script: fake hand 0 to the foe's head: grab point 44.0 cm from where it should be, shift (391, -5429, 933) cm, player at (546, 933), foe bone at (562, 769, 172)
+[   29.853] [t29844] Script: fake hand 1 to the foe's head: grab point 48.8 cm from where it should be, shift (265, -5797, 957) cm, player at (546, 933), foe bone at (571, 784, 172)
+[   29.856] [t29844] Pose: wrists: left twist 44 deg, bend 54 deg; right twist -4 deg, bend 63 deg (twist before the forearm's share)
+[   29.856] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (552, 813, 165) target (552, 813, 165), hand_r (566, 839, 164) target (566, 839, 164)
+[   29.964] [t29844] Script: fake hand 0 to the foe's head: grab point 43.6 cm from where it should be, shift (396, -5550, 954) cm, player at (546, 933), foe bone at (562, 769, 172)
+[   29.964] [t29844] Script: fake hand 1 to the foe's head: grab point 48.4 cm from where it should be, shift (268, -5931, 979) cm, player at (546, 933), foe bone at (571, 784, 172)
+[   29.980] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.4, Pain Stumble Delayed 0.5, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   30.075] [t29844] Script: fake hand 0 to the foe's head: grab point 43.3 cm from where it should be, shift (401, -5670, 974) cm, player at (546, 933), foe bone at (562, 770, 172)
+[   30.075] [t29844] Script: fake hand 1 to the foe's head: grab point 48.0 cm from where it should be, shift (271, -6064, 1001) cm, player at (546, 933), foe bone at (571, 785, 172)
+[   30.104] [t29844] Turn: view straight ahead -40, body -32 (+8 from it), crouch 0 cm
+[   30.106] [t29844] Pose: left arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[   30.106] [t29844] Pose: wrists: left twist 44 deg, bend 54 deg; right twist -3 deg, bend 63 deg (twist before the forearm's share)
+[   30.106] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (552, 813, 165) target (552, 813, 165), hand_r (566, 839, 164) target (566, 839, 164)
+[   30.186] [t29844] Script: fake hand 0 to the foe's head: grab point 43.1 cm from where it should be, shift (407, -5789, 995) cm, player at (546, 933), foe bone at (561, 770, 172)
+[   30.186] [t29844] Script: fake hand 1 to the foe's head: grab point 47.9 cm from where it should be, shift (274, -6196, 1023) cm, player at (546, 933), foe bone at (571, 785, 172)
+[   30.241] [t29844] Perf inside (ms a frame, calls a frame): tick:watch_input 0.07 (1.0), tick:grab_button 0.38 (1.0), tick:test_room_tick 0.03 (1.0), pose:leg_guard 0.08 (1.0), pose:arms_and_log 0.12 (1.0), anim:pose_body 0.22 (1.0), after:capsule_hold 0.02 (1.0), after:weapon_spring_after_tick 0.05 (1.0), after:elbow_tick 0.04 (1.0)
+[   30.243] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.3, Pain Stumble Delayed 0.4, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   30.297] [t29844] Script: fake hand 0 to the foe's head: grab point 43.1 cm from where it should be, shift (412, -5908, 1015) cm, player at (546, 933), foe bone at (561, 770, 172)
+[   30.297] [t29844] Script: fake hand 1 to the foe's head: grab point 47.9 cm from where it should be, shift (278, -6328, 1045) cm, player at (546, 933), foe bone at (571, 785, 172)
+[   30.357] [t29844] Pose: wrists: left twist 44 deg, bend 54 deg; right twist -3 deg, bend 63 deg (twist before the forearm's share)
+[   30.357] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (552, 813, 165) target (552, 813, 165), hand_r (566, 839, 164) target (566, 839, 164)
+[   30.408] [t29844] Script: fake hand 0 to the foe's head: grab point 43.3 cm from where it should be, shift (418, -6027, 1036) cm, player at (546, 933), foe bone at (561, 770, 172)
+[   30.408] [t29844] Script: fake hand 1 to the foe's head: grab point 48.1 cm from where it should be, shift (281, -6461, 1067) cm, player at (546, 933), foe bone at (571, 785, 172)
+[   30.507] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.2, Pain Stumble Delayed 0.3, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   30.519] [t29844] Script: fake hand 0 to the foe's head: grab point 43.6 cm from where it should be, shift (424, -6147, 1056) cm, player at (546, 933), foe bone at (561, 769, 172)
+[   30.519] [t29844] Script: fake hand 1 to the foe's head: grab point 48.4 cm from where it should be, shift (285, -6594, 1089) cm, player at (546, 933), foe bone at (571, 784, 172)
+[   30.561] [t29844] WAIT TIMEOUT: grabbed_l = 1 (is 0) after 2.00 s - his head is held (left)
+[   30.561] [t29844] Script: 22 s: hsvr.expect grab_head_r = 1 the right hand is on his head, not a shoulder or arm (13:17:32.515 UTC)
+[   30.561] [t29844] EXPECT FAIL: grab_head_r = 1 (is 0) - the right hand is on his head, not a shoulder or arm
+[   30.561] [t29844] Script: 22 s: hsvr.expect grab_head_l = 1 the left hand is on his head, not a shoulder or arm (13:17:32.515 UTC)
+[   30.561] [t29844] EXPECT FAIL: grab_head_l = 1 (is 0) - the left hand is on his head, not a shoulder or arm
+[   30.607] [t29844] Pose: wrists: left twist 44 deg, bend 54 deg; right twist -1 deg, bend 63 deg (twist before the forearm's share)
+[   30.607] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (551, 813, 165) target (552, 813, 165), hand_r (565, 839, 164) target (566, 839, 164)
+[   30.630] [t29844] Script: fake hand 0 to the foe's head: grab point 44.1 cm from where it should be, shift (430, -6267, 1076) cm, player at (546, 933), foe bone at (561, 769, 172)
+[   30.630] [t29844] Script: fake hand 1 to the foe's head: grab point 48.8 cm from where it should be, shift (290, -6728, 1111) cm, player at (546, 933), foe bone at (571, 784, 172)
+[   30.741] [t29844] Script: fake hand 0 to the foe's head: grab point 44.5 cm from where it should be, shift (437, -6389, 1097) cm, player at (546, 933), foe bone at (561, 769, 172)
+[   30.742] [t29844] Script: fake hand 1 to the foe's head: grab point 49.3 cm from where it should be, shift (295, -6864, 1133) cm, player at (546, 933), foe bone at (571, 784, 172)
+[   30.769] [t29844] Script: 23 s: hsvr.mark (13:17:32.724 UTC)
+[   30.769] [t29844] Script: hsvr.mark: test counters cleared
+[   30.771] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.2, Pain Stumble Delayed 0.2, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   30.852] [t29844] Script: fake hand 0 to the foe's head: grab point 45.0 cm from where it should be, shift (445, -6513, 1117) cm, player at (546, 933), foe bone at (561, 768, 171)
+[   30.853] [t29844] Script: fake hand 1 to the foe's head: grab point 49.8 cm from where it should be, shift (300, -7000, 1155) cm, player at (546, 933), foe bone at (571, 783, 171)
+[   30.857] [t29844] Pose: wrists: left twist 44 deg, bend 54 deg; right twist -1 deg, bend 63 deg (twist before the forearm's share)
+[   30.857] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (551, 813, 165) target (551, 813, 165), hand_r (565, 839, 164) target (565, 839, 164)
+[   30.867] [t29844] Script: 23 s: hsvr.hand_yaw 1 10 neck (13:17:32.821 UTC)
+[   30.867] [t29844] Script: 23 s: hsvr.hand_yaw 0 10 neck (13:17:32.821 UTC)
+[   30.964] [t29844] Script: fake hand 0 to the foe's head: grab point 47.3 cm from where it should be, shift (456, -6641, 1138) cm, player at (546, 933), foe bone at (563, 768, 171)
+[   30.964] [t29844] Script: fake hand 1 to the foe's head: grab point 50.0 cm from where it should be, shift (301, -7138, 1177) cm, player at (546, 933), foe bone at (569, 784, 171)
+[   30.964] [t29844] Script: 23 s: hsvr.hand_yaw 1 20 neck (13:17:32.919 UTC)
+[   30.964] [t29844] Script: 23 s: hsvr.hand_yaw 0 20 neck (13:17:32.919 UTC)
+[   31.035] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.1, Pain Stumble Delayed 0.2, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   31.061] [t29844] Script: 23 s: hsvr.hand_yaw 1 30 neck (13:17:33.015 UTC)
+[   31.061] [t29844] Script: 23 s: hsvr.hand_yaw 0 30 neck (13:17:33.015 UTC)
+[   31.075] [t29844] Script: fake hand 0 to the foe's head: grab point 50.8 cm from where it should be, shift (474, -6776, 1159) cm, player at (546, 933), foe bone at (566, 767, 171)
+[   31.075] [t29844] Script: fake hand 1 to the foe's head: grab point 51.4 cm from where it should be, shift (296, -7278, 1199) cm, player at (546, 933), foe bone at (567, 785, 171)
+[   31.106] [t29844] Pose: right arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[   31.118] [t29844] Turn: view straight ahead -40, body -32 (+8 from it), crouch 0 cm
+[   31.120] [t29844] Pose: wrists: left twist 71 deg, bend 79 deg; right twist 45 deg, bend 85 deg (twist before the forearm's share)
+[   31.120] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (551, 813, 164) target (551, 813, 164), hand_r (564, 839, 164) target (565, 839, 164)
+[   31.172] [t29844] Script: 23 s: hsvr.hand_yaw 1 40 neck (13:17:33.126 UTC)
+[   31.172] [t29844] Script: 23 s: hsvr.hand_yaw 0 40 neck (13:17:33.126 UTC)
+[   31.186] [t29844] Script: fake hand 0 to the foe's head: grab point 52.1 cm from where it should be, shift (497, -6915, 1179) cm, player at (546, 933), foe bone at (568, 767, 171)
+[   31.186] [t29844] Script: fake hand 1 to the foe's head: grab point 52.8 cm from where it should be, shift (284, -7420, 1221) cm, player at (546, 933), foe bone at (565, 785, 171)
+[   31.269] [t29844] Script: 23 s: hsvr.hand_yaw 1 50 neck (13:17:33.224 UTC)
+[   31.269] [t29844] Script: 23 s: hsvr.hand_yaw 0 50 neck (13:17:33.224 UTC)
+[   31.297] [t29844] Script: fake hand 0 to the foe's head: grab point 52.9 cm from where it should be, shift (526, -7056, 1200) cm, player at (546, 933), foe bone at (569, 768, 171)
+[   31.297] [t29844] Script: fake hand 1 to the foe's head: grab point 54.3 cm from where it should be, shift (267, -7565, 1244) cm, player at (546, 933), foe bone at (563, 785, 171)
+[   31.299] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.1, Pain Stumble Delayed 0.1, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   31.366] [t29844] Script: 23 s: hsvr.hand_yaw 1 60 neck (13:17:33.321 UTC)
+[   31.366] [t29844] Script: 23 s: hsvr.hand_yaw 0 60 neck (13:17:33.321 UTC)
+[   31.370] [t29844] Pose: wrists: left twist 60 deg, bend 108 deg; right twist 48 deg, bend 114 deg (twist before the forearm's share)
+[   31.370] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (552, 813, 164) target (552, 813, 164), hand_r (564, 839, 164) target (564, 839, 164)
+[   31.408] [t29844] Script: fake hand 0 to the foe's head: grab point 53.2 cm from where it should be, shift (562, -7198, 1222) cm, player at (546, 933), foe bone at (570, 769, 171)
+[   31.408] [t29844] Script: fake hand 1 to the foe's head: grab point 56.0 cm from where it should be, shift (244, -7715, 1266) cm, player at (546, 933), foe bone at (562, 784, 171)
+[   31.464] [t29844] Script: 23 s: hsvr.hand_yaw 1 70 neck (13:17:33.418 UTC)
+[   31.464] [t29844] Script: 23 s: hsvr.hand_yaw 0 70 neck (13:17:33.418 UTC)
+[   31.519] [t29844] Script: fake hand 0 to the foe's head: grab point 53.0 cm from where it should be, shift (604, -7340, 1243) cm, player at (546, 933), foe bone at (571, 770, 171)
+[   31.519] [t29844] Script: fake hand 1 to the foe's head: grab point 57.7 cm from where it should be, shift (217, -7870, 1288) cm, player at (546, 933), foe bone at (560, 784, 171)
+[   31.549] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.1, Pain Stumble Delayed 0.1, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   31.630] [t29844] Script: fake hand 0 to the foe's head: grab point 52.4 cm from where it should be, shift (648, -7479, 1264) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   31.630] [t29844] Script: fake hand 1 to the foe's head: grab point 57.2 cm from where it should be, shift (189, -8027, 1311) cm, player at (546, 933), foe bone at (560, 784, 171)
+[   31.635] [t29844] Pose: wrists: left twist 42 deg, bend 119 deg; right twist 49 deg, bend 124 deg (twist before the forearm's share)
+[   31.635] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (553, 813, 164) target (554, 813, 164), hand_r (563, 839, 164) target (563, 839, 164)
+[   31.741] [t29844] Script: fake hand 0 to the foe's head: grab point 51.8 cm from where it should be, shift (691, -7617, 1286) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   31.741] [t29844] Script: fake hand 1 to the foe's head: grab point 56.7 cm from where it should be, shift (161, -8182, 1333) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   31.812] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.1, Pain Stumble Delayed 0.1, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   31.852] [t29844] Script: fake hand 0 to the foe's head: grab point 51.2 cm from where it should be, shift (731, -7754, 1307) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   31.853] [t29844] Script: fake hand 1 to the foe's head: grab point 56.2 cm from where it should be, shift (134, -8336, 1355) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   31.898] [t29844] Pose: wrists: left twist 41 deg, bend 119 deg; right twist 49 deg, bend 124 deg (twist before the forearm's share)
+[   31.898] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (554, 813, 164) target (555, 813, 164), hand_r (562, 839, 164) target (563, 839, 164)
+[   31.964] [t29844] Script: fake hand 0 to the foe's head: grab point 50.7 cm from where it should be, shift (771, -7889, 1329) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   31.964] [t29844] Script: fake hand 1 to the foe's head: grab point 55.7 cm from where it should be, shift (108, -8489, 1377) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   32.075] [t29844] Script: fake hand 0 to the foe's head: grab point 50.3 cm from where it should be, shift (809, -8024, 1350) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   32.075] [t29844] Script: fake hand 1 to the foe's head: grab point 55.3 cm from where it should be, shift (82, -8641, 1399) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   32.076] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.1, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   32.107] [t29844] Pose: left arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[   32.132] [t29844] Turn: view straight ahead -40, body -32 (+8 from it), crouch 0 cm
+[   32.149] [t29844] Pose: wrists: left twist 41 deg, bend 119 deg; right twist 49 deg, bend 125 deg (twist before the forearm's share)
+[   32.149] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (555, 813, 164) target (556, 813, 164), hand_r (562, 838, 164) target (562, 838, 164)
+[   32.186] [t29844] Script: fake hand 0 to the foe's head: grab point 50.0 cm from where it should be, shift (845, -8158, 1371) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   32.186] [t29844] Script: fake hand 1 to the foe's head: grab point 55.1 cm from where it should be, shift (57, -8792, 1421) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   32.241] [t29844] Perf inside (ms a frame, calls a frame): tick:watch_input 0.06 (1.0), tick:grab_button 0.38 (1.0), tick:test_room_tick 0.03 (1.0), pose:leg_guard 0.07 (1.0), pose:arms_and_log 0.12 (1.0), anim:pose_body 0.22 (1.0), after:capsule_hold 0.02 (1.0), after:weapon_spring_after_tick 0.05 (1.0), after:elbow_tick 0.04 (1.0)
+[   32.297] [t29844] Script: fake hand 0 to the foe's head: grab point 50.0 cm from where it should be, shift (881, -8291, 1393) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   32.297] [t29844] Script: fake hand 1 to the foe's head: grab point 55.0 cm from where it should be, shift (32, -8942, 1443) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   32.326] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   32.408] [t29844] Script: fake hand 0 to the foe's head: grab point 50.2 cm from where it should be, shift (917, -8425, 1414) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   32.408] [t29844] Script: fake hand 1 to the foe's head: grab point 55.2 cm from where it should be, shift (9, -9093, 1465) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   32.412] [t29844] Pose: wrists: left twist 41 deg, bend 118 deg; right twist 49 deg, bend 125 deg (twist before the forearm's share)
+[   32.412] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (556, 813, 164) target (556, 813, 164), hand_r (561, 839, 164) target (561, 839, 164)
+[   32.519] [t29844] Script: fake hand 0 to the foe's head: grab point 50.5 cm from where it should be, shift (952, -8560, 1435) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   32.519] [t29844] Script: fake hand 1 to the foe's head: grab point 55.5 cm from where it should be, shift (-14, -9245, 1487) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   32.577] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   32.630] [t29844] Script: fake hand 0 to the foe's head: grab point 50.9 cm from where it should be, shift (987, -8695, 1457) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   32.630] [t29844] Script: fake hand 1 to the foe's head: grab point 55.8 cm from where it should be, shift (-35, -9397, 1509) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   32.662] [t29844] Pose: wrists: left twist 41 deg, bend 118 deg; right twist 49 deg, bend 125 deg (twist before the forearm's share)
+[   32.662] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (556, 813, 164) target (556, 813, 164), hand_r (560, 839, 164) target (561, 839, 164)
+[   32.741] [t29844] Script: fake hand 0 to the foe's head: grab point 51.4 cm from where it should be, shift (1021, -8833, 1479) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   32.742] [t29844] Script: fake hand 1 to the foe's head: grab point 56.2 cm from where it should be, shift (-55, -9551, 1532) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   32.840] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   32.852] [t29844] Script: fake hand 0 to the foe's head: grab point 51.8 cm from where it should be, shift (1056, -8971, 1501) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   32.853] [t29844] Script: fake hand 1 to the foe's head: grab point 56.6 cm from where it should be, shift (-74, -9706, 1554) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   32.912] [t29844] Pose: wrists: left twist 41 deg, bend 118 deg; right twist 49 deg, bend 126 deg (twist before the forearm's share)
+[   32.912] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (556, 813, 164) target (557, 814, 164), hand_r (559, 839, 164) target (560, 839, 164)
+[   32.964] [t29844] Script: fake hand 0 to the foe's head: grab point 52.2 cm from where it should be, shift (1090, -9111, 1523) cm, player at (546, 933), foe bone at (571, 770, 171)
+[   32.964] [t29844] Script: fake hand 1 to the foe's head: grab point 57.0 cm from where it should be, shift (-92, -9863, 1576) cm, player at (546, 933), foe bone at (560, 784, 171)
+[   33.075] [t29844] Script: fake hand 0 to the foe's head: grab point 52.5 cm from where it should be, shift (1124, -9252, 1545) cm, player at (546, 933), foe bone at (571, 770, 171)
+[   33.075] [t29844] Script: fake hand 1 to the foe's head: grab point 57.3 cm from where it should be, shift (-110, -10020, 1599) cm, player at (546, 933), foe bone at (560, 784, 171)
+[   33.104] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   33.120] [t29844] Pose: left arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[   33.145] [t29844] Turn: view straight ahead -40, body -32 (+8 from it), crouch 0 cm
+[   33.176] [t29844] Pose: wrists: left twist 41 deg, bend 118 deg; right twist 49 deg, bend 126 deg (twist before the forearm's share)
+[   33.176] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (556, 814, 164) target (557, 814, 164), hand_r (559, 839, 164) target (559, 839, 164)
+[   33.186] [t29844] Script: fake hand 0 to the foe's head: grab point 52.6 cm from where it should be, shift (1158, -9393, 1567) cm, player at (546, 933), foe bone at (571, 770, 171)
+[   33.186] [t29844] Script: fake hand 1 to the foe's head: grab point 57.4 cm from where it should be, shift (-126, -10178, 1622) cm, player at (546, 933), foe bone at (560, 784, 171)
+[   33.297] [t29844] Script: fake hand 0 to the foe's head: grab point 52.5 cm from where it should be, shift (1192, -9535, 1589) cm, player at (546, 933), foe bone at (571, 770, 171)
+[   33.297] [t29844] Script: fake hand 1 to the foe's head: grab point 57.3 cm from where it should be, shift (-143, -10336, 1644) cm, player at (546, 933), foe bone at (560, 784, 171)
+[   33.354] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   33.408] [t29844] Script: fake hand 0 to the foe's head: grab point 52.3 cm from where it should be, shift (1224, -9676, 1611) cm, player at (546, 933), foe bone at (571, 770, 171)
+[   33.408] [t29844] Script: fake hand 1 to the foe's head: grab point 57.1 cm from where it should be, shift (-159, -10494, 1667) cm, player at (546, 933), foe bone at (560, 784, 171)
+[   33.440] [t29844] Pose: wrists: left twist 41 deg, bend 117 deg; right twist 49 deg, bend 126 deg (twist before the forearm's share)
+[   33.440] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (557, 814, 164) target (557, 814, 164), hand_r (559, 839, 164) target (559, 839, 164)
+[   33.519] [t29844] Script: fake hand 0 to the foe's head: grab point 51.8 cm from where it should be, shift (1256, -9817, 1633) cm, player at (546, 933), foe bone at (571, 770, 171)
+[   33.519] [t29844] Script: fake hand 1 to the foe's head: grab point 56.7 cm from where it should be, shift (-175, -10651, 1690) cm, player at (546, 933), foe bone at (560, 784, 171)
+[   33.618] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   33.630] [t29844] Script: fake hand 0 to the foe's head: grab point 51.3 cm from where it should be, shift (1287, -9956, 1655) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   33.630] [t29844] Script: fake hand 1 to the foe's head: grab point 56.2 cm from where it should be, shift (-191, -10807, 1712) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   33.703] [t29844] Pose: wrists: left twist 41 deg, bend 117 deg; right twist 49 deg, bend 126 deg (twist before the forearm's share)
+[   33.703] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (558, 813, 164) target (558, 813, 164), hand_r (559, 839, 164) target (559, 839, 164)
+[   33.741] [t29844] Script: fake hand 0 to the foe's head: grab point 50.8 cm from where it should be, shift (1318, -10094, 1677) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   33.741] [t29844] Script: fake hand 1 to the foe's head: grab point 55.8 cm from where it should be, shift (-207, -10961, 1735) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   33.769] [t29844] Script: 26 s: hsvr.wait neck_snaps = 1 3 0 a 70 deg two-handed wrench on an awake foe snaps his neck (13:17:35.724 UTC)
+[   33.853] [t29844] Script: fake hand 0 to the foe's head: grab point 50.3 cm from where it should be, shift (1347, -10231, 1699) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   33.853] [t29844] Script: fake hand 1 to the foe's head: grab point 55.3 cm from where it should be, shift (-223, -11114, 1757) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   33.882] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   33.954] [t29844] Pose: wrists: left twist 41 deg, bend 117 deg; right twist 49 deg, bend 126 deg (twist before the forearm's share)
+[   33.954] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (558, 813, 164) target (559, 813, 164), hand_r (559, 839, 164) target (559, 839, 164)
+[   33.964] [t29844] Script: fake hand 0 to the foe's head: grab point 49.8 cm from where it should be, shift (1376, -10367, 1721) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   33.964] [t29844] Script: fake hand 1 to the foe's head: grab point 54.8 cm from where it should be, shift (-240, -11266, 1779) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   34.075] [t29844] Script: fake hand 0 to the foe's head: grab point 49.4 cm from where it should be, shift (1404, -10501, 1743) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   34.075] [t29844] Script: fake hand 1 to the foe's head: grab point 54.5 cm from where it should be, shift (-256, -11417, 1801) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   34.132] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   34.134] [t29844] Pose: left arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[   34.159] [t29844] Turn: view straight ahead -40, body -32 (+8 from it), crouch 0 cm
+[   34.186] [t29844] Script: fake hand 0 to the foe's head: grab point 49.2 cm from where it should be, shift (1431, -10635, 1764) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   34.186] [t29844] Script: fake hand 1 to the foe's head: grab point 54.3 cm from where it should be, shift (-273, -11566, 1824) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   34.217] [t29844] Pose: wrists: left twist 41 deg, bend 117 deg; right twist 49 deg, bend 126 deg (twist before the forearm's share)
+[   34.217] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (558, 813, 164) target (559, 813, 164), hand_r (559, 838, 164) target (559, 838, 164)
+[   34.241] [t29844] Perf inside (ms a frame, calls a frame): tick:watch_input 0.06 (1.0), tick:grab_button 0.37 (1.0), tick:test_room_tick 0.03 (1.0), pose:leg_guard 0.08 (1.0), pose:arms_and_log 0.13 (1.0), anim:pose_body 0.22 (1.0), after:capsule_hold 0.02 (1.0), after:weapon_spring_after_tick 0.05 (1.0), after:elbow_tick 0.04 (1.0), after:replay_tick 0.02 (1.0)
+[   34.297] [t29844] Script: fake hand 0 to the foe's head: grab point 49.2 cm from where it should be, shift (1458, -10768, 1786) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   34.297] [t29844] Script: fake hand 1 to the foe's head: grab point 54.3 cm from where it should be, shift (-289, -11716, 1846) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   34.396] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   34.408] [t29844] Script: fake hand 0 to the foe's head: grab point 49.5 cm from where it should be, shift (1485, -10902, 1807) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   34.408] [t29844] Script: fake hand 1 to the foe's head: grab point 54.5 cm from where it should be, shift (-305, -11866, 1868) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   34.467] [t29844] Pose: wrists: left twist 41 deg, bend 117 deg; right twist 49 deg, bend 127 deg (twist before the forearm's share)
+[   34.467] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (558, 813, 164) target (559, 813, 164), hand_r (558, 839, 164) target (558, 839, 164)
+[   34.519] [t29844] Script: fake hand 0 to the foe's head: grab point 49.8 cm from where it should be, shift (1512, -11036, 1829) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   34.519] [t29844] Script: fake hand 1 to the foe's head: grab point 54.8 cm from where it should be, shift (-320, -12016, 1890) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   34.630] [t29844] Script: fake hand 0 to the foe's head: grab point 50.2 cm from where it should be, shift (1540, -11172, 1851) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   34.630] [t29844] Script: fake hand 1 to the foe's head: grab point 55.2 cm from where it should be, shift (-334, -12168, 1912) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   34.646] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   34.717] [t29844] Pose: wrists: left twist 41 deg, bend 117 deg; right twist 49 deg, bend 127 deg (twist before the forearm's share)
+[   34.717] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (558, 814, 164) target (559, 814, 164), hand_r (558, 839, 164) target (558, 839, 163)
+[   34.741] [t29844] Script: fake hand 0 to the foe's head: grab point 50.7 cm from where it should be, shift (1567, -11309, 1873) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   34.741] [t29844] Script: fake hand 1 to the foe's head: grab point 55.7 cm from where it should be, shift (-348, -12321, 1935) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   34.853] [t29844] Script: fake hand 0 to the foe's head: grab point 51.2 cm from where it should be, shift (1595, -11447, 1895) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   34.853] [t29844] Script: fake hand 1 to the foe's head: grab point 56.1 cm from where it should be, shift (-361, -12475, 1957) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   34.910] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   34.964] [t29844] Script: fake hand 0 to the foe's head: grab point 51.6 cm from where it should be, shift (1623, -11586, 1917) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   34.964] [t29844] Script: fake hand 1 to the foe's head: grab point 56.5 cm from where it should be, shift (-373, -12631, 1980) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   34.968] [t29844] Pose: wrists: left twist 41 deg, bend 117 deg; right twist 49 deg, bend 127 deg (twist before the forearm's share)
+[   34.968] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (558, 814, 164) target (559, 814, 164), hand_r (557, 839, 163) target (557, 839, 163)
+[   35.075] [t29844] Script: fake hand 0 to the foe's head: grab point 51.9 cm from where it should be, shift (1651, -11727, 1939) cm, player at (546, 933), foe bone at (571, 770, 171)
+[   35.075] [t29844] Script: fake hand 1 to the foe's head: grab point 56.8 cm from where it should be, shift (-385, -12787, 2002) cm, player at (546, 933), foe bone at (560, 784, 171)
+[   35.148] [t29844] Pose: left arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[   35.159] [t29844] Turn: view straight ahead -40, body -32 (+8 from it), crouch 0 cm
+[   35.160] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   35.186] [t29844] Script: fake hand 0 to the foe's head: grab point 52.1 cm from where it should be, shift (1679, -11868, 1961) cm, player at (546, 933), foe bone at (571, 770, 171)
+[   35.186] [t29844] Script: fake hand 1 to the foe's head: grab point 56.9 cm from where it should be, shift (-397, -12944, 2025) cm, player at (546, 933), foe bone at (560, 784, 171)
+[   35.218] [t29844] Pose: wrists: left twist 41 deg, bend 117 deg; right twist 49 deg, bend 127 deg (twist before the forearm's share)
+[   35.218] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (558, 814, 164) target (559, 814, 163), hand_r (557, 839, 163) target (557, 839, 163)
+[   35.297] [t29844] Script: fake hand 0 to the foe's head: grab point 52.0 cm from where it should be, shift (1707, -12009, 1983) cm, player at (546, 933), foe bone at (571, 770, 171)
+[   35.297] [t29844] Script: fake hand 1 to the foe's head: grab point 56.9 cm from where it should be, shift (-408, -13102, 2048) cm, player at (546, 933), foe bone at (560, 784, 171)
+[   35.408] [t29844] Script: fake hand 0 to the foe's head: grab point 51.7 cm from where it should be, shift (1735, -12150, 2005) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   35.408] [t29844] Script: fake hand 1 to the foe's head: grab point 56.6 cm from where it should be, shift (-420, -13259, 2070) cm, player at (546, 933), foe bone at (560, 784, 171)
+[   35.423] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   35.482] [t29844] Pose: wrists: left twist 41 deg, bend 116 deg; right twist 49 deg, bend 127 deg (twist before the forearm's share)
+[   35.482] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (558, 814, 164) target (559, 814, 164), hand_r (557, 839, 163) target (557, 839, 163)
+[   35.519] [t29844] Script: fake hand 0 to the foe's head: grab point 51.4 cm from where it should be, shift (1762, -12290, 2027) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   35.519] [t29844] Script: fake hand 1 to the foe's head: grab point 56.3 cm from where it should be, shift (-431, -13415, 2093) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   35.630] [t29844] Script: fake hand 0 to the foe's head: grab point 50.9 cm from where it should be, shift (1788, -12429, 2049) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   35.630] [t29844] Script: fake hand 1 to the foe's head: grab point 55.8 cm from where it should be, shift (-443, -13569, 2116) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   35.673] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   35.741] [t29844] Script: fake hand 0 to the foe's head: grab point 50.3 cm from where it should be, shift (1814, -12567, 2071) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   35.741] [t29844] Script: fake hand 1 to the foe's head: grab point 55.3 cm from where it should be, shift (-455, -13723, 2138) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   35.745] [t29844] Pose: wrists: left twist 41 deg, bend 116 deg; right twist 49 deg, bend 127 deg (twist before the forearm's share)
+[   35.745] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (559, 813, 164) target (559, 814, 164), hand_r (557, 839, 163) target (557, 839, 163)
+[   35.853] [t29844] Script: fake hand 0 to the foe's head: grab point 49.8 cm from where it should be, shift (1839, -12703, 2093) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   35.853] [t29844] Script: fake hand 1 to the foe's head: grab point 54.8 cm from where it should be, shift (-468, -13875, 2160) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   35.938] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   35.964] [t29844] Script: fake hand 0 to the foe's head: grab point 49.4 cm from where it should be, shift (1864, -12838, 2115) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   35.964] [t29844] Script: fake hand 1 to the foe's head: grab point 54.4 cm from where it should be, shift (-481, -14026, 2183) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   36.009] [t29844] Pose: wrists: left twist 41 deg, bend 116 deg; right twist 49 deg, bend 127 deg (twist before the forearm's share)
+[   36.009] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (559, 813, 164) target (560, 813, 164), hand_r (557, 839, 164) target (558, 838, 164)
+[   36.075] [t29844] Script: fake hand 0 to the foe's head: grab point 49.0 cm from where it should be, shift (1888, -12972, 2136) cm, player at (546, 933), foe bone at (571, 773, 171)
+[   36.075] [t29844] Script: fake hand 1 to the foe's head: grab point 54.1 cm from where it should be, shift (-494, -14176, 2205) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   36.148] [t29844] Pose: left arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[   36.159] [t29844] Turn: view straight ahead -40, body -32 (+8 from it), crouch 0 cm
+[   36.186] [t29844] Script: fake hand 0 to the foe's head: grab point 48.8 cm from where it should be, shift (1912, -13105, 2158) cm, player at (546, 933), foe bone at (571, 773, 171)
+[   36.186] [t29844] Script: fake hand 1 to the foe's head: grab point 53.9 cm from where it should be, shift (-507, -14325, 2227) cm, player at (546, 933), foe bone at (560, 787, 171)
+[   36.201] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   36.241] [t29844] Perf inside (ms a frame, calls a frame): tick:watch_input 0.06 (1.0), tick:grab_button 0.35 (1.0), tick:test_room_tick 0.03 (1.0), pose:leg_guard 0.07 (1.0), pose:arms_and_log 0.13 (1.0), anim:pose_body 0.22 (1.0), after:capsule_hold 0.02 (1.0), after:weapon_spring_after_tick 0.05 (1.0), after:elbow_tick 0.04 (1.0)
+[   36.273] [t29844] Pose: wrists: left twist 41 deg, bend 116 deg; right twist 49 deg, bend 127 deg (twist before the forearm's share)
+[   36.273] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (560, 813, 164) target (560, 813, 164), hand_r (557, 838, 164) target (558, 838, 164)
+[   36.297] [t29844] Script: fake hand 0 to the foe's head: grab point 48.8 cm from where it should be, shift (1935, -13238, 2179) cm, player at (546, 933), foe bone at (571, 773, 171)
+[   36.297] [t29844] Script: fake hand 1 to the foe's head: grab point 53.9 cm from where it should be, shift (-521, -14474, 2249) cm, player at (546, 933), foe bone at (560, 787, 171)
+[   36.408] [t29844] Script: fake hand 0 to the foe's head: grab point 49.1 cm from where it should be, shift (1959, -13371, 2201) cm, player at (546, 933), foe bone at (571, 773, 171)
+[   36.408] [t29844] Script: fake hand 1 to the foe's head: grab point 54.1 cm from where it should be, shift (-533, -14623, 2271) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   36.451] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   36.519] [t29844] Script: fake hand 0 to the foe's head: grab point 49.4 cm from where it should be, shift (1983, -13505, 2222) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   36.519] [t29844] Script: fake hand 1 to the foe's head: grab point 54.5 cm from where it should be, shift (-546, -14772, 2293) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   36.537] [t29844] Pose: wrists: left twist 41 deg, bend 116 deg; right twist 49 deg, bend 127 deg (twist before the forearm's share)
+[   36.537] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (559, 813, 164) target (560, 814, 164), hand_r (557, 839, 163) target (557, 839, 163)
+[   36.630] [t29844] Script: fake hand 0 to the foe's head: grab point 49.9 cm from where it should be, shift (2007, -13640, 2244) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   36.631] [t29844] Script: fake hand 1 to the foe's head: grab point 54.9 cm from where it should be, shift (-558, -14923, 2316) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   36.715] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   36.741] [t29844] Script: fake hand 0 to the foe's head: grab point 50.4 cm from where it should be, shift (2031, -13777, 2266) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   36.741] [t29844] Script: fake hand 1 to the foe's head: grab point 55.3 cm from where it should be, shift (-569, -15075, 2338) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   36.769] [t29844] WAIT TIMEOUT: neck_snaps = 1 (is 0) after 3.00 s - a 70 deg two-handed wrench on an awake foe snaps his neck
+[   36.787] [t29844] Pose: wrists: left twist 41 deg, bend 116 deg; right twist 49 deg, bend 127 deg (twist before the forearm's share)
+[   36.787] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (559, 814, 164) target (560, 814, 163), hand_r (556, 839, 163) target (557, 839, 163)
+[   36.852] [t29844] Script: fake hand 0 to the foe's head: grab point 50.9 cm from where it should be, shift (2056, -13914, 2288) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   36.853] [t29844] Script: fake hand 1 to the foe's head: grab point 55.8 cm from where it should be, shift (-580, -15229, 2360) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   36.964] [t29844] Script: fake hand 0 to the foe's head: grab point 51.3 cm from where it should be, shift (2082, -14053, 2310) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   36.964] [t29844] Script: fake hand 1 to the foe's head: grab point 56.2 cm from where it should be, shift (-590, -15384, 2383) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   36.979] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   37.037] [t29844] Pose: wrists: left twist 41 deg, bend 116 deg; right twist 49 deg, bend 127 deg (twist before the forearm's share)
+[   37.037] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (559, 814, 163) target (559, 814, 163), hand_r (556, 839, 163) target (556, 839, 163)
+[   37.075] [t29844] Script: fake hand 0 to the foe's head: grab point 51.6 cm from where it should be, shift (2107, -14193, 2331) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   37.075] [t29844] Script: fake hand 1 to the foe's head: grab point 56.5 cm from where it should be, shift (-599, -15540, 2405) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   37.162] [t29844] Pose: left arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[   37.173] [t29844] Turn: view straight ahead -40, body -32 (+8 from it), crouch 0 cm
+[   37.186] [t29844] Script: fake hand 0 to the foe's head: grab point 51.8 cm from where it should be, shift (2133, -14334, 2353) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   37.186] [t29844] Script: fake hand 1 to the foe's head: grab point 56.6 cm from where it should be, shift (-609, -15696, 2428) cm, player at (546, 933), foe bone at (560, 784, 171)
+[   37.243] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   37.297] [t29844] Script: fake hand 0 to the foe's head: grab point 51.7 cm from where it should be, shift (2159, -14475, 2375) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   37.297] [t29844] Script: fake hand 1 to the foe's head: grab point 56.6 cm from where it should be, shift (-618, -15853, 2451) cm, player at (546, 933), foe bone at (560, 784, 171)
+[   37.301] [t29844] Pose: wrists: left twist 41 deg, bend 116 deg; right twist 49 deg, bend 127 deg (twist before the forearm's share)
+[   37.301] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (559, 814, 163) target (559, 814, 163), hand_r (556, 839, 163) target (556, 839, 163)
+[   37.408] [t29844] Script: fake hand 0 to the foe's head: grab point 51.4 cm from where it should be, shift (2184, -14615, 2397) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   37.408] [t29844] Script: fake hand 1 to the foe's head: grab point 56.4 cm from where it should be, shift (-628, -16009, 2473) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   37.507] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   37.519] [t29844] Script: fake hand 0 to the foe's head: grab point 51.1 cm from where it should be, shift (2209, -14755, 2419) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   37.519] [t29844] Script: fake hand 1 to the foe's head: grab point 56.0 cm from where it should be, shift (-637, -16165, 2496) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   37.551] [t29844] Pose: wrists: left twist 41 deg, bend 116 deg; right twist 49 deg, bend 127 deg (twist before the forearm's share)
+[   37.551] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (559, 814, 163) target (560, 814, 163), hand_r (556, 839, 163) target (557, 839, 163)
+[   37.630] [t29844] Script: fake hand 0 to the foe's head: grab point 50.6 cm from where it should be, shift (2233, -14894, 2441) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   37.630] [t29844] Script: fake hand 1 to the foe's head: grab point 55.6 cm from where it should be, shift (-647, -16319, 2518) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   37.741] [t29844] Script: fake hand 0 to the foe's head: grab point 50.1 cm from where it should be, shift (2257, -15031, 2463) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   37.742] [t29844] Script: fake hand 1 to the foe's head: grab point 55.1 cm from where it should be, shift (-658, -16472, 2541) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   37.771] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   37.801] [t29844] Pose: wrists: left twist 41 deg, bend 116 deg; right twist 49 deg, bend 127 deg (twist before the forearm's share)
+[   37.801] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (560, 813, 164) target (560, 814, 164), hand_r (556, 839, 163) target (557, 839, 163)
+[   37.853] [t29844] Script: fake hand 0 to the foe's head: grab point 49.5 cm from where it should be, shift (2280, -15167, 2485) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   37.853] [t29844] Script: fake hand 1 to the foe's head: grab point 54.6 cm from where it should be, shift (-669, -16623, 2563) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   37.964] [t29844] Script: fake hand 0 to the foe's head: grab point 49.1 cm from where it should be, shift (2303, -15301, 2506) cm, player at (546, 933), foe bone at (571, 773, 171)
+[   37.964] [t29844] Script: fake hand 1 to the foe's head: grab point 54.2 cm from where it should be, shift (-680, -16774, 2585) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   38.022] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   38.065] [t29844] Pose: wrists: left twist 41 deg, bend 116 deg; right twist 49 deg, bend 127 deg (twist before the forearm's share)
+[   38.065] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (560, 813, 164) target (560, 813, 164), hand_r (557, 839, 163) target (557, 838, 163)
+[   38.075] [t29844] Script: fake hand 0 to the foe's head: grab point 48.7 cm from where it should be, shift (2326, -15435, 2528) cm, player at (546, 933), foe bone at (571, 773, 171)
+[   38.075] [t29844] Script: fake hand 1 to the foe's head: grab point 53.8 cm from where it should be, shift (-692, -16923, 2607) cm, player at (546, 933), foe bone at (560, 787, 171)
+[   38.162] [t29844] Pose: left arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[   38.173] [t29844] Turn: view straight ahead -40, body -32 (+8 from it), crouch 0 cm
+[   38.186] [t29844] Script: fake hand 0 to the foe's head: grab point 48.6 cm from where it should be, shift (2348, -15567, 2549) cm, player at (546, 933), foe bone at (571, 773, 171)
+[   38.186] [t29844] Script: fake hand 1 to the foe's head: grab point 53.7 cm from where it should be, shift (-703, -17071, 2629) cm, player at (546, 933), foe bone at (560, 787, 171)
+[   38.241] [t29844] Perf inside (ms a frame, calls a frame): tick:watch_input 0.06 (1.0), tick:grab_button 0.36 (1.0), tick:test_room_tick 0.03 (1.0), pose:leg_guard 0.07 (1.0), pose:arms_and_log 0.13 (1.0), anim:pose_body 0.23 (1.0), after:capsule_hold 0.02 (1.0), after:weapon_spring_after_tick 0.05 (1.0), after:elbow_tick 0.04 (1.0)
+[   38.285] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   38.297] [t29844] Script: fake hand 0 to the foe's head: grab point 48.6 cm from where it should be, shift (2370, -15700, 2570) cm, player at (546, 933), foe bone at (571, 773, 171)
+[   38.297] [t29844] Script: fake hand 1 to the foe's head: grab point 53.7 cm from where it should be, shift (-715, -17219, 2651) cm, player at (546, 933), foe bone at (560, 787, 171)
+[   38.329] [t29844] Pose: wrists: left twist 41 deg, bend 116 deg; right twist 49 deg, bend 127 deg (twist before the forearm's share)
+[   38.329] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (560, 813, 164) target (560, 813, 164), hand_r (557, 839, 163) target (557, 838, 163)
+[   38.408] [t29844] Script: fake hand 0 to the foe's head: grab point 48.8 cm from where it should be, shift (2392, -15833, 2592) cm, player at (546, 933), foe bone at (571, 773, 171)
+[   38.408] [t29844] Script: fake hand 1 to the foe's head: grab point 53.9 cm from where it should be, shift (-726, -17368, 2673) cm, player at (546, 933), foe bone at (560, 787, 171)
+[   38.519] [t29844] Script: fake hand 0 to the foe's head: grab point 49.2 cm from where it should be, shift (2414, -15966, 2613) cm, player at (546, 933), foe bone at (571, 773, 171)
+[   38.519] [t29844] Script: fake hand 1 to the foe's head: grab point 54.2 cm from where it should be, shift (-737, -17517, 2695) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   38.535] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   38.593] [t29844] Pose: wrists: left twist 41 deg, bend 116 deg; right twist 49 deg, bend 127 deg (twist before the forearm's share)
+[   38.593] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (560, 814, 164) target (560, 814, 163), hand_r (556, 839, 163) target (557, 839, 163)
+[   38.630] [t29844] Script: fake hand 0 to the foe's head: grab point 49.7 cm from where it should be, shift (2437, -16101, 2635) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   38.630] [t29844] Script: fake hand 1 to the foe's head: grab point 54.7 cm from where it should be, shift (-748, -17668, 2718) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   38.741] [t29844] Script: fake hand 0 to the foe's head: grab point 50.2 cm from where it should be, shift (2460, -16237, 2656) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   38.742] [t29844] Script: fake hand 1 to the foe's head: grab point 55.1 cm from where it should be, shift (-758, -17819, 2740) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   38.785] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   38.853] [t29844] Script: fake hand 0 to the foe's head: grab point 50.7 cm from where it should be, shift (2484, -16374, 2678) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   38.853] [t29844] Script: fake hand 1 to the foe's head: grab point 55.6 cm from where it should be, shift (-767, -17972, 2762) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   38.858] [t29844] Pose: wrists: left twist 41 deg, bend 116 deg; right twist 49 deg, bend 127 deg (twist before the forearm's share)
+[   38.858] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (559, 814, 163) target (560, 814, 163), hand_r (556, 839, 163) target (556, 839, 163)
+[   38.964] [t29844] Script: fake hand 0 to the foe's head: grab point 51.1 cm from where it should be, shift (2508, -16513, 2700) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   38.964] [t29844] Script: fake hand 1 to the foe's head: grab point 56.0 cm from where it should be, shift (-776, -18127, 2785) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   39.035] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   39.075] [t29844] Script: fake hand 0 to the foe's head: grab point 51.4 cm from where it should be, shift (2532, -16652, 2722) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   39.075] [t29844] Script: fake hand 1 to the foe's head: grab point 56.3 cm from where it should be, shift (-785, -18282, 2807) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   39.120] [t29844] Pose: wrists: left twist 41 deg, bend 116 deg; right twist 49 deg, bend 127 deg (twist before the forearm's share)
+[   39.120] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (559, 814, 163) target (560, 814, 163), hand_r (555, 839, 163) target (556, 839, 163)
+[   39.173] [t29844] Turn: view straight ahead -40, body -32 (+8 from it), crouch 0 cm
+[   39.175] [t29844] Pose: left arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[   39.186] [t29844] Script: fake hand 0 to the foe's head: grab point 51.5 cm from where it should be, shift (2557, -16793, 2744) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   39.186] [t29844] Script: fake hand 1 to the foe's head: grab point 56.5 cm from where it should be, shift (-793, -18438, 2830) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   39.297] [t29844] Script: fake hand 0 to the foe's head: grab point 51.5 cm from where it should be, shift (2581, -16933, 2765) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   39.297] [t29844] Script: fake hand 1 to the foe's head: grab point 56.4 cm from where it should be, shift (-801, -18594, 2852) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   39.299] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   39.384] [t29844] Pose: wrists: left twist 41 deg, bend 116 deg; right twist 49 deg, bend 128 deg (twist before the forearm's share)
+[   39.384] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (559, 814, 163) target (560, 814, 163), hand_r (555, 839, 163) target (556, 839, 163)
+[   39.408] [t29844] Script: fake hand 0 to the foe's head: grab point 51.3 cm from where it should be, shift (2605, -17074, 2787) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   39.408] [t29844] Script: fake hand 1 to the foe's head: grab point 56.2 cm from where it should be, shift (-810, -18750, 2875) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   39.519] [t29844] Script: fake hand 0 to the foe's head: grab point 50.9 cm from where it should be, shift (2629, -17213, 2809) cm, player at (546, 933), foe bone at (571, 771, 171)
+[   39.520] [t29844] Script: fake hand 1 to the foe's head: grab point 55.8 cm from where it should be, shift (-818, -18905, 2897) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   39.549] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   39.630] [t29844] Script: fake hand 0 to the foe's head: grab point 50.4 cm from where it should be, shift (2653, -17351, 2831) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   39.630] [t29844] Script: fake hand 1 to the foe's head: grab point 55.4 cm from where it should be, shift (-828, -19059, 2920) cm, player at (546, 933), foe bone at (560, 785, 171)
+[   39.634] [t29844] Pose: wrists: left twist 41 deg, bend 116 deg; right twist 49 deg, bend 128 deg (twist before the forearm's share)
+[   39.634] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (560, 814, 163) target (560, 814, 163), hand_r (556, 839, 163) target (556, 839, 163)
+[   39.741] [t29844] Script: fake hand 0 to the foe's head: grab point 49.9 cm from where it should be, shift (2676, -17488, 2852) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   39.742] [t29844] Script: fake hand 1 to the foe's head: grab point 54.9 cm from where it should be, shift (-837, -19212, 2942) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   39.812] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   39.853] [t29844] Script: fake hand 0 to the foe's head: grab point 49.4 cm from where it should be, shift (2698, -17623, 2874) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   39.853] [t29844] Script: fake hand 1 to the foe's head: grab point 54.4 cm from where it should be, shift (-847, -19363, 2964) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   39.884] [t29844] Pose: wrists: left twist 41 deg, bend 116 deg; right twist 49 deg, bend 128 deg (twist before the forearm's share)
+[   39.884] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (560, 813, 164) target (561, 814, 163), hand_r (556, 839, 163) target (557, 839, 163)
+[   39.964] [t29844] Script: fake hand 0 to the foe's head: grab point 48.9 cm from where it should be, shift (2720, -17758, 2895) cm, player at (546, 933), foe bone at (571, 773, 171)
+[   39.964] [t29844] Script: fake hand 1 to the foe's head: grab point 54.0 cm from where it should be, shift (-857, -19513, 2986) cm, player at (546, 933), foe bone at (560, 787, 171)
+[   40.063] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   40.075] [t29844] Script: fake hand 0 to the foe's head: grab point 48.6 cm from where it should be, shift (2741, -17891, 2917) cm, player at (546, 933), foe bone at (571, 773, 171)
+[   40.075] [t29844] Script: fake hand 1 to the foe's head: grab point 53.7 cm from where it should be, shift (-868, -19661, 3008) cm, player at (546, 933), foe bone at (560, 787, 171)
+[   40.134] [t29844] Pose: wrists: left twist 41 deg, bend 116 deg; right twist 49 deg, bend 128 deg (twist before the forearm's share)
+[   40.134] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (560, 813, 164) target (561, 813, 164), hand_r (556, 838, 163) target (557, 838, 163)
+[   40.173] [t29844] Turn: view straight ahead -40, body -32 (+8 from it), crouch 0 cm
+[   40.176] [t29844] Pose: left arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[   40.186] [t29844] Script: fake hand 0 to the foe's head: grab point 48.4 cm from where it should be, shift (2763, -18023, 2938) cm, player at (546, 933), foe bone at (571, 773, 171)
+[   40.186] [t29844] Script: fake hand 1 to the foe's head: grab point 53.5 cm from where it should be, shift (-879, -19809, 3030) cm, player at (546, 933), foe bone at (560, 787, 171)
+[   40.241] [t29844] Perf inside (ms a frame, calls a frame): tick:watch_input 0.06 (1.0), tick:grab_button 0.37 (1.0), tick:test_room_tick 0.03 (1.0), pose:leg_guard 0.08 (1.0), pose:arms_and_log 0.13 (1.0), anim:pose_body 0.23 (1.0), after:capsule_hold 0.02 (1.0), after:weapon_spring_after_tick 0.05 (1.0), after:elbow_tick 0.04 (1.0)
+[   40.297] [t29844] Script: fake hand 0 to the foe's head: grab point 48.4 cm from where it should be, shift (2784, -18155, 2959) cm, player at (546, 933), foe bone at (571, 773, 171)
+[   40.297] [t29844] Script: fake hand 1 to the foe's head: grab point 53.5 cm from where it should be, shift (-890, -19957, 3052) cm, player at (546, 933), foe bone at (560, 787, 171)
+[   40.313] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   40.385] [t29844] Pose: wrists: left twist 41 deg, bend 116 deg; right twist 49 deg, bend 128 deg (twist before the forearm's share)
+[   40.385] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (560, 813, 164) target (561, 813, 163), hand_r (556, 839, 163) target (557, 839, 163)
+[   40.408] [t29844] Script: fake hand 0 to the foe's head: grab point 48.6 cm from where it should be, shift (2805, -18288, 2980) cm, player at (546, 933), foe bone at (571, 773, 171)
+[   40.408] [t29844] Script: fake hand 1 to the foe's head: grab point 53.7 cm from where it should be, shift (-900, -20105, 3074) cm, player at (546, 933), foe bone at (560, 787, 171)
+[   40.519] [t29844] Script: fake hand 0 to the foe's head: grab point 49.0 cm from where it should be, shift (2827, -18421, 3002) cm, player at (546, 933), foe bone at (571, 773, 171)
+[   40.519] [t29844] Script: fake hand 1 to the foe's head: grab point 54.1 cm from where it should be, shift (-911, -20254, 3096) cm, player at (546, 933), foe bone at (560, 787, 171)
+[   40.577] [t29844] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[   40.630] [t29844] Script: fake hand 0 to the foe's head: grab point 49.5 cm from where it should be, shift (2849, -18555, 3023) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   40.630] [t29844] Script: fake hand 1 to the foe's head: grab point 54.5 cm from where it should be, shift (-921, -20404, 3118) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   40.649] [t29844] Pose: wrists: left twist 41 deg, bend 116 deg; right twist 49 deg, bend 128 deg (twist before the forearm's share)
+[   40.649] [t29844] Pose: actor (546, 933, 86) heading -32, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (560, 814, 163) target (560, 814, 163), hand_r (556, 839, 163) target (556, 839, 163)
+[   40.741] [t29844] Script: fake hand 0 to the foe's head: grab point 50.0 cm from where it should be, shift (2871, -18691, 3044) cm, player at (546, 933), foe bone at (571, 772, 171)
+[   40.742] [t29844] Script: fake hand 1 to the foe's head: grab point 55.0 cm from where it should be, shift (-930, -20556, 3140) cm, player at (546, 933), foe bone at (560, 786, 171)
+[   40.769] [t29844] Script: 33 s: hsvr.case_end (13:17:42.723 UTC)
+[   40.769] [t29844] Case: end two_hand_head_70 (#1): 3 check(s) passed, 5 failed; replay marked at the first failure

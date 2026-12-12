@@ -1,0 +1,17 @@
+23.901 EXPECT PASS: room_foes = 1 (is 1) - the one passive foe
+25.192 EXPECT PASS: held_r = 0 (is 0) - right hand empty (the test room starts him with a crossbow)
+28.124 EXPECT PASS: foe_cons >= 0 (is 96.8762) - (record) his consciousness before
+28.124 EXPECT PASS: foe_health >= 0 (is 100) - (record) his health before
+28.124 EXPECT PASS: foe_dist >= 0 (is 80.014) - (record) where he stands after the placement (actor to actor, cm)
+29.082 EXPECT PASS: foe_dist < 95 (is 36.6776) - he stands within reach (actor to actor, cm)
+29.471 EXPECT PASS: foe_dist >= 0 (is 36.6776) - (record) distance 0.4 s into the first punch
+29.984 EXPECT PASS: foe_dist >= 0 (is 36.6776) - (record) distance 0.9 s after
+31.290 EXPECT PASS: foe_dist < 250 (is 84.9747) - (record) distance after the first punch: not thrown across the room
+31.290 EXPECT PASS: mount_off_r >= 0 (is 10.4372) - (record) the pavise's distance off its place on the forearm
+35.790 EXPECT PASS: foe_cons >= 0 (is 81.1552) - (record) his consciousness after three punches
+35.790 EXPECT PASS: foe_health >= 0 (is 96.0218) - (record) his health after
+35.790 EXPECT PASS: stamina >= 0 (is 100) - (record) your stamina after
+35.887 EXPECT PASS: foe_dist < 300 (is 200.515) - (record) distance after three punches
+35.887 EXPECT PASS: mount_off_r < 8 (is 0.096664) - the pavise still in its place on the forearm
+35.887 EXPECT PASS: held_r = 0 (is 0) - the right hand stays free (strapped on)
+36.790 Case: end bash_heavy_r3 (#1): 16 check(s) passed, 0 failed

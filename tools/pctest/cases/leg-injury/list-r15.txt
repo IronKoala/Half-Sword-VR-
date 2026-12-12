@@ -1,0 +1,8 @@
+# Round 15 (fyu1tc): does the -61 hold to the cut-off copy pull his posed bodies to the world origin? relnow = hold broken the first tick.
+r15_vr_thigh_relnow_1|steps-r15_vr_thigh_relnow.txt
+r15_vr_thigh_relnow_2|steps-r15_vr_thigh_relnow.txt
+r15_vr_thigh_relnow_3|steps-r15_vr_thigh_relnow.txt
+r15_vr_calf_relnow_1|steps-r15_vr_calf_relnow.txt
+r15_vr_calf_relnow_2|steps-r15_vr_calf_relnow.txt
+r15_vr_thigh_1|steps-r9_vr_thigh_capsule.txt
+r15_vr_thigh_2|steps-r9_vr_thigh_capsule.txt

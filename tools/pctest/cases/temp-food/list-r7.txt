@@ -1,0 +1,7 @@
+# temp-food round 7 (thread 0m92i2): "Burn like flat" - swing cap's stamina term now in the stamina give-back. Same scripts as round 6.
+r7_swing_flat_1|steps-r6_swing_flat.txt|test_room_foes=0
+r7_swing_vr_1|steps-r6_swing_vr.txt|test_room_foes=0
+r7_swing_vr_s4_1|steps-r6_swing_vr.txt|test_room_foes=0;pose_stamina_scale=4
+r7_swing_flat_2|steps-r6_swing_flat.txt|test_room_foes=0
+r7_swing_vr_2|steps-r6_swing_vr.txt|test_room_foes=0
+r7_swing_vr_s4_2|steps-r6_swing_vr.txt|test_room_foes=0;pose_stamina_scale=4

@@ -1,0 +1,9 @@
+case,result,min_fps,foe_health,foe_parries,foe_parried,foe_blows_blocked,foe_blows_through,foe_blows_hurt,extract_lines
+new_1,pass,70.1,100,4,3,1,2,2,885
+old_1,SLOW,58.9,95.4213,7,7,1,5,1,802
+new_2,pass,68.6,100,0,0,0,2,0,590
+old_2,pass,69.1,100,2,2,2,1,0,456
+new_3,SLOW,63.1,100,4,3,0,3,0,479
+old_3,pass,68.4,91.4631,3,3,3,3,2,970
+new_4,pass,70.6,100,3,3,1,2,0,481
+old_4,pass,71.6,95.5594,6,6,1,2,1,723
