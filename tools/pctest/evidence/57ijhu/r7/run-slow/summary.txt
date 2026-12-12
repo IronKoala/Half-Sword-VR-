@@ -1,0 +1,52 @@
+== bash_heavy_r: FAIL 24/25 min_fps 72
+  34.839 EXPECT FAIL: foe_dist < 300 (is 338.445) - (record) distance after three punches
+  mount_off_r: 19.44, 14.78, 8.37, 13.41, 140.19, 0.18
+  mount_lag_r: 21.74, 20.38, 16.14, 22.14
+  mount_rides_r: 1.00
+  held_r: 0.00, 0.00
+  worst drive: 34.299 Pavise: right forearm's Shield_Pavise_Heavy_C_2147481750 on his arm's drive: 45.9 cm / 5 deg off; pull 158/57/42 N/m (cap 5919 N), turn 79.3 N m/rad (cap 66.1 N m); locked 0.00
+  locked values: 0.00 0.37 0.97 1.00
+  worst forearm: 34.340 Pavise: on the right forearm: 209.4 cm, 43.0 deg off its place
+  goes-with lines 16; worst: 34.370 Pavise: right forearm goes with P: 47.2 cm / 8 deg off where your forearm puts it, drawn hand moved 47.1 cm onto it (1.00)
+  goes-with cm series: 2.2 1.7 1.0 1.0 5.2 19.2 4.7 2.6 8.9 15.0 3.5 10.4 10.0 43.6 47.2 16.5
+  no-slap lines 3: 29.560 Fist: right hand no slap (hand swing speed 32): a shield is strapped on that forearm
+  foe_dist: 80, 37, 37, 37, 98, 338  ** over 250 cm **
+  foe_cons 95.3 -> 28.2; foe_health 100.0 -> 80.4
+  Body hits 100 (8 by the pavise); biggest impulse 477
+== bash_light_r: pass 25/25 min_fps 72
+  mount_off_r: 9.43, 8.54, 4.21, 3.34, 6.21, 3.22
+  mount_lag_r: 21.63, 35.86, 13.16, 18.92
+  mount_rides_r: 1.00
+  held_r: 0.00, 0.00
+  worst drive: 32.131 Pavise: right forearm's Shield_Pavise_Light_C_2147481731 on his arm's drive: 18.9 cm / 2 deg off; pull 732/864/761 N/m (cap 4075 N), turn 63.9 N m/rad (cap 53.2 N m); locked 0.00
+  locked values: 0.00 1.00
+  worst forearm: 32.173 Pavise: on the right forearm: 7.5 cm, 50.9 deg off its place
+  ** 2 drive/forearm lines over 45 deg off; worst: 32.173 Pavise: on the right forearm: 7.5 cm, 50.9 deg off its place
+  goes-with lines 22; worst: 28.549 Pavise: right forearm goes with P: 38.9 cm / 0 deg off where your forearm puts it, drawn hand moved 38.9 cm onto it (1.00)
+  goes-with cm series: 2.1 1.7 1.7 1.0 1.1 2.1 38.9 8.8 3.0 5.0 13.7 8.0 18.7 17.4 17.8 18.8 19.6 19.3 21.3 7.3 2.0 4.9
+  no-slap lines 3: 28.337 Fist: right hand no slap (hand swing speed 45): a shield is strapped on that forearm
+  foe_dist: 80, 42, 49, 50, 59, 78
+  foe_cons 96.6 -> 71.9; foe_health 100.0 -> 97.4
+  Body hits 61 (6 by the pavise); biggest impulse 571
+== grip_twist_fist: FAIL 12/13 min_fps 71.3
+  48.971 EXPECT FAIL: mount_twist_l < 4 (is 30.8254) - grip: closing the hand (wrist turned 40 deg) does not turn the forearm and shield (Matthew 12-07: "a little twist")
+  mount_off_r: -1.00
+  mount_off_l: 0.03, 1.07, 15.42
+  held_r: 0.00
+  worst drive: 49.056 Pavise: left forearm's Shield_Pavise_Light_C_2147481737 on his arm's drive: 11.5 cm / 19 deg off; pull 418978/418978/418978 N/m (cap 4190 N), turn 1310.5 N m/rad (cap 45.7 N m); locked 1.00
+  locked values: 1.00
+  worst forearm: 52.071 Pavise: on the left forearm: 17.7 cm, 65.2 deg off its place (gripped)
+  ** 3 drive/forearm lines over 45 deg off; worst: 52.071 Pavise: on the left forearm: 17.7 cm, 65.2 deg off its place (gripped)
+  goes-with lines 23; worst: 51.947 Pavise: left forearm goes with P: 9.6 cm / 13 deg off where your forearm puts it, drawn hand moved 9.7 cm onto it (1.00)
+  goes-with cm series: 3.8 1.7 1.7 2.9 0.1 1.9 3.0 3.2 9.2 9.2 2.9 0.7 1.7 1.7 1.7 7.1 1.7 9.6 0.9 0.9 9.5 1.7 2.7
+== sm_grip_heavy_l: FAIL 17/19 min_fps 71.2
+  57.602 EXPECT FAIL: mount_off_l < 4 (is 23.7558) - grip: not moved off its place on the forearm
+  59.097 EXPECT FAIL: mount_off_l < 4 (is 20.4635) - held: on its place
+  mount_off_l: -1.00, 0.04, 25.72, 23.76, 20.46, 20.46, 0.01, 0.02
+  held_r: 0.00
+  worst drive: 58.876 Pavise: left forearm's Shield_Pavise_Heavy_C_2147481714 on his arm's drive: 10.6 cm / 63 deg off; pull 616340/616340/616340 N/m (cap 6163 N), turn 2558.6 N m/rad (cap 89.3 N m); locked 1.00
+  locked values: 1.00
+  worst forearm: 57.868 Pavise: on the left forearm: 25.9 cm, 69.0 deg off its place (gripped)
+  ** 5 drive/forearm lines over 45 deg off; worst: 57.868 Pavise: on the left forearm: 25.9 cm, 69.0 deg off its place (gripped)
+  goes-with lines 16; worst: 58.684 Pavise: left forearm goes with P: 11.2 cm / 4 deg off where your forearm puts it, drawn hand moved 11.3 cm onto it (1.00)
+  goes-with cm series: 1.7 1.8 1.7 0.5 2.4 10.6 10.6 1.0 1.4 10.2 10.9 10.2 11.2 1.1 0.9 0.2
