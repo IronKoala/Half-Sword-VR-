@@ -1,6 +1,6 @@
 # Generates the temperature/nutrient flat-vs-VR cases (thread 0m92i2). python gen.py
 VARS = ["Temperature", "Wetness", "Shivers", "Stamina", "Stamina_Burn", "Rest_Rate", "Nutrients_Due", "Body_Liquid",
-        "In_Light_Meter_(Pre_Armor)", "Heat_Retention_Overall", "Fat_Rate", "Energy_Spent", "Health", "Muscle_Rate"]
+        "In_Light_Meter_(Pre_Armor)", "Heat_Retention_Overall", "Fat_Rate", "Energy_Spent", "Health", "Muscle_Rate", "Aim_Swing_Speed", "Dodge_Rate", "Get_Up_Rate", "Dehydration"]
 KNIGHT = "/Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight"
 
 def head(mode, title):

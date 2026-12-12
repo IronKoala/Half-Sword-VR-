@@ -19,6 +19,10 @@
 3.10:hsvr.expect var:Energy_Spent >= -1000000 (record) t=0 Energy_Spent
 3.10:hsvr.expect var:Health >= -1000000 (record) t=0 Health
 3.10:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=0 Muscle_Rate
+3.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=0 Aim_Swing_Speed
+3.10:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=0 Dodge_Rate
+3.10:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=0 Get_Up_Rate
+3.10:hsvr.expect var:Dehydration >= -1000000 (record) t=0 Dehydration
 6.00:hsvr.expect var:Temperature >= -1000000 (record) t=3 Temperature
 6.00:hsvr.expect var:Wetness >= -1000000 (record) t=3 Wetness
 6.00:hsvr.expect var:Shivers >= -1000000 (record) t=3 Shivers
@@ -33,6 +37,10 @@
 6.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=3 Energy_Spent
 6.00:hsvr.expect var:Health >= -1000000 (record) t=3 Health
 6.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=3 Muscle_Rate
+6.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=3 Aim_Swing_Speed
+6.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=3 Dodge_Rate
+6.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=3 Get_Up_Rate
+6.00:hsvr.expect var:Dehydration >= -1000000 (record) t=3 Dehydration
 9.00:hsvr.expect var:Temperature >= -1000000 (record) t=6 Temperature
 9.00:hsvr.expect var:Wetness >= -1000000 (record) t=6 Wetness
 9.00:hsvr.expect var:Shivers >= -1000000 (record) t=6 Shivers
@@ -47,6 +55,10 @@
 9.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=6 Energy_Spent
 9.00:hsvr.expect var:Health >= -1000000 (record) t=6 Health
 9.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=6 Muscle_Rate
+9.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=6 Aim_Swing_Speed
+9.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=6 Dodge_Rate
+9.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=6 Get_Up_Rate
+9.00:hsvr.expect var:Dehydration >= -1000000 (record) t=6 Dehydration
 12.00:hsvr.expect var:Temperature >= -1000000 (record) t=9 Temperature
 12.00:hsvr.expect var:Wetness >= -1000000 (record) t=9 Wetness
 12.00:hsvr.expect var:Shivers >= -1000000 (record) t=9 Shivers
@@ -61,6 +73,10 @@
 12.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=9 Energy_Spent
 12.00:hsvr.expect var:Health >= -1000000 (record) t=9 Health
 12.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=9 Muscle_Rate
+12.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=9 Aim_Swing_Speed
+12.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=9 Dodge_Rate
+12.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=9 Get_Up_Rate
+12.00:hsvr.expect var:Dehydration >= -1000000 (record) t=9 Dehydration
 15.00:hsvr.expect var:Temperature >= -1000000 (record) t=12 Temperature
 15.00:hsvr.expect var:Wetness >= -1000000 (record) t=12 Wetness
 15.00:hsvr.expect var:Shivers >= -1000000 (record) t=12 Shivers
@@ -75,6 +91,10 @@
 15.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=12 Energy_Spent
 15.00:hsvr.expect var:Health >= -1000000 (record) t=12 Health
 15.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=12 Muscle_Rate
+15.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=12 Aim_Swing_Speed
+15.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=12 Dodge_Rate
+15.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=12 Get_Up_Rate
+15.00:hsvr.expect var:Dehydration >= -1000000 (record) t=12 Dehydration
 18.00:hsvr.expect var:Temperature >= -1000000 (record) t=15 Temperature
 18.00:hsvr.expect var:Wetness >= -1000000 (record) t=15 Wetness
 18.00:hsvr.expect var:Shivers >= -1000000 (record) t=15 Shivers
@@ -89,6 +109,10 @@
 18.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=15 Energy_Spent
 18.00:hsvr.expect var:Health >= -1000000 (record) t=15 Health
 18.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=15 Muscle_Rate
+18.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=15 Aim_Swing_Speed
+18.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=15 Dodge_Rate
+18.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=15 Get_Up_Rate
+18.00:hsvr.expect var:Dehydration >= -1000000 (record) t=15 Dehydration
 21.00:hsvr.expect var:Temperature >= -1000000 (record) t=18 Temperature
 21.00:hsvr.expect var:Wetness >= -1000000 (record) t=18 Wetness
 21.00:hsvr.expect var:Shivers >= -1000000 (record) t=18 Shivers
@@ -103,6 +127,10 @@
 21.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=18 Energy_Spent
 21.00:hsvr.expect var:Health >= -1000000 (record) t=18 Health
 21.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=18 Muscle_Rate
+21.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=18 Aim_Swing_Speed
+21.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=18 Dodge_Rate
+21.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=18 Get_Up_Rate
+21.00:hsvr.expect var:Dehydration >= -1000000 (record) t=18 Dehydration
 24.00:hsvr.expect var:Temperature >= -1000000 (record) t=21 Temperature
 24.00:hsvr.expect var:Wetness >= -1000000 (record) t=21 Wetness
 24.00:hsvr.expect var:Shivers >= -1000000 (record) t=21 Shivers
@@ -117,6 +145,10 @@
 24.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=21 Energy_Spent
 24.00:hsvr.expect var:Health >= -1000000 (record) t=21 Health
 24.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=21 Muscle_Rate
+24.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=21 Aim_Swing_Speed
+24.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=21 Dodge_Rate
+24.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=21 Get_Up_Rate
+24.00:hsvr.expect var:Dehydration >= -1000000 (record) t=21 Dehydration
 27.00:hsvr.expect var:Temperature >= -1000000 (record) t=24 Temperature
 27.00:hsvr.expect var:Wetness >= -1000000 (record) t=24 Wetness
 27.00:hsvr.expect var:Shivers >= -1000000 (record) t=24 Shivers
@@ -131,6 +163,10 @@
 27.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=24 Energy_Spent
 27.00:hsvr.expect var:Health >= -1000000 (record) t=24 Health
 27.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=24 Muscle_Rate
+27.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=24 Aim_Swing_Speed
+27.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=24 Dodge_Rate
+27.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=24 Get_Up_Rate
+27.00:hsvr.expect var:Dehydration >= -1000000 (record) t=24 Dehydration
 30.00:hsvr.expect var:Temperature >= -1000000 (record) t=27 Temperature
 30.00:hsvr.expect var:Wetness >= -1000000 (record) t=27 Wetness
 30.00:hsvr.expect var:Shivers >= -1000000 (record) t=27 Shivers
@@ -145,6 +181,10 @@
 30.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=27 Energy_Spent
 30.00:hsvr.expect var:Health >= -1000000 (record) t=27 Health
 30.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=27 Muscle_Rate
+30.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=27 Aim_Swing_Speed
+30.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=27 Dodge_Rate
+30.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=27 Get_Up_Rate
+30.00:hsvr.expect var:Dehydration >= -1000000 (record) t=27 Dehydration
 33.00:hsvr.expect var:Temperature >= -1000000 (record) t=30 Temperature
 33.00:hsvr.expect var:Wetness >= -1000000 (record) t=30 Wetness
 33.00:hsvr.expect var:Shivers >= -1000000 (record) t=30 Shivers
@@ -159,6 +199,10 @@
 33.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=30 Energy_Spent
 33.00:hsvr.expect var:Health >= -1000000 (record) t=30 Health
 33.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=30 Muscle_Rate
+33.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=30 Aim_Swing_Speed
+33.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=30 Dodge_Rate
+33.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=30 Get_Up_Rate
+33.00:hsvr.expect var:Dehydration >= -1000000 (record) t=30 Dehydration
 36.00:hsvr.expect var:Temperature >= -1000000 (record) t=33 Temperature
 36.00:hsvr.expect var:Wetness >= -1000000 (record) t=33 Wetness
 36.00:hsvr.expect var:Shivers >= -1000000 (record) t=33 Shivers
@@ -173,6 +217,10 @@
 36.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=33 Energy_Spent
 36.00:hsvr.expect var:Health >= -1000000 (record) t=33 Health
 36.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=33 Muscle_Rate
+36.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=33 Aim_Swing_Speed
+36.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=33 Dodge_Rate
+36.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=33 Get_Up_Rate
+36.00:hsvr.expect var:Dehydration >= -1000000 (record) t=33 Dehydration
 39.00:hsvr.expect var:Temperature >= -1000000 (record) t=36 Temperature
 39.00:hsvr.expect var:Wetness >= -1000000 (record) t=36 Wetness
 39.00:hsvr.expect var:Shivers >= -1000000 (record) t=36 Shivers
@@ -187,4 +235,8 @@
 39.00:hsvr.expect var:Energy_Spent >= -1000000 (record) t=36 Energy_Spent
 39.00:hsvr.expect var:Health >= -1000000 (record) t=36 Health
 39.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) t=36 Muscle_Rate
+39.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=36 Aim_Swing_Speed
+39.00:hsvr.expect var:Dodge_Rate >= -1000000 (record) t=36 Dodge_Rate
+39.00:hsvr.expect var:Get_Up_Rate >= -1000000 (record) t=36 Get_Up_Rate
+39.00:hsvr.expect var:Dehydration >= -1000000 (record) t=36 Dehydration
 39.50:quit
