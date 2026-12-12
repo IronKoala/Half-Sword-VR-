@@ -44,6 +44,8 @@
 15:hsvr.expect swing_cap_w_r >= -1 (record) swing cap turn rad/s at 15 s
 17:hsvr.expect swing_cap_w_r >= -1 (record) swing cap turn rad/s at 17 s
 19:hsvr.expect swing_cap_w_r >= -1 (record) swing cap turn rad/s at 19 s
+15:hsvr.expect swing_cap_r_r >= -1 (record) cm from the turn point to the centre at 15 s
+19:hsvr.expect swing_cap_r_r >= -1 (record) cm from the turn point to the centre at 19 s
 21:hsvr.expect swing_cap_w_r >= -1 (record) swing cap turn rad/s at 21 s
 21.5:hsvr.expect two_hand >= 0 (record) still held in both hands
 21.5:hsvr.expect two_turn_mean >= 0 (record) mean deg the weapon is off the main wrist
