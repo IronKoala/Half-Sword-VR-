@@ -1,0 +1,10 @@
+# Round 30: install candidate = dtzv14 04d6627 (belt + back anchors that read as his Mesh) merged with the installed 0cjbb9 d96c62f.
+belt_1|steps-rig_still_noback.txt
+belt_2|steps-rig_still_noback.txt
+walk_1|steps-walk_still.txt
+reach_take|../dec08-sheath-buzz/steps-reach_take.txt
+sh_two_hand_r|../sheathe/steps-sh_two_hand_r.txt
+knife_draw|../dec07-holster/steps-knife_draw.txt|pose_holster_zone_cm=12
+wheel_take_r|../wheel/steps-wheel_take_r.txt
+wheel_holster_r|../wheel/steps-wheel_holster_r.txt
+hang_back|../dec08-pavise-hang/steps-hang_back.txt

@@ -1,0 +1,17 @@
+# B1 grabs by weight: an armet helmet spawned at the right hand (the cellar has no clutter or rocks loose), taken, then swung slowly 4 s.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+1.9:hsvr.expect held_r = 0 right hand empty
+2.0:hsvr.arm_move 1
+2.6:hsvr.spawn /Game/Assets/Armor/Blueprints/Modular_Armor/BP_Armor_Modular_Core_Head_Armet.BP_Armor_Modular_Core_Head_Armet_C
+2.62:hsvr.squeeze 1 1
+4.0:hsvr.arm_move 3
+8.0:hsvr.expect grab_load_kg_r > 0 the object is carried (kg)
+8.2:hsvr.expect grab_lag_max_r >= 0 (record) most his hand lagged your controller, cm
+8.3:hsvr.expect grab_load_n_r >= 0 (record) force into the load, N
+8.4:hsvr.replay_mark
+13.5:quit

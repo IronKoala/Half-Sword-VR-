@@ -1,0 +1,15 @@
+# Round 27: hand motion as the hold drive's velocity target (pose_hold_vel_target), signs and pull/turn, his gains. A and C.
+swing_flail_b_vt0|steps-swing_flail_b.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0;pose_hold_vel_target=0
+swing_flail_b_vt1|steps-swing_flail_b.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0;pose_hold_vel_target=1
+swing_flail_b_vt-1|steps-swing_flail_b.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0;pose_hold_vel_target=-1
+swing_flail_b_vt2|steps-swing_flail_b.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0;pose_hold_vel_target=2
+swing_flail_b_vt-2|steps-swing_flail_b.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0;pose_hold_vel_target=-2
+swing_flail_a_vt0|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0;pose_hold_vel_target=0
+swing_halberd_b_vt0|steps-swing_cmp_halberd_b.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0;pose_hold_vel_target=0
+swing_bastard_vt0|steps-swing_cmp_bastard.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0;pose_hold_vel_target=0
+swing_flail_a_vt2|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0;pose_hold_vel_target=2
+swing_halberd_b_vt2|steps-swing_cmp_halberd_b.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0;pose_hold_vel_target=2
+swing_bastard_vt2|steps-swing_cmp_bastard.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0;pose_hold_vel_target=2
+swing_flail_a_vt-2|steps-swing_flail_a.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0;pose_hold_vel_target=-2
+swing_halberd_b_vt-2|steps-swing_cmp_halberd_b.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0;pose_hold_vel_target=-2
+swing_bastard_vt-2|steps-swing_cmp_bastard.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25;pose_hold_chain_fixed=0;pose_hold_vel_target=-2

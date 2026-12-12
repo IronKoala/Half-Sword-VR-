@@ -1,0 +1,4 @@
+# Foe slip/parry/riposte in the Yard, slot C (thread xxiis9)
+def_on_c1|steps-defence-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+def_off_c|steps-defence-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_slip_chance=0;pose_vr_parry_chance=0;pose_vr_riposte_chance=0
+def_on_c2|steps-defence-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard

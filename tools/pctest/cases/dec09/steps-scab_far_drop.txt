@@ -1,0 +1,30 @@
+# a. 4fb6f2d dummy scabbard (playtest 2026-12-09 06:10-06:11): the Baurnwehr let go 37-84 cm from his hip snapped onto the belt,
+# because its invisible dummy Scabbard (on the belt) counted as part of the knife. Let go 60 cm out in front of belt slot R 1 it
+# must drop; let go at the hip it must hang.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.6:hsvr.player_immortal
+0.65:hsvr.fake_head_drop 0
+0.7:hsvr.fake_look 0
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2:hsvr.arm_move 1
+2.6:hsvr.pawn_call Event Clear Sheathed Weapon Slots
+3:hsvr.squeeze 1 1
+3.3:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/BP_Weapon_Reforged_Baurnwehr_B_1.BP_Weapon_Reforged_Baurnwehr_B_1_C
+5:hsvr.expect held_r = 1 knife in the right hand
+5.2:hsvr.arm_park Sheath_Slot_R_1 60
+8.5:hsvr.squeeze 1 0
+10:hsvr.expect held_r = 0 let go
+10.1:hsvr.expect slot_r1 = 0 not hung on belt slot R 1 (60 cm from it)
+10.2:hsvr.expect slot_r2 = 0 not hung on belt slot R 2
+10.5:hsvr.arm_move 1
+11:hsvr.squeeze 1 1
+11.3:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/BP_Weapon_Reforged_Baurnwehr_B_1.BP_Weapon_Reforged_Baurnwehr_B_1_C
+13:hsvr.expect held_r = 1 a second knife in the right hand
+13.2:hsvr.arm_park Sheath_Slot_R_1
+16.5:hsvr.squeeze 1 0
+18:hsvr.expect held_r = 0 let go at the hip
+18.1:hsvr.expect slot_r1 >= 0 (record) belt slot R 1
+18.2:hsvr.expect slot_r2 >= 0 (record) belt slot R 2
+18.3:hsvr.mark
+18.5:quit

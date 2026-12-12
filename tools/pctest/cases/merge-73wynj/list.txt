@@ -1,0 +1,9 @@
+# Combined install smoke: one case per merged fix (thread 73wynj). Run on copy J, one game at a time.
+heavy_trail_rock|../dec10/steps-heavy_trail_rock.txt|test_room_foes=1
+rock_slip|../dec10/steps-rock_slip.txt|test_room_foes=1
+click_sprint_centre|../controls/steps-click_sprint_centre.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+bash_heavy_r|../pavise-bash/steps-bash_heavy_r.txt
+stairs_run_down|../stairs/steps-stairs_run_down.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+walk_sword_now|../held-jitter/steps-walk_sword.txt|log_frames=1
+pavise_heavy_wrap|../dec10/steps-pavise_heavy_wrap.txt|test_room_foes=1;log_wrap=1
+stab_frozen_pull_1|../meat-loop/steps-stab_frozen_pull.txt|test_room_foes=1
