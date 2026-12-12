@@ -1,0 +1,5 @@
+# Round 7b: the same, the other order (the first run of a launch tends to shake most).
+pass3_b1|steps-rig_still_dump.txt|dev_hung_pass_body=3
+base_b1|steps-rig_still_dump.txt
+pass3_b2|steps-rig_still_dump.txt|dev_hung_pass_body=3
+base_b2|steps-rig_still_dump.txt

@@ -1,0 +1,21 @@
+# Round 36: VR holds Flail_A's pole ~45 deg up with the head ~135 deg from straight down (propped up); flat holds it 0-31 deg up. Same rest case with the fake hand rolled -60/-30/0/+30/+60 deg before the hand-over: do pops follow the pole/head angle? Runs 1,3 on C; 2,4 on D.
+rest_roll0_1|steps-flail_a_nokick_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_rollm60_1|steps-flail_a_nokick_rollm60.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_rollm30_1|steps-flail_a_nokick_rollm30.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_roll30_1|steps-flail_a_nokick_roll30.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_roll60_1|steps-flail_a_nokick_roll60.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_roll0_2|steps-flail_a_nokick_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_rollm60_2|steps-flail_a_nokick_rollm60.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_rollm30_2|steps-flail_a_nokick_rollm30.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_roll30_2|steps-flail_a_nokick_roll30.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_roll60_2|steps-flail_a_nokick_roll60.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_roll0_3|steps-flail_a_nokick_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_rollm60_3|steps-flail_a_nokick_rollm60.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_rollm30_3|steps-flail_a_nokick_rollm30.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_roll30_3|steps-flail_a_nokick_roll30.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_roll60_3|steps-flail_a_nokick_roll60.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_roll0_4|steps-flail_a_nokick_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_rollm60_4|steps-flail_a_nokick_rollm60.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_rollm30_4|steps-flail_a_nokick_rollm30.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_roll30_4|steps-flail_a_nokick_roll30.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+rest_roll60_4|steps-flail_a_nokick_roll60.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25

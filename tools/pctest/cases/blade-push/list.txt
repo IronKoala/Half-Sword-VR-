@@ -1,0 +1,19 @@
+# blade-push: name|steps. One launch each mode (input_mode keyboard is set inside the flat cases).
+vr_small_knife|steps-vr_small_knife.txt
+vr_small_sword|steps-vr_small_sword.txt
+vr_small_pollaxe|steps-vr_small_pollaxe.txt
+vr_med_knife|steps-vr_med_knife.txt
+vr_med_sword|steps-vr_med_sword.txt
+vr_med_pollaxe|steps-vr_med_pollaxe.txt
+vr_big_knife|steps-vr_big_knife.txt
+vr_big_sword|steps-vr_big_sword.txt
+vr_big_pollaxe|steps-vr_big_pollaxe.txt
+flat_small_knife|steps-flat_small_knife.txt
+flat_small_sword|steps-flat_small_sword.txt
+flat_small_pollaxe|steps-flat_small_pollaxe.txt
+flat_med_knife|steps-flat_med_knife.txt
+flat_med_sword|steps-flat_med_sword.txt
+flat_med_pollaxe|steps-flat_med_pollaxe.txt
+flat_big_knife|steps-flat_big_knife.txt
+flat_big_sword|steps-flat_big_sword.txt
+flat_big_pollaxe|steps-flat_big_pollaxe.txt

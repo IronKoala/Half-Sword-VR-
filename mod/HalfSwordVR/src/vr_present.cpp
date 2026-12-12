@@ -31,6 +31,8 @@
 
 namespace hsvr
 {
+    // The head (between the eyes) in OpenXR LOCAL space, metres, and its heading about +Y (positive to the left).
+    bool head_xr_pos_yaw(const FramePose& pose, float pos[3], float& xr_yaw);
     VrShared& shared()
     {
         static VrShared s;
@@ -230,6 +232,8 @@ namespace hsvr
         Recenter g_recenter;
         float g_recenter_xr_pos[3]{0, 0, 0};
         float g_recenter_xr_yaw = 0.0f;
+        int g_recenter_count = 0; // bumped by every recenter (Home): a panel that is up moves to the new spot
+
 
         const char* xr_result_name(XrResult r)
         {
@@ -355,6 +359,8 @@ namespace hsvr
             HANDLE fence_event = nullptr;
             Com<ID3D12RootSignature> root_signature;
             Com<ID3D12PipelineState> pipeline;
+            // The same shader laying its source over what an eye already holds (the game's HUD over the view).
+            Com<ID3D12PipelineState> blend_pipeline;
             // The same shader set up for drawing into the game window (monitor picture).
             Com<ID3DBlob> vs_blob, ps_blob;
             Com<ID3D12PipelineState> window_pipeline, window_blend_pipeline;
@@ -387,6 +393,14 @@ namespace hsvr
             ID3D12Resource* wiped_buffer = nullptr; // identity only, never used as a reference
             UINT wiped_index = 0;
             uint64_t wipes = 0, wipe_mismatches = 0, wipe_checks = 0;
+            // Eye pictures with the game's HUD laid over them, and frames with the weapon wheel cut out of the HUD/panel.
+            uint64_t hud_frames = 0, wheel_cut_frames = 0;
+            int last_flat_place = -1; // where the flat picture went last frame: 0 nowhere, 1 the view, 2 the panel
+            // Where the floating panel stands while it is up (OpenXR LOCAL space): set when it comes up, kept until it goes.
+            bool panel_placed = false;
+            float panel_pos[3]{0, 0, 0};
+            float panel_yaw = 0.0f;
+            int panel_recenter_count = -1;
             bool swapchain_logged = false;
             ID3D12Resource* logged_scene = nullptr;
             uint64_t presents = 0;
@@ -578,6 +592,17 @@ cbuffer Constants : register(b0)
     float4 view2;
     float4 eyeTan;
     float4 cursor2;  // a second pointer, drawn orange (the weapon wheel's right hand); xy = uv (negative = none), z = aspect, w = radius
+    // hud.x > 0: the game window's HUD picture laid over one eye, fixed to the head: eyeTan = the eye's tangent extents
+    // (left, right, up, down); view0..2.xyz = the rows of the turn from the eye's frame into the head's (both eyes share the
+    // head's, so the picture sits at infinity); hud.y / hud.w = the tangents where the picture's left/right and top/bottom
+    // edges sit; hud.z = 1: the picture's alpha is its coverage (8-bit window), 0: only its brightness is (2-bit window).
+    float4 hud;
+    // A rectangle of the source (xy = top left, zw = bottom right, in source uv) drawn as nothing:
+    // the game's weapon wheel, which has a layer of its own. zw <= xy = none.
+    float4 cut;
+    // hud2.x: the game's blackout (BLACK alpha, 0..1); hud2.y: the most it darkens (hud_black_max); hud2.z / hud2.w: the
+    // tangents (from straight ahead, in the head's frame) where it starts and where it is full (hud_black_clear/ramp_deg).
+    float4 hud2;
 };
 Texture2D sourceTexture : register(t0);
 SamplerState linearSampler : register(s0);
@@ -609,6 +634,39 @@ float4 PSMain(VSOut i) : SV_Target
         if (any(e < 0.0) || any(e > 1.0)) return float4(0.0, 0.0, 0.0, 1.0);
         uv = uvRect.xy + e * uvRect.zw;
     }
+    if (hud.x > 0.5)
+    {
+        // This eye pixel's direction, turned into the head's frame (x right, y up, -z ahead), as tangents.
+        float3 ds = float3(lerp(eyeTan.x, eyeTan.y, i.uv.x), lerp(eyeTan.z, eyeTan.w, i.uv.y), -1.0);
+        float3 dh = float3(dot(view0.xyz, ds), dot(view1.xyz, ds), dot(view2.xyz, ds));
+        if (dh.z > -1e-4) return float4(0.0, 0.0, 0.0, 0.0);
+        float2 t = dh.xy / -dh.z;
+        // The flat picture across the head's view: its edges at hud.y / hud.w (beyond them its edge carries on).
+        float2 p = saturate(float2(0.5 + 0.5 * t.x / hud.y, 0.5 - 0.5 * t.y / hud.w));
+        float4 ui = float4(0.0, 0.0, 0.0, 0.0);
+        if (!(cut.z > cut.x && cut.w > cut.y && all(p >= cut.xy) && all(p <= cut.zw)))
+        {
+            float4 s = sourceTexture.SampleLevel(linearSampler, p, 0);
+            float3 c = saturate(s.rgb);
+            // Drawn over transparent black, the picture is already colour x opacity; its alpha adds up the coverage.
+            float a = max(max(c.r, max(c.g, c.b)), hud.z > 0.5 ? saturate(s.a) : 0.0);
+            ui = float4(c, a);
+        }
+        // The game's blackout: as dark as the game makes it (at most hud2.y), nothing within hud2.z of straight ahead,
+        // full from hud2.w out.
+        float dark = min(saturate(hud2.x), hud2.y) * smoothstep(hud2.z, hud2.w, length(t));
+        if (params.x > 0.5)
+        {
+            // Flat lays its HUD over a gamma-encoded picture; the eye's picture blends in linear light. The colour is
+            // decoded, and each layer's opacity becomes the one that darkens what is under it as much as flat does.
+            ui.rgb = SrgbToLinear(ui.rgb);
+            ui.a = 1.0 - pow(1.0 - saturate(ui.a), 2.2);
+            dark = 1.0 - pow(1.0 - dark, 2.2);
+        }
+        // The blackout over the HUD (both premultiplied).
+        return float4(ui.rgb * (1.0 - dark), dark + ui.a * (1.0 - dark));
+    }
+    if (cut.z > cut.x && cut.w > cut.y && all(uv >= cut.xy) && all(uv <= cut.zw)) return float4(0.0, 0.0, 0.0, 0.0);
     float4 texel = sourceTexture.SampleLevel(linearSampler, uv, 0);
     float3 rgb = saturate(texel.rgb);
     float a = 1.0;
@@ -661,6 +719,9 @@ float4 PSMain(VSOut i) : SV_Target
             float view[3][4]; // see the shader: zero = a plain copy of uv_rect
             float eye_tan[4];
             float cursor2[4]; // see the shader (zero radius = none)
+            float hud[4];     // see the shader: x 1 = the flat HUD picture laid over an eye, y/w its edges' tangents, z 1 = its alpha is coverage
+            float cut[4];     // see the shader: a source rectangle drawn as nothing (zero = none)
+            float hud2[4];    // see the shader: x the game's blackout 0..1, y its most darkness, z/w the tangents where it starts / is full
         };
 
         DXGI_FORMAT sampling_format(DXGI_FORMAT f, bool& is_float)
@@ -807,6 +868,7 @@ float4 PSMain(VSOut i) : SV_Target
             g.vs_blob = vs;
             g.ps_blob = ps;
             g.pipeline = make_pipeline(g.xr_format, false);
+            g.blend_pipeline = make_pipeline(g.xr_format, true);
             return (bool)g.pipeline;
         }
 
@@ -1505,6 +1567,58 @@ float4 PSMain(VSOut i) : SV_Target
             return mq_from_matrix(out);
         }
 
+        // The HUD picture's constants for one eye (see the shader's hud/hud2): the turn from this eye's frame into the head's
+        // (the head = halfway between the two eyes' orientations, so both eyes put the picture at infinity), where the picture's
+        // edges sit, and the game's blackout (vr_state hud_black). Logged once a second per eye while the blackout shows.
+        void hud_constants(BlitConstants& h, const FramePose& pose, const Config& cfg, int e, bool alpha_is_coverage)
+        {
+            const XrEyeRaw& eye = pose.eye[e];
+            MQuat q0{pose.eye[0].qx, pose.eye[0].qy, pose.eye[0].qz, pose.eye[0].qw};
+            MQuat q1{pose.eye[1].qx, pose.eye[1].qy, pose.eye[1].qz, pose.eye[1].qw};
+            if (q0.w * q1.w + q0.x * q1.x + q0.y * q1.y + q0.z * q1.z < 0.0) q1 = {-q1.x, -q1.y, -q1.z, -q1.w};
+            MQuat head = mq_norm({q0.x + q1.x, q0.y + q1.y, q0.z + q1.z, q0.w + q1.w});
+            double mh[3][3], me[3][3];
+            mq_matrix(head, mh);
+            mq_matrix(e == 0 ? q0 : q1, me);
+            // eye -> head = Rh^T * Re (rows of the result go to view0..2)
+            for (int r = 0; r < 3; ++r)
+                for (int c = 0; c < 3; ++c)
+                {
+                    double v = 0.0;
+                    for (int k = 0; k < 3; ++k) v += mh[k][r] * me[k][c];
+                    h.view[r][c] = (float)v;
+                }
+            h.view[0][3] = h.view[1][3] = h.view[2][3] = 0.0f; // view0.w 0: not the monitor camera
+            h.eye_tan[0] = std::tan(eye.angle_left);
+            h.eye_tan[1] = std::tan(eye.angle_right);
+            h.eye_tan[2] = std::tan(eye.angle_up);
+            h.eye_tan[3] = std::tan(eye.angle_down);
+            const double k = 3.14159265358979 / 180.0;
+            h.hud[0] = 1.0f;
+            h.hud[1] = (float)std::tan(std::clamp(cfg.hud_picture_deg, 5.0, 85.0) * k);
+            h.hud[2] = alpha_is_coverage ? 1.0f : 0.0f;
+            h.hud[3] = (float)std::tan(std::clamp(cfg.hud_picture_deg_v, 5.0, 85.0) * k);
+            float ko = shared().knockout.load();
+            BlackoutShape shape = blackout_shape(cfg, shared().hud_black.load(), ko);
+            float black = (float)shape.black;
+            double clear = shape.clear_deg, full = shape.full_deg;
+            h.hud2[0] = black;
+            h.hud2[1] = (float)shape.max;
+            h.hud2[2] = (float)std::tan(clear * k);
+            h.hud2[3] = (float)std::tan(full * k);
+            static double last[2] = {-10.0, -10.0};
+            double now = now_seconds();
+            if (now - last[e & 1] >= 1.0 && (black > 0.0f || last[e & 1] < 0.0))
+            {
+                last[e & 1] = now;
+                double yaw = std::atan2(-(double)h.view[0][2], (double)h.view[2][2]) / k;
+                HSVR_LOG("Vignette: %s eye: the game's HUD picture over the view out to %.0f / %.0f deg (alpha %s), eye turned %.1f deg from the head; "
+                         "blackout %.2f, at most %.2f, from %.0f deg, full at %.0f deg%s",
+                         e == 0 ? "left" : "right", cfg.hud_picture_deg, cfg.hud_picture_deg_v, alpha_is_coverage ? "= its coverage" : "= its brightness (2-bit window alpha)",
+                         yaw, black, h.hud2[1], clear, full, ko > 0.0f ? " (knocked out)" : "");
+            }
+        }
+
         struct MirrorCamera
         {
             bool have = false;
@@ -2165,22 +2279,77 @@ float4 PSMain(VSOut i) : SV_Target
                         pointer_showing = p.x >= 0 && p.y >= 0 && p.x < client.right && p.y < client.bottom;
                     }
                 }
-                // The panel shows the game window: menus, and during a fight the game's own edge
-                // tints (heat, cold, pain), which tell the player things, so it is on by default.
-                // The game's weapon wheel shows the mouse pointer too (UI-only input while it is open); it is shown on its own
-                // layer, not on the panel.
+                // The game window holds two kinds of thing. Menus are read and clicked: they go on the
+                // floating panel. During play it holds only the game's HUD, which is made of
+                // full-screen edge pictures (UI_HUD: pain, blood, heat, cold, waking up, the win/defeat
+                // words) drawn to tint the player's whole view: on a panel they were a flat coloured
+                // frame hanging in front of him. During play the panel stays away (Matthew: only a
+                // menu button brings it) and the HUD picture itself is laid over both eyes, fixed to
+                // the head, as flat shows it on the monitor (hud_vignette).
+                // The game's weapon wheel shows the mouse pointer too (UI-only input while it is open);
+                // it is shown on its own layer and cut out of everything else.
                 WheelFrame wf;
                 wheel_take_frame(wf);
                 if (wf.open) pointer_showing = game_pointer = false;
-                bool menu_showing = shared().menu_up.load() || pointer_showing || game_pointer;
+                // The game's after-fight and death screens (the win picture, the next-fight menu) are pictures to look at, not
+                // HUD: over the eyes the win picture rode on his view for the ~3 s before the next-fight menu asked for a
+                // pointer (Dec 10 5:50 AM playtest, "the U1 thing popped up in my face and it followed my view").
+                bool screen_widget = shared().screen_widget_up.load();
+                bool menu_showing = shared().menu_up.load() || pointer_showing || game_pointer || screen_widget;
                 bool toggled = shared().ui_toggled.load();
-                // The End key hides the panel during play only: a menu always brings it up, or a
-                // player who hid it would be left with no way to see the pause menu.
-                bool panel_on = cfg.ui_panel_auto ? (menu_showing || toggled) : (!toggled || menu_showing);
+                // The End key puts the whole flat picture on the panel during play too; a menu always brings the panel up.
+                bool panel_on = menu_showing || toggled;
                 bool want_ui = separate && cfg.ui_panel && panel_on;
+                bool want_hud = separate && render && cfg.hud_vignette && !want_ui;
+                // The panel stands where he looks when it comes up (ui_panel_at_view), and stays there (world-fixed) until
+                // it goes. It used to stand at the last recenter's spot (Home, or the start of the session), wherever he
+                // had turned since. Home while it is up puts it at the new recenter spot.
+                {
+                    std::lock_guard<std::mutex> lock(g_recenter_mutex);
+                    if (!want_ui)
+                        g.panel_placed = false;
+                    else if (!g.panel_placed || g.panel_recenter_count != g_recenter_count)
+                    {
+                        float head[3];
+                        float yaw = 0.0f;
+                        bool at_view = g.panel_placed == false && cfg.ui_panel_at_view && have_item && head_xr_pos_yaw(item.pose, head, yaw);
+                        if (at_view)
+                        {
+                            memcpy(g.panel_pos, head, sizeof(head));
+                            g.panel_yaw = yaw;
+                        }
+                        else
+                        {
+                            memcpy(g.panel_pos, g_recenter_xr_pos, sizeof(g.panel_pos));
+                            g.panel_yaw = g_recenter_xr_yaw;
+                        }
+                        HSVR_LOG("Panel: placed %s, heading %.0f deg (last recenter heading %.0f deg)", at_view ? "where he looks" : "at the recenter spot",
+                                 g.panel_yaw * 57.29578f, g_recenter_xr_yaw * 57.29578f);
+                        g.panel_placed = true;
+                        g.panel_recenter_count = g_recenter_count;
+                    }
+                }
+                float wheel_cut[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+                if (wf.open && (want_ui || want_hud))
+                {
+                    memcpy(wheel_cut, wf.crop, sizeof(wheel_cut));
+                    ++g.wheel_cut_frames;
+                }
+                if (separate && render)
+                {
+                    int place = want_ui ? 2 : (want_hud ? 1 : 0);
+                    if (place != g.last_flat_place)
+                    {
+                        g.last_flat_place = place;
+                        HSVR_LOG("Panel: the game window's flat picture now goes %s (menu up %d, game pointer %d, Windows pointer %d, End key %d, wheel open %d, "
+                                 "after-fight/death screen %d)",
+                                 place == 2 ? "on the floating panel" : (place == 1 ? "over the eyes as the game's HUD picture" : "nowhere"), shared().menu_up.load() ? 1 : 0,
+                                 game_pointer ? 1 : 0, pointer_showing ? 1 : 0, toggled ? 1 : 0, wf.open ? 1 : 0, screen_widget ? 1 : 0);
+                    }
+                }
                 bool want_monitor = separate && cfg.mirror_window;
                 bool want_wheel = separate && render && g.wheel_ok && wf.open;
-                bool need_back_buffer = separate ? (want_ui || want_monitor || want_wheel) : (render && have_item);
+                bool need_back_buffer = separate ? (want_ui || want_hud || want_monitor || want_wheel) : (render && have_item);
                 bool have_back_buffer = need_back_buffer && copy_back_buffer(swapchain);
 
                 ID3D12Resource* scene = separate ? item.scene.get() : (have_back_buffer ? g.ui_copy.get() : nullptr);
@@ -2240,6 +2409,33 @@ float4 PSMain(VSOut i) : SV_Target
                         c.cursor[1] = (std::min)(1.0f, (std::max)(0.0f, shared().blackout.load())); // the test room hides its building
                         eyes_acquired[e] = blit_to_swapchain(g.eye[e], srv, c);
                         const XrEyeRaw& eye = item.pose.eye[e];
+                        if (eyes_acquired[e] && want_hud && have_back_buffer && ui_srv.ptr && g.blend_pipeline)
+                        {
+                            // The game's HUD picture over this eye, fixed to the head, with the game's
+                            // blackout as a capped vignette (see want_hud and the shader).
+                            BlitConstants h{};
+                            h.params[0] = (is_srgb_format(g.xr_format) && !ui_is_float) ? 1.0f : 0.0f;
+                            h.cursor[0] = -1.0f;
+                            h.cursor2[0] = -1.0f;
+                            // While the game's weapon wheel is open the window holds the wheel's whole screen (its
+                            // backdrop too), which is the wheel's own layer, not HUD: the picture is left out then and
+                            // only the blackout is drawn. Cutting just the wheel's square left the rest of that backdrop
+                            // over the view with a bright hole where the wheel is (Dec 10 5:50 AM "tall rectangle").
+                            if (wf.open)
+                            {
+                                const float all[4] = {0.0f, 0.0f, 1.0f, 1.0f};
+                                memcpy(h.cut, all, sizeof(h.cut));
+                            }
+                            else
+                                memcpy(h.cut, wheel_cut, sizeof(h.cut));
+                            hud_constants(h, item.pose, cfg, e, g.ui_copy_format != DXGI_FORMAT_R10G10B10A2_UNORM);
+                            g.cmd->SetPipelineState(g.blend_pipeline.get());
+                            g.cmd->SetGraphicsRootDescriptorTable(0, ui_srv);
+                            g.cmd->SetGraphicsRoot32BitConstants(1, sizeof(BlitConstants) / 4, &h, 0);
+                            g.cmd->DrawInstanced(3, 1, 0, 0);
+                            g.cmd->SetPipelineState(g.pipeline.get());
+                            ++g.hud_frames;
+                        }
                         views[e].pose.position = {eye.px, eye.py, eye.pz};
                         views[e].pose.orientation = {eye.qx, eye.qy, eye.qz, eye.qw};
                         views[e].fov = {eye.angle_left, eye.angle_right, eye.angle_up, eye.angle_down};
@@ -2279,12 +2475,8 @@ float4 PSMain(VSOut i) : SV_Target
                     if (active && cs.focused)
                     {
                         float pos0[3];
-                        float yaw;
-                        {
-                            std::lock_guard<std::mutex> lock(g_recenter_mutex);
-                            memcpy(pos0, g_recenter_xr_pos, sizeof(pos0));
-                            yaw = g_recenter_xr_yaw;
-                        }
+                        memcpy(pos0, g.panel_pos, sizeof(pos0));
+                        float yaw = g.panel_yaw;
                         float d = (float)cfg.ui_distance_m;
                         float P[3] = {pos0[0] - d * std::sin(yaw), pos0[1] + (float)cfg.ui_height_offset_m, pos0[2] - d * std::cos(yaw)};
                         float aspect = (float)g.ui_copy_height / (float)std::max<UINT>(1, g.ui_copy_width);
@@ -2375,17 +2567,17 @@ float4 PSMain(VSOut i) : SV_Target
                     }
                     // A menu (the game is paused or wants a mouse pointer): put a dark sheet behind
                     // the panel so every button can be read whatever is behind it.
-                    if (pointer_showing || game_pointer || shared().game_paused.load()) c.params[3] = (float)cfg.ui_menu_backdrop;
+                    // Not under the game's after-fight / death screens: they bring their own sheet (UI_NextFIght's Bck, black at
+                    // 50%, the frozen arena showing through in flat). With the mod's 0.92 sheet as well, the next-fight menu was
+                    // a solid black square in front of him (Dec 10 5:50 AM playtest: "the next fight screen is just solid black").
+                    if ((pointer_showing || game_pointer || shared().game_paused.load()) && !screen_widget) c.params[3] = (float)cfg.ui_menu_backdrop;
+                    memcpy(c.cut, wheel_cut, sizeof(c.cut)); // the wheel has its own layer: never a second copy on the panel
                     ui_acquired = blit_to_swapchain(g.ui, srv, c);
                     if (ui_acquired)
                     {
                         float pos0[3];
-                        float yaw;
-                        {
-                            std::lock_guard<std::mutex> lock(g_recenter_mutex);
-                            memcpy(pos0, g_recenter_xr_pos, sizeof(pos0));
-                            yaw = g_recenter_xr_yaw;
-                        }
+                        memcpy(pos0, g.panel_pos, sizeof(pos0));
+                        float yaw = g.panel_yaw;
                         float d = (float)cfg.ui_distance_m;
                         quad.layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT; // premultiplied
                         quad.space = g_local_space.load();
@@ -2529,6 +2721,8 @@ float4 PSMain(VSOut i) : SV_Target
                      (unsigned long long)shared().frames_without_image.load(), game_depth, present_depth,
                      (unsigned long long)dropped_game, (unsigned long long)dropped_present, (unsigned long long)reused,
                      (double)g_lead_ns.load() / 1e6);
+            HSVR_LOG("Panel: the game's HUD picture drawn over %llu eye picture(s), weapon wheel cut out of the HUD/panel on %llu frame(s)",
+                     (unsigned long long)g.hud_frames, (unsigned long long)g.wheel_cut_frames);
             HSVR_LOG("Window: wiped %llu, checked %llu, the game drew into a different buffer than the wiped one %llu time(s)", (unsigned long long)g.wipes,
                      (unsigned long long)g.wipe_checks, (unsigned long long)g.wipe_mismatches);
             {
@@ -2955,17 +3149,29 @@ float4 PSMain(VSOut i) : SV_Target
         return g_recenter;
     }
 
-    void vr_set_recenter_from(const FramePose& pose)
+    bool head_xr_pos_yaw(const FramePose& pose, float pos[3], float& xr_yaw)
     {
-        if (!pose.valid) return;
+        if (!pose.valid) return false;
         const XrEyeRaw& a = pose.eye[0];
         const XrEyeRaw& b = pose.eye[1];
-        float cx = (a.px + b.px) * 0.5f, cy = (a.py + b.py) * 0.5f, cz = (a.pz + b.pz) * 0.5f;
+        pos[0] = (a.px + b.px) * 0.5f, pos[1] = (a.py + b.py) * 0.5f, pos[2] = (a.pz + b.pz) * 0.5f;
         Quat q = xr_to_ue_rotation(a.qx, a.qy, a.qz, a.qw);
         // Heading in OpenXR terms: angle about +Y, positive to the left.
         Vec3 fwd_ue = q.rotate({1, 0, 0}); // Unreal forward = OpenXR -Z, Unreal right = OpenXR +X
-        float xr_yaw = (float)std::atan2(-fwd_ue.y, fwd_ue.x);
+        xr_yaw = (float)std::atan2(-fwd_ue.y, fwd_ue.x);
+        return true;
+    }
+
+    void vr_set_recenter_from(const FramePose& pose)
+    {
+        float head[3];
+        float xr_yaw = 0.0f;
+        if (!head_xr_pos_yaw(pose, head, xr_yaw)) return;
+        const XrEyeRaw& a = pose.eye[0];
+        float cx = head[0], cy = head[1], cz = head[2];
+        Quat q = xr_to_ue_rotation(a.qx, a.qy, a.qz, a.qw);
         std::lock_guard<std::mutex> lock(g_recenter_mutex);
+        ++g_recenter_count;
         g_recenter.valid = true;
         g_recenter.position_cm = xr_to_ue_position(cx, cy, cz, 100.0);
         g_recenter.yaw_deg = quat_yaw_deg(q);
