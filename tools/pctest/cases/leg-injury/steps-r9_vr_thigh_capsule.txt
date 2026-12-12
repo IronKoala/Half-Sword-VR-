@@ -7,7 +7,7 @@
 2.310:hsvr.expect pelvis_abs_z >= -1000000000 record t-0.20 s: pelvis_abs_z
 2.315:hsvr.expect cap_pelvis_xy >= -1000000000 record t-0.20 s: cap_pelvis_xy
 2.320:hsvr.expect cap_vz >= -1000000000 record t-0.20 s: cap_vz
-2.325:hsvr.expect move_mode >= -1000000000 record t-0.20 s: move_mode
+2.325:hsvr.expect cap_mode >= -1000000000 record t-0.20 s: cap_mode
 2.330:hsvr.expect posed >= -1000000000 record t-0.20 s: posed
 2.335:hsvr.expect inj_down >= -1000000000 record t-0.20 s: inj_down
 2.550:hsvr.expect var:Fallen >= -1000000000 record t+0.05 s: var:Fallen
@@ -15,7 +15,7 @@
 2.560:hsvr.expect pelvis_abs_z >= -1000000000 record t+0.05 s: pelvis_abs_z
 2.565:hsvr.expect cap_pelvis_xy >= -1000000000 record t+0.05 s: cap_pelvis_xy
 2.570:hsvr.expect cap_vz >= -1000000000 record t+0.05 s: cap_vz
-2.575:hsvr.expect move_mode >= -1000000000 record t+0.05 s: move_mode
+2.575:hsvr.expect cap_mode >= -1000000000 record t+0.05 s: cap_mode
 2.580:hsvr.expect posed >= -1000000000 record t+0.05 s: posed
 2.585:hsvr.expect inj_down >= -1000000000 record t+0.05 s: inj_down
 2.800:hsvr.expect var:Fallen >= -1000000000 record t+0.30 s: var:Fallen
@@ -23,7 +23,7 @@
 2.810:hsvr.expect pelvis_abs_z >= -1000000000 record t+0.30 s: pelvis_abs_z
 2.815:hsvr.expect cap_pelvis_xy >= -1000000000 record t+0.30 s: cap_pelvis_xy
 2.820:hsvr.expect cap_vz >= -1000000000 record t+0.30 s: cap_vz
-2.825:hsvr.expect move_mode >= -1000000000 record t+0.30 s: move_mode
+2.825:hsvr.expect cap_mode >= -1000000000 record t+0.30 s: cap_mode
 2.830:hsvr.expect posed >= -1000000000 record t+0.30 s: posed
 2.835:hsvr.expect inj_down >= -1000000000 record t+0.30 s: inj_down
 3.050:hsvr.expect var:Fallen >= -1000000000 record t+0.55 s: var:Fallen
@@ -31,7 +31,7 @@
 3.060:hsvr.expect pelvis_abs_z >= -1000000000 record t+0.55 s: pelvis_abs_z
 3.065:hsvr.expect cap_pelvis_xy >= -1000000000 record t+0.55 s: cap_pelvis_xy
 3.070:hsvr.expect cap_vz >= -1000000000 record t+0.55 s: cap_vz
-3.075:hsvr.expect move_mode >= -1000000000 record t+0.55 s: move_mode
+3.075:hsvr.expect cap_mode >= -1000000000 record t+0.55 s: cap_mode
 3.080:hsvr.expect posed >= -1000000000 record t+0.55 s: posed
 3.085:hsvr.expect inj_down >= -1000000000 record t+0.55 s: inj_down
 3.300:hsvr.expect var:Fallen >= -1000000000 record t+0.80 s: var:Fallen
@@ -39,7 +39,7 @@
 3.310:hsvr.expect pelvis_abs_z >= -1000000000 record t+0.80 s: pelvis_abs_z
 3.315:hsvr.expect cap_pelvis_xy >= -1000000000 record t+0.80 s: cap_pelvis_xy
 3.320:hsvr.expect cap_vz >= -1000000000 record t+0.80 s: cap_vz
-3.325:hsvr.expect move_mode >= -1000000000 record t+0.80 s: move_mode
+3.325:hsvr.expect cap_mode >= -1000000000 record t+0.80 s: cap_mode
 3.330:hsvr.expect posed >= -1000000000 record t+0.80 s: posed
 3.335:hsvr.expect inj_down >= -1000000000 record t+0.80 s: inj_down
 3.550:hsvr.expect var:Fallen >= -1000000000 record t+1.05 s: var:Fallen
@@ -47,7 +47,7 @@
 3.560:hsvr.expect pelvis_abs_z >= -1000000000 record t+1.05 s: pelvis_abs_z
 3.565:hsvr.expect cap_pelvis_xy >= -1000000000 record t+1.05 s: cap_pelvis_xy
 3.570:hsvr.expect cap_vz >= -1000000000 record t+1.05 s: cap_vz
-3.575:hsvr.expect move_mode >= -1000000000 record t+1.05 s: move_mode
+3.575:hsvr.expect cap_mode >= -1000000000 record t+1.05 s: cap_mode
 3.580:hsvr.expect posed >= -1000000000 record t+1.05 s: posed
 3.585:hsvr.expect inj_down >= -1000000000 record t+1.05 s: inj_down
 3.800:hsvr.expect var:Fallen >= -1000000000 record t+1.30 s: var:Fallen
@@ -55,7 +55,7 @@
 3.810:hsvr.expect pelvis_abs_z >= -1000000000 record t+1.30 s: pelvis_abs_z
 3.815:hsvr.expect cap_pelvis_xy >= -1000000000 record t+1.30 s: cap_pelvis_xy
 3.820:hsvr.expect cap_vz >= -1000000000 record t+1.30 s: cap_vz
-3.825:hsvr.expect move_mode >= -1000000000 record t+1.30 s: move_mode
+3.825:hsvr.expect cap_mode >= -1000000000 record t+1.30 s: cap_mode
 3.830:hsvr.expect posed >= -1000000000 record t+1.30 s: posed
 3.835:hsvr.expect inj_down >= -1000000000 record t+1.30 s: inj_down
 4.050:hsvr.expect var:Fallen >= -1000000000 record t+1.55 s: var:Fallen
@@ -63,7 +63,7 @@
 4.060:hsvr.expect pelvis_abs_z >= -1000000000 record t+1.55 s: pelvis_abs_z
 4.065:hsvr.expect cap_pelvis_xy >= -1000000000 record t+1.55 s: cap_pelvis_xy
 4.070:hsvr.expect cap_vz >= -1000000000 record t+1.55 s: cap_vz
-4.075:hsvr.expect move_mode >= -1000000000 record t+1.55 s: move_mode
+4.075:hsvr.expect cap_mode >= -1000000000 record t+1.55 s: cap_mode
 4.080:hsvr.expect posed >= -1000000000 record t+1.55 s: posed
 4.085:hsvr.expect inj_down >= -1000000000 record t+1.55 s: inj_down
 4.300:hsvr.expect var:Fallen >= -1000000000 record t+1.80 s: var:Fallen
@@ -71,7 +71,7 @@
 4.310:hsvr.expect pelvis_abs_z >= -1000000000 record t+1.80 s: pelvis_abs_z
 4.315:hsvr.expect cap_pelvis_xy >= -1000000000 record t+1.80 s: cap_pelvis_xy
 4.320:hsvr.expect cap_vz >= -1000000000 record t+1.80 s: cap_vz
-4.325:hsvr.expect move_mode >= -1000000000 record t+1.80 s: move_mode
+4.325:hsvr.expect cap_mode >= -1000000000 record t+1.80 s: cap_mode
 4.330:hsvr.expect posed >= -1000000000 record t+1.80 s: posed
 4.335:hsvr.expect inj_down >= -1000000000 record t+1.80 s: inj_down
 4.550:hsvr.expect var:Fallen >= -1000000000 record t+2.05 s: var:Fallen
@@ -79,7 +79,7 @@
 4.560:hsvr.expect pelvis_abs_z >= -1000000000 record t+2.05 s: pelvis_abs_z
 4.565:hsvr.expect cap_pelvis_xy >= -1000000000 record t+2.05 s: cap_pelvis_xy
 4.570:hsvr.expect cap_vz >= -1000000000 record t+2.05 s: cap_vz
-4.575:hsvr.expect move_mode >= -1000000000 record t+2.05 s: move_mode
+4.575:hsvr.expect cap_mode >= -1000000000 record t+2.05 s: cap_mode
 4.580:hsvr.expect posed >= -1000000000 record t+2.05 s: posed
 4.585:hsvr.expect inj_down >= -1000000000 record t+2.05 s: inj_down
 4.800:hsvr.expect var:Fallen >= -1000000000 record t+2.30 s: var:Fallen
@@ -87,7 +87,7 @@
 4.810:hsvr.expect pelvis_abs_z >= -1000000000 record t+2.30 s: pelvis_abs_z
 4.815:hsvr.expect cap_pelvis_xy >= -1000000000 record t+2.30 s: cap_pelvis_xy
 4.820:hsvr.expect cap_vz >= -1000000000 record t+2.30 s: cap_vz
-4.825:hsvr.expect move_mode >= -1000000000 record t+2.30 s: move_mode
+4.825:hsvr.expect cap_mode >= -1000000000 record t+2.30 s: cap_mode
 4.830:hsvr.expect posed >= -1000000000 record t+2.30 s: posed
 4.835:hsvr.expect inj_down >= -1000000000 record t+2.30 s: inj_down
 5.050:hsvr.expect var:Fallen >= -1000000000 record t+2.55 s: var:Fallen
@@ -95,7 +95,7 @@
 5.060:hsvr.expect pelvis_abs_z >= -1000000000 record t+2.55 s: pelvis_abs_z
 5.065:hsvr.expect cap_pelvis_xy >= -1000000000 record t+2.55 s: cap_pelvis_xy
 5.070:hsvr.expect cap_vz >= -1000000000 record t+2.55 s: cap_vz
-5.075:hsvr.expect move_mode >= -1000000000 record t+2.55 s: move_mode
+5.075:hsvr.expect cap_mode >= -1000000000 record t+2.55 s: cap_mode
 5.080:hsvr.expect posed >= -1000000000 record t+2.55 s: posed
 5.085:hsvr.expect inj_down >= -1000000000 record t+2.55 s: inj_down
 5.300:hsvr.expect var:Fallen >= -1000000000 record t+2.80 s: var:Fallen
@@ -103,7 +103,7 @@
 5.310:hsvr.expect pelvis_abs_z >= -1000000000 record t+2.80 s: pelvis_abs_z
 5.315:hsvr.expect cap_pelvis_xy >= -1000000000 record t+2.80 s: cap_pelvis_xy
 5.320:hsvr.expect cap_vz >= -1000000000 record t+2.80 s: cap_vz
-5.325:hsvr.expect move_mode >= -1000000000 record t+2.80 s: move_mode
+5.325:hsvr.expect cap_mode >= -1000000000 record t+2.80 s: cap_mode
 5.330:hsvr.expect posed >= -1000000000 record t+2.80 s: posed
 5.335:hsvr.expect inj_down >= -1000000000 record t+2.80 s: inj_down
 5.550:hsvr.expect var:Fallen >= -1000000000 record t+3.05 s: var:Fallen
@@ -111,7 +111,7 @@
 5.560:hsvr.expect pelvis_abs_z >= -1000000000 record t+3.05 s: pelvis_abs_z
 5.565:hsvr.expect cap_pelvis_xy >= -1000000000 record t+3.05 s: cap_pelvis_xy
 5.570:hsvr.expect cap_vz >= -1000000000 record t+3.05 s: cap_vz
-5.575:hsvr.expect move_mode >= -1000000000 record t+3.05 s: move_mode
+5.575:hsvr.expect cap_mode >= -1000000000 record t+3.05 s: cap_mode
 5.580:hsvr.expect posed >= -1000000000 record t+3.05 s: posed
 5.585:hsvr.expect inj_down >= -1000000000 record t+3.05 s: inj_down
 5.800:hsvr.expect var:Fallen >= -1000000000 record t+3.30 s: var:Fallen
@@ -119,7 +119,7 @@
 5.810:hsvr.expect pelvis_abs_z >= -1000000000 record t+3.30 s: pelvis_abs_z
 5.815:hsvr.expect cap_pelvis_xy >= -1000000000 record t+3.30 s: cap_pelvis_xy
 5.820:hsvr.expect cap_vz >= -1000000000 record t+3.30 s: cap_vz
-5.825:hsvr.expect move_mode >= -1000000000 record t+3.30 s: move_mode
+5.825:hsvr.expect cap_mode >= -1000000000 record t+3.30 s: cap_mode
 5.830:hsvr.expect posed >= -1000000000 record t+3.30 s: posed
 5.835:hsvr.expect inj_down >= -1000000000 record t+3.30 s: inj_down
 6.050:hsvr.expect var:Fallen >= -1000000000 record t+3.55 s: var:Fallen
@@ -127,7 +127,7 @@
 6.060:hsvr.expect pelvis_abs_z >= -1000000000 record t+3.55 s: pelvis_abs_z
 6.065:hsvr.expect cap_pelvis_xy >= -1000000000 record t+3.55 s: cap_pelvis_xy
 6.070:hsvr.expect cap_vz >= -1000000000 record t+3.55 s: cap_vz
-6.075:hsvr.expect move_mode >= -1000000000 record t+3.55 s: move_mode
+6.075:hsvr.expect cap_mode >= -1000000000 record t+3.55 s: cap_mode
 6.080:hsvr.expect posed >= -1000000000 record t+3.55 s: posed
 6.085:hsvr.expect inj_down >= -1000000000 record t+3.55 s: inj_down
 6.300:hsvr.expect var:Fallen >= -1000000000 record t+3.80 s: var:Fallen
@@ -135,7 +135,7 @@
 6.310:hsvr.expect pelvis_abs_z >= -1000000000 record t+3.80 s: pelvis_abs_z
 6.315:hsvr.expect cap_pelvis_xy >= -1000000000 record t+3.80 s: cap_pelvis_xy
 6.320:hsvr.expect cap_vz >= -1000000000 record t+3.80 s: cap_vz
-6.325:hsvr.expect move_mode >= -1000000000 record t+3.80 s: move_mode
+6.325:hsvr.expect cap_mode >= -1000000000 record t+3.80 s: cap_mode
 6.330:hsvr.expect posed >= -1000000000 record t+3.80 s: posed
 6.335:hsvr.expect inj_down >= -1000000000 record t+3.80 s: inj_down
 6.550:hsvr.expect var:Fallen >= -1000000000 record t+4.05 s: var:Fallen
@@ -143,7 +143,7 @@
 6.560:hsvr.expect pelvis_abs_z >= -1000000000 record t+4.05 s: pelvis_abs_z
 6.565:hsvr.expect cap_pelvis_xy >= -1000000000 record t+4.05 s: cap_pelvis_xy
 6.570:hsvr.expect cap_vz >= -1000000000 record t+4.05 s: cap_vz
-6.575:hsvr.expect move_mode >= -1000000000 record t+4.05 s: move_mode
+6.575:hsvr.expect cap_mode >= -1000000000 record t+4.05 s: cap_mode
 6.580:hsvr.expect posed >= -1000000000 record t+4.05 s: posed
 6.585:hsvr.expect inj_down >= -1000000000 record t+4.05 s: inj_down
 6.800:hsvr.expect var:Fallen >= -1000000000 record t+4.30 s: var:Fallen
@@ -151,7 +151,7 @@
 6.810:hsvr.expect pelvis_abs_z >= -1000000000 record t+4.30 s: pelvis_abs_z
 6.815:hsvr.expect cap_pelvis_xy >= -1000000000 record t+4.30 s: cap_pelvis_xy
 6.820:hsvr.expect cap_vz >= -1000000000 record t+4.30 s: cap_vz
-6.825:hsvr.expect move_mode >= -1000000000 record t+4.30 s: move_mode
+6.825:hsvr.expect cap_mode >= -1000000000 record t+4.30 s: cap_mode
 6.830:hsvr.expect posed >= -1000000000 record t+4.30 s: posed
 6.835:hsvr.expect inj_down >= -1000000000 record t+4.30 s: inj_down
 7.050:hsvr.expect var:Fallen >= -1000000000 record t+4.55 s: var:Fallen
@@ -159,7 +159,7 @@
 7.060:hsvr.expect pelvis_abs_z >= -1000000000 record t+4.55 s: pelvis_abs_z
 7.065:hsvr.expect cap_pelvis_xy >= -1000000000 record t+4.55 s: cap_pelvis_xy
 7.070:hsvr.expect cap_vz >= -1000000000 record t+4.55 s: cap_vz
-7.075:hsvr.expect move_mode >= -1000000000 record t+4.55 s: move_mode
+7.075:hsvr.expect cap_mode >= -1000000000 record t+4.55 s: cap_mode
 7.080:hsvr.expect posed >= -1000000000 record t+4.55 s: posed
 7.085:hsvr.expect inj_down >= -1000000000 record t+4.55 s: inj_down
 7.300:hsvr.expect var:Fallen >= -1000000000 record t+4.80 s: var:Fallen
@@ -167,7 +167,7 @@
 7.310:hsvr.expect pelvis_abs_z >= -1000000000 record t+4.80 s: pelvis_abs_z
 7.315:hsvr.expect cap_pelvis_xy >= -1000000000 record t+4.80 s: cap_pelvis_xy
 7.320:hsvr.expect cap_vz >= -1000000000 record t+4.80 s: cap_vz
-7.325:hsvr.expect move_mode >= -1000000000 record t+4.80 s: move_mode
+7.325:hsvr.expect cap_mode >= -1000000000 record t+4.80 s: cap_mode
 7.330:hsvr.expect posed >= -1000000000 record t+4.80 s: posed
 7.335:hsvr.expect inj_down >= -1000000000 record t+4.80 s: inj_down
 7.550:hsvr.expect var:Fallen >= -1000000000 record t+5.05 s: var:Fallen
@@ -175,7 +175,7 @@
 7.560:hsvr.expect pelvis_abs_z >= -1000000000 record t+5.05 s: pelvis_abs_z
 7.565:hsvr.expect cap_pelvis_xy >= -1000000000 record t+5.05 s: cap_pelvis_xy
 7.570:hsvr.expect cap_vz >= -1000000000 record t+5.05 s: cap_vz
-7.575:hsvr.expect move_mode >= -1000000000 record t+5.05 s: move_mode
+7.575:hsvr.expect cap_mode >= -1000000000 record t+5.05 s: cap_mode
 7.580:hsvr.expect posed >= -1000000000 record t+5.05 s: posed
 7.585:hsvr.expect inj_down >= -1000000000 record t+5.05 s: inj_down
 7.800:hsvr.expect var:Fallen >= -1000000000 record t+5.30 s: var:Fallen
@@ -183,7 +183,7 @@
 7.810:hsvr.expect pelvis_abs_z >= -1000000000 record t+5.30 s: pelvis_abs_z
 7.815:hsvr.expect cap_pelvis_xy >= -1000000000 record t+5.30 s: cap_pelvis_xy
 7.820:hsvr.expect cap_vz >= -1000000000 record t+5.30 s: cap_vz
-7.825:hsvr.expect move_mode >= -1000000000 record t+5.30 s: move_mode
+7.825:hsvr.expect cap_mode >= -1000000000 record t+5.30 s: cap_mode
 7.830:hsvr.expect posed >= -1000000000 record t+5.30 s: posed
 7.835:hsvr.expect inj_down >= -1000000000 record t+5.30 s: inj_down
 8.050:hsvr.expect var:Fallen >= -1000000000 record t+5.55 s: var:Fallen
@@ -191,7 +191,7 @@
 8.060:hsvr.expect pelvis_abs_z >= -1000000000 record t+5.55 s: pelvis_abs_z
 8.065:hsvr.expect cap_pelvis_xy >= -1000000000 record t+5.55 s: cap_pelvis_xy
 8.070:hsvr.expect cap_vz >= -1000000000 record t+5.55 s: cap_vz
-8.075:hsvr.expect move_mode >= -1000000000 record t+5.55 s: move_mode
+8.075:hsvr.expect cap_mode >= -1000000000 record t+5.55 s: cap_mode
 8.080:hsvr.expect posed >= -1000000000 record t+5.55 s: posed
 8.085:hsvr.expect inj_down >= -1000000000 record t+5.55 s: inj_down
 8.300:hsvr.expect var:Fallen >= -1000000000 record t+5.80 s: var:Fallen
@@ -199,7 +199,7 @@
 8.310:hsvr.expect pelvis_abs_z >= -1000000000 record t+5.80 s: pelvis_abs_z
 8.315:hsvr.expect cap_pelvis_xy >= -1000000000 record t+5.80 s: cap_pelvis_xy
 8.320:hsvr.expect cap_vz >= -1000000000 record t+5.80 s: cap_vz
-8.325:hsvr.expect move_mode >= -1000000000 record t+5.80 s: move_mode
+8.325:hsvr.expect cap_mode >= -1000000000 record t+5.80 s: cap_mode
 8.330:hsvr.expect posed >= -1000000000 record t+5.80 s: posed
 8.335:hsvr.expect inj_down >= -1000000000 record t+5.80 s: inj_down
 8.550:hsvr.expect var:Fallen >= -1000000000 record t+6.05 s: var:Fallen
@@ -207,7 +207,7 @@
 8.560:hsvr.expect pelvis_abs_z >= -1000000000 record t+6.05 s: pelvis_abs_z
 8.565:hsvr.expect cap_pelvis_xy >= -1000000000 record t+6.05 s: cap_pelvis_xy
 8.570:hsvr.expect cap_vz >= -1000000000 record t+6.05 s: cap_vz
-8.575:hsvr.expect move_mode >= -1000000000 record t+6.05 s: move_mode
+8.575:hsvr.expect cap_mode >= -1000000000 record t+6.05 s: cap_mode
 8.580:hsvr.expect posed >= -1000000000 record t+6.05 s: posed
 8.585:hsvr.expect inj_down >= -1000000000 record t+6.05 s: inj_down
 8.800:hsvr.expect var:Fallen >= -1000000000 record t+6.30 s: var:Fallen
@@ -215,7 +215,7 @@
 8.810:hsvr.expect pelvis_abs_z >= -1000000000 record t+6.30 s: pelvis_abs_z
 8.815:hsvr.expect cap_pelvis_xy >= -1000000000 record t+6.30 s: cap_pelvis_xy
 8.820:hsvr.expect cap_vz >= -1000000000 record t+6.30 s: cap_vz
-8.825:hsvr.expect move_mode >= -1000000000 record t+6.30 s: move_mode
+8.825:hsvr.expect cap_mode >= -1000000000 record t+6.30 s: cap_mode
 8.830:hsvr.expect posed >= -1000000000 record t+6.30 s: posed
 8.835:hsvr.expect inj_down >= -1000000000 record t+6.30 s: inj_down
 9.050:hsvr.expect var:Fallen >= -1000000000 record t+6.55 s: var:Fallen
@@ -223,7 +223,7 @@
 9.060:hsvr.expect pelvis_abs_z >= -1000000000 record t+6.55 s: pelvis_abs_z
 9.065:hsvr.expect cap_pelvis_xy >= -1000000000 record t+6.55 s: cap_pelvis_xy
 9.070:hsvr.expect cap_vz >= -1000000000 record t+6.55 s: cap_vz
-9.075:hsvr.expect move_mode >= -1000000000 record t+6.55 s: move_mode
+9.075:hsvr.expect cap_mode >= -1000000000 record t+6.55 s: cap_mode
 9.080:hsvr.expect posed >= -1000000000 record t+6.55 s: posed
 9.085:hsvr.expect inj_down >= -1000000000 record t+6.55 s: inj_down
 9.300:hsvr.expect var:Fallen >= -1000000000 record t+6.80 s: var:Fallen
@@ -231,7 +231,7 @@
 9.310:hsvr.expect pelvis_abs_z >= -1000000000 record t+6.80 s: pelvis_abs_z
 9.315:hsvr.expect cap_pelvis_xy >= -1000000000 record t+6.80 s: cap_pelvis_xy
 9.320:hsvr.expect cap_vz >= -1000000000 record t+6.80 s: cap_vz
-9.325:hsvr.expect move_mode >= -1000000000 record t+6.80 s: move_mode
+9.325:hsvr.expect cap_mode >= -1000000000 record t+6.80 s: cap_mode
 9.330:hsvr.expect posed >= -1000000000 record t+6.80 s: posed
 9.335:hsvr.expect inj_down >= -1000000000 record t+6.80 s: inj_down
 9.550:hsvr.expect var:Fallen >= -1000000000 record t+7.05 s: var:Fallen
@@ -239,7 +239,7 @@
 9.560:hsvr.expect pelvis_abs_z >= -1000000000 record t+7.05 s: pelvis_abs_z
 9.565:hsvr.expect cap_pelvis_xy >= -1000000000 record t+7.05 s: cap_pelvis_xy
 9.570:hsvr.expect cap_vz >= -1000000000 record t+7.05 s: cap_vz
-9.575:hsvr.expect move_mode >= -1000000000 record t+7.05 s: move_mode
+9.575:hsvr.expect cap_mode >= -1000000000 record t+7.05 s: cap_mode
 9.580:hsvr.expect posed >= -1000000000 record t+7.05 s: posed
 9.585:hsvr.expect inj_down >= -1000000000 record t+7.05 s: inj_down
 9.800:hsvr.expect var:Fallen >= -1000000000 record t+7.30 s: var:Fallen
@@ -247,7 +247,7 @@
 9.810:hsvr.expect pelvis_abs_z >= -1000000000 record t+7.30 s: pelvis_abs_z
 9.815:hsvr.expect cap_pelvis_xy >= -1000000000 record t+7.30 s: cap_pelvis_xy
 9.820:hsvr.expect cap_vz >= -1000000000 record t+7.30 s: cap_vz
-9.825:hsvr.expect move_mode >= -1000000000 record t+7.30 s: move_mode
+9.825:hsvr.expect cap_mode >= -1000000000 record t+7.30 s: cap_mode
 9.830:hsvr.expect posed >= -1000000000 record t+7.30 s: posed
 9.835:hsvr.expect inj_down >= -1000000000 record t+7.30 s: inj_down
 10.050:hsvr.expect var:Fallen >= -1000000000 record t+7.55 s: var:Fallen
@@ -255,7 +255,7 @@
 10.060:hsvr.expect pelvis_abs_z >= -1000000000 record t+7.55 s: pelvis_abs_z
 10.065:hsvr.expect cap_pelvis_xy >= -1000000000 record t+7.55 s: cap_pelvis_xy
 10.070:hsvr.expect cap_vz >= -1000000000 record t+7.55 s: cap_vz
-10.075:hsvr.expect move_mode >= -1000000000 record t+7.55 s: move_mode
+10.075:hsvr.expect cap_mode >= -1000000000 record t+7.55 s: cap_mode
 10.080:hsvr.expect posed >= -1000000000 record t+7.55 s: posed
 10.085:hsvr.expect inj_down >= -1000000000 record t+7.55 s: inj_down
 10.300:hsvr.expect var:Fallen >= -1000000000 record t+7.80 s: var:Fallen
@@ -263,7 +263,7 @@
 10.310:hsvr.expect pelvis_abs_z >= -1000000000 record t+7.80 s: pelvis_abs_z
 10.315:hsvr.expect cap_pelvis_xy >= -1000000000 record t+7.80 s: cap_pelvis_xy
 10.320:hsvr.expect cap_vz >= -1000000000 record t+7.80 s: cap_vz
-10.325:hsvr.expect move_mode >= -1000000000 record t+7.80 s: move_mode
+10.325:hsvr.expect cap_mode >= -1000000000 record t+7.80 s: cap_mode
 10.330:hsvr.expect posed >= -1000000000 record t+7.80 s: posed
 10.335:hsvr.expect inj_down >= -1000000000 record t+7.80 s: inj_down
 10.550:hsvr.expect var:Fallen >= -1000000000 record t+8.05 s: var:Fallen
@@ -271,7 +271,7 @@
 10.560:hsvr.expect pelvis_abs_z >= -1000000000 record t+8.05 s: pelvis_abs_z
 10.565:hsvr.expect cap_pelvis_xy >= -1000000000 record t+8.05 s: cap_pelvis_xy
 10.570:hsvr.expect cap_vz >= -1000000000 record t+8.05 s: cap_vz
-10.575:hsvr.expect move_mode >= -1000000000 record t+8.05 s: move_mode
+10.575:hsvr.expect cap_mode >= -1000000000 record t+8.05 s: cap_mode
 10.580:hsvr.expect posed >= -1000000000 record t+8.05 s: posed
 10.585:hsvr.expect inj_down >= -1000000000 record t+8.05 s: inj_down
 10.800:hsvr.expect var:Fallen >= -1000000000 record t+8.30 s: var:Fallen
@@ -279,7 +279,7 @@
 10.810:hsvr.expect pelvis_abs_z >= -1000000000 record t+8.30 s: pelvis_abs_z
 10.815:hsvr.expect cap_pelvis_xy >= -1000000000 record t+8.30 s: cap_pelvis_xy
 10.820:hsvr.expect cap_vz >= -1000000000 record t+8.30 s: cap_vz
-10.825:hsvr.expect move_mode >= -1000000000 record t+8.30 s: move_mode
+10.825:hsvr.expect cap_mode >= -1000000000 record t+8.30 s: cap_mode
 10.830:hsvr.expect posed >= -1000000000 record t+8.30 s: posed
 10.835:hsvr.expect inj_down >= -1000000000 record t+8.30 s: inj_down
 11.050:hsvr.expect var:Fallen >= -1000000000 record t+8.55 s: var:Fallen
@@ -287,7 +287,7 @@
 11.060:hsvr.expect pelvis_abs_z >= -1000000000 record t+8.55 s: pelvis_abs_z
 11.065:hsvr.expect cap_pelvis_xy >= -1000000000 record t+8.55 s: cap_pelvis_xy
 11.070:hsvr.expect cap_vz >= -1000000000 record t+8.55 s: cap_vz
-11.075:hsvr.expect move_mode >= -1000000000 record t+8.55 s: move_mode
+11.075:hsvr.expect cap_mode >= -1000000000 record t+8.55 s: cap_mode
 11.080:hsvr.expect posed >= -1000000000 record t+8.55 s: posed
 11.085:hsvr.expect inj_down >= -1000000000 record t+8.55 s: inj_down
 11.300:hsvr.expect var:Fallen >= -1000000000 record t+8.80 s: var:Fallen
@@ -295,7 +295,7 @@
 11.310:hsvr.expect pelvis_abs_z >= -1000000000 record t+8.80 s: pelvis_abs_z
 11.315:hsvr.expect cap_pelvis_xy >= -1000000000 record t+8.80 s: cap_pelvis_xy
 11.320:hsvr.expect cap_vz >= -1000000000 record t+8.80 s: cap_vz
-11.325:hsvr.expect move_mode >= -1000000000 record t+8.80 s: move_mode
+11.325:hsvr.expect cap_mode >= -1000000000 record t+8.80 s: cap_mode
 11.330:hsvr.expect posed >= -1000000000 record t+8.80 s: posed
 11.335:hsvr.expect inj_down >= -1000000000 record t+8.80 s: inj_down
 11.550:hsvr.expect var:Fallen >= -1000000000 record t+9.05 s: var:Fallen
@@ -303,7 +303,7 @@
 11.560:hsvr.expect pelvis_abs_z >= -1000000000 record t+9.05 s: pelvis_abs_z
 11.565:hsvr.expect cap_pelvis_xy >= -1000000000 record t+9.05 s: cap_pelvis_xy
 11.570:hsvr.expect cap_vz >= -1000000000 record t+9.05 s: cap_vz
-11.575:hsvr.expect move_mode >= -1000000000 record t+9.05 s: move_mode
+11.575:hsvr.expect cap_mode >= -1000000000 record t+9.05 s: cap_mode
 11.580:hsvr.expect posed >= -1000000000 record t+9.05 s: posed
 11.585:hsvr.expect inj_down >= -1000000000 record t+9.05 s: inj_down
 11.800:hsvr.expect var:Fallen >= -1000000000 record t+9.30 s: var:Fallen
@@ -311,7 +311,7 @@
 11.810:hsvr.expect pelvis_abs_z >= -1000000000 record t+9.30 s: pelvis_abs_z
 11.815:hsvr.expect cap_pelvis_xy >= -1000000000 record t+9.30 s: cap_pelvis_xy
 11.820:hsvr.expect cap_vz >= -1000000000 record t+9.30 s: cap_vz
-11.825:hsvr.expect move_mode >= -1000000000 record t+9.30 s: move_mode
+11.825:hsvr.expect cap_mode >= -1000000000 record t+9.30 s: cap_mode
 11.830:hsvr.expect posed >= -1000000000 record t+9.30 s: posed
 11.835:hsvr.expect inj_down >= -1000000000 record t+9.30 s: inj_down
 12.050:hsvr.expect var:Fallen >= -1000000000 record t+9.55 s: var:Fallen
@@ -319,7 +319,7 @@
 12.060:hsvr.expect pelvis_abs_z >= -1000000000 record t+9.55 s: pelvis_abs_z
 12.065:hsvr.expect cap_pelvis_xy >= -1000000000 record t+9.55 s: cap_pelvis_xy
 12.070:hsvr.expect cap_vz >= -1000000000 record t+9.55 s: cap_vz
-12.075:hsvr.expect move_mode >= -1000000000 record t+9.55 s: move_mode
+12.075:hsvr.expect cap_mode >= -1000000000 record t+9.55 s: cap_mode
 12.080:hsvr.expect posed >= -1000000000 record t+9.55 s: posed
 12.085:hsvr.expect inj_down >= -1000000000 record t+9.55 s: inj_down
 12.300:hsvr.expect var:Fallen >= -1000000000 record t+9.80 s: var:Fallen
@@ -327,7 +327,7 @@
 12.310:hsvr.expect pelvis_abs_z >= -1000000000 record t+9.80 s: pelvis_abs_z
 12.315:hsvr.expect cap_pelvis_xy >= -1000000000 record t+9.80 s: cap_pelvis_xy
 12.320:hsvr.expect cap_vz >= -1000000000 record t+9.80 s: cap_vz
-12.325:hsvr.expect move_mode >= -1000000000 record t+9.80 s: move_mode
+12.325:hsvr.expect cap_mode >= -1000000000 record t+9.80 s: cap_mode
 12.330:hsvr.expect posed >= -1000000000 record t+9.80 s: posed
 12.335:hsvr.expect inj_down >= -1000000000 record t+9.80 s: inj_down
 12.550:hsvr.expect var:Fallen >= -1000000000 record t+10.05 s: var:Fallen
@@ -335,7 +335,7 @@
 12.560:hsvr.expect pelvis_abs_z >= -1000000000 record t+10.05 s: pelvis_abs_z
 12.565:hsvr.expect cap_pelvis_xy >= -1000000000 record t+10.05 s: cap_pelvis_xy
 12.570:hsvr.expect cap_vz >= -1000000000 record t+10.05 s: cap_vz
-12.575:hsvr.expect move_mode >= -1000000000 record t+10.05 s: move_mode
+12.575:hsvr.expect cap_mode >= -1000000000 record t+10.05 s: cap_mode
 12.580:hsvr.expect posed >= -1000000000 record t+10.05 s: posed
 12.585:hsvr.expect inj_down >= -1000000000 record t+10.05 s: inj_down
 12.800:hsvr.expect var:Fallen >= -1000000000 record t+10.30 s: var:Fallen
@@ -343,7 +343,7 @@
 12.810:hsvr.expect pelvis_abs_z >= -1000000000 record t+10.30 s: pelvis_abs_z
 12.815:hsvr.expect cap_pelvis_xy >= -1000000000 record t+10.30 s: cap_pelvis_xy
 12.820:hsvr.expect cap_vz >= -1000000000 record t+10.30 s: cap_vz
-12.825:hsvr.expect move_mode >= -1000000000 record t+10.30 s: move_mode
+12.825:hsvr.expect cap_mode >= -1000000000 record t+10.30 s: cap_mode
 12.830:hsvr.expect posed >= -1000000000 record t+10.30 s: posed
 12.835:hsvr.expect inj_down >= -1000000000 record t+10.30 s: inj_down
 13.050:hsvr.expect var:Fallen >= -1000000000 record t+10.55 s: var:Fallen
@@ -351,7 +351,7 @@
 13.060:hsvr.expect pelvis_abs_z >= -1000000000 record t+10.55 s: pelvis_abs_z
 13.065:hsvr.expect cap_pelvis_xy >= -1000000000 record t+10.55 s: cap_pelvis_xy
 13.070:hsvr.expect cap_vz >= -1000000000 record t+10.55 s: cap_vz
-13.075:hsvr.expect move_mode >= -1000000000 record t+10.55 s: move_mode
+13.075:hsvr.expect cap_mode >= -1000000000 record t+10.55 s: cap_mode
 13.080:hsvr.expect posed >= -1000000000 record t+10.55 s: posed
 13.085:hsvr.expect inj_down >= -1000000000 record t+10.55 s: inj_down
 13.300:hsvr.expect var:Fallen >= -1000000000 record t+10.80 s: var:Fallen
@@ -359,7 +359,7 @@
 13.310:hsvr.expect pelvis_abs_z >= -1000000000 record t+10.80 s: pelvis_abs_z
 13.315:hsvr.expect cap_pelvis_xy >= -1000000000 record t+10.80 s: cap_pelvis_xy
 13.320:hsvr.expect cap_vz >= -1000000000 record t+10.80 s: cap_vz
-13.325:hsvr.expect move_mode >= -1000000000 record t+10.80 s: move_mode
+13.325:hsvr.expect cap_mode >= -1000000000 record t+10.80 s: cap_mode
 13.330:hsvr.expect posed >= -1000000000 record t+10.80 s: posed
 13.335:hsvr.expect inj_down >= -1000000000 record t+10.80 s: inj_down
 13.550:hsvr.expect var:Fallen >= -1000000000 record t+11.05 s: var:Fallen
@@ -367,7 +367,7 @@
 13.560:hsvr.expect pelvis_abs_z >= -1000000000 record t+11.05 s: pelvis_abs_z
 13.565:hsvr.expect cap_pelvis_xy >= -1000000000 record t+11.05 s: cap_pelvis_xy
 13.570:hsvr.expect cap_vz >= -1000000000 record t+11.05 s: cap_vz
-13.575:hsvr.expect move_mode >= -1000000000 record t+11.05 s: move_mode
+13.575:hsvr.expect cap_mode >= -1000000000 record t+11.05 s: cap_mode
 13.580:hsvr.expect posed >= -1000000000 record t+11.05 s: posed
 13.585:hsvr.expect inj_down >= -1000000000 record t+11.05 s: inj_down
 13.800:hsvr.expect var:Fallen >= -1000000000 record t+11.30 s: var:Fallen
@@ -375,7 +375,7 @@
 13.810:hsvr.expect pelvis_abs_z >= -1000000000 record t+11.30 s: pelvis_abs_z
 13.815:hsvr.expect cap_pelvis_xy >= -1000000000 record t+11.30 s: cap_pelvis_xy
 13.820:hsvr.expect cap_vz >= -1000000000 record t+11.30 s: cap_vz
-13.825:hsvr.expect move_mode >= -1000000000 record t+11.30 s: move_mode
+13.825:hsvr.expect cap_mode >= -1000000000 record t+11.30 s: cap_mode
 13.830:hsvr.expect posed >= -1000000000 record t+11.30 s: posed
 13.835:hsvr.expect inj_down >= -1000000000 record t+11.30 s: inj_down
 14.050:hsvr.expect var:Fallen >= -1000000000 record t+11.55 s: var:Fallen
@@ -383,7 +383,7 @@
 14.060:hsvr.expect pelvis_abs_z >= -1000000000 record t+11.55 s: pelvis_abs_z
 14.065:hsvr.expect cap_pelvis_xy >= -1000000000 record t+11.55 s: cap_pelvis_xy
 14.070:hsvr.expect cap_vz >= -1000000000 record t+11.55 s: cap_vz
-14.075:hsvr.expect move_mode >= -1000000000 record t+11.55 s: move_mode
+14.075:hsvr.expect cap_mode >= -1000000000 record t+11.55 s: cap_mode
 14.080:hsvr.expect posed >= -1000000000 record t+11.55 s: posed
 14.085:hsvr.expect inj_down >= -1000000000 record t+11.55 s: inj_down
 14.300:hsvr.expect var:Fallen >= -1000000000 record t+11.80 s: var:Fallen
@@ -391,7 +391,7 @@
 14.310:hsvr.expect pelvis_abs_z >= -1000000000 record t+11.80 s: pelvis_abs_z
 14.315:hsvr.expect cap_pelvis_xy >= -1000000000 record t+11.80 s: cap_pelvis_xy
 14.320:hsvr.expect cap_vz >= -1000000000 record t+11.80 s: cap_vz
-14.325:hsvr.expect move_mode >= -1000000000 record t+11.80 s: move_mode
+14.325:hsvr.expect cap_mode >= -1000000000 record t+11.80 s: cap_mode
 14.330:hsvr.expect posed >= -1000000000 record t+11.80 s: posed
 14.335:hsvr.expect inj_down >= -1000000000 record t+11.80 s: inj_down
 14.550:hsvr.expect var:Fallen >= -1000000000 record t+12.05 s: var:Fallen
@@ -399,7 +399,7 @@
 14.560:hsvr.expect pelvis_abs_z >= -1000000000 record t+12.05 s: pelvis_abs_z
 14.565:hsvr.expect cap_pelvis_xy >= -1000000000 record t+12.05 s: cap_pelvis_xy
 14.570:hsvr.expect cap_vz >= -1000000000 record t+12.05 s: cap_vz
-14.575:hsvr.expect move_mode >= -1000000000 record t+12.05 s: move_mode
+14.575:hsvr.expect cap_mode >= -1000000000 record t+12.05 s: cap_mode
 14.580:hsvr.expect posed >= -1000000000 record t+12.05 s: posed
 14.585:hsvr.expect inj_down >= -1000000000 record t+12.05 s: inj_down
 14.800:hsvr.expect var:Fallen >= -1000000000 record t+12.30 s: var:Fallen
@@ -407,7 +407,7 @@
 14.810:hsvr.expect pelvis_abs_z >= -1000000000 record t+12.30 s: pelvis_abs_z
 14.815:hsvr.expect cap_pelvis_xy >= -1000000000 record t+12.30 s: cap_pelvis_xy
 14.820:hsvr.expect cap_vz >= -1000000000 record t+12.30 s: cap_vz
-14.825:hsvr.expect move_mode >= -1000000000 record t+12.30 s: move_mode
+14.825:hsvr.expect cap_mode >= -1000000000 record t+12.30 s: cap_mode
 14.830:hsvr.expect posed >= -1000000000 record t+12.30 s: posed
 14.835:hsvr.expect inj_down >= -1000000000 record t+12.30 s: inj_down
 15.050:hsvr.expect var:Fallen >= -1000000000 record t+12.55 s: var:Fallen
@@ -415,7 +415,7 @@
 15.060:hsvr.expect pelvis_abs_z >= -1000000000 record t+12.55 s: pelvis_abs_z
 15.065:hsvr.expect cap_pelvis_xy >= -1000000000 record t+12.55 s: cap_pelvis_xy
 15.070:hsvr.expect cap_vz >= -1000000000 record t+12.55 s: cap_vz
-15.075:hsvr.expect move_mode >= -1000000000 record t+12.55 s: move_mode
+15.075:hsvr.expect cap_mode >= -1000000000 record t+12.55 s: cap_mode
 15.080:hsvr.expect posed >= -1000000000 record t+12.55 s: posed
 15.085:hsvr.expect inj_down >= -1000000000 record t+12.55 s: inj_down
 15.300:hsvr.expect var:Fallen >= -1000000000 record t+12.80 s: var:Fallen
@@ -423,7 +423,7 @@
 15.310:hsvr.expect pelvis_abs_z >= -1000000000 record t+12.80 s: pelvis_abs_z
 15.315:hsvr.expect cap_pelvis_xy >= -1000000000 record t+12.80 s: cap_pelvis_xy
 15.320:hsvr.expect cap_vz >= -1000000000 record t+12.80 s: cap_vz
-15.325:hsvr.expect move_mode >= -1000000000 record t+12.80 s: move_mode
+15.325:hsvr.expect cap_mode >= -1000000000 record t+12.80 s: cap_mode
 15.330:hsvr.expect posed >= -1000000000 record t+12.80 s: posed
 15.335:hsvr.expect inj_down >= -1000000000 record t+12.80 s: inj_down
 15.550:hsvr.expect var:Fallen >= -1000000000 record t+13.05 s: var:Fallen
@@ -431,7 +431,7 @@
 15.560:hsvr.expect pelvis_abs_z >= -1000000000 record t+13.05 s: pelvis_abs_z
 15.565:hsvr.expect cap_pelvis_xy >= -1000000000 record t+13.05 s: cap_pelvis_xy
 15.570:hsvr.expect cap_vz >= -1000000000 record t+13.05 s: cap_vz
-15.575:hsvr.expect move_mode >= -1000000000 record t+13.05 s: move_mode
+15.575:hsvr.expect cap_mode >= -1000000000 record t+13.05 s: cap_mode
 15.580:hsvr.expect posed >= -1000000000 record t+13.05 s: posed
 15.585:hsvr.expect inj_down >= -1000000000 record t+13.05 s: inj_down
 15.800:hsvr.expect var:Fallen >= -1000000000 record t+13.30 s: var:Fallen
@@ -439,7 +439,7 @@
 15.810:hsvr.expect pelvis_abs_z >= -1000000000 record t+13.30 s: pelvis_abs_z
 15.815:hsvr.expect cap_pelvis_xy >= -1000000000 record t+13.30 s: cap_pelvis_xy
 15.820:hsvr.expect cap_vz >= -1000000000 record t+13.30 s: cap_vz
-15.825:hsvr.expect move_mode >= -1000000000 record t+13.30 s: move_mode
+15.825:hsvr.expect cap_mode >= -1000000000 record t+13.30 s: cap_mode
 15.830:hsvr.expect posed >= -1000000000 record t+13.30 s: posed
 15.835:hsvr.expect inj_down >= -1000000000 record t+13.30 s: inj_down
 16.050:hsvr.expect var:Fallen >= -1000000000 record t+13.55 s: var:Fallen
@@ -447,7 +447,7 @@
 16.060:hsvr.expect pelvis_abs_z >= -1000000000 record t+13.55 s: pelvis_abs_z
 16.065:hsvr.expect cap_pelvis_xy >= -1000000000 record t+13.55 s: cap_pelvis_xy
 16.070:hsvr.expect cap_vz >= -1000000000 record t+13.55 s: cap_vz
-16.075:hsvr.expect move_mode >= -1000000000 record t+13.55 s: move_mode
+16.075:hsvr.expect cap_mode >= -1000000000 record t+13.55 s: cap_mode
 16.080:hsvr.expect posed >= -1000000000 record t+13.55 s: posed
 16.085:hsvr.expect inj_down >= -1000000000 record t+13.55 s: inj_down
 16.300:hsvr.expect var:Fallen >= -1000000000 record t+13.80 s: var:Fallen
@@ -455,7 +455,7 @@
 16.310:hsvr.expect pelvis_abs_z >= -1000000000 record t+13.80 s: pelvis_abs_z
 16.315:hsvr.expect cap_pelvis_xy >= -1000000000 record t+13.80 s: cap_pelvis_xy
 16.320:hsvr.expect cap_vz >= -1000000000 record t+13.80 s: cap_vz
-16.325:hsvr.expect move_mode >= -1000000000 record t+13.80 s: move_mode
+16.325:hsvr.expect cap_mode >= -1000000000 record t+13.80 s: cap_mode
 16.330:hsvr.expect posed >= -1000000000 record t+13.80 s: posed
 16.335:hsvr.expect inj_down >= -1000000000 record t+13.80 s: inj_down
 16.550:hsvr.expect var:Fallen >= -1000000000 record t+14.05 s: var:Fallen
@@ -463,7 +463,7 @@
 16.560:hsvr.expect pelvis_abs_z >= -1000000000 record t+14.05 s: pelvis_abs_z
 16.565:hsvr.expect cap_pelvis_xy >= -1000000000 record t+14.05 s: cap_pelvis_xy
 16.570:hsvr.expect cap_vz >= -1000000000 record t+14.05 s: cap_vz
-16.575:hsvr.expect move_mode >= -1000000000 record t+14.05 s: move_mode
+16.575:hsvr.expect cap_mode >= -1000000000 record t+14.05 s: cap_mode
 16.580:hsvr.expect posed >= -1000000000 record t+14.05 s: posed
 16.585:hsvr.expect inj_down >= -1000000000 record t+14.05 s: inj_down
 16.800:hsvr.expect var:Fallen >= -1000000000 record t+14.30 s: var:Fallen
@@ -471,7 +471,7 @@
 16.810:hsvr.expect pelvis_abs_z >= -1000000000 record t+14.30 s: pelvis_abs_z
 16.815:hsvr.expect cap_pelvis_xy >= -1000000000 record t+14.30 s: cap_pelvis_xy
 16.820:hsvr.expect cap_vz >= -1000000000 record t+14.30 s: cap_vz
-16.825:hsvr.expect move_mode >= -1000000000 record t+14.30 s: move_mode
+16.825:hsvr.expect cap_mode >= -1000000000 record t+14.30 s: cap_mode
 16.830:hsvr.expect posed >= -1000000000 record t+14.30 s: posed
 16.835:hsvr.expect inj_down >= -1000000000 record t+14.30 s: inj_down
 17.050:hsvr.expect var:Fallen >= -1000000000 record t+14.55 s: var:Fallen
@@ -479,7 +479,7 @@
 17.060:hsvr.expect pelvis_abs_z >= -1000000000 record t+14.55 s: pelvis_abs_z
 17.065:hsvr.expect cap_pelvis_xy >= -1000000000 record t+14.55 s: cap_pelvis_xy
 17.070:hsvr.expect cap_vz >= -1000000000 record t+14.55 s: cap_vz
-17.075:hsvr.expect move_mode >= -1000000000 record t+14.55 s: move_mode
+17.075:hsvr.expect cap_mode >= -1000000000 record t+14.55 s: cap_mode
 17.080:hsvr.expect posed >= -1000000000 record t+14.55 s: posed
 17.085:hsvr.expect inj_down >= -1000000000 record t+14.55 s: inj_down
 17.300:hsvr.expect var:Fallen >= -1000000000 record t+14.80 s: var:Fallen
@@ -487,7 +487,7 @@
 17.310:hsvr.expect pelvis_abs_z >= -1000000000 record t+14.80 s: pelvis_abs_z
 17.315:hsvr.expect cap_pelvis_xy >= -1000000000 record t+14.80 s: cap_pelvis_xy
 17.320:hsvr.expect cap_vz >= -1000000000 record t+14.80 s: cap_vz
-17.325:hsvr.expect move_mode >= -1000000000 record t+14.80 s: move_mode
+17.325:hsvr.expect cap_mode >= -1000000000 record t+14.80 s: cap_mode
 17.330:hsvr.expect posed >= -1000000000 record t+14.80 s: posed
 17.335:hsvr.expect inj_down >= -1000000000 record t+14.80 s: inj_down
 18.5:quit

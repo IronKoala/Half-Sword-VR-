@@ -3204,6 +3204,33 @@ namespace
                 HSVR_LOG("Injury: %s: physics on, the mod stops posing you; the view stays on his head",
                          g_inj.dead ? "you died, he ragdolls" : (g_inj.knocked_out ? "knocked out, he goes limp and falls" : "his legs gave way, the game's body falls"));
             }
+            // Diagnostic (fyu1tc round 10): the first 1.5 s after the hand-over, his pelvis and what the physics makes of his
+            // body (round 9: in 6 of 8 VR thigh cuts the body fell through the floor in 0.3-0.55 s; flat never does).
+            if (hsvr::now_seconds() - g_inj.out_since < 1.5)
+            {
+                hsvr::Vec3 pel{}, cap = actor_location(pawn);
+                bone_location(mesh, "pelvis", pel);
+                Call hv(mesh, STR("GetPhysicsLinearVelocity"));
+                hv.name(STR("BoneName"), bone_fname("pelvis"));
+                hsvr::Vec3 pv = hv.run() ? hv.vec() : hsvr::Vec3{};
+                Call ce(mesh, STR("GetCollisionEnabled"));
+                ce.run();
+                Call ot(mesh, STR("GetCollisionObjectType"));
+                ot.run();
+                int rs[3] = {-1, -1, -1};
+                for (int ch = 0; ch < 3; ++ch)
+                {
+                    Call r(mesh, STR("GetCollisionResponseToChannel"));
+                    r.byte(STR("Channel"), (uint8_t)ch);
+                    r.run();
+                    rs[ch] = byte_result(r);
+                }
+                HSVR_LOG("Injury handover t+%.3f: pelvis z %.1f (capsule z %.1f) v (%.0f, %.0f, %.0f), simulating pelvis %d thigh_r %d calf_r %d foot_r %d, "
+                         "mesh collision %d type %d, response WorldStatic %d WorldDynamic %d Pawn %d, Fallen %d",
+                         hsvr::now_seconds() - g_inj.out_since, pel.z, cap.z, pv.x, pv.y, pv.z, is_simulating(mesh, "pelvis"), is_simulating(mesh, "thigh_r"),
+                         is_simulating(mesh, "calf_r"), is_simulating(mesh, "foot_r"), byte_result(ce), byte_result(ot), rs[0], rs[1], rs[2],
+                         (int)bool_property(pawn, STR("Fallen")));
+            }
             g_pose_active.store(false);
             g_hold_capsule.store(false);
             knock_reset_body(); // the game's own body takes the pushes while he is down
@@ -41940,7 +41967,7 @@ namespace
         if (w == "inj_leg_l" || w == "inj_leg_r") { value = g_inj.pawn == pawn && g_inj.leg_out[w.back() == 'l' ? 0 : 1] ? 1.0 : 0.0; return true; }
         if (w == "inj_down") { value = g_inj.down_now ? 1.0 : 0.0; return true; }
         // Capsule vs body while the game's body has him (fyu1tc round 9): absolute heights, capsule velocity z, CharacterMovement mode.
-        if (w == "cap_z" || w == "pelvis_abs_z" || w == "cap_vz" || w == "move_mode" || w == "cap_pelvis_xy")
+        if (w == "cap_z" || w == "pelvis_abs_z" || w == "cap_vz" || w == "cap_mode" || w == "cap_pelvis_xy")
         {
             UObject* m = find_pawn_mesh();
             UObject* mv = pawn ? object_property(pawn, STR("CharacterMovement")) : nullptr;
@@ -41949,13 +41976,16 @@ namespace
             if (w == "cap_z" && pawn) value = a.z;
             else if (w == "pelvis_abs_z" && m && bone_location(m, "pelvis", b)) value = b.z;
             else if (w == "cap_pelvis_xy" && pawn && m && bone_location(m, "pelvis", b)) value = std::sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
-            else if (mv && w == "cap_vz")
+            else if (pawn && w == "cap_vz")
             {
-                double v[3] = {0, 0, 0};
-                if (FProperty* vp = prop_chain(mv, STR("Velocity"))) read_three(reinterpret_cast<uint8_t*>(mv) + vp->GetOffset_Internal(), vp, v), value = v[2];
+                Call gv(pawn, STR("GetVelocity"));
+                if (gv.run()) value = gv.vec().z;
             }
-            else if (mv && w == "move_mode")
-                if (FProperty* mp = prop_chain(mv, STR("MovementMode"))) value = *(reinterpret_cast<uint8_t*>(mv) + mp->GetOffset_Internal());
+            else if (mv && w == "cap_mode")
+            {
+                FProperty* mp = prop_chain(mv, STR("MovementMode"));
+                if (mp) value = *(reinterpret_cast<uint8_t*>(mv) + mp->GetOffset_Internal());
+            }
             return true;
         }
         if (w == "head_z" || w == "pelvis_z")
