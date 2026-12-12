@@ -23,4 +23,8 @@
 13.5:hsvr.expect foe_blows_hurt >= 0 (record) blows of yours that hurt him
 13.6:hsvr.expect foe_defend_ticks >= 0 (record) AI ticks guarded by the mod
 13.7:hsvr.expect foe_defend_free_ticks >= 0 (record) ticks a blade in his space was left to his attack
+13.8:hsvr.expect foe_point_beats >= 0 (record) times he beat your point aside
+13.9:hsvr.expect foe_point_sides >= 0 (record) times he stepped off its line
+14.0:hsvr.expect foe_point_weaves >= 0 (record) times he bobbed and weaved off it
+14.1:hsvr.expect foe_ripostes >= 0 (record) strikes right after a beat or parry
 16:hsvr.expect foe_health >= 0 (record) his health 3 s later

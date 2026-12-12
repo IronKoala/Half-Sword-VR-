@@ -26,7 +26,15 @@ def case(path):
         elif 'Threat: tip' in line: s['tip'] += 1; mm = re.search(r'tip (\d+) cm', line); tipmin = min(tipmin, int(mm.group(1)))
         elif 'Threat: blade held' in line: s['held'] += 1
         elif 'defends: aim' in line: s['defend'] += 1
-        elif 'Guard: blow' in line and ('he parries' in line or 'leans' in line): s['parry'] += 1
+        elif 'Guard: blow' in line:
+            if 'he parries' in line or 'leans' in line: s['parry'] += 1
+            if 'your point' in line:
+                s['point'] += 1
+                if 'beats' in line: s['beat'] += 1
+                if 'steps off' in line: s['side'] += 1
+                if 'weave' in line: s['weave'] += 1
+                mm = re.search(r'skill ([\d.]+)', line); s['skill'] = float(mm.group(1)) if mm else s['skill']
+        elif "beat done" in line: s['riposte'] += 1
         elif 'Stuck:' in line and 'is lodged' in line: s['lodged'] += 1
         elif 'FoeAim:' in line: s['foeswing'] += 1
         elif 'AiSee:' in line and 'DED 0' in line:
@@ -36,7 +44,7 @@ def case(path):
             s['aisee'] += 1
     capmax = max(caps) if caps else 0
     return dict(capmax=round(capmax), foe_dmg=round(foe_dmg, 1), you_dmg=round(you_dmg, 1), stab=s['stab'], bones=dict(bones.most_common(4)),
-                lodged=s['lodged'], tip=s['tip'], tipmin=tipmin if tipmin < 1e9 else '-', held=s['held'], defend=s['defend'], parry=s['parry'],
+                lodged=s['lodged'], tip=s['tip'], tipmin=tipmin if tipmin < 1e9 else '-', held=s['held'], defend=s['defend'], parry=s['parry'], point=s['point'], beat=s['beat'], side=s['side'], weave=s['weave'], riposte=s['riposte'], skill=s['skill'],
                 foeswing=s['foeswing'], modes=dict(modes), mindist=round(min(dists)) if dists else '-', failed=f"{s['failed']}/{s['aisee']}")
 
 root = sys.argv[1]

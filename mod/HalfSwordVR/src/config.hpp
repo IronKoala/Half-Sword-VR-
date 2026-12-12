@@ -511,6 +511,16 @@ namespace hsvr
         // A blade held in his space leaves a foe in attack mode to his own tick (the game strikes first at a blade within
         // 50-100 cm of his chest); the guard takeover then only acts outside attack mode. 0 = the Dec 8 takeover always.
         bool pose_vr_blade_defend_attack_free = true;
+        // Your point coming at a foe (aimed at his body line, its tip closing; a thrust or the point walked in) is always
+        // answered by a foe on his feet: beat it aside (his aim sweeps across your blade over foe_point_beat_s, slower the
+        // lower his skill, then he strikes), step off its line (the game's circle strafe + its dash, held foe_point_side_s),
+        // bob and weave. One answer below foe_point_two_skill (his Weapon Skill), two from it, all three from
+        // foe_point_three_skill. 0 = off: the slip/lean/parry rolls as for any blow (Matthew 2026-12-12).
+        bool foe_point_answers = true;
+        double foe_point_two_skill = 0.4;
+        double foe_point_three_skill = 0.75;
+        double foe_point_beat_s = 0.3;
+        double foe_point_side_s = 0.8;
         // A tip pointed at a foe (within pose_vr_stance_deg) within this of his body line counts as a blade in his space
         // (a thrust ready to go); 0 = off.
         double pose_vr_thrust_space_cm = 100.0;

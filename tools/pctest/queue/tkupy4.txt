@@ -1,2 +1,1 @@
-tools/pctest/cases/advance-thrust/list-r2.txt|installed|r2
 tools/pctest/cases/advance-thrust/list-r3.txt|build|r3
