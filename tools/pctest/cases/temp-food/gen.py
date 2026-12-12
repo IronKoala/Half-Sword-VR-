@@ -1,6 +1,8 @@
 # Generates the temperature/nutrient flat-vs-VR cases (thread 0m92i2). python gen.py
 VARS = ["Temperature", "Wetness", "Shivers", "Stamina", "Stamina_Burn", "Rest_Rate", "Nutrients_Due", "Body_Liquid",
         "In_Light_Meter_(Pre_Armor)", "Heat_Retention_Overall", "Fat_Rate", "Energy_Spent", "Health", "Muscle_Rate", "Aim_Swing_Speed", "Dodge_Rate", "Get_Up_Rate", "Dehydration"]
+import sys
+HARD = 8
 KNIGHT = "/Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight"
 
 def head(mode, title):
@@ -32,7 +34,7 @@ def case(mode, kind):
     dur = 36
     if kind == "swing":
         if mode == "vr":
-            s.append(f"{t0 + 0.3:.2f}:hsvr.arm_move 21 8")
+            s.append(f"{t0 + 0.3:.2f}:hsvr.arm_move 21 {HARD}")
             s.append(f"{t0 + 24:.2f}:hsvr.arm_move 1")
         else:
             t, sign = t0 + 0.3, 1
@@ -50,6 +52,8 @@ lines = ["# temp-food (thread 0m92i2): temperature/nutrient tick flat vs VR, idl
 for kind in ["cold", "hot", "starve", "swing"]:
     for mode in ["flat", "vr"]:
         open(f"steps-{kind}_{mode}.txt", "w").write("\n".join(case(mode, kind)) + "\n")
+HARD = 20  # stamina-aim's hard cuts (hand peak ~11 m/s), closer to the flat Left_Mouse 8 set
+open("steps-swing_vr_hard.txt", "w").write("\n".join(case("vr", "swing")) + "\n")
 for r in (1, 2):
     for kind in ["cold", "hot", "starve", "swing"]:
         for mode in ["flat", "vr"]:
