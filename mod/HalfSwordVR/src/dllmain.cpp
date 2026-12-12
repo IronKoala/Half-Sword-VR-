@@ -21774,6 +21774,26 @@ namespace
         }
         if (!cfg.pose_grab_button || !pawn || !mesh || (!faked && (!state.active || !state.focused)) || !g_pose_active.load())
         {
+            // The game's body has him (a leg cut, Fallen) while he is awake and the controllers are live: a grip he opens
+            // lets go of the weapon in that hand now, through the game's own drop, as it does when he is up. Before, the
+            // release waited until the body was posed again, so the sword stayed in his hand while he lay there
+            // (playtest 2026-12-12 49:13: let go after the leg cut, never got up, the sword never fell). A strapped pavise
+            // stays strapped; objects and scabbards keep waiting for the posed body.
+            if (cfg.pose_grab_button && pawn && mesh && (faked || (state.active && state.focused)) && !g_pose_active.load())
+            {
+                double conscious = read_number_variable(pawn, STR("Consciousness"));
+                for (int side = 0; side < 2 && conscious != 0.0; ++side)
+                {
+                    float sq = g_fake_squeeze[side].load() >= 0.0f ? g_fake_squeeze[side].load() : state.hand[side].squeeze;
+                    if (!held[side] || stale[side] || sq > 0.35f) continue;
+                    UObject* w = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
+                    if (!w || is_fist(w) || is_mounted(w)) continue;
+                    held[side] = false;
+                    if (g_two.active && (side == g_two.second || side == g_two.main)) end_two_hand("grip released while down");
+                    drop_weapon(side, pawn, false, true);
+                    HSVR_LOG("Grab: %s grip let go while the game's body has him: dropped %ls", side == 0 ? "left" : "right", w->GetName().c_str());
+                }
+            }
             if (held[0] || held[1])
                 HSVR_LOG_EVERY(2.0, "Grab: skipped a tick with a grip held (pawn %d, mesh %d, faked %d, controllers active %d focused %d, body posed %d)", pawn != nullptr,
                                mesh != nullptr, (int)faked, (int)state.active, (int)state.focused, (int)g_pose_active.load());
