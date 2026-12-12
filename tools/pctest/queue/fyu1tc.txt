@@ -88,3 +88,22 @@ his mesh 0.01 cm off and back by teleport each frame after it is placed (Frame p
    96-99 / forearm 590-637, drift 2.4 / 12 cm). Does take + zero-once keep the speed near flat's 2-4? Does teleport? Cut cases: copy
    distance from his stump at 0 / 0.5 / 1.5 / 2 s, hold force before/after ~0.22 s, freeze yes/no (flat forearm 21-23 cm, foot 32-35 cm).
    Commit + push. KEEP POLLING for ROUND 30.
+
+ROUND 30: IS IT THE BREAKABLE CALL ITSELF? + ENGINE SOURCE READING (no install). Round 29: neither zero-once (with the capsule move off)
+nor teleport-in-place each frame clears the posed bodies' stuck speed; the forearm/foot hold still freezes the tick after the game makes
+it breakable (round 21: even when the mod had made it unbreakable earlier). New test switch "hsvr.cut_hold_early_breakable <threshold>":
+the mod itself makes the hold linear-breakable at t+0.05 (before the game's t+0.22) with that threshold ("Cut hold t+...: ... made
+linear-breakable at ... by the mod (test)").
+1. Installed check (expect 0B4119A8; test only). Half Sword not running. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc: tools\pctest\cases\arm-injury\list-r30.txt and tools\pctest\cases\leg-injury\list-r30.txt.
+3. While it runs: if Unreal Engine 5.4 source is on this PC (the source used for round 14's research; never copy it into the repo), read
+   it and answer in plain words with file + function names only (no code quotes): (a) how Chaos moves a kinematic body in a physics
+   step and sets its velocity (kinematic target modes, what happens with no target, whether a teleport or SetGlobalPose clears the
+   target or the velocity); (b) when a skeletal mesh's kinematic bodies are given their anim pose (UpdateKinematicBonesToAnim callers:
+   after anim evaluation, on component move; teleport or target; skipped when unchanged?); (c) what GetPhysicsLinearVelocity returns
+   for a kinematic body; (d) what SetLinearBreakable does down to the Chaos joint (does it re-create, re-enable or re-solve the joint?),
+   how the break test uses the bodies' velocities when one body is kinematic, and when IsBroken becomes true on the game side. If there
+   is no engine source on the PC, say so and skip 3.
+4. docs/research/fyu1tc/round30.md (plain words; check_private.py passes): per case, when the hold force freezes (t+0.05 right after the
+   mod's call, or only at the game's t+0.22, or never), force before/after, broken, copy distance from the stump at 0 / 0.5 / 1.5 / 2 s;
+   flat with the early call too. Then the engine-source answers (a)-(d). Commit + push. KEEP POLLING for ROUND 31.

@@ -17855,6 +17855,7 @@ namespace
     // (SetLinearBreakable/SetAngularBreakable false), to see whether the VR copy falls because the hold breaks (round 20: force spikes
     // to lin ~800 / ang 2000-8000, then freezes like flat's broken hold, IsBroken 0) - flat broke at lin 759 / ang 3364.
     std::atomic<bool> g_cut_hold_unbreakable{false};
+    double g_cut_hold_early = -1.0; // round 30 test: hsvr.cut_hold_early_breakable <threshold> (-1 off)
     // Round 22: what takes the game's hold out of the physics 0.23 s after a VR cut (force frozen, IsBroken 0, unbreakable too)?
     // For 0.6 s after a cut, every call of these engine functions on his mesh, the cut-off copy, the hold or anything else owned by
     // his pawn is logged, ours (through ProcessEvent) included, with the calling Blueprint function and bytecode offset.
@@ -18082,6 +18083,18 @@ namespace
                     ab.run();
                     HSVR_LOG("Cut hold: %ls made unbreakable (test)", hold->GetName().c_str());
                 }
+            }
+            // Round 30 test (hsvr.cut_hold_early_breakable <threshold>): the mod makes the hold breakable itself at t+0.05, before the
+            // game does (t+0.22), with that threshold. Does the hold stop at once (the call), or only when overloaded?
+            static UObject* early_done = nullptr;
+            if (hold && !gone(hold) && g_cut_hold_early >= 0.0 && early_done != hold && now - cut_at >= 0.05)
+            {
+                early_done = hold;
+                Call lb(hold, STR("SetLinearBreakable"));
+                lb.flag(STR("bLinearBreakable"), true);
+                lb.number(STR("LinearBreakThreshold"), g_cut_hold_early);
+                lb.run();
+                HSVR_LOG("Cut hold t+%.3f: %ls made linear-breakable at %.0f by the mod (test)", now - cut_at, hold->GetName().c_str(), g_cut_hold_early);
             }
             if (hold && !gone(hold))
             {
@@ -43766,6 +43779,12 @@ namespace
                     }
                     HSVR_LOG("Body trace: his mesh %s", props.c_str());
                 }
+                continue;
+            }
+            if (entry.command.rfind("hsvr.cut_hold_early_breakable ", 0) == 0)
+            {
+                g_cut_hold_early = atof(entry.command.c_str() + 30);
+                HSVR_LOG("Script: hsvr.cut_hold_early_breakable %.0f", g_cut_hold_early);
                 continue;
             }
             if (entry.command == "hsvr.posed_zero_once")

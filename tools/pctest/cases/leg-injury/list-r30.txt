@@ -1,0 +1,2 @@
+# Round 30 (fyu1tc): foot hold made breakable at t+0.05 with a huge threshold
+r30_vr_foot_early_huge|steps-r30_vr_foot_early_huge.txt
