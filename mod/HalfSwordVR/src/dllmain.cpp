@@ -21670,7 +21670,21 @@ namespace
                 HSVR_LOG("Grab: new character with the %s grip still closed from the last one: not a squeeze until let go", stale[0] && stale[1] ? "both" : stale[0] ? "left" : "right");
         }
         for (int side = 0; side < 2; ++side)
-            if (stale[side] && (g_fake_squeeze[side].load() >= 0.0f ? g_fake_squeeze[side].load() : state.hand[side].squeeze) <= 0.35f) stale[side] = false;
+            if (stale[side] && (g_fake_squeeze[side].load() >= 0.0f ? g_fake_squeeze[side].load() : state.hand[side].squeeze) <= 0.35f)
+            {
+                stale[side] = false;
+                // The game put this round's weapon in the hand while that grip was closed: the grip has been holding it,
+                // so opening the grip lets go of it like any other release. Counted as held here, the release below drops
+                // it this tick. Left open, the weapon stayed in the hand and took a second squeeze and release to drop, so
+                // grab read as a toggle (playtest 2026-12-12 38:25, 4 rounds). A forearm-strapped pavise is not held by the
+                // grip and stays strapped.
+                UObject* w = pawn ? object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R")) : nullptr;
+                if (w && !is_fist(w) && !is_mounted(w))
+                {
+                    held[side] = true;
+                    HSVR_LOG("Grab: %s grip closed since the round began opened: lets go of %ls", side == 0 ? "left" : "right", w->GetName().c_str());
+                }
+            }
         // Not marked as the game's fist (pose_fist_mark_spawned 0: its one-shot removal fired at once,
         // "R Hand Active" being 0 in VR, fist test 6), so its other reasons are the mod's: knocked
         // out or falling, the fist opens.
