@@ -1,0 +1,5 @@
+# Round 7a: hung items pass through his armour proxies and worn gear (dev_hung_pass_body=3) vs the game's collision, alternating in one launch.
+base_a1|steps-rig_still_dump.txt
+pass3_a1|steps-rig_still_dump.txt|dev_hung_pass_body=3
+base_a2|steps-rig_still_dump.txt
+pass3_a2|steps-rig_still_dump.txt|dev_hung_pass_body=3

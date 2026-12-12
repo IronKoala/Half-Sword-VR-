@@ -1,0 +1,21 @@
+# Round 13 (on b7844fd, pavise on the idle-arm chest anchor): r12 showed the pavise spinning 18-44 rad/s whenever its nearest
+# body of his was lowerarm_l, 1.5-1.9 when upperarm_l. Is his left arm knocking it? Six still runs each: as is, no-collide vs
+# his arm bones + arm proxies (5), no-collide vs his bones within 40 cm + capsule (1). One launch per case.
+base_1|steps-rig_still_dump.txt
+pass5_1|steps-rig_still_dump.txt|dev_hung_pass_body=5
+pass1_1|steps-rig_still_dump.txt|dev_hung_pass_body=1
+base_2|steps-rig_still_dump.txt
+pass5_2|steps-rig_still_dump.txt|dev_hung_pass_body=5
+pass1_2|steps-rig_still_dump.txt|dev_hung_pass_body=1
+base_3|steps-rig_still_dump.txt
+pass5_3|steps-rig_still_dump.txt|dev_hung_pass_body=5
+pass1_3|steps-rig_still_dump.txt|dev_hung_pass_body=1
+base_4|steps-rig_still_dump.txt
+pass5_4|steps-rig_still_dump.txt|dev_hung_pass_body=5
+pass1_4|steps-rig_still_dump.txt|dev_hung_pass_body=1
+base_5|steps-rig_still_dump.txt
+pass5_5|steps-rig_still_dump.txt|dev_hung_pass_body=5
+pass1_5|steps-rig_still_dump.txt|dev_hung_pass_body=1
+base_6|steps-rig_still_dump.txt
+pass5_6|steps-rig_still_dump.txt|dev_hung_pass_body=5
+pass1_6|steps-rig_still_dump.txt|dev_hung_pass_body=1

@@ -1,0 +1,1 @@
+hud_vignette|steps-hud_vignette.txt|test_room_foes=1
