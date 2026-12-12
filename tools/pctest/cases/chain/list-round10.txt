@@ -1,0 +1,10 @@
+# Round 10 (2026-12-09): Flail_A's one-tick pops (round 9: 1046 J / 764 J single samples, head 26-30 m/s). Its joints have
+# 180-deg "limited" angular limits (Head<->Link 1 cone, Link 1<->Grip twist): no limit, but solved at Chaos's swing/twist
+# singular point. Made free (hsvr.chain_profile free180 1) vs as shipped, 3 swings each, interleaved.
+swing_flail_a_free|steps-swing_flail_a_free.txt
+swing_flail_a|steps-swing_flail_a.txt
+swing_flail_a_free_2|steps-swing_flail_a_free.txt
+swing_flail_a_2|steps-swing_flail_a.txt
+swing_flail_a_free_3|steps-swing_flail_a_free.txt
+swing_flail_a_3|steps-swing_flail_a.txt
+flail_a_free|steps-flail_a_free.txt

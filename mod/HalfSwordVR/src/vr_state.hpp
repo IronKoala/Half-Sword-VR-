@@ -55,8 +55,8 @@ namespace hsvr
         std::atomic<bool> stereo_installed{false};
         // Asked by the game thread (recenter key); consumed where the head pose is known.
         std::atomic<bool> recenter_requested{true};
-        // Flipped by the menu-panel key. With ui_panel_auto the panel shows while a menu is up
-        // and this forces it on all the time; without, the panel is always on and this hides it.
+        // Flipped by the menu-panel key. The panel shows while a menu is up; this puts it up during
+        // play too (the whole flat picture, HUD included, instead of the HUD over the view).
         std::atomic<bool> ui_toggled{false};
         // Told by the game thread: the game is paused / a menu is probably up (paused, or there
         // is no player character yet, as in the intro and main menu).
@@ -77,6 +77,11 @@ namespace hsvr
         // Both eyes dimmed toward black (0 = as rendered, 1 = black): the test room is built while the
         // headset shows black, so nothing is seen popping in (set by the game thread).
         std::atomic<float> blackout{0.0f};
+        // The game's own HUD values for the headset vignettes (set by the game thread each tick; -1 = not known):
+        // BLACK's alpha (the flat game's blackout, 0..1) and each part's damage tint (1 - its health / 100, 0..1):
+        // head, left arm, right arm, left leg, right leg.
+        std::atomic<float> hud_black{-1.0f};
+        std::atomic<float> hud_limb[5] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
         // Diagnostics.
         std::atomic<uint64_t> frames_submitted{0};
         std::atomic<uint64_t> frames_without_image{0};
