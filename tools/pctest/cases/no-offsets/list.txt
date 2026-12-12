@@ -1,0 +1,11 @@
+# No fixed offsets (thread y9gdi5, Dec 12): the mod finds the game's events by their bindings, Blueprint struct members by
+# their plain names and the foes' swing-aim call by its bytecode. Each case uses something that changed; read the log for
+# "Bindings:" (input/component events found), "FoeAim: found the foes' swing aim" (expect the call ending on the
+# Nov 22 build), "Stab: flat event log: 14 of 14", and no "Save: ... not found" lines.
+wk_aim|../foe-aim/steps-guard.txt|foe_aim_weak_spots=1;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+jump_stick_up|../wheel/steps-jump_stick_up.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+slomo_a_tap|../controls/steps-slomo_a_tap.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+stick_kick|../controls/steps-stick_kick.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+wheel_take_r|../wheel/steps-wheel_take_r.txt
+wheel_holster_r|../wheel/steps-wheel_holster_r.txt
+back_hang|../dec07-pavise/steps-back_hang.txt

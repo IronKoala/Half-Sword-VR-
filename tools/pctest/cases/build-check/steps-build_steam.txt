@@ -1,0 +1,8 @@
+# fresh
+# dev_build_game_root = his Steam folder: the app manifest's buildid decides (read only).
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.6:hsvr.wait build_known >= 0 20 0 build decided
+1.0:hsvr.expect build_known = 1 his Steam build is a tested build
+1.1:hsvr.expect build_source = 2 decided by the Steam build id
+1.2:hsvr.expect build_note = 0 no note on a tested build
+3:quit
