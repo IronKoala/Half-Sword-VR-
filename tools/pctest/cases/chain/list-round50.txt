@@ -1,0 +1,21 @@
+# Round 50: kin onsets (round 48) come as the handle passes 45 deg off the hand and the hold's turn cap jumps 22 -> 224 N m (the wrist-edge term). Matched swing from a dead stop, wrist edge on (as is) vs off (hsvr.hold_edge 0, TEST ONLY), HoldTrace on, 10 runs each. Odd runs on C, even on D.
+sw12_edge_1|steps-swing12_flail_a_still_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_noedge_1|steps-swing12_flail_a_still_noedge.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_edge_2|steps-swing12_flail_a_still_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_noedge_2|steps-swing12_flail_a_still_noedge.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_edge_3|steps-swing12_flail_a_still_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_noedge_3|steps-swing12_flail_a_still_noedge.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_edge_4|steps-swing12_flail_a_still_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_noedge_4|steps-swing12_flail_a_still_noedge.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_edge_5|steps-swing12_flail_a_still_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_noedge_5|steps-swing12_flail_a_still_noedge.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_edge_6|steps-swing12_flail_a_still_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_noedge_6|steps-swing12_flail_a_still_noedge.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_edge_7|steps-swing12_flail_a_still_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_noedge_7|steps-swing12_flail_a_still_noedge.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_edge_8|steps-swing12_flail_a_still_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_noedge_8|steps-swing12_flail_a_still_noedge.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_edge_9|steps-swing12_flail_a_still_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_noedge_9|steps-swing12_flail_a_still_noedge.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_edge_10|steps-swing12_flail_a_still_tr.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25
+sw12_noedge_10|steps-swing12_flail_a_still_noedge.txt|pose_hold_flat_gain_small=1.05;pose_hold_flat_gain_big=25

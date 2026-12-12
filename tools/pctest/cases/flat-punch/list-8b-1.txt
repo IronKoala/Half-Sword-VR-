@@ -1,0 +1,16 @@
+# Round 8b (2026-12-10): 5 runs per cell, landed blows counted (flat: FlatPunch lines; VR: punches_counted); his ini fist settings
+flat_min_r1|steps-flat_min.txt|
+flat_med_r1|steps-flat_med.txt|
+flat_max_r1|steps-flat_max.txt|
+flat_min_r2|steps-flat_min.txt|
+flat_med_r2|steps-flat_med.txt|
+flat_max_r2|steps-flat_max.txt|
+flat_min_r3|steps-flat_min.txt|
+flat_med_r3|steps-flat_med.txt|
+flat_max_r3|steps-flat_max.txt|
+flat_min_r4|steps-flat_min.txt|
+flat_med_r4|steps-flat_med.txt|
+flat_max_r4|steps-flat_max.txt|
+flat_min_r5|steps-flat_min.txt|
+flat_med_r5|steps-flat_med.txt|
+flat_max_r5|steps-flat_max.txt|

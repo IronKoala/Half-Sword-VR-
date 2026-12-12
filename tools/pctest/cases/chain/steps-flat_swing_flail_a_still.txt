@@ -1,0 +1,42 @@
+# Plain flat game (mouse and keyboard, the game's own arm and the asset's own joints: no free ball, no mass conditioning):
+# the flail head held still, pushed, then swung side to side with the game's mouse-driven arm, for comparison with VR
+# (Matthew 2026-12-09: "So the flail's head behaves like it does in vanilla flat screen now?"). Read the Chain: lines.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.input_list
+1.2:hsvr.input_mode keyboard
+1.8:hsvr.expect input_kbm = 1 on mouse and keyboard
+1.8:hsvr.expect posed = 0 plain game
+2.2:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/ModularWeaponBP_Flail_A.ModularWeaponBP_Flail_A_C
+2.4:hsvr.wait held_r = 1 3 0 the item is in the right hand
+2.5:hsvr.chain_watch 1
+4.0:hsvr.chain_still
+4.5:hsvr.chain_still
+4.9:hsvr.chain_still
+5.3:hsvr.input Right_Guard_Axis 1 8
+5.9:hsvr.mark
+5.9:hsvr.spin_reset 1
+6.0:hsvr.input Left_Mouse 8 0.5
+6.5:hsvr.input Left_Mouse -8 0.5
+6.7:hsvr.expect hand_speed_r > 0 (log) the game's right hand speed mid-swing, cm/s
+7.0:hsvr.input Left_Mouse 8 0.5
+7.5:hsvr.input Left_Mouse -8 0.5
+8.0:hsvr.input Left_Mouse 8 0.5
+8.2:hsvr.expect hand_speed_r > 0 (log) hand speed, cm/s
+8.5:hsvr.input Left_Mouse -8 0.5
+9.0:hsvr.input Left_Mouse 8 0.5
+9.5:hsvr.input Left_Mouse -8 0.5
+9.7:hsvr.expect hand_speed_r > 0 (log) hand speed, cm/s
+10.0:hsvr.input Left_Mouse 8 0.5
+10.5:hsvr.input Left_Mouse -8 0.5
+11.0:hsvr.input Left_Mouse 8 0.5
+11.2:hsvr.expect hand_speed_r > 0 (log) hand speed, cm/s
+11.5:hsvr.input Left_Mouse -8 0.5
+12.0:hsvr.expect held_r = 1 still in the hand after 6 s of swings
+12.0:hsvr.expect held_spin_max_r > 0 (log) the handle's worst spin while swinging, deg/s
+12.0:hsvr.expect chain_e_max > 0 (log) the hanging parts' most motion energy while swinging, J
+12.0:hsvr.expect chain_tip_max > 0 (log) the head's most swing at the chain's end, deg
+12.0:hsvr.expect chain_rel_max > 0 (log) the fastest the head moved against the handle, m/s
+12.1:hsvr.chain_ref
+12.3:hsvr.expect chain_e_max > 0 (log) most motion energy in the swings, J
+12.4:hsvr.chain_watch 0
