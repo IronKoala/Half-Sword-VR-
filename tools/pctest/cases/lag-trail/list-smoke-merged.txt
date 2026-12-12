@@ -1,0 +1,4 @@
+# smoke test of the merged build (lag/trail + b96ejq kind cap): one-hand and two-hand "same" cases
+N_1h_same_r1|steps-min_arming_1h.txt|dev_overswing=1;pose_kind_sword1h_lag_small=1.25;pose_kind_sword1h_trail_small=1.25;pose_kind_sword2h_lag_small=1.25;pose_kind_sword2h_trail_small=1.25
+N_2h_same_r1|steps-min_bastard_2h-more.txt|dev_overswing=1;pose_kind_sword1h_lag_two_small=0.7;pose_kind_sword1h_trail_two_small=0.7;pose_kind_sword2h_lag_two_small=0.7;pose_kind_sword2h_trail_two_small=0.7
+N_2h_same_r2|steps-min_bastard_2h-more.txt|dev_overswing=1;pose_kind_sword1h_lag_two_small=0.7;pose_kind_sword1h_trail_two_small=0.7;pose_kind_sword2h_lag_two_small=0.7;pose_kind_sword2h_trail_two_small=0.7

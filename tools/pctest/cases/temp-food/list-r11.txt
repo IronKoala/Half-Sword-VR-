@@ -1,0 +1,7 @@
+# temp-food round 11 (thread 0m92i2): clean re-run (held inputs cleared between cases, 4d2b8db) at his cap power 2; scale 3 (his) vs 4.
+r11_flat_1|steps-r6_swing_flat.txt|test_room_foes=0;pose_stamina_cap_power=2
+r11_vr_1|steps-r6_swing_vr.txt|test_room_foes=0;pose_stamina_cap_power=2
+r11_vr_s4_1|steps-r6_swing_vr.txt|test_room_foes=0;pose_stamina_cap_power=2;pose_stamina_scale=4
+r11_flat_2|steps-r6_swing_flat.txt|test_room_foes=0;pose_stamina_cap_power=2
+r11_vr_2|steps-r6_swing_vr.txt|test_room_foes=0;pose_stamina_cap_power=2
+r11_vr_s4_2|steps-r6_swing_vr.txt|test_room_foes=0;pose_stamina_cap_power=2;pose_stamina_scale=4

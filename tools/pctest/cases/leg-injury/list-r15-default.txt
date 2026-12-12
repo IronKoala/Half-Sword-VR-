@@ -1,0 +1,3 @@
+r15_vr_thigh_1|steps-r9_vr_thigh_capsule.txt
+r15_vr_thigh_2|steps-r9_vr_thigh_capsule.txt
+r15_vr_thigh_3|steps-r9_vr_thigh_capsule.txt

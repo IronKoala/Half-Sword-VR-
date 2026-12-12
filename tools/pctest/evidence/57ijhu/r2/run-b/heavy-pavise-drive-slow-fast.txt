@@ -1,0 +1,19 @@
+[   64.455] [t09256] Script: 56 s: hsvr.arm_move 2 (12:55:03.825 UTC)
+[   65.193] [t09256] Pavise: left forearm's Shield_Pavise_Heavy_C_2147481773 on his arm's drive: 4.0 cm / 2 deg off; pull 4370/628/685 N/m (cap 6163 N), turn 86.4 N m/rad (cap 82.4 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 3.01 kg
+[   65.193] [t09256] Pavise: on the left forearm: 3.8 cm, 2.4 deg off its place
+[   66.193] [t09256] Pavise: left forearm's Shield_Pavise_Heavy_C_2147481773 on his arm's drive: 2.8 cm / 1 deg off; pull 1471/731/811 N/m (cap 6163 N), turn 83.7 N m/rad (cap 79.8 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 3.01 kg
+[   66.193] [t09256] Pavise: on the left forearm: 2.8 cm, 0.5 deg off its place
+[   67.206] [t09256] Pavise: left forearm's Shield_Pavise_Heavy_C_2147481773 on his arm's drive: 3.3 cm / 1 deg off; pull 1519/789/738 N/m (cap 6163 N), turn 92.6 N m/rad (cap 88.3 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 3.01 kg
+[   67.206] [t09256] Pavise: on the left forearm: 3.3 cm, 1.4 deg off its place
+[   68.207] [t09256] Pavise: left forearm's Shield_Pavise_Heavy_C_2147481773 on his arm's drive: 2.8 cm / 1 deg off; pull 3419/633/710 N/m (cap 6163 N), turn 60.1 N m/rad (cap 57.3 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 3.01 kg
+[   68.207] [t09256] Pavise: on the left forearm: 2.9 cm, 1.3 deg off its place
+[   68.955] [t09256] Script: 61 s: hsvr.arm_move 3 (12:55:08.325 UTC)
+[   69.220] [t09256] Pavise: left forearm's Shield_Pavise_Heavy_C_2147481773 on his arm's drive: 4.6 cm / 2 deg off; pull 5716/412/428 N/m (cap 6163 N), turn 81.2 N m/rad (cap 77.4 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 3.01 kg
+[   69.221] [t09256] Pavise: on the left forearm: 4.9 cm, 2.3 deg off its place
+[   69.415] [t09256] Pavise: Shield_Pavise_Heavy_C_2147481773 on the left forearm marked Is Held (no one else takes it)
+[   70.221] [t09256] Pavise: left forearm's Shield_Pavise_Heavy_C_2147481773 on his arm's drive: 17.2 cm / 10 deg off; pull 5716/641/641 N/m (cap 6163 N), turn 71.1 N m/rad (cap 67.7 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 3.01 kg
+[   70.221] [t09256] Pavise: on the left forearm: 20.1 cm, 10.0 deg off its place
+[   71.234] [t09256] Pavise: left forearm's Shield_Pavise_Heavy_C_2147481773 on his arm's drive: 9.3 cm / 16 deg off; pull 1497/633/968 N/m (cap 6163 N), turn 66.5 N m/rad (cap 63.4 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 3.01 kg
+[   71.234] [t09256] Pavise: on the left forearm: 13.0 cm, 16.5 deg off its place
+[   72.235] [t09256] Pavise: left forearm's Shield_Pavise_Heavy_C_2147481773 on his arm's drive: 9.9 cm / 13 deg off; pull 1253/873/748 N/m (cap 6163 N), turn 73.3 N m/rad (cap 69.9 N m); arm K 10491, mass at the hand 1.91 kg, reach 0.53 m; shield 3.01 kg
+[   72.235] [t09256] Pavise: on the left forearm: 12.2 cm, 13.4 deg off its place

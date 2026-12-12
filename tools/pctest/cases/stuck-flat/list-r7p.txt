@@ -1,0 +1,2 @@
+# 27ijkn round 7 knock-down probe
+r7_fallprobe|C:/dev/hsvr-27ijkn/tools/pctest/cases/stuck-flat/steps-r7_fallprobe.txt|stab_log=1;test_room_foes=1;test_room_tier=0

@@ -1,0 +1,12 @@
+# Leg injuries flat vs VR (thread fyu1tc, 2026-12-11). flat_* = keyboard (vanilla reference), vr_* = the mod's VR body.
+# Each samples every 2 s for 44 s after the injury: Fallen, Downed, leg health/tonus, All Body Tonus, Get Up Rate, stamina, head/pelvis height over the capsule, posed, the mod's leg state.
+flat_calf_cut|steps-flat_calf_cut.txt
+flat_thigh_cut|steps-flat_thigh_cut.txt
+flat_leg_break|steps-flat_leg_break.txt
+flat_legs_low|steps-flat_legs_low.txt
+flat_leg_low_one|steps-flat_leg_low_one.txt
+vr_calf_cut|steps-vr_calf_cut.txt
+vr_thigh_cut|steps-vr_thigh_cut.txt
+vr_leg_break|steps-vr_leg_break.txt
+vr_legs_low|steps-vr_legs_low.txt
+vr_leg_low_one|steps-vr_leg_low_one.txt

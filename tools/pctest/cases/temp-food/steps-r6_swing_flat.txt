@@ -1,0 +1,263 @@
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.input_mode keyboard
+2.0:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+3.0:hsvr.wait held_r = 1 3 0 sword in the right hand
+3.5:hsvr.input Right_Guard_Axis 1 40
+4.00:hsvr.pawn_set Temperature 0
+4.00:hsvr.pawn_set Stamina 100
+4.05:hsvr.burn_watch
+4.10:hsvr.expect burn_int >= -1000000 (record) t=0 burn_int
+4.10:hsvr.expect burn_max >= -1000000 (record) t=0 burn_max
+4.10:hsvr.expect stamina >= -1000000 (record) t=0 stamina
+4.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=0 var:Nutrients_Due
+4.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=0 var:Body_Liquid
+4.10:hsvr.expect var:Temperature >= -1000000 (record) t=0 var:Temperature
+4.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=0 var:Aim_Swing_Speed
+4.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=0 var:Rest_Rate
+4.30:hsvr.input Left_Mouse 8 0.3
+4.60:hsvr.input Left_Mouse -8 0.3
+4.90:hsvr.input Left_Mouse 8 0.3
+5.10:hsvr.expect burn_int >= -1000000 (record) t=1 burn_int
+5.10:hsvr.expect burn_max >= -1000000 (record) t=1 burn_max
+5.10:hsvr.expect stamina >= -1000000 (record) t=1 stamina
+5.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=1 var:Nutrients_Due
+5.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=1 var:Body_Liquid
+5.10:hsvr.expect var:Temperature >= -1000000 (record) t=1 var:Temperature
+5.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=1 var:Aim_Swing_Speed
+5.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=1 var:Rest_Rate
+5.20:hsvr.input Left_Mouse -8 0.3
+5.50:hsvr.input Left_Mouse 8 0.3
+5.80:hsvr.input Left_Mouse -8 0.3
+6.10:hsvr.input Left_Mouse 8 0.3
+6.10:hsvr.expect burn_int >= -1000000 (record) t=2 burn_int
+6.10:hsvr.expect burn_max >= -1000000 (record) t=2 burn_max
+6.10:hsvr.expect stamina >= -1000000 (record) t=2 stamina
+6.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=2 var:Nutrients_Due
+6.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=2 var:Body_Liquid
+6.10:hsvr.expect var:Temperature >= -1000000 (record) t=2 var:Temperature
+6.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=2 var:Aim_Swing_Speed
+6.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=2 var:Rest_Rate
+6.40:hsvr.input Left_Mouse -8 0.3
+6.70:hsvr.input Left_Mouse 8 0.3
+7.00:hsvr.input Left_Mouse -8 0.3
+7.10:hsvr.expect burn_int >= -1000000 (record) t=3 burn_int
+7.10:hsvr.expect burn_max >= -1000000 (record) t=3 burn_max
+7.10:hsvr.expect stamina >= -1000000 (record) t=3 stamina
+7.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=3 var:Nutrients_Due
+7.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=3 var:Body_Liquid
+7.10:hsvr.expect var:Temperature >= -1000000 (record) t=3 var:Temperature
+7.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=3 var:Aim_Swing_Speed
+7.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=3 var:Rest_Rate
+7.30:hsvr.input Left_Mouse 8 0.3
+7.60:hsvr.input Left_Mouse -8 0.3
+7.90:hsvr.input Left_Mouse 8 0.3
+8.10:hsvr.expect burn_int >= -1000000 (record) t=4 burn_int
+8.10:hsvr.expect burn_max >= -1000000 (record) t=4 burn_max
+8.10:hsvr.expect stamina >= -1000000 (record) t=4 stamina
+8.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=4 var:Nutrients_Due
+8.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=4 var:Body_Liquid
+8.10:hsvr.expect var:Temperature >= -1000000 (record) t=4 var:Temperature
+8.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=4 var:Aim_Swing_Speed
+8.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=4 var:Rest_Rate
+8.20:hsvr.input Left_Mouse -8 0.3
+8.50:hsvr.input Left_Mouse 8 0.3
+8.80:hsvr.input Left_Mouse -8 0.3
+9.10:hsvr.input Left_Mouse 8 0.3
+9.10:hsvr.expect burn_int >= -1000000 (record) t=5 burn_int
+9.10:hsvr.expect burn_max >= -1000000 (record) t=5 burn_max
+9.10:hsvr.expect stamina >= -1000000 (record) t=5 stamina
+9.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=5 var:Nutrients_Due
+9.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=5 var:Body_Liquid
+9.10:hsvr.expect var:Temperature >= -1000000 (record) t=5 var:Temperature
+9.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=5 var:Aim_Swing_Speed
+9.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=5 var:Rest_Rate
+9.40:hsvr.input Left_Mouse -8 0.3
+9.70:hsvr.input Left_Mouse 8 0.3
+10.00:hsvr.input Left_Mouse -8 0.3
+10.10:hsvr.expect burn_int >= -1000000 (record) t=6 burn_int
+10.10:hsvr.expect burn_max >= -1000000 (record) t=6 burn_max
+10.10:hsvr.expect stamina >= -1000000 (record) t=6 stamina
+10.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=6 var:Nutrients_Due
+10.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=6 var:Body_Liquid
+10.10:hsvr.expect var:Temperature >= -1000000 (record) t=6 var:Temperature
+10.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=6 var:Aim_Swing_Speed
+10.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=6 var:Rest_Rate
+10.30:hsvr.input Left_Mouse 8 0.3
+10.60:hsvr.input Left_Mouse -8 0.3
+10.90:hsvr.input Left_Mouse 8 0.3
+11.10:hsvr.expect burn_int >= -1000000 (record) t=7 burn_int
+11.10:hsvr.expect burn_max >= -1000000 (record) t=7 burn_max
+11.10:hsvr.expect stamina >= -1000000 (record) t=7 stamina
+11.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=7 var:Nutrients_Due
+11.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=7 var:Body_Liquid
+11.10:hsvr.expect var:Temperature >= -1000000 (record) t=7 var:Temperature
+11.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=7 var:Aim_Swing_Speed
+11.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=7 var:Rest_Rate
+11.20:hsvr.input Left_Mouse -8 0.3
+11.50:hsvr.input Left_Mouse 8 0.3
+11.80:hsvr.input Left_Mouse -8 0.3
+12.10:hsvr.input Left_Mouse 8 0.3
+12.10:hsvr.expect burn_int >= -1000000 (record) t=8 burn_int
+12.10:hsvr.expect burn_max >= -1000000 (record) t=8 burn_max
+12.10:hsvr.expect stamina >= -1000000 (record) t=8 stamina
+12.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=8 var:Nutrients_Due
+12.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=8 var:Body_Liquid
+12.10:hsvr.expect var:Temperature >= -1000000 (record) t=8 var:Temperature
+12.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=8 var:Aim_Swing_Speed
+12.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=8 var:Rest_Rate
+12.40:hsvr.input Left_Mouse -8 0.3
+12.70:hsvr.input Left_Mouse 8 0.3
+13.00:hsvr.input Left_Mouse -8 0.3
+13.10:hsvr.expect burn_int >= -1000000 (record) t=9 burn_int
+13.10:hsvr.expect burn_max >= -1000000 (record) t=9 burn_max
+13.10:hsvr.expect stamina >= -1000000 (record) t=9 stamina
+13.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=9 var:Nutrients_Due
+13.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=9 var:Body_Liquid
+13.10:hsvr.expect var:Temperature >= -1000000 (record) t=9 var:Temperature
+13.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=9 var:Aim_Swing_Speed
+13.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=9 var:Rest_Rate
+13.30:hsvr.input Left_Mouse 8 0.3
+13.60:hsvr.input Left_Mouse -8 0.3
+13.90:hsvr.input Left_Mouse 8 0.3
+14.10:hsvr.expect burn_int >= -1000000 (record) t=10 burn_int
+14.10:hsvr.expect burn_max >= -1000000 (record) t=10 burn_max
+14.10:hsvr.expect stamina >= -1000000 (record) t=10 stamina
+14.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=10 var:Nutrients_Due
+14.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=10 var:Body_Liquid
+14.10:hsvr.expect var:Temperature >= -1000000 (record) t=10 var:Temperature
+14.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=10 var:Aim_Swing_Speed
+14.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=10 var:Rest_Rate
+14.20:hsvr.input Left_Mouse -8 0.3
+14.50:hsvr.input Left_Mouse 8 0.3
+14.80:hsvr.input Left_Mouse -8 0.3
+15.10:hsvr.input Left_Mouse 8 0.3
+15.10:hsvr.expect burn_int >= -1000000 (record) t=11 burn_int
+15.10:hsvr.expect burn_max >= -1000000 (record) t=11 burn_max
+15.10:hsvr.expect stamina >= -1000000 (record) t=11 stamina
+15.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=11 var:Nutrients_Due
+15.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=11 var:Body_Liquid
+15.10:hsvr.expect var:Temperature >= -1000000 (record) t=11 var:Temperature
+15.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=11 var:Aim_Swing_Speed
+15.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=11 var:Rest_Rate
+15.40:hsvr.input Left_Mouse -8 0.3
+15.70:hsvr.input Left_Mouse 8 0.3
+16.00:hsvr.input Left_Mouse -8 0.3
+16.10:hsvr.expect burn_int >= -1000000 (record) t=12 burn_int
+16.10:hsvr.expect burn_max >= -1000000 (record) t=12 burn_max
+16.10:hsvr.expect stamina >= -1000000 (record) t=12 stamina
+16.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=12 var:Nutrients_Due
+16.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=12 var:Body_Liquid
+16.10:hsvr.expect var:Temperature >= -1000000 (record) t=12 var:Temperature
+16.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=12 var:Aim_Swing_Speed
+16.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=12 var:Rest_Rate
+16.30:hsvr.input Left_Mouse 8 0.3
+16.60:hsvr.input Left_Mouse -8 0.3
+16.90:hsvr.input Left_Mouse 8 0.3
+17.10:hsvr.expect burn_int >= -1000000 (record) t=13 burn_int
+17.10:hsvr.expect burn_max >= -1000000 (record) t=13 burn_max
+17.10:hsvr.expect stamina >= -1000000 (record) t=13 stamina
+17.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=13 var:Nutrients_Due
+17.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=13 var:Body_Liquid
+17.10:hsvr.expect var:Temperature >= -1000000 (record) t=13 var:Temperature
+17.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=13 var:Aim_Swing_Speed
+17.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=13 var:Rest_Rate
+17.20:hsvr.input Left_Mouse -8 0.3
+17.50:hsvr.input Left_Mouse 8 0.3
+17.80:hsvr.input Left_Mouse -8 0.3
+18.10:hsvr.input Left_Mouse 8 0.3
+18.10:hsvr.expect burn_int >= -1000000 (record) t=14 burn_int
+18.10:hsvr.expect burn_max >= -1000000 (record) t=14 burn_max
+18.10:hsvr.expect stamina >= -1000000 (record) t=14 stamina
+18.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=14 var:Nutrients_Due
+18.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=14 var:Body_Liquid
+18.10:hsvr.expect var:Temperature >= -1000000 (record) t=14 var:Temperature
+18.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=14 var:Aim_Swing_Speed
+18.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=14 var:Rest_Rate
+18.40:hsvr.input Left_Mouse -8 0.3
+18.70:hsvr.input Left_Mouse 8 0.3
+19.00:hsvr.input Left_Mouse -8 0.3
+19.10:hsvr.expect burn_int >= -1000000 (record) t=15 burn_int
+19.10:hsvr.expect burn_max >= -1000000 (record) t=15 burn_max
+19.10:hsvr.expect stamina >= -1000000 (record) t=15 stamina
+19.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=15 var:Nutrients_Due
+19.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=15 var:Body_Liquid
+19.10:hsvr.expect var:Temperature >= -1000000 (record) t=15 var:Temperature
+19.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=15 var:Aim_Swing_Speed
+19.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=15 var:Rest_Rate
+19.30:hsvr.input Left_Mouse 8 0.3
+19.60:hsvr.input Left_Mouse -8 0.3
+19.90:hsvr.input Left_Mouse 8 0.3
+20.10:hsvr.expect burn_int >= -1000000 (record) t=16 burn_int
+20.10:hsvr.expect burn_max >= -1000000 (record) t=16 burn_max
+20.10:hsvr.expect stamina >= -1000000 (record) t=16 stamina
+20.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=16 var:Nutrients_Due
+20.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=16 var:Body_Liquid
+20.10:hsvr.expect var:Temperature >= -1000000 (record) t=16 var:Temperature
+20.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=16 var:Aim_Swing_Speed
+20.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=16 var:Rest_Rate
+21.10:hsvr.expect burn_int >= -1000000 (record) t=17 burn_int
+21.10:hsvr.expect burn_max >= -1000000 (record) t=17 burn_max
+21.10:hsvr.expect stamina >= -1000000 (record) t=17 stamina
+21.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=17 var:Nutrients_Due
+21.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=17 var:Body_Liquid
+21.10:hsvr.expect var:Temperature >= -1000000 (record) t=17 var:Temperature
+21.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=17 var:Aim_Swing_Speed
+21.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=17 var:Rest_Rate
+22.10:hsvr.expect burn_int >= -1000000 (record) t=18 burn_int
+22.10:hsvr.expect burn_max >= -1000000 (record) t=18 burn_max
+22.10:hsvr.expect stamina >= -1000000 (record) t=18 stamina
+22.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=18 var:Nutrients_Due
+22.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=18 var:Body_Liquid
+22.10:hsvr.expect var:Temperature >= -1000000 (record) t=18 var:Temperature
+22.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=18 var:Aim_Swing_Speed
+22.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=18 var:Rest_Rate
+23.10:hsvr.expect burn_int >= -1000000 (record) t=19 burn_int
+23.10:hsvr.expect burn_max >= -1000000 (record) t=19 burn_max
+23.10:hsvr.expect stamina >= -1000000 (record) t=19 stamina
+23.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=19 var:Nutrients_Due
+23.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=19 var:Body_Liquid
+23.10:hsvr.expect var:Temperature >= -1000000 (record) t=19 var:Temperature
+23.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=19 var:Aim_Swing_Speed
+23.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=19 var:Rest_Rate
+24.10:hsvr.expect burn_int >= -1000000 (record) t=20 burn_int
+24.10:hsvr.expect burn_max >= -1000000 (record) t=20 burn_max
+24.10:hsvr.expect stamina >= -1000000 (record) t=20 stamina
+24.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=20 var:Nutrients_Due
+24.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=20 var:Body_Liquid
+24.10:hsvr.expect var:Temperature >= -1000000 (record) t=20 var:Temperature
+24.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=20 var:Aim_Swing_Speed
+24.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=20 var:Rest_Rate
+25.10:hsvr.expect burn_int >= -1000000 (record) t=21 burn_int
+25.10:hsvr.expect burn_max >= -1000000 (record) t=21 burn_max
+25.10:hsvr.expect stamina >= -1000000 (record) t=21 stamina
+25.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=21 var:Nutrients_Due
+25.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=21 var:Body_Liquid
+25.10:hsvr.expect var:Temperature >= -1000000 (record) t=21 var:Temperature
+25.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=21 var:Aim_Swing_Speed
+25.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=21 var:Rest_Rate
+26.10:hsvr.expect burn_int >= -1000000 (record) t=22 burn_int
+26.10:hsvr.expect burn_max >= -1000000 (record) t=22 burn_max
+26.10:hsvr.expect stamina >= -1000000 (record) t=22 stamina
+26.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=22 var:Nutrients_Due
+26.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=22 var:Body_Liquid
+26.10:hsvr.expect var:Temperature >= -1000000 (record) t=22 var:Temperature
+26.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=22 var:Aim_Swing_Speed
+26.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=22 var:Rest_Rate
+27.10:hsvr.expect burn_int >= -1000000 (record) t=23 burn_int
+27.10:hsvr.expect burn_max >= -1000000 (record) t=23 burn_max
+27.10:hsvr.expect stamina >= -1000000 (record) t=23 stamina
+27.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=23 var:Nutrients_Due
+27.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=23 var:Body_Liquid
+27.10:hsvr.expect var:Temperature >= -1000000 (record) t=23 var:Temperature
+27.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=23 var:Aim_Swing_Speed
+27.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=23 var:Rest_Rate
+28.10:hsvr.expect burn_int >= -1000000 (record) t=24 burn_int
+28.10:hsvr.expect burn_max >= -1000000 (record) t=24 burn_max
+28.10:hsvr.expect stamina >= -1000000 (record) t=24 stamina
+28.10:hsvr.expect var:Nutrients_Due >= -1000000 (record) t=24 var:Nutrients_Due
+28.10:hsvr.expect var:Body_Liquid >= -1000000 (record) t=24 var:Body_Liquid
+28.10:hsvr.expect var:Temperature >= -1000000 (record) t=24 var:Temperature
+28.10:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) t=24 var:Aim_Swing_Speed
+28.10:hsvr.expect var:Rest_Rate >= -1000000 (record) t=24 var:Rest_Rate
+29.00:quit

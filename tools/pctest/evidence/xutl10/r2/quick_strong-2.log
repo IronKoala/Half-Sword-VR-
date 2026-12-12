@@ -1,0 +1,610 @@
+[  120.086] [t14220] Script: 113 s: hsvr.foe_bone_at_hand 1 8 head (12:31:12.207 UTC)
+[  120.087] [t14220] Script: hsvr.foe_bone_at_hand 1 head : Willie_BP_C_2147478475 bone point now (466, 681, 135), hand at (466, 681, 135)
+[  120.092] [t14220] Shove: your spine_04 hit by Willie_BP_C_2147478475's spine_05 (5.3 kg) at 633 cm/s: push 3 kg cm/s (game's 3)
+[  120.102] [t14220] Shove: 3 hit(s), 684 kg cm/s, body 0.1 cm off, 8 cm/s: within the game's 10 cm slack, no move
+[  120.128] [t14220] Script: 113 s: hsvr.foe_freeze 1 (12:31:12.249 UTC)
+[  120.128] [t14220] Script: hsvr.foe_freeze 1: Willie_BP_C_2147478475, pelvis (464, 682, 81)
+[  120.169] [t14220] Perf inside (ms a frame, calls a frame): tick:watch_input 0.06 (1.0), tick:grab_button 0.03 (1.0), tick:test_room_tick 0.04 (1.0), pose:leg_guard 0.04 (1.0), pose:arms_and_log 0.07 (1.0), anim:pose_body 0.14 (1.0), after:capsule_hold 0.02 (1.0), after:weapon_spring_after_tick 0.05 (1.0)
+[  120.169] [t14220] Script: 113 s: hsvr.foe_bone_at_hand 1 8 head (12:31:12.291 UTC)
+[  120.170] [t14220] Script: hsvr.foe_bone_at_hand 1 head : Willie_BP_C_2147478475 bone point now (468, 678, 135), hand at (468, 678, 135)
+[  120.172] [t14220] Shove: 1 hit(s) 88 kg cm/s (59 kg), stumbles 10.4 cm, body 0.5 cm off at 5 cm/s: moved 0.7 cm
+[  120.215] [t14220] Body contact: your hand_r into Willie_BP_C_2147478475's neck_01: impulse 120 kept (closing 273 cm/s, cap 153) [tracked hand + arm]
+[  120.254] [t14220] Capsule: the game moved it sideways up to 7.5 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 26.6, Pain Stumble Delayed 16.4, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  120.280] [t14220] Script: 113 s: hsvr.hand_to_foe_bone 0 25 head 9 follow (12:31:12.402 UTC)
+[  120.281] [t14220] Script: hsvr.hand_to_foe_bone 0 25.0 head (follows until it holds): hand moved (37.8, 2.6, 10.0) cm
+[  120.281] [t14220] Script: 113 s: hsvr.hand_to_foe_bone 1 25 head 9 follow (12:31:12.402 UTC)
+[  120.281] [t14220] Script: hsvr.hand_to_foe_bone 1 25.0 head (follows until it holds): hand moved (24.1, -2.1, 12.1) cm
+[  120.285] [t14220] Pose: right arm stretched x1.01 (B&S): hand 0.7 cm past his reach
+[  120.285] [t14220] Pose: wrists: left twist 22 deg, bend 57 deg; right twist -30 deg, bend 48 deg (twist before the forearm's share)
+[  120.285] [t14220] Pose: actor (424, 712, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (401, 671, 138) target (438, 673, 147), hand_r (469, 692, 135) target (492, 690, 147)
+[  120.296] [t14220] Turn: view straight ahead 0, body -73 (-73 from it), crouch 0 cm
+[  120.308] [t14220] Fist: left hand slaps: open-hand fist (hand swing speed 75)
+[  120.309] [t14220] Fist: left hand waits: its 13 cm ball would be inside Willie_BP_C_2147478475 (Head 10.8 cm from the hand, needs 15)
+[  120.309] [t14220] Fist: right hand slaps: open-hand fist (hand swing speed 75)
+[  120.310] [t14220] Fist: right hand is a fist
+[  120.312] [t14220] Grip: his Capsule is channel 2 (collision 3); the weapon's response to that channel is 0
+[  120.313] [t14220] Grip: holder Willie_BP_C_2147478458.PhysicsHandle LowerBody = PhysicsHandle LowerBody (PhysicsHandleComponent) X motion nan: grabs SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478458.CharacterMesh0
+[  120.313] [t14220] Grip: holder Willie_BP_C_2147478458.PhysicsHandle UpperBody = PhysicsHandle UpperBody (PhysicsHandleComponent) X motion nan: grabs SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478458.CharacterMesh0
+[  120.314] [t14220] Grip: holder Willie_BP_C_2147478458.PhysicsConstraint R Hand = NODE_AddPhysicsConstraintComponent-77 (PhysicsConstraintComponent) X motion 0: StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.BaseMesh : None SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478458.CharacterMesh0 : hand_r 
+[  120.314] [t14220] Grip: Weapon_Fists_C /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197 has 28 parts under BaseMesh
+[  120.314] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.SubModule 2 Mesh visible 1 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.Pommel visible 1 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.HeadSk visible 1 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.PommelSk visible 1 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.Guard visible 1 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.Head visible 1 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.Grip L Hand Off Hand visible 1 at (493, 672, 153)
+[  120.314] [t14220] Grip:   part ArrowComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.arrow visible 0 at (490, 690, 132)
+[  120.314] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.Grip visible 1 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.Sub Module 1 Mesh visible 1 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.Root Scene visible 1 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.GripSk visible 1 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.Trace Length Bottom visible 1 at (370, 1325, -604)
+[  120.314] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.Trace Length Top visible 1 at (614, 28, 899)
+[  120.314] [t14220] Grip:   part AudioComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.Sound Slide visible 1 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.GuardSk visible 1 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.Grip L Hand Alt Pos visible 1 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.Grip R Hand Alt Pos visible 1 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part SphereComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.SearchBeacon visible 0 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.Grip R Hand Default Pos visible 1 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.Grip L Hand Default Pos visible 1 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.Center Scene visible 1 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.Grip R Hand Default Pos Reverse visible 1 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.TippyTipScene visible 1 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part SphereComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.Sphere visible 0 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part BoxComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.Box visible 0 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.Tip1 visible 1 at (492, 677, 148)
+[  120.314] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197.Base1_0 visible 1 at (492, 677, 148)
+[  120.322] [t14220] Fist trace 0.012 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.336] [t14220] Fist trace 0.026 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.350] [t14220] Fist trace 0.040 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.352] [t14220] Hold: right hand's Weapon_Fists_C_2147478197 is held to hand_r by the game
+[  120.352] [t14220] Hold: right hand holds Weapon_Fists_C_2147478197: mass 0.05 kg, inertia 1/1/1 kg cm^2 (as the joint sees it), centre of mass (-0.0, -0.0, -0.0), held at (0.0, 0.0, 0.0)
+[  120.352] [t14220] Joint hold: right hand turning joint made on Weapon_Fists_C_2147478197 at (0.0, 0.0, 0.0) on it
+[  120.353] [t14220] Hold: right Weapon_Fists_C_2147478197 (flat arm, one hand on its grip): grip 4.6 cm / 0 deg off (0 past the wrist's limit); pull 199 N/m, 20 N s/m (cap 257 N), turn 0.2 N m/rad, 0.02 N m s/rad (cap 0.7 N m: its weight about the grip 0.0 of his 0.7, the heavy-weapon cut x1.00 on the rest; 0% into the wrist's edge); carried 0 N, 0.0 N m | pull along the joint's X/Y/Z 145/149/303 N/m (whole arm from the shoulder) | arm: K 2455, C 245 (tonus 1.00 x upper body 0.82 x extra 1.00 = 0.82; x 2.00 from All Body Tonus 100, stamina 100; x 1.00 tuning gain for his size (damping x 1.00), 0% of it off for blade contact), arm mass at the hand 1.91 kg, inertia body shapes: hand 18.6, forearm 74/13, upper arm 91/21 kg cm^2 (Mass Scale 1.096, scale 0.9603); item 0.05 kg, 1 kg cm^2 about this turn
+[  120.355] [t14220] Hold: right drawn hand 4.2 cm / 0 deg from its grip on Weapon_Fists_C_2147478197; item 4.7 cm from your controller
+[  120.364] [t14220] Fist trace 0.054 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.378] [t14220] Fist trace 0.067 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.392] [t14220] Fist trace 0.082 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.405] [t14220] Fist trace 0.095 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.419] [t14220] Fist trace 0.109 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.433] [t14220] Fist trace 0.123 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.447] [t14220] Fist trace 0.137 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.461] [t14220] Fist trace 0.151 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.475] [t14220] Fist trace 0.165 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.489] [t14220] Fist trace 0.179 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.503] [t14220] Fist trace 0.193 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.505] [t14220] Capsule: the game moved it sideways up to 11.9 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 20.7, Pain Stumble Delayed 20.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  120.516] [t14220] Fist trace 0.206 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.530] [t14220] Fist trace 0.220 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.535] [t14220] Pose: wrists: left twist 64 deg, bend 55 deg; right twist -12 deg, bend 55 deg (twist before the forearm's share)
+[  120.535] [t14220] Pose: actor (412, 716, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (438, 674, 148) target (439, 674, 148), hand_r (492, 692, 148) target (493, 692, 148)
+[  120.544] [t14220] Fist trace 0.234 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.558] [t14220] Fist trace 0.248 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.572] [t14220] Fist trace 0.262 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.586] [t14220] Fist trace 0.276 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.600] [t14220] Fist trace 0.290 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.614] [t14220] Fist trace 0.304 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.628] [t14220] Fist trace 0.317 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.642] [t14220] Fist trace 0.332 s: right weapon Weapon_Fists_C_2147478197, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.642] [t14220] Fist: right hand closed over its slap fist (hand swing speed 0)
+[  120.642] [t14220] Item loss: K2_DestroyActor on Weapon_Fists_C_2147478197 (held in the right hand (mod)) by Weapon_Fists_C_2147478197.K2_DestroyActor @-1; item at (491, 684, 147), 109 cm from him (he is at z 86), BaseMesh mass 0.011 kg, simulating 1, being destroyed 0; Weapon_Fists_C /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478197
+[  120.642] [t14220] Fist: right hand opens (hand opened); hand now holds nothing
+[  120.644] [t14220] Joint hold: right hand's joint on Weapon_Fists_C_2147478197 removed
+[  120.655] [t14220] Fist trace 0.345 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.669] [t14220] Fist trace 0.359 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.670] [t14220] Script: 113 s: hsvr.hand_to_foe_bone 0 25 head 9 follow (12:31:12.791 UTC)
+[  120.670] [t14220] Script: hsvr.hand_to_foe_bone 0 25.0 head (follows until it holds): hand moved (1.4, -0.3, 0.1) cm
+[  120.670] [t14220] Script: 113 s: hsvr.hand_to_foe_bone 1 25 head 9 follow (12:31:12.791 UTC)
+[  120.670] [t14220] Script: hsvr.hand_to_foe_bone 1 25.0 head (follows until it holds): hand moved (1.3, -0.5, -0.3) cm
+[  120.683] [t14220] Fist trace 0.373 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.697] [t14220] Fist trace 0.387 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.711] [t14220] Fist trace 0.401 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.725] [t14220] Fist trace 0.415 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.739] [t14220] Fist trace 0.429 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.753] [t14220] Fist trace 0.443 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.766] [t14220] Fist trace 0.456 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.768] [t14220] Capsule: the game moved it sideways up to 11.9 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 15.9, Pain Stumble Delayed 18.1, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  120.780] [t14220] Fist trace 0.470 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.795] [t14220] Fist trace 0.485 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.800] [t14220] Pose: wrists: left twist 21 deg, bend 48 deg; right twist -14 deg, bend 55 deg (twist before the forearm's share)
+[  120.800] [t14220] Pose: actor (402, 720, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (439, 676, 148) target (439, 676, 148), hand_r (493, 692, 148) target (493, 692, 148)
+[  120.808] [t14220] Fist trace 0.498 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  120.878] [t14220] Script: 113 s: hsvr.hand_to_foe_bone 0 18 head 9 follow (12:31:13.000 UTC)
+[  120.878] [t14220] Script: hsvr.hand_to_foe_bone 0 18.0 head (follows until it holds): hand moved (7.2, 2.6, -0.9) cm
+[  120.878] [t14220] Script: 113 s: hsvr.hand_to_foe_bone 1 18 head 9 follow (12:31:13.000 UTC)
+[  120.878] [t14220] Script: hsvr.hand_to_foe_bone 1 18.0 head (follows until it holds): hand moved (-5.9, -1.5, -0.9) cm
+[  121.019] [t14220] Capsule: the game moved it sideways up to 10.1 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 12.3, Pain Stumble Delayed 14.8, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  121.063] [t14220] Pose: wrists: left twist 14 deg, bend 53 deg; right twist -9 deg, bend 53 deg (twist before the forearm's share)
+[  121.063] [t14220] Pose: actor (398, 722, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (446, 678, 147) target (446, 678, 147), hand_r (487, 691, 147) target (487, 691, 147)
+[  121.086] [t14220] Script: 114 s: hsvr.hand_to_foe_bone 0 12 head 9 follow (12:31:13.208 UTC)
+[  121.086] [t14220] Script: hsvr.hand_to_foe_bone 0 12.0 head (follows until it holds): hand moved (5.8, 2.3, -0.8) cm
+[  121.087] [t14220] Script: 114 s: hsvr.hand_to_foe_bone 1 12 head 9 follow (12:31:13.208 UTC)
+[  121.087] [t14220] Script: hsvr.hand_to_foe_bone 1 12.0 head (follows until it holds): hand moved (-5.5, -1.2, -0.8) cm
+[  121.281] [t14220] Script: 114 s: hsvr.hand_to_foe_bone 0 9 head 9 follow (12:31:13.402 UTC)
+[  121.281] [t14220] Script: hsvr.hand_to_foe_bone 0 9.0 head (follows until it holds): hand moved (2.7, 1.2, -0.4) cm
+[  121.281] [t14220] Script: 114 s: hsvr.hand_to_foe_bone 1 9 head 9 follow (12:31:13.403 UTC)
+[  121.281] [t14220] Script: hsvr.hand_to_foe_bone 1 9.0 head (follows until it holds): hand moved (-2.9, -0.6, -0.4) cm
+[  121.284] [t14220] Capsule: the game moved it sideways up to 6.8 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 9.5, Pain Stumble Delayed 11.6, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  121.286] [t14220] Pose: left arm stretched x1.42 (B&S): hand 22.0 cm past his reach
+[  121.310] [t14220] Turn: view straight ahead 0, body -73 (-73 from it), crouch 0 cm
+[  121.311] [t14220] Shove: 0 hit(s) 0 kg cm/s (59 kg), stumbles 19.9 cm, body 10.0 cm off at 9 cm/s: moved 8.8 cm
+[  121.314] [t14220] Pose: wrists: left twist 7 deg, bend 57 deg; right twist -5 deg, bend 51 deg (twist before the forearm's share)
+[  121.314] [t14220] Pose: actor (388, 722, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (446, 682, 146) target (446, 682, 146), hand_r (468, 689, 146) target (472, 689, 146)
+[  121.475] [t14220] Script: 114 s: hsvr.hand_to_foe_bone 0 9 head 9 follow (12:31:13.597 UTC)
+[  121.475] [t14220] Script: hsvr.hand_to_foe_bone 0 9.0 head (follows until it holds): hand moved (1.0, 0.9, 0.6) cm
+[  121.475] [t14220] Script: 114 s: hsvr.hand_to_foe_bone 1 9 head 9 follow (12:31:13.597 UTC)
+[  121.476] [t14220] Script: hsvr.hand_to_foe_bone 1 9.0 head (follows until it holds): hand moved (1.7, -0.9, -0.2) cm
+[  121.546] [t14220] Capsule: the game moved it sideways up to 10.6 cm in a tick (put back), height 86.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 153.5, Pain Stumble Delayed 20.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  121.577] [t14220] Pose: wrists: left twist -5 deg, bend 61 deg; right twist -6 deg, bend 52 deg (twist before the forearm's share)
+[  121.577] [t14220] Pose: actor (376, 718, 86) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (451, 679, 145) target (452, 679, 145), hand_r (475, 687, 146) target (475, 687, 146)
+[  121.588] [t14220] Capsule height (own): stepped up 1 (max 2.8 cm), down 0 (max 0.0 cm), landed at 0 cm/s, standing, floor 2.8, centre 89.3 (the game's 85.4)
+[  121.628] [t14220] Script: 114 s: hsvr.foe_freeze 0 (12:31:13.749 UTC)
+[  121.628] [t14220] Script: hsvr.foe_freeze 0: Willie_BP_C_2147478475, pelvis (469, 682, 72)
+[  121.628] [t14220] Script: 114 s: hsvr.squeeze 1 1 (12:31:13.750 UTC)
+[  121.628] [t14220] Script: hsvr.squeeze 1 1.00
+[  121.628] [t14220] Script: 114 s: hsvr.squeeze 0 1 (12:31:13.750 UTC)
+[  121.628] [t14220] Script: hsvr.squeeze 0 1.00
+[  121.643] [t14220] Grab: left grip squeezed, nothing to grab within 18 cm (overlapping: BP_LightDetectionCollider_Box_C_3.Box still, (not scenery) BP_LightDetectionCollider_Sphere_C_1.Sphere still, (not scenery) BP_LightDetectionCollider_Sphere_C_7.Sphere still, (not scenery) AI_BP_C_2147478460.Sphere still, (not scenery) AI_BP_C_2147478443.Sphere still, (not scenery) Willie_BP_C_2147478475.CollisionCylinder still, (not scenery) )
+[  121.643] [t14220] Grab: left grip squeezed, no loose weapon within 10 cm (10 loose of 15; nearest BP_Weapon_Trap_GEN_VARIABLE_BP_Weapon_Trap_Kettle_C_CAT_0 at 464 cm; hand at 457 674 146)
+[  121.643] [t14220] Grab: right grip squeezed, nothing to grab within 18 cm (overlapping: BP_LightDetectionCollider_Box_C_3.Box still, (not scenery) BP_LightDetectionCollider_Sphere_C_1.Sphere still, (not scenery) BP_LightDetectionCollider_Sphere_C_7.Sphere still, (not scenery) AI_BP_C_2147478460.Sphere still, (not scenery) AI_BP_C_2147478443.Sphere still, (not scenery) Willie_BP_C_2147478475.CollisionCylinder still, (not scenery) )
+[  121.643] [t14220] Grab: right grip squeezed, no loose weapon within 10 cm (10 loose of 15; nearest BP_Weapon_Trap_GEN_VARIABLE_BP_Weapon_Trap_Kettle_C_CAT_0 at 451 cm; hand at 474 680 146)
+[  121.684] [t14220] Fist: left hand slaps: open-hand fist (hand swing speed 65)
+[  121.686] [t14220] Fist: left hand is a fist
+[  121.686] [t14220] Fist: right hand slaps: open-hand fist (hand swing speed 59)
+[  121.687] [t14220] Fist: right hand is a fist
+[  121.689] [t14220] Grip: holder Willie_BP_C_2147478458.PhysicsHandle LowerBody = PhysicsHandle LowerBody (PhysicsHandleComponent) X motion nan: grabs SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478458.CharacterMesh0
+[  121.689] [t14220] Grip: holder Willie_BP_C_2147478458.PhysicsHandle UpperBody = PhysicsHandle UpperBody (PhysicsHandleComponent) X motion nan: grabs SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478458.CharacterMesh0
+[  121.689] [t14220] Grip: holder Willie_BP_C_2147478458.PhysicsConstraint R Hand = NODE_AddPhysicsConstraintComponent-77_0 (PhysicsConstraintComponent) X motion 1: StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.BaseMesh : None SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478458.CharacterMesh0 : hand_r 
+[  121.689] [t14220] Grip: holder Willie_BP_C_2147478458.PhysicsConstraint L Hand = NODE_AddPhysicsConstraintComponent-79 (PhysicsConstraintComponent) X motion 0: StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.BaseMesh : None SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478458.CharacterMesh0 : hand_l 
+[  121.689] [t14220] Grip: Weapon_Fists_C /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178 has 28 parts under BaseMesh
+[  121.689] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.SubModule 2 Mesh visible 1 at (418, 658, 129)
+[  121.689] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.Pommel visible 1 at (418, 658, 129)
+[  121.690] [t14220] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.HeadSk visible 1 at (418, 658, 129)
+[  121.690] [t14220] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.PommelSk visible 1 at (418, 658, 129)
+[  121.690] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.Guard visible 1 at (418, 658, 129)
+[  121.690] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.Head visible 1 at (418, 658, 129)
+[  121.690] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.Grip L Hand Off Hand visible 1 at (420, 654, 134)
+[  121.690] [t14220] Grip:   part ArrowComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.arrow visible 0 at (413, 671, 112)
+[  121.690] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.Grip visible 1 at (418, 658, 129)
+[  121.690] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.Sub Module 1 Mesh visible 1 at (418, 658, 129)
+[  121.690] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.Root Scene visible 1 at (418, 658, 129)
+[  121.690] [t14220] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.GripSk visible 1 at (418, 658, 129)
+[  121.690] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.Trace Length Bottom visible 1 at (155, 1263, -623)
+[  121.690] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.Trace Length Top visible 1 at (681, 53, 880)
+[  121.690] [t14220] Grip:   part AudioComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.Sound Slide visible 1 at (418, 658, 129)
+[  121.690] [t14220] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.GuardSk visible 1 at (418, 658, 129)
+[  121.690] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.Grip L Hand Alt Pos visible 1 at (418, 658, 129)
+[  121.690] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.Grip R Hand Alt Pos visible 1 at (418, 658, 129)
+[  121.690] [t14220] Grip:   part SphereComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.SearchBeacon visible 0 at (418, 658, 129)
+[  121.690] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.Grip R Hand Default Pos visible 1 at (418, 658, 129)
+[  121.690] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.Grip L Hand Default Pos visible 1 at (418, 658, 129)
+[  121.690] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.Center Scene visible 1 at (418, 658, 129)
+[  121.690] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.Grip R Hand Default Pos Reverse visible 1 at (418, 658, 129)
+[  121.690] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.TippyTipScene visible 1 at (418, 658, 129)
+[  121.690] [t14220] Grip:   part SphereComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.Sphere visible 0 at (418, 658, 129)
+[  121.690] [t14220] Grip:   part BoxComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.Box visible 0 at (418, 658, 129)
+[  121.690] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.Tip1 visible 1 at (418, 658, 129)
+[  121.690] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.Base1_0 visible 1 at (418, 658, 129)
+[  121.690] [t14220] Grip: his Capsule is channel 2 (collision 3); the weapon's response to that channel is 0
+[  121.691] [t14220] Grip: holder Willie_BP_C_2147478458.PhysicsHandle LowerBody = PhysicsHandle LowerBody (PhysicsHandleComponent) X motion nan: grabs SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478458.CharacterMesh0
+[  121.691] [t14220] Grip: holder Willie_BP_C_2147478458.PhysicsHandle UpperBody = PhysicsHandle UpperBody (PhysicsHandleComponent) X motion nan: grabs SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478458.CharacterMesh0
+[  121.691] [t14220] Grip: holder Willie_BP_C_2147478458.PhysicsConstraint R Hand = NODE_AddPhysicsConstraintComponent-77_0 (PhysicsConstraintComponent) X motion 0: StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.BaseMesh : None SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478458.CharacterMesh0 : hand_r 
+[  121.691] [t14220] Grip: holder Willie_BP_C_2147478458.PhysicsConstraint L Hand = NODE_AddPhysicsConstraintComponent-79 (PhysicsConstraintComponent) X motion 0: StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178.BaseMesh : None SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478458.CharacterMesh0 : hand_l 
+[  121.691] [t14220] Grip: Weapon_Fists_C /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176 has 28 parts under BaseMesh
+[  121.691] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.SubModule 2 Mesh visible 1 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.Pommel visible 1 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.HeadSk visible 1 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.PommelSk visible 1 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.Guard visible 1 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.Head visible 1 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.Grip L Hand Off Hand visible 1 at (437, 660, 135)
+[  121.691] [t14220] Grip:   part ArrowComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.arrow visible 0 at (433, 678, 114)
+[  121.691] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.Grip visible 1 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.Sub Module 1 Mesh visible 1 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.Root Scene visible 1 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.GripSk visible 1 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.Trace Length Bottom visible 1 at (314, 1312, -622)
+[  121.691] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.Trace Length Top visible 1 at (557, 16, 881)
+[  121.691] [t14220] Grip:   part AudioComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.Sound Slide visible 1 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.GuardSk visible 1 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.Grip L Hand Alt Pos visible 1 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.Grip R Hand Alt Pos visible 1 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part SphereComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.SearchBeacon visible 0 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.Grip R Hand Default Pos visible 1 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.Grip L Hand Default Pos visible 1 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.Center Scene visible 1 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.Grip R Hand Default Pos Reverse visible 1 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.TippyTipScene visible 1 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part SphereComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.Sphere visible 0 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part BoxComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.Box visible 0 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.Tip1 visible 1 at (436, 664, 130)
+[  121.691] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176.Base1_0 visible 1 at (436, 664, 130)
+[  121.697] [t14220] Fist trace 0.012 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 82
+[  121.697] [t14220] Fist trace 0.011 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 82
+[  121.711] [t14220] Fist trace 0.025 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 82
+[  121.711] [t14220] Fist trace 0.024 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 82
+[  121.725] [t14220] Fist trace 0.039 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 82
+[  121.725] [t14220] Fist trace 0.038 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 82
+[  121.727] [t14220] Hold: left hand's Weapon_Fists_C_2147478178 is held to hand_l by the game
+[  121.727] [t14220] Hold: left hand holds Weapon_Fists_C_2147478178: mass 0.05 kg, inertia 1/1/1 kg cm^2 (as the joint sees it), centre of mass (-0.0, -0.0, -0.0), held at (0.0, 0.0, 0.0)
+[  121.728] [t14220] Joint hold: left hand turning joint made on Weapon_Fists_C_2147478178 at (0.0, 0.0, 0.0) on it
+[  121.728] [t14220] Hold: left Weapon_Fists_C_2147478178 (flat arm, one hand on its grip): grip 53.2 cm / 0 deg off (0 past the wrist's limit); pull 231 N/m, 23 N s/m (cap 257 N), turn 0.2 N m/rad, 0.02 N m s/rad (cap 0.7 N m: its weight about the grip 0.0 of his 0.7, the heavy-weapon cut x1.00 on the rest; 0% into the wrist's edge); carried 0 N, 0.0 N m | pull along the joint's X/Y/Z 84/533/77 N/m (whole arm from the shoulder) | arm: K 2587, C 259 (tonus 1.00 x upper body 0.86 x extra 1.00 = 0.86; x 2.00 from All Body Tonus 100, stamina 100; x 1.00 tuning gain for his size (damping x 1.00), 0% of it off for blade contact), arm mass at the hand 1.91 kg, inertia body shapes: hand 18.6, forearm 74/13, upper arm 91/21 kg cm^2 (Mass Scale 1.096, scale 0.9603); item 0.05 kg, 1 kg cm^2 about this turn
+[  121.728] [t14220] Hold: left Weapon_Fists_C_2147478178 trails 53.2 cm (new worst): 2.1 out from him, 51.0 to the side, 15.2 up; hand pull 0 N, turn 0.0 N m; tilted 41 deg (hand wants 41, 0 apart); joint stretch 53.2 cm, its anchor 0.0 cm from the point held; hand's sphere moving 0 cm/s (its target 6 cm/s); hanging: none
+[  121.728] [t14220] Hold: right hand's Weapon_Fists_C_2147478176 is held to hand_r by the game
+[  121.728] [t14220] Hold: right hand holds Weapon_Fists_C_2147478176: mass 0.05 kg, inertia 1/1/1 kg cm^2 (as the joint sees it), centre of mass (-0.0, 0.0, -0.0), held at (0.0, 0.0, 0.0)
+[  121.728] [t14220] Joint hold: right hand turning joint made on Weapon_Fists_C_2147478176 at (0.0, 0.0, 0.0) on it
+[  121.728] [t14220] Hold: right Weapon_Fists_C_2147478176 trails 55.2 cm (new worst): 13.3 out from him, 51.0 to the side, 16.6 up; hand pull 0 N, turn 0.0 N m; tilted 41 deg (hand wants 41, 0 apart); joint stretch 55.2 cm, its anchor 0.0 cm from the point held; hand's sphere moving 0 cm/s (its target 7 cm/s); hanging: none
+[  121.731] [t14220] Hold: left drawn hand 37.3 cm / 0 deg from its grip on Weapon_Fists_C_2147478178; item 53.8 cm from your controller
+[  121.739] [t14220] Fist trace 0.054 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 81
+[  121.739] [t14220] Fist trace 0.053 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 81
+[  121.753] [t14220] Fist trace 0.067 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 81
+[  121.753] [t14220] Fist trace 0.066 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 81
+[  121.755] [t14220] Hold: left Weapon_Fists_C_2147478178 trails 63.1 cm (new worst): -25.0 out from him, 56.3 to the side, 13.8 up; hand pull 2 N, turn 0.0 N m; tilted 41 deg (hand wants 41, 0 apart); joint stretch 63.1 cm, its anchor 0.0 cm from the point held; hand's sphere moving 0 cm/s (its target 2123 cm/s); hanging: none
+[  121.767] [t14220] Fist trace 0.081 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 80
+[  121.767] [t14220] Fist trace 0.080 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 80
+[  121.780] [t14220] Fist trace 0.095 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 80
+[  121.780] [t14220] Fist trace 0.094 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 80
+[  121.781] [t14220] Script: 114 s: hsvr.wait grabbed_r = 1 2 0 his head is held (right) (12:31:13.902 UTC)
+[  121.795] [t14220] Fist trace 0.109 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 80
+[  121.795] [t14220] Fist trace 0.108 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 80
+[  121.797] [t14220] Capsule: the game moved it sideways up to 10.3 cm in a tick (put back), height 89.3, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 119.3, Pain Stumble Delayed 20.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  121.809] [t14220] Fist trace 0.123 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 79
+[  121.809] [t14220] Fist trace 0.122 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 79
+[  121.822] [t14220] Fist trace 0.137 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 79
+[  121.822] [t14220] Fist trace 0.136 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 79
+[  121.827] [t14220] Pose: wrists: left twist 1 deg, bend 39 deg; right twist -3 deg, bend 42 deg (twist before the forearm's share)
+[  121.827] [t14220] Pose: actor (364, 715, 89) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (323, 616, 124) target (315, 607, 123), hand_r (346, 632, 124) target (341, 625, 123)
+[  121.836] [t14220] Fist trace 0.150 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 79
+[  121.836] [t14220] Fist trace 0.149 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 79
+[  121.850] [t14220] Fist trace 0.164 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 78
+[  121.850] [t14220] Fist trace 0.163 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 78
+[  121.864] [t14220] Fist trace 0.178 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 78
+[  121.864] [t14220] Fist trace 0.177 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 78
+[  121.878] [t14220] Fist trace 0.192 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 78
+[  121.878] [t14220] Fist trace 0.191 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 78
+[  121.892] [t14220] Fist trace 0.206 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 78
+[  121.892] [t14220] Fist trace 0.205 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 78
+[  121.906] [t14220] Fist trace 0.220 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 78
+[  121.906] [t14220] Fist trace 0.219 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 78
+[  121.919] [t14220] Fist trace 0.234 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 78
+[  121.919] [t14220] Fist trace 0.233 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 78
+[  121.933] [t14220] Fist trace 0.248 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  121.933] [t14220] Fist trace 0.247 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  121.947] [t14220] Fist trace 0.262 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  121.947] [t14220] Fist trace 0.261 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  121.961] [t14220] Fist trace 0.275 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  121.961] [t14220] Fist trace 0.274 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  121.975] [t14220] Fist trace 0.289 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  121.975] [t14220] Fist trace 0.288 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  121.989] [t14220] Fist trace 0.303 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  121.989] [t14220] Fist trace 0.302 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.003] [t14220] Fist trace 0.317 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.003] [t14220] Fist trace 0.316 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.017] [t14220] Fist trace 0.331 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.017] [t14220] Fist trace 0.330 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.030] [t14220] Fist trace 0.345 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.030] [t14220] Fist trace 0.344 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.033] [t14220] Stab: left Weapon_Fists_C_2147478178: Just Picked Up cleared after 0.31 s in the hand
+[  122.044] [t14220] Fist trace 0.359 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.044] [t14220] Fist trace 0.358 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.058] [t14220] Fist trace 0.373 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.058] [t14220] Fist trace 0.372 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.060] [t14220] Capsule: the game moved it sideways up to 10.3 cm in a tick (put back), height 89.0, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 91.5, Pain Stumble Delayed 20.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  122.072] [t14220] Fist trace 0.387 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.072] [t14220] Fist trace 0.386 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.086] [t14220] Fist trace 0.400 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.086] [t14220] Fist trace 0.399 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.091] [t14220] Pose: wrists: left twist 2 deg, bend 45 deg; right twist -13 deg, bend 49 deg (twist before the forearm's share)
+[  122.091] [t14220] Pose: actor (352, 712, 89) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (295, 607, 134) target (294, 607, 135), hand_r (322, 622, 130) target (322, 622, 132)
+[  122.100] [t14220] Fist trace 0.414 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.100] [t14220] Fist trace 0.413 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.114] [t14220] Fist trace 0.428 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.114] [t14220] Fist trace 0.427 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.128] [t14220] Fist trace 0.442 s: left weapon Weapon_Fists_C_2147478178, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.128] [t14220] Fist trace 0.441 s: right weapon Weapon_Fists_C_2147478176, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.128] [t14220] Fist: left hand closed over its slap fist (hand swing speed 0)
+[  122.128] [t14220] Item loss: K2_DestroyActor on Weapon_Fists_C_2147478178 (held in the left hand (mod)) by Weapon_Fists_C_2147478178.K2_DestroyActor @-1; item at (299, 602, 134), 130 cm from him (he is at z 89), BaseMesh mass 0.011 kg, simulating 1, being destroyed 0; Weapon_Fists_C /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478178
+[  122.128] [t14220] Fist: left hand opens (hand opened); hand now holds nothing
+[  122.128] [t14220] Fist: right hand closed over its slap fist (hand swing speed 0)
+[  122.129] [t14220] Item loss: K2_DestroyActor on Weapon_Fists_C_2147478176 (held in the right hand (mod)) by Weapon_Fists_C_2147478176.K2_DestroyActor @-1; item at (319, 614, 131), 111 cm from him (he is at z 89), BaseMesh mass 0.011 kg, simulating 1, being destroyed 0; Weapon_Fists_C /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478176
+[  122.129] [t14220] Fist: right hand opens (hand opened); hand now holds nothing
+[  122.130] [t14220] Joint hold: left hand's joint on Weapon_Fists_C_2147478178 removed
+[  122.130] [t14220] Joint hold: right hand's joint on Weapon_Fists_C_2147478176 removed
+[  122.141] [t14220] Fist trace 0.456 s: left weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.141] [t14220] Fist trace 0.455 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.155] [t14220] Fist trace 0.470 s: left weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.155] [t14220] Fist trace 0.469 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.169] [t14220] Perf inside (ms a frame, calls a frame): tick:watch_input 0.06 (1.0), tick:grab_button 0.39 (1.0), tick:run_dev_script 0.02 (1.0), tick:test_room_tick 0.03 (1.0), pose:leg_guard 0.03 (1.0), pose:arms_and_log 0.08 (1.0), anim:pose_body 0.28 (1.0), after:capsule_hold 0.06 (1.0), after:weapon_spring_after_tick 0.17 (1.0), after:elbow_tick 0.03 (1.0)
+[  122.169] [t14220] Fist trace 0.484 s: left weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.169] [t14220] Fist trace 0.483 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[  122.183] [t14220] Fist trace 0.498 s: left weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 78
+[  122.183] [t14220] Fist trace 0.497 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 78
+[  122.299] [t14220] Pose: left arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[  122.324] [t14220] Turn: view straight ahead 0, body -73 (-73 from it), crouch 0 cm
+[  122.325] [t14220] Capsule: the game moved it sideways up to 9.7 cm in a tick (put back), height 88.7, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 70.1, Pain Stumble Delayed 20.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  122.354] [t14220] Pose: wrists: left twist -4 deg, bend 49 deg; right twist -31 deg, bend 54 deg (twist before the forearm's share)
+[  122.354] [t14220] Pose: actor (339, 709, 89) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (277, 606, 140) target (277, 606, 140), hand_r (305, 619, 137) target (305, 619, 137)
+[  122.588] [t14220] Capsule: the game moved it sideways up to 9.8 cm in a tick (put back), height 88.4, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 53.8, Pain Stumble Delayed 20.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  122.604] [t14220] Pose: wrists: left twist -1 deg, bend 50 deg; right twist -29 deg, bend 55 deg (twist before the forearm's share)
+[  122.604] [t14220] Pose: actor (327, 706, 88) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (262, 604, 143) target (262, 604, 143), hand_r (291, 616, 140) target (291, 616, 140)
+[  122.838] [t14220] Capsule: the game moved it sideways up to 9.9 cm in a tick (put back), height 88.1, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 41.8, Pain Stumble Delayed 20.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  122.854] [t14220] Pose: wrists: left twist 2 deg, bend 51 deg; right twist -28 deg, bend 56 deg (twist before the forearm's share)
+[  122.854] [t14220] Pose: actor (315, 703, 88) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (249, 601, 145) target (249, 601, 145), hand_r (278, 612, 143) target (278, 612, 143)
+[  123.102] [t14220] Capsule: the game moved it sideways up to 10.0 cm in a tick (put back), height 87.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 32.0, Pain Stumble Delayed 20.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  123.118] [t14220] Pose: wrists: left twist 4 deg, bend 50 deg; right twist -28 deg, bend 56 deg (twist before the forearm's share)
+[  123.118] [t14220] Pose: actor (302, 700, 88) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (236, 598, 146) target (236, 597, 146), hand_r (265, 608, 144) target (265, 608, 144)
+[  123.313] [t14220] Pose: left arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[  123.338] [t14220] Turn: view straight ahead 0, body -73 (-73 from it), crouch 0 cm
+[  123.366] [t14220] Capsule: the game moved it sideways up to 10.1 cm in a tick (put back), height 87.5, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 24.6, Pain Stumble Delayed 20.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  123.382] [t14220] Pose: wrists: left twist 5 deg, bend 50 deg; right twist -28 deg, bend 56 deg (twist before the forearm's share)
+[  123.382] [t14220] Pose: actor (289, 696, 88) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (223, 594, 146) target (224, 594, 146), hand_r (252, 604, 145) target (253, 604, 145)
+[  123.616] [t14220] Capsule: the game moved it sideways up to 10.2 cm in a tick (put back), height 87.2, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 19.1, Pain Stumble Delayed 19.9, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  123.632] [t14220] Pose: wrists: left twist 5 deg, bend 50 deg; right twist -29 deg, bend 56 deg (twist before the forearm's share)
+[  123.632] [t14220] Pose: actor (277, 693, 87) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (211, 591, 147) target (212, 591, 146), hand_r (240, 601, 146) target (241, 601, 145)
+[  123.781] [t14220] WAIT TIMEOUT: grabbed_r = 1 (is 0) after 2.00 s - his head is held (right)
+[  123.781] [t14220] Script: failed check: replay marked
+[  123.781] [t14220] Script: 116 s: hsvr.wait grabbed_l = 1 2 0 his head is held (left) (12:31:15.902 UTC)
+[  123.879] [t14220] Capsule: the game moved it sideways up to 10.1 cm in a tick (put back), height 87.0, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 14.6, Pain Stumble Delayed 17.1, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  123.895] [t14220] Pose: wrists: left twist 5 deg, bend 50 deg; right twist -29 deg, bend 56 deg (twist before the forearm's share)
+[  123.895] [t14220] Pose: actor (268, 691, 87) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (203, 589, 146) target (203, 589, 146), hand_r (232, 599, 146) target (232, 599, 146)
+[  124.143] [t14220] Capsule: the game moved it sideways up to 7.5 cm in a tick (put back), height 86.9, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 11.2, Pain Stumble Delayed 13.6, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  124.159] [t14220] Pose: wrists: left twist 6 deg, bend 49 deg; right twist -30 deg, bend 55 deg (twist before the forearm's share)
+[  124.159] [t14220] Pose: actor (265, 690, 87) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (199, 588, 146) target (200, 588, 146), hand_r (228, 598, 146) target (229, 598, 146)
+[  124.169] [t14220] Perf inside (ms a frame, calls a frame): tick:watch_input 0.06 (1.0), tick:grab_button 0.34 (1.0), tick:test_room_tick 0.03 (1.0), pose:leg_guard 0.03 (1.0), pose:arms_and_log 0.11 (1.0), anim:pose_body 0.28 (1.0), after:capsule_hold 0.06 (1.0), after:weapon_spring_after_tick 0.05 (1.0)
+[  124.326] [t14220] Pose: left arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[  124.338] [t14220] Turn: view straight ahead 0, body -73 (-73 from it), crouch 0 cm
+[  124.393] [t14220] Capsule: the game moved it sideways up to 4.2 cm in a tick (put back), height 86.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 8.7, Pain Stumble Delayed 10.7, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  124.423] [t14220] Pose: wrists: left twist 6 deg, bend 49 deg; right twist -30 deg, bend 55 deg (twist before the forearm's share)
+[  124.423] [t14220] Pose: actor (264, 690, 87) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (199, 588, 146) target (199, 588, 146), hand_r (228, 598, 146) target (228, 597, 146)
+[  124.657] [t14220] Capsule: the game moved it sideways up to 1.5 cm in a tick (put back), height 86.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 6.7, Pain Stumble Delayed 8.2, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  124.673] [t14220] Pose: wrists: left twist 6 deg, bend 49 deg; right twist -31 deg, bend 55 deg (twist before the forearm's share)
+[  124.673] [t14220] Pose: actor (264, 690, 87) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (199, 588, 147) target (199, 587, 146), hand_r (228, 597, 147) target (229, 597, 147)
+[  124.907] [t14220] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 5.2, Pain Stumble Delayed 6.4, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  124.937] [t14220] Pose: wrists: left twist 6 deg, bend 49 deg; right twist -31 deg, bend 55 deg (twist before the forearm's share)
+[  124.937] [t14220] Pose: actor (264, 690, 87) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (199, 587, 147) target (200, 587, 147), hand_r (228, 596, 147) target (229, 596, 147)
+[  125.171] [t14220] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 4.0, Pain Stumble Delayed 4.9, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  125.201] [t14220] Pose: wrists: left twist 6 deg, bend 49 deg; right twist -31 deg, bend 55 deg (twist before the forearm's share)
+[  125.201] [t14220] Pose: actor (264, 690, 87) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (199, 587, 147) target (200, 586, 147), hand_r (228, 596, 147) target (229, 596, 147)
+[  125.326] [t14220] Pose: left arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[  125.351] [t14220] Turn: view straight ahead 0, body -73 (-73 from it), crouch 0 cm
+[  125.435] [t14220] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 3.1, Pain Stumble Delayed 3.8, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  125.465] [t14220] Pose: wrists: left twist 6 deg, bend 49 deg; right twist -31 deg, bend 55 deg (twist before the forearm's share)
+[  125.465] [t14220] Pose: actor (264, 690, 87) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (199, 587, 147) target (200, 586, 147), hand_r (228, 596, 147) target (229, 596, 147)
+[  125.699] [t14220] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 2.3, Pain Stumble Delayed 2.9, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  125.730] [t14220] Pose: wrists: left twist 6 deg, bend 49 deg; right twist -31 deg, bend 55 deg (twist before the forearm's share)
+[  125.730] [t14220] Pose: actor (264, 690, 87) heading -73, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (199, 587, 147) target (200, 587, 147), hand_r (228, 596, 147) target (229, 596, 147)
+[  125.781] [t14220] WAIT TIMEOUT: grabbed_l = 1 (is 0) after 2.00 s - his head is held (left)
+[  125.781] [t14220] Script: 118 s: hsvr.expect grab_head_r = 1 the right hand is on his head, not a shoulder or arm (12:31:17.902 UTC)
+[  125.781] [t14220] EXPECT FAIL: grab_head_r = 1 (is 0) - the right hand is on his head, not a shoulder or arm
+[  125.781] [t14220] Script: 118 s: hsvr.expect grab_head_l = 1 the left hand is on his head, not a shoulder or arm (12:31:17.902 UTC)
+[  125.781] [t14220] EXPECT FAIL: grab_head_l = 1 (is 0) - the left hand is on his head, not a shoulder or arm
+[  125.892] [t14220] Script: 118 s: hsvr.foe_set Health 100 (12:31:18.013 UTC)
+[  125.892] [t14220] Script: hsvr.foe_set Health on Willie_BP_C_2147478475 = 100 (set)
+[  125.892] [t14220] Script: 118 s: hsvr.foe_set Consciousness 100 (12:31:18.013 UTC)
+[  125.892] [t14220] Script: hsvr.foe_set Consciousness on Willie_BP_C_2147478475 = 100 (set)
+[  125.949] [t14220] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 1.8, Pain Stumble Delayed 2.2, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  125.989] [t14220] Script: 119 s: hsvr.mark (12:31:18.111 UTC)
+[  125.989] [t14220] Script: hsvr.mark: test counters cleared
+[  125.993] [t14220] Pose: wrists: left twist 36 deg, bend 78 deg; right twist 50 deg, bend 79 deg (twist before the forearm's share)
+[  125.993] [t14220] Pose: actor (264, 690, 87) heading -38, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (212, 581, 148) target (209, 582, 148), hand_r (230, 605, 148) target (227, 607, 148)
+[  126.072] [t14220] Fist: left hand slaps: open-hand fist (hand swing speed 35)
+[  126.074] [t14220] Fist: left hand is a fist
+[  126.074] [t14220] Fist: right hand slaps: open-hand fist (hand swing speed 43)
+[  126.075] [t14220] Fist: right hand is a fist
+[  126.077] [t14220] Grip: holder Willie_BP_C_2147478458.PhysicsHandle LowerBody = PhysicsHandle LowerBody (PhysicsHandleComponent) X motion nan: grabs SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478458.CharacterMesh0
+[  126.077] [t14220] Grip: holder Willie_BP_C_2147478458.PhysicsHandle UpperBody = PhysicsHandle UpperBody (PhysicsHandleComponent) X motion nan: grabs SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478458.CharacterMesh0
+[  126.077] [t14220] Grip: holder Willie_BP_C_2147478458.PhysicsConstraint R Hand = NODE_AddPhysicsConstraintComponent-77_1 (PhysicsConstraintComponent) X motion 1: StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.BaseMesh : None SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478458.CharacterMesh0 : hand_r 
+[  126.077] [t14220] Grip: holder Willie_BP_C_2147478458.PhysicsConstraint L Hand = NODE_AddPhysicsConstraintComponent-79_0 (PhysicsConstraintComponent) X motion 0: StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.BaseMesh : None SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478458.CharacterMesh0 : hand_l 
+[  126.078] [t14220] Grip: Weapon_Fists_C /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141 has 28 parts under BaseMesh
+[  126.078] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.SubModule 2 Mesh visible 1 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.Pommel visible 1 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.HeadSk visible 1 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.PommelSk visible 1 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.Guard visible 1 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.Head visible 1 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.Grip L Hand Off Hand visible 1 at (206, 590, 155)
+[  126.078] [t14220] Grip:   part ArrowComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.arrow visible 0 at (189, 596, 133)
+[  126.078] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.Grip visible 1 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.Sub Module 1 Mesh visible 1 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.Root Scene visible 1 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.GripSk visible 1 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.Trace Length Bottom visible 1 at (-415, 825, -602)
+[  126.078] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.Trace Length Top visible 1 at (819, 357, 901)
+[  126.078] [t14220] Grip:   part AudioComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.Sound Slide visible 1 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.GuardSk visible 1 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.Grip L Hand Alt Pos visible 1 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.Grip R Hand Alt Pos visible 1 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part SphereComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.SearchBeacon visible 0 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.Grip R Hand Default Pos visible 1 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.Grip L Hand Default Pos visible 1 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.Center Scene visible 1 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.Grip R Hand Default Pos Reverse visible 1 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.TippyTipScene visible 1 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part SphereComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.Sphere visible 0 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part BoxComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.Box visible 0 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.Tip1 visible 1 at (202, 591, 150)
+[  126.078] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.Base1_0 visible 1 at (202, 591, 150)
+[  126.078] [t14220] Grip: his Capsule is channel 2 (collision 3); the weapon's response to that channel is 0
+[  126.079] [t14220] Grip: holder Willie_BP_C_2147478458.PhysicsHandle LowerBody = PhysicsHandle LowerBody (PhysicsHandleComponent) X motion nan: grabs SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478458.CharacterMesh0
+[  126.079] [t14220] Grip: holder Willie_BP_C_2147478458.PhysicsHandle UpperBody = PhysicsHandle UpperBody (PhysicsHandleComponent) X motion nan: grabs SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478458.CharacterMesh0
+[  126.079] [t14220] Grip: holder Willie_BP_C_2147478458.PhysicsConstraint R Hand = NODE_AddPhysicsConstraintComponent-77_1 (PhysicsConstraintComponent) X motion 0: StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.BaseMesh : None SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478458.CharacterMesh0 : hand_r 
+[  126.079] [t14220] Grip: holder Willie_BP_C_2147478458.PhysicsConstraint L Hand = NODE_AddPhysicsConstraintComponent-79_0 (PhysicsConstraintComponent) X motion 0: StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141.BaseMesh : None SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478458.CharacterMesh0 : hand_l 
+[  126.079] [t14220] Grip: Weapon_Fists_C /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139 has 28 parts under BaseMesh
+[  126.079] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.SubModule 2 Mesh visible 1 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.Pommel visible 1 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.HeadSk visible 1 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.PommelSk visible 1 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.Guard visible 1 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.Head visible 1 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.Grip L Hand Off Hand visible 1 at (216, 610, 155)
+[  126.079] [t14220] Grip:   part ArrowComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.arrow visible 0 at (201, 620, 134)
+[  126.079] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.Grip visible 1 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part StaticMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.Sub Module 1 Mesh visible 1 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.Root Scene visible 1 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.GripSk visible 1 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.Trace Length Bottom visible 1 at (-337, 978, -602)
+[  126.079] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.Trace Length Top visible 1 at (762, 247, 901)
+[  126.079] [t14220] Grip:   part AudioComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.Sound Slide visible 1 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.GuardSk visible 1 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.Grip L Hand Alt Pos visible 1 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.Grip R Hand Alt Pos visible 1 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part SphereComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.SearchBeacon visible 0 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.Grip R Hand Default Pos visible 1 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.Grip L Hand Default Pos visible 1 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.Center Scene visible 1 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.Grip R Hand Default Pos Reverse visible 1 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.TippyTipScene visible 1 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part SphereComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.Sphere visible 0 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part BoxComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.Box visible 0 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.Tip1 visible 1 at (213, 612, 150)
+[  126.079] [t14220] Grip:   part SceneComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139.Base1_0 visible 1 at (213, 612, 150)
+[  126.086] [t14220] Fist trace 0.012 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.086] [t14220] Fist trace 0.011 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.100] [t14220] Fist trace 0.026 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.100] [t14220] Fist trace 0.025 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.100] [t14220] Script: 119 s: hsvr.hand_yaw 1 25 neck (12:31:18.222 UTC)
+[  126.100] [t14220] Script: 119 s: hsvr.hand_yaw 0 25 neck (12:31:18.222 UTC)
+[  126.114] [t14220] Fist trace 0.040 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.114] [t14220] Fist trace 0.039 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.116] [t14220] Hold: left hand's Weapon_Fists_C_2147478141 is held to hand_l by the game
+[  126.116] [t14220] Hold: left hand holds Weapon_Fists_C_2147478141: mass 0.05 kg, inertia 1/1/1 kg cm^2 (as the joint sees it), centre of mass (-0.0, -0.0, -0.0), held at (0.0, 0.0, 0.0)
+[  126.116] [t14220] Joint hold: left hand turning joint made on Weapon_Fists_C_2147478141 at (0.0, 0.0, 0.0) on it
+[  126.116] [t14220] Hold: left Weapon_Fists_C_2147478141 (flat arm, one hand on its grip): grip 4.7 cm / 33 deg off (0 past the wrist's limit); pull 394 N/m, 39 N s/m (cap 257 N), turn 0.2 N m/rad, 0.02 N m s/rad (cap 0.7 N m: its weight about the grip 0.0 of his 0.7, the heavy-weapon cut x1.00 on the rest; 0% into the wrist's edge); carried 0 N, 0.0 N m | pull along the joint's X/Y/Z 44/43/1095 N/m (whole arm from the shoulder) | arm: K 2995, C 300 (tonus 1.00 x upper body 1.00 x extra 1.00 = 1.00; x 2.00 from All Body Tonus 100, stamina 100; x 1.00 tuning gain for his size (damping x 1.00), 0% of it off for blade contact), arm mass at the hand 1.91 kg, inertia body shapes: hand 18.6, forearm 74/13, upper arm 91/21 kg cm^2 (Mass Scale 1.096, scale 0.9603); item 0.05 kg, 1 kg cm^2 about this turn
+[  126.116] [t14220] Hold: right hand's Weapon_Fists_C_2147478139 is held to hand_r by the game
+[  126.116] [t14220] Hold: right hand holds Weapon_Fists_C_2147478139: mass 0.05 kg, inertia 1/1/1 kg cm^2 (as the joint sees it), centre of mass (-0.0, -0.0, -0.0), held at (0.0, 0.0, 0.0)
+[  126.116] [t14220] Joint hold: right hand turning joint made on Weapon_Fists_C_2147478139 at (0.0, 0.0, 0.0) on it
+[  126.118] [t14220] Hold: left drawn hand 6.1 cm / 30 deg from its grip on Weapon_Fists_C_2147478141; item 52410.7 cm from your controller
+[  126.128] [t14220] Fist trace 0.055 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.128] [t14220] Fist trace 0.054 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.142] [t14220] Fist trace 0.068 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.142] [t14220] Fist trace 0.067 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.155] [t14220] Fist trace 0.082 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.155] [t14220] Fist trace 0.081 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.169] [t14220] Perf inside (ms a frame, calls a frame): tick:watch_input 0.06 (1.0), tick:grab_button 0.35 (1.0), tick:test_room_tick 0.03 (1.0), pose:leg_guard 0.03 (1.0), pose:arms_and_log 0.10 (1.0), anim:pose_body 0.20 (1.0), after:capsule_hold 0.03 (1.0), after:weapon_spring_after_tick 0.08 (1.0)
+[  126.169] [t14220] Fist trace 0.096 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.169] [t14220] Fist trace 0.095 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.183] [t14220] Fist trace 0.109 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.183] [t14220] Fist trace 0.109 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.184] [t14220] Script: 119 s: hsvr.hand_yaw 1 50 neck (12:31:18.305 UTC)
+[  126.184] [t14220] Script: 119 s: hsvr.hand_yaw 0 50 neck (12:31:18.305 UTC)
+[  126.197] [t14220] Fist trace 0.123 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.197] [t14220] Fist trace 0.122 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.199] [t14220] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 1.4, Pain Stumble Delayed 1.7, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  126.211] [t14220] Fist trace 0.137 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.211] [t14220] Fist trace 0.136 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.225] [t14220] Fist trace 0.151 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.225] [t14220] Fist trace 0.150 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.239] [t14220] Fist trace 0.165 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.239] [t14220] Fist trace 0.164 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.244] [t14220] Pose: wrists: left twist 4 deg, bend 156 deg; right twist 59 deg, bend 152 deg (twist before the forearm's share)
+[  126.244] [t14220] Pose: actor (264, 690, 87) heading -0, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (205, 581, 147) target (201, 584, 147), hand_r (205, 613, 147) target (200, 615, 147)
+[  126.253] [t14220] Fist trace 0.179 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.253] [t14220] Fist trace 0.178 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.267] [t14220] Fist trace 0.193 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.267] [t14220] Fist trace 0.192 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.280] [t14220] Fist trace 0.207 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.281] [t14220] Fist trace 0.206 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.294] [t14220] Fist trace 0.221 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.294] [t14220] Fist trace 0.220 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.308] [t14220] Fist trace 0.234 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.308] [t14220] Fist trace 0.234 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.322] [t14220] Fist trace 0.248 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.322] [t14220] Fist trace 0.247 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.326] [t14220] Pose: left arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[  126.337] [t14220] Fist trace 0.263 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.337] [t14220] Fist trace 0.262 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.350] [t14220] Fist trace 0.276 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.350] [t14220] Fist trace 0.275 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.352] [t14220] Turn: view straight ahead 0, body 8 (+8 from it), crouch 0 cm
+[  126.364] [t14220] Fist trace 0.290 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.364] [t14220] Fist trace 0.289 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.378] [t14220] Fist trace 0.304 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.378] [t14220] Fist trace 0.303 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.392] [t14220] Fist trace 0.318 s: left weapon Weapon_Fists_C_2147478141, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.392] [t14220] Fist trace 0.317 s: right weapon Weapon_Fists_C_2147478139, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.392] [t14220] Fist: left hand closed over its slap fist (hand swing speed 0)
+[  126.392] [t14220] Item loss: K2_DestroyActor on Weapon_Fists_C_2147478141 (held in the left hand (mod)) by Weapon_Fists_C_2147478141.K2_DestroyActor @-1; item at (203, 590, 146), 131 cm from him (he is at z 87), BaseMesh mass 0.011 kg, simulating 1, being destroyed 0; Weapon_Fists_C /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478141
+[  126.392] [t14220] Fist: left hand opens (hand opened); hand now holds nothing
+[  126.392] [t14220] Fist: right hand closed over its slap fist (hand swing speed 0)
+[  126.392] [t14220] Item loss: K2_DestroyActor on Weapon_Fists_C_2147478139 (held in the right hand (mod)) by Weapon_Fists_C_2147478139.K2_DestroyActor @-1; item at (204, 617, 146), 111 cm from him (he is at z 87), BaseMesh mass 0.011 kg, simulating 1, being destroyed 0; Weapon_Fists_C /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Weapon_Fists_C_2147478139
+[  126.392] [t14220] Fist: right hand opens (hand opened); hand now holds nothing
+[  126.394] [t14220] Joint hold: left hand's joint on Weapon_Fists_C_2147478141 removed
+[  126.394] [t14220] Joint hold: right hand's joint on Weapon_Fists_C_2147478139 removed
+[  126.405] [t14220] Fist trace 0.332 s: left weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.405] [t14220] Fist trace 0.331 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.419] [t14220] Fist trace 0.346 s: left weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.419] [t14220] Fist trace 0.345 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.433] [t14220] Fist trace 0.360 s: left weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.433] [t14220] Fist trace 0.359 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.447] [t14220] Fist trace 0.373 s: left weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.447] [t14220] Fist trace 0.372 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.461] [t14220] Fist trace 0.388 s: left weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.462] [t14220] Fist trace 0.387 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.465] [t14220] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 1.1, Pain Stumble Delayed 1.3, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  126.480] [t14220] Fist trace 0.407 s: left weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.480] [t14220] Fist trace 0.406 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.494] [t14220] Fist trace 0.420 s: left weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.494] [t14220] Fist trace 0.419 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.502] [t14220] Pose: wrists: left twist -25 deg, bend 164 deg; right twist 42 deg, bend 164 deg (twist before the forearm's share)
+[  126.502] [t14220] Pose: actor (264, 690, 87) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (203, 582, 147) target (203, 582, 147), hand_r (198, 613, 147) target (198, 613, 147)
+[  126.507] [t14220] Fist trace 0.434 s: left weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.507] [t14220] Fist trace 0.433 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.521] [t14220] Fist trace 0.448 s: left weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.521] [t14220] Fist trace 0.447 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.535] [t14220] Fist trace 0.462 s: left weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.535] [t14220] Fist trace 0.461 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.549] [t14220] Fist trace 0.475 s: left weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.549] [t14220] Fist trace 0.474 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.563] [t14220] Fist trace 0.489 s: left weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.563] [t14220] Fist trace 0.488 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 97
+[  126.718] [t14220] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.8, Pain Stumble Delayed 1.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  126.761] [t14220] Pose: wrists: left twist -24 deg, bend 165 deg; right twist 43 deg, bend 164 deg (twist before the forearm's share)
+[  126.761] [t14220] Pose: actor (264, 690, 87) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (204, 582, 147) target (204, 582, 147), hand_r (199, 613, 147) target (199, 613, 147)
+[  126.982] [t14220] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.6, Pain Stumble Delayed 0.8, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  127.025] [t14220] Pose: wrists: left twist -24 deg, bend 165 deg; right twist 44 deg, bend 164 deg (twist before the forearm's share)
+[  127.025] [t14220] Pose: actor (264, 690, 87) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (204, 582, 147) target (204, 582, 147), hand_r (199, 613, 147) target (199, 613, 147)
+[  127.245] [t14220] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.5, Pain Stumble Delayed 0.6, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  127.275] [t14220] Pose: wrists: left twist -23 deg, bend 165 deg; right twist 44 deg, bend 164 deg (twist before the forearm's share)
+[  127.275] [t14220] Pose: actor (264, 690, 87) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (205, 582, 147) target (205, 582, 147), hand_r (200, 613, 148) target (200, 613, 147)
+[  127.331] [t14220] Pose: left arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[  127.356] [t14220] Turn: view straight ahead 0, body 8 (+8 from it), crouch 0 cm
+[  127.495] [t14220] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.4, Pain Stumble Delayed 0.5, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  127.525] [t14220] Pose: wrists: left twist -23 deg, bend 165 deg; right twist 44 deg, bend 164 deg (twist before the forearm's share)
+[  127.525] [t14220] Pose: actor (264, 690, 87) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (205, 582, 147) target (205, 582, 147), hand_r (200, 613, 148) target (200, 613, 147)
+[  127.759] [t14220] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.3, Pain Stumble Delayed 0.4, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  127.776] [t14220] Pose: wrists: left twist -22 deg, bend 165 deg; right twist 45 deg, bend 164 deg (twist before the forearm's share)
+[  127.776] [t14220] Pose: actor (264, 690, 87) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (205, 582, 147) target (205, 582, 147), hand_r (199, 613, 148) target (199, 613, 147)
+[  127.980] [t14220] Script: 121 s: hsvr.expect neck_snaps = 0 a quick 50 deg twist does not snap an awake, unhurt foe (12:31:20.102 UTC)
+[  127.980] [t14220] EXPECT PASS: neck_snaps = 0 (is 0) - a quick 50 deg twist does not snap an awake, unhurt foe
+[  128.024] [t14220] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.2, Pain Stumble Delayed 0.3, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  128.026] [t14220] Pose: wrists: left twist -22 deg, bend 165 deg; right twist 45 deg, bend 164 deg (twist before the forearm's share)
+[  128.026] [t14220] Pose: actor (264, 690, 87) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (204, 582, 147) target (204, 582, 147), hand_r (199, 612, 147) target (199, 612, 147)
+[  128.174] [t14220] Perf inside (ms a frame, calls a frame): tick:watch_input 0.06 (1.0), tick:grab_button 0.35 (1.0), tick:test_room_tick 0.03 (1.0), pose:leg_guard 0.03 (1.0), pose:arms_and_log 0.11 (1.0), anim:pose_body 0.17 (1.0), after:capsule_hold 0.03 (1.0), after:weapon_spring_after_tick 0.08 (1.0)
+[  128.287] [t14220] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.2, Pain Stumble Delayed 0.2, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  128.290] [t14220] Pose: wrists: left twist -22 deg, bend 165 deg; right twist 45 deg, bend 164 deg (twist before the forearm's share)
+[  128.290] [t14220] Pose: actor (264, 690, 87) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (204, 581, 147) target (204, 581, 147), hand_r (199, 612, 147) target (199, 612, 147)
+[  128.331] [t14220] Pose: left arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[  128.357] [t14220] Turn: view straight ahead 0, body 8 (+8 from it), crouch 0 cm
+[  128.537] [t14220] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.1, Pain Stumble Delayed 0.2, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  128.539] [t14220] Pose: wrists: left twist -21 deg, bend 165 deg; right twist 46 deg, bend 164 deg (twist before the forearm's share)
+[  128.539] [t14220] Pose: actor (264, 690, 87) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (204, 581, 147) target (204, 581, 147), hand_r (199, 612, 147) target (199, 612, 147)
+[  128.787] [t14220] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.1, Pain Stumble Delayed 0.1, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  128.790] [t14220] Pose: wrists: left twist -21 deg, bend 165 deg; right twist 46 deg, bend 164 deg (twist before the forearm's share)
+[  128.790] [t14220] Pose: actor (264, 690, 87) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (205, 581, 147) target (205, 581, 147), hand_r (199, 612, 147) target (200, 612, 147)
+[  129.051] [t14220] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.1, Pain Stumble Delayed 0.1, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  129.053] [t14220] Pose: wrists: left twist -21 deg, bend 165 deg; right twist 46 deg, bend 164 deg (twist before the forearm's share)
+[  129.053] [t14220] Pose: actor (264, 690, 87) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (205, 581, 148) target (205, 581, 147), hand_r (200, 612, 148) target (200, 612, 148)
+[  129.301] [t14220] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.1, Pain Stumble Delayed 0.1, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  129.304] [t14220] Pose: wrists: left twist -20 deg, bend 165 deg; right twist 46 deg, bend 164 deg (twist before the forearm's share)
+[  129.304] [t14220] Pose: actor (264, 690, 87) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (206, 581, 148) target (206, 581, 148), hand_r (200, 612, 148) target (200, 612, 148)
+[  129.332] [t14220] Pose: left arm stretched x2.00 (B&S): hand 52.3 cm past his reach
+[  129.357] [t14220] Turn: view straight ahead 0, body 8 (+8 from it), crouch 0 cm
+[  129.565] [t14220] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.1, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  129.568] [t14220] Pose: wrists: left twist -20 deg, bend 165 deg; right twist 46 deg, bend 164 deg (twist before the forearm's share)
+[  129.568] [t14220] Pose: actor (264, 690, 87) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (206, 581, 148) target (206, 581, 148), hand_r (200, 612, 148) target (200, 612, 148)
+[  129.829] [t14220] Capsule: the game moved it sideways up to 0.0 cm in a tick (put back), height 86.8, step offset taken out up to 0.0, climbs undone 0, rises back to standing kept 0, Pain Stumble Immediate 0.0, Pain Stumble Delayed 0.0, Stumble Direction 0.0, Dodge Vector 0.0, Capsule Max Dislocation 10.0, Climbing In Air 0.0
+[  129.831] [t14220] Pose: wrists: left twist -20 deg, bend 165 deg; right twist 47 deg, bend 164 deg (twist before the forearm's share)
+[  129.831] [t14220] Pose: actor (264, 690, 87) heading 8, pelvis gap 0 cm, room moved (0, 0) this frame (0.0, 0.0), head not tracked, hands fake/fake, hand_l (205, 581, 148) target (205, 581, 147), hand_r (200, 612, 148) target (200, 612, 147)
+[  129.980] [t14220] Script: 123 s: hsvr.case_end (12:31:22.102 UTC)
+[  129.980] [t14220] Case: end quick_strong (#5): 4 check(s) passed, 4 failed; replay marked at the first failure

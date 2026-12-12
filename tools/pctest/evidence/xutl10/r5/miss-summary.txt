@@ -1,0 +1,85 @@
+===== two_hand_head_70-2 (squeeze at 26.05)
+  hand 0 (13 lines): grab point off 2 3 2 1 1 2 4 5 10 0 4 4 6
+      shift first (-33, 20, 9) last (-6, 53, 5) (|shift| 40 -> 54 cm); player (951, 483) -> (989, 438); foe bone (960, 529, 147) -> (954, 544, 142)
+  hand 1 (13 lines): grab point off 2 2 2 2 1 2 4 5 10 0 10 35 42
+      shift first (-19, 16, 12) last (43, 111, -18) (|shift| 28 -> 120 cm); player (951, 483) -> (989, 438); foe bone (915, 548, 147) -> (945, 529, 143)
+       24.705 e: right arm stretched x1.00 (B&S): hand 0.2 cm past his reach
+       25.706 e: left arm stretched x1.38 (B&S): hand 20.0 cm past his reach
+       26.063 b: left grip squeezed, nothing to grab within 18 cm (overlapping: BP_LightDetectionCollider_Box_C_3.Box still, (not scenery) BP_LightDetectionCollider_Sphere_C_1.Sphere still, (not scenery) BP_LightDetectionCollider_Sphere_C_7.Sphere still, (not scenery) AI_BP_C_2147482014.Sphere still, (not scenery) Willie_BP_C_2147482037.Threat Detector still, (not scenery) Willie_BP_C_2147482037.CollisionCylinder still, (not scene
+       26.063 b: left grip squeezed, no loose weapon within 10 cm (10 loose of 102; nearest BP_Weapon_Trap_GEN_VARIABLE_BP_Weapon_Trap_Kettle_C_CAT_0 at 587 cm; hand at 959 542 141)
+       26.064 b: right hand is held 23.0 cm short of your hand by his reach: looking at your controller (976 553 115)
+       26.064 b: right grip squeezed, nothing to grab within 18 cm (overlapping: BP_LightDetectionCollider_Box_C_3.Box still, (not scenery) BP_LightDetectionCollider_Sphere_C_1.Sphere still, (not scenery) BP_LightDetectionCollider_Sphere_C_7.Sphere still, (not scenery) AI_BP_C_2147482014.Sphere still, (not scenery) Willie_BP_C_2147482037.Threat Detector still, (not scenery) AI_BP_C_2147482004.Sphere still, (not scenery) )
+       26.064 b: right grip squeezed, no loose weapon within 10 cm (10 loose of 102; nearest BP_Weapon_Trap_GEN_VARIABLE_BP_Weapon_Trap_Kettle_C_CAT_0 at 583 cm; hand at 976 553 115)
+===== two_hand_head-2 (squeeze at 57.27)
+  hand 0 (13 lines): grab point off 1 1 6 5 1 2 9 2 2 0 2 3 9
+      shift first (-29, 31, 11) last (-53, 99, 13) (|shift| 44 -> 113 cm); player (463, 467) -> (479, 409); foe bone (479, 519, 147) -> (477, 528, 147)
+  hand 1 (13 lines): grab point off 1 1 2 3 2 2 2 2 2 0 2 2 5
+      shift first (-22, 16, 12) last (-16, 72, 11) (|shift| 30 -> 75 cm); player (463, 467) -> (479, 409); foe bone (435, 541, 147) -> (461, 536, 147)
+       55.926 e: right arm stretched x1.07 (B&S): hand 3.6 cm past his reach
+       56.941 e: left arm stretched x1.80 (B&S): hand 41.8 cm past his reach
+       57.282 b: left hand is held 20.9 cm short of your hand by his reach: looking at your controller (474 538 147)
+       57.283 b: left grip squeezed, nothing to grab within 18 cm (overlapping: BP_LightDetectionCollider_Box_C_3.Box still, (not scenery) BP_LightDetectionCollider_Sphere_C_7.Sphere still, (not scenery) AI_BP_C_2147481136.Sphere still, (not scenery) Willie_BP_C_2147481168.CollisionCylinder still, (not scenery) AI_BP_C_2147481153.Sphere still, (not scenery) BP_LightDetectionCollider_Sphere_C_1.Sphere still, (not scenery) )
+       57.283 b: left grip squeezed, no loose weapon within 10 cm (10 loose of 18; nearest BP_Weapon_Trap_GEN_VARIABLE_BP_Weapon_Trap_Kettle_C_CAT_0 at 579 cm; hand at 474 538 147)
+       57.283 b: right hand is held 6.3 cm short of your hand by his reach: looking at your controller (461 536 147)
+       57.283 b: right grip squeezed, nothing to grab within 18 cm (overlapping: BP_LightDetectionCollider_Box_C_3.Box still, (not scenery) BP_LightDetectionCollider_Sphere_C_7.Sphere still, (not scenery) AI_BP_C_2147481136.Sphere still, (not scenery) Willie_BP_C_2147481168.Threat Detector still, (not scenery) Willie_BP_C_2147481168.CollisionCylinder still, (not scenery) AI_BP_C_2147481153.Sphere still, (not scenery) BP_LightDetec
+       57.283 b: right grip squeezed, no loose weapon within 10 cm (10 loose of 18; nearest BP_Weapon_Trap_GEN_VARIABLE_BP_Weapon_Trap_Kettle_C_CAT_0 at 586 cm; hand at 461 536 147)
+===== quick_strong-2 (squeeze at 129.31)
+  hand 0 (13 lines): grab point off 1 2 2 5 1 2 2 2 1 0 3 1 44
+      shift first (30, 3, 14) last (62, -29, 12) (|shift| 33 -> 69 cm); player (719, 1015) -> (690, 1064); foe bone (723, 972, 148) -> (714, 1015, 151)
+  hand 1 (13 lines): grab point off 1 5 1 2 1 2 2 2 1 0 5 1 45
+      shift first (18, -8, 12) last (29, -49, 9) (|shift| 23 -> 58 cm); player (719, 1015) -> (690, 1064); foe bone (772, 979, 148) -> (731, 1017, 151)
+      127.992 e: right arm stretched x1.00 (B&S): hand 0.1 cm past his reach
+      128.994 e: left arm stretched x1.44 (B&S): hand 22.8 cm past his reach
+      129.322 b: left grip squeezed, nothing to grab within 18 cm (overlapping: BP_LightDetectionCollider_Box_C_3.Box still, (not scenery) BP_LightDetectionCollider_Sphere_C_7.Sphere still, (not scenery) AI_BP_C_2147478589.Sphere still, (not scenery) AI_BP_C_2147478572.Sphere still, (not scenery) Willie_BP_C_2147478604.Threat Detector still, (not scenery) Willie_BP_C_2147478604.CollisionCylinder still, (not scenery) BP_LightDetect
+      129.322 b: left grip squeezed, no loose weapon within 10 cm (10 loose of 17; nearest BP_Weapon_Trap_GEN_VARIABLE_BP_Weapon_Trap_Kettle_C_CAT_0 at 108 cm; hand at 736 978 147)
+      129.323 b: right grip squeezed, nothing to grab within 18 cm (overlapping: BP_LightDetectionCollider_Box_C_3.Box still, (not scenery) BP_LightDetectionCollider_Sphere_C_7.Sphere still, (not scenery) AI_BP_C_2147478589.Sphere still, (not scenery) AI_BP_C_2147478572.Sphere still, (not scenery) Willie_BP_C_2147478604.Threat Detector still, (not scenery) Willie_BP_C_2147478604.CollisionCylinder still, (not scenery) BP_LightDetec
+      129.323 b: right grip squeezed, no loose weapon within 10 cm (10 loose of 17; nearest BP_Weapon_Trap_GEN_VARIABLE_BP_Weapon_Trap_Kettle_C_CAT_0 at 110 cm; hand at 755 979 146)
+===== quick_weak-1 (squeeze at 92.27)
+  hand 0 (13 lines): grab point off 0 1 0 0 0 0 0 0 4 0 2 2 25
+      shift first (7, 31, 11) last (-12, 48, 10) (|shift| 34 -> 50 cm); player (433, 708) -> (433, 708); foe bone (473, 703, 147) -> (465, 717, 168)
+  hand 1 (13 lines): grab point off 0 1 0 3 0 0 0 0 5 0 2 1 25
+      shift first (5, 16, 11) last (-17, 2, 9) (|shift| 20 -> 19 cm); player (433, 708) -> (433, 708); foe bone (478, 752, 147) -> (467, 735, 168)
+       92.282 b: left grip on Willie_BP_C_2147479190.CharacterMesh0 bone Head (3.5 cm from the hand), a body: handed to the game's latch
+       92.283 b: right grip on Willie_BP_C_2147479190.CharacterMesh0 bone spine_05 (0.0 cm from the hand), a body: handed to the game's latch
+       92.286 b: left hand: the game latched bone Head (the mod picked Head; neck only within the aimed-hand 10 cm)
+       92.286 b: right hand: the game latched bone spine_05 (the mod picked spine_05; neck only within the aimed-hand 10 cm)
+       92.295 b: left hand: the game grabbed CharacterMesh0 after 0.01 s
+       92.295 b: right hand: the game grabbed CharacterMesh0 after 0.01 s
+===== quick_weak-2 (squeeze at 106.30)
+  hand 0 (13 lines): grab point off 2 2 2 2 1 0 1 3 1 0 1 0 1
+      shift first (5, 38, 9) last (-5, 68, 9) (|shift| 39 -> 69 cm); player (428, 698) -> (424, 682); foe bone (475, 714, 147) -> (470, 730, 145)
+  hand 1 (13 lines): grab point off 4 2 4 1 1 1 1 1 1 0 1 0 1
+      shift first (7, 24, 13) last (1, 29, 10) (|shift| 28 -> 31 cm); player (428, 698) -> (424, 682); foe bone (468, 763, 147) -> (467, 747, 145)
+      104.966 e: right arm stretched x1.11 (B&S): hand 5.8 cm past his reach
+      105.968 e: left arm stretched x1.11 (B&S): hand 5.9 cm past his reach
+      106.311 b: left grip on Willie_BP_C_2147479568.CharacterMesh0 bone clavicle_l (3.9 cm from the hand), a body: handed to the game's latch
+      106.311 b: right grip on Willie_BP_C_2147479568.CharacterMesh0 bone upperarm_l (4.9 cm from the hand), a body: handed to the game's latch
+      106.314 b: left hand: the game latched bone spine_05 (the mod picked clavicle_l; neck only within the aimed-hand 10 cm)
+      106.314 b: right hand: the game latched bone clavicle_l (the mod picked upperarm_l; neck only within the aimed-hand 10 cm)
+      106.324 b: left hand: the game grabbed CharacterMesh0 after 0.01 s
+      106.324 b: right hand: the game grabbed CharacterMesh0 after 0.01 s
+===== quick_strong-1 (squeeze at 115.28)
+  hand 0 (13 lines): grab point off 3 1 1 2 2 2 2 2 2 0 3 1 6
+      shift first (-23, 20, 12) last (-79, -22, 13) (|shift| 33 -> 83 cm); player (467, 484) -> (503, 531); foe bone (498, 510, 148) -> (482, 515, 146)
+  hand 1 (13 lines): grab point off 4 1 1 2 2 2 2 2 2 0 3 1 5
+      shift first (-14, 9, 12) last (-45, -53, 13) (|shift| 21 -> 71 cm); player (467, 484) -> (503, 531); foe bone (466, 547, 148) -> (471, 529, 146)
+      115.368 e: left arm stretched x1.03 (B&S): hand 1.6 cm past his reach
+      115.295 b: left grip on Willie_BP_C_2147478265.CharacterMesh0 bone upperarm_r (13.0 cm from the hand), a body: handed to the game's latch
+      115.295 b: right grip on Willie_BP_C_2147478265.CharacterMesh0 bone neck_01 (5.6 cm from the hand), a body: handed to the game's latch
+      115.298 b: left hand: the game latched bone clavicle_r (the mod picked upperarm_r; neck only within the aimed-hand 10 cm)
+      115.308 b: left hand: the game grabbed CharacterMesh0 after 0.01 s
+      115.308 b: right hand: the game grabbed CharacterMesh0 after 0.01 s
+===== two_hand_head_b-sanity (squeeze at 97.53)
+  hand 0 (10 lines): grab point off 14 17 23 11 3 9 4 8 7 6
+      shift first (-23, 15, 9) last (-23, 20, 4) (|shift| 29 -> 31 cm); player (945, 490) -> (945, 490); foe bone (980, 525, 142) -> (961, 530, 141)
+  hand 1 (10 lines): grab point off 14 17 23 8 3 6 5 8 7 7
+      shift first (-10, 9, 9) last (18, -1, 4) (|shift| 16 -> 18 cm); player (945, 490) -> (945, 490); foe bone (935, 546, 142) -> (945, 538, 141)
+       96.634 e: left arm stretched x1.02 (B&S): hand 0.9 cm past his reach
+       97.586 b: left grip touched CM_Leg_R on Willie_BP_C_2147478968: takes his bone foot_l under it (15.0 cm)
+       97.586 b: left grip on Willie_BP_C_2147478968.CharacterMesh0 bone foot_l (15.0 cm from the hand), a body: handed to the game's latch
+       97.587 b: right grip touched CM_Leg_R on Willie_BP_C_2147478968: takes his bone foot_l under it (12.0 cm)
+       97.587 b: right grip on Willie_BP_C_2147478968.CharacterMesh0 bone foot_l (12.0 cm from the hand), a body: handed to the game's latch
+       97.592 b: left hand: the game latched bone calf_l (the mod picked foot_l; neck only within the aimed-hand 10 cm)
+       97.592 b: right hand: the game latched bone foot_l (the mod picked foot_l; neck only within the aimed-hand 10 cm)
+       97.630 b: left hand: the game grabbed CharacterMesh0 after 0.04 s
+       97.630 b: right hand: the game grabbed CharacterMesh0 after 0.04 s

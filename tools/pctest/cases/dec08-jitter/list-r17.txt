@@ -1,0 +1,10 @@
+# Round 17: does his drawn chest (spine_05, the back pavise's joint parent) shake against his pelvis in VR (the belt hangs from
+# the pelvis and is quiet)? And the back item against that chest. Flat vs VR still, four each, one launch per case.
+flat_1|steps-flat_still_dump.txt
+vr_1|steps-rig_still_dump.txt
+flat_2|steps-flat_still_dump.txt
+vr_2|steps-rig_still_dump.txt
+flat_3|steps-flat_still_dump.txt
+vr_3|steps-rig_still_dump.txt
+flat_4|steps-flat_still_dump.txt
+vr_4|steps-rig_still_dump.txt

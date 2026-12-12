@@ -1,0 +1,36 @@
+out C:\Users\matth\Documents\Codex\HSVR-Private\suite-57ijhu-r7b
+test dll 87247412023bc169eac36d6c2811693f31c858bc
+game window: offscreen
+launch 1 (fresh): test room after 61 s
+bash_heavy_r                             fresh   SLOW      pass 25 fail 0   20 s spawn 722 442 fps 39.8
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 2 (fresh): test room after 31 s
+bash_light_r                             fresh   SLOW      pass 23 fail 2   23 s spawn 923 927 fps 60.9
+  launch 2 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 3 (fresh): test room after 23 s
+noride_bash_heavy_r                      fresh   pass      pass 25 fail 0   18 s spawn 923 927 fps 71.2
+  launch 3 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 4 (fresh): test room after 18 s
+noride_bash_light_r                      fresh   pass      pass 25 fail 0   19 s spawn 433 708 fps 71.5
+  launch 4 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 5 (fresh): test room after 19 s
+sm_two_hand_heavy_l                      fresh   pass      pass 22 fail 0   57 s spawn 1010 708 fps 67.6
+  launch 5 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 6 (fresh): test room after 23 s
+sm_grip_heavy_l                          fresh   SLOW      pass 17 fail 2   46 s spawn 722 1001 fps 64.5
+  launch 6 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 7 (fresh): test room after 24 s
+grip_twist_fist                          fresh   FAIL      pass 12 fail 1   38 s spawn 945 490 fps 67.6
+  launch 7 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 8 (fresh): test room after 20 s
+heavy_fingers                            fresh   pass      pass 18 fail 0   27 s spawn 433 708 fps 68
+  launch 8 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 9 (fresh): test room after 20 s
+spawn_strapped_heavy                     fresh   pass      pass 2 fail 0   11 s spawn 482 958 fps 68.1
+  launch 9 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+SLOW (game below 65 fps, not counted): bash_heavy_r, bash_light_r, sm_grip_heavy_l
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 9 min; results C:\Users\matth\Documents\Codex\HSVR-Private\suite-57ijhu-r7b\results.csv

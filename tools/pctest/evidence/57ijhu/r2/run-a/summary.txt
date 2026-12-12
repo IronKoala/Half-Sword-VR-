@@ -1,0 +1,93 @@
+== nopav_knight-fresh
+  GRAB 35.997 Two hands: left grip squeezed 2.2 cm from ModularWeaponBP_C_2147481705 by your hand (2.6 by his drawn hand, held off it)
+  GRAB 35.997 Two hands: left hand takes ModularWeaponBP_C_2147481705 by its grip (3.7 cm from the handle, touched at 2.2 cm), at (0.6, 3.6, 30.8) on it, fingers 2
+  static max hands 29.6 cm apart for 30.8; max main grip 0.0 cm behind (0 trail lines)
+  slow   max hands 29.8 cm apart for 30.8; max main grip 8.3 cm behind (1 trail lines)
+  fast   max hands 31.4 cm apart for 30.8; max main grip 8.8 cm behind (9 trail lines)
+   37.983 EXPECT PASS: two_hand = 1 (is 1) - left hand took it as the second hand
+   39.983 EXPECT PASS: two_line_max < 44 (is 8.91242) - static: weapon on the hands line
+   44.483 EXPECT PASS: two_hand = 1 (is 1) - slow swing: still held
+   44.483 EXPECT PASS: two_line_max < 61 (is 21.519) - slow swing: weapon on the hands line
+   48.483 EXPECT PASS: two_hand = 1 (is 1) - fast swing: still held
+   48.483 EXPECT PASS: two_line_max < 57 (is 14.8172) - fast swing: weapon on the hands line
+== sm_two_hand_heavy_l-fresh
+  GRAB 60.156 Two hands: left hand takes ModularWeaponBP_C_2147481598 by its grip (2.7 cm from the handle, touched at 1.3 cm), at (-0.3, 2.7, 68.0) on it, fingers 2
+  static max hands 30.0 cm apart for 31.5; max main grip 0.0 cm behind (0 trail lines)
+  slow   max hands 30.2 cm apart for 31.5; max main grip 11.6 cm behind (3 trail lines)
+  fast   max hands 31.8 cm apart for 31.5; max main grip 24.7 cm behind (19 trail lines)
+   33.016 EXPECT PASS: mount_off_l < 0 (is -1) - B1: not on the forearm
+   51.322 EXPECT PASS: mount_off_l >= 0 (is 3.68479) - B3: on the other forearm
+   57.725 EXPECT PASS: mount_off_l >= 0 (is 2.69619) - still strapped on the left forearm
+   62.142 EXPECT PASS: two_hand = 1 (is 1) - left hand took it as the second hand
+   62.142 EXPECT PASS: mount_off_l >= 0 (is 2.68666) - two hands: pavise still strapped
+   64.142 EXPECT PASS: two_line_max < 44 (is 2.01713) - static: weapon on the hands line (no shield knocks)
+   64.142 EXPECT PASS: mount_off_l < 5 (is 2.68109) - static: pavise on its place
+   68.642 EXPECT PASS: two_hand = 1 (is 1) - slow swing: still held
+   68.642 EXPECT PASS: two_line_max < 61 (is 15.3418) - slow swing: weapon on the hands line
+   68.642 EXPECT PASS: mount_off_l >= 0 (is 6.73869) - slow swing: pavise still strapped
+   68.642 EXPECT FAIL: mount_off_l < 6 (is 6.73869) - slow swing: pavise on its place
+   72.642 EXPECT PASS: two_hand = 1 (is 1) - fast swing: still held
+   72.642 EXPECT PASS: two_line_max < 57 (is 12.8208) - fast swing: weapon on the hands line
+   72.642 EXPECT PASS: mount_off_l >= 0 (is 20.9497) - fast swing: pavise still strapped
+   72.642 EXPECT FAIL: mount_off_l < 8 (is 20.9497) - fast swing: pavise on its place
+== sm_two_hand_light_l-fresh
+  GRAB 51.480 Two hands: left grip squeezed 18 cm from ModularWeaponBP_C_2147481644 (needs 10), not on it
+  GRAB 52.786 Two hands: left hand takes ModularWeaponBP_C_2147481644 by its grip (6.0 cm from the handle, touched at 3.9 cm), at (4.1, 4.3, 65.9) on it, fingers 2
+  static max hands 30.2 cm apart for 29.4; max main grip 0.0 cm behind (0 trail lines)
+  slow   max hands 30.7 cm apart for 29.4; max main grip 35.5 cm behind (14 trail lines)
+  fast   max hands 33.3 cm apart for 29.4; max main grip 11.8 cm behind (14 trail lines)
+   42.770 EXPECT PASS: mount_off_l >= 0 (is 1.06885) - B3: on the other forearm
+   49.076 EXPECT PASS: mount_off_l >= 0 (is 1.05801) - still strapped on the left forearm
+   53.466 EXPECT PASS: two_hand = 1 (is 1) - left hand took it as the second hand
+   53.466 EXPECT PASS: mount_off_l >= 0 (is 0.882) - two hands: pavise still strapped
+   55.466 EXPECT PASS: two_line_max < 44 (is 21.5225) - static: weapon on the hands line (no shield knocks)
+   55.466 EXPECT PASS: mount_off_l < 5 (is 0.966027) - static: pavise on its place
+   59.966 EXPECT PASS: two_hand = 1 (is 1) - slow swing: still held
+   59.966 EXPECT PASS: two_line_max < 61 (is 21.1304) - slow swing: weapon on the hands line
+   59.966 EXPECT PASS: mount_off_l >= 0 (is 1.53083) - slow swing: pavise still strapped
+   59.966 EXPECT PASS: mount_off_l < 6 (is 1.53083) - slow swing: pavise on its place
+   63.966 EXPECT PASS: two_hand = 1 (is 1) - fast swing: still held
+   63.966 EXPECT PASS: two_line_max < 57 (is 23.4694) - fast swing: weapon on the hands line
+   63.966 EXPECT PASS: mount_off_l >= 0 (is 3.41278) - fast swing: pavise still strapped
+   63.966 EXPECT PASS: mount_off_l < 8 (is 3.41278) - fast swing: pavise on its place
+== two_hand_strapped-fresh
+  GRAB 53.192 Two hands: left hand takes ModularWeaponBP_C_2147481668 by its grip (6.7 cm from the handle, touched at 4.7 cm), at (3.4, 5.8, 66.9) on it, fingers 2
+  static max hands 29.0 cm apart for 30.5; max main grip 0.0 cm behind (0 trail lines)
+  slow   max hands 29.3 cm apart for 30.5; max main grip 21.2 cm behind (1 trail lines)
+  fast   max hands 31.6 cm apart for 30.5; max main grip 24.8 cm behind (19 trail lines)
+   44.464 EXPECT PASS: mount_off_l >= 0 (is 1.0646) - B3: on the other forearm
+   50.775 EXPECT PASS: mount_off_l >= 0 (is 2.95158) - still strapped on the left forearm
+   55.178 EXPECT PASS: two_hand = 1 (is 1) - left hand took it as the second hand
+   55.178 EXPECT PASS: mount_off_l >= 0 (is 0.91799) - two hands: pavise still strapped
+   55.178 EXPECT PASS: mount_beside_two_l = 1 (is 1) - two hands: the sword and the strapped pavise do not collide
+   57.164 EXPECT PASS: two_line_max < 44 (is 12.2544) - static: weapon on the hands line (no shield knocks)
+   57.164 EXPECT PASS: mount_off_l < 5 (is 0.923233) - static: pavise on its place
+   61.678 EXPECT PASS: two_hand = 1 (is 1) - slow swing: still held
+   61.678 EXPECT PASS: two_line_max < 68 (is 13.196) - slow swing: weapon on the hands line (round 6: 44-62 on both dlls)
+   61.678 EXPECT PASS: mount_off_l >= 0 (is 1.55304) - slow swing: pavise still strapped
+   61.678 EXPECT PASS: mount_off_l < 6 (is 1.55304) - slow swing: pavise on its place
+   65.665 EXPECT PASS: two_hand = 1 (is 1) - fast swing: still held
+   65.665 EXPECT PASS: two_line_max < 72 (is 19.1093) - fast swing: weapon on the hands line (round 6 A/B: 61-67 on the 395d084 and bbac14e dlls alike
+   65.665 EXPECT PASS: mount_off_l >= 0 (is 1.03831) - fast swing: pavise still strapped
+   65.665 EXPECT PASS: mount_off_l < 8 (is 1.03831) - fast swing: pavise on its place
+== two_polehammer-fresh
+  GRAB 30.225 Two hands: left grip squeezed 0.1 cm from ModularWeaponBP_C_2147481710 by your hand (8.9 by his drawn hand, held off it)
+  GRAB 30.225 Two hands: left hand takes ModularWeaponBP_C_2147481710 by its grip (2.3 cm from the handle, touched at 0.1 cm), at (2.1, -0.9, 30.8) on it, fingers 2
+  static max hands 49.7 cm apart for 30.8; max main grip 10.2 cm behind (31 trail lines)
+  slow   max hands 50.1 cm apart for 30.8; max main grip 12.8 cm behind (37 trail lines)
+  fast   max hands 51.6 cm apart for 30.8; max main grip 13.9 cm behind (31 trail lines)
+   32.211 EXPECT PASS: two_hand = 1 (is 1) - second hand took it
+   34.211 EXPECT PASS: two_line_max < 44 (is 6.95486) - static: within B&S's own gap to the hands' line
+   34.211 EXPECT PASS: two_off_max < 11 (is 1.89114) - static: second grip within B&S's gap
+   37.711 EXPECT PASS: two_hand = 1 (is 1) - spread + wrist: still held
+   37.711 EXPECT PASS: two_line_max < 55 (is 16.2035) - spread + wrist: within B&S's own gap to the hands' line
+   37.711 EXPECT PASS: two_off_max < 20 (is 8.67388) - spread + wrist: second grip within B&S's gap
+   42.211 EXPECT PASS: two_hand = 1 (is 1) - slow swing: still held
+   42.211 EXPECT PASS: two_line_max < 61 (is 19.5149) - slow swing: within B&S's own gap to the hands' line
+   42.211 EXPECT PASS: two_off_max < 19 (is 12.0719) - slow swing: second grip within B&S's gap
+   46.212 EXPECT PASS: two_hand = 1 (is 1) - fast swing: still held
+   46.212 EXPECT PASS: two_line_max < 57 (is 25.4647) - fast swing: within B&S's own gap to the hands' line
+   46.212 EXPECT PASS: two_off_max < 26 (is 17.3763) - fast swing: second grip within B&S's gap
+   49.712 EXPECT PASS: two_hand = 1 (is 1) - rest: still held
+   49.712 EXPECT PASS: two_line_max < 44 (is 9.23403) - rest: within B&S's own gap to the hands' line
+   49.712 EXPECT PASS: two_off_max < 11 (is 2.63898) - rest: second grip within B&S's gap
