@@ -96,3 +96,15 @@ and Dec 12 08:33 (10 files), both hands: the only events are the 4 m13 lines abo
 06-47-42 (755-818 cm) come with head steps of 167 and 809 cm in one tick, i.e. the whole player moved; head-relative
 they are not jumps.) The Dec 12 replays record the filter's
 output, so their held stretches are frozen; this sweep shows only that the live ticks would not start new holds.
+
+## Smoke test and install (12-12)
+
+- Built from 1ab6021e (code = d0af7d7): main.dll SHA1 A9C2BC5953A364D0B620151DCE2EEC796AAD8476.
+- Smoke test on a test copy (offscreen; other test games were running, so every case ran SLOW at 2-38 fps):
+  walk_sword 1/1 pass (sword stayed in hand); swing_cmp_bastard and swing_cmp_axe: held_r and no-runaway-spin pass,
+  lag_r over 20 cm (65.6 at 3.5 fps, 20.06 at 38 fps), the 4 chain checks fail as expected for weapons with no chain.
+  No crash, no filter events (the pretend headset does not read controllers, so the filter itself is not exercised here).
+- INSTALLED 2026-12-12 16:07Z over 104E216E, Half Sword and SteamVR closed. Backup folder
+  backup-2026-12-12T160730Z-install-64s83t-1ab6021e (dll 104E216E, ini CDE209DC, GameProgress E14DEC49, Settings 40DD6EF5).
+  His ini not edited; it has the defaults input_jump_filter=1, input_jump_cms=3000, input_jump_slack_cm=5,
+  input_jump_calm_ticks=3, input_jump_hold_max_s=1.5, input_jump_ease_s=0.1.
