@@ -1,0 +1,7 @@
+# Round 21: pose_chain_free_twist=1 default (flat arm, his setting). Install check across the chain items.
+swing_flail_a|steps-swing_flail_a.txt|pose_hold_chain_fixed=0
+swing_flail_a_2|steps-swing_flail_a.txt|pose_hold_chain_fixed=0
+swing_flail_a_3|steps-swing_flail_a.txt|pose_hold_chain_fixed=0
+flail_a|steps-flail_a.txt|pose_hold_chain_fixed=0
+swing_flail_b|steps-swing_flail_b.txt|pose_hold_chain_fixed=0
+swing_lantern|steps-swing_lantern.txt|pose_hold_chain_fixed=0

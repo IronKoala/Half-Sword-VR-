@@ -1,0 +1,19 @@
+# Round 6 flat top speed: sizes x arming / 1H mace / pollaxe (2H hammer, no 2H mace in the Knight list) x fresh / stamina 30
+min_arming_fresh|steps-min_arming_fresh.txt|test_room_foes=0
+min_arming_st30|steps-min_arming_st30.txt|test_room_foes=0
+min_mace1h_fresh|steps-min_mace1h_fresh.txt|test_room_foes=0
+min_mace1h_st30|steps-min_mace1h_st30.txt|test_room_foes=0
+min_pollaxe_fresh|steps-min_pollaxe_fresh.txt|test_room_foes=0
+min_pollaxe_st30|steps-min_pollaxe_st30.txt|test_room_foes=0
+med_arming_fresh|steps-med_arming_fresh.txt|test_room_foes=0
+med_arming_st30|steps-med_arming_st30.txt|test_room_foes=0
+med_mace1h_fresh|steps-med_mace1h_fresh.txt|test_room_foes=0
+med_mace1h_st30|steps-med_mace1h_st30.txt|test_room_foes=0
+med_pollaxe_fresh|steps-med_pollaxe_fresh.txt|test_room_foes=0
+med_pollaxe_st30|steps-med_pollaxe_st30.txt|test_room_foes=0
+max_arming_fresh|steps-max_arming_fresh.txt|test_room_foes=0
+max_arming_st30|steps-max_arming_st30.txt|test_room_foes=0
+max_mace1h_fresh|steps-max_mace1h_fresh.txt|test_room_foes=0
+max_mace1h_st30|steps-max_mace1h_st30.txt|test_room_foes=0
+max_pollaxe_fresh|steps-max_pollaxe_fresh.txt|test_room_foes=0
+max_pollaxe_st30|steps-max_pollaxe_st30.txt|test_room_foes=0
