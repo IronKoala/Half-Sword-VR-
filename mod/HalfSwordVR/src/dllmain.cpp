@@ -19673,7 +19673,8 @@ namespace
         g.ride_off = off;
         if (u <= 0.0) return false;
         target = target + (rp - target) * u;
-        hand_rot = slerp_q(hand_rot, rq, u);
+        // (A body on flat's wrist: his hand keeps your controller's turn and the joint's drive turns the body toward it.)
+        if (!(flat_spring && cfg.pose_grab_flat_wrist)) hand_rot = slerp_q(hand_rot, rq, u);
         return true;
     }
     // Game tick: a hand the game's grab holds something with (a body, a loose object) wraps it.
@@ -25522,6 +25523,52 @@ namespace
         lin.number(STR("VelocityStrength"), cs);
         lin.number(STR("InForceLimit"), 0.0);
         lin.run();
+        // The turn: flat's hand turns under a load on its own weak drive (the hand bone's: orientation 1000 x 2 x 2.25 = 4500 /s^2
+        // and 450 /s on ~17 kg cm^2 x Mass Scale, ~7.7 N m/rad), so a held body twists his wrist, not the other way round. The turn
+        // lock on a posed hand twisted a held neck with 8,000-58,000 (the game's unit) and the strangle reads that: every neck grab
+        // knocked the foe out in 1-2 s (lift round 7; flat reaches full strangle at |lin| + |ang| 4000). So the turn is free with a
+        // SLERP drive of flat's wrist toward the seated turn; his drawn hand keeps your controller's turn (hand_on_grab), so the
+        // drive turns the body toward it as far as that wrist can.
+        if (cfg.pose_grab_flat_wrist)
+        {
+            for (const TCHAR* fn : {STR("SetAngularSwing1Limit"), STR("SetAngularSwing2Limit"), STR("SetAngularTwistLimit")})
+            {
+                Call a1(joint, fn);
+                first_byte(a1, 0);
+                first_number(a1, 0.0);
+                a1.run();
+            }
+            double Ib = 0.0;
+            {
+                Call it(b.comp, STR("GetInertiaTensor"));
+                it.name(STR("BoneName"), b.bone);
+                if (it.run())
+                {
+                    Vec3 I = it.vec();
+                    Ib = (I.x + I.y + I.z) / 3.0; // kg cm^2
+                }
+                if (!(Ib > 1.0 && Ib < 1e6)) Ib = 100.0;
+            }
+            double ka = cfg.pose_grab_flat_wrist_nm * arm * g_body_dims.mass_scale / 1.096; // N m / rad (flat's hand bone scales with Mass Scale)
+            double ca = ka * 0.1;                                                           // flat: velocity 450 against orientation 4500
+            Call mode(joint, STR("SetAngularDriveMode"));
+            mode.byte(STR("DriveMode"), 0); // SLERP
+            mode.run();
+            Call slerp(joint, STR("SetOrientationDriveSLERP"));
+            slerp.first_flag(true);
+            slerp.run();
+            Call aslerp(joint, STR("SetAngularVelocityDriveSLERP"));
+            aslerp.first_flag(true);
+            aslerp.run();
+            Call atarget(joint, STR("SetAngularOrientationTarget"));
+            atarget.three(STR("InPosTarget"), 0.0, 0.0, 0.0);
+            atarget.run();
+            Call ang(joint, STR("SetAngularDriveParams"));
+            ang.number(STR("PositionStrength"), ka / (Ib * 1e-4)); // acceleration mode, per the held bone's inertia
+            ang.number(STR("VelocityStrength"), ca / (Ib * 1e-4));
+            ang.number(STR("InForceLimit"), 0.0);
+            ang.run();
+        }
         g_flat_spring_k[side] = k;
         g_flat_spring_off[side] = length(want - x1);
         static double log_at[2] = {-10.0, -10.0};

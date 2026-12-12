@@ -946,6 +946,8 @@ namespace hsvr
         num("pose_grab_flat_damping", c.pose_grab_flat_damping);
         num("pose_grab_flat_let_go_cm", c.pose_grab_flat_let_go_cm);
         num("pose_grab_flat_slack_cm", c.pose_grab_flat_slack_cm);
+        flag("pose_grab_flat_wrist", c.pose_grab_flat_wrist);
+        num("pose_grab_flat_wrist_nm", c.pose_grab_flat_wrist_nm);
         flag("pose_grab_body_flat_slip", c.pose_grab_body_flat_slip);
         flag("pose_hurt_arm_lag", c.pose_hurt_arm_lag);
         flag("pose_grab_neck_precise", c.pose_grab_neck_precise);
