@@ -1,0 +1,4 @@
+# Round 32 (fyu1tc): forearm cut: told kinematic once / every frame (why does it still break at ~1-1.5 s?), force watch on
+r32_vr_arm_reassert_once|steps-r32_vr_arm_reassert_once.txt
+r32_vr_arm_reassert_watch_1|steps-r32_vr_arm_reassert_watch.txt
+r32_vr_arm_reassert_watch_2|steps-r32_vr_arm_reassert_watch.txt

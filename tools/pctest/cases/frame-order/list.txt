@@ -1,0 +1,11 @@
+# Frame order (thread "Match flat's pose-then-physics order"): his posed skeleton and visible body ticking after the physics
+# (pose_post_physics=1, the mod's order since 2026-11-19) against before it (0, the flat game's order). dev_order_probe=1 logs
+# each frame's order and his drawn hand against the held item's grip at the view ("Order:" lines); "Hold: hand targets
+# carried" says how far the hold had to carry last frame's targets. Walk = his m20 controller+head track (lag_r checks).
+walk_post|../walk-trail/steps-walk_long_bare.txt|dev_order_probe=1
+walk_flat|../walk-trail/steps-walk_long_bare.txt|dev_order_probe=1;pose_post_physics=0
+walk_flat_nocarry|../walk-trail/steps-walk_long_bare.txt|dev_order_probe=1;pose_post_physics=0;pose_hold_target_now=0
+waggle_post|steps-sword_waggle.txt|dev_order_probe=1
+waggle_flat|steps-sword_waggle.txt|dev_order_probe=1;pose_post_physics=0
+cut_post|steps-cut.txt|dev_order_probe=1
+cut_flat|steps-cut.txt|dev_order_probe=1;pose_post_physics=0
