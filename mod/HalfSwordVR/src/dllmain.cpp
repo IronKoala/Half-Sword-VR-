@@ -36053,6 +36053,7 @@ namespace
     struct Defend { double gx = 0.0, gy = 0.0, until = 0.0, aim_t = 0.0; bool parry = false; };
     std::unordered_map<UObject*, Defend> g_defend; // by his AI controller
     double g_defend_ticks = 0.0; // test: his AI ticks whose aim the guard took over (expect foe_defend_ticks)
+    double g_defend_free_ticks = 0.0; // test: ticks a blade in his space left to his own attack (expect foe_defend_free_ticks)
     void ai_defend_after_tick(Hook::TCallbackIterationData<void>&, UObject* context, UFunction* function, void*)
     {
         if (g_defend.empty() || !context || !function) return;
@@ -36066,6 +36067,20 @@ namespace
             g_defend.erase(it);
             return;
         }
+        // A blade held in his space (not a parried blow) while he is in attack mode: his own tick has it. The game's
+        // answer to an enemy blade within 50-100 cm of his chest is to strike at once (its pick-the-moment meter is
+        // floored to full there) and, before he commits, to lean his guard toward the threat by Threat Level. Taking
+        // his aim and dropping his swing here left a foe standing in a guard that cannot move your point while you
+        // walked it into him (Matthew 2026-12-12 playtest: 19 of 21 kills a held point walked in, 19 of them right
+        // after this took over; rig round 1: 1-32 foe swings per advance vs 9-290 without it).
+        if (!it->second.parry && hsvr::config().pose_vr_blade_defend_attack_free)
+            if (uint8_t* mode = value_ptr<uint8_t>(context, STR("Combat Behavior")); mode && *mode == 5)
+            {
+                g_defend_free_ticks += 1.0;
+                HSVR_LOG_EVERY(0.5, "Threat: %ls in attack mode with your blade in his space: left to his own tick (strikes first, guard by Threat Level)",
+                               context->GetName().c_str());
+                return;
+            }
         const double gx = it->second.gx, gy = it->second.gy;
         for (const TCHAR* name : {STR("Aim Vector AI"), STR("Aim Vector AI Past")})
             if (FProperty* p = prop_chain(context, name)) write_three(reinterpret_cast<uint8_t*>(context) + p->GetOffset_Internal(), p, gx, gy, 0.0);
@@ -42383,6 +42398,7 @@ namespace
         g_parry_max = 0.0;
         g_space_max = 0.0;
         g_defend_ticks = 0.0;
+        g_defend_free_ticks = 0.0;
         g_slips = g_parries = g_parried = g_ripostes = 0.0;
         g_blow_blocked = g_blow_through = g_blow_hurt = 0.0;
         g_fake_tilt_pitch.store(0.0);
@@ -42907,6 +42923,7 @@ namespace
         if (w == "foe_blows_hurt") { value = g_blow_hurt; return true; }
         if (w == "foe_ripostes") { value = g_ripostes; return true; }
         if (w == "foe_parry_max") { value = g_parry_max; return true; } // pose_vr_parry: highest foe Parry Rate since the case began
+        if (w == "foe_defend_free_ticks") { value = g_defend_free_ticks; return true; } // pose_vr_blade_defend_attack_free
         if (w == "foe_defend_ticks") { value = g_defend_ticks; return true; } // pose_vr_blade_defend: AI ticks guarded
         if (w == "foe_back_offs") { value = g_back_off_count; return true; }     // foe_back_off: back-offs started
         if (w == "foe_back_off_ticks") { value = g_back_off_ticks; return true; } // foe_back_off: AI ticks spent backing off

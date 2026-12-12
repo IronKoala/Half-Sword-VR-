@@ -508,6 +508,9 @@ namespace hsvr
         // 1 = while your blade is in his space he defends as his own defend mode does: his aim goes to the guard toward
         // it (Threat Direction, clamped 45) instead of his swing (Matthew's choice 2026-12-08).
         bool pose_vr_blade_defend = true;
+        // A blade held in his space leaves a foe in attack mode to his own tick (the game strikes first at a blade within
+        // 50-100 cm of his chest); the guard takeover then only acts outside attack mode. 0 = the Dec 8 takeover always.
+        bool pose_vr_blade_defend_attack_free = true;
         // A tip pointed at a foe (within pose_vr_stance_deg) within this of his body line counts as a blade in his space
         // (a thrust ready to go); 0 = off.
         double pose_vr_thrust_space_cm = 100.0;
