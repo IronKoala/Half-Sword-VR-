@@ -1,0 +1,28 @@
+# Queue for thread o8841z ("Warn on an unknown game build"). Branch claude/project-thread-o8841z, built on 541874e (= installed 4A9D8FB7).
+# Matthew's standing rules authorize unattended tests and installing VR-mod builds without asking him:
+# cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf, cmsg_012c7x7KzMrWFVtPD6fDQyFgX9e5BQNoh24amiQxHUgJEh. His reply "Sure" to this
+# task: cmsg_012c7x7KzMrWFVtPD6fDQyFgNSt9YeLovPVR7fNfFBSwcF.
+# Every round: his Half Sword must be closed (check processes; SteamVR/B&S don't block). Never touch his install, ini or save except in
+# the INSTALL round. Work in C:\dev\hsvr-o8841z (clone/fetch, hard reset to origin/claude/project-thread-o8841z; the deps\RE-UE4SS junction
+# can make checkout complain: verify with git diff <commit> --stat). Use one free test copy C:\HSTest\<X> no other run uses.
+
+ROUND 1 (READ-ONLY facts, fill the tested-build list): 
+ (a) C:\Games\Steam\steamapps\appmanifest_*.acf whose "installdir" is "Half Sword": note "appid" and "buildid".
+ (b) Get-FileHash -Algorithm SHA256 "C:\Games\Steam\steamapps\common\Half Sword\HalfswordUE5\Binaries\Win64\HalfswordUE5-Win64-Shipping.exe"
+     (find the real exe name under Binaries\Win64 if it differs), lower-case hex.
+ (c) In mod/HalfSwordVR/src/known_builds.inc replace BUILDID_FROM_PC with the buildid and SHA256_FROM_PC with the full hash.
+     In tools/pctest/cases/build-check/list.txt replace EXE_FROM_PC with exe:<full hash>. Commit "Tested build list: Steam build <id>" and push.
+
+ROUND 2 (build + test): build Game__Shipping__Win64 main.dll from the round-1 commit. Run tools/pctest/run-suite.ps1 -Copy C:\HSTest\<X>
+ -List tools/pctest/cases/build-check/list.txt. Pass = all 5 cases pass (build_known, build_steam, build_unknown, build_note_ends,
+ build_extra_known). Also from each case's log copy every "Game build:" line. If a case fails, read its log, fix in code if the cause is
+ clear (commit + push), rebuild and re-run only the failing cases (at most 2 fix rounds), else report.
+ Write tools/pctest/evidence/o8841z/round2.md (results table + all "Game build:" lines per case + dll SHA1/CRC32), push.
+
+ROUND 3 (INSTALL, only if round 2 passed): (1) his Half Sword closed. (2) The installed Mods\HalfSwordVR\dlls\main.dll SHA1 must start
+ 4A9D8FB7 (= claude/project-thread-57ijhu 541874e, which this branch is built on); if anything else, another thread installed since:
+ do NOT install, report the SHA1 and stop. (3) Back up the installed dll, his HalfSwordVR.ini and his current save to
+ HSVR-Private\backup-<UTC time>-install-o8841z-<commit>. (4) Copy the round-2 dll in. Do not edit his ini (the mod adds the
+ new non-dev keys itself at their defaults on next launch). (5) Report new dll SHA1 + CRC32 and the backup folder; append to round2.md; push.
+
+STOP

@@ -347,6 +347,11 @@ namespace hsvr
             auto it = kv.find("require_steamvr_running");
             if (it != kv.end() && !it->second.empty()) c.require_steamvr_running = strtol(it->second.c_str(), nullptr, 0) != 0;
         }
+        flag("game_build_check", c.game_build_check);
+        num("game_build_warning_s", c.game_build_warning_s);
+        num("game_build_note_cm", c.game_build_note_cm);
+        num("game_build_note_down_deg", c.game_build_note_down_deg);
+        text("game_builds_known", c.game_builds_known);
         num("render_scale", c.render_scale);
         num("world_scale", c.world_scale);
         text("anchor", c.anchor);
@@ -409,6 +414,8 @@ namespace hsvr
         integer("stereo_slot_offset", c.stereo_slot_offset);
         flag("dev_fake_headset", c.dev_fake_headset);
         flag("dev_fake_still", c.dev_fake_still);
+        flag("dev_build_forget_builtin", c.dev_build_forget_builtin);
+        text("dev_build_game_root", c.dev_build_game_root);
         flag("dev_cap_diag", c.dev_cap_diag);
         flag("dev_overswing", c.dev_overswing);
         num("dev_fake_yaw", c.dev_fake_yaw);

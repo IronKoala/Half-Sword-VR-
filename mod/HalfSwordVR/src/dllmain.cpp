@@ -50,6 +50,7 @@
 #include "controllers.hpp"
 #include "wheel.hpp"
 #include "engine_slot.hpp"
+#include "game_build.hpp"
 #include "input_watch.hpp"
 #include "log.hpp"
 #include "stereo_device.hpp"
@@ -313,6 +314,22 @@ namespace
     {
         v.erase(std::remove_if(v.begin(), v.end(), [](UObject* o) { return gone(o); }), v.end());
     }
+    struct BuildNote
+    {
+        bool asked_engine = false;
+        UObject* actor = nullptr;
+        UObject* root = nullptr;
+        double shown_s = 0.0;   // seconds it has been in front of you
+        double last_t = -1.0;
+        bool finished = false;
+        bool visible = false;   // shown this frame (test value build_note)
+        hsvr::Vec3 at;          // where it was put last (test values)
+        double off_deg = 0.0;   // its centre from your view's straight ahead
+        double dist_cm = 0.0;
+    };
+    BuildNote g_build_note;
+    bool g_build_note_tracked = track_freed(&g_build_note.actor) && track_freed(&g_build_note.root);
+
     void prune_freed(); // after every global holder
     void gc_sync()
     {
@@ -41856,6 +41873,12 @@ namespace
         }
         else if (w == "kicks") value = g_count_kicks.load();
         else if (w == "wheel_open") value = g_wheel.open ? 1.0 : 0.0;          // the weapon wheel is up
+        else if (w == "build_known") value = hsvr::game_build_poll().known;      // 1 tested build, 0 not, -1 not decided yet
+        else if (w == "build_source") value = hsvr::game_build_poll().source;    // 2 Steam build id, 1 exe hash, 0 nothing read
+        else if (w == "build_note") value = g_build_note.visible ? 1.0 : 0.0;    // the unknown-build note is in front of you now
+        else if (w == "build_note_s") value = g_build_note.shown_s;              // seconds it has been shown
+        else if (w == "build_note_deg") value = g_build_note.visible ? g_build_note.off_deg : -1.0; // its centre from straight ahead
+        else if (w == "build_note_cm") value = g_build_note.visible ? g_build_note.dist_cm : -1.0;  // its distance from your eyes
         else if (w == "wheel_opens") value = (double)g_count_wheel_opens.load(); // times it opened
         else if (w == "wheel_takes") value = (double)g_count_wheel_takes.load(); // items taken with it
         else if (w == "wheel_take_cm") value = g_wheel_take_cm;                 // the last take: item to the hand's grip point 0.3 s after (-1 not held)
@@ -46994,6 +47017,126 @@ namespace
         frames = 0, dt_sum = 0.0, dt_max = 0.0;
     }
 
+    // ---- Unknown game build note (game_build.cpp; roadmap "Warning on an unknown game build") ----------------------------
+    // On a Half Sword build the mod was not tested on, a note floats in front of you for game_build_warning_s seconds (once a
+    // launch), game_build_note_down_deg below where you look so it clears the menu panel, and the log says so. Nothing in the
+    // game changes: it is a TextRender actor of the mod's own, removed when its time is up. The mod runs on either way.
+    std::string fstring_result(Call& c)
+    {
+        FProperty* p = c.param(STR("ReturnValue"));
+        if (!c.fn || !p) return {};
+        struct RawString { wchar_t* data; int32_t num, max; };
+        auto* raw = reinterpret_cast<RawString*>(c.buffer.data() + p->GetOffset_Internal());
+        std::string out;
+        if (raw->data)
+            for (int32_t i = 0; i < raw->num && raw->data[i]; ++i) out.push_back(raw->data[i] < 128 ? (char)raw->data[i] : '?');
+        p->DestroyValue(c.buffer.data() + p->GetOffset_Internal());
+        return out;
+    }
+
+    void build_note_remove(const char* why)
+    {
+        if (g_build_note.actor && object_alive(g_build_note.actor))
+        {
+            Call kill(g_build_note.actor, STR("K2_DestroyActor"));
+            kill.run();
+        }
+        g_build_note.actor = g_build_note.root = nullptr;
+        g_build_note.visible = false;
+        HSVR_LOG("Game build: note removed (%s) after %.1f s shown", why, g_build_note.shown_s);
+    }
+
+    void build_note_tick(const hsvr::Config& cfg)
+    {
+        BuildNote& n = g_build_note;
+        n.visible = false;
+        if (!cfg.game_build_check) return;
+        if (!n.asked_engine)
+        {
+            n.asked_engine = true;
+            static UObject* ksl = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__KismetSystemLibrary"));
+            Call ev(ksl, STR("GetEngineVersion"));
+            Call bv(ksl, STR("GetBuildVersion"));
+            ev.run(), bv.run();
+            hsvr::game_build_set_engine_strings(ksl && ev.fn ? fstring_result(ev) : "(GetEngineVersion missing)", ksl && bv.fn ? fstring_result(bv) : "(GetBuildVersion missing)");
+        }
+        if (n.finished) return;
+        const hsvr::GameBuildInfo info = hsvr::game_build_poll();
+        if (info.known != 0) return; // tested, or not decided yet
+        if (cfg.game_build_warning_s <= 0.0 || n.shown_s >= cfg.game_build_warning_s)
+        {
+            n.finished = true;
+            if (n.actor) build_note_remove("its time is up");
+            return;
+        }
+        const double now = hsvr::now_seconds();
+        const double dt = n.last_t < 0.0 ? 0.0 : (std::min)(now - n.last_t, 0.1);
+        n.last_t = now;
+        hsvr::Vec3 head;
+        hsvr::Quat head_rot;
+        if (!head_pose_world(cfg, hsvr::controllers_state(), head, head_rot)) return;
+        hsvr::Vec3 fwd = head_rot.rotate({1, 0, 0});
+        const double yaw = std::atan2(fwd.y, fwd.x) * hsvr::kRadToDeg;
+        const double view_pitch = std::asin((std::max)(-1.0, (std::min)(1.0, fwd.z))) * hsvr::kRadToDeg;
+        const double pitch = (std::max)(-80.0, view_pitch - cfg.game_build_note_down_deg);
+        const double yr = yaw * hsvr::kDegToRad, pr = pitch * hsvr::kDegToRad;
+        const hsvr::Vec3 dir{std::cos(pr) * std::cos(yr), std::cos(pr) * std::sin(yr), std::sin(pr)};
+        const hsvr::Vec3 at = head + dir * cfg.game_build_note_cm;
+        // A TextRender reads from its +X side: +X back at your eyes.
+        const hsvr::Quat q = hsvr::rot_to_quat(-pitch, yaw + 180.0, 0.0);
+        if (!n.actor || !object_alive(n.actor))
+        {
+            UObject* pc = find_player_controller();
+            if (!pc) return;
+            n.actor = room_spawn(STR("/Script/Engine.TextRenderActor"), pc, at, hsvr::Quat{}, [](UObject*) {});
+            n.root = n.actor ? object_property(n.actor, STR("TextRender")) : nullptr;
+            if (!n.root)
+            {
+                HSVR_LOG_EVERY(10.0, "Game build: could not put the note up (TextRenderActor %s)", n.actor ? "has no TextRender" : "not spawned");
+                return;
+            }
+            std::string id = info.why;
+            if (!info.build_version.empty()) id += ", " + info.build_version;
+            const std::wstring idw(id.begin(), id.end());
+            // Lines top to bottom: height cm, gap below the line above, text. Rows are separate TextRenders, attached to the first.
+            const std::wstring rows[5] = {
+                L"Half Sword VR: untested game version",
+                info.source == 0 ? std::wstring(L"The mod could not tell which Half Sword build this is") : std::wstring(L"This Half Sword build is not one the mod was tested on"),
+                L"(" + idw + L")",
+                L"The mod still runs, but things may break.",
+                L"Check for a Half Sword VR update."};
+            const double heights[5] = {3.0, 1.8, 1.5, 1.8, 1.8};
+            room_no_collision(n.root);
+            Call ws(n.root, STR("SetWorldSize"));
+            ws.number(STR("Value"), heights[0]);
+            ws.run();
+            Call ha(n.root, STR("SetHorizontalAlignment"));
+            ha.byte(STR("Value"), 1); // EHTA_Center
+            ha.run();
+            Call va(n.root, STR("SetVerticalAlignment"));
+            va.byte(STR("Value"), 1); // EVRTA_TextCenter
+            va.run();
+            room_text(n.root, rows[0]);
+            room_text_colour(n.root, 255, 200, 40);
+            double down = 0.0;
+            for (int i = 1; i < 5; ++i)
+            {
+                down += 0.6 * heights[i - 1] + 0.6 * heights[i] + 0.4;
+                UObject* tr = room_text_line(n.actor, at - hsvr::Vec3{0.0, 0.0, down}, hsvr::Quat{}, heights[i], rows[i]);
+                if (tr) room_text_colour(tr, 240, 240, 240);
+            }
+            HSVR_LOG("Game build: note up %.0f cm ahead, %.0f deg under your view, for %.0f s: %s", cfg.game_build_note_cm, cfg.game_build_note_down_deg,
+                     cfg.game_build_warning_s, id.c_str());
+        }
+        // The rows were laid out under the first while it was unturned; moving the first carries them.
+        set_component_transform(n.root, at, q);
+        n.at = at;
+        n.dist_cm = hsvr::length(at - head);
+        n.off_deg = std::acos((std::max)(-1.0, (std::min)(1.0, hsvr::dot(hsvr::normalized(at - head), fwd)))) * hsvr::kRadToDeg;
+        n.visible = true;
+        n.shown_s += dt;
+    }
+
     void game_tick(UObject* engine, float delta_seconds)
     {
         gc_sync();
@@ -47060,6 +47203,7 @@ namespace
             { HSVR_SUB("tick:keep_light_samples"); keep_light_samples(cfg); }
             { HSVR_SUB("tick:run_dev_script"); run_dev_script(cfg); script_immortal_tick(); }
             { HSVR_SUB("tick:test_room_tick"); test_room_tick(cfg); }
+            { HSVR_SUB("tick:build_note"); build_note_tick(cfg); }
         }
         // The mod's keys count only while the game has the keyboard, so that Home or End typed in
         // another program does not move the view or hide the panel.
@@ -47126,6 +47270,8 @@ class HalfSwordVR : public CppUserModBase
         {
             hsvr::Config c = hsvr::config();
             hsvr::prune_old_files(c.keep_logs_gb, c.keep_logs_count, c.keep_replays_gb, c.keep_save_backups);
+            // Read-only checks of the game's build (also when VR stays off: then only the log says it).
+            if (c.game_build_check) hsvr::game_build_start(c.dev_build_game_root, c.game_builds_known, c.dev_build_forget_builtin);
         }
     }
 
