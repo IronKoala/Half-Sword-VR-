@@ -41939,6 +41939,25 @@ namespace
         if (w == "leg_broken_l" || w == "leg_broken_r") { value = pawn && bool_property(pawn, w.back() == 'l' ? STR("Leg L Broken") : STR("Leg R Broken")) ? 1.0 : 0.0; return true; }
         if (w == "inj_leg_l" || w == "inj_leg_r") { value = g_inj.pawn == pawn && g_inj.leg_out[w.back() == 'l' ? 0 : 1] ? 1.0 : 0.0; return true; }
         if (w == "inj_down") { value = g_inj.down_now ? 1.0 : 0.0; return true; }
+        // Capsule vs body while the game's body has him (fyu1tc round 9): absolute heights, capsule velocity z, CharacterMovement mode.
+        if (w == "cap_z" || w == "pelvis_abs_z" || w == "cap_vz" || w == "move_mode" || w == "cap_pelvis_xy")
+        {
+            UObject* m = find_pawn_mesh();
+            UObject* mv = pawn ? object_property(pawn, STR("CharacterMovement")) : nullptr;
+            hsvr::Vec3 b{}, a = pawn ? actor_location(pawn) : hsvr::Vec3{};
+            value = -99999.0;
+            if (w == "cap_z" && pawn) value = a.z;
+            else if (w == "pelvis_abs_z" && m && bone_location(m, "pelvis", b)) value = b.z;
+            else if (w == "cap_pelvis_xy" && pawn && m && bone_location(m, "pelvis", b)) value = std::sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
+            else if (mv && w == "cap_vz")
+            {
+                double v[3] = {0, 0, 0};
+                if (FProperty* vp = prop_chain(mv, STR("Velocity"))) read_three(reinterpret_cast<uint8_t*>(mv) + vp->GetOffset_Internal(), vp, v), value = v[2];
+            }
+            else if (mv && w == "move_mode")
+                if (FProperty* mp = prop_chain(mv, STR("MovementMode"))) value = *(reinterpret_cast<uint8_t*>(mv) + mp->GetOffset_Internal());
+            return true;
+        }
         if (w == "head_z" || w == "pelvis_z")
         {
             UObject* m = find_pawn_mesh();
