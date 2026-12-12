@@ -1,9 +1,10 @@
 # Round 2: the new default (skeleton before the physics, visible body after it with the drawn hand put on the item:
 # pose_post_physics=0, pose_visible_post_physics=1) against the old order (post) and plain flat order (vis 0).
-waggle_split|steps-sword_waggle.txt|dev_order_probe=1
+waggle_split|steps-sword_waggle.txt|dev_order_probe=1;pose_post_physics=0;pose_visible_post_physics=1
+# Test copies set pose_post_physics=1 in their own ini, so every line names both keys.
 waggle_post|steps-sword_waggle.txt|dev_order_probe=1;pose_post_physics=1
-waggle_flat|steps-sword_waggle.txt|dev_order_probe=1;pose_visible_post_physics=0
-cut_split|steps-cut.txt|dev_order_probe=1
+waggle_flat|steps-sword_waggle.txt|dev_order_probe=1;pose_post_physics=0;pose_visible_post_physics=0
+cut_split|steps-cut.txt|dev_order_probe=1;pose_post_physics=0;pose_visible_post_physics=1
 cut_post|steps-cut.txt|dev_order_probe=1;pose_post_physics=1
-walk_split|../walk-trail/steps-walk_long_bare.txt|dev_order_probe=1
+walk_split|../walk-trail/steps-walk_long_bare.txt|dev_order_probe=1;pose_post_physics=0;pose_visible_post_physics=1
 walk_post|../walk-trail/steps-walk_long_bare.txt|dev_order_probe=1;pose_post_physics=1
