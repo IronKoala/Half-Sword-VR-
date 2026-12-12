@@ -24264,6 +24264,17 @@ namespace
         return 1.0 + ((std::max)(0.05, cfg.pose_swing_cap_cold) - 1.0) * (std::clamp)(sh, 0.0, 1.0);
     }
 
+    // The swing cap's stamina term (pose_swing_cap_stamina, Matthew 2026-12-10 13:34Z): flat's aim rate ratio, x1 at a full bar,
+    // x100/175 at an empty one, x75/175 exhausted. Shared by the cap and by the stamina burn's give-back for it.
+    double swing_cap_stamina_k(UObject* pawn, double stamina, const hsvr::Config& cfg)
+    {
+        if (!pawn || !cfg.pose_swing_cap_stamina) return 1.0;
+        const double st = (std::clamp)(stamina, 0.0, 100.0);
+        const double ex = (std::clamp)(read_number_variable(pawn, STR("Exhaustion")), 0.0, 1.0);
+        const double low = 100.0 + (75.0 - 100.0) * ex;
+        return (low + (175.0 - low) * (st / 100.0)) / 175.0;
+    }
+
     // The hand's stamina burn with the flat-arm hold: the game's own (R Hand Stamina Burn Rate), read off
     // the hold's joint as the game reads its hand joint (the item is on the mod's joint, the game's is left free):
     //   s = (|lin| + |ang| of GetConstraintForce) x (fist ? Hands Rigidity (Gauntlets) x MRC(Fisting Rate, 0.1..1 -> 0..1) : 0.01)
@@ -24315,12 +24326,17 @@ namespace
         // is not given back. No cap (the giga Willie, or pose_swing_cap 0): x1.
         // Cold (885fjl pose_swing_cap_cold) is the cap's too: flat's shiver slows the arm yet the game's cold rule still makes
         // flat drain ~1.8x more when cold; the cap's cold slowdown cut the joint's load instead (VR cold 72 vs warm 50 after 8 s).
-        // So the give-back covers scale x cold. Not the per-kind cap (pose_kind_*_cap_*): Matthew 2026-12-11 chose "speed only,
+        // So the give-back covers scale x cold. And the cap's stamina term (pose_swing_cap_stamina): flat keeps paying full price
+        // with an empty bar (temp-food round 6, hard cuts on copy J: flat summed Stamina Burn 63/s at a full bar and 55/s empty,
+        // Aim Swing Speed 75 throughout), while the VR cap slowed his arm x100/175 there and the joint's load fell with it (VR
+        // 46/s full, 20/s empty: food, water and heat paid 46% of flat's; Matthew 2026-12-12 chose "Burn like flat").
+        // Not the per-kind cap (pose_kind_*_cap_*): Matthew 2026-12-11 chose "speed only,
         // stamina as today" (rig: mace cap 0.5 with the give-back burned ~8x per swing).
         double cap_k = 1.0;
         if (!fist && cfg.pose_swing_cap && cfg.pose_stamina_cap_power > 0.0 && has_mr && mr < cfg.pose_swing_cap_free_from_mr && cfg.pose_swing_cap_scale > 0.0)
         {
-            const double cap_f = (std::max)(0.05, cfg.pose_swing_cap_scale) * swing_cap_cold_k(pawn, cfg);
+            const double cap_f = (std::max)(0.05, cfg.pose_swing_cap_scale) * swing_cap_cold_k(pawn, cfg) *
+                                 swing_cap_stamina_k(pawn, read_number_variable(pawn, STR("Stamina")), cfg);
             if (cap_f < 1.0) cap_k = std::pow(1.0 / cap_f, cfg.pose_stamina_cap_power);
         }
         double burn = game >= cfg.pose_stamina_gate ? game * cap_k * cfg.pose_stamina_scale * tl.stamina : 0.0;
@@ -24394,13 +24410,7 @@ namespace
         // Stamina (Matthew 2026-12-10 13:34Z): flat's arm aim rate falls with stamina, MRC(Stamina, 100..0 -> 175..MRC(Exhaustion,
         // 0..1 -> 100..75)) (Willie's event graph), so the cap tightens by the same ratio: x1 at a full bar, x100/175 = 0.57
         // at an empty one, x75/175 = 0.43 when also exhausted. The giga Willie stays uncapped (returned above).
-        double stamina_k = 1.0;
-        if (cfg.pose_swing_cap_stamina)
-        {
-            const double ex = (std::clamp)(read_number_variable(pawn, STR("Exhaustion")), 0.0, 1.0);
-            const double low = 100.0 + (75.0 - 100.0) * ex;
-            stamina_k = (low + (175.0 - low) * (st / 100.0)) / 175.0;
-        }
+        const double stamina_k = swing_cap_stamina_k(pawn, st, cfg);
         // Cold (Matthew 2026-12-11 "in flat the cold slows down willies joints, find out by how much"): in flat the only thing cold
         // does to the arm is the shiver animation pulling it off its aim (no strength/tonus/aim reader of Temperature or Shivers,
         // 885fjl round 5a). Measured on the flat med Willie's arming swings at Shivers 1, stamina held 100 (round 5c): top hand speed
