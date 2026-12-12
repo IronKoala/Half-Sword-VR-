@@ -2389,7 +2389,6 @@ namespace
     std::atomic<bool> g_contact_log{true};
 
     bool hand_on_weapon(int side, const hsvr::Config& cfg, hsvr::Vec3& target, hsvr::Quat& hand_rot);
-    bool mount_arm_ride(int side, const hsvr::Config& cfg, bool posed, bool hand_taken, hsvr::Vec3& target, hsvr::Quat& hand_rot);
     bool hand_on_grab(int side, const hsvr::Config& cfg, hsvr::Vec3& target, hsvr::Quat& hand_rot);
     bool hand_rides_grab(int side);
     bool hand_on_scenery(int side); // the hand is pinned on fixed scenery (a world grab)
@@ -4010,9 +4009,6 @@ namespace
             // (b8b5cb1 test frames: |H - S| 52.8 cm every row, H = drawn hand to 0.1 cm).
             if (hand_on_scenery(side)) S = shoulder_reach(side, cfg, S_chest, target, component_inv);
         }
-        // A shield strapped on this forearm and pushed off where your forearm puts it: his drawn forearm goes with it
-        // (pose_mount_arm_rides), unless the hand is already on something that places it.
-        if (mount_arm_ride(side, cfg, g_pose.hand_valid[side], on_weapon, target, Wh)) on_weapon = true, g_solved_on[side] |= 16;
         // Where your real hand is, while his stays on a stopped weapon.
         ghost_hand(side, cfg, on_weapon && hand_on_weapon_amount(side) > 0.5 && length(controller_wrist - target) > cfg.pose_ghost_from_cm, controller_wrist,
                    controller_rot);
@@ -13931,118 +13927,15 @@ namespace
         m.no_collide.clear();
     }
 
-    // Where a mount belongs on a forearm socket (sp, sq): the strap's place, its shift and slide.
-    void mount_pose_on(int arm, const Mount& m, const hsvr::Vec3& sp, const hsvr::Quat& sq, hsvr::Vec3& p, hsvr::Quat& q)
-    {
-        using namespace hsvr;
-        const auto& at = m.spec->at[arm];
-        q = (sq * rot_to_quat(-at.pitch, -at.yaw, -at.roll)).normalized();
-        p = sp - q.rotate(Vec3{at.x, at.y, at.z}) + q.rotate(m.shift + m.slide);
-    }
-    // Where a mount belongs now, on his drawn forearm (what you see).
+    // Where a mount belongs now.
     void mount_pose(int arm, const Mount& m, hsvr::Vec3& p, hsvr::Quat& q)
     {
-        static const FName sockets[2] = {bone_fname("shield_l_socket"), bone_fname("shield_r_socket")};
-        mount_pose_on(arm, m, socket_location(m.mesh, sockets[arm]), socket_rotation(m.mesh, sockets[arm]), p, q);
-    }
-
-    // pose_mount_arm_rides. Flat locks a strapped shield to his forearm BODY (Set Up Left Hand Weapon: lowerarm for grips 6/7,
-    // swing/twist locked, linear limited 0), a simulated body: a foe that pushes the shield pushes that forearm with it, and the
-    // shield never shows off the forearm. Here his forearm is drawn where your controller puts it, so a pushed shield showed 15-37 cm
-    // off it in a bash (57ijhu r6, eased lock). As his drawn hand stays on a stopped weapon (hand_on_weapon), his drawn forearm now
-    // goes with the pushed shield. The shield is still pulled toward where YOUR forearm puts it (your hand's pose this tick x the
-    // socket's place in the drawn hand, taken while nothing rides and kept while it rides): the first try (2aa1d5a) re-read that
-    // place from the ridden arm every tick, so the forearm's twist share fed back into the target and it ran away 170 deg.
-    struct MountRide
-    {
-        bool rel_ok = false; // the socket in his drawn hand bone's frame, read while nothing rode
-        hsvr::Vec3 rel_p{0.0, 0.0, 0.0};
-        hsvr::Quat rel_q;
-        bool ctl_ok = false; // your hand's pose this tick (what the arm is solved toward before any ride)
-        hsvr::Vec3 ctl_p{0.0, 0.0, 0.0};
-        hsvr::Quat ctl_q;
-        double t = 0.0;       // how far onto the shield the drawn hand went (0..1), last tick
-        double ride_cm = 0.0; // how far the drawn hand was moved off your hand's pose
-        double lag_cm = 0.0;  // the shield's socket off where your forearm puts it
-    };
-    MountRide g_mount_ride[2];
-
-    // The socket the shield is pulled toward: while the drawn forearm rides it, where your forearm puts it; else the drawn one.
-    void mount_target_socket(int arm, const Mount& m, hsvr::Vec3& sp, hsvr::Quat& sq)
-    {
-        static const FName sockets[2] = {bone_fname("shield_l_socket"), bone_fname("shield_r_socket")};
-        const MountRide& r = g_mount_ride[arm];
-        if (r.t > 0.0 && r.rel_ok && r.ctl_ok)
-        {
-            sq = (r.ctl_q * r.rel_q).normalized();
-            sp = r.ctl_p + r.ctl_q.rotate(r.rel_p);
-            return;
-        }
-        sp = socket_location(m.mesh, sockets[arm]);
-        sq = socket_rotation(m.mesh, sockets[arm]);
-    }
-    void mount_target_pose(int arm, const Mount& m, hsvr::Vec3& p, hsvr::Quat& q)
-    {
-        hsvr::Vec3 sp;
-        hsvr::Quat sq;
-        mount_target_socket(arm, m, sp, sq);
-        mount_pose_on(arm, m, sp, sq, p, q);
-    }
-
-    bool mount_arm_ride(int side, const hsvr::Config& cfg, bool posed, bool hand_taken, hsvr::Vec3& target, hsvr::Quat& hand_rot)
-    {
         using namespace hsvr;
-        MountRide& r = g_mount_ride[side];
-        const Mount& m = g_mount[side];
-        r.ride_cm = 0.0;
-        if (!cfg.pose_mount_arm_rides || !m.weapon || !m.base || !m.mesh || !m.spec || !m.joint || !object_alive(m.weapon) || !posed || hand_taken)
-        {
-            r = MountRide{};
-            return false;
-        }
         static const FName sockets[2] = {bone_fname("shield_l_socket"), bone_fname("shield_r_socket")};
-        static const FName hands[2] = {bone_fname("hand_l"), bone_fname("hand_r")};
-        // Read only from an arm drawn on your hand (last tick rode nothing): a ridden arm's own place never feeds the target.
-        if (r.t <= 0.0)
-        {
-            const Vec3 hb = socket_location(m.mesh, hands[side]);
-            const Quat hq = socket_rotation(m.mesh, hands[side]);
-            r.rel_p = hq.inverse().rotate(socket_location(m.mesh, sockets[side]) - hb);
-            r.rel_q = (hq.inverse() * socket_rotation(m.mesh, sockets[side])).normalized();
-            r.rel_ok = true;
-        }
-        r.ctl_p = target;
-        r.ctl_q = hand_rot;
-        r.ctl_ok = true;
-        // The shield's socket (this frame's physics step ahead, as a held weapon's grip) against where your forearm puts it.
-        Vec3 pa = component_location(m.base);
-        Quat qa = component_rotation(m.base);
-        if (cfg.pose_hold_hand_follows) predicted_item_pose(m.base, pa, qa);
-        const auto& at = m.spec->at[side];
-        const Quat sq = (qa * rot_to_quat(-at.pitch, -at.yaw, -at.roll).inverse()).normalized();
-        const Vec3 sp = pa + qa.rotate(Vec3{at.x, at.y, at.z} - (m.shift + m.slide));
-        const Quat tq = (r.ctl_q * r.rel_q).normalized();
-        const Vec3 tp = r.ctl_p + r.ctl_q.rotate(r.rel_p);
-        r.lag_cm = length(sp - tp);
-        const double turn_cm = length(scaled_axis((sq * tq.inverse()).normalized())) * 10.0; // a turn counts as its movement 10 cm out
-        const double from = 1.0, full = (std::max)(from + 0.5, cfg.pose_hold_blocked_from_cm);
-        double t = (std::min)(1.0, (std::max)(0.0, ((std::max)(r.lag_cm, turn_cm) - from) / (full - from)));
-        t = t * t * (3.0 - 2.0 * t);
-        r.t = t;
-        if (t <= 0.0) return false;
-        // The drawn hand where the shield's socket puts it, eased in by t.
-        const Quat on_rot = (sq * r.rel_q.inverse()).normalized();
-        const Vec3 on_at = sp - on_rot.rotate(r.rel_p);
-        const Vec3 was = target;
-        hand_rot = (from_scaled_axis(scaled_axis((on_rot * hand_rot.inverse()).normalized()) * t) * hand_rot).normalized();
-        target = target + (on_at - target) * t;
-        r.ride_cm = length(target - was);
-        HSVR_LOG_EVERY(0.25, "Pavise: %s forearm goes with %ls: %.1f cm / %.0f deg off where your forearm puts it, drawn hand moved %.1f cm onto it (%.2f)",
-                       side == 0 ? "left" : "right", m.weapon->GetName().c_str(), r.lag_cm, turn_cm * 5.72958, r.ride_cm, t);
-        return true;
+        const auto& at = m.spec->at[arm];
+        q = (socket_rotation(m.mesh, sockets[arm]) * rot_to_quat(-at.pitch, -at.yaw, -at.roll)).normalized();
+        p = socket_location(m.mesh, sockets[arm]) - q.rotate(Vec3{at.x, at.y, at.z}) + q.rotate(m.shift + m.slide);
     }
-    // Test measure: cm off where your forearm puts it (-1 = none).
-    double mount_lag_cm(int side) { return g_mount[side].weapon ? g_mount_ride[side].lag_cm : -1.0; }
 
     // Placed on the forearm (one teleport) and jointed to it: at the mount, and again only when the
     // game's unstick has rebuilt its collision.
@@ -14602,13 +14495,10 @@ namespace
                 m.slide = m.slide + (m.slide_goal - m.slide) * ks;
                 if (hsvr::length(m.slide_goal - m.slide) < 0.02) m.slide = m.slide_goal;
                 // Moving the anchor carries the locked joint, and the shield with it, along the forearm (the slide).
-                // (While his drawn forearm rides the shield, where your forearm puts it: the drawn one would pull it nowhere.)
-                hsvr::Vec3 tsp;
-                hsvr::Quat sr;
-                mount_target_socket(arm, m, tsp, sr);
+                hsvr::Quat sr = socket_rotation(m.mesh, sockets[arm]);
                 const auto& at = m.spec->at[arm];
                 hsvr::Quat q = (sr * hsvr::rot_to_quat(-at.pitch, -at.yaw, -at.roll)).normalized();
-                if (m.anchor) set_component_transform(m.anchor, tsp + q.rotate(m.slide), sr, false);
+                if (m.anchor) set_component_transform(m.anchor, socket_location(m.mesh, sockets[arm]) + q.rotate(m.slide), sr, false);
                 mount_drive(arm, m);
                 hsvr::Vec3 pnow;
                 hsvr::Quat qnow;
@@ -19554,7 +19444,7 @@ namespace
             // Nor the hand of an arm with a shield strapped on: flat's strapped shield IS that hand's weapon (Set Up Left Hand Weapon
             // puts it in Weapon L and locks it to the forearm), so the hand is never empty and its swing speed never spawns a
             // fist there (spawn rule needs an empty hand). The open hand slap-fisted in every shield bash (pavise-bash
-            // held_r = 1 at the end, r4-r6), its ball hitting the foe as well as the shield. A squeezed fist stays (playtest 2026-12-07).
+            // held_r = 1 at the end, 57ijhu r4-r6), its ball hitting the foe as well as the shield. A squeezed fist stays (playtest 2026-12-07).
             const bool strapped = !is_fist(mine) && forearm_has_mount(side);
             if (cfg.pose_fist_slap && hand_ass >= cfg.pose_fist_slap_ass && strapped)
                 HSVR_LOG_EVERY(1.0, "Fist: %s hand no slap (hand swing speed %.0f): a shield is strapped on that forearm", hand, hand_ass);
@@ -24121,7 +24011,7 @@ namespace
         const Quat rot = component_rotation(m.base);
         Vec3 tp;
         Quat tq;
-        mount_target_pose(arm, m, tp, tq);
+        mount_pose(arm, m, tp, tq);
         const Vec3 err_l = rot.inverse().rotate(scaled_axis((tq * rot.inverse()).normalized()));
         const Vec3 I = bs_joint_inertia(m.base);
         const Vec3 com_l = rot.inverse().rotate(com - pos);
@@ -42153,8 +42043,6 @@ namespace
         else if (w == "mount_pick_cm_l" || w == "mount_pick_cm_r") value = g_mount_pick[w.back() == 'l' ? 0 : 1].cm; // palm to the chosen handle at the take, -1 = none
         else if (w == "mount_handle_l" || w == "mount_handle_r") value = mount_on_handle(w.back() == 'l' ? 0 : 1) ? 1.0 : 0.0; // fist on its handle, strapped on
         else if (w == "mount_off_l" || w == "mount_off_r") value = mount_off_cm(w.back() == 'l' ? 0 : 1); // cm off its place on the forearm, -1 = none
-        else if (w == "mount_lag_l" || w == "mount_lag_r") value = mount_lag_cm(w.back() == 'l' ? 0 : 1); // cm off where your forearm puts it, -1 = none
-        else if (w == "mount_rides_l" || w == "mount_rides_r") value = g_mount_ride[w.back() == 'l' ? 0 : 1].t; // drawn forearm on it, 0..1
         else if (w == "food") value = read_number_variable(pawn, STR("Nutrients Due"));
         else if (w == "liquid") value = read_number_variable(pawn, STR("Body Liquid"));
         else if (w == "actor_z") value = pawn ? actor_location(pawn).z : 0.0;
