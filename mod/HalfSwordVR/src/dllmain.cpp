@@ -17626,6 +17626,26 @@ namespace
     // (Removed fyu1tc round 18: player_cut_release_tick broke his -61 hold to the cut-off copy and moved the copy's blood onto his
     // stump, because the copy had no bodies in VR and hung frozen. The copy now keeps its bodies (player_dismember_pre), hangs
     // from his stump and falls as in flat: vanilla.)
+    // Round 21 test switch (dev_script "hsvr.cut_hold_unbreakable 1"): the game's -61 hold to a new cut-off copy is made unbreakable
+    // (SetLinearBreakable/SetAngularBreakable false), to see whether the VR copy falls because the hold breaks (round 20: force spikes
+    // to lin ~800 / ang 2000-8000, then freezes like flat's broken hold, IsBroken 0) - flat broke at lin 759 / ang 3364.
+    std::atomic<bool> g_cut_hold_unbreakable{false};
+    UObject* cut_hold_of(UObject* pawn, UObject* mesh, UObject* limb)
+    {
+        if (!pawn || !mesh || !limb) return nullptr;
+        std::vector<UObject*> cons;
+        find_all_of(STR("PhysicsConstraintComponent"), cons);
+        for (UObject* c : cons)
+        {
+            if (!c || gone(c) || c->GetOuterPrivate() != pawn || c->GetName().find(STR("PhysicsConstraintComponent-61")) == std::wstring::npos) continue;
+            Call cc(c, STR("GetConstrainedComponents"));
+            if (!cc.run()) continue;
+            UObject* c1 = cc.object_result(STR("OutComponent1"));
+            UObject* c2 = cc.object_result(STR("OutComponent2"));
+            if ((c1 == limb && c2 == mesh) || (c1 == mesh && c2 == limb)) return c;
+        }
+        return nullptr;
+    }
     void dismember_watch_tick(UObject* pawn)
     {
         using namespace hsvr;
@@ -17652,6 +17672,55 @@ namespace
             snprintf(tag, sizeof(tag), "cut t+%.3f", now - cut_at);
             injury_body_report(mesh, tag);
             injury_copy_report(pawn, tag);
+        }
+        // Round 21: the hold every tick for 0.5 s: force, broken, distance of the copy's Spawn Bone from his.
+        if (cut_at >= 0.0 && now - cut_at < 0.5 && limb && !gone(limb))
+        {
+            static UObject* hold = nullptr;
+            static UObject* hold_limb = nullptr;
+            if (hold_limb != limb)
+            {
+                hold_limb = limb;
+                hold = cut_hold_of(pawn, mesh, limb);
+                if (hold && g_cut_hold_unbreakable.load())
+                {
+                    Call lb(hold, STR("SetLinearBreakable"));
+                    lb.flag(STR("bLinearBreakable"), false);
+                    lb.number(STR("LinearBreakThreshold"), 0.0);
+                    lb.run();
+                    Call ab(hold, STR("SetAngularBreakable"));
+                    ab.flag(STR("bAngularBreakable"), false);
+                    ab.number(STR("AngularBreakThreshold"), 0.0);
+                    ab.run();
+                    HSVR_LOG("Cut hold: %ls made unbreakable (test)", hold->GetName().c_str());
+                }
+            }
+            if (hold && !gone(hold))
+            {
+                FName sb = FName(STR("None"), FNAME_Add);
+                if (FProperty* p = prop_chain(pawn, STR("Spawn Bone")); p && p->GetClass().GetName() == STR("NameProperty"))
+                    sb = *reinterpret_cast<FName*>(reinterpret_cast<uint8_t*>(pawn) + p->GetOffset_Internal());
+                Call f(hold, STR("GetConstraintForce"));
+                bool fr = f.run();
+                Call br(hold, STR("IsBroken"));
+                br.run();
+                FProperty* r = br.param(STR("ReturnValue"));
+                Call cmh(mesh, STR("GetCenterOfMass"));
+                cmh.name(STR("BoneName"), sb);
+                Vec3 his = cmh.run() ? cmh.vec() : Vec3{};
+                Call cmc(limb, STR("GetCenterOfMass"));
+                cmc.name(STR("BoneName"), sb);
+                Vec3 cp = cmc.run() ? cmc.vec() : Vec3{};
+                Call vc(limb, STR("GetPhysicsLinearVelocity"));
+                vc.name(STR("BoneName"), sb);
+                Vec3 cv = vc.run() ? vc.vec() : Vec3{};
+                Call vh(mesh, STR("GetPhysicsLinearVelocity"));
+                vh.name(STR("BoneName"), sb);
+                Vec3 hv = vh.run() ? vh.vec() : Vec3{};
+                HSVR_LOG("Cut hold t+%.3f: force lin %.0f ang %.0f, broken %d, %ls bodies his (%.0f %.0f %.0f) %.0f cm/s copy (%.0f %.0f %.0f) %.0f cm/s, %.1f cm apart",
+                         now - cut_at, fr ? length(f.vec(STR("OutLinearForce"))) : -1.0, fr ? length(f.vec(STR("OutAngularForce"))) : -1.0,
+                         r ? (int)read_param_bool(br.buffer.data(), r) : -1, sb.ToString().c_str(), his.x, his.y, his.z, length(hv), cp.x, cp.y, cp.z, length(cv), length(cp - his));
+            }
         }
         if (now > until || now < next) return;
         next = now + 0.5;
@@ -43272,6 +43341,12 @@ namespace
                 // second, also across respawns), so an unattended fight stays a fight.
                 g_script_player_immortal = true;
                 HSVR_LOG("Script: hsvr.player_immortal: on");
+                continue;
+            }
+            if (entry.command.rfind("hsvr.cut_hold_unbreakable ", 0) == 0)
+            {
+                g_cut_hold_unbreakable.store(entry.command.back() != '0');
+                HSVR_LOG("Script: hsvr.cut_hold_unbreakable %d", (int)g_cut_hold_unbreakable.load());
                 continue;
             }
             if (entry.command.rfind("hsvr.cut_sim_flat ", 0) == 0)
