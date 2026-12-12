@@ -1,0 +1,13 @@
+# Smooth side-to-side cuts with the made-up right hand (arm_move 26 at 6 rad/s, hand peak ~330 cm/s), knight sword, no foe:
+# the drawn hand against the sword's grip while the item moves fast (dev_order_probe "Order:" lines).
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.fake_look 0
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2.2:hsvr.arm_move 1
+2.3:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 2
+2.7:hsvr.wait held_r = 1 3 0 the sword is in the right hand
+4.0:hsvr.arm_move 26 6
+12.0:hsvr.arm_move 1
+13.0:hsvr.expect held_r = 1 the sword stayed in the hand

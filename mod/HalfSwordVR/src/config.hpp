@@ -900,9 +900,12 @@ namespace hsvr
         // Write the body pose inside his animation update (right before it is evaluated) rather than at the
         // start of the engine tick (the drawn hand on a held item showed the previous frame's solve).
         bool pose_in_anim_update = true;
-        // His posed skeleton and visible body tick after the physics step (with pose_in_anim_update), so a
-        // drawn hand riding a held item sits on it where it is drawn this frame (no guess ahead).
-        bool pose_post_physics = true;
+        // His posed skeleton and visible body tick after the physics step (with pose_in_anim_update). 0 = the flat game's
+        // order: the skeleton is animated before the step, so the hold drives held items toward this frame's hands.
+        bool pose_post_physics = false;
+        // With pose_post_physics 0: his visible body ticks after the step and a drawn hand riding a held item is put on the
+        // item where the step left it (flat draws its simulated body after the physics too).
+        bool pose_visible_post_physics = true;
         bool pose_hold_target_now = true;
         // The capsule's height as his body and the view use it, smoothed over this time (s): walking, the
         // game's capsule hops ~2 cm about once a second. 0 = the capsule's own height.
@@ -1620,6 +1623,9 @@ namespace hsvr
         // Location, AI Immediate Threat, Aim Vector) and his AI's own sense (Threat Level, AI Threat, Threat
         // Direction, weapon boxes seen, dodging, stamina). Read only; changes nothing in the game.
         double dev_ai_threat_log = 0.0;
+        // Log the frame's order (his posed skeleton's animation, the hold, his visible body's copy, the view) and his drawn
+        // hand against the held item's grip at the view (1 = on).
+        int dev_order_probe = 0;
         // Log every hit of a held weapon on a person ("Stab:" lines): the game's own impulse, tip
         // alignment, cutting rate, rubber-band and stick state, and the controller's speed along the
         // blade. Read only; changes nothing in the game.
