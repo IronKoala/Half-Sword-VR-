@@ -25259,6 +25259,14 @@ namespace
     bool grab_measure(const std::string& w, int sd, double& value)
     {
         if (w == "grab_lag") value = g_grab_lag_cm[sd];
+        else if (w == "grab_bone_neck") // test: 1 when the game's Grab Bone on that side names a neck bone; logs the name
+        {
+            FName* b = g_pose.pawn ? value_ptr<FName>(g_pose.pawn, sd ? STR("Grab Bone R") : STR("Grab Bone L")) : nullptr;
+            std::wstring n = b ? b->ToString() : std::wstring(L"(none)");
+            HSVR_LOG("Test: grab bone %s is %ls", sd ? "R" : "L", n.c_str());
+            value = n.find(L"neck") != std::wstring::npos ? 1.0 : 0.0;
+            return true;
+        }
         else if (w == "grab_lag_max") value = g_grab_lag_max_cm[sd];
         else if (w == "grab_load_n") value = g_grab_load_n[sd];
         else if (w == "grab_load_kg") value = g_grab_load_kg[sd];
@@ -43794,7 +43802,7 @@ namespace
         else if (w == "worn") value = (double)armour_worn(pawn).size(); // your worn pieces (panties not counted)
         else if (w == "player_health") value = read_number_variable(pawn, STR("Health"));
         else if (w == "player_cons") value = read_number_variable(pawn, STR("Consciousness"));
-        else if (w == "foe_worn" || w == "foe_fallen" || w == "foe_yields" || w == "foe_armed" || w == "foe_armed_r" || w == "foe_health" || w == "foe_cons" || w == "foe_dist" || w == "foe_pelvis_z")
+        else if (w == "foe_worn" || w == "foe_fallen" || w == "foe_yields" || w == "foe_armed" || w == "foe_armed_r" || w == "foe_health" || w == "foe_cons" || w == "foe_dist" || w == "foe_pelvis_z" || w == "foe_strangle" || w == "foe_throat_r" || w == "foe_throat_l")
         {
             // the first other Willie: his worn pieces / whether he is down / down or yielding (Fallen,
             // Downed, Give Up, Asleep, DED) / whether his right or left hand holds a weapon (not a fist)
@@ -43809,6 +43817,8 @@ namespace
             else if (w == "foe_yields") value = willie_yields(foe) ? 1.0 : 0.0;
             else if (w == "foe_health") value = read_number_variable(foe, STR("Health"));
             else if (w == "foe_cons") value = read_number_variable(foe, STR("Consciousness"));
+            else if (w == "foe_strangle") value = read_number_variable(foe, STR("Strangle Rate")); // test: his strangle rate (0..2)
+            else if (w == "foe_throat_r" || w == "foe_throat_l") value = bool_property(foe, w == "foe_throat_r" ? STR("My Throat Is Held R") : STR("My Throat Is Held L")) ? 1.0 : 0.0;
             else if (w == "foe_dist") value = hsvr::length(actor_location(foe) - actor_location(pawn)); // cm, actor to actor
             else if (w == "foe_pelvis_z") // 27ijkn round 7 (test): his pelvis height over your actor's feet... as world z less your pelvis z + 96
             {

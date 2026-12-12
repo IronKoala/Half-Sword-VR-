@@ -20,6 +20,8 @@
 3.75:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 3.75:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 3.75:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+3.75:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+3.75:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 3.75:hsvr.expect foe_health >= -1000 (record) foe health
 3.75:hsvr.expect grabbed_r >= -1 (record) grabbed R
 3.75:hsvr.expect stamina >= -1 (record) stamina
@@ -29,6 +31,8 @@
 4.00:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 4.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 4.00:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+4.00:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+4.00:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 4.00:hsvr.expect foe_health >= -1000 (record) foe health
 4.00:hsvr.expect grabbed_r >= -1 (record) grabbed R
 4.00:hsvr.expect stamina >= -1 (record) stamina
@@ -38,6 +42,8 @@
 4.25:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 4.25:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 4.25:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+4.25:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+4.25:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 4.25:hsvr.expect foe_health >= -1000 (record) foe health
 4.25:hsvr.expect grabbed_r >= -1 (record) grabbed R
 4.25:hsvr.expect stamina >= -1 (record) stamina
@@ -47,6 +53,8 @@
 4.50:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 4.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 4.50:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+4.50:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+4.50:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 4.50:hsvr.expect foe_health >= -1000 (record) foe health
 4.50:hsvr.expect grabbed_r >= -1 (record) grabbed R
 4.50:hsvr.expect stamina >= -1 (record) stamina
@@ -56,6 +64,8 @@
 4.75:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 4.75:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 4.75:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+4.75:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+4.75:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 4.75:hsvr.expect foe_health >= -1000 (record) foe health
 4.75:hsvr.expect grabbed_r >= -1 (record) grabbed R
 4.75:hsvr.expect stamina >= -1 (record) stamina
@@ -65,6 +75,8 @@
 5.00:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 5.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 5.00:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+5.00:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+5.00:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 5.00:hsvr.expect foe_health >= -1000 (record) foe health
 5.00:hsvr.expect grabbed_r >= -1 (record) grabbed R
 5.00:hsvr.expect stamina >= -1 (record) stamina
@@ -74,6 +86,8 @@
 5.25:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 5.25:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 5.25:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+5.25:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+5.25:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 5.25:hsvr.expect foe_health >= -1000 (record) foe health
 5.25:hsvr.expect grabbed_r >= -1 (record) grabbed R
 5.25:hsvr.expect stamina >= -1 (record) stamina
@@ -83,6 +97,8 @@
 5.50:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 5.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 5.50:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+5.50:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+5.50:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 5.50:hsvr.expect foe_health >= -1000 (record) foe health
 5.50:hsvr.expect grabbed_r >= -1 (record) grabbed R
 5.50:hsvr.expect stamina >= -1 (record) stamina
@@ -92,6 +108,8 @@
 5.75:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 5.75:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 5.75:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+5.75:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+5.75:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 5.75:hsvr.expect foe_health >= -1000 (record) foe health
 5.75:hsvr.expect grabbed_r >= -1 (record) grabbed R
 5.75:hsvr.expect stamina >= -1 (record) stamina
@@ -101,6 +119,8 @@
 6.00:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 6.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 6.00:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+6.00:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+6.00:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 6.00:hsvr.expect foe_health >= -1000 (record) foe health
 6.00:hsvr.expect grabbed_r >= -1 (record) grabbed R
 6.00:hsvr.expect stamina >= -1 (record) stamina
@@ -110,6 +130,8 @@
 6.25:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 6.25:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 6.25:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+6.25:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+6.25:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 6.25:hsvr.expect foe_health >= -1000 (record) foe health
 6.25:hsvr.expect grabbed_r >= -1 (record) grabbed R
 6.25:hsvr.expect stamina >= -1 (record) stamina
@@ -119,6 +141,8 @@
 6.50:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 6.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 6.50:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+6.50:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+6.50:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 6.50:hsvr.expect foe_health >= -1000 (record) foe health
 6.50:hsvr.expect grabbed_r >= -1 (record) grabbed R
 6.50:hsvr.expect stamina >= -1 (record) stamina
@@ -128,6 +152,8 @@
 6.75:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 6.75:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 6.75:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+6.75:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+6.75:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 6.75:hsvr.expect foe_health >= -1000 (record) foe health
 6.75:hsvr.expect grabbed_r >= -1 (record) grabbed R
 6.75:hsvr.expect stamina >= -1 (record) stamina
@@ -137,6 +163,8 @@
 7.00:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 7.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 7.00:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+7.00:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+7.00:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 7.00:hsvr.expect foe_health >= -1000 (record) foe health
 7.00:hsvr.expect grabbed_r >= -1 (record) grabbed R
 7.00:hsvr.expect stamina >= -1 (record) stamina
@@ -146,6 +174,8 @@
 7.25:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 7.25:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 7.25:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+7.25:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+7.25:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 7.25:hsvr.expect foe_health >= -1000 (record) foe health
 7.25:hsvr.expect grabbed_r >= -1 (record) grabbed R
 7.25:hsvr.expect stamina >= -1 (record) stamina
@@ -155,6 +185,8 @@
 7.50:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 7.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 7.50:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+7.50:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+7.50:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 7.50:hsvr.expect foe_health >= -1000 (record) foe health
 7.50:hsvr.expect grabbed_r >= -1 (record) grabbed R
 7.50:hsvr.expect stamina >= -1 (record) stamina
@@ -164,6 +196,8 @@
 7.75:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 7.75:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 7.75:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+7.75:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+7.75:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 7.75:hsvr.expect foe_health >= -1000 (record) foe health
 7.75:hsvr.expect grabbed_r >= -1 (record) grabbed R
 7.75:hsvr.expect stamina >= -1 (record) stamina
@@ -173,6 +207,8 @@
 8.00:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 8.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 8.00:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+8.00:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+8.00:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 8.00:hsvr.expect foe_health >= -1000 (record) foe health
 8.00:hsvr.expect grabbed_r >= -1 (record) grabbed R
 8.00:hsvr.expect stamina >= -1 (record) stamina
@@ -182,6 +218,8 @@
 8.25:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 8.25:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 8.25:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+8.25:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+8.25:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 8.25:hsvr.expect foe_health >= -1000 (record) foe health
 8.25:hsvr.expect grabbed_r >= -1 (record) grabbed R
 8.25:hsvr.expect stamina >= -1 (record) stamina
@@ -191,6 +229,8 @@
 8.50:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 8.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 8.50:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+8.50:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+8.50:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 8.50:hsvr.expect foe_health >= -1000 (record) foe health
 8.50:hsvr.expect grabbed_r >= -1 (record) grabbed R
 8.50:hsvr.expect stamina >= -1 (record) stamina
@@ -200,6 +240,8 @@
 8.75:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 8.75:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 8.75:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+8.75:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+8.75:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 8.75:hsvr.expect foe_health >= -1000 (record) foe health
 8.75:hsvr.expect grabbed_r >= -1 (record) grabbed R
 8.75:hsvr.expect stamina >= -1 (record) stamina
@@ -209,6 +251,8 @@
 9.00:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 9.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 9.00:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+9.00:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+9.00:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 9.00:hsvr.expect foe_health >= -1000 (record) foe health
 9.00:hsvr.expect grabbed_r >= -1 (record) grabbed R
 9.00:hsvr.expect stamina >= -1 (record) stamina
@@ -218,6 +262,8 @@
 9.25:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 9.25:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 9.25:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+9.25:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+9.25:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 9.25:hsvr.expect foe_health >= -1000 (record) foe health
 9.25:hsvr.expect grabbed_r >= -1 (record) grabbed R
 9.25:hsvr.expect stamina >= -1 (record) stamina
@@ -227,6 +273,8 @@
 9.50:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 9.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 9.50:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+9.50:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+9.50:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 9.50:hsvr.expect foe_health >= -1000 (record) foe health
 9.50:hsvr.expect grabbed_r >= -1 (record) grabbed R
 9.50:hsvr.expect stamina >= -1 (record) stamina
@@ -236,6 +284,8 @@
 9.75:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 9.75:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 9.75:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+9.75:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+9.75:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 9.75:hsvr.expect foe_health >= -1000 (record) foe health
 9.75:hsvr.expect grabbed_r >= -1 (record) grabbed R
 9.75:hsvr.expect stamina >= -1 (record) stamina
@@ -245,6 +295,8 @@
 10.00:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 10.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 10.00:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+10.00:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+10.00:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 10.00:hsvr.expect foe_health >= -1000 (record) foe health
 10.00:hsvr.expect grabbed_r >= -1 (record) grabbed R
 10.00:hsvr.expect stamina >= -1 (record) stamina
@@ -254,6 +306,8 @@
 10.25:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 10.25:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 10.25:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+10.25:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+10.25:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 10.25:hsvr.expect foe_health >= -1000 (record) foe health
 10.25:hsvr.expect grabbed_r >= -1 (record) grabbed R
 10.25:hsvr.expect stamina >= -1 (record) stamina
@@ -263,6 +317,8 @@
 10.50:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 10.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 10.50:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+10.50:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+10.50:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 10.50:hsvr.expect foe_health >= -1000 (record) foe health
 10.50:hsvr.expect grabbed_r >= -1 (record) grabbed R
 10.50:hsvr.expect stamina >= -1 (record) stamina
@@ -272,6 +328,8 @@
 10.75:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 10.75:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 10.75:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+10.75:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+10.75:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 10.75:hsvr.expect foe_health >= -1000 (record) foe health
 10.75:hsvr.expect grabbed_r >= -1 (record) grabbed R
 10.75:hsvr.expect stamina >= -1 (record) stamina
@@ -281,6 +339,8 @@
 11.00:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 11.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 11.00:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+11.00:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+11.00:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 11.00:hsvr.expect foe_health >= -1000 (record) foe health
 11.00:hsvr.expect grabbed_r >= -1 (record) grabbed R
 11.00:hsvr.expect stamina >= -1 (record) stamina
@@ -290,6 +350,8 @@
 11.25:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 11.25:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 11.25:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+11.25:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+11.25:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 11.25:hsvr.expect foe_health >= -1000 (record) foe health
 11.25:hsvr.expect grabbed_r >= -1 (record) grabbed R
 11.25:hsvr.expect stamina >= -1 (record) stamina
@@ -299,6 +361,8 @@
 11.50:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 11.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 11.50:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+11.50:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+11.50:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 11.50:hsvr.expect foe_health >= -1000 (record) foe health
 11.50:hsvr.expect grabbed_r >= -1 (record) grabbed R
 11.50:hsvr.expect stamina >= -1 (record) stamina
@@ -308,6 +372,8 @@
 11.75:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 11.75:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 11.75:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+11.75:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+11.75:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 11.75:hsvr.expect foe_health >= -1000 (record) foe health
 11.75:hsvr.expect grabbed_r >= -1 (record) grabbed R
 11.75:hsvr.expect stamina >= -1 (record) stamina
@@ -317,6 +383,8 @@
 12.00:hsvr.expect grab_force_down_r >= -100000 (record) grab force down R N
 12.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe pelvis z
 12.00:hsvr.expect foe_cons >= -1000 (record) foe consciousness
+12.00:hsvr.expect foe_strangle >= -1 (record) foe strangle rate
+12.00:hsvr.expect foe_throat_r >= -1 (record) foe throat held R
 12.00:hsvr.expect foe_health >= -1000 (record) foe health
 12.00:hsvr.expect grabbed_r >= -1 (record) grabbed R
 12.00:hsvr.expect stamina >= -1 (record) stamina
