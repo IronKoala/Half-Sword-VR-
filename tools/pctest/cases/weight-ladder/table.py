@@ -9,8 +9,8 @@ if "--base" in args:
     i = args.index("--base"); base_dir = args[i + 1]; del args[i:i + 2]
 fast_only = "--fast" in args
 args = [a for a in args if a != "--fast"]
-KEYS1 = {"lag": "one_gap_r_mid", "trail": "one_turn_r_mid", "trail_fast": "one_turn_r_fast", "over": "over_deg_r"}
-KEYS2 = {"lag": "two_hold_lag_mean", "trail": "two_turn_mean", "trail_fast": "two_wrist_mean", "over": "over2_deg_r"}
+KEYS1 = {"lag": "one_gap_r_mid", "trail": "one_turn_r_mid", "trail_fast": "one_turn_r_fast", "over": "over_deg_r", "follow": "follow_r"}
+KEYS2 = {"lag": "two_hold_lag_mean", "trail": "two_turn_mean", "trail_fast": "two_wrist_mean", "over": "over2_deg_r", "follow": "follow2_r"}
 def case_dirs(root):
     slow = set()
     for dp, dn, fn in os.walk(root):
@@ -47,16 +47,18 @@ for a in args: cur.update(load(a))
 base = load(base_dir) if base_dir else {}
 SIZES = ["min", "med", "giga"]
 order = lambda c: (c.endswith("_2h"), SIZES.index(c.split("_")[0]) if c.split("_")[0] in SIZES else 9, c)
-print("cell | kg | lag cm | trail deg | trail fast deg | overswing deg | n" + (" | lag vs base | trail vs base" if base else ""))
+print("cell | kg | lag cm | trail deg | trail fast deg | overswing deg | follow | n" + (" | lag vs base | trail vs base | follow vs base" if base else ""))
 for c in sorted(cur, key=order):
     v = cur[c]
-    row = f"{c} | {v['mass']:.2f} | {v['lag']:.1f} | {v['trail']:.1f} | {v['trail_fast']:.1f} | {v['over']:.1f} | {v['n']}"
+    row = f"{c} | {v['mass']:.2f} | {v['lag']:.1f} | {v['trail']:.1f} | {v['trail_fast']:.1f} | {v['over']:.1f} | {v.get('follow', float('nan')):.2f} | {v['n']}"
     if base and c in base:
         b = base[c]
         dl = 100 * (v["lag"] / b["lag"] - 1) if b["lag"] > 0 else float("nan")
         dt = 100 * (v["trail"] / b["trail"] - 1) if b["trail"] > 0 else float("nan")
-        flag = "  <-- moved" if abs(dl) > 15 or abs(dt) > 15 else ""
-        row += f" | {dl:+.0f}% | {dt:+.0f}%{flag}"
+        bf, vf = b.get("follow", float("nan")), v.get("follow", float("nan"))
+        df = 100 * (vf / bf - 1) if bf == bf and bf > 0 and vf == vf else float("nan")
+        flag = "  <-- moved" if abs(dl) > 15 or abs(dt) > 15 or abs(df) > 15 else ""
+        row += f" | {dl:+.0f}% | {dt:+.0f}% | {df:+.0f}%{flag}"
     print(row)
 # His spec (weapon-weight-spec, Matthew 2026-12-08) as checks. "heavier" = more lag AND/OR trail; a check passes when the
 # heavier cell's trail (deg, 1-3 m/s) is at least the lighter's (5% slack for run noise). 1:1 = his Dec 8 headset numbers:
@@ -65,7 +67,14 @@ fails, passes = [], 0
 def get(c, k="trail"):
     return cur.get(c, {}).get(k, float("nan"))
 def heavier(a, b, why):
+    # "heavier" by follow (the weapon keeps up with less of the top of a swing) where both cells have it: where the turn sits at
+    # its strength cap the median trail angle hardly moves (Dec 13), so follow is the reading that does. Else by trail.
     global passes
+    fa, fb = get(a, "follow"), get(b, "follow")
+    if fa == fa and fb == fb and fa > 0 and fb > 0:
+        if fa <= fb * 1.05: passes += 1
+        else: fails.append(f"{a} (follow {fa:.2f}) should keep up less than {b} (follow {fb:.2f}): {why}")
+        return
     x, y = get(a), get(b)
     if x != x or y != y: return
     if x >= y * 0.95: passes += 1

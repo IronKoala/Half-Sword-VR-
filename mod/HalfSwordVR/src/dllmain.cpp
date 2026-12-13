@@ -2665,6 +2665,12 @@ namespace
     // each tick, binned by the hand's speed as B&S's logs are (bs_hold_measured.md: under 1, 1-3, over 3 m/s), for medians.
     std::mutex g_one_bins_mu;
     std::vector<double> g_one_gap[2][3], g_one_turn[2][3];
+    // Test measure (hsvr.expect follow_r / follow2_r ..., cleared by hsvr.two_reset, under g_one_bins_mu): each tick, how fast the
+    // controller asks the weapon to turn and how fast it turns (deg/s), [side][0 one hand, 1 two hands]. follow = the weapon's
+    // 90th-percentile turn rate over the controller's: how much of the top of a swing the weapon keeps up with. (Dec 13 ladder:
+    // where the turn sits at its strength cap the median angle behind, one_turn_*, hardly moves when the cap does, because the
+    // weapon then trails by about the whole stroke; its turn rate is what the cap sets.)
+    std::vector<double> g_follow_want[2][2], g_follow_got[2][2];
     // Test measure (dev_overswing=1; hsvr.expect over_*, cleared by hsvr.two_reset, under g_one_bins_mu): each time the hand's turn
     // stops sharply (its turn rate falls under a quarter of a 300+ deg/s peak of the last 0.2 s), how far the weapon then swings on
     // past the hand along that turn (deg, its most in the next 1 s) and how long it takes to come back within 3 deg (s; 1 = never).
@@ -27520,6 +27526,24 @@ namespace
             }
             prev_tp[side] = target_pivot;
             prev_tt[side] = tn;
+            // (test measure follow*: see g_follow_want)
+            static Quat prev_want[2], prev_got[2];
+            static double prev_ft[2] = {-1.0, -1.0};
+            bool two_here = g_two.active && g_two.weapon == weapon;
+            bool counts = !h.handle_slide && !(g_draw[side].active && g_draw[side].weapon == weapon);
+            if (counts && prev_ft[side] > 0.0 && tn - prev_ft[side] > 1e-4 && tn - prev_ft[side] < 0.1)
+            {
+                auto rate = [&](const Quat& a, const Quat& b) {
+                    Quat d = (b * a.inverse()).normalized();
+                    return 2.0 * std::acos((std::min)(1.0, std::fabs(d.w))) * 57.2958 / (tn - prev_ft[side]);
+                };
+                std::lock_guard<std::mutex> lk(g_one_bins_mu);
+                int md = two_here ? 1 : 0;
+                if (g_follow_want[side][md].size() < 200000)
+                    g_follow_want[side][md].push_back(rate(prev_want[side], target_rot)), g_follow_got[side][md].push_back(rate(prev_got[side], rot));
+            }
+            prev_want[side] = target_rot, prev_got[side] = rot;
+            prev_ft[side] = counts ? tn : -1.0;
         }
         if (cfg.dev_overswing)
         {
@@ -44939,6 +44963,20 @@ namespace
             if (w.rfind("one_n_", 0) == 0) value = (double)g_one_gap[sd][b].size();
             else value = one_bin_median(w.rfind("one_gap_", 0) == 0 ? g_one_gap[sd][b] : g_one_turn[sd][b]);
         }
+        else if (w == "follow_r" || w == "follow_l" || w == "follow2_r" || w == "follow2_l")
+        {
+            // the weapon's 90th-percentile turn rate over the controller's (1 = keeps up at the top of a swing; 2 = two hands)
+            int sd = w.back() == 'l' ? 0 : 1, md = w.rfind("follow2_", 0) == 0 ? 1 : 0;
+            std::lock_guard<std::mutex> lk(g_one_bins_mu);
+            auto p90 = [](std::vector<double> v) {
+                if (v.size() < 20) return -1.0;
+                size_t k = v.size() * 9 / 10;
+                std::nth_element(v.begin(), v.begin() + k, v.end());
+                return v[k];
+            };
+            double want = p90(g_follow_want[sd][md]), got = p90(g_follow_got[sd][md]);
+            value = want > 1.0 && got >= 0.0 ? got / want : -1.0;
+        }
         else if (w.rfind("over_", 0) == 0 || w.rfind("over2_", 0) == 0)
         {
             // dev_overswing: over[2]_{deg,max,back,n}_{r,l} (2 = two hands): median overswing (deg), its most, median time back (s), count
@@ -48571,6 +48609,8 @@ namespace
                     std::lock_guard<std::mutex> lk(g_one_bins_mu);
                     for (int i = 0; i < 2; ++i)
                         for (int b = 0; b < 3; ++b) g_one_gap[i][b].clear(), g_one_turn[i][b].clear();
+                    for (int i = 0; i < 2; ++i)
+                        for (int m2 = 0; m2 < 2; ++m2) g_follow_want[i][m2].clear(), g_follow_got[i][m2].clear();
                     for (int i = 0; i < 2; ++i)
                         for (int m2 = 0; m2 < 2; ++m2) g_over_deg[i][m2].clear(), g_over_back[i][m2].clear();
                 }
