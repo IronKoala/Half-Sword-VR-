@@ -16,8 +16,8 @@
 3.08:hsvr.expect stamina >= 0 (record) bar before the grab
 3.1:hsvr.squeeze 0 1
 4.1:hsvr.expect held_l = 1 taken
-4.15:hsvr.expect burn_max >= 0 (record) the game's worst Stamina Burn tick in the second after the squeeze
+4.15:hsvr.expect burn_max <= 50 the game's worst Stamina Burn tick after the grab (r3: old wait 217-437, fixed 2.6-6.2; Dec 13 playtest 607.87)
 4.2:hsvr.expect stamina >= 0 (record) bar 1 s after the grab
-4.25:hsvr.expect burn_int <= 10 the grab cost under 10 points of stamina (Dec 13: ~70)
+4.25:hsvr.expect burn_int >= 0 (record) Stamina Burn x dt summed over the second (player_immortal keeps the bar full)
 5.5:hsvr.squeeze 0 0
 6:quit
