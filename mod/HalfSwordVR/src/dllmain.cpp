@@ -25075,6 +25075,7 @@ namespace
         double K = 3000.0, C = 300.0, a_max = 10000.0; // 1/s^2, 1/s, rad/s^2
         double m_arm = 1.9;                            // kg, the arm's mass at the hand (dynamic cap of the pull)
         double gain = 1.0;                             // pose_hold_flat_gain_* for his size (already in K)
+        bool tuned = false;                            // a held weapon (the gains and the heavy-weapon cut apply), not a fist / empty hand
         double damp_gain = 1.0;                        // pose_hold_flat_damp_* for his size (already in C; = gain when those are -1)
         double contact = 0.0;                          // 0..1: how much of that gain is off for blade-on-blade contact (foe_contact_weight)
         double stuck = 0.0;                            // 0..1: how much of it is off while the blade is lodged in a body (stuck_weight)
@@ -25148,6 +25149,7 @@ namespace
     {
         FlatArm f;
         f.side = side;
+        f.tuned = tuned;
         if (!pawn) return f;
         f.tonus = read_number_variable(pawn, side == 0 ? STR("Arm L Tonus") : STR("Arm R Tonus"));
         f.upper = read_number_variable(pawn, STR("Upper Body Tonus"));
@@ -25276,21 +25278,28 @@ namespace
         else if (has(head, L"MaceHead") || has(cls, L"Maul") || has(cls, L"Hammer") || has(cls, L"Mace")) family = 2;
         else if (has(head, L"Hafted") || has(cls, L"Axe")) family = 3;
         else if (has(head, L"Sword_Blade") || has(head, L"Falchion_Blade") || has(cls, L"Sword")) family = 1;
-        if (has(cls, L"Flail") || has(cls, L"Knife") || has(cls, L"Dagger")) family = 0;
+        // Any other blade (Dec 13: the game's Langmesser blades, "Weapon_Module_Langmesser_Blade_*", were kind none, so every
+        // medium one-handed sword note he gave since Dec 11 tuned nothing on the messer he was testing) is a sword.
+        else if (has(head, L"Blade")) family = 1;
+        bool dagger = has(cls, L"Knife") || has(cls, L"Dagger") || has(cls, L"Baurnwehr") || has(head, L"Dagger") || has(head, L"Knife");
+        if (has(cls, L"Flail")) family = 0;
         double gt = game_grip_type(weapon);
         bool one = gt < 0.0 ? true : game_one_handed(weapon);
-        int k = family == 4 ? 7 : family == 0 ? 0 : (family - 1) * 2 + (one ? 1 : 2);
-        static const char* names[8] = {"none", "sword 1H", "sword 2H", "mace 1H", "mace 2H", "axe/hammer 1H", "axe/hammer 2H", "polearm"};
+        // Daggers and knives (and the Bauernwehr, the game's long knife) get their own kind, 8 (they were kind none: no tuning).
+        int k = dagger ? 8 : family == 4 ? 7 : family == 0 ? 0 : (family - 1) * 2 + (one ? 1 : 2);
+        static const char* names[9] = {"none", "sword 1H", "sword 2H", "mace 1H", "mace 2H", "axe/hammer 1H", "axe/hammer 2H", "polearm", "dagger"};
         HSVR_LOG("Kind: %ls (head %ls, grip type %.0f) is %s", weapon->GetName().c_str(), head.empty() ? STR("-") : head.c_str(), gt, names[k]);
         return kinds[weapon] = k;
     }
     // His tuning for that kind (pose_kind_*), after the weight cut: lag x the pull's stiffness, trail x the turn's stiffness, stop x
-    // the turn's damping, turn x the turn's strength cap (never above 1).
+    // the turn's damping, turn x the turn's strength cap (never above 1; turn_two in two hands). Where the turn sits at its strength
+    // cap (the Dec 13 ladder: maces and axes 50-86% of a one-hand swing, medium/giga two-handed 98-100%) the trail is set by turn,
+    // and the trail stiffness barely shows; light swords and knives are the other way round.
     void flat_kind_tuning(FlatArm& f, UObject* pawn, UObject* weapon, const hsvr::Config& cfg, bool two)
     {
         if (!cfg.pose_kind_tuning || !weapon || is_fist(weapon)) return; // fists / empty hand: flat's own arm
         int k = weapon_kind(weapon);
-        if (k <= 0 || k > 7) return;
+        if (k <= 0 || k > 8) return;
         const double* v = cfg.pose_kind[k];
         double size = body_size_factor(pawn);
         double a = (std::min)(1.0, (std::max)(0.0, (size - 0.58) / (1.75 - 0.58)));
@@ -25304,7 +25313,7 @@ namespace
                            : std::exp(std::log(mid) + (std::log(hi) - std::log(mid)) * ((a - am) / (1.0 - am)));
         };
         double s, r, d, t = 1.0; // s lag (pull stiffness), r trail (turn stiffness), d stop, t turn
-        if (two) s = lerp(v[6], v[7], v[13]), r = lerp(v[17], v[18], v[20]), d = lerp(v[8], v[9], v[14]);
+        if (two) s = lerp(v[6], v[7], v[13]), r = lerp(v[17], v[18], v[20]), d = lerp(v[8], v[9], v[14]), t = lerp(v[21], v[22], v[23]);
         else s = lerp(v[0], v[1], v[10]), r = lerp(v[15], v[16], v[19]), d = lerp(v[2], v[3], v[11]), t = lerp(v[4], v[5], v[12]);
         s = (std::max)(0.01, s), r = (std::max)(0.01, r), d = (std::max)(0.01, d);
         // Touching a foe or his weapon: flat's own spring (f.contact eases the size gain to pose_contact_gain); so does this.
@@ -25334,7 +25343,12 @@ namespace
     void flat_item_weight(FlatArm& f, UObject* weapon, double mass, double I_c, double com_cm, const hsvr::Config& cfg, bool two_far = false)
     {
         double pm = cfg.pose_hold_flat_weight_max_power;
-        if (pm <= 0.0 || f.gain <= 1.0 || mass <= 0.0) return;
+        // Not on a fist or the empty hand (flat's own arm there). It used to be skipped whenever the size gain was 1 or less: a gain
+        // just under 1 (pose_hold_flat_gain_small 0.9, the Dec 10 stopping round) took the whole cut off a min Willie's two-handed sword
+        // in one hand (turn x0.11 -> x1, a 9x stronger turn) while 1.05 kept it, so a stopping value switched his weapon weight. The
+        // cut is the weapon's weight against his arm and doesn't depend on the gain; lodged in a body it eases off with the gain
+        // (stuck_weight: flat's own spring there), as it did before through the gain falling to pose_stuck_gain.
+        if (pm <= 0.0 || !f.tuned || mass <= 0.0) return;
         // A weapon the game makes for one hand is never "too heavy to turn" in one hand (Matthew 2026-12-07: a medium Willie's
         // one-handed axe "moved really sluggish, really slow ... way too difficult to use"). Its swing share can't tell it from a
         // greatsword: the 1.28 kg axe, its head 43 cm out, slid to the end of its 46 cm haft, has the same pull on his shoulder
@@ -25365,6 +25379,7 @@ namespace
         // only ~1.2x it (Matthew 2026-12-10: "you can do the small code change"; target ~20% more lag and trail for axe/mace).
         double floor_w = (std::min)(1.0, cfg.pose_hold_flat_weight_max_floor) * (cfg.pose_hold_flat_weight_max_floor_power > 0.0 ? std::pow((std::min)(1.0, w / from), cfg.pose_hold_flat_weight_max_floor_power) : 1.0);
         double mf = two_far ? 1.0 : (std::max)(floor_w, (std::min)(1.0, std::pow(w / from, pm)));
+        if (f.stuck > 0.0) mf = std::exp(std::log(mf) * (1.0 - (std::min)(1.0, f.stuck)));
         f.turn_strength = mf;
         f.weight = w;
         static const void* logged[2] = {nullptr, nullptr};
@@ -26115,7 +26130,7 @@ namespace
     {
         if (!cfg.pose_kind_tuning || !weapon || is_fist(weapon)) return 1.0;
         const int k = weapon_kind(weapon);
-        if (k <= 0 || k > 7) return 1.0;
+        if (k <= 0 || k > 8) return 1.0;
         const bool two = g_two.active && g_two.weapon == weapon && g_two.bs_valid && g_pose.hand_valid[g_two.second];
         const double* v = cfg.pose_kind_cap[k];
         double lo = two ? v[2] : v[0], hi = two ? v[3] : v[1], mid = two ? v[5] : v[4];
