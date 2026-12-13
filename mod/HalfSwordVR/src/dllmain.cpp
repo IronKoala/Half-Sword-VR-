@@ -24914,6 +24914,7 @@ namespace
         double K = 3000.0, C = 300.0, a_max = 10000.0; // 1/s^2, 1/s, rad/s^2
         double m_arm = 1.9;                            // kg, the arm's mass at the hand (dynamic cap of the pull)
         double gain = 1.0;                             // pose_hold_flat_gain_* for his size (already in K)
+        bool tuned = false;                            // a held weapon (the gains and the heavy-weapon cut apply), not a fist / empty hand
         double damp_gain = 1.0;                        // pose_hold_flat_damp_* for his size (already in C; = gain when those are -1)
         double contact = 0.0;                          // 0..1: how much of that gain is off for blade-on-blade contact (foe_contact_weight)
         double stuck = 0.0;                            // 0..1: how much of it is off while the blade is lodged in a body (stuck_weight)
@@ -24987,6 +24988,7 @@ namespace
     {
         FlatArm f;
         f.side = side;
+        f.tuned = tuned;
         if (!pawn) return f;
         f.tonus = read_number_variable(pawn, side == 0 ? STR("Arm L Tonus") : STR("Arm R Tonus"));
         f.upper = read_number_variable(pawn, STR("Upper Body Tonus"));
@@ -25173,7 +25175,12 @@ namespace
     void flat_item_weight(FlatArm& f, UObject* weapon, double mass, double I_c, double com_cm, const hsvr::Config& cfg, bool two_far = false)
     {
         double pm = cfg.pose_hold_flat_weight_max_power;
-        if (pm <= 0.0 || f.gain <= 1.0 || mass <= 0.0) return;
+        // Not on a fist or the empty hand (flat's own arm there). It used to be skipped whenever the size gain was 1 or less: a gain
+        // just under 1 (pose_hold_flat_gain_small 0.9, the Dec 10 stopping round) took the whole cut off a min Willie's two-handed sword
+        // in one hand (turn x0.11 -> x1, a 9x stronger turn) while 1.05 kept it, so a stopping value switched his weapon weight. The
+        // cut is the weapon's weight against his arm and doesn't depend on the gain; lodged in a body it eases off with the gain
+        // (stuck_weight: flat's own spring there), as it did before through the gain falling to pose_stuck_gain.
+        if (pm <= 0.0 || !f.tuned || mass <= 0.0) return;
         // A weapon the game makes for one hand is never "too heavy to turn" in one hand (Matthew 2026-12-07: a medium Willie's
         // one-handed axe "moved really sluggish, really slow ... way too difficult to use"). Its swing share can't tell it from a
         // greatsword: the 1.28 kg axe, its head 43 cm out, slid to the end of its 46 cm haft, has the same pull on his shoulder
@@ -25204,6 +25211,7 @@ namespace
         // only ~1.2x it (Matthew 2026-12-10: "you can do the small code change"; target ~20% more lag and trail for axe/mace).
         double floor_w = (std::min)(1.0, cfg.pose_hold_flat_weight_max_floor) * (cfg.pose_hold_flat_weight_max_floor_power > 0.0 ? std::pow((std::min)(1.0, w / from), cfg.pose_hold_flat_weight_max_floor_power) : 1.0);
         double mf = two_far ? 1.0 : (std::max)(floor_w, (std::min)(1.0, std::pow(w / from, pm)));
+        if (f.stuck > 0.0) mf = std::exp(std::log(mf) * (1.0 - (std::min)(1.0, f.stuck)));
         f.turn_strength = mf;
         f.weight = w;
         static const void* logged[2] = {nullptr, nullptr};
