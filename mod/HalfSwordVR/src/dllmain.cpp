@@ -36905,6 +36905,11 @@ namespace
         bool last_point = false; // the last roll was for your point
         bool lean_only = false; // the slip on now is the body lean alone (act 3)
         bool slipping = false;
+        // Stepping off your point's line (act 4, point_mask 2): where he sprints to, when to ask his path again, his own
+        // sprint before it (so it is left as it was), and where he stood.
+        bool side_on = false, side_was_sprinting = false, side_was_dodging = false;
+        double side_next = 0.0;
+        hsvr::Vec3 side_to, side_from;
         // What the blow did (foe_blow_touch/_bone): when your blade first met his weapon or his hands/forearms behind it, and
         // first touched the rest of his body (s after the blow was seen coming, -1 = not), that bone, and his health then.
         bool open = false;
@@ -36914,6 +36919,7 @@ namespace
     std::unordered_map<UObject*, FoeGuard> g_guard; // by foe pawn
     double g_slips = 0.0, g_parries = 0.0, g_parried = 0.0, g_ripostes = 0.0; // tests: foe_slips, foe_parries, foe_parried, foe_ripostes
     double g_point_beats = 0.0, g_point_sides = 0.0, g_point_weaves = 0.0; // tests: foe_point_beats, foe_point_sides, foe_point_weaves
+    double g_point_side_cm = 0.0; // test: foe_point_side_cm, total cm his steps off your point's line took him sideways
     double g_blow_blocked = 0.0, g_blow_through = 0.0, g_blow_hurt = 0.0; // tests: foe_blows_blocked, foe_blows_through, foe_blows_hurt
 
     // Your held weapon touched something (hit hook): if a foe is facing a blow from you, note when it first met his weapon
@@ -36959,6 +36965,25 @@ namespace
         set_bool_property(foe, STR("BobnWeave"), on);
     }
 
+    // His AI walks him to a spot the game's own way (AIController MoveToLocation with the arguments his AI uses:
+    // pathfinding, projected onto the navigation, may strafe so he keeps facing you, partial path allowed). Returns the
+    // request result (0 failed, 1 already there, 2 on its way), -1 when it could not be called.
+    int ai_move_to(UObject* ai, const hsvr::Vec3& at, double accept_cm)
+    {
+        Call mv(ai, STR("MoveToLocation"));
+        if (!mv.fn) return -1;
+        mv.three(STR("Dest"), at.x, at.y, at.z);
+        mv.number(STR("AcceptanceRadius"), accept_cm);
+        mv.flag(STR("bStopOnOverlap"), false);
+        mv.flag(STR("bUsePathfinding"), true);
+        mv.flag(STR("bProjectDestinationToNavigation"), true);
+        mv.flag(STR("bCanStrafe"), true);
+        mv.flag(STR("bAllowPartialPath"), true);
+        mv.run();
+        FProperty* r = mv.param(STR("ReturnValue"));
+        return r ? (int)*(mv.buffer.data() + r->GetOffset_Internal()) : -1;
+    }
+
     const char* point_answer_text(int mask)
     {
         static const char* k[8] = {"no answer", "he beats your point aside", "he steps off your point's line", "he beats your point aside and steps off its line",
@@ -36967,7 +36992,9 @@ namespace
         return k[mask & 7];
     }
     // A blow coming at him (immediate cue) with its parry guard point (gx, gy).
-    void foe_guard_blow(UObject* foe, UObject* ai, bool high, double gx, double gy, bool point = false)
+    // threat_at: where the blade is (world), from: your body; used to pick the side he steps to off your point's line.
+    void foe_guard_blow(UObject* foe, UObject* ai, bool high, double gx, double gy, bool point = false, const hsvr::Vec3* threat_at = nullptr,
+                        const hsvr::Vec3* from = nullptr)
     {
         const hsvr::Config& cfg = hsvr::config();
         static bool tracked = on_freed([] { erase_gone_keys(g_guard); });
@@ -37018,24 +37045,46 @@ namespace
             if (g.act == 1 || g.act == 3) g_parries += 1.0;
             if (g.act == 4 && (g.point_mask & 4))
             {
-                // Bob and weave: the slip as for any high blow, body lean and his Dodge Bob together.
-                if (g.slipping && g.lean_only) set_slip(foe, false, true);
+                // Bob and weave: the slip as for any high blow, body lean and his Dodge Bob together. With a beat it is the
+                // body lean alone: his AI's Dodge Bob drops both his hands (the game's rule: no active hand while ducking), so
+                // the beat's sweep moved nothing (Dec 13 playtest: weapon hand down on 67 of 76 beat+weave answers).
+                bool lean = (g.point_mask & 1) != 0;
+                if (g.slipping && g.lean_only != lean) set_slip(foe, false, g.lean_only);
                 g.slip_until = now + cfg.pose_vr_slip_s;
-                g.lean_only = false;
+                g.lean_only = lean;
                 g_slips += 1.0, g_point_weaves += 1.0;
             }
             if (g.act == 4 && (g.point_mask & 1)) g_point_beats += 1.0;
             if (g.act == 4 && (g.point_mask & 2))
             {
                 g_point_sides += 1.0;
-                // The game's own ways off a line: Strafing Intent 1 turns his walk into the circle strafe, its side from
-                // where the threat is (away from it); its Dash Event (sets Dodging for 0.1-0.2 s, needs his stamina) is
-                // never called in the shipped game.
+                // Off the line: Strafing Intent 1 turns his walk into the game's circle strafe for afterwards. That alone is
+                // no step: his AI asks for a new path only when its goal moves 10-500 cm (500 while he faces you) or every
+                // 5-6 s, so in a close fight he moved a median 5 cm sideways in 0.8 s, the same as with no answer (Dec 13
+                // playtest, 120 answers). So he sprints (his AI's own sprint: Sprinting + his Dodging) to a spot
+                // foe_point_side_cm to the side, away from the side your point is on, by his AI's own MoveToLocation.
+                // (The game's Dash Event is not used: never called in the shipped game, and its end clears his sprint.)
                 if (ai)
                 {
                     set_variable(ai, STR("Strafing Intent"), 1.0);
-                    Call dash(ai, STR("Dash Event"));
-                    if (dash.fn) dash.run();
+                    if (cfg.foe_point_side_cm > 0.0 && threat_at && from && !fallen)
+                    {
+                        hsvr::Vec3 f = actor_location(foe);
+                        double dx = f.x - from->x, dy = f.y - from->y, dl = std::hypot(dx, dy);
+                        if (dl > 1.0)
+                        {
+                            double px = -dy / dl, py = dx / dl; // his sideways, flat
+                            double off = (threat_at->x - f.x) * px + (threat_at->y - f.y) * py;
+                            double sgn = std::abs(off) > 10.0 ? (off > 0.0 ? -1.0 : 1.0) : (roll01() < 0.5 ? -1.0 : 1.0);
+                            if (!g.side_on)
+                            {
+                                g.side_was_sprinting = bool_property(ai, STR("Sprinting"));
+                                g.side_was_dodging = bool_property(foe, STR("Dodging"));
+                            }
+                            g.side_on = true, g.side_next = 0.0, g.side_from = f;
+                            g.side_to = {f.x + px * sgn * cfg.foe_point_side_cm, f.y + py * sgn * cfg.foe_point_side_cm, f.z};
+                        }
+                    }
                 }
             }
             g.open = true, g.start = now, g.meet_t = -1.0, g.body_t = -1.0, g.body_bone.clear();
@@ -37083,6 +37132,19 @@ namespace
                     (void)tracked_df;
                     Defend& df = g_defend[ai];
                     df.gx = g.gx + g.beat_side * 45.0 * (1.0 - 2.0 * ph), df.gy = g.gy, df.until = now + 0.1, df.parry = true;
+                    // Only an active hand follows his aim (a lowered one hangs); his AI raises it only in its own guard
+                    // conditions. The weapon hand: his right, or his left when the right is empty.
+                    if (cfg.foe_point_beat_hands)
+                    {
+                        bool right = read_number_variable(foe, STR("R_GripType_Current")) != 0.0;
+                        const TCHAR* active = right ? STR("R Hand Active") : STR("L Hand Active");
+                        if (!bool_property(foe, active))
+                        {
+                            Call up(ai, right ? STR("Activate R Hand") : STR("Activate L Hand"));
+                            up.first_flag(true);
+                            if (up.run()) HSVR_LOG_EVERY(0.5, "Guard: %ls's %s hand raised for his beat", foe->GetName().c_str(), right ? "right" : "left");
+                        }
+                    }
                 }
                 else if (!g.riposte_done && ai)
                 {
@@ -37091,9 +37153,45 @@ namespace
                     HSVR_LOG("Guard: %ls's beat done (%.2f s): he strikes", foe->GetName().c_str(), now - g.start);
                 }
             }
-            // Stepping off your point's line: his circle strafe held for foe_point_side_s.
+            // Stepping off your point's line: his circle strafe held for foe_point_side_s, and his sprint to the side spot.
             if (g.act == 4 && (g.point_mask & 2) && now - g.start < cfg.foe_point_side_s)
                 if (UObject* ai = object_property(foe, STR("Controller"))) set_variable(ai, STR("Strafing Intent"), 1.0);
+            if (g.side_on)
+            {
+                UObject* ai = object_property(foe, STR("Controller"));
+                bool down = bool_property(foe, STR("Fallen")) || bool_property(foe, STR("Downed"));
+                if (ai && !down && now - g.start < cfg.foe_point_side_s)
+                {
+                    set_bool_property(ai, STR("Sprinting"), true);
+                    set_bool_property(foe, STR("Dodging"), true);
+                    if (now >= g.side_next) // asked again now and then: his own path loop may have asked for another spot
+                    {
+                        int r = ai_move_to(ai, g.side_to, 10.0);
+                        if (g.side_next == 0.0)
+                            HSVR_LOG("Guard: %ls steps off your point's line: sprints %.0f cm to the side (path request %d)", foe->GetName().c_str(),
+                                     cfg.foe_point_side_cm, r);
+                        g.side_next = now + 0.25;
+                    }
+                }
+                else
+                {
+                    g.side_on = false;
+                    if (ai)
+                    {
+                        if (!g.side_was_sprinting) set_bool_property(ai, STR("Sprinting"), false);
+                        if (!g.side_was_dodging) set_bool_property(foe, STR("Dodging"), false);
+                        // Back to his own walk: the spot his AI wants now.
+                        double mt[3] = {0.0, 0.0, 0.0};
+                        if (FProperty* p = prop_chain(ai, STR("Move To Location"))) read_three(reinterpret_cast<uint8_t*>(ai) + p->GetOffset_Internal(), p, mt);
+                        if (!down && (mt[0] != 0.0 || mt[1] != 0.0)) ai_move_to(ai, {mt[0], mt[1], mt[2]}, 0.0);
+                    }
+                    hsvr::Vec3 f = actor_location(foe);
+                    double sx = g.side_to.x - g.side_from.x, sy = g.side_to.y - g.side_from.y, sl = std::hypot(sx, sy);
+                    double moved = sl > 1.0 ? ((f.x - g.side_from.x) * sx + (f.y - g.side_from.y) * sy) / sl : 0.0;
+                    g_point_side_cm += moved;
+                    HSVR_LOG("Guard: %ls's step off your point's line done: %.0f cm toward the side spot (%.0f cm away)", foe->GetName().c_str(), moved, sl);
+                }
+            }
             bool slip = now < g.slip_until;
             if (slip) set_slip(foe, true, g.lean_only); // his AI's latch would only write it again on a change of its own gate
             else if (g.slipping) set_slip(foe, false, g.lean_only);
@@ -37336,7 +37434,7 @@ namespace
             {
                 double ly, lz, gx, gy;
                 guard_point(foe, chest, held_tip, ly, lz, gx, gy);
-                foe_guard_blow(foe, object_property(foe, STR("Controller")), held_tip.z > chest.z, gx, gy, true);
+                foe_guard_blow(foe, object_property(foe, STR("Controller")), held_tip.z > chest.z, gx, gy, true, &held_tip, &me);
                 HSVR_LOG_EVERY(0.5, "Threat: your point held %.0f cm from %ls's body line, aimed at it: he answers it", held_td, foe->GetName().c_str());
             }
             if (best_t >= 1e9) continue;
@@ -37360,7 +37458,7 @@ namespace
             if (immediate && cfg.pose_vr_blade_defend)
                 if (UObject* ai = object_property(foe, STR("Controller")))
                     if (auto df = g_defend.find(ai); df != g_defend.end()) df->second.gx = gx, df->second.gy = gy;
-            if (immediate) foe_guard_blow(foe, object_property(foe, STR("Controller")), best_at.z > chest.z, gx, gy, best_point);
+            if (immediate) foe_guard_blow(foe, object_property(foe, STR("Controller")), best_at.z > chest.z, gx, gy, best_point, &best_at, &me);
             if (immediate)
                 if (UObject* ai = object_property(foe, STR("Controller")))
                 {
@@ -43304,7 +43402,7 @@ namespace
         g_defend_ticks = 0.0;
         g_defend_free_ticks = 0.0;
         g_slips = g_parries = g_parried = g_ripostes = 0.0;
-        g_point_beats = g_point_sides = g_point_weaves = 0.0;
+        g_point_beats = g_point_sides = g_point_weaves = g_point_side_cm = 0.0;
         g_blow_blocked = g_blow_through = g_blow_hurt = 0.0;
         g_fake_tilt_pitch.store(0.0);
         g_fake_tilt_roll.store(0.0);
@@ -43834,6 +43932,7 @@ namespace
         if (w == "foe_point_beats") { value = g_point_beats; return true; } // foe_point_answers
         if (w == "foe_point_sides") { value = g_point_sides; return true; } // foe_point_answers
         if (w == "foe_point_weaves") { value = g_point_weaves; return true; } // foe_point_answers
+        if (w == "foe_point_side_cm") { value = g_point_side_cm; return true; } // foe_point_side_cm
         if (w == "foe_defend_free_ticks") { value = g_defend_free_ticks; return true; } // pose_vr_blade_defend_attack_free
         if (w == "foe_defend_ticks") { value = g_defend_ticks; return true; } // pose_vr_blade_defend: AI ticks guarded
         if (w == "foe_back_offs") { value = g_back_off_count; return true; }     // foe_back_off: back-offs started
