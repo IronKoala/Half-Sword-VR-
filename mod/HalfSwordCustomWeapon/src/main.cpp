@@ -924,11 +924,10 @@ namespace
     // Textures already made this session, by file. ImportFileAsTexture2D decodes the PNG and makes a new
     // uncompressed texture with no mips on every call: for the converter's 4096 x 4096 maps that measured
     // 100-180 ms each (3 per weapon) and 64 MB each, at every spawn (CustomWeapon.log of 2026-11-22: 122
-    // spawns, median 0.58 s). Each file is now loaded once and the texture put in the root set
-    // (FUObjectItem RootSet, UE4SS UObject::SetRootSet) so garbage collection keeps it for the session;
-    // every later spawn reuses it. A changed file (new stamp) is loaded again and the old one unrooted.
-    // The texture's outer is /Engine/Transient (logged full names, e.g. Texture2D /Engine/Transient.Texture2D_...),
-    // not the world, so keeping it rooted holds no level in memory.
+    // spawns, median 0.58 s). Each file is now loaded once and the texture kept for the session (keep_texture:
+    // a reference from the GameInstance), every later spawn reuses it. A changed file (new stamp) is loaded again
+    // and the old one let go. The texture's outer is /Engine/Transient (logged full names, e.g.
+    // Texture2D /Engine/Transient.Texture2D_...), not the world, so keeping it holds no level in memory.
     struct CachedTexture
     {
         UObject* texture = nullptr;
@@ -936,10 +935,10 @@ namespace
     };
     std::map<std::wstring, CachedTexture> g_textures;
 
-    // The root flag did not keep them (crash 2026-12-06 19:43:39: after a level change, with the game freeing 10441 and 5197
-    // objects between two spawns, the cache handed out "Texture2D /Engine/Transient.None" and the next texture set crashed
-    // in the engine on the freed object). The engine tells each delete listener what it frees: a freed cached texture is
-    // struck off here and loaded from its file again at the next spawn. The listener runs for every freed object, maybe
+    // Safety net: the old root flag did not keep them (crash 2026-12-06 19:43:39: after a level change the cache handed
+    // out "Texture2D /Engine/Transient.None" and the next texture set crashed in the engine on the freed object; why, see
+    // keep_texture). The engine tells each delete listener what it frees: a freed cached texture is struck off here and
+    // loaded from its file again at the next spawn. The listener runs for every freed object, maybe
     // off the game thread, so it only compares pointers against this small list.
     constexpr int kTexWatch = 64;
     std::atomic<const void*> g_tex_watch[kTexWatch];
@@ -989,6 +988,67 @@ namespace
 
     UObject* import_texture(UObject* world_context, const std::wstring& path);
 
+    // Keeping a texture alive. UE 5.4 garbage collection does not look at the RootSet flag bit to find its roots: it
+    // marks the GRoots set (GarbageCollection.cpp MarkRootObjectsAsReachable), which only FUObjectItem::SetRootFlags
+    // fills (AddToRoot goes through it). UE4SS 3.0.1 SetRootSet only ORs bit 30 into the flag word, so the texture was
+    // never in GRoots and the first collection after its last user was gone freed it: at every level change (test
+    // 2026-12-13: all 42 preloaded textures freed by the game thread's collection with bit 30 still set, then loaded
+    // again, ~6 s a level). The engine's own way to keep an object for the session: a reference in the GameInstance's
+    // UPROPERTY ReferencedObjects (UGameInstance::RegisterReferencedObject adds to it; nothing else empties it).
+    // With it no level frees them (same test: 0 freed, later levels load nothing).
+    UObject* game_instance()
+    {
+        UObject* viewport = object_property(g_engine, STR("GameViewport"));
+        return object_property(viewport, STR("GameInstance"));
+    }
+    RawArray* kept_list()
+    {
+        UObject* gi = game_instance();
+        auto* arr = gi ? gi->GetValuePtrByPropertyNameInChain<RawArray>(STR("ReferencedObjects")) : nullptr;
+        static bool said = false;
+        if (!said)
+        {
+            said = true;
+            if (arr) log("Textures are kept by %s.ReferencedObjects (now %d entries)", name_of(gi).c_str(), arr->Num);
+            else log("  ! GameInstance ReferencedObjects not found: textures fall back to the root flag (freed at level changes)");
+        }
+        return arr;
+    }
+    void keep_texture(UObject* t)
+    {
+        RawArray* arr = kept_list();
+        if (!arr)
+        {
+            t->SetRootSet();
+            return;
+        }
+        UObject** items = static_cast<UObject**>(const_cast<void*>(arr->Data));
+        for (int32_t i = 0; i < arr->Num; ++i)
+            if (items[i] == t) return;
+        if (arr->Num + 1 > arr->Max)
+        {
+            int32_t max = arr->Max + 64;
+            void* grown = FMemory::Realloc(const_cast<void*>(arr->Data), sizeof(UObject*) * (size_t)max);
+            if (!grown) return;
+            arr->Data = grown;
+            arr->Max = max;
+        }
+        static_cast<UObject**>(const_cast<void*>(arr->Data))[arr->Num++] = t;
+    }
+    void release_texture(UObject* t)
+    {
+        if (t->IsRootSet()) t->ClearRootSet();
+        RawArray* arr = kept_list();
+        if (!arr) return;
+        UObject** items = static_cast<UObject**>(const_cast<void*>(arr->Data));
+        for (int32_t i = 0; i < arr->Num; ++i)
+            if (items[i] == t)
+            {
+                items[i] = items[--arr->Num];
+                return;
+            }
+    }
+
     UObject* load_texture(UObject* world_context, const std::wstring& path)
     {
         uint64_t stamp = file_stamp(path);
@@ -996,25 +1056,24 @@ namespace
         auto it = g_textures.find(path);
         if (it != g_textures.end() && it->second.texture && !tex_watched(it->second.texture))
         {
-            log("  ! cached texture for %s was freed by the game (rooted or not; %d freed so far): loading it again", narrow(path).c_str(), g_tex_freed.load());
+            log("  ! cached texture for %s was freed by the game (%d freed so far): loading it again", narrow(path).c_str(), g_tex_freed.load());
             it->second.texture = nullptr;
         }
         if (it != g_textures.end() && it->second.stamp == stamp && it->second.texture)
         {
-            if (!it->second.texture->IsRootSet()) log("  ! cached texture %s lost its root flag", name_of(it->second.texture).c_str());
             log("  texture reused: %s", name_of(it->second.texture).c_str());
             return it->second.texture;
         }
         if (it != g_textures.end() && it->second.texture)
         {
             tex_unwatch(it->second.texture);
-            it->second.texture->ClearRootSet();
+            release_texture(it->second.texture);
         }
         double t0 = now_ms();
         UObject* t = import_texture(world_context, path);
         if (t)
         {
-            t->SetRootSet();
+            keep_texture(t);
             tex_watch(t);
         }
         g_textures[path] = CachedTexture{t, stamp};
@@ -4033,9 +4092,8 @@ namespace
     // Preload (Matthew 2026-12-13: build it and test it). Loading a pack's three 4096 maps takes ~0.4 s on the game
     // thread (ImportFileAsTexture2D decodes the PNGs there), so done at a weapon's first spawn it is a hitch in the
     // middle of play. Here every pack's maps are loaded on the first frame of each new level instead, next to the
-    // level's own load. A level change can free the kept textures (2026-12-06: the cache handed out freed ones after
-    // the tavern -> cellar travel; the delete listener strikes them off), so each new level loads again whatever was
-    // freed; what is still kept costs nothing.
+    // level's own load. Kept textures outlive the level (keep_texture), so only the first level pays; a later level
+    // loads only what is new, changed or (should the game ever free one) struck off by the delete listener.
     // A new level = a new PlayerController on the local player (the game viewport's World is not a reflected property).
     UObject* g_preload_controller = nullptr;
     UObject* local_controller()
