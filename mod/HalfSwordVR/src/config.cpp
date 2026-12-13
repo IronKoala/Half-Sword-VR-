@@ -430,7 +430,6 @@ namespace hsvr
         flag("dev_fake_depth", c.dev_fake_depth);
         flag("dev_build_forget_builtin", c.dev_build_forget_builtin);
         text("dev_build_game_root", c.dev_build_game_root);
-        flag("dev_cap_diag", c.dev_cap_diag);
         flag("dev_overswing", c.dev_overswing);
         num("dev_fake_yaw", c.dev_fake_yaw);
         num("dev_fake_pitch", c.dev_fake_pitch);
@@ -702,7 +701,6 @@ namespace hsvr
         num("pose_mount_slide_s", c.pose_mount_slide_s);
         flag("pose_mount_head_ignore", c.pose_mount_head_ignore);
         flag("pose_two_hand", c.pose_two_hand);
-        num("pose_two_hand_strength", c.pose_two_hand_strength);
         num("pose_two_hand_blade_gap_cm", c.pose_two_hand_blade_gap_cm);
         num("pose_two_hand_reach_cm", c.pose_two_hand_reach_cm);
         flag("pose_two_hand_flat_rules", c.pose_two_hand_flat_rules);
@@ -746,16 +744,12 @@ namespace hsvr
         flag("pose_draw", c.pose_draw);
         num("pose_draw_touch_cm", c.pose_draw_touch_cm);
         num("pose_draw_zone_cm", c.pose_draw_zone_cm);
-        num("pose_draw_settle_s", c.pose_draw_settle_s);
         flag("pose_draw_fit_length", c.pose_draw_fit_length);
         num("pose_draw_fit_margin_cm", c.pose_draw_fit_margin_cm);
         flag("pose_holster_free_spot", c.pose_holster_free_spot);
         num("pose_draw_step_cm", c.pose_draw_step_cm);
         flag("pose_draw_swivel", c.pose_draw_swivel);
         flag("pose_draw_scabbard_free", c.pose_draw_scabbard_free);
-        flag("stab_wound_hold", c.stab_wound_hold);
-        flag("stab_no_rubber_band", c.stab_no_rubber_band);
-        num("stab_pickup_grace_s", c.stab_pickup_grace_s);
         flag("hit_assist", c.hit_assist);
         num("hit_arm_mass_kg", c.hit_arm_mass_kg);
         num("hit_assist_min_cms", c.hit_assist_min_cms);
@@ -767,11 +761,6 @@ namespace hsvr
         num("grip_flip_s", c.grip_flip_s);
         num("grip_flip_open_hand", c.grip_flip_open_hand);
         num("grip_flip_tap_s", c.grip_flip_tap_s);
-        num("stab_wound_settle_s", c.stab_wound_settle_s);
-        num("stab_wound_settle_max_s", c.stab_wound_settle_max_s);
-        num("stab_start_depth_cm", c.stab_start_depth_cm);
-        num("stab_start_depth_per_ms", c.stab_start_depth_per_ms);
-        num("stab_start_depth_max_cm", c.stab_start_depth_max_cm);
         flag("pose_sheathe", c.pose_sheathe);
         num("pose_sheathe_mouth_cm", c.pose_sheathe_mouth_cm);
         num("pose_sheathe_angle_deg", c.pose_sheathe_angle_deg);
@@ -800,7 +789,6 @@ namespace hsvr
         num("pose_rest_twist_deg", c.pose_rest_twist_deg);
         flag("pose_swing_from_chest", c.pose_swing_from_chest);
         flag("pose_swing_aim_from_chest", c.pose_swing_aim_from_chest);
-        num("pose_swing_speed_fall_s", c.pose_swing_speed_fall_s);
         flag("pose_two_hand_lock_rotation", c.pose_two_hand_lock_rotation);
         {
             double m = c.pose_two_hand_mirror;
@@ -1129,12 +1117,6 @@ namespace hsvr
         num("whoosh_swing_volume", c.whoosh_swing_volume);
         num("whoosh_swing_min_volume", c.whoosh_swing_min_volume);
         flag("whoosh_swing_others", c.whoosh_swing_others);
-        flag("stab_assist", c.stab_assist);
-        num("stab_min_speed_cms", c.stab_min_speed_cms);
-        num("stab_min_into_cos", c.stab_min_into_cos);
-        num("stab_arm_mass_kg", c.stab_arm_mass_kg);
-        num("stab_push_force_n", c.stab_push_force_n);
-        num("stab_push_time_s", c.stab_push_time_s);
         flag("hide_own_head", c.hide_own_head);
         integer("helmet_view", c.helmet_view);
         num("helmet_window_cm", c.helmet_window_cm);

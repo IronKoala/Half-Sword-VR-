@@ -263,7 +263,6 @@ namespace hsvr
         // Tests of the unknown-build note: ignore the built-in tested-build list / read the Steam manifest as if the game lived here.
         bool dev_build_forget_builtin = false;
         std::string dev_build_game_root = "";
-        bool dev_cap_diag = false; // tests: one "CapDiag" log line per tick of a flat-arm hold (drives, caps, loads); changes nothing
         bool dev_overswing = false; // tests: measure the weapon's overswing past the hand after the hand stops sharply (hsvr.expect over_*); changes nothing
         double dev_fake_yaw = 0.0;
         double dev_fake_pitch = 0.0;
@@ -601,11 +600,6 @@ namespace hsvr
         double foe_back_off_cooldown_s = 8.0;     // then not again for this long
         double pose_stamina_force_cap_n = 250.0;  // playtest 2026-11-21: clean holds p90 60 N, real swings 36-216 N, snags up to 1019 N
         double pose_stamina_torque_cap_nm = 30.0; // clean holds p90 26.5 N m, swings 8-32, snags up to 290
-        // (A blade in a wound is held by the same joint as ever, B&S. This switch only keeps the wound bookkeeping.)
-        bool stab_wound_hold = true;
-        // A weapon the mod holds is never left "Being Rubber Banded" by the game (it then can't stick and hits at x0.1).
-        bool stab_no_rubber_band = true;
-        double stab_pickup_grace_s = 0.3; // the game's 2 s "Just Picked Up" (no sticking) cut to this; < 0 = the game's
         // Every other hit of a held weapon on a person gets his arm's mass behind it (kg, times his
         // strength), at the speed the struck point closes on the surface (from hit_assist_min_cms).
         bool hit_assist = true;
@@ -629,14 +623,6 @@ namespace hsvr
         double grip_flip_open_hand = 1.0; // Matthew 2026-12-07: the hand opens as the flip starts, closed by its end (0 = off, 1 = fully open mid-turn)
         double grip_flip_s = 0.4; // Matthew 2026-11-21: 0.3 flipped too fast, 25% slower
         double grip_flip_tap_s = 0.4;
-        double stab_wound_settle_s = 0.2; // no pulling out for this long after it goes in
-        double stab_wound_settle_max_s = 0.8; // a young stick is held open until the game's own keep trace passes, at most this long
-        // A blade the game has just stuck is set this far into the wound along its tip (cm), plus
-        // stab_start_depth_per_ms cm for each cm/s of the controller along it, at most _max_cm
-        // (the game's stuck joint lets the blade slide 5 cm along a thrust).
-        double stab_start_depth_cm = 0.0; // 0 = off (stab-test11: a teleport into the wound made it let go)
-        double stab_start_depth_per_ms = 0.01;
-        double stab_start_depth_max_cm = 4.5;
         // A worn helmet's collision is not part of his body mesh: the game welds it onto CM_Helmet, which
         // pose_hold_ignore_body doesn't cover. On: the held weapon ignores that too (his own only).
         bool pose_hold_ignore_own_helmet = true;
@@ -928,9 +914,8 @@ namespace hsvr
         // Two hands on one weapon (B&S rules): squeeze the free hand on a weapon the other hand holds,
         // on its grip or anywhere along its blade (half-swording, Matthew 2026-11-18). Each hand then has
         // its own joint on its own spot (THE HOLD). The blade handle starts pose_two_hand_blade_gap_cm
-        // past the guard. (pose_two_hand_strength: unused, kept for old inis.)
+        // past the guard.
         bool pose_two_hand = true;
-        double pose_two_hand_strength = 2.0;
         double pose_two_hand_blade_gap_cm = 3.0;
         double pose_two_hand_reach_cm = 6.0; // how far from the zones a squeeze still lands on them
         // Flat's off-hand rules (Willie's event graph) on the second hand: it comes off the weapon at
@@ -1015,7 +1000,6 @@ namespace hsvr
         // zone, Interactable.touchRadius 0.1 m): a squeeze within this distance of any part of it takes it,
         // and the hand lands on its nearest handle (Matthew 2026-11-21: "I can't grab weapons off my hip").
         double pose_draw_zone_cm = 10.0;
-        double pose_draw_settle_s = 0.15;
         bool pose_draw_fit_length = true;
         double pose_draw_fit_margin_cm = -1.0;
         bool pose_holster_free_spot = true;
@@ -1079,7 +1063,6 @@ namespace hsvr
         // The swing feed's aim (the game's mouse aim disc) is centred on his posed chest (1), not his capsule (0, before Dec 13: the
         // guard hand sat high on the disc, its target past the rim, and swings almost never reached the game's swing charge).
         bool pose_swing_aim_from_chest = true;
-        double pose_swing_speed_fall_s = 0.15;
         // The second hand turns with the weapon (locked onto it as the first hand holds it, mirrored)
         // instead of with your controller.
         bool pose_two_hand_lock_rotation = true;
@@ -1788,20 +1771,6 @@ namespace hsvr
         // Opt the game out of Windows power throttling (EcoQoS), which can slow a process whose window is not in
         // front (the headset game's desktop window often isn't) and park it on efficient cores.
         bool cpu_no_throttle = false;
-        // Stab assist: the VR hold moves the weapon on its own (the game's hand joint is free), so a
-        // tip meets flesh with only the weapon's mass behind it and the game's stick rule
-        // (cutting rate x impulse >= 10000) rarely passes. On a hit of a piercing tip on a person's
-        // flesh that points into him (cosine >= stab_min_into_cos, tip within 15 cm of the impact)
-        // and moves along the thrust at stab_min_speed_cms or more, or keeps being pushed in with
-        // at least stab_push_force_n for stab_push_time_s, the impulse the game is given is raised
-        // to stab_arm_mass_kg x that speed, along the thrust. The game then judges the stab itself
-        // (alignment, armour, sticking, damage).
-        bool stab_assist = true;
-        double stab_min_speed_cms = 70.0;  // (120 until 2026-11-20: "too much force, too much effort")
-        double stab_min_into_cos = 0.5;
-        double stab_arm_mass_kg = 4.0;
-        double stab_push_force_n = 60.0;
-        double stab_push_time_s = 0.1;
         // 1 = your character's head (and hair) is not drawn in your own view while you look out of
         // it; it still casts its shadow and is there for the game (hits, other characters). Helmets
         // and other headwear stay visible.
