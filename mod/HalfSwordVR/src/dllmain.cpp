@@ -7124,6 +7124,7 @@ namespace
     SwingAim g_swing_aim[2];
     bool g_swing_holds[2] = {false, false};
     hsvr::Vec3 g_swing_rel[2];
+    hsvr::Vec3 g_swing_aim_rel[2]; // each hand against the aim's centre (his chest, pose_swing_aim_from_chest)
     double g_swing_v[2] = {0.0, 0.0};
     FProperty* g_swing_proxy = nullptr;
     bool g_swing_looked = false;
@@ -7186,11 +7187,26 @@ namespace
         const bool body_jumped = have_body && length(body - last_body) > (std::max)(5.0, cfg.pose_teleport_above_cm * 0.5);
         last_body = body;
         have_body = true;
+        // The aim's centre (where a still mouse leaves the game's aim: the middle of its disc): his posed chest. Against his capsule
+        // (his hips) the hand held at guard sat high on the disc and its target lay past the 90 rim on 60-100% of the fast-hand ticks
+        // of every Dec 13 3:35 AM replay, so the aim slid along the rim (g 0.1) and Aim Swing Speed reached 35, where the game's swing
+        // charge starts, on 0-1% of the held time: every VR swing cost the resting x10 (2H mace "burning no stamina"; Stamina lines:
+        // 1741 of 1872 at Aim Swing Speed 0). Against the chest, the same replays: 4-29% (tools/replay/swing_aim.py --ref chest).
+        Vec3 aim_c = body;
+        if (cfg.pose_swing_aim_from_chest && !cfg.pose_swing_from_chest)
+            if (UObject* mesh = object_property(pawn, STR("Mesh"))) aim_c = socket_location(mesh, bone_fname("spine_03"));
+        static Vec3 last_aim_c;
+        static bool have_aim_c = false;
+        const bool aim_jumped = body_jumped || (have_aim_c && length(aim_c - last_aim_c) > (std::max)(5.0, cfg.pose_teleport_above_cm * 0.5));
+        last_aim_c = aim_c;
+        have_aim_c = true;
         double fastest = 0.0;
         bool any_holds = false;
         for (int side = 0; side < 2; ++side)
         {
             Vec3 rel = g_pose.target[side] - body;
+            g_swing_aim_rel[side] = g_pose.target[side] - aim_c;
+            if (aim_jumped) g_swing_aim[side].have = false; // his chest jumped (a crouch snap): the aim starts again where the hand is
             if (body_jumped)
             {
                 g_swing_rel[side] = rel;
@@ -7248,7 +7264,7 @@ namespace
                 best = (std::max)(best, a.proxy);
                 continue;
             }
-            const Vec3& rel = g_swing_rel[side];
+            const Vec3& rel = g_swing_aim_rel[side];
             double tx = dot(rel, right) * per_cm, ty = rel.z * per_cm;
             double tn = std::sqrt(tx * tx + ty * ty);
             if (tn > 90.0) tx *= 90.0 / tn, ty *= 90.0 / tn;

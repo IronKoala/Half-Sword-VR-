@@ -1049,6 +1049,9 @@ namespace hsvr
         // capsule. Off: run 16 34f9db2 showed the run-14 slaps came from the test rig's hand jump, not the capsule, and against
         // the chest his bend and twist alone made the still left hand slap (swing speed 33-67).
         bool pose_swing_from_chest = false;
+        // The swing feed's aim (the game's mouse aim disc) is centred on his posed chest (1), not his capsule (0, before Dec 13: the
+        // guard hand sat high on the disc, its target past the rim, and swings almost never reached the game's swing charge).
+        bool pose_swing_aim_from_chest = true;
         double pose_swing_speed_fall_s = 0.15;
         // The second hand turns with the weapon (locked onto it as the first hand holds it, mirrored)
         // instead of with your controller.

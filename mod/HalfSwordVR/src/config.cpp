@@ -793,6 +793,7 @@ namespace hsvr
         flag("pose_swing_cap_two_mid", c.pose_swing_cap_two_mid);
         num("pose_rest_twist_deg", c.pose_rest_twist_deg);
         flag("pose_swing_from_chest", c.pose_swing_from_chest);
+        flag("pose_swing_aim_from_chest", c.pose_swing_aim_from_chest);
         num("pose_swing_speed_fall_s", c.pose_swing_speed_fall_s);
         flag("pose_two_hand_lock_rotation", c.pose_two_hand_lock_rotation);
         {
