@@ -19599,9 +19599,10 @@ namespace
         vmax[side] = (std::max)(vmax[side], length(v));
         double now = now_seconds();
         const char* hand = L ? "left" : "right";
-        if (g.body && body_flat_spring_on(side))
+        if (g.body && (g_body_hold_test.load() != -99 ? g_body_hold_test.load() : cfg.pose_grab_body_hold) == 2)
         {
             // On flat's arm spring (pose_grab_body_hold 2) the game's joint is that spring; no pull of the mod's own on top.
+            // (By the setting, not by the spring being on yet: this runs before the grab's first body_grab_tick, and pulled for that one tick.)
         }
         else if (g.body)
         {
