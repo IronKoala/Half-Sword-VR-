@@ -3141,15 +3141,25 @@ namespace
         int added = 0;
         for (const Pack& pk : g_packs)
         {
-            if (!pk.progression || (have_tier && pk.tier > player_tier)) continue;
+            if (!pk.progression) continue;
+            if (have_tier && pk.tier > player_tier)
+            {
+                log("  not offered: \"%s\" (tier %d is above the player's %d)", narrow(pk.title).c_str(), pk.tier, player_tier);
+                continue;
+            }
             std::vector<uint8_t> pp;
             if (!make_passport(pk, pp)) continue;
             rng ^= rng << 13, rng ^= rng >> 17, rng ^= rng << 5;
             put_number(pp.data(), g_pp.id_p, (double)(rng & 0x7fffffff | 1));
             int buy = pk.price > 0 ? pk.price : (int)(15 + 20 * pk.tier); // asking price
-            put_number(pp.data(), g_pp.price_p, (std::max)(1, buy / 2));   // the shop asks 2x
+            int stored = (std::max)(1, buy / 2);                             // the shop asks 2x
+            put_number(pp.data(), g_pp.price_p, stored);
             put_number(pp.data(), g_pp.tier_p, pk.tier);
-            if (append_passport(stock, pp)) ++added;
+            if (append_passport(stock, pp))
+            {
+                ++added;
+                log("  offered: \"%s\" (tier %d), passport Price %d: the shop asks %d crowns", narrow(pk.title).c_str(), pk.tier, stored, stored * 2);
+            }
         }
         log("Merchant renewed: %d converted weapons offered (player tier %d%s), %d old offers and %d pool copies removed",
             added, player_tier, have_tier ? "" : " unknown", old, pooled);
