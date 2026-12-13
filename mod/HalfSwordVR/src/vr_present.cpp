@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
@@ -223,7 +224,6 @@ namespace hsvr
         std::atomic<XrSpace> g_local_space{XR_NULL_HANDLE};
         std::atomic<int64_t> g_frame_time{0};
         std::atomic<int64_t> g_frame_period{11111111};
-        std::atomic<int64_t> g_lead_ns{22222222};
         bool g_vr_available = false;
         bool g_vr_failed = false;
         bool g_fake_headset = false;
@@ -441,9 +441,6 @@ namespace hsvr
             bool session_running = false;
             XrSessionState session_state = XR_SESSION_STATE_UNKNOWN;
             bool session_lost = false;
-            bool frame_begun = false;
-            bool should_render = false;
-            XrTime frame_time = 0;
             PresentItem last_item;
             bool have_last_item = false;
             // Checks on the wipe of the window buffer (see clear_next_window_buffer).
@@ -464,6 +461,205 @@ namespace hsvr
         };
         Gfx g;
         std::mutex g_present_mutex;
+
+        // ---- frame pacing ---------------------------------------------------------------------------
+        // Each game frame gets its own OpenXR frame, as in Unreal's own OpenXR plugin: the game thread calls
+        // xrWaitFrame as the frame starts and so learns exactly when that frame will be on the display
+        // (predictedDisplayTime). The eyes and the controllers are located for that moment, and the picture goes
+        // out with that same time in xrEndFrame. Before this the frame was waited for on the presenting thread
+        // and the game thread guessed how many frames ahead its picture would land (an averaged lead): the guess
+        // was a frame off whenever the pipeline depth changed (Dec 8 log: lead wandered 0 to 28 ms, pose to
+        // picture 0, 1 or 2 Presents within the same 10 s).
+        //
+        // OpenXR order: Wait, Begin, End per frame, Begin only after the previous frame's End, and never a second
+        // Wait before the first was begun. The game thread waits; the frame is begun by whoever comes last: the
+        // game thread right after its wait (previous frame already ended) or the presenting thread right after it
+        // ends the previous frame. A frame record carries its display time from the wait to the End.
+        struct PaceRecord
+        {
+            XrTime time = 0;
+            int64_t period = 0;
+            bool should_render = true;
+        };
+        struct Pacer
+        {
+            std::mutex m;
+            std::condition_variable cv;
+            bool waiting = false; // a thread is inside xrWaitFrame
+            bool pending = false; // waited for, not begun yet
+            PaceRecord pending_rec;
+            bool begun = false; // begun, not ended yet
+            PaceRecord begun_rec;
+            XrTime last_time = 0; // display time of the newest wait
+            // Statistics since the last Stats line.
+            uint64_t game_waits = 0, game_skips = 0, present_waits = 0, pump_waits = 0;
+            double game_wait_ms = 0.0, game_wait_max_ms = 0.0;     // inside xrWaitFrame on the game thread
+            double game_hold_ms = 0.0, game_hold_max_ms = 0.0;     // waiting for the frame before to be begun
+            uint64_t end_same = 0, end_early = 0, end_late = 0;    // picture's pose time vs its display time
+            uint64_t end_unknown = 0, extra_ends = 0, begin_failed = 0;
+            double horizon_ms_sum = 0.0;                           // display time minus now, at the pose latch
+            uint64_t horizon_count = 0;
+            double end_margin_ms_sum = 0.0, end_margin_min_ms = 1e9; // display time minus now, at xrEndFrame
+            uint64_t end_margin_count = 0;
+        };
+        Pacer g_pace;
+        // The game thread waits for its frames while the headset shows the game (set by the presenting thread).
+        std::atomic<bool> g_game_paces{false};
+        // After a wait for the frame before to be begun timed out (no Presents), the game thread stops waiting until
+        // a Present comes again, so a stall costs one wait and not one per frame.
+        std::atomic<bool> g_pace_stalled{false};
+        // Display time of the frame the game thread is on (from its wait, or the last one plus a period).
+        std::atomic<int64_t> g_game_frame_time{0};
+        std::atomic<bool> g_game_frame_waited{false};
+
+        PFN_xrConvertWin32PerformanceCounterToTimeKHR g_xr_qpc_to_time = nullptr;
+        // The runtime's clock now (0 if the runtime can't tell).
+        XrTime xr_now()
+        {
+            if (!g_xr_qpc_to_time || g_instance == XR_NULL_HANDLE) return 0;
+            LARGE_INTEGER qpc;
+            QueryPerformanceCounter(&qpc);
+            XrTime t = 0;
+            return XR_SUCCEEDED(g_xr_qpc_to_time(g_instance, &qpc, &t)) ? t : 0;
+        }
+
+        // With g_pace.m held: begins the waited frame if the one before has been ended.
+        void pace_try_begin_locked()
+        {
+            if (!g_pace.pending || g_pace.begun) return;
+            g_pace.pending = false;
+            XrResult r = xr.BeginFrame(g_session.load(), nullptr);
+            if (XR_FAILED(r))
+            {
+                ++g_pace.begin_failed;
+                HSVR_LOG_EVERY(5.0, "xrBeginFrame failed: %s", xr_result_name(r));
+            }
+            else
+            {
+                g_pace.begun = true;
+                g_pace.begun_rec = g_pace.pending_rec;
+            }
+            g_pace.cv.notify_all();
+        }
+
+        // Waits for the next frame (xrWaitFrame) and begins it when it can. `hold_ms`: how long to wait for an
+        // earlier waited frame to be begun first (OpenXR allows one waited frame not yet begun). False when no wait
+        // was made (held too long, or the wait failed).
+        bool pace_wait(int who, double hold_ms, PaceRecord* out)
+        {
+            XrSession session = g_session.load();
+            if (session == XR_NULL_HANDLE) return false;
+            std::unique_lock<std::mutex> lock(g_pace.m);
+            auto held_from = std::chrono::steady_clock::now();
+            bool free = g_pace.cv.wait_for(lock, std::chrono::duration<double, std::milli>(hold_ms), [] { return !g_pace.waiting && !g_pace.pending; });
+            double held = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - held_from).count();
+            if (who == 0)
+            {
+                g_pace.game_hold_ms += held;
+                g_pace.game_hold_max_ms = std::max(g_pace.game_hold_max_ms, held);
+            }
+            if (!free) return false;
+            g_pace.waiting = true;
+            lock.unlock();
+            XrFrameState fs{XR_TYPE_FRAME_STATE};
+            auto wait_from = std::chrono::steady_clock::now();
+            XrResult r = xr.WaitFrame(session, nullptr, &fs);
+            double waited = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - wait_from).count();
+            lock.lock();
+            g_pace.waiting = false;
+            if (XR_FAILED(r))
+            {
+                g_pace.cv.notify_all();
+                lock.unlock();
+                HSVR_LOG_EVERY(5.0, "xrWaitFrame failed: %s", xr_result_name(r));
+                return false;
+            }
+            if (who == 0)
+            {
+                ++g_pace.game_waits;
+                g_pace.game_wait_ms += waited;
+                g_pace.game_wait_max_ms = std::max(g_pace.game_wait_max_ms, waited);
+            }
+            else if (who == 1) ++g_pace.present_waits;
+            else ++g_pace.pump_waits;
+            PaceRecord rec;
+            rec.time = fs.predictedDisplayTime;
+            rec.period = fs.predictedDisplayPeriod > 0 ? fs.predictedDisplayPeriod : g_frame_period.load();
+            rec.should_render = fs.shouldRender == XR_TRUE;
+            g_pace.pending = true;
+            g_pace.pending_rec = rec;
+            g_pace.last_time = rec.time;
+            g_frame_time.store(rec.time);
+            if (fs.predictedDisplayPeriod > 0) g_frame_period.store(fs.predictedDisplayPeriod);
+            pace_try_begin_locked();
+            g_pace.cv.notify_all();
+            if (out) *out = rec;
+            return true;
+        }
+
+        // Makes sure a frame is begun for the picture about to go out (presenting thread and helper thread).
+        // The game thread normally has it waited for already; if it is inside its wait right now, its frame is
+        // taken when it comes; with nothing waited at all (the game thread is not pacing, or skipped a wait) this
+        // thread waits itself. False when no frame could be begun.
+        bool pace_ensure_begun(int who)
+        {
+            {
+                std::unique_lock<std::mutex> lock(g_pace.m);
+                pace_try_begin_locked();
+                if (g_pace.begun) return true;
+                if (g_pace.waiting)
+                {
+                    g_pace.cv.wait_for(lock, std::chrono::milliseconds(100), [] { return g_pace.begun || !g_pace.waiting; });
+                    pace_try_begin_locked();
+                    if (g_pace.begun) return true;
+                }
+            }
+            pace_wait(who, 100.0, nullptr);
+            std::lock_guard<std::mutex> lock(g_pace.m);
+            pace_try_begin_locked();
+            return g_pace.begun;
+        }
+
+        // The begun frame (copy). False when none is begun.
+        bool pace_begun(PaceRecord& out)
+        {
+            std::lock_guard<std::mutex> lock(g_pace.m);
+            out = g_pace.begun_rec;
+            return g_pace.begun;
+        }
+
+        // Ends the begun frame with `fei` (its displayTime is set here to the frame's own), then begins the next
+        // waited frame if there is one. Returns the xrEndFrame result (XR_ERROR_CALL_ORDER_INVALID with no frame begun).
+        XrResult pace_end(XrFrameEndInfo& fei)
+        {
+            std::lock_guard<std::mutex> lock(g_pace.m);
+            if (!g_pace.begun) return XR_ERROR_CALL_ORDER_INVALID;
+            fei.displayTime = g_pace.begun_rec.time;
+            XrTime now = xr_now();
+            if (now > 0)
+            {
+                double margin = (double)(fei.displayTime - now) / 1e6;
+                g_pace.end_margin_ms_sum += margin;
+                g_pace.end_margin_min_ms = std::min(g_pace.end_margin_min_ms, margin);
+                ++g_pace.end_margin_count;
+            }
+            XrResult r = xr.EndFrame(g_session.load(), &fei);
+            g_pace.begun = false;
+            pace_try_begin_locked();
+            g_pace.cv.notify_all();
+            return r;
+        }
+
+        // Forget every frame in flight (session ended or lost). Waits briefly for a wait in progress to come back.
+        void pace_reset()
+        {
+            g_game_paces.store(false);
+            std::unique_lock<std::mutex> lock(g_pace.m);
+            g_pace.cv.wait_for(lock, std::chrono::milliseconds(500), [] { return !g_pace.waiting; });
+            g_pace.pending = false;
+            g_pace.begun = false;
+            g_pace.cv.notify_all();
+        }
 
         // ---- the engine's eye depth in the mod's own texture (xr_depth) ----
         bool g_xr_depth_extension = false;                 // XR_KHR_composition_layer_depth enabled on the instance
@@ -1227,298 +1423,6 @@ float PSDepth(VSOut i) : SV_Depth
             return true;
         }
 
-        void idle_pump_thread();
-
-        // First Present from the game: find its D3D12 queue and create the OpenXR session on it.
-        // ---- stand-in window pictures ----------------------------------------------------------
-        // Half Sword has AMD's frame generation built in, and that add-on gives the game its own
-        // "stand-in" pictures to draw on in place of the window's buffers; at each Present it
-        // copies the finished stand-in into the real window buffer. The game's menu pass never
-        // clears what it draws on, so wiping the real buffer (below) is not enough: old menus and
-        // old mouse pointers stay on the stand-ins wherever nothing new covers them. The stand-ins
-        // cannot be asked for, so they are recognised by that copy: any whole-picture copy into a
-        // window buffer names its source as a stand-in. They are used in turn, so once the order
-        // is known the one that comes next is wiped as well.
-        struct StandIn
-        {
-            Com<ID3D12Resource> resource;
-            uint64_t last_seen = 0;
-        };
-        std::mutex g_standin_mutex;
-        std::vector<StandIn> g_standins;              // in the order first seen, which is the order of use
-        bool g_standin_cycle_known = false;           // a source has come round again
-        ID3D12Resource* g_standin_latest = nullptr;   // source of the newest copy (identity only)
-        uint64_t g_standin_copies = 0, g_standin_wipes = 0, g_standin_restarts = 0;
-        std::atomic<ID3D12Resource*> g_window_buffers[8]; // the real window buffers (identity only)
-        std::atomic<bool> g_standin_watch{false};
-
-        using CopyResourceFn = void(STDMETHODCALLTYPE*)(ID3D12GraphicsCommandList*, ID3D12Resource*, ID3D12Resource*);
-        using CopyTextureRegionFn = void(STDMETHODCALLTYPE*)(ID3D12GraphicsCommandList*, const D3D12_TEXTURE_COPY_LOCATION*, UINT, UINT, UINT,
-                                                              const D3D12_TEXTURE_COPY_LOCATION*, const D3D12_BOX*);
-        CopyResourceFn g_original_copy_resource = nullptr;
-        CopyTextureRegionFn g_original_copy_region = nullptr;
-
-        // True when this is a copy from another picture into one of the window's buffers.
-        bool note_copy_into_window(ID3D12Resource* dst, ID3D12Resource* src)
-        {
-            if (!dst || !src || dst == src || !g_standin_watch.load(std::memory_order_relaxed)) return false;
-            bool into_window = false, from_window = false;
-            for (auto& buffer : g_window_buffers)
-            {
-                ID3D12Resource* b = buffer.load(std::memory_order_relaxed);
-                into_window = into_window || b == dst;
-                from_window = from_window || b == src;
-            }
-            if (!into_window || from_window) return false;
-            std::lock_guard<std::mutex> lock(g_standin_mutex);
-            uint64_t now = g_presents_done.load();
-            ++g_standin_copies;
-            for (StandIn& one : g_standins)
-            {
-                if (one.resource.get() != src) continue;
-                one.last_seen = now;
-                g_standin_cycle_known = true;
-                g_standin_latest = src;
-                return true;
-            }
-            // A new source. Only a picture of the window's own size counts.
-            D3D12_RESOURCE_DESC a = dst->GetDesc(), b = src->GetDesc();
-            if (b.Dimension != D3D12_RESOURCE_DIMENSION_TEXTURE2D || a.Width != b.Width || a.Height != b.Height) return true;
-            // One that turns up after the round was complete means the window was rebuilt: start again.
-            if (g_standin_cycle_known || g_standins.size() >= 8)
-            {
-                g_standins.clear();
-                g_standin_cycle_known = false;
-                ++g_standin_restarts;
-            }
-            StandIn one;
-            one.resource.assign(src);
-            one.last_seen = now;
-            g_standins.push_back(std::move(one));
-            g_standin_latest = src;
-            return true;
-        }
-
-        void STDMETHODCALLTYPE hooked_copy_resource(ID3D12GraphicsCommandList* self, ID3D12Resource* dst, ID3D12Resource* src)
-        {
-            if (note_copy_into_window(dst, src)) note_window_copy_list(self);
-            g_original_copy_resource(self, dst, src);
-        }
-
-        void STDMETHODCALLTYPE hooked_copy_region(ID3D12GraphicsCommandList* self, const D3D12_TEXTURE_COPY_LOCATION* dst, UINT x, UINT y, UINT z,
-                                                  const D3D12_TEXTURE_COPY_LOCATION* src, const D3D12_BOX* box)
-        {
-            if (dst && src && x == 0 && y == 0 && dst->Type == D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX && src->Type == D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX)
-            {
-                if (note_copy_into_window(dst->pResource, src->pResource)) note_window_copy_list(self);
-            }
-            g_original_copy_region(self, dst, x, y, z, src, box);
-        }
-
-        // The stand-in the game draws on next, if the round is known; also forgets stand-ins that
-        // are no longer used (the window was rebuilt), so that they can be freed.
-        Com<ID3D12Resource> next_standin()
-        {
-            Com<ID3D12Resource> next;
-            std::lock_guard<std::mutex> lock(g_standin_mutex);
-            uint64_t now = g_presents_done.load();
-            for (size_t i = 0; i < g_standins.size();)
-            {
-                if (g_standins[i].last_seen + 64 < now)
-                {
-                    g_standins.erase(g_standins.begin() + (std::ptrdiff_t)i);
-                    g_standin_cycle_known = false;
-                }
-                else ++i;
-            }
-            ID3D12Resource* latest = g_standin_latest;
-            g_standin_latest = nullptr; // one wipe per copy
-            if (!latest || !g_standin_cycle_known || g_standins.size() < 2) return next;
-            for (size_t i = 0; i < g_standins.size(); ++i)
-            {
-                if (g_standins[i].resource.get() != latest) continue;
-                next.assign(g_standins[(i + 1) % g_standins.size()].resource.get());
-                break;
-            }
-            return next;
-        }
-
-        template <typename Fn>
-        bool patch_vtable_slot(void** vtable, int index, void* replacement, Fn& original);
-
-        bool init_graphics(IDXGISwapChain* swapchain)
-        {
-            Com<ID3D12Device> device;
-            if (FAILED(swapchain->GetDevice(IID_PPV_ARGS(device.put()))) || !device)
-            {
-                HSVR_LOG_EVERY(10.0, "Present on a swap chain that is not Direct3D 12; ignoring it");
-                return false;
-            }
-            if (!g_original_execute)
-            {
-                HSVR_LOG_EVERY(10.0, "D3D: cannot watch the game's command queues, so VR cannot start");
-                return false;
-            }
-            Com<ID3D12CommandQueue> queue = find_game_queue(swapchain, device.get());
-            if (!queue)
-            {
-                HSVR_LOG_EVERY(10.0, "D3D: waiting to see the game's graphics queue");
-                return false;
-            }
-            g.device = device;
-            g.queue = queue;
-            g.game_swapchain = swapchain;
-            DXGI_SWAP_CHAIN_DESC sd{};
-            swapchain->GetDesc(&sd);
-            HSVR_LOG("D3D: game swap chain %ux%u format %d, buffers %u, window %p",
-                     sd.BufferDesc.Width, sd.BufferDesc.Height, (int)sd.BufferDesc.Format, sd.BufferCount, (void*)sd.OutputWindow);
-
-            XrGraphicsRequirementsD3D12KHR reqs{XR_TYPE_GRAPHICS_REQUIREMENTS_D3D12_KHR};
-            XrResult r = xr.GetD3D12GraphicsRequirementsKHR(g_instance, g_system, &reqs);
-            if (XR_FAILED(r))
-            {
-                HSVR_LOG("OpenXR: xrGetD3D12GraphicsRequirementsKHR failed: %s", xr_result_name(r));
-                return false;
-            }
-            LUID device_luid = g.device->GetAdapterLuid();
-            if (memcmp(&device_luid, &reqs.adapterLuid, sizeof(LUID)) != 0)
-            {
-                HSVR_LOG("OpenXR: WARNING the game renders on a different GPU than the headset is attached to");
-            }
-
-            XrGraphicsBindingD3D12KHR binding{XR_TYPE_GRAPHICS_BINDING_D3D12_KHR};
-            binding.device = g.device.get();
-            binding.queue = g.queue.get();
-            XrSessionCreateInfo sci{XR_TYPE_SESSION_CREATE_INFO};
-            sci.next = &binding;
-            sci.systemId = g_system;
-            XrSession session = XR_NULL_HANDLE;
-            r = xr.CreateSession(g_instance, &sci, &session);
-            if (XR_FAILED(r))
-            {
-                HSVR_LOG("OpenXR: xrCreateSession failed: %s", xr_result_name(r));
-                return false;
-            }
-            g_session.store(session);
-
-            XrReferenceSpaceCreateInfo rsci{XR_TYPE_REFERENCE_SPACE_CREATE_INFO};
-            rsci.poseInReferenceSpace.orientation.w = 1.0f;
-            rsci.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_LOCAL;
-            XrSpace local = XR_NULL_HANDLE;
-            r = xr.CreateReferenceSpace(session, &rsci, &local);
-            if (XR_FAILED(r))
-            {
-                HSVR_LOG("OpenXR: xrCreateReferenceSpace failed: %s", xr_result_name(r));
-                return false;
-            }
-            g_local_space.store(local);
-            controllers_attach(xr, session);
-
-            uint32_t format_count = 0;
-            xr.EnumerateSwapchainFormats(session, 0, &format_count, nullptr);
-            std::vector<int64_t> formats(format_count);
-            xr.EnumerateSwapchainFormats(session, format_count, &format_count, formats.data());
-            for (DXGI_FORMAT wanted : {DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, DXGI_FORMAT_B8G8R8A8_UNORM_SRGB, DXGI_FORMAT_R8G8B8A8_UNORM, DXGI_FORMAT_B8G8R8A8_UNORM})
-            {
-                if (std::find(formats.begin(), formats.end(), (int64_t)wanted) != formats.end())
-                {
-                    g.xr_format = wanted;
-                    break;
-                }
-            }
-            if (g.xr_format == DXGI_FORMAT_UNKNOWN)
-            {
-                HSVR_LOG("OpenXR: no usable 8-bit swapchain format");
-                return false;
-            }
-            HSVR_LOG("OpenXR: session created, swapchain format %d", (int)g.xr_format);
-
-            g.rtv_size = g.device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
-            g.srv_size = g.device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
-            for (auto& fr : g.ring)
-            {
-                if (FAILED(g.device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(fr.allocator.put())))) return false;
-            }
-            if (FAILED(g.device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, g.ring[0].allocator.get(), nullptr, IID_PPV_ARGS(g.cmd.put())))) return false;
-            g.cmd->Close();
-            if (config().wipe_standins && !g_original_copy_resource)
-            {
-                // Watch picture copies, to recognise stand-in window pictures (see note_copy_into_window).
-                void** list_vtable = *reinterpret_cast<void***>(g.cmd.get());
-                HMODULE module = nullptr;
-                wchar_t path[MAX_PATH] = L"?";
-                if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)list_vtable[17], &module) && module)
-                {
-                    GetModuleFileNameW(module, path, MAX_PATH);
-                }
-                const wchar_t* name = wcsrchr(path, L'\\');
-                name = name ? name + 1 : path;
-                bool whole = patch_vtable_slot(list_vtable, 17, reinterpret_cast<void*>(&hooked_copy_resource), g_original_copy_resource);
-                bool region = patch_vtable_slot(list_vtable, 16, reinterpret_cast<void*>(&hooked_copy_region), g_original_copy_region);
-                g_standin_watch.store(whole || region);
-                HSVR_LOG("Hook: picture copies %s (command list functions are in %ls)", whole && region ? "watched" : "could not be watched", name);
-            }
-            if (FAILED(g.device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(g.fence.put())))) return false;
-            if (!g_wcopy_fence && FAILED(g.device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(g_wcopy_fence.put())))) return false;
-            g_mod_fence.store(g.fence.get());
-            g_mod_queue.store(g.queue.get());
-            g.fence_event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
-            D3D12_DESCRIPTOR_HEAP_DESC hd{};
-            hd.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
-            hd.NumDescriptors = kRing * kSrvPerFrame;
-            hd.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-            if (FAILED(g.device->CreateDescriptorHeap(&hd, IID_PPV_ARGS(g.srv_heap.put())))) return false;
-            if (!create_blit_pipeline()) return false;
-
-            int w = shared().eye_width.load(), h = shared().eye_height.load();
-            if (!create_xr_swapchain(g.eye[0], w, h, "left eye")) return false;
-            if (!create_xr_swapchain(g.eye[1], w, h, "right eye")) return false;
-            if (config().xr_depth && g_xr_depth_extension)
-            {
-                g.depth_ok = create_eye_depth(formats, w, h); // without it VR goes on, pictures only
-                if (g.depth_ok && g_xr_synthesis_extension) g.synthesis_ok = create_eye_motion(formats);
-                g_depth_device.store(g.depth_ok ? g.device.get() : nullptr);
-            }
-            else if (config().xr_depth)
-            {
-                HSVR_LOG("OpenXR: the runtime does not take depth with the eye pictures (no XR_KHR_composition_layer_depth)");
-            }
-            if (!create_xr_swapchain(g.ui, 1920, 1080, "menu panel")) return false;
-            {
-                int ws = (std::max)(128, (std::min)(2048, config().wheel_pixels));
-                g.wheel_ok = create_xr_swapchain(g.wheel, ws, ws, "weapon wheel"); // without it VR goes on, no wheel
-            }
-            g.ready = true;
-            std::thread(idle_pump_thread).detach();
-            return true;
-        }
-
-        // ---- keeping the session alive while the headset is not showing the game -------------
-        // While the headset is asleep or showing something else, SteamVR may hand out frames very
-        // slowly. Waiting for them inside the game's Present would drag the whole game down to that
-        // pace, so in that state a helper thread runs the (empty) frame loop instead and the game
-        // runs free. The presenting thread takes the loop back once the headset shows the game.
-        std::atomic<bool> g_pump_allowed{false};
-        std::atomic<bool> g_pump_in_frame{false};
-
-        // First successful view query: remember the pose and let the engine side start.
-        void probe_first_view(XrTime time)
-        {
-            if (shared().xr_ready.load()) return;
-            FramePose probe;
-            if (!locate_views(time, probe)) return;
-            {
-                std::lock_guard<std::mutex> lock(g_pipe.mutex);
-                g_pipe.last_latched = probe;
-            }
-            g_lead_ns.store(g_frame_period.load() * 2);
-            HSVR_LOG("OpenXR: first view. FOV left eye %.1f/%.1f/%.1f/%.1f deg, right eye %.1f/%.1f/%.1f/%.1f deg (left/right/up/down), period %.2f ms",
-                     probe.eye[0].angle_left * kRadToDeg, probe.eye[0].angle_right * kRadToDeg, probe.eye[0].angle_up * kRadToDeg, probe.eye[0].angle_down * kRadToDeg,
-                     probe.eye[1].angle_left * kRadToDeg, probe.eye[1].angle_right * kRadToDeg, probe.eye[1].angle_up * kRadToDeg, probe.eye[1].angle_down * kRadToDeg,
-                     (double)g_frame_period.load() / 1e6);
-            shared().xr_ready.store(true);
-        }
-
         void idle_pump_thread()
         {
             for (;;)
@@ -1529,31 +1433,17 @@ float PSDepth(VSOut i) : SV_Depth
                     continue;
                 }
                 g_pump_in_frame.store(true);
-                if (g_pump_allowed.load())
+                bool ok = false;
+                if (g_pump_allowed.load() && pace_ensure_begun(2))
                 {
-                    XrSession session = g_session.load();
-                    XrFrameState fs{XR_TYPE_FRAME_STATE};
-                    if (XR_SUCCEEDED(xr.WaitFrame(session, nullptr, &fs)) && XR_SUCCEEDED(xr.BeginFrame(session, nullptr)))
-                    {
-                        g_frame_time.store(fs.predictedDisplayTime);
-                        if (fs.predictedDisplayPeriod > 0) g_frame_period.store(fs.predictedDisplayPeriod);
-                        probe_first_view(fs.predictedDisplayTime);
-                        XrFrameEndInfo fei{XR_TYPE_FRAME_END_INFO};
-                        fei.displayTime = fs.predictedDisplayTime;
-                        fei.environmentBlendMode = XR_ENVIRONMENT_BLEND_MODE_OPAQUE;
-                        xr.EndFrame(session, &fei);
-                        g_pump_in_frame.store(false);
-                    }
-                    else
-                    {
-                        g_pump_in_frame.store(false);
-                        Sleep(50);
-                    }
+                    PaceRecord rec;
+                    if (pace_begun(rec)) probe_first_view(rec.time);
+                    XrFrameEndInfo fei{XR_TYPE_FRAME_END_INFO};
+                    fei.environmentBlendMode = XR_ENVIRONMENT_BLEND_MODE_OPAQUE;
+                    ok = XR_SUCCEEDED(pace_end(fei));
                 }
-                else
-                {
-                    g_pump_in_frame.store(false);
-                }
+                g_pump_in_frame.store(false);
+                if (!ok && g_pump_allowed.load()) Sleep(50);
             }
         }
 
@@ -1592,16 +1482,16 @@ float PSDepth(VSOut i) : SV_Depth
                     else if (changed->state == XR_SESSION_STATE_STOPPING)
                     {
                         stop_idle_pump_and_wait();
+                        pace_reset();
                         xr.EndSession(g_session.load());
                         g.session_running = false;
-                        g.frame_begun = false;
                         shared().xr_running.store(false);
                     }
                     else if (changed->state == XR_SESSION_STATE_EXITING || changed->state == XR_SESSION_STATE_LOSS_PENDING)
                     {
                         g.session_running = false;
                         g.session_lost = true;
-                        g.frame_begun = false;
+                        pace_reset();
                         shared().xr_running.store(false);
                     }
                 }
@@ -2235,21 +2125,6 @@ float PSDepth(VSOut i) : SV_Depth
             transition(back.get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
         }
 
-        void adapt_prediction(const FramePose& pose, const Config& cfg)
-        {
-            int64_t period = g_frame_period.load();
-            if (cfg.predict_frames >= 0.0)
-            {
-                g_lead_ns.store((int64_t)(cfg.predict_frames * (double)period));
-                return;
-            }
-            if (!pose.valid || pose.predicted_time == 0) return;
-            int64_t error = g.frame_time - pose.predicted_time; // > 0: we should have predicted further ahead
-            int64_t lead = g_lead_ns.load() + error / 16;
-            lead = std::clamp<int64_t>(lead, 0, period * 6);
-            g_lead_ns.store(lead);
-        }
-
         // What the engine handed over for the frame being presented right now.
         struct FetchedFrame
         {
@@ -2649,10 +2524,11 @@ float PSDepth(VSOut i) : SV_Depth
             bool separate = fetched.separate;
             service_capture();
             if (!submit && !separate) return;
-            const bool render = submit && g.should_render;
+            PaceRecord frame;
+            if (submit && !pace_begun(frame)) submit = false;
+            const bool render = submit && frame.should_render;
             bool have_item = fetched.have_item;
             PresentItem& item = fetched.item;
-            if (fetched.fresh) adapt_prediction(item.pose, cfg);
 
             XrCompositionLayerProjectionView views[2]{{XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}, {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}};
             XrCompositionLayerDepthInfoKHR depth_info[2]{{XR_TYPE_COMPOSITION_LAYER_DEPTH_INFO_KHR}, {XR_TYPE_COMPOSITION_LAYER_DEPTH_INFO_KHR}};
@@ -3158,11 +3034,12 @@ float PSDepth(VSOut i) : SV_Depth
 
             if (!submit) return;
             XrFrameEndInfo fei{XR_TYPE_FRAME_END_INFO};
-            fei.displayTime = g.frame_time;
             fei.environmentBlendMode = XR_ENVIRONMENT_BLEND_MODE_OPAQUE;
             fei.layerCount = layer_count;
             fei.layers = layer_count ? layers : nullptr;
-            XrResult r = xr.EndFrame(g_session.load(), &fei);
+            // The picture's own frame: its pose was located for the display time its game frame waited for.
+            const int64_t pose_time = layer_count && fetched.fresh && item.pose.paced ? item.pose.predicted_time : 0;
+            XrResult r = pace_end(fei);
             if (XR_FAILED(r)) HSVR_LOG_EVERY(5.0, "xrEndFrame failed: %s", xr_result_name(r));
             if (XR_FAILED(r) && layer_count && views[0].next)
             {
@@ -3179,33 +3056,28 @@ float PSDepth(VSOut i) : SV_Depth
                     HSVR_LOG("OpenXR: the runtime refused a frame with depth (%s); depth off for this session", xr_result_name(r));
                 }
             }
-            g.frame_begun = false;
             if (layer_count) shared().frames_submitted.fetch_add(1);
-        }
-
-        void begin_frame()
-        {
-            XrSession session = g_session.load();
-            XrFrameState fs{XR_TYPE_FRAME_STATE};
-            XrResult r = xr.WaitFrame(session, nullptr, &fs);
-            if (XR_FAILED(r))
+            if (XR_FAILED(r)) return;
             {
-                HSVR_LOG_EVERY(5.0, "xrWaitFrame failed: %s", xr_result_name(r));
-                return;
+                const int64_t half = std::max<int64_t>(frame.period, 1000000) / 2;
+                std::lock_guard<std::mutex> lock(g_pace.m);
+                if (pose_time == 0) ++g_pace.end_unknown;
+                else if (pose_time > frame.time + half) ++g_pace.end_early; // shown before the moment it was drawn for
+                else if (pose_time < frame.time - half) ++g_pace.end_late;  // shown after it
+                else ++g_pace.end_same;
             }
-            r = xr.BeginFrame(session, nullptr);
-            if (XR_FAILED(r))
+            // A game frame that waited but whose picture never came (the engine skipped drawing it) leaves its frame
+            // record in front of this picture's own: every later picture would then go out one frame early. The
+            // frames up to and including this picture's own are ended here with this same picture (the layers name
+            // the swapchains; the runtime shows the images released last, these), so the next picture meets its own.
+            for (int extra = 0; pose_time != 0 && extra < 3; ++extra)
             {
-                HSVR_LOG_EVERY(5.0, "xrBeginFrame failed: %s", xr_result_name(r));
-                return;
+                PaceRecord next;
+                if (!pace_begun(next) || next.time > pose_time + std::max<int64_t>(next.period, 1000000) / 2) break;
+                if (XR_FAILED(pace_end(fei))) break;
+                std::lock_guard<std::mutex> lock(g_pace.m);
+                ++g_pace.extra_ends;
             }
-            g.frame_begun = true;
-            g.should_render = fs.shouldRender == XR_TRUE;
-            g.frame_time = fs.predictedDisplayTime;
-            g_frame_time.store(fs.predictedDisplayTime);
-            if (fs.predictedDisplayPeriod > 0) g_frame_period.store(fs.predictedDisplayPeriod);
-
-            probe_first_view(fs.predictedDisplayTime);
         }
 
         void log_statistics()
@@ -3231,11 +3103,33 @@ float PSDepth(VSOut i) : SV_Depth
                 g_pipe.depth_max = 0;
             }
             if (depth_min > depth_max) depth_min = depth_max;
-            HSVR_LOG("Stats: state %d, presents %llu, submitted %llu, without image %llu, pose queue %zu/%zu, dropped %llu/%llu, reused %llu, lead %.1f ms",
+            HSVR_LOG("Stats: state %d, presents %llu, submitted %llu, without image %llu, pose queue %zu/%zu, dropped %llu/%llu, reused %llu",
                      (int)g.session_state, (unsigned long long)g.presents, (unsigned long long)shared().frames_submitted.load(),
                      (unsigned long long)shared().frames_without_image.load(), game_depth, present_depth,
-                     (unsigned long long)dropped_game, (unsigned long long)dropped_present, (unsigned long long)reused,
-                     (double)g_lead_ns.load() / 1e6);
+                     (unsigned long long)dropped_game, (unsigned long long)dropped_present, (unsigned long long)reused);
+            {
+                std::lock_guard<std::mutex> lock(g_pace.m);
+                Pacer& p = g_pace;
+                uint64_t ends = p.end_same + p.end_early + p.end_late + p.end_unknown;
+                HSVR_LOG("Pacing: game thread waited %llu frame(s) (in xrWaitFrame avg %.2f / max %.2f ms, for the frame before to begin avg %.2f / max %.2f ms), "
+                         "skipped %llu; presenting thread waited %llu, helper %llu; begin failed %llu",
+                         (unsigned long long)p.game_waits, p.game_waits ? p.game_wait_ms / p.game_waits : 0.0, p.game_wait_max_ms,
+                         p.game_waits ? p.game_hold_ms / p.game_waits : 0.0, p.game_hold_max_ms, (unsigned long long)p.game_skips,
+                         (unsigned long long)p.present_waits, (unsigned long long)p.pump_waits, (unsigned long long)p.begin_failed);
+                HSVR_LOG("Pacing: %llu picture(s) out; drawn for their own display time %llu, for a later one %llu, an earlier one %llu, unknown %llu; "
+                         "extra ends to catch up %llu; eyes located %.1f ms ahead of display (avg); display time minus now at xrEndFrame avg %.1f / min %.1f ms",
+                         (unsigned long long)ends, (unsigned long long)p.end_same, (unsigned long long)p.end_early, (unsigned long long)p.end_late,
+                         (unsigned long long)p.end_unknown, (unsigned long long)p.extra_ends, p.horizon_count ? p.horizon_ms_sum / p.horizon_count : 0.0,
+                         p.end_margin_count ? p.end_margin_ms_sum / p.end_margin_count : 0.0, p.end_margin_count ? p.end_margin_min_ms : 0.0);
+                p.game_waits = p.game_skips = p.present_waits = p.pump_waits = p.begin_failed = 0;
+                p.game_wait_ms = p.game_wait_max_ms = p.game_hold_ms = p.game_hold_max_ms = 0.0;
+                p.end_same = p.end_early = p.end_late = p.end_unknown = p.extra_ends = 0;
+                p.horizon_ms_sum = 0.0;
+                p.horizon_count = 0;
+                p.end_margin_ms_sum = 0.0;
+                p.end_margin_min_ms = 1e9;
+                p.end_margin_count = 0;
+            }
             HSVR_LOG("Panel: the game's HUD picture drawn over %llu eye picture(s), weapon wheel cut out of the HUD/panel on %llu frame(s)",
                      (unsigned long long)g.hud_frames, (unsigned long long)g.wheel_cut_frames);
             HSVR_LOG("Window: wiped %llu, checked %llu, the game drew into a different buffer than the wiped one %llu time(s)", (unsigned long long)g.wipes,
@@ -3285,7 +3179,8 @@ float PSDepth(VSOut i) : SV_Depth
             {
                 // The headset is not showing the game: finish any frame we had open, then let
                 // the helper thread keep the session alive while the game runs at its own pace.
-                end_frame(swapchain, cfg, fetched, g.frame_begun);
+                g_game_paces.store(false);
+                end_frame(swapchain, cfg, fetched, !g_pump_allowed.load() && g.session_running && !g.session_lost);
                 g_pump_allowed.store(g.session_running && !g.session_lost);
                 return false;
             }
@@ -3296,8 +3191,14 @@ float PSDepth(VSOut i) : SV_Depth
                 end_frame(swapchain, cfg, fetched, false);
                 return false;
             }
-            end_frame(swapchain, cfg, fetched, g.frame_begun);
-            begin_frame();
+            // From here the game thread waits for each frame as it starts (vr_game_frame_start); this picture goes out
+            // on the frame begun for it.
+            g_game_paces.store(true);
+            g_pace_stalled.store(false);
+            bool begun = pace_ensure_begun(1);
+            PaceRecord frame;
+            if (begun && pace_begun(frame)) probe_first_view(frame.time);
+            end_frame(swapchain, cfg, fetched, begun);
             return true;
         }
 
@@ -3555,6 +3456,10 @@ float PSDepth(VSOut i) : SV_Depth
             extensions.push_back(XR_KHR_COMPOSITION_LAYER_DEPTH_EXTENSION_NAME);
             g_xr_depth_extension = true;
         }
+        // The runtime's clock, for the pacing statistics only (how far ahead the eyes are located).
+        bool qpc_time_extension = std::find(offered_extensions.begin(), offered_extensions.end(),
+                                            std::string(XR_KHR_WIN32_CONVERT_PERFORMANCE_COUNTER_TIME_EXTENSION_NAME)) != offered_extensions.end();
+        if (qpc_time_extension) extensions.push_back(XR_KHR_WIN32_CONVERT_PERFORMANCE_COUNTER_TIME_EXTENSION_NAME);
         g_xr_synthesis_extension = false;
         bool synthesis_offered =
                 std::find(offered_extensions.begin(), offered_extensions.end(), std::string(XR_EXT_FRAME_SYNTHESIS_EXTENSION_NAME)) != offered_extensions.end();
@@ -3582,6 +3487,9 @@ float PSDepth(VSOut i) : SV_Depth
             return false;
         }
         if (!xr_resolve_functions(xr, g_instance)) return false;
+        g_xr_qpc_to_time = nullptr;
+        if (qpc_time_extension)
+            xr.GetInstanceProcAddr(g_instance, "xrConvertWin32PerformanceCounterToTimeKHR", reinterpret_cast<PFN_xrVoidFunction*>(&g_xr_qpc_to_time));
 
         XrInstanceProperties ip{XR_TYPE_INSTANCE_PROPERTIES};
         if (XR_SUCCEEDED(xr.GetInstanceProperties(g_instance, &ip)))
@@ -3642,6 +3550,58 @@ float PSDepth(VSOut i) : SV_Depth
         std::thread(install_hook_thread).detach();
     }
 
+    void vr_game_frame_start()
+    {
+        if (g_fake_headset || !g_vr_available || !shared().xr_running.load()) return;
+        // The frame the game is starting will be shown at the display time this wait returns (see the pacing
+        // notes at Pacer). Without a wait (the headset not showing the game, or Presents stalled), two periods
+        // after the newest frame waited for (the depth of the engine's pipeline).
+        int64_t period = g_frame_period.load();
+        PaceRecord rec;
+        bool waited = false;
+        if (g_game_paces.load() && !g_pace_stalled.load())
+        {
+            // Hold for the frame before to be begun no longer than this: past it the Presents have stopped.
+            waited = pace_wait(0, 100.0, &rec);
+            if (!waited)
+            {
+                g_pace_stalled.store(true);
+                std::lock_guard<std::mutex> lock(g_pace.m);
+                ++g_pace.game_skips;
+            }
+        }
+        XrTime time;
+        if (waited) time = rec.time;
+        else
+        {
+            std::lock_guard<std::mutex> lock(g_pace.m);
+            time = g_pace.last_time + 2 * period;
+        }
+        g_game_frame_time.store(time);
+        g_game_frame_waited.store(waited);
+        // The controllers (the hands the game drives Willie's arms to this frame) for the same moment.
+        FramePose head_pose;
+        {
+            std::lock_guard<std::mutex> lock(g_pipe.mutex);
+            head_pose = g_pipe.last_latched;
+        }
+        bool located = locate_views(time, head_pose);
+        XrPoseRaw head;
+        if (located)
+        {
+            const XrEyeRaw& a = head_pose.eye[0];
+            const XrEyeRaw& b = head_pose.eye[1];
+            head.px = (a.px + b.px) * 0.5f;
+            head.py = (a.py + b.py) * 0.5f;
+            head.pz = (a.pz + b.pz) * 0.5f;
+            head.qx = a.qx;
+            head.qy = a.qy;
+            head.qz = a.qz;
+            head.qw = a.qw;
+        }
+        controllers_update(xr, g_session.load(), g_local_space.load(), time, located ? &head : nullptr);
+    }
+
     bool vr_latch_frame_pose(FramePose& out)
     {
         FramePose pose;
@@ -3655,23 +3615,18 @@ float PSDepth(VSOut i) : SV_Depth
         }
         else if (shared().xr_running.load())
         {
-            XrTime time = g_frame_time.load() + g_lead_ns.load();
-            bool located = locate_views(time, pose);
-            // The controllers are read for the same moment the eyes are predicted for.
-            XrPoseRaw head;
-            if (located)
+            // The eyes for this game frame's own display time (vr_game_frame_start), located again now, late in the
+            // frame, with the newest tracking: the same moment, a fresher prediction (as Unreal's OpenXR does).
+            XrTime time = g_game_frame_time.load();
+            if (time == 0) time = g_frame_time.load() + 2 * g_frame_period.load();
+            pose.paced = locate_views(time, pose) && g_game_frame_waited.load();
+            XrTime now = xr_now();
+            if (now > 0 && g_game_frame_waited.load())
             {
-                const XrEyeRaw& a = pose.eye[0];
-                const XrEyeRaw& b = pose.eye[1];
-                head.px = (a.px + b.px) * 0.5f;
-                head.py = (a.py + b.py) * 0.5f;
-                head.pz = (a.pz + b.pz) * 0.5f;
-                head.qx = a.qx;
-                head.qy = a.qy;
-                head.qz = a.qz;
-                head.qw = a.qw;
+                std::lock_guard<std::mutex> lock(g_pace.m);
+                g_pace.horizon_ms_sum += (double)(time - now) / 1e6;
+                ++g_pace.horizon_count;
             }
-            controllers_update(xr, g_session.load(), g_local_space.load(), time, located ? &head : nullptr);
         }
         if (!pose.valid) return false;
         {

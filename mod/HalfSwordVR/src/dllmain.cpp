@@ -49519,6 +49519,8 @@ namespace
 
     void game_tick(UObject* engine, float delta_seconds)
     {
+        // First: the headset paces the frame (may wait for it), outside the mod's own time in Perf.
+        hsvr::vr_game_frame_start();
         gc_sync();
         g_ev_active = false; // the census below calls the game; not the game's own time
         perf_report(delta_seconds); // outside the tick's own scope: the census is not per-frame time

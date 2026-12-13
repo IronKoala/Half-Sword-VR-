@@ -15,8 +15,11 @@ namespace hsvr
     void vr_install_present_hook();
 
     // ---- Game thread ------------------------------------------------------------------------
-    // Asks the headset where the eyes will be when the next frame is shown and records that pose
-    // as belonging to the frame the game is about to draw. Returns false if no pose is known yet.
+    // Start of each game frame: waits for the headset's next frame (xrWaitFrame) while the headset shows the game,
+    // so this frame is drawn for exactly the display time it will be shown at, and reads the controllers for it.
+    void vr_game_frame_start();
+    // Asks the headset where the eyes will be when this game frame is shown (the time vr_game_frame_start got)
+    // and records that pose as belonging to the frame the game is about to draw. Returns false if no pose is known yet.
     bool vr_latch_frame_pose(FramePose& out);
 
     // Marks the current head position and heading as "straight ahead".

@@ -152,8 +152,6 @@ namespace hsvr
         int toggle_view_key = 0x2D;
         // Flips between full-resolution mode and the fallback while playing. 0x22 = Page Down.
         int toggle_mode_key = 0x22;
-        // Frames of prediction added when asking the headset for a pose (-1 = adapt automatically).
-        double predict_frames = -1.0;
         // A head position is matched to its picture by order. One that was taken more than this
         // many finished Presents before its picture is presented cannot belong to that picture
         // (the engine never runs further ahead) and is skipped. -1 = no check.

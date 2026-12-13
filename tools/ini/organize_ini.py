@@ -60,7 +60,6 @@ LAYOUT = [
         ('fix_clouds', '1 = keep clouds correct in both eyes.'),
         ('cloud_mode', '2 or 0.'),
         ('separate_render_target', '1 = full headset resolution with menus on a panel; 0 = fallback through the game window.'),
-        ('predict_frames', 'Pose prediction frames (-1 = automatic).'),
         ('pose_max_age', 'A head pose older than this many presented frames is skipped for its picture (-1 = no check).'),
         ('extra_commands', 'Extra engine console commands, separated by semicolons.'),
         ('idle_helper', '1 = game keeps normal speed while the headset sleeps.'),

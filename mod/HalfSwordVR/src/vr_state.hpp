@@ -35,6 +35,7 @@ namespace hsvr
         uint64_t sequence = 0;
         int64_t predicted_time = 0; // XrTime the pose was predicted for
         uint64_t presents_done = 0; // Presents of the game's window finished when the pose was taken
+        bool paced = false;         // predicted_time is the display time its game frame waited for (xrWaitFrame)
         bool valid = false;
         XrEyeRaw eye[2];
     };
