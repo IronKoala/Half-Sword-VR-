@@ -1057,7 +1057,7 @@ namespace hsvr
         double pose_swing_speed_hi = 7.0;
         double pose_swing_aim_cm = 60.0; // the swing feed's aim: your hand this far from your chest (sideways/up) = the game's aim rim (90)
         bool pose_swing_cap = true;          // the held item can't move faster than the flat game's own arm (round 6, 2026-12-10)
-        double pose_swing_cap_scale = 0.8;   // x the flat game's top speeds (Matthew 2026-12-10: 20% under flat for min and medium)
+        double pose_swing_cap_scale = 0.8;   // x the flat game's top speeds (Matthew 2026-12-10: 20% under flat for min and medium; refit to true flat 2026-12-13)
         double pose_swing_cap_free_from_mr = 1.99; // Muscle Rate at or above which there is no cap (the giga Willie, 2); below it the full flat cap
         bool pose_swing_cap_stamina = true; // the cap tightens with low stamina by flat's aim-rate rule (x0.57 empty, x0.43 exhausted)
         double pose_swing_cap_cold = 0.5;   // the cap at full cold shiver (flat's measured slowdown, 885fjl round 5); 1 = cold doesn't slow

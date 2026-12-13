@@ -26356,12 +26356,14 @@ namespace
 
 
 
-    // Swing speed cap (round 6, 2026-12-10). The flat game's own arm moves a weapon's grip at most
-    // V / (1 + m / M) and turns it at most W / (1 + I / I0), with m the weapon's mass, I its inertia about the grip, M = 2.73 kg (his
-    // arm's mass at the hand: upper arm 1.39 + forearm 1.22 kg, fitted) and I0 = 0.6 kg m^2. Fitted on the medium Willie's mouse swings:
-    // V 18.8 m/s and W 28.7 rad/s; the hand-speed fit is within 5% for knife, arming sword, mace, axe, 2H axe and pollaxe.
-    // V scales with his Muscle Rate as measured (min -1: 16.7, giga 2: 23 m/s: 1 + 0.11 x Muscle Rate); stamina made no difference. The held item's
-    // target (where the hold pulls it) may not run ahead of that; a faster controller leaves it behind for a moment.
+    // Swing speed cap. The flat game's own arm moves a weapon's grip at most V x (1 + 0.05 x Muscle Rate) / (1 + m / M) and turns it
+    // at most W x (1 + 0.11 x Muscle Rate) / (1 + (I / I0)^0.4), with m the weapon's mass, I its inertia about the game's grip,
+    // M = 2.73 kg (his arm's mass at the hand) and I0 = 0.3 kg m^2: V 22.6 m/s, W 44 rad/s. Refitted 2026-12-13 on the flat round 6
+    // redo (min and medium Willie, knife / arming sword / mace / axe / 2H axe / pollaxe, top hand and tip speed of 24 all-out mouse
+    // cuts): the tip within 7% rms of flat for all but the 2H axe (flat's is ~30% slower than this). The Dec 10 fit (V 18.8, W 28.7,
+    // I0 0.6, power 1) came from runs whose held attack button was re-pressed every tick (each cut a thrust, the bar emptied): it
+    // put light weapons ~0.8x and the pollaxe ~0.45x real flat. The held item's target (where the hold pulls it) may not run ahead
+    // of that; a faster controller leaves it behind for a moment.
     // top / bottom: the game's own "Length to Top R Default" / "Length to Bottom" of that weapon (cm from the game's grip point
     // along its +Z, read once per weapon; -1 = none), for the tip rule (pose_swing_cap_tip).
     struct SwingCapState { UObject* weapon = nullptr; double t = -1.0; hsvr::Vec3 grip{}; hsvr::Quat rot{}; hsvr::Vec3 body{}; double last_log = -1e9; int bites = 0; double worst = 0.0;
@@ -26428,14 +26430,16 @@ namespace
         const double cold_k = swing_cap_cold_k(pawn, cfg);
         // Per weapon kind (pose_kind_*_cap_*): x on both caps, so a mace can top out slower than a dagger-light sword. 1 = as before.
         const double kind_k = swing_cap_kind_k(side, pawn, weapon, cfg);
-        const double strength = (std::max)(0.3, 1.0 + 0.11 * mr) * (std::max)(0.05, cfg.pose_swing_cap_scale) * stamina_k * cold_k * kind_k;
-        const double vcap = 1880.0 * strength / (1.0 + mass / 2.73);   // cm/s
-        double wcap = 28.7 * strength / (1.0 + I_grip / 0.6);          // rad/s
+        const double strength = (std::max)(0.05, cfg.pose_swing_cap_scale) * stamina_k * cold_k * kind_k;
+        const double arm_mr = (std::max)(0.3, 1.0 + 0.05 * mr), turn_mr = (std::max)(0.3, 1.0 + 0.11 * mr); // flat's slopes by Muscle Rate
+        const auto flat_turn = [&](double I_kgm2) { return 44.0 * turn_mr * strength / (1.0 + std::pow((std::max)(0.0, I_kgm2) / 0.3, 0.4)); }; // rad/s
+        const double vcap = 2260.0 * arm_mr * strength / (1.0 + mass / 2.73); // cm/s
+        double wcap = flat_turn(I_grip);                               // rad/s
         // TIP RULE (pose_swing_cap_tip; Matthew 2026-12-13 card pick "Keep cap, fix long weapons"): the turn is capped so the weapon's
         // far ends move no faster than flat's own top for that weapon and his strength, not by its inertia about wherever his VR hand
         // is. Flat holds every weapon at the game's grip point and its top tip speed there is the grip's top speed plus the turn's
-        // (V / (1 + m / M) + W / (1 + I / I0) x the grip-to-tip length, I about the game's grip; round 6: pollaxe at medium 6.7 + 4.0
-        // x 1.49 = 12.7 m/s against flat's 17.1 x 0.84 = 14.4; arming sword 10.1 + 22.1 x 0.65 = 24.5 against 26.2 x 0.84 = 22). The
+        // (the grip's cap + the turn's cap x the grip-to-tip length, I about the game's grip; round 6 redo, medium: pollaxe 9.6 + 10.6
+        // x 1.49 = 25.4 m/s against flat's 27.5; arming sword 14.4 + 29.0 x 0.65 = 33.3 against 36.1). The
         // old turn cap took I about his VR grip: a polearm held below the game's grip (or at its butt, 6.07 kg m^2) got 2.1-2.2 rad/s
         // and his polearm tips topped out at ~0.5x flat (Dec 12/13 logs) while every other kind sat at ~0.7-1x. Here the turn allowed
         // is what's left of that tip speed after the grip's own move this tick, over the distance from his grip to the farther end
@@ -26458,7 +26462,7 @@ namespace
             const Vec3 com_l = rot.inverse().rotate(com - pos);
             const double rc = length(com_l - g0);
             const double I_flat = ((std::max)(I.x, I.y) + mass * rc * rc) * 1e-4; // kg m^2 about the game's grip
-            tipcap = vcap + 28.7 * strength / (1.0 + I_flat / 0.6) * s.top; // cm/s
+            tipcap = vcap + flat_turn(I_flat) * s.top;                  // cm/s
             const Vec3 tip_l = g0 + Vec3{0.0, 0.0, s.top}, butt_l = g0 - Vec3{0.0, 0.0, (std::max)(0.0, s.bottom)};
             r_end = (std::max)(5.0, (std::max)(length(tip_l - pivot), length(butt_l - pivot))); // cm, his grip to the farther end
         }
@@ -26504,8 +26508,8 @@ namespace
                 char tipbuf[160] = "";
                 if (tip_rule) std::snprintf(tipbuf, sizeof(tipbuf), "; tip rule: tip %.0f cm/s, far end %.0f cm from the grip (game's tip %.0f, butt %.0f)", tipcap, r_end, s.top, s.bottom);
                 HSVR_LOG("SwingCap: %s %ls: asked %.0f cm/s grip, %.1f rad/s turn; cap %.0f cm/s, %.1f rad/s (mass %.2f kg, inertia about the %s %.3f kg m^2, "
-                         "centre %.0f cm out, Muscle Rate %.2f, stamina %.0f, cold x%.2f, kind x%.2f, x%.2f%s); %d tick(s) capped, worst x%.1f over",
-                         side == 0 ? "left" : "right", weapon->GetName().c_str(), dl / dt, ang / dt, vcap, wcap, mass, two ? "hands' midpoint" : two_ok ? "grip (nearer than the hands' midpoint)" : "grip", I_grip, r, mr, st, cold_k, kind_k, strength, tipbuf, s.bites, s.worst);
+                         "centre %.0f cm out, Muscle Rate %.2f (arm x%.2f, turn x%.2f), stamina %.0f, cold x%.2f, kind x%.2f, x%.2f%s); %d tick(s) capped, worst x%.1f over",
+                         side == 0 ? "left" : "right", weapon->GetName().c_str(), dl / dt, ang / dt, vcap, wcap, mass, two ? "hands' midpoint" : two_ok ? "grip (nearer than the hands' midpoint)" : "grip", I_grip, r, mr, arm_mr, turn_mr, st, cold_k, kind_k, strength, tipbuf, s.bites, s.worst);
                 s.last_log = now, s.bites = 0, s.worst = 0.0;
             }
         }
