@@ -600,11 +600,8 @@ namespace hsvr
         double foe_back_off_cooldown_s = 8.0;     // then not again for this long
         double pose_stamina_force_cap_n = 250.0;  // playtest 2026-11-21: clean holds p90 60 N, real swings 36-216 N, snags up to 1019 N
         double pose_stamina_torque_cap_nm = 30.0; // clean holds p90 26.5 N m, swings 8-32, snags up to 290
-        // (A blade in a wound is held by the same joint as ever, B&S. This switch only keeps the wound bookkeeping.)
-        bool stab_wound_hold = true;
         // A weapon the mod holds is never left "Being Rubber Banded" by the game (it then can't stick and hits at x0.1).
         bool stab_no_rubber_band = true;
-        double stab_pickup_grace_s = 0.3; // the game's 2 s "Just Picked Up" (no sticking) cut to this; < 0 = the game's
         // Every other hit of a held weapon on a person gets his arm's mass behind it (kg, times his
         // strength), at the speed the struck point closes on the surface (from hit_assist_min_cms).
         bool hit_assist = true;
@@ -628,8 +625,6 @@ namespace hsvr
         double grip_flip_open_hand = 1.0; // Matthew 2026-12-07: the hand opens as the flip starts, closed by its end (0 = off, 1 = fully open mid-turn)
         double grip_flip_s = 0.4; // Matthew 2026-11-21: 0.3 flipped too fast, 25% slower
         double grip_flip_tap_s = 0.4;
-        double stab_wound_settle_s = 0.2; // no pulling out for this long after it goes in
-        double stab_wound_settle_max_s = 0.8; // a young stick is held open until the game's own keep trace passes, at most this long
         // A worn helmet's collision is not part of his body mesh: the game welds it onto CM_Helmet, which
         // pose_hold_ignore_body doesn't cover. On: the held weapon ignores that too (his own only).
         bool pose_hold_ignore_own_helmet = true;
@@ -1771,20 +1766,6 @@ namespace hsvr
         // Opt the game out of Windows power throttling (EcoQoS), which can slow a process whose window is not in
         // front (the headset game's desktop window often isn't) and park it on efficient cores.
         bool cpu_no_throttle = false;
-        // Stab assist: the VR hold moves the weapon on its own (the game's hand joint is free), so a
-        // tip meets flesh with only the weapon's mass behind it and the game's stick rule
-        // (cutting rate x impulse >= 10000) rarely passes. On a hit of a piercing tip on a person's
-        // flesh that points into him (cosine >= stab_min_into_cos, tip within 15 cm of the impact)
-        // and moves along the thrust at stab_min_speed_cms or more, or keeps being pushed in with
-        // at least stab_push_force_n for stab_push_time_s, the impulse the game is given is raised
-        // to stab_arm_mass_kg x that speed, along the thrust. The game then judges the stab itself
-        // (alignment, armour, sticking, damage).
-        bool stab_assist = true;
-        double stab_min_speed_cms = 70.0;  // (120 until 2026-11-20: "too much force, too much effort")
-        double stab_min_into_cos = 0.5;
-        double stab_arm_mass_kg = 4.0;
-        double stab_push_force_n = 60.0;
-        double stab_push_time_s = 0.1;
         // 1 = your character's head (and hair) is not drawn in your own view while you look out of
         // it; it still casts its shadow and is there for the game (hits, other characters). Helmets
         // and other headwear stay visible.

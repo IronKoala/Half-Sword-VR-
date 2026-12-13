@@ -24183,9 +24183,6 @@ namespace
             ++it;
         }
     }
-    UObject* g_young_joint[2] = {nullptr, nullptr}; // a stick still held open (stab_hold_keep)
-    double g_young_since[2] = {-1.0, -1.0};
-    int g_young_trace_ok[2] = {0, 0}; // ticks in a row the normal 3 cm keep trace found the stuck bone
 
     // ---- the joint hold (pose_hold_joint, experimental) --------------------------------------------
     // B&S holds an item with a ConfigurableJoint per hand (Handle.cs SetJointConfig / RefreshJointDrive)
@@ -28954,9 +28951,6 @@ namespace
         int id = 0;
         double hit_at = -1.0;
         bool logged_next = true, logged_late = true;
-        bool was_stuck = false;
-        UObject* push_comp = nullptr; // the slow push: same body part hit again and again
-        double push_since = -1.0, push_last = -1.0;
     };
     StabWatch g_stab_watch[2];
     hsvr::Vec3 g_stab_ctrl_last[2];
@@ -29161,7 +29155,7 @@ namespace
         hit_haptics_weapon(context, static_cast<UFunction*>(custom_data));
         {
             hsvr::Config c = hsvr::config();
-            if (!c.stab_log && !c.stab_assist) return;
+            if (!c.stab_log && !(c.hit_assist && c.hit_assist_fists)) return;
         }
         UObject* weapon = context.Context;
         UObject* pawn = live_posed_pawn();
@@ -29282,28 +29276,12 @@ namespace
         bool stuck = bool_property(weapon, STR("Stuck In Body")) || stab_array_num(weapon, STR("Stuck Constraints Array")) > 0;
 
         StabWatch& w = g_stab_watch[side];
-        // Slow push (B&S's pressure rule): the hold keeps pushing the tip into the same place.
         HoldState& h = g_hold[side];
-        if (w.push_comp != victim_comp || now - w.push_last > 0.12) w.push_since = now;
-        w.push_comp = victim_comp;
-        w.push_last = now;
-        bool pushing = ctrl_along > 10.0 && h.weapon == weapon && h.force_n >= cfg.stab_push_force_n && now - w.push_since >= cfg.stab_push_time_s;
-
         double ni_len = length(Vec3{ni[0], ni[1], ni[2]});
-        double speed = (std::max)(ctrl_along, weapon_along);
-        bool fast = speed >= cfg.stab_min_speed_cms;
-        bool aimed = tip && tip_d <= 15.0 && into >= cfg.stab_min_into_cos;
-        bool assist = cfg.stab_assist && piercing && soft && !stuck && aimed && (fast || pushing) && ni_prop;
         double boosted = ni_len;
-        if (assist)
-        {
-            // The impulse his arm and body would have put behind the tip: the arm's mass at the
-            // controller's speed along the thrust (a slow push counts as stab_min_speed), along the
-            // thrust (the game's impulse on the weapon points back out of the wound).
-            double v = fast ? speed : cfg.stab_min_speed_cms;
-            boosted = (std::max)(ni_len, cfg.stab_arm_mass_kg * v);
-            write_three(locals + ni_prop->GetOffset_Internal(), ni_prop, -tip_fwd.x * boosted, -tip_fwd.y * boosted, -tip_fwd.z * boosted);
-        }
+        // No stab assist (removed Dec 13, Matthew: "do blades get lodged more often in VR?"): the game judges every thrust from
+        // the impulse the hold really put behind the tip, as flat. The old rule raised a thrust's impulse to 4 kg x the
+        // controller's speed (156 of his Dec 13 thrusts, e.g. 335 -> 1208) and fired in flat too.
         // A held WEAPON's blow is never boosted any more (B&S has no swing assist: its blows are the item's own physics, and the B&S
         // joint already presses the weapon on with up to 3000 N; with the arm's 3 kg added on top a sword strike sent a foe 1 m and
         // his buckler across the map, playtest 2026-11-24 7:27-7:28 PM: impulse 1760 -> 4263). Only a fist keeps it: its 0.05 kg
@@ -29311,7 +29289,7 @@ namespace
         // A shield strapped on the forearm gets none either: its blow is the shield's own with his arm's drive behind it (mount_drive),
         // as flat's shield locked to his forearm body. Boosting it every contact on top of the old locked joint's unlimited mass threw
         // foes 7-17 m (playtest 2026-12-10 5:50 AM m07/m08: 30+ boosts in 40 ms, no one-per-blow limit).
-        else if (cfg.hit_assist && is_fist(weapon) && h.weapon == weapon && ni_prop && ni_len > 1.0 && !stuck)
+        if (cfg.hit_assist && is_fist(weapon) && h.weapon == weapon && ni_prop && ni_len > 1.0 && !stuck)
         {
             // Every other hit on a person (cuts, blunt blows, armour): the game reads the blow from
             // the contact impulse (its hit velocity is the larger of the weapon's speed and that
@@ -29401,47 +29379,11 @@ namespace
         w.hit_at = now;
         w.logged_next = w.logged_late = false;
         HSVR_LOG("Stab: #%d %s %ls hit %ls %ls bone %ls (part %ls): impulse %.0f kg cm/s%s%.0f, weapon along thrust %.0f cm/s, controller along "
-                 "thrust %.0f cm/s (speed %.0f), mass %.2f kg; tip %.1f cm from impact, points into him %.2f, soft %d, piercing %d, stuck %d, push %d",
+                 "thrust %.0f cm/s (speed %.0f), mass %.2f kg; tip %.1f cm from impact, points into him %.2f, soft %d, piercing %d, stuck %d",
                  w.id, side == 0 ? "left" : "right", weapon->GetName().c_str(), other->GetName().c_str(), victim_comp ? victim_comp->GetName().c_str() : STR("?"),
-                 bone_s.c_str(), part ? part->GetName().c_str() : STR("?"), ni_len, assist ? " -> assisted " : " ", assist ? boosted : 0.0, weapon_along,
-                 ctrl_along, ctrl_speed, mass, tip ? tip_d : -1.0, into, (int)soft, (int)piercing, (int)stuck, (int)pushing);
+                 bone_s.c_str(), part ? part->GetName().c_str() : STR("?"), ni_len, boosted > ni_len ? " -> " : " ", boosted > ni_len ? boosted : 0.0, weapon_along,
+                 ctrl_along, ctrl_speed, mass, tip ? tip_d : -1.0, into, (int)soft, (int)piercing, (int)stuck);
         stab_log_state("before", w);
-    }
-
-    // A young stick: the game's stuck joint keeps a blade only while a 3 cm trace along it finds the
-    // stuck bone first, from its very first tick, and the game sticks a VR blade at the skin
-    // (stab-test13/14: head sticks all let go on that first tick, trace "hit 0"). For the first
-    // stab_wound_settle_s its "Spikes (temp)" is set, the game's own way to keep spiked weapons
-    // (the keep test then takes any bone, with a 15 cm trace); the wound hold carries the blade in
-    // meanwhile, and afterwards the normal test decides (pulling out lets go).
-    void stab_hold_keep(int side, UObject* weapon, bool on)
-    {
-        hsvr::Config cfg = hsvr::config();
-        if (!cfg.stab_wound_hold || cfg.stab_wound_settle_s <= 0.0) return;
-        if (on && !stuck_is_thrust(weapon)) return; // a lodged cut: the game's own keep test lets it go
-        if (on)
-        {
-            RawArray* joints = value_ptr<RawArray>(weapon, STR("Stuck Constraints Array"));
-            UObject* cs = joints && joints->Data && joints->Num > 0 ? static_cast<UObject*>(joints->Data[joints->Num - 1]) : nullptr;
-            if (!cs) return;
-            if (g_young_joint[side] == cs) return;
-            set_variable(cs, STR("Spikes (temp)"), 1.0);
-            g_young_trace_ok[side] = 0;
-            g_young_joint[side] = cs;
-            g_young_since[side] = hsvr::now_seconds();
-            HSVR_LOG("Stab: %s stick %ls held open for %.2f s", side == 0 ? "left" : "right", cs->GetName().c_str(), cfg.stab_wound_settle_s);
-        }
-        else if (UObject* cs = g_young_joint[side])
-        {
-            g_young_joint[side] = nullptr;
-            g_young_since[side] = -1.0;
-            RawArray* joints = weapon ? value_ptr<RawArray>(weapon, STR("Stuck Constraints Array")) : nullptr;
-            bool alive = false;
-            if (joints && joints->Data)
-                for (int32_t i = 0; i < joints->Num; ++i) alive = alive || joints->Data[i] == cs;
-            if (alive) set_variable(cs, STR("Spikes (temp)"), 0.0);
-            HSVR_LOG("Stab: %s stick %s: normal keep test again", side == 0 ? "left" : "right", alive ? "settled" : "already gone");
-        }
     }
 
     void install_stab_log()
@@ -29939,10 +29881,6 @@ namespace
             ug_dump(why.c_str());
         }
         int side = weapon == wr ? 1 : 0;
-        // The game calls Temporary Disable Damage right after it sticks a blade, before the
-        // new stuck joint's first tick: the moment to hold a young stick open.
-        if (!is_joint && hooked->GetName() == STR("Temporary Disable Damage") && bool_property(weapon, STR("Stuck In Body")))
-            stab_hold_keep(side, weapon, true);
         UFunction* caller = context.TheStack.Node();
         // At most one line per function and caller offset each 0.25 s (some are called every tick).
         {
@@ -30016,17 +29954,6 @@ namespace
         {
             UObject* weapon = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
             if (!weapon || g_hold[side].weapon != weapon) continue;
-            // "Just Picked Up" blocks sticking for 2 s after any equip; in VR
-            // a weapon is in the hand within 0.1 s and stabbed with at once (playtest 2026-11-20d:
-            // 10% of hits, e.g. a head thrust at cutting 79 x impulse 2799 refused). Cleared once it
-            // has been held stab_pickup_grace_s.
-            if (hsvr::config().stab_pickup_grace_s >= 0.0 && g_hold[side].started > 0.0 &&
-                hsvr::now_seconds() - g_hold[side].started >= hsvr::config().stab_pickup_grace_s && bool_property(weapon, STR("Just Picked Up")))
-            {
-                set_variable(weapon, STR("Just Picked Up"), 0.0);
-                HSVR_LOG_EVERY(2.0, "Stab: %s %ls: Just Picked Up cleared after %.2f s in the hand", side == 0 ? "left" : "right", weapon->GetName().c_str(),
-                               hsvr::now_seconds() - g_hold[side].started);
-            }
             if (!bool_property(weapon, STR("Being Rubber Banded"))) continue;
             set_variable(weapon, STR("Being Rubber Banded"), 0.0);
             ++cleared[side];
@@ -30453,9 +30380,8 @@ namespace
                         }
                         if (FProperty* np = tr.param(STR("BoneName"))) trace_bone = reinterpret_cast<FName*>(tr.buffer.data() + np->GetOffset_Internal())->ToString();
                         bool ok = trace_hit == 1 && trace_bone == stab_name_var(cs, STR("Dismember Bone Name"));
-                        g_young_trace_ok[side] = ok ? g_young_trace_ok[side] + 1 : 0;
-                        HSVR_LOG("Stab: stuck trace: blade %.1f cm, start shifted %.1f, trace hit %d bone %ls, stuck bone %ls",
-                                 len, shift, trace_hit, trace_bone.c_str(), stab_name_var(cs, STR("Dismember Bone Name")).c_str());
+                        HSVR_LOG("Stab: stuck trace: blade %.1f cm, start shifted %.1f, trace hit %d bone %ls, stuck bone %ls (keeps %d)",
+                                 len, shift, trace_hit, trace_bone.c_str(), stab_name_var(cs, STR("Dismember Bone Name")).c_str(), (int)ok);
                     }
                     const HoldState& h = g_hold[side];
                     HSVR_LOG("Stab: stuck tick: joint %ls hitting body %.0f, activate %.0f, distance %.1f, force lin %.0f + ang %.0f vs keep limit %.0f "
@@ -30465,27 +30391,6 @@ namespace
                 }
             }
             StabWatch& w = g_stab_watch[side];
-            // A stick the release hook did not see (no Temporary Disable Damage call): held open from this tick.
-            if (UObject* held = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R")))
-            {
-                bool stuck = bool_property(held, STR("Stuck In Body"));
-                if (stuck && !w.was_stuck)
-                {
-                    stab_hold_keep(side, held, true);
-                }
-                if (g_young_joint[side])
-                {
-                    double age = now - g_young_since[side];
-                    bool earned = age >= config().stab_wound_settle_s && g_young_trace_ok[side] >= 3;
-                    if (earned || age >= config().stab_wound_settle_max_s)
-                    {
-                        HSVR_LOG("Stab: %s stick young window ends after %.2f s: %s", side == 0 ? "left" : "right", age,
-                                 earned ? "earned (the normal keep trace found the stuck bone 3 ticks running)" : "capped (stab_wound_settle_max_s)");
-                        stab_hold_keep(side, held, false);
-                    }
-                }
-                w.was_stuck = stuck;
-            }
             if (!w.weapon || w.hit_at < 0.0) continue;
             if (w.weapon != object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R")))
             {
@@ -49391,11 +49296,6 @@ namespace
                 g_obj_spring[side] = ObjSpring{};
                 clear(side == 0 ? "the left hand's object spring" : "the right hand's object spring");
             }
-            if (gone(g_young_joint[side]))
-            {
-                g_young_joint[side] = nullptr;
-                g_young_since[side] = -1.0;
-            }
             for (HitContact& h : g_hit_contact[side])
                 if (gone(h.other)) h = HitContact{};
             if (gone(g_stab_watch[side].weapon))
@@ -49403,8 +49303,6 @@ namespace
                 g_stab_watch[side] = StabWatch{};
                 clear("a stab watch");
             }
-            else if (gone(g_stab_watch[side].push_comp))
-                g_stab_watch[side].push_comp = nullptr;
         }
         g_thrown.erase(std::remove_if(g_thrown.begin(), g_thrown.end(), [](const Thrown& t) { return gone(t.weapon) || gone(t.base); }), g_thrown.end());
         if (gone(g_bring)) g_bring = nullptr;
