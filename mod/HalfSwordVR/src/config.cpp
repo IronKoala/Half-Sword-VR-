@@ -539,7 +539,6 @@ namespace hsvr
         flag("foe_aim_weak_spots", c.foe_aim_weak_spots);
         num("pose_vr_stance_deg", c.pose_vr_stance_deg);
         num("pose_vr_stance_still_cms", c.pose_vr_stance_still_cms);
-        flag("pose_vr_look_dot", c.pose_vr_look_dot);
         flag("pose_vr_blade_space_guard_off", c.pose_vr_blade_space_guard_off);
         flag("pose_vr_parry", c.pose_vr_parry);
         num("pose_vr_parry_cm", c.pose_vr_parry_cm);
@@ -555,7 +554,6 @@ namespace hsvr
         num("foe_point_side_s", c.foe_point_side_s);
         num("foe_point_side_cm", c.foe_point_side_cm);
         flag("foe_point_beat_hands", c.foe_point_beat_hands);
-        num("pose_vr_thrust_space_cm", c.pose_vr_thrust_space_cm);
         num("pose_vr_slip_chance", c.pose_vr_slip_chance);
         num("pose_vr_lean_parry_chance", c.pose_vr_lean_parry_chance);
         num("pose_vr_slip_s", c.pose_vr_slip_s);
