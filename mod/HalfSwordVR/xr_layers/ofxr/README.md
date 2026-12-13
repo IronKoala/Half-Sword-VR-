@@ -7,8 +7,9 @@ the game's own frames on the PC. The mod's OpenXR loader loads it from this fold
 Two layers load from here, in manifest name order (outermost first): `XR_APILAYER_OFXRBridge.json` (frame
 generation) and `XR_APILAYER_OFXRBridge_foveated.json` (OFXR's companion foveated DLSS layer: sharp DLSS where
 you look, cheaper DLSS outside, following the headset's eye tracking through `XR_EXT_eye_gaze_interaction`).
-Foveated DLSS only works while the game itself runs DLSS (picked in the game's graphics menu); with TSR it does
-nothing.
+Foveated DLSS only works while the game itself runs DLSS; with TSR it does nothing. The mod switches the game to
+DLSS in VR (`vr_dlss=1` in HalfSwordVR.ini). Hybrid frame generation also needs it: without the game's DLSS
+motion vectors it falls back to optical flow alone, which ghosts around anything that moves (Dec 13 playtest).
 
 Settings live in two places:
 
@@ -18,8 +19,12 @@ Settings live in two places:
   multiplier, foveated rendering, everything its F10 menu changes). `layer_env.txt` makes the mod set
   `OFXR_BRIDGE_PROFILE_DIR` to `profile\` before the layers load, so OFXR keeps it here instead of
   `%LOCALAPPDATA%\ofxr-bridge`. Keys left out keep OFXR's defaults. The shipped file turns on Dynamic
-  (eye-tracked) foveated DLSS with a 32% box, and foveated frame generation work. An install copies it only when
-  it is not there yet, so changes made in the F10 menu are kept.
+  (eye-tracked) foveated DLSS with a 32% box, foveated frame generation work, the Auto multiplier (1X while the
+  game keeps the headset's rate, 2X only when it can't) and Hybrid's optical flow at half resolution. An install
+  copies it when it is not there yet; otherwise it adds only the keys the file lacks, so changes made in the F10
+  menu are kept.
+- Diagnostics: `ofxr_bridge.ini` has `logging_enabled=1`, so each run leaves an `ofxr-bridge-flight-*.log` here
+  (32 MB cap); the mod deletes all but the newest 10 at start-up.
 
 The binaries come from the official signed release zip
 `OFXR-BRIDGE-0.5.0-v1301-signed.zip` (SHA-256 DBB039C530355439D992A4664706CB4689FB389C680FE8EEF11F0CBAA4129BC1),

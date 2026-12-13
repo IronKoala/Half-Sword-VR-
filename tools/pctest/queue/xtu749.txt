@@ -1,0 +1,28 @@
+THREAD xtu749 "Reduce OFXR ghosting and blur" (branch claude/project-thread-xtu749, based on claude/project-thread-5r52lg 1034c2eb
+which holds the installed 46701595 = dll CD6CA995).
+
+Dec 13 playtest log: game on TSR at 60% (r.NGX.DLSS.Enable 0), OFXR fixed 2X held the game at exactly 36 of 72 Hz all session
+(360 pictures / 10 s) with 15-23 ms idle in xrWaitFrame per frame; Hybrid had no DLSS vectors -> optical flow only -> ghosting.
+Change: vr_dlss=1 (mod turns the game's DLSS on in VR, puts it back when the game's settings turn it off); OFXR profile Auto
+multiplier 1X..2X + Hybrid flow half resolution; OFXR flight log on (mod keeps newest 10).
+
+ROUND r1: BUILD, ONE RIG CHECK, INSTALL
+0. Half Sword (his game) must not be running. If it is, he is playing: run nothing, wait until it has been closed for 10 minutes.
+1. Build the tip. Report the dll SHA1.
+2. run-suite.ps1 -Copy <a free test copy> -Dll <built dll> -List tools\pctest\cases\dlss-vr\list.txt (or the dlss_vr line of that
+   folder) -NoConfirm, once. Pass = no crash, and the copy's HalfSwordVR.log has "Picture: r.NGX.DLSS.Enable 1 (vr_dlss" lines: one
+   at start, and again within ~1 s after each script "r.NGX.DLSS.Enable 0" (the case turns it off at 1.3, 31 and 61 s), and a
+   "Cleanup: OFXR flight logs" line is NOT required (the copy has no flight logs). Quote those lines.
+3. INSTALL if step 2 passes. Checks before copying: Half Sword closed; installed main.dll SHA1 starts CD6CA995 and
+   `git merge-base --is-ancestor 46701595 HEAD` passes; else STOP and report. Back up installed dll + HalfSwordVR.ini +
+   xr_layers\ofxr\ofxr_bridge.ini + xr_layers\ofxr\profile\Profiles\HalfSwordUE5-Win64-Shipping.exe.ini + current save to a new
+   private\backup-<UTC>-install-xtu749-<short sha> folder. Then:
+   a) copy main.dll;
+   b) his installed OFXR profile (xr_layers\ofxr\profile\Profiles\HalfSwordUE5-Win64-Shipping.exe.ini): add every key of the repo's
+      copy (mod/HalfSwordVR/xr_layers/ofxr/profile/Profiles/...) that his [ofxr] section lacks, with its comment lines; change no key
+      he already has; if OFXR rewrote the file with [route.*] sections, add auto_multiplier/auto_allow_1x/auto_max_multiplier/scale to
+      [route.hybrid] too (only where missing);
+   c) his installed xr_layers\ofxr\ofxr_bridge.ini: set [diagnostics] logging_enabled=1 only; nothing else;
+   d) his HalfSwordVR.ini: untouched (the mod adds vr_dlss=1 itself at start).
+   Report new dll SHA1 + CRC32, backup path, the profile and ofxr_bridge.ini diffs. Matthew asked for this; standing rule install
+   without asking: cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf.

@@ -54,6 +54,7 @@ LAYOUT = [
     ('Picture quality and performance', 'Resolution, sharpness, lighting.', [
         ('render_scale', 'Per-eye resolution as a share of what the headset asks for (1.0 = full).'),
         ('screen_percentage', "Share of the eye the engine draws before upscaling (50-100; -1 = game's own)."),
+        ('vr_dlss', "1 = in VR the game upscales with NVIDIA DLSS instead of its own TSR (sharper; the bundled frame generation and foveated DLSS need it); 0 = the game's own choice."),
         ('sharpen', "0 = none, 0.5-1 = crisper (-1 = game's own)."),
         ('light_samples', "Bounce-light density: one sample per this many pixels (game 64 flickers; 32/16/8 denser and slower; 0 = game's)."),
         ('gamma_mode', '0 auto, 1 always decode sRGB, 2 never.'),
@@ -537,7 +538,9 @@ LAYOUT = [
         ('foe_point_three_skill', 'His weapon skill from which he answers your point all three ways (beat aside, step off, weave).'),
         ('foe_point_reach_cm', 'A point held aimed at a foe with its tip this near his body line (cm) is answered too, closing or not (0 = only a closing point).'),
         ('foe_point_beat_s', 'How long his beat sweeps across your blade (s).'),
-        ('foe_point_side_s', 'How long he keeps circling off your point\'s line (s).'),
+        ('foe_point_side_s', 'How long his step off your point\'s line lasts (s); he then circles the game\'s own way.'),
+        ('foe_point_side_cm', 'How far he sprints sideways off your point\'s line (cm; 0 = only the game\'s slow circle strafe).'),
+        ('foe_point_beat_hands', '1 = his weapon hand is raised while he beats your point aside, so his sweep moves his weapon.'),
         ('pose_vr_thrust_space_cm', 'Your blade\'s tip pointed at a foe this near (cm) is a thrust ready to go: he treats it as a blade in his space (0 = off).'),
         ('pose_vr_blade_space_cm', 'Your blade held this near a foe\'s body (cm) is a threat to him even when still: he backs off and guards (0 = off).'),
         ('pose_stamina_force_cap_n', "Hold force counted for stamina is capped here (N; snags don't drain you)."),

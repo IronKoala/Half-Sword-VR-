@@ -48,10 +48,25 @@ multiplier, foveated rendering) lives in `xr_layers\ofxr\profile\` instead of `%
 `XR_APILAYER_OFXRBridge_foveated.json` loads OFXR's `XR_APILAYER_OFXR_foveated.dll` inside the main OFXR
 layer. It asks SteamVR for `XR_EXT_eye_gaze_interaction` when offered and follows the gaze (Dynamic mode,
 holds the centre without gaze). It works on the game's own DLSS Super Resolution call: OFXR catches the
-game's DLSS evaluation and runs it as a sharp centre box plus a cheaper rest. So it needs DLSS picked in
-the game's graphics menu (it does nothing with TSR). The game's DLSS was checked to run for both eyes
+game's DLSS evaluation and runs it as a sharp centre box plus a cheaper rest. So it needs the game on DLSS
+(it does nothing with TSR); the mod turns the game's DLSS on in VR (`vr_dlss=1`, put back whenever the
+game's own settings switch it off on a level load). The game's DLSS was checked to run for both eyes
 through the mod (pctest `cases/dlss-vr`). The shipped profile sets `foveated_enabled=1`,
 `foveated_mode=1`, a 32% box and `foveated_synthesis=1`; change them in OFXR's F10 menu or that file.
+
+## Ghosting: what decides it (Dec 13 playtest)
+
+His first session with OFXR (game on TSR at 60%, fixed 2X) ghosted around moving things and text was
+hard to read. The mod log's Pacing lines showed exactly 360 game pictures every 10 s (36 of 72 Hz) all
+session, with the game thread idle in xrWaitFrame 15-23 ms of each 27.8 ms frame: the game could have
+run near 72 but fixed 2X makes every other frame up. And with the game on TSR, Hybrid had no game
+motion vectors, so it ran optical flow alone (OFXR: "can show ghosting around moving characters") at
+a quarter resolution. Fixes: the game on DLSS in VR (`vr_dlss`), OFXR's Auto multiplier with a 1X
+floor and 2X ceiling (`auto_multiplier=1`, `auto_allow_1x=1`, `auto_max_multiplier=2`: made-up frames
+only while the game can't keep up), and Hybrid's flow at half resolution (`scale=2`,
+`hybrid_flow_revision=1`). OFXR's flight log is on (`ofxr_bridge.ini` `logging_enabled=1`), so the next
+session shows whether Hybrid got the game's DLSS vectors or fell back. OFXR only uses the depth layer
+the mod sends for Neural Rendering, not for frame generation.
 
 ## Depth with every frame (built in, `xr_depth=1`)
 

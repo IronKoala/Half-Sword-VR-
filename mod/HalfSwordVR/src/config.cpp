@@ -403,6 +403,7 @@ namespace hsvr
         flag("separate_render_target", c.separate_render_target);
         num("sharpen", c.sharpen);
         num("screen_percentage", c.screen_percentage);
+        flag("vr_dlss", c.vr_dlss);
         text("extra_commands", c.extra_commands);
         flag("fix_clouds", c.fix_clouds);
         integer("cloud_mode", c.cloud_mode);
@@ -547,6 +548,8 @@ namespace hsvr
         num("foe_point_reach_cm", c.foe_point_reach_cm);
         num("foe_point_beat_s", c.foe_point_beat_s);
         num("foe_point_side_s", c.foe_point_side_s);
+        num("foe_point_side_cm", c.foe_point_side_cm);
+        flag("foe_point_beat_hands", c.foe_point_beat_hands);
         num("pose_vr_thrust_space_cm", c.pose_vr_thrust_space_cm);
         num("pose_vr_slip_chance", c.pose_vr_slip_chance);
         num("pose_vr_lean_parry_chance", c.pose_vr_lean_parry_chance);
