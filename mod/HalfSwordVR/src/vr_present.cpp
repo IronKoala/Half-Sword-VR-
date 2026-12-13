@@ -1423,6 +1423,297 @@ float PSDepth(VSOut i) : SV_Depth
             return true;
         }
 
+        void idle_pump_thread();
+
+        // First Present from the game: find its D3D12 queue and create the OpenXR session on it.
+        // ---- stand-in window pictures ----------------------------------------------------------
+        // Half Sword has AMD's frame generation built in, and that add-on gives the game its own
+        // "stand-in" pictures to draw on in place of the window's buffers; at each Present it
+        // copies the finished stand-in into the real window buffer. The game's menu pass never
+        // clears what it draws on, so wiping the real buffer (below) is not enough: old menus and
+        // old mouse pointers stay on the stand-ins wherever nothing new covers them. The stand-ins
+        // cannot be asked for, so they are recognised by that copy: any whole-picture copy into a
+        // window buffer names its source as a stand-in. They are used in turn, so once the order
+        // is known the one that comes next is wiped as well.
+        struct StandIn
+        {
+            Com<ID3D12Resource> resource;
+            uint64_t last_seen = 0;
+        };
+        std::mutex g_standin_mutex;
+        std::vector<StandIn> g_standins;              // in the order first seen, which is the order of use
+        bool g_standin_cycle_known = false;           // a source has come round again
+        ID3D12Resource* g_standin_latest = nullptr;   // source of the newest copy (identity only)
+        uint64_t g_standin_copies = 0, g_standin_wipes = 0, g_standin_restarts = 0;
+        std::atomic<ID3D12Resource*> g_window_buffers[8]; // the real window buffers (identity only)
+        std::atomic<bool> g_standin_watch{false};
+
+        using CopyResourceFn = void(STDMETHODCALLTYPE*)(ID3D12GraphicsCommandList*, ID3D12Resource*, ID3D12Resource*);
+        using CopyTextureRegionFn = void(STDMETHODCALLTYPE*)(ID3D12GraphicsCommandList*, const D3D12_TEXTURE_COPY_LOCATION*, UINT, UINT, UINT,
+                                                              const D3D12_TEXTURE_COPY_LOCATION*, const D3D12_BOX*);
+        CopyResourceFn g_original_copy_resource = nullptr;
+        CopyTextureRegionFn g_original_copy_region = nullptr;
+
+        // True when this is a copy from another picture into one of the window's buffers.
+        bool note_copy_into_window(ID3D12Resource* dst, ID3D12Resource* src)
+        {
+            if (!dst || !src || dst == src || !g_standin_watch.load(std::memory_order_relaxed)) return false;
+            bool into_window = false, from_window = false;
+            for (auto& buffer : g_window_buffers)
+            {
+                ID3D12Resource* b = buffer.load(std::memory_order_relaxed);
+                into_window = into_window || b == dst;
+                from_window = from_window || b == src;
+            }
+            if (!into_window || from_window) return false;
+            std::lock_guard<std::mutex> lock(g_standin_mutex);
+            uint64_t now = g_presents_done.load();
+            ++g_standin_copies;
+            for (StandIn& one : g_standins)
+            {
+                if (one.resource.get() != src) continue;
+                one.last_seen = now;
+                g_standin_cycle_known = true;
+                g_standin_latest = src;
+                return true;
+            }
+            // A new source. Only a picture of the window's own size counts.
+            D3D12_RESOURCE_DESC a = dst->GetDesc(), b = src->GetDesc();
+            if (b.Dimension != D3D12_RESOURCE_DIMENSION_TEXTURE2D || a.Width != b.Width || a.Height != b.Height) return true;
+            // One that turns up after the round was complete means the window was rebuilt: start again.
+            if (g_standin_cycle_known || g_standins.size() >= 8)
+            {
+                g_standins.clear();
+                g_standin_cycle_known = false;
+                ++g_standin_restarts;
+            }
+            StandIn one;
+            one.resource.assign(src);
+            one.last_seen = now;
+            g_standins.push_back(std::move(one));
+            g_standin_latest = src;
+            return true;
+        }
+
+        void STDMETHODCALLTYPE hooked_copy_resource(ID3D12GraphicsCommandList* self, ID3D12Resource* dst, ID3D12Resource* src)
+        {
+            if (note_copy_into_window(dst, src)) note_window_copy_list(self);
+            g_original_copy_resource(self, dst, src);
+        }
+
+        void STDMETHODCALLTYPE hooked_copy_region(ID3D12GraphicsCommandList* self, const D3D12_TEXTURE_COPY_LOCATION* dst, UINT x, UINT y, UINT z,
+                                                  const D3D12_TEXTURE_COPY_LOCATION* src, const D3D12_BOX* box)
+        {
+            if (dst && src && x == 0 && y == 0 && dst->Type == D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX && src->Type == D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX)
+            {
+                if (note_copy_into_window(dst->pResource, src->pResource)) note_window_copy_list(self);
+            }
+            g_original_copy_region(self, dst, x, y, z, src, box);
+        }
+
+        // The stand-in the game draws on next, if the round is known; also forgets stand-ins that
+        // are no longer used (the window was rebuilt), so that they can be freed.
+        Com<ID3D12Resource> next_standin()
+        {
+            Com<ID3D12Resource> next;
+            std::lock_guard<std::mutex> lock(g_standin_mutex);
+            uint64_t now = g_presents_done.load();
+            for (size_t i = 0; i < g_standins.size();)
+            {
+                if (g_standins[i].last_seen + 64 < now)
+                {
+                    g_standins.erase(g_standins.begin() + (std::ptrdiff_t)i);
+                    g_standin_cycle_known = false;
+                }
+                else ++i;
+            }
+            ID3D12Resource* latest = g_standin_latest;
+            g_standin_latest = nullptr; // one wipe per copy
+            if (!latest || !g_standin_cycle_known || g_standins.size() < 2) return next;
+            for (size_t i = 0; i < g_standins.size(); ++i)
+            {
+                if (g_standins[i].resource.get() != latest) continue;
+                next.assign(g_standins[(i + 1) % g_standins.size()].resource.get());
+                break;
+            }
+            return next;
+        }
+
+        template <typename Fn>
+        bool patch_vtable_slot(void** vtable, int index, void* replacement, Fn& original);
+
+        bool init_graphics(IDXGISwapChain* swapchain)
+        {
+            Com<ID3D12Device> device;
+            if (FAILED(swapchain->GetDevice(IID_PPV_ARGS(device.put()))) || !device)
+            {
+                HSVR_LOG_EVERY(10.0, "Present on a swap chain that is not Direct3D 12; ignoring it");
+                return false;
+            }
+            if (!g_original_execute)
+            {
+                HSVR_LOG_EVERY(10.0, "D3D: cannot watch the game's command queues, so VR cannot start");
+                return false;
+            }
+            Com<ID3D12CommandQueue> queue = find_game_queue(swapchain, device.get());
+            if (!queue)
+            {
+                HSVR_LOG_EVERY(10.0, "D3D: waiting to see the game's graphics queue");
+                return false;
+            }
+            g.device = device;
+            g.queue = queue;
+            g.game_swapchain = swapchain;
+            DXGI_SWAP_CHAIN_DESC sd{};
+            swapchain->GetDesc(&sd);
+            HSVR_LOG("D3D: game swap chain %ux%u format %d, buffers %u, window %p",
+                     sd.BufferDesc.Width, sd.BufferDesc.Height, (int)sd.BufferDesc.Format, sd.BufferCount, (void*)sd.OutputWindow);
+
+            XrGraphicsRequirementsD3D12KHR reqs{XR_TYPE_GRAPHICS_REQUIREMENTS_D3D12_KHR};
+            XrResult r = xr.GetD3D12GraphicsRequirementsKHR(g_instance, g_system, &reqs);
+            if (XR_FAILED(r))
+            {
+                HSVR_LOG("OpenXR: xrGetD3D12GraphicsRequirementsKHR failed: %s", xr_result_name(r));
+                return false;
+            }
+            LUID device_luid = g.device->GetAdapterLuid();
+            if (memcmp(&device_luid, &reqs.adapterLuid, sizeof(LUID)) != 0)
+            {
+                HSVR_LOG("OpenXR: WARNING the game renders on a different GPU than the headset is attached to");
+            }
+
+            XrGraphicsBindingD3D12KHR binding{XR_TYPE_GRAPHICS_BINDING_D3D12_KHR};
+            binding.device = g.device.get();
+            binding.queue = g.queue.get();
+            XrSessionCreateInfo sci{XR_TYPE_SESSION_CREATE_INFO};
+            sci.next = &binding;
+            sci.systemId = g_system;
+            XrSession session = XR_NULL_HANDLE;
+            r = xr.CreateSession(g_instance, &sci, &session);
+            if (XR_FAILED(r))
+            {
+                HSVR_LOG("OpenXR: xrCreateSession failed: %s", xr_result_name(r));
+                return false;
+            }
+            g_session.store(session);
+
+            XrReferenceSpaceCreateInfo rsci{XR_TYPE_REFERENCE_SPACE_CREATE_INFO};
+            rsci.poseInReferenceSpace.orientation.w = 1.0f;
+            rsci.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_LOCAL;
+            XrSpace local = XR_NULL_HANDLE;
+            r = xr.CreateReferenceSpace(session, &rsci, &local);
+            if (XR_FAILED(r))
+            {
+                HSVR_LOG("OpenXR: xrCreateReferenceSpace failed: %s", xr_result_name(r));
+                return false;
+            }
+            g_local_space.store(local);
+            controllers_attach(xr, session);
+
+            uint32_t format_count = 0;
+            xr.EnumerateSwapchainFormats(session, 0, &format_count, nullptr);
+            std::vector<int64_t> formats(format_count);
+            xr.EnumerateSwapchainFormats(session, format_count, &format_count, formats.data());
+            for (DXGI_FORMAT wanted : {DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, DXGI_FORMAT_B8G8R8A8_UNORM_SRGB, DXGI_FORMAT_R8G8B8A8_UNORM, DXGI_FORMAT_B8G8R8A8_UNORM})
+            {
+                if (std::find(formats.begin(), formats.end(), (int64_t)wanted) != formats.end())
+                {
+                    g.xr_format = wanted;
+                    break;
+                }
+            }
+            if (g.xr_format == DXGI_FORMAT_UNKNOWN)
+            {
+                HSVR_LOG("OpenXR: no usable 8-bit swapchain format");
+                return false;
+            }
+            HSVR_LOG("OpenXR: session created, swapchain format %d", (int)g.xr_format);
+
+            g.rtv_size = g.device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+            g.srv_size = g.device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+            for (auto& fr : g.ring)
+            {
+                if (FAILED(g.device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(fr.allocator.put())))) return false;
+            }
+            if (FAILED(g.device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, g.ring[0].allocator.get(), nullptr, IID_PPV_ARGS(g.cmd.put())))) return false;
+            g.cmd->Close();
+            if (config().wipe_standins && !g_original_copy_resource)
+            {
+                // Watch picture copies, to recognise stand-in window pictures (see note_copy_into_window).
+                void** list_vtable = *reinterpret_cast<void***>(g.cmd.get());
+                HMODULE module = nullptr;
+                wchar_t path[MAX_PATH] = L"?";
+                if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)list_vtable[17], &module) && module)
+                {
+                    GetModuleFileNameW(module, path, MAX_PATH);
+                }
+                const wchar_t* name = wcsrchr(path, L'\\');
+                name = name ? name + 1 : path;
+                bool whole = patch_vtable_slot(list_vtable, 17, reinterpret_cast<void*>(&hooked_copy_resource), g_original_copy_resource);
+                bool region = patch_vtable_slot(list_vtable, 16, reinterpret_cast<void*>(&hooked_copy_region), g_original_copy_region);
+                g_standin_watch.store(whole || region);
+                HSVR_LOG("Hook: picture copies %s (command list functions are in %ls)", whole && region ? "watched" : "could not be watched", name);
+            }
+            if (FAILED(g.device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(g.fence.put())))) return false;
+            if (!g_wcopy_fence && FAILED(g.device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(g_wcopy_fence.put())))) return false;
+            g_mod_fence.store(g.fence.get());
+            g_mod_queue.store(g.queue.get());
+            g.fence_event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+            D3D12_DESCRIPTOR_HEAP_DESC hd{};
+            hd.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
+            hd.NumDescriptors = kRing * kSrvPerFrame;
+            hd.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
+            if (FAILED(g.device->CreateDescriptorHeap(&hd, IID_PPV_ARGS(g.srv_heap.put())))) return false;
+            if (!create_blit_pipeline()) return false;
+
+            int w = shared().eye_width.load(), h = shared().eye_height.load();
+            if (!create_xr_swapchain(g.eye[0], w, h, "left eye")) return false;
+            if (!create_xr_swapchain(g.eye[1], w, h, "right eye")) return false;
+            if (config().xr_depth && g_xr_depth_extension)
+            {
+                g.depth_ok = create_eye_depth(formats, w, h); // without it VR goes on, pictures only
+                if (g.depth_ok && g_xr_synthesis_extension) g.synthesis_ok = create_eye_motion(formats);
+                g_depth_device.store(g.depth_ok ? g.device.get() : nullptr);
+            }
+            else if (config().xr_depth)
+            {
+                HSVR_LOG("OpenXR: the runtime does not take depth with the eye pictures (no XR_KHR_composition_layer_depth)");
+            }
+            if (!create_xr_swapchain(g.ui, 1920, 1080, "menu panel")) return false;
+            {
+                int ws = (std::max)(128, (std::min)(2048, config().wheel_pixels));
+                g.wheel_ok = create_xr_swapchain(g.wheel, ws, ws, "weapon wheel"); // without it VR goes on, no wheel
+            }
+            g.ready = true;
+            std::thread(idle_pump_thread).detach();
+            return true;
+        }
+
+        // ---- keeping the session alive while the headset is not showing the game -------------
+        // While the headset is asleep or showing something else, SteamVR may hand out frames very
+        // slowly. Waiting for them inside the game's Present would drag the whole game down to that
+        // pace, so in that state a helper thread runs the (empty) frame loop instead and the game
+        // runs free. The presenting thread takes the loop back once the headset shows the game.
+        std::atomic<bool> g_pump_allowed{false};
+        std::atomic<bool> g_pump_in_frame{false};
+
+        // First successful view query: remember the pose and let the engine side start.
+        void probe_first_view(XrTime time)
+        {
+            if (shared().xr_ready.load()) return;
+            FramePose probe;
+            if (!locate_views(time, probe)) return;
+            {
+                std::lock_guard<std::mutex> lock(g_pipe.mutex);
+                g_pipe.last_latched = probe;
+            }
+            HSVR_LOG("OpenXR: first view. FOV left eye %.1f/%.1f/%.1f/%.1f deg, right eye %.1f/%.1f/%.1f/%.1f deg (left/right/up/down), period %.2f ms",
+                     probe.eye[0].angle_left * kRadToDeg, probe.eye[0].angle_right * kRadToDeg, probe.eye[0].angle_up * kRadToDeg, probe.eye[0].angle_down * kRadToDeg,
+                     probe.eye[1].angle_left * kRadToDeg, probe.eye[1].angle_right * kRadToDeg, probe.eye[1].angle_up * kRadToDeg, probe.eye[1].angle_down * kRadToDeg,
+                     (double)g_frame_period.load() / 1e6);
+            shared().xr_ready.store(true);
+        }
+
         void idle_pump_thread()
         {
             for (;;)
