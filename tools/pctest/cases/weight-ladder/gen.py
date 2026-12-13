@@ -47,7 +47,11 @@ def steps(size, weapon, hands):
             t, rest = l.split(":hsvr.ctl_replay ", 1)
             track = rest.split("\\")[-1]
             l = f"{t}:hsvr.ctl_replay {REPO}\\tools\\pctest\\cases\\weight\\{track}"
+        elif "expect one_turn_r_fast" in l:
+            out.append(l)
+            l = l.split(":hsvr.")[0] + ":hsvr.expect follow_r >= -1 (record) follow: weapon's top turn rate / the controller's (p90)"
         elif l.startswith("21.5:hsvr.expect two_spin_max"):
+            out.append("21.5:hsvr.expect follow2_r >= -1 (record) follow 2H: weapon's top turn rate / the controller's (p90)")
             out.append("21.5:hsvr.expect two_wrist_mean >= 0 (record) mean deg the weapon is off the main wrist's aim")
             out.append(l)
             l = ("21.5:hsvr.expect over2_deg_r >= -1 (record) overswing 2H: median deg past the hands after a sharp stop\n"
