@@ -551,7 +551,7 @@ class App:
         ttk.Checkbutton(game2, text="mouth is the narrow end", variable=self.scab_flip_var).pack(side="left")
         ttk.Label(form, text="Install adds the weapon to the game as a new weapon: in free play's weapon list, "
                              "and/or for sale at the merchant in progression once you reach its tier (price "
-                             "empty: by tier). The tier is the weapon's rank, Beggar to Lord.",
+                             "empty: by tier; the shop only asks even prices, an odd one goes up by 1). The tier is the weapon's rank, Beggar to Lord.",
                   foreground="#777", wraplength=640).grid(row=15, column=1, columnspan=2, sticky="w", padx=8)
         ttk.Label(form, text="Damage").grid(row=12, column=0, sticky="w", **pad)
         dmg = ttk.Frame(form)

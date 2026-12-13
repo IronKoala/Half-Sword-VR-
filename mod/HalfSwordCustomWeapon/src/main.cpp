@@ -3152,7 +3152,7 @@ namespace
             rng ^= rng << 13, rng ^= rng >> 17, rng ^= rng << 5;
             put_number(pp.data(), g_pp.id_p, (double)(rng & 0x7fffffff | 1));
             int buy = pk.price > 0 ? pk.price : (int)(15 + 20 * pk.tier); // asking price
-            int stored = (std::max)(1, buy / 2);                             // the shop asks 2x
+            int stored = (std::max)(1, (buy + 1) / 2); // the shop asks 2x a whole number: an odd price rounds up by 1
             put_number(pp.data(), g_pp.price_p, stored);
             put_number(pp.data(), g_pp.tier_p, pk.tier);
             if (append_passport(stock, pp))
