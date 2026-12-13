@@ -796,6 +796,7 @@ namespace hsvr
         flag("pose_swing_cap_two_mid", c.pose_swing_cap_two_mid);
         num("pose_rest_twist_deg", c.pose_rest_twist_deg);
         flag("pose_swing_from_chest", c.pose_swing_from_chest);
+        flag("pose_swing_aim_from_chest", c.pose_swing_aim_from_chest);
         num("pose_swing_speed_fall_s", c.pose_swing_speed_fall_s);
         flag("pose_two_hand_lock_rotation", c.pose_two_hand_lock_rotation);
         {
@@ -1157,6 +1158,7 @@ namespace hsvr
         flag("player_own_gear_no_hits", c.player_own_gear_no_hits);
         flag("player_foot_hit_log", c.player_foot_hit_log);
         flag("player_item_contact_speed", c.player_item_contact_speed);
+        flag("player_item_contact_weapon_velocity", c.player_item_contact_weapon_velocity);
         flag("weapon_windup", c.weapon_windup);
         num("weapon_windup_window_s", c.weapon_windup_window_s);
         num("weapon_windup_min_cm", c.weapon_windup_min_cm);

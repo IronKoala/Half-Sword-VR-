@@ -1,0 +1,23 @@
+# stamina-loop (Dec 13, thread ajdwpv): weapon stamina with his ini (-BaseIni his installed HalfSwordVR.ini). Ladder cells replay his real Dec 7 greatsword
+# motion (bar at 2..9.5 s of the flurry); cut_min/cut_med = the stamina-aim scripted 20 s hard cuts (flat ~5-5.5 s to <=10). Run once with the installed dll
+# (before) and once with the new one (after); 2 runs each.
+r1__med_pollaxe_1h|steps-med_pollaxe_1h.txt|dev_overswing=1
+r1__med_pollaxe_2h|steps-med_pollaxe_2h.txt|dev_overswing=1
+r1__min_pollaxe_2h|steps-min_pollaxe_2h.txt|dev_overswing=1
+r1__min_mace2h_2h|steps-min_mace2h_2h.txt|dev_overswing=1
+r1__med_mace2h_2h|steps-med_mace2h_2h.txt|dev_overswing=1
+r1__min_arming_1h|steps-min_arming_1h.txt|dev_overswing=1
+r1__med_arming_1h|steps-med_arming_1h.txt|dev_overswing=1
+r1__med_bastard_2h|steps-med_bastard_2h.txt|dev_overswing=1
+r1__cut_min|steps-stamina_min.txt|test_room_foes=0
+r1__cut_med|steps-stamina_med.txt|test_room_foes=0
+r2__med_pollaxe_1h|steps-med_pollaxe_1h.txt|dev_overswing=1
+r2__med_pollaxe_2h|steps-med_pollaxe_2h.txt|dev_overswing=1
+r2__min_pollaxe_2h|steps-min_pollaxe_2h.txt|dev_overswing=1
+r2__min_mace2h_2h|steps-min_mace2h_2h.txt|dev_overswing=1
+r2__med_mace2h_2h|steps-med_mace2h_2h.txt|dev_overswing=1
+r2__min_arming_1h|steps-min_arming_1h.txt|dev_overswing=1
+r2__med_arming_1h|steps-med_arming_1h.txt|dev_overswing=1
+r2__med_bastard_2h|steps-med_bastard_2h.txt|dev_overswing=1
+r2__cut_min|steps-stamina_min.txt|test_room_foes=0
+r2__cut_med|steps-stamina_med.txt|test_room_foes=0
