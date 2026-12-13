@@ -39253,6 +39253,40 @@ namespace
                 applied_percentage = cfg.screen_percentage;
             }
         }
+        // DLSS Super Resolution in VR (vr_dlss). Dec 13 playtest: the game ran TSR (r.NGX.DLSS.Enable 0 in the log), so the
+        // bundled OFXR's Hybrid frame generation had no game motion vectors (it falls back to optical flow alone: ghosting
+        // around anything that moves) and its foveated DLSS had nothing to work on. Read twice a second, like the screen
+        // percentage above: the game applies its saved settings again when a level loads.
+        {
+            static double checked_at = -1.0;
+            static bool on_by_us = false;
+            double t = hsvr::now_seconds();
+            if (cfg.vr_dlss && (checked_at < 0.0 || t - checked_at > 0.5))
+            {
+                checked_at = t;
+                float dlss = console_variable(STR("r.NGX.DLSS.Enable"));
+                if (dlss > -900.0f && dlss < 0.5f)
+                {
+                    run_console_command(STR("r.NGX.DLSS.Enable 1"));
+                    static int lines_left = 20;
+                    if (lines_left > 0)
+                    {
+                        --lines_left;
+                        HSVR_LOG("Picture: r.NGX.DLSS.Enable 1 (vr_dlss; it read %g%s, anti-aliasing method %g, screen percentage %g)", (double)dlss,
+                                 on_by_us ? ", the game turned it off again" : "", (double)console_variable(STR("r.AntiAliasingMethod")),
+                                 (double)console_variable(STR("r.ScreenPercentage")));
+                    }
+                    on_by_us = true;
+                }
+            }
+            else if (!cfg.vr_dlss && on_by_us)
+            {
+                // Switched off in the ini while playing: hand the choice back to the game's own setting.
+                on_by_us = false;
+                run_console_command(STR("r.NGX.DLSS.Enable 0"));
+                HSVR_LOG("Picture: r.NGX.DLSS.Enable 0 (vr_dlss turned off; the game's saved choice comes back on its next level load)");
+            }
+        }
         apply_window_res(cfg);
         // The share of the eye size the engine renders at (its depth is that size): read twice a second for the presenter.
         {

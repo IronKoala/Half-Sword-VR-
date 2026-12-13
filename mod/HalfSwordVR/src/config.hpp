@@ -164,6 +164,11 @@ namespace hsvr
         // engine draws before its upscaler brings it up to full size (100 = no upscaling).
         double sharpen = -1.0;
         double screen_percentage = -1.0;
+        // 1 = in VR the game upscales with NVIDIA DLSS Super Resolution (r.NGX.DLSS.Enable 1) instead of its own TSR: sharper at the
+        // same screen_percentage, and it is what OFXR's foveated DLSS and Hybrid frame generation (game motion and depth instead
+        // of optical flow alone, much less ghosting) work from. Put back whenever the game turns it off (it applies its saved
+        // settings again on level loads). Does nothing on a card without DLSS. 0 = the game's own choice.
+        bool vr_dlss = true;
         // 1 = keep the engine's clouds in the one mode that places them correctly for the second
         // eye (see keep_clouds_correct in dllmain.cpp). 0 = leave the game's cloud mode alone.
         bool fix_clouds = true;
