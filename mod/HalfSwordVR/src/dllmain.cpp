@@ -36746,7 +36746,8 @@ namespace
         // Knocked out or asleep: his AI runs no fight then (the game's own gate), so nothing of this would be used, and
         // the distance written below would stay and be read back here as "not fighting" (Dec 13 playtest: 13 of 57
         // back-offs ended so one tick after they began). While he backs off, that distance is ours, so it is not asked.
-        // His consciousness is read from his Willie too: the AI's own flag is one tick old when a blow has just put him out.
+        // "Out" is his Willie's consciousness at 10 or less, the game's own line; the AI's copy of it is refreshed only
+        // every 0.1-0.2 s (test round 2: a back-off begun as he came to was ended by the stale copy and begun again).
         BackOff* cur = it != g_back_off.end() ? &it->second : nullptr;
         const bool ours = cur && cur->on;
         const char* skip = bool_property(context, STR("DED")) ? "dead"
@@ -36754,7 +36755,7 @@ namespace
                            : bool_property(context, STR("Looting")) ? "looting"
                            : bool_property(context, STR("My Give Up")) ? "he gave up"
                            : (bool_property(context, STR("Target Fallen")) || bool_property(context, STR("Target Give Up"))) ? "his target is down"
-                           : (!bool_property(context, STR("Not Stunned")) || (cons >= 0.0 && cons <= 10.0) || bool_property(context, STR("My Pawn Asleep"))) ? "knocked out"
+                           : ((cons >= 0.0 && cons <= 10.0) || bool_property(context, STR("My Pawn Asleep"))) ? "knocked out"
                            : (!bool_property(context, STR("Target Engaged")) || (!ours && (dist < 0.0 || dist >= 9999.0))) ? "not fighting"
                            : stamina < 0.0 ? "no stamina value"
                            : nullptr;
