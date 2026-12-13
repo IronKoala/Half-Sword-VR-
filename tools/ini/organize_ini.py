@@ -54,6 +54,7 @@ LAYOUT = [
     ('Picture quality and performance', 'Resolution, sharpness, lighting.', [
         ('render_scale', 'Per-eye resolution as a share of what the headset asks for (1.0 = full).'),
         ('screen_percentage', "Share of the eye the engine draws before upscaling (50-100; -1 = game's own)."),
+        ('vr_dlss', "1 = in VR the game upscales with NVIDIA DLSS instead of its own TSR (sharper; the bundled frame generation and foveated DLSS need it); 0 = the game's own choice."),
         ('sharpen', "0 = none, 0.5-1 = crisper (-1 = game's own)."),
         ('light_samples', "Bounce-light density: one sample per this many pixels (game 64 flickers; 32/16/8 denser and slower; 0 = game's)."),
         ('gamma_mode', '0 auto, 1 always decode sRGB, 2 never.'),
