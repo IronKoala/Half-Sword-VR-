@@ -1,0 +1,25 @@
+# stamina-cost flat round 2 (Dec 13): flat burn with the held-LMB fix; 3 mouse patterns; -BaseIni his ini; 2 runs.
+r1__flat2_med_mace1h_waggle|steps-flat2_med_mace1h_waggle.txt|test_room_foes=0
+r1__flat2_med_mace1h_sweep|steps-flat2_med_mace1h_sweep.txt|test_room_foes=0
+r1__flat2_med_mace1h_single|steps-flat2_med_mace1h_single.txt|test_room_foes=0
+r1__flat2_med_arming_waggle|steps-flat2_med_arming_waggle.txt|test_room_foes=0
+r1__flat2_med_arming_sweep|steps-flat2_med_arming_sweep.txt|test_room_foes=0
+r1__flat2_med_arming_single|steps-flat2_med_arming_single.txt|test_room_foes=0
+r1__flat2_min_arming_waggle|steps-flat2_min_arming_waggle.txt|test_room_foes=0
+r1__flat2_min_arming_sweep|steps-flat2_min_arming_sweep.txt|test_room_foes=0
+r1__flat2_min_arming_single|steps-flat2_min_arming_single.txt|test_room_foes=0
+r1__flat2_giga_arming_waggle|steps-flat2_giga_arming_waggle.txt|test_room_foes=0
+r1__flat2_giga_arming_sweep|steps-flat2_giga_arming_sweep.txt|test_room_foes=0
+r1__flat2_giga_arming_single|steps-flat2_giga_arming_single.txt|test_room_foes=0
+r2__flat2_med_mace1h_waggle|steps-flat2_med_mace1h_waggle.txt|test_room_foes=0
+r2__flat2_med_mace1h_sweep|steps-flat2_med_mace1h_sweep.txt|test_room_foes=0
+r2__flat2_med_mace1h_single|steps-flat2_med_mace1h_single.txt|test_room_foes=0
+r2__flat2_med_arming_waggle|steps-flat2_med_arming_waggle.txt|test_room_foes=0
+r2__flat2_med_arming_sweep|steps-flat2_med_arming_sweep.txt|test_room_foes=0
+r2__flat2_med_arming_single|steps-flat2_med_arming_single.txt|test_room_foes=0
+r2__flat2_min_arming_waggle|steps-flat2_min_arming_waggle.txt|test_room_foes=0
+r2__flat2_min_arming_sweep|steps-flat2_min_arming_sweep.txt|test_room_foes=0
+r2__flat2_min_arming_single|steps-flat2_min_arming_single.txt|test_room_foes=0
+r2__flat2_giga_arming_waggle|steps-flat2_giga_arming_waggle.txt|test_room_foes=0
+r2__flat2_giga_arming_sweep|steps-flat2_giga_arming_sweep.txt|test_room_foes=0
+r2__flat2_giga_arming_single|steps-flat2_giga_arming_single.txt|test_room_foes=0
