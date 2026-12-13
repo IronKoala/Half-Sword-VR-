@@ -34866,9 +34866,22 @@ namespace
             // (Not a weapon the hold already has: the game sets this mid-swing too, and skipping those ticks removed the
             // hold's joint for 2-4 ticks during fast two-hand swings, throwing the weapon 31-61 cm off the hands in tests
             // 2026-11-23, every ~1 s with a slap logged on that hand.)
-            if (side == 1 && !(g_hold[1].weapon == weapon && g_hold[1].have_last))
+            // Not one the mod's own grab took (a pending grip of the mod's: it lands where the hand touched it, not on the game's
+            // grip, and keep_pending_in_hand holds it where it lay until the hold starts). Waiting on the game's reel there left
+            // the game's hand joint reeling it in against those teleports every tick: the game's own hand burn reads that joint
+            // (|lin| + |ang| of GetConstraintForce x 0.01 ...), and it read 39873 N on the 2H axe grab of the Dec 13 playtest
+            // (marker 4, 665.0-665.15: Stamina Burn 607.87, bar 100 -> 28.7 in four ticks, the mod's own burn 0). Flat never
+            // teleports a reeling weapon, so its reel costs nothing much. The left hand never waited (this check is the right
+            // hand's only): its grabs start the hold, and free the game's joint, on the first tick.
+            const bool mod_grip = g_pending_item[side] == weapon && g_pending_free[side].set;
+            if (side == 1 && !(g_hold[1].weapon == weapon && g_hold[1].have_last) && !mod_grip)
                 if (FProperty* p = prop_chain(pawn, STR("R Hand Soft Attach Distance")))
                     if (number_property(pawn, p) > 0.0) continue;
+            if (side == 1 && mod_grip && g_hold[1].weapon != weapon)
+                if (FProperty* p = prop_chain(pawn, STR("R Hand Soft Attach Distance")))
+                    if (double sa = number_property(pawn, p); sa > 0.0)
+                        HSVR_LOG("Hold: right hand: %ls taken by the mod's grip; the game's reel (soft attach %.1f cm) not waited for, its joint freed now",
+                                 weapon->GetName().c_str(), sa);
             if (side == 1 && g_hold[1].weapon == weapon && g_hold[1].have_last)
                 if (FProperty* p = prop_chain(pawn, STR("R Hand Soft Attach Distance")))
                     if (double sa = number_property(pawn, p); sa > 0.0)

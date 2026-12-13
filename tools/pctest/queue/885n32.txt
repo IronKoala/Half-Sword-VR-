@@ -1,0 +1,23 @@
+THREAD 885n32 "Stop weapon grab draining stamina" (branch claude/project-thread-885n32, based on claude/project-thread-xtu749
+ab7eb45d = the installed dll D8EC1BB9).
+
+Dec 13 marker 4: right-hand grab of the 2H axe, bar 100 -> 28.7 in four ticks. Cause (log 665.0-665.15): the right hand waited
+for the game's reel (R Hand Soft Attach Distance > 0) before the mod's hold started, while keep_pending_in_hand teleported the item
+back to where it lay every tick; the game's hand joint read 39873 N and the game's hand burn (from that joint) made Stamina Burn
+607.87. Change: a grab the mod's own grip took no longer waits for the game's reel (the left hand never did); the hold starts and
+frees the game's joint on the first tick.
+
+ROUND r1: BUILD, BEFORE/AFTER RIG RUN, INSTALL
+0. Half Sword (his game) must not be running. If it is, he is playing: run nothing, wait until it has been closed for 10 minutes.
+1. Build the tip. Report the dll SHA1.
+2. On one free test copy (one no other thread's run is using), run tools\pctest\cases\grab-burn\list.txt twice, -NoConfirm:
+   a) -Dll = the installed dll (backup of D8EC1BB9; BEFORE), b) -Dll = the new build (AFTER).
+   For every case quote: the expect lines (stamina before/after, burn_max, burn_int, held), and from the copy's HalfSwordVR.log the
+   "Hold: right hand: ... not waited for" line (AFTER only), the first "Hold: ... trails" / "HoldSpike" lines after each grab, and
+   the "Stamina:" lines in the second after each squeeze.
+   Pass = AFTER right-hand burn_int under 10 on every case and no worse than BEFORE on left-hand cases; no crash; held = 1.
+3. INSTALL if step 2 passes (standing rule, Matthew cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf). Checks before copying:
+   Half Sword closed; installed main.dll SHA1 starts D8EC1BB9 and `git merge-base --is-ancestor ab7eb45d HEAD` passes; else STOP
+   and report (another thread installed: tell me the new SHA1). Back up installed dll + HalfSwordVR.ini + current save to a new
+   private\backup-<UTC>-install-885n32-<short sha> folder. Copy main.dll only. Leave xr_layers (OFXR) and his ini untouched.
+   Report new dll SHA1 + CRC32 and the backup path.
