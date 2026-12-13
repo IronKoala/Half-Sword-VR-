@@ -2508,6 +2508,7 @@ namespace
     hsvr::Vec3 g_fake_sheathe_axis{}; // hsvr.arm_move 12: the scabbard line the test hand lines the blade up with
     std::atomic<double> g_fake_thrust_up{-5.0};
     std::atomic<double> g_fake_thrust_side{0.0}; // hsvr.arm_move 10/22 5th number: the right hand this far to his right (- = left, cm; 27ijkn aim)
+    std::atomic<double> g_fake_fwd{0.0}; // test: hsvr.arm_move 22 6th number: the right hand this far forward (cm)
     std::atomic<double> g_fake_roll_deg[2]{0.0, 0.0}; // test aid hsvr.hand_roll: the fake hand turned about the forward axis
     std::atomic<double> g_fake_hand_shift[2][3]{}; // test aid hsvr.hand_to_foe_bone: the fake hand moved this far (world cm)
     std::atomic<double> g_fake_yaw_deg[2]{0.0, 0.0}; // test aid hsvr.hand_yaw: the fake hand turned about the vertical (a neck wrench)
@@ -3757,7 +3758,7 @@ namespace
                 double from = g_fake_thrust_up.load(), to = g_fake_two_up.load();
                 double moved = speed * (now - since);
                 double up = side == 1 ? (to >= from ? (std::min)(to, from + moved) : (std::max)(to, from - moved)) : 0.0;
-                local = Vec3{40.0, out * 15.0 + (side == 1 ? g_fake_thrust_side.load() : 0.0), -10.0 + up};
+                local = Vec3{40.0 + (side == 1 ? g_fake_fwd.load() : 0.0), out * 15.0 + (side == 1 ? g_fake_thrust_side.load() : 0.0), -10.0 + up};
             }
             else if (mode == 4) local = Vec3{15.0, out * 15.0, 45.0};
             else if (mode == 5) local = Vec3{45.0, out * 15.0, -175.0}; // under the floor: the weapon is stopped by the ground
@@ -25927,10 +25928,13 @@ namespace
                             nested_number(joint, {STR("ConstraintInstance"), f, STR("Z")})};
             };
             Vec3 p2 = n3(STR("Pos2")), a2 = n3(STR("PriAxis2")), s2 = n3(STR("SecAxis2"));
-            HSVR_LOG("Spring trace: %s held (%.1f %.1f %.1f) shoulder (%.1f %.1f %.1f) past %.1f; controller point (%.1f %.1f %.1f) hand point (%.1f %.1f %.1f) "
-                     "anchor (%.1f %.1f %.1f); Pos2 (%.1f %.1f %.1f) PriAxis2 (%.2f %.2f %.2f) SecAxis2 (%.2f %.2f %.2f); target (%.1f %.1f %.1f)",
-                     L ? "left" : "right", held.x, held.y, held.z, sh.x, sh.y, sh.z, past, g.ctl_p.x, g.ctl_p.y, g.ctl_p.z, x1.x, x1.y, x1.z, want.x, want.y,
-                     want.z, p2.x, p2.y, p2.z, a2.x, a2.y, a2.z, s2.x, s2.y, s2.z, tgt.x, tgt.y, tgt.z);
+            Vec3 cpt = g.ctl_p + g.ctl_q.rotate(pos1);
+            Vec3 pel = body ? socket_location(comp, bone_fname("pelvis")) : Vec3{0, 0, 0};
+            HSVR_LOG("Spring trace: %s past %.1f |Pos1| %.1f reach %.1f; drawn hand point to held %.1f, controller point to held %.1f; pelvis (%.1f %.1f %.1f); held (%.1f %.1f %.1f) "
+                     "shoulder (%.1f %.1f %.1f) controller point (%.1f %.1f %.1f) hand point (%.1f %.1f %.1f) anchor (%.1f %.1f %.1f); Pos2 (%.1f %.1f %.1f) "
+                     "PriAxis2 (%.2f %.2f %.2f) SecAxis2 (%.2f %.2f %.2f)",
+                     L ? "left" : "right", past, length(pos1), reach, length(x1 - held), length(cpt - held), pel.x, pel.y, pel.z, held.x, held.y, held.z, sh.x,
+                     sh.y, sh.z, cpt.x, cpt.y, cpt.z, x1.x, x1.y, x1.z, want.x, want.y, want.z, p2.x, p2.y, p2.z, a2.x, a2.y, a2.z, s2.x, s2.y, s2.z);
         }
         static double log_at[2] = {-10.0, -10.0};
         if (now - log_at[side] >= 0.5)
@@ -45401,6 +45405,51 @@ namespace
                 if (!woken) HSVR_LOG("Script: hsvr.foe_wake: no foe found");
                 continue;
             }
+            if (entry.command == "hsvr.foe_bone_masses")
+            {
+                // Test: every bone of the first other Willie: GetBoneMass scaled / unscaled (their ratio is that body's mass scale).
+                UObject* pawn = nullptr;
+                find_pawn_mesh(&pawn);
+                UObject* foe = nullptr;
+                std::vector<UObject*> all;
+                find_all_of(STR("Willie_BP_C"), all);
+                for (UObject* o : all)
+                    if (o && o != pawn && object_alive(o) && o->GetName().rfind(STR("Default__"), 0) != 0) { foe = o; break; }
+                UObject* fm = foe ? object_property(foe, STR("Mesh")) : nullptr;
+                if (!fm) continue;
+                Call n(fm, STR("GetNumBones"));
+                int count = n.run() ? n.integer() : 0;
+                double ts = 0.0, tu = 0.0;
+                std::string line;
+                for (int i = 0; i < count && i < 1024; ++i)
+                {
+                    Call bn(fm, STR("GetBoneName"));
+                    if (FProperty* p = bn.param(STR("BoneIndex"))) *reinterpret_cast<int32_t*>(bn.buffer.data() + p->GetOffset_Internal()) = i;
+                    bn.run();
+                    FProperty* rp = bn.param(STR("ReturnValue"));
+                    if (!rp) break;
+                    FName name = *reinterpret_cast<FName*>(bn.buffer.data() + rp->GetOffset_Internal());
+                    double ms[2] = {0, 0};
+                    for (int s = 0; s < 2; ++s)
+                    {
+                        Call m(fm, STR("GetBoneMass"));
+                        m.name(STR("BoneName"), name);
+                        m.flag(STR("bScaleMass"), s == 0);
+                        if (m.run()) ms[s] = m.number();
+                    }
+                    if (ms[0] <= 0.0 && ms[1] <= 0.0) continue;
+                    ts += ms[0], tu += ms[1];
+                    std::wstring w = name.ToString();
+                    char buf[160];
+                    snprintf(buf, sizeof buf, "%s %.2f/%.2f x%.2f; ", std::string(w.begin(), w.end()).c_str(), ms[0], ms[1], ms[1] > 0.0 ? ms[0] / ms[1] : 0.0);
+                    line += buf;
+                }
+                Call gm(fm, STR("GetMass"));
+                double whole = gm.run() ? gm.number() : -1.0;
+                HSVR_LOG("Script: foe bone masses on %ls: GetMass %.1f kg, scaled sum %.1f, unscaled sum %.1f; Health %.1f; bone scaled/unscaled xscale: %s", foe->GetName().c_str(),
+                         whole, ts, tu, read_number_variable(foe, STR("Health")), line.c_str());
+                continue;
+            }
             if (entry.command.rfind("hsvr.foe_set ", 0) == 0)
             {
                 // Test: the same on the first other Willie, e.g. "hsvr.foe_set Give Up 1" (he yields).
@@ -47785,7 +47834,9 @@ namespace
                 g_fake_arm_epoch.fetch_add(1);
                 int mode_arg = 0;
                 double a1 = 0, a2 = 0, a3 = 0, a4 = 0;
-                int got = sscanf(entry.command.c_str() + 14, "%d %lf %lf %lf %lf", &mode_arg, &a1, &a2, &a3, &a4);
+                double a5 = 0;
+                int got = sscanf(entry.command.c_str() + 14, "%d %lf %lf %lf %lf %lf", &mode_arg, &a1, &a2, &a3, &a4, &a5);
+                if (mode_arg == 22) g_fake_fwd.store(got >= 6 ? a5 : 0.0);
                 if ((mode_arg == 10 || mode_arg == 22) && got >= 5) g_fake_thrust_side.store(a4);
                 else if (mode_arg != 22) g_fake_thrust_side.store(0.0);
                 if (got >= 2) g_fake_two_up.store(a1);
