@@ -1,0 +1,11 @@
+# 5r52lg round 1 (2026-12-13, "Fix neck snap quick twist"): why the quick-twist cases never reach the twist.
+# Plain cases log, on a missed grab, the hand's distance to his Head bone vs his Head's collision (test runs only).
+# _gb cases take his Head straight to the game's latch (hsvr.grab_bone) so the twist itself is tested.
+quick_weak|steps-quick_weak.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+quick_strong|steps-quick_strong.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+two_hand_head_70|steps-two_hand_head_70.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+quick_weak_gb|steps-quick_weak_gb.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+quick_strong_gb|steps-quick_strong_gb.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+two_hand_head_70_gb|steps-two_hand_head_70_gb.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+quick_weak_gb2|steps-quick_weak_gb.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+quick_strong_gb2|steps-quick_strong_gb.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar

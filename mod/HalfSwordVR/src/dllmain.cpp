@@ -2522,6 +2522,11 @@ namespace
         double cm = 0.0, up = 0.0;
     };
     FakeHandFollow g_fake_follow[2];
+    // Test aid "hsvr.grab_bone <side> <bone>" ("off" clears): that hand's next squeeze takes the nearest foe's <bone> (within 60 cm of
+    // the hand) straight to the game's latch, without the overlap search. The rig's frozen foe is unfrozen in the squeeze's own tick,
+    // and the overlap then missed his mesh with the hand on his head bone (xutl10 r5/r6), so the quick-twist cases never reached the
+    // twist. Test runs only (dev_script set).
+    std::string g_test_grab_bone[2];
     bool held_neck_axis(int side, hsvr::Vec3& axis); // that axis (his neck's along-bone axis), while the hand holds a body
     std::atomic<double> g_carry_log_until{0.0};       // test aid hsvr.carry_log <s>: every-tick carry lines until then
     double blade_length(UObject* w);
@@ -11283,6 +11288,39 @@ namespace
             best_bone = bone;
             best_point = d > 0.0 ? closest.vec(STR("OutPointOnBody")) : at;
         }
+        if (!cfg.dev_script.empty() && !g_test_grab_bone[side].empty())
+        {
+            FName tb = bone_fname(g_test_grab_bone[side].c_str());
+            std::vector<UObject*> ws;
+            find_all_of(STR("Willie_BP_C"), ws);
+            UObject* tm = nullptr;
+            double td = 60.0;
+            for (UObject* wv : ws)
+            {
+                if (!wv || wv == pawn || wv->GetName().rfind(STR("Default__"), 0) == 0) continue;
+                UObject* wm = object_property(wv, STR("Mesh"));
+                if (!wm) continue;
+                double dd = length(socket_location(wm, tb) - at);
+                if (dd < td) td = dd, tm = wm;
+            }
+            if (tm)
+            {
+                Call cp(tm, STR("GetClosestPointOnCollision"));
+                cp.three(STR("Point"), at.x, at.y, at.z);
+                cp.name(STR("BoneName"), tb);
+                cp.run();
+                double cd = cp.number();
+                HSVR_LOG("Grab: (test hsvr.grab_bone) %s grip takes %ls bone %ls: hand %.1f cm from the bone, %.1f cm from its collision (the search had %ls)", hand,
+                         tm->GetName().c_str(), tb.ToString().c_str(), td, cd, best ? best_bone.ToString().c_str() : STR("nothing"));
+                best = tm;
+                best_bone = tb;
+                best_d = cd >= 0.0 ? cd : td;
+                best_point = cd > 0.0 ? cp.vec(STR("OutPointOnBody")) : (cd == 0.0 ? at : socket_location(tm, tb));
+            }
+            else
+                HSVR_LOG("Grab: (test hsvr.grab_bone) %s grip: no foe's %s within 60 cm of the hand", hand, g_test_grab_bone[side].c_str());
+            g_test_grab_bone[side].clear();
+        }
         if (!best && still && item_near)
         {
             Call oc(still, STR("GetOwner"));
@@ -11312,6 +11350,39 @@ namespace
         if (!best)
         {
             HSVR_LOG("Grab: %s grip squeezed, nothing to grab within %.0f cm (overlapping: %ls)", hand, cfg.pose_grab_radius_cm, seen.empty() ? STR("none") : seen.c_str());
+            if (!cfg.dev_script.empty())
+            {
+                // Test runs only: where each near Willie's body is for the engine's queries (his Head bone vs his Head's collision),
+                // since the overlap above missed his mesh with the hand on his head bone (xutl10 r5/r6 quick cases).
+                std::vector<UObject*> ws;
+                find_all_of(STR("Willie_BP_C"), ws);
+                for (UObject* wv : ws)
+                {
+                    if (!wv || wv == pawn || wv->GetName().rfind(STR("Default__"), 0) == 0) continue;
+                    UObject* wm = object_property(wv, STR("Mesh"));
+                    if (!wm) continue;
+                    FName hb = bone_fname("head");
+                    Vec3 hs = socket_location(wm, hb);
+                    if (length(hs - at) > 100.0) continue;
+                    Vec3 hp{0, 0, 0};
+                    Call cp(wm, STR("GetClosestPointOnCollision"));
+                    cp.three(STR("Point"), at.x, at.y, at.z);
+                    cp.name(STR("BoneName"), hb);
+                    cp.run();
+                    double hd = cp.number();
+                    if (hd > 0.0) hp = cp.vec(STR("OutPointOnBody"));
+                    Call sm(wm, STR("IsSimulatingPhysics"));
+                    sm.name(STR("BoneName"), hb);
+                    sm.run();
+                    FProperty* smp = sm.param(STR("ReturnValue"));
+                    Call ce(wm, STR("GetCollisionEnabled"));
+                    ce.run();
+                    FProperty* cr = ce.param(STR("ReturnValue"));
+                    HSVR_LOG("Grab: (test) %ls: hand %.1f cm from his Head bone, %.1f cm from his Head's collision (point %.0f %.0f %.0f), Head simulating %d, mesh collision %d",
+                             wv->GetName().c_str(), length(hs - at), hd, hp.x, hp.y, hp.z, smp ? (int)*(sm.buffer.data() + smp->GetOffset_Internal()) : -1,
+                             cr ? (int)*(ce.buffer.data() + cr->GetOffset_Internal()) : -1);
+                }
+            }
             return false;
         }
         Call owner_call(best, STR("GetOwner"));
@@ -17623,9 +17694,16 @@ namespace
             d = (want - hand) * gain;
             static double flog[2] = {-10.0, -10.0};
             if (gain < 1.0 && hsvr::now_seconds() - flog[sd] >= 0.1 && (flog[sd] = hsvr::now_seconds(), true))
-                HSVR_LOG("Script: fake hand %d to the foe's %s: grab point %.1f cm from where it should be, shift (%.0f, %.0f, %.0f) cm, player at (%.0f, %.0f), foe bone at (%.0f, %.0f, %.0f)",
-                           sd, bone.c_str(), length(want - hand), g_fake_hand_shift[sd][0].load(), g_fake_hand_shift[sd][1].load(), g_fake_hand_shift[sd][2].load(),
+            {
+                // How far the grab point is from that bone's collision body (the engine's queries see the body, not the bone).
+                Call cp(fm, STR("GetClosestPointOnCollision"));
+                cp.three(STR("Point"), hand.x, hand.y, hand.z);
+                cp.name(STR("BoneName"), bone_fname(bone.c_str()));
+                cp.run();
+                HSVR_LOG("Script: fake hand %d to the foe's %s: grab point %.1f cm from where it should be, %.1f cm from its collision, shift (%.0f, %.0f, %.0f) cm, player at (%.0f, %.0f), foe bone at (%.0f, %.0f, %.0f)",
+                           sd, bone.c_str(), length(want - hand), cp.number(), g_fake_hand_shift[sd][0].load(), g_fake_hand_shift[sd][1].load(), g_fake_hand_shift[sd][2].load(),
                            socket_location(pm, bone_fname("pelvis")).x, socket_location(pm, bone_fname("pelvis")).y, want.x, want.y, want.z);
+            }
             g_fake_hand_shift[sd][0].store(g_fake_hand_shift[sd][0].load() + d.x);
             g_fake_hand_shift[sd][1].store(g_fake_hand_shift[sd][1].load() + d.y);
             g_fake_hand_shift[sd][2].store(g_fake_hand_shift[sd][2].load() + d.z);
@@ -43214,6 +43292,7 @@ namespace
             g_fake_yaw_deg[i].store(0.0); for (auto& v : g_fake_hand_shift[i]) v.store(0.0);
             g_fake_yaw_neck[i].store(false);
             g_fake_follow[i] = FakeHandFollow{};
+            g_test_grab_bone[i].clear();
             g_fake_trigger[i].store(-1.0f);
             g_fake_squeeze[i].store(-1.0f);
             g_fake_thumb[i].store(-1.0f);
@@ -45995,6 +46074,16 @@ namespace
                 char about[16] = {0};
                 sscanf(entry.command.c_str() + 14, "%d %lf %15s", &sd, &deg, about);
                 if (sd == 0 || sd == 1) g_fake_yaw_deg[sd].store(deg), g_fake_yaw_neck[sd].store(std::string(about) == "neck");
+                continue;
+            }
+            if (entry.command.rfind("hsvr.grab_bone ", 0) == 0)
+            {
+                int sd = 1;
+                char bc[64] = {0};
+                sscanf(entry.command.c_str() + 15, "%d %63s", &sd, bc);
+                sd = sd != 0 ? 1 : 0;
+                g_test_grab_bone[sd] = std::string(bc) == "off" ? std::string() : std::string(bc);
+                HSVR_LOG("Script: hsvr.grab_bone %d %s", sd, g_test_grab_bone[sd].empty() ? "off" : g_test_grab_bone[sd].c_str());
                 continue;
             }
             if (entry.command.rfind("hsvr.hand_to_foe_bone ", 0) == 0)
