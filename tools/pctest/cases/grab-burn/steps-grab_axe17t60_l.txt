@@ -1,0 +1,23 @@
+# Dec 13 playtest marker 4 (thread 885n32): grabbing the 2H axe with the right hand cost 100 -> 28.7 stamina in four ticks.
+# The game's hand joint reeled the item in (soft attach) while the mod held it where it lay; the game's hand burn read that
+# joint (39873 N, Stamina Burn 607.87). Here the item is spawned turned 60 deg about world X with the point -17 cm along its
+# length from its origin at the left hand, so the mod's grip seats it off how the game seats it. burn_int ~ points of the bar.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+1.9:hsvr.expect held_l = 0 hand empty
+2.5:hsvr.arm_move 1
+3.0:hsvr.spawn /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/ModularWeaponBP_Axe.ModularWeaponBP_Axe_C tilt 60 haft -17 left
+3.05:hsvr.burn_watch
+3.05:hsvr.mark
+3.08:hsvr.expect stamina >= 0 (record) bar before the grab
+3.1:hsvr.squeeze 0 1
+4.1:hsvr.expect held_l = 1 taken
+4.15:hsvr.expect burn_max >= 0 (record) the game's worst Stamina Burn tick in the second after the squeeze
+4.2:hsvr.expect stamina >= 0 (record) bar 1 s after the grab
+4.25:hsvr.expect burn_int <= 10 the grab cost under 10 points of stamina (Dec 13: ~70)
+5.5:hsvr.squeeze 0 0
+6:quit

@@ -35329,9 +35329,33 @@ namespace
             // (Not a weapon the hold already has: the game sets this mid-swing too, and skipping those ticks removed the
             // hold's joint for 2-4 ticks during fast two-hand swings, throwing the weapon 31-61 cm off the hands in tests
             // 2026-11-23, every ~1 s with a slap logged on that hand.)
-            if (side == 1 && !(g_hold[1].weapon == weapon && g_hold[1].have_last))
+            // Not one the mod's own grab took (a pending grip of the mod's: it lands where the hand touched it, not on the game's
+            // grip, and keep_pending_in_hand holds it where it lay until the hold starts). Waiting on the game's reel there left
+            // the game's hand joint reeling it in against those teleports every tick: the game's own hand burn reads that joint
+            // (|lin| + |ang| of GetConstraintForce x 0.01 ...), and it read 39873 N on the 2H axe grab of the Dec 13 playtest
+            // (marker 4, 665.0-665.15: Stamina Burn 607.87, bar 100 -> 28.7 in four ticks, the mod's own burn 0). Flat never
+            // teleports a reeling weapon, so its reel costs nothing much. The left hand never waited (this check is the right
+            // hand's only): its grabs start the hold, and free the game's joint, on the first tick.
+            const bool mod_grip = g_pending_item[side] == weapon && g_pending_free[side].set && !cfg.dev_grab_wait_reel;
+            if (side == 1 && !(g_hold[1].weapon == weapon && g_hold[1].have_last) && !mod_grip)
                 if (FProperty* p = prop_chain(pawn, STR("R Hand Soft Attach Distance")))
-                    if (number_property(pawn, p) > 0.0) continue;
+                    if (double sa = number_property(pawn, p); sa > 0.0)
+                    {
+                        // What the wait costs (test grab-burn): the game's reel, its joint's force and its own hand burn, each tick.
+                        double jf = -1.0;
+                        {
+                            Call gf(joint, STR("GetConstraintForce"));
+                            if (gf.run()) jf = hsvr::length(gf.vec(STR("OutLinearForce"))) + hsvr::length(gf.vec(STR("OutAngularForce")));
+                        }
+                        HSVR_LOG("Hold: right hand waits on the game's reel of %ls: soft attach %.1f cm, its joint |lin|+|ang| %.0f, the game's R Hand Stamina Burn Rate %.1f, Stamina %.1f",
+                                       weapon->GetName().c_str(), sa, jf, read_number_variable(pawn, STR("R Hand Stamina Burn Rate")), read_number_variable(pawn, STR("Stamina")));
+                        continue;
+                    }
+            if (side == 1 && mod_grip && g_hold[1].weapon != weapon)
+                if (FProperty* p = prop_chain(pawn, STR("R Hand Soft Attach Distance")))
+                    if (double sa = number_property(pawn, p); sa > 0.0)
+                        HSVR_LOG("Hold: right hand: %ls taken by the mod's grip; the game's reel (soft attach %.1f cm) not waited for, its joint freed now",
+                                 weapon->GetName().c_str(), sa);
             if (side == 1 && g_hold[1].weapon == weapon && g_hold[1].have_last)
                 if (FProperty* p = prop_chain(pawn, STR("R Hand Soft Attach Distance")))
                     if (double sa = number_property(pawn, p); sa > 0.0)
@@ -47305,6 +47329,33 @@ namespace
                 // "... mesh <static mesh asset path>": the spawned actor's "Mesh" component gets that
                 // mesh (BP_Physical_Clutter_Spawner picks a random one in its construction script;
                 // e.g. /Game/Assets/Props/Cooking_Utencils/Meshes/SM_Prop_Cooking_Kettle_001.SM_Prop_Cooking_Kettle_001).
+                // "... haft <cm>" (test grab-burn, thread 885n32): spawned so that the point <cm> along its own Z (its length;
+                // 0 = its origin, the game's grip anchor) is at the hand, so a grab there is off the game's grip by that much
+                // (Dec 13 marker 4: the 2H axe was taken 16.7 cm down its haft from the game's grip).
+                // "... tilt <deg>" (before haft): spawned turned that much about world X, so the mod's grip seats it turned from how
+                // the game seats it (marker 4: "seats it as the game seats it (25 deg from how it was)").
+                double haft_cm = 0.0, tilt_deg = 0.0;
+                bool haft = false;
+                {
+                    size_t tp = rest.find(" tilt ");
+                    if (tp != std::string::npos)
+                    {
+                        tilt_deg = atof(rest.c_str() + tp + 6);
+                        size_t hp2 = rest.find(" haft ", tp);
+                        std::string after = hp2 != std::string::npos ? rest.substr(hp2) : std::string();
+                        rest.resize(tp);
+                        rest += after;
+                    }
+                }
+                {
+                    size_t hp = rest.find(" haft ");
+                    if (hp != std::string::npos)
+                    {
+                        haft_cm = atof(rest.c_str() + hp + 6);
+                        haft = true;
+                        rest.resize(hp);
+                    }
+                }
                 std::wstring mesh_path;
                 // "... scale <s>" (after the mesh): the Mesh component's world scale, e.g. the Yard's 22.2 kg rock
                 // is SM_Environment_Purgatory_Rock_Small_C_001 at scale 0.336.
@@ -47344,6 +47395,9 @@ namespace
                     continue;
                 }
                 hsvr::Vec3 at = hand_grab_point(mesh, spawn_side) + hsvr::Vec3{0, 0, 6.0};
+                const double tilt_h = tilt_deg * 0.5 / 57.2957795;
+                const hsvr::Quat spawn_rot{std::sin(tilt_h), 0.0, 0.0, std::cos(tilt_h)};
+                if (haft) at = hand_grab_point(mesh, spawn_side) - spawn_rot.rotate(hsvr::Vec3{0, 0, haft_cm}); // that point of its length at the hand
                 if (spawn_under)
                 {
                     const hsvr::Vec3 me = actor_location(pawn);
@@ -47359,8 +47413,14 @@ namespace
                         if (FProperty* w = struct_member(struct_type(r), STR("W")))
                         {
                             uint8_t* wat = tat + r->GetOffset_Internal() + w->GetOffset_Internal();
-                            if (w->GetClass().GetName() == STR("DoubleProperty")) *reinterpret_cast<double*>(wat) = 1.0;
-                            else *reinterpret_cast<float*>(wat) = 1.0f;
+                            if (w->GetClass().GetName() == STR("DoubleProperty")) *reinterpret_cast<double*>(wat) = spawn_rot.w;
+                            else *reinterpret_cast<float*>(wat) = (float)spawn_rot.w;
+                            if (FProperty* x = struct_member(struct_type(r), STR("X")))
+                            {
+                                uint8_t* xat = tat + r->GetOffset_Internal() + x->GetOffset_Internal();
+                                if (x->GetClass().GetName() == STR("DoubleProperty")) *reinterpret_cast<double*>(xat) = spawn_rot.x;
+                                else *reinterpret_cast<float*>(xat) = (float)spawn_rot.x;
+                            }
                         }
                     if (FProperty* t = struct_member(type, STR("Translation"))) write_three(tat + t->GetOffset_Internal(), t, at.x, at.y, at.z);
                     if (FProperty* sc = struct_member(type, STR("Scale3D"))) write_three(tat + sc->GetOffset_Internal(), sc, 1.0, 1.0, 1.0);
