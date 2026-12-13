@@ -36782,8 +36782,8 @@ namespace
                 // Knocked out in the middle of it: no wait before the next one, so he backs off when he comes to.
                 b.until_free = strcmp(end, "knocked out") == 0 ? 0.0 : now + cfg.foe_back_off_cooldown_s;
                 b.ref_health = health, b.ref_t = now;
-                HSVR_LOG("BackOff: %ls comes back after %.1f s (%s): stamina %.0f health %.0f consciousness %.0f dist %.0f, Fear back to %.3f", who.c_str(), t, end,
-                         stamina, health, cons, dist, b.fear);
+                HSVR_LOG("BackOff: %ls comes back after %.1f s (%s): stamina %.0f health %.0f consciousness %.0f dist %.0f, %s %.3f", who.c_str(), t, end,
+                         stamina, health, cons, dist, bool_property(context, STR("My Give Up")) ? "Fear left to his surrender, was" : "Fear back to", b.fear);
                 return;
             }
         }
