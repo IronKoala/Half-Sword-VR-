@@ -25117,11 +25117,16 @@ namespace
         else if (has(head, L"MaceHead") || has(cls, L"Maul") || has(cls, L"Hammer") || has(cls, L"Mace")) family = 2;
         else if (has(head, L"Hafted") || has(cls, L"Axe")) family = 3;
         else if (has(head, L"Sword_Blade") || has(head, L"Falchion_Blade") || has(cls, L"Sword")) family = 1;
-        if (has(cls, L"Flail") || has(cls, L"Knife") || has(cls, L"Dagger")) family = 0;
+        // Any other blade (Dec 13: the game's Langmesser blades, "Weapon_Module_Langmesser_Blade_*", were kind none, so every
+        // medium one-handed sword note he gave since Dec 11 tuned nothing on the messer he was testing) is a sword.
+        else if (has(head, L"Blade")) family = 1;
+        bool dagger = has(cls, L"Knife") || has(cls, L"Dagger") || has(cls, L"Baurnwehr") || has(head, L"Dagger") || has(head, L"Knife");
+        if (has(cls, L"Flail")) family = 0;
         double gt = game_grip_type(weapon);
         bool one = gt < 0.0 ? true : game_one_handed(weapon);
-        int k = family == 4 ? 7 : family == 0 ? 0 : (family - 1) * 2 + (one ? 1 : 2);
-        static const char* names[8] = {"none", "sword 1H", "sword 2H", "mace 1H", "mace 2H", "axe/hammer 1H", "axe/hammer 2H", "polearm"};
+        // Daggers and knives (and the Bauernwehr, the game's long knife) get their own kind, 8 (they were kind none: no tuning).
+        int k = dagger ? 8 : family == 4 ? 7 : family == 0 ? 0 : (family - 1) * 2 + (one ? 1 : 2);
+        static const char* names[9] = {"none", "sword 1H", "sword 2H", "mace 1H", "mace 2H", "axe/hammer 1H", "axe/hammer 2H", "polearm", "dagger"};
         HSVR_LOG("Kind: %ls (head %ls, grip type %.0f) is %s", weapon->GetName().c_str(), head.empty() ? STR("-") : head.c_str(), gt, names[k]);
         return kinds[weapon] = k;
     }
@@ -25131,7 +25136,7 @@ namespace
     {
         if (!cfg.pose_kind_tuning || !weapon || is_fist(weapon)) return; // fists / empty hand: flat's own arm
         int k = weapon_kind(weapon);
-        if (k <= 0 || k > 7) return;
+        if (k <= 0 || k > 8) return;
         const double* v = cfg.pose_kind[k];
         double size = body_size_factor(pawn);
         double a = (std::min)(1.0, (std::max)(0.0, (size - 0.58) / (1.75 - 0.58)));
@@ -25919,7 +25924,7 @@ namespace
     {
         if (!cfg.pose_kind_tuning || !weapon || is_fist(weapon)) return 1.0;
         const int k = weapon_kind(weapon);
-        if (k <= 0 || k > 7) return 1.0;
+        if (k <= 0 || k > 8) return 1.0;
         const bool two = g_two.active && g_two.weapon == weapon && g_two.bs_valid && g_pose.hand_valid[g_two.second];
         const double* v = cfg.pose_kind_cap[k];
         double lo = two ? v[2] : v[0], hi = two ? v[3] : v[1], mid = two ? v[5] : v[4];

@@ -622,12 +622,12 @@ namespace hsvr
         flag("pose_kind_tuning", c.pose_kind_tuning);
         num("pose_kind_med_at", c.pose_kind_med_at);
         {
-            static const char* kinds[8] = {"", "sword1h", "sword2h", "mace1h", "mace2h", "axe1h", "axe2h", "polearm"};
+            static const char* kinds[9] = {"", "sword1h", "sword2h", "mace1h", "mace2h", "axe1h", "axe2h", "polearm", "dagger"};
             static const char* vals[21] = {"lag_small", "lag_big", "stop_small", "stop_big", "turn_small", "turn_big", "lag_two_small", "lag_two_big",
                                            "stop_two_small", "stop_two_big", "lag_med", "stop_med", "turn_med", "lag_two_med", "stop_two_med",
                                            "trail_small", "trail_big", "trail_two_small", "trail_two_big", "trail_med", "trail_two_med"};
-            static std::string names[8][21];
-            for (int k = 1; k < 8; ++k)
+            static std::string names[9][21];
+            for (int k = 1; k < 9; ++k)
                 for (int v = 0; v < 21; ++v)
                 {
                     if (names[k][v].empty()) names[k][v] = std::string("pose_kind_") + kinds[k] + "_" + vals[v];
@@ -635,10 +635,10 @@ namespace hsvr
                 }
         }
         {
-            static const char* kinds[8] = {"", "sword1h", "sword2h", "mace1h", "mace2h", "axe1h", "axe2h", "polearm"};
+            static const char* kinds[9] = {"", "sword1h", "sword2h", "mace1h", "mace2h", "axe1h", "axe2h", "polearm", "dagger"};
             static const char* vals[6] = {"cap_small", "cap_big", "cap_two_small", "cap_two_big", "cap_med", "cap_two_med"};
-            static std::string names[8][6];
-            for (int k = 1; k < 8; ++k)
+            static std::string names[9][6];
+            for (int k = 1; k < 9; ++k)
                 for (int v = 0; v < 6; ++v)
                 {
                     if (names[k][v].empty()) names[k][v] = std::string("pose_kind_") + kinds[k] + "_" + vals[v];

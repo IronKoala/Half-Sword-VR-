@@ -1,0 +1,40 @@
+# Matthew's Dec 13 3:35 AM playtest notes (rec times; transcript dec13-playtest/transcript-full.md). Giga skipped by him.
+# "+10%" where he gave no number ("a little", "more") is marked (no number).
+# --- min Willie
+sword1h min cap -20%      # 02:12 one-handed sword ~20% slower max speed
+sword1h min stop +5%      # 03:14 about 5% more overshoot
+sword1h min trail +10%    # 03:20 10% more trailing
+sword2h min cap -20%      # 03:41 one-handing the two-handed sword: max speed -20%
+mace1h min cap -10%       # 05:43 highest speed reduced (no number)
+mace1h min trail +10%     # 05:56 about ten percent more trailing
+mace2h min trail +10%     # 07:36-08:10 one hand: droop more (weaker wrist), tip trails ~10% more
+mace2h min cap_two -10%   # 08:24 two hands: max speed -10%
+mace2h min lag_two +10%   # 09:02 two hands way too wieldable (no number)
+mace2h min trail_two +10% # 09:02 (no number)
+mace2h min stop_two +10%  # 09:25 keep going a bit after a stop, then settle (no number)
+axe1h min lag +10%        # 10:07 one-handed axe ~10% more lag
+axe1h min trail +15%      # 10:07 ~15% more trail
+axe2h min trail +15%      # 11:50 one-handing the 2H axe ~15% more trail
+axe2h min lag_two +10%    # 12:18 two hands: more lag a little bit (no number)
+axe2h min trail_two +20%  # 12:30 weaker wrists, more trailing, "so wieldable" (no number)
+dagger min lag +10%       # 14:02 a little more lag (no number)
+dagger min trail +10%     # 14:02 a little more trail (no number)
+# --- medium Willie
+sword2h med cap -20%      # 17:01 longsword one hand: max speed -20%
+sword2h med trail +10%    # 17:16 about 10% more trailing
+sword2h med cap_two -20%  # 17:23 two hands: same speed cap -20%
+sword2h med trail_two +10% # 17:25 more trailing (no number)
+mace1h med trail +10%     # 18:16 a little more trail (no number)
+mace1h med cap -10%       # 18:34 speed cap reduced (no number)
+mace2h med trail +10%     # 19:14 one hand ~10% more trailing
+mace2h med lag +15%       # 19:34 ~15% more lag
+mace2h med trail_two +10% # 19:55 two hands: trailing increased (no number)
+mace2h med lag_two +10%   # 19:55 lag increased (no number)
+axe1h med cap -10%        # 20:13 axe/hammer max top speed -10%
+axe1h med trail +10%      # 20:21 about 10% more trailing
+axe1h med lag +10%        # 20:26 lag about 10% more
+axe2h med lag +15%        # 21:03 one-handing the 2H axe ~15% more lag
+axe2h med trail +10%      # 21:03 10% more trailing
+axe2h med lag_two +15%    # 21:12 two hands "same thing"
+axe2h med trail_two +10%  # 21:12
+polearm med trail +10%    # 22:06 one hand, arm out: sag a little more (no number)
