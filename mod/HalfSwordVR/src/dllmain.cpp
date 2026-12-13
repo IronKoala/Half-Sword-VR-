@@ -46816,6 +46816,20 @@ namespace
                 // "... mesh <static mesh asset path>": the spawned actor's "Mesh" component gets that
                 // mesh (BP_Physical_Clutter_Spawner picks a random one in its construction script;
                 // e.g. /Game/Assets/Props/Cooking_Utencils/Meshes/SM_Prop_Cooking_Kettle_001.SM_Prop_Cooking_Kettle_001).
+                // "... haft <cm>" (test grab-burn, thread 885n32): spawned so that the point <cm> along its own Z (its length;
+                // 0 = its origin, the game's grip anchor) is at the hand, so a grab there is off the game's grip by that much
+                // (Dec 13 marker 4: the 2H axe was taken 16.7 cm down its haft from the game's grip).
+                double haft_cm = 0.0;
+                bool haft = false;
+                {
+                    size_t hp = rest.find(" haft ");
+                    if (hp != std::string::npos)
+                    {
+                        haft_cm = atof(rest.c_str() + hp + 6);
+                        haft = true;
+                        rest.resize(hp);
+                    }
+                }
                 std::wstring mesh_path;
                 // "... scale <s>" (after the mesh): the Mesh component's world scale, e.g. the Yard's 22.2 kg rock
                 // is SM_Environment_Purgatory_Rock_Small_C_001 at scale 0.336.
@@ -46855,6 +46869,7 @@ namespace
                     continue;
                 }
                 hsvr::Vec3 at = hand_grab_point(mesh, spawn_side) + hsvr::Vec3{0, 0, 6.0};
+                if (haft) at = hand_grab_point(mesh, spawn_side) - hsvr::Vec3{0, 0, haft_cm}; // spawned upright (no turn): its Z is world up
                 if (spawn_under)
                 {
                     const hsvr::Vec3 me = actor_location(pawn);

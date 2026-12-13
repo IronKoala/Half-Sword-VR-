@@ -1,7 +1,9 @@
-# Dec 13 marker 4 (thread 885n32): stamina a grab costs, right hand (the one that waited on the game's reel) and left (never did)
-grab_axe_r|steps-grab_axe_r.txt
-grab_halberd_r|steps-grab_halberd_r.txt
-grab_long_r|steps-grab_long_r.txt
-grab_axe_l|steps-grab_axe_l.txt
-grab_halberd_l|steps-grab_halberd_l.txt
-grab_long_l|steps-grab_long_l.txt
+# Dec 13 marker 4 (thread 885n32): stamina a grab off the game's grip costs, right hand (waited on the game's reel) and left (never did)
+grab_axe17_l|steps-grab_axe17_l.txt
+grab_axe17_r|steps-grab_axe17_r.txt
+grab_halberd-30_l|steps-grab_halberd-30_l.txt
+grab_halberd-30_r|steps-grab_halberd-30_r.txt
+grab_halberd30_l|steps-grab_halberd30_l.txt
+grab_halberd30_r|steps-grab_halberd30_r.txt
+grab_staff-30_l|steps-grab_staff-30_l.txt
+grab_staff-30_r|steps-grab_staff-30_r.txt

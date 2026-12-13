@@ -7,17 +7,27 @@ back to where it lay every tick; the game's hand joint read 39873 N and the game
 607.87. Change: a grab the mod's own grip took no longer waits for the game's reel (the left hand never did); the hold starts and
 frees the game's joint on the first tick.
 
-ROUND r1: BUILD, BEFORE/AFTER RIG RUN, INSTALL
+ROUND r1 (done 2026-12-13 ~11:00Z): build fine; rig grabs were all ON the game's grip (0.0 cm, soft attach ~6 cm), so it never
+reproduced; installed dll had moved on to yoz9y7 8d4b9e4. Not installed.
+
+ROUND r2: BUILD TWO, BEFORE/AFTER RIG RUN, INSTALL
+Branch now merges claude/project-thread-yoz9y7 (installed 8d4b9e4 = C3864238 / CRC B11F67CA). Cases now spawn the item upright with a
+point 17-30 cm along its haft from the game's grip at the hand (hsvr.spawn ... haft <cm>, new in this branch), so the mod's grip takes
+it off the game's grip and the game reels, as in the playtest.
 0. Half Sword (his game) must not be running. If it is, he is playing: run nothing, wait until it has been closed for 10 minutes.
-1. Build the tip. Report the dll SHA1.
-2. On one free test copy (one no other thread's run is using), run tools\pctest\cases\grab-burn\list.txt twice, -NoConfirm:
-   a) -Dll = the installed dll (backup of D8EC1BB9; BEFORE), b) -Dll = the new build (AFTER).
-   For every case quote: the expect lines (stamina before/after, burn_max, burn_int, held), and from the copy's HalfSwordVR.log the
-   "Hold: right hand: ... not waited for" line (AFTER only), the first "Hold: ... trails" / "HoldSpike" lines after each grab, and
-   the "Stamina:" lines in the second after each squeeze.
-   Pass = AFTER right-hand burn_int under 10 on every case and no worse than BEFORE on left-hand cases; no crash; held = 1.
+   Prefer a time when no other thread's suite is running (r1 ran at 9-14 fps next to two suites; SLOW cases don't count).
+1. Build the tip = AFTER. Then BEFORE = the same tree with only the fix reverted, in a scratch worktree:
+   `git worktree add <tmp> <tip>`, in it `git revert --no-commit 4bea085c`, then `git checkout <tip> -- tools mod/HalfSwordVR/src/dllmain.cpp`
+   is WRONG (it would undo the revert); instead after the revert run `git checkout <tip> -- tools` only (keeps the case files), build.
+   Check: BEFORE's dllmain.cpp has NO "not waited for" string and HAS " haft "; AFTER has both. Report both SHA1s.
+2. On one free test copy, run tools\pctest\cases\grab-burn\list.txt with BEFORE, then with AFTER, -NoConfirm.
+   For every case quote: the expect lines (stamina before/after, burn_max, burn_int, held), the "Grab: ... took ... (x cm from the
+   hand)" and "Grab: ... seats it" lines, the "Hold: right hand: ... not waited for" line (AFTER), the first "Hold: ... trails" /
+   "HoldSpike" lines after each grab, the "Grip: right ... force" lines in that second.
+   Pass = BEFORE shows the drain on at least one right-hand case (burn_int > 10), AFTER right-hand burn_int under 10 on every case
+   and left-hand cases no worse than BEFORE; no crash; held = 1. If BEFORE does not reproduce, report and stop (no install).
 3. INSTALL if step 2 passes (standing rule, Matthew cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf). Checks before copying:
-   Half Sword closed; installed main.dll SHA1 starts D8EC1BB9 and `git merge-base --is-ancestor ab7eb45d HEAD` passes; else STOP
-   and report (another thread installed: tell me the new SHA1). Back up installed dll + HalfSwordVR.ini + current save to a new
+   Half Sword closed; `git merge-base --is-ancestor <installed branch tip sha> HEAD` passes for whatever is installed now (8d4b9e4
+   if unchanged; else STOP and report the new SHA1). Back up installed dll + HalfSwordVR.ini + current save to a new
    private\backup-<UTC>-install-885n32-<short sha> folder. Copy main.dll only. Leave xr_layers (OFXR) and his ini untouched.
-   Report new dll SHA1 + CRC32 and the backup path.
+   Report new dll SHA1 + CRC32 (powershell: [System.IO.Hashing] is absent; use `certutil`-free CRC via the repo's tools or 7z h) and the backup path.
