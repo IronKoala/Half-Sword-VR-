@@ -145,6 +145,7 @@ namespace
         double dev_walk_seconds = 0.0;  // walks him forward then back, this long each way, after 6 s in a level
         double dev_walk_turn_deg = 0.0; // turns the view this much while walking (tests turning)
         double dev_visor_toggle_s = 0.0; // presses the visor key every this many seconds
+        bool dev_ignore_vr = false;     // runs even while the VR mod shows a headset view (tests only)
     };
 
     int parse_key(std::string v)
@@ -232,6 +233,7 @@ namespace
                 else if (k == "dev_walk_seconds") c.dev_walk_seconds = d;
                 else if (k == "dev_walk_turn_deg") c.dev_walk_turn_deg = d;
                 else if (k == "dev_visor_toggle_s") c.dev_visor_toggle_s = d;
+                else if (k == "dev_ignore_vr") c.dev_ignore_vr = b;
                 else FPV_LOG("Settings: unknown key '%s' ignored", k.c_str());
             }
             fclose(f);
@@ -804,7 +806,8 @@ namespace
             if (std::find(g_hidden.begin(), g_hidden.end(), c) == g_hidden.end())
             {
                 set_owner_hidden(c, true);
-                FPV_LOG("Helmets: %s hidden from your view (others still see it, its shadow stays)", narrow(lower_mesh_name(c, STR("SkeletalMesh"), STR("SkeletalMeshAsset"))).c_str());
+                FPV_LOG("Helmets: %s hidden from your view (others still see it, its shadow stays; bOwnerNoSee now %d)", narrow(lower_mesh_name(c, STR("SkeletalMesh"), STR("SkeletalMeshAsset"))).c_str(),
+                        (int)bool_property(c, STR("bOwnerNoSee")));
             }
         g_hidden = want;
     }
@@ -1035,7 +1038,7 @@ namespace
     {
         ++g_camera_calls;
         Config cfg = config();
-        if (!cfg.enabled || g_in_vr || !is_willie(target)) return;
+        if (!cfg.enabled || (g_in_vr && !cfg.dev_ignore_vr) || !is_willie(target)) return;
         UObject* pawn = target;
         if (pawn != player_pawn()) return;
         UObject* cam = object_property(pawn, STR("First Person Camera"));
@@ -1171,6 +1174,19 @@ namespace
                 rot = (q * rot).normalized();
             }
             set_world(c, at, rot);
+            if (raise && cfg.stats_log)
+            {
+                // Check: the drawn visor's turn against the drawn helmet frame (the view's change).
+                static double said = 0.0;
+                if (t - said >= 1.0)
+                {
+                    said = t;
+                    Quat drawn = component_rotation(c);
+                    Quat body_rot = (d_rot * component_rotation(body)).normalized();
+                    FPV_LOG("Visor check: wanted %.1f deg, drawn %.1f deg turned from his body's frame; hide_helmet active %d", g_visor.deg, fpv::angle_deg(drawn, body_rot),
+                            (int)g_hidden.size());
+                }
+            }
         }
     }
 
@@ -1277,7 +1293,7 @@ namespace
             pawn = player_pawn();
         }
         dev_tick(cfg, pawn, t);
-        if (!cfg.enabled || g_in_vr || !is_willie(pawn))
+        if (!cfg.enabled || (g_in_vr && !cfg.dev_ignore_vr) || !is_willie(pawn))
         {
             if (!g_hidden.empty()) hide_update(0, false);
             return;
