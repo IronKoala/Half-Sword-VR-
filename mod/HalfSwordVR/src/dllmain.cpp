@@ -25174,6 +25174,7 @@ namespace
         TierLoad tier; // the held weapon's tier against his strength
         int side = -1;
         double turn_strength = 1.0; // x the most turn the arm puts into its weapon (flat_item_weight)
+        double turn_kind = 1.0;     // his per-kind turn (pose_kind_*_turn_*, <= 1): x the hand's whole turn cap, the weight it holds up too
         double turn_damp = 1.0;     // x the turn's damping alone (pose_kind_*_stop_*)
         // pose_kind_*_lag_* / _trail_*: x the pull's stiffness alone (his hand, drawn on the grip, behind your controller) and x the
         // turn's stiffness alone (the weapon's angle behind your controller's). Neither touches a damping or a cap.
@@ -25408,7 +25409,10 @@ namespace
         // Stopping on the turn only (rot_c in flat_drive): overshoot past a sudden stop is the turn's; the pull's damping keeps how
         // closely the grip follows his hand (the Dec 10 test: x0.6 on both put a min Willie's mace 66% further behind his hand).
         f.turn_damp = d;
-        f.turn_strength = (std::min)(1.0, f.turn_strength * t);
+        // turn x the WHOLE turn cap (flat_drive). Until Dec 13 it went on the heavy-weapon cut, which only scales what is left after
+        // the weapon's weight about the grip: a medium Willie's 1H mace (ladder log) had a cap of 8.4 N m = 6.9 for its weight + 1.5
+        // left x the cut, so turn x0.91 moved the cap 2% and every "weaker wrist / more trail / droop more" note did nearly nothing.
+        f.turn_kind = (std::min)(1.0, (std::max)(0.01, t));
         static const void* logged[2] = {nullptr, nullptr};
         static double logged_v[2] = {0.0, 0.0};
         int side = f.side;
@@ -25570,7 +25574,7 @@ namespace
         // from its centre alike, and drooped in both (its weight 5.4 and 24 N m there).
         double full = f.a_max * cap;
         double carry = (std::min)(full, (std::max)(0.0, f.hold_need));
-        d.rot_max = carry + (full - carry) * f.turn_strength;
+        d.rot_max = (carry + (full - carry) * f.turn_strength) * f.turn_kind; // his per-kind turn: the whole cap (flat_kind_tuning)
         d.rot_full = full;
         d.rot_carry = carry;
         return d;
