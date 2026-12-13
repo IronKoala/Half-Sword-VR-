@@ -2488,10 +2488,9 @@ namespace
     std::atomic<int> g_fake_arm_mode{0};
     std::atomic<bool> g_fake_look{true}; // test: hsvr.fake_look 0 = the made-up head stops looking about
     std::atomic<bool> g_fake_look_foe{false}; // test: hsvr.fake_look_foe 1 = the made-up head looks at the nearest foe
-    // Where your head faces (world yaw, deg), for the foes' Target Look Dot (pose_vr_look_dot); the nearest foe's chest
+    // Where your head faces (world yaw, deg), for your guard stance; the nearest foe's chest
     // as vr_stance_after_tick last found it.
     double g_look_yaw = 0.0, g_look_yaw_t = -1.0;
-    hsvr::Vec3 g_look_fwd{1.0, 0.0, 0.0}; // where your head points (world, unit), up and down too: flat's view has a pitch
     bool g_look_yaw_have = false;
     hsvr::Vec3 g_stance_foe_at{};
     bool g_stance_foe_have = false;
@@ -6941,16 +6940,6 @@ namespace
         if (have_head)
         {
             g_look_yaw = wrap(g_turn_yaw + head_rel), g_look_yaw_t = now;
-            const double yr = g_look_yaw * 3.14159265358979 / 180.0;
-            g_look_fwd = Vec3{std::cos(yr), std::sin(yr), 0.0};
-            if (!g_pose_fake) g_look_fwd = normalized(head_rot.rotate(Vec3{1.0, 0.0, 0.0}));
-            else if (g_fake_look_foe.load() && g_stance_foe_have && g_pose.pawn)
-            {
-                // The made-up head looks at his chest, as you would (from about your eyes).
-                Vec3 eye = actor_location(g_pose.pawn) + Vec3{0.0, 0.0, 70.0};
-                Vec3 to = g_stance_foe_at - eye;
-                if (length(to) > 1.0) g_look_fwd = normalized(to);
-            }
         }
         if (have_head)
         {
@@ -36714,10 +36703,15 @@ namespace
             if (p && p->GetClass().GetName() == STR("DoubleProperty")) *reinterpret_cast<double*>(reinterpret_cast<uint8_t*>(context) + p->GetOffset_Internal()) = v;
         };
         auto it = g_back_off.find(context);
-        // Coming back: his Fear as it was and the game's Retreat flag off (Retreat Intent falls by itself, 1 a second).
+        // Coming back: his Fear as it was (with what the game itself added or took meanwhile, see below) and the game's
+        // Retreat flag off (Retreat Intent falls by itself, 1 a second). Not when he has surrendered meanwhile: the
+        // game's surrender sets his Fear to 1 and the Retreat flag itself, and takes the surrender back as soon as his
+        // Fear is under 0.5, so putting the old Fear back cancelled it on his next tick (Dec 13 playtest: 29 of 57
+        // back-offs ended in a surrender, Fear put back under 0.5 on 23 of them, 12 of those foes fought on).
         auto release = [&](BackOff& b) {
             if (!b.on) return;
             b.on = false;
+            if (bool_property(context, STR("My Give Up"))) return;
             put(STR("Fear"), b.fear);
             set_bool_property(context, STR("Retreat"), false);
         };
@@ -36749,12 +36743,19 @@ namespace
         const double dist = num(STR("Distance To Target"));
         // Who is left alone: dead, undead, looting, yielding, not in a fight with anyone yet (round 6: before the fight his
         // distance is the game's 10000 and he is not engaged), or his target is down (he finishes you, as the game has it).
+        // Knocked out or asleep: his AI runs no fight then (the game's own gate), so nothing of this would be used, and
+        // the distance written below would stay and be read back here as "not fighting" (Dec 13 playtest: 13 of 57
+        // back-offs ended so one tick after they began). While he backs off, that distance is ours, so it is not asked.
+        // His consciousness is read from his Willie too: the AI's own flag is one tick old when a blow has just put him out.
+        BackOff* cur = it != g_back_off.end() ? &it->second : nullptr;
+        const bool ours = cur && cur->on;
         const char* skip = bool_property(context, STR("DED")) ? "dead"
                            : (bool_property(context, STR("Is Zombie?")) || bool_property(context, STR("Fearless"))) ? "undead"
                            : bool_property(context, STR("Looting")) ? "looting"
                            : bool_property(context, STR("My Give Up")) ? "he gave up"
                            : (bool_property(context, STR("Target Fallen")) || bool_property(context, STR("Target Give Up"))) ? "his target is down"
-                           : (!bool_property(context, STR("Target Engaged")) || dist < 0.0 || dist >= 9999.0) ? "not fighting"
+                           : (!bool_property(context, STR("Not Stunned")) || (cons >= 0.0 && cons <= 10.0) || bool_property(context, STR("My Pawn Asleep"))) ? "knocked out"
+                           : (!bool_property(context, STR("Target Engaged")) || (!ours && (dist < 0.0 || dist >= 9999.0))) ? "not fighting"
                            : stamina < 0.0 ? "no stamina value"
                            : nullptr;
         // The blow check: health now against health up to foe_back_off_hit_s ago.
@@ -36767,6 +36768,9 @@ namespace
         const std::wstring who = pawn->GetName();
         if (b.on)
         {
+            // What his own last tick did to his Fear (a surrender or a comrade's death raises it, losing his target
+            // lowers it) is kept for when he comes back; ours is written again below.
+            if (const double f = num(STR("Fear")); f >= 0.0) b.fear = std::clamp(b.fear + (f - 0.85), 0.0, 1.0);
             const double t = now - b.since;
             const char* end = skip ? skip
                               : (t >= cfg.foe_back_off_min_s && stamina >= cfg.foe_back_off_resume_stamina) ? "recovered"
@@ -36817,7 +36821,8 @@ namespace
         g_back_off_ticks += 1.0;
     }
 
-    struct Defend { double gx = 0.0, gy = 0.0, until = 0.0, aim_t = 0.0; bool parry = false; };
+    // parry: a parry or a beat has his aim (until parry_until); otherwise the plain guard for a blade in his space.
+    struct Defend { double gx = 0.0, gy = 0.0, until = 0.0, parry_until = 0.0, aim_t = 0.0; bool parry = false; };
     std::unordered_map<UObject*, Defend> g_defend; // by his AI controller
     double g_defend_ticks = 0.0; // test: his AI ticks whose aim the guard took over (expect foe_defend_ticks)
     double g_defend_free_ticks = 0.0; // test: ticks a blade in his space left to his own attack (expect foe_defend_free_ticks)
@@ -36875,8 +36880,26 @@ namespace
         // Defend mode starts no swing (an attack is set up only in attack mode); one already under way
         // kept running under the guard (run11: Attack Sequence 3 on half the guarded lines, 7 hits taken vs 1). So his
         // attack is put back to its start (Attack Sequence 0, Swing Stage 0) as if he had not committed to it.
-        set_variable(context, STR("Attack Sequence"), 0.0, nullptr, nullptr);
-        set_variable(context, STR("Attack Swing Stage"), 0.0, nullptr, nullptr);
+        // By the game's own reset (the one his AI runs every tick outside attack mode: step, stage, type, hand
+        // choice, countdown and chain attack together; setting step and stage alone left the rest as the dropped attack
+        // had them). A thrust or overhead already begun is ended first, as his AI ends them, or his pawn stays in it.
+        {
+            const double seq = read_number_variable(context, STR("Attack Sequence"));
+            const double type = read_number_variable(context, STR("Attack Type"));
+            const double stage = read_number_variable(context, STR("Attack Swing Stage"));
+            if (my_pawn && seq == 3.0 && (type == 2.0 || (type == 1.0 && stage == 1.0)))
+            {
+                Call fin(my_pawn, STR("Ai Finish Thrust"));
+                if (fin.fn) fin.run();
+            }
+            Call reset(context, STR("Reset Attack"));
+            if (reset.fn) reset.run();
+            else
+            {
+                set_variable(context, STR("Attack Sequence"), 0.0, nullptr, nullptr);
+                set_variable(context, STR("Attack Swing Stage"), 0.0, nullptr, nullptr);
+            }
+        }
         g_defend_ticks += 1.0;
         HSVR_LOG_EVERY(0.5, "Threat: %ls defends: aim to the guard (%.0f, %.0f) after his AI tick", context->GetName().c_str(), gx, gy);
     }
@@ -37099,7 +37122,7 @@ namespace
             static bool tracked_df = on_freed([] { erase_gone_keys(g_defend); });
             (void)tracked_df;
             Defend& df = g_defend[ai];
-            df.gx = gx, df.gy = gy, df.until = now + 0.15, df.parry = true;
+            df.gx = gx, df.gy = gy, df.until = df.parry_until = now + 0.15, df.parry = true;
         }
     }
 
@@ -37131,7 +37154,7 @@ namespace
                     static bool tracked_df = on_freed([] { erase_gone_keys(g_defend); });
                     (void)tracked_df;
                     Defend& df = g_defend[ai];
-                    df.gx = g.gx + g.beat_side * 45.0 * (1.0 - 2.0 * ph), df.gy = g.gy, df.until = now + 0.1, df.parry = true;
+                    df.gx = g.gx + g.beat_side * 45.0 * (1.0 - 2.0 * ph), df.gy = g.gy, df.until = df.parry_until = now + 0.1, df.parry = true;
                     // Only an active hand follows his aim (a lowered one hangs); his AI raises it only in its own guard
                     // conditions. The weapon hand: his right, or his left when the right is empty.
                     if (cfg.foe_point_beat_hands)
@@ -37149,6 +37172,9 @@ namespace
                 else if (!g.riposte_done && ai)
                 {
                     g.riposte_done = true;
+                    // The beat's hold on his aim ends here: left on for its last 0.1 s it dropped, after his very next
+                    // tick, the attack this starts.
+                    if (auto df = g_defend.find(ai); df != g_defend.end() && df->second.parry) df->second.until = df->second.parry_until = 0.0;
                     if (read_number_variable(ai, STR("Attack Sequence")) == 0.0) set_variable(ai, STR("Change Attack Rate"), 1.0), g_ripostes += 1.0;
                     HSVR_LOG("Guard: %ls's beat done (%.2f s): he strikes", foe->GetName().c_str(), now - g.start);
                 }
@@ -37284,8 +37310,13 @@ namespace
             static bool tracked = on_freed([] { erase_gone_keys(g_defend); });
             (void)tracked;
             Defend& df = g_defend[ai];
-            if (!blow_coming || df.until <= 0.0) df.gx = gx, df.gy = gy, df.parry = false; // a blow on its way: its parry guard point (set below)
-            df.until = hsvr::now_seconds() + 0.1;
+            // A parry or a beat under way keeps his aim (the beat's sweep was replaced by this plain guard in the same
+            // tick whenever your blade was also in his space: Dec 13 playtest, at least 16 of 113 beats). A blow on its
+            // way: its parry guard point (set below).
+            const double t = hsvr::now_seconds();
+            const bool parrying = df.parry && t <= df.parry_until;
+            if (!parrying && (!blow_coming || df.until <= 0.0)) df.gx = gx, df.gy = gy, df.parry = false;
+            df.until = (std::max)(df.until, t + 0.1);
         }
         g_space_max = (std::max)(g_space_max, level);
         HSVR_LOG_EVERY(0.5, "Threat: blade held %.0f cm from %ls's body line: Threat Level %.2f (Attack Intent %.2f, AI Threat %s)",
@@ -37334,7 +37365,7 @@ namespace
             // training dummy that never blocks; the cue alone made dummies parry (Yard 2026-12-10 round 4, 5 parries).
             {
                 UObject* foe_ai = object_property(foe, STR("Controller"));
-                if (!foe_ai || read_number_variable(foe_ai, STR("DED")) >= 0.5) continue;
+                if (!foe_ai || bool_property(foe_ai, STR("DED"))) continue;
             }
             UObject* fm = object_property(foe, STR("Mesh"));
             if (!fm) continue;
@@ -37371,10 +37402,8 @@ namespace
                 Vec3 to = body - q;
                 double d = hsvr::length(to);
                 if (d < space_d) space_d = d, space_at = q, in_space = true;
-                // A tip pointed at him is a thrust ready to go (Matthew 2026-12-08 04:33Z: "If I'm just pointing the tip of
-                // a weapon at them, they don't seem to understand that that means I'm primed to thrust"): within
-                // pose_vr_thrust_space_cm of his body line and aimed at it within pose_vr_stance_deg, the tip counts as in
-                // his space, scaled so that cm out there weighs as pose_vr_blade_space_cm does for a blade beside him.
+                // A point held at him: the tip within foe_point_reach_cm of his body line and aimed at it within
+                // pose_vr_stance_deg. He answers it (beat, sidestep, weave) whether or not it is closing.
                 if (cfg.foe_point_answers && cfg.foe_point_reach_cm > 0.0)
                 {
                     double bl = std::sqrt(l2);
@@ -37385,22 +37414,6 @@ namespace
                     double aim = td > 1.0 ? (along.x * tt.x + along.y * tt.y + along.z * tt.z) / td : 1.0;
                     if (td <= cfg.foe_point_reach_cm && td < held_td && aim >= std::cos(cfg.pose_vr_stance_deg * 3.14159265358979 / 180.0))
                         held_point = true, held_tip = b.tip, held_td = td;
-                }
-                if (cfg.pose_vr_thrust_space_cm > cfg.pose_vr_blade_space_cm && cfg.pose_vr_blade_space_cm > 20.0)
-                {
-                    double bl = std::sqrt(l2);
-                    Vec3 along = seg * (1.0 / bl);
-                    Vec3 tip_body = ll > 1.0 ? pelvis + line * std::clamp(((b.tip - pelvis).x * line.x + (b.tip - pelvis).y * line.y + (b.tip - pelvis).z * line.z) / ll, 0.0, 1.0) : chest;
-                    Vec3 tt = tip_body - b.tip;
-                    double td = hsvr::length(tt);
-                    double aim = td > 1.0 ? (along.x * tt.x + along.y * tt.y + along.z * tt.z) / td : 1.0;
-                    if (td <= cfg.pose_vr_thrust_space_cm && aim >= std::cos(cfg.pose_vr_stance_deg * 3.14159265358979 / 180.0))
-                    {
-                        double eq = 20.0 + (std::max)(0.0, td - 20.0) * (cfg.pose_vr_blade_space_cm - 20.0) / (cfg.pose_vr_thrust_space_cm - 20.0);
-                        if (eq < space_d) space_d = eq, space_at = b.tip, in_space = true;
-                        HSVR_LOG_EVERY(0.5, "Threat: tip %.0f cm from %ls's body line, pointed at it (%.0f deg): a thrust ready to go, counts as %.0f cm",
-                                       td, foe->GetName().c_str(), std::acos(std::clamp(aim, -1.0, 1.0)) * 57.2957795, eq);
-                    }
                 }
                 if (d < 1.0 || d > cfg.pose_vr_parry_cm) continue;
                 double c = (v.x * to.x + v.y * to.y + v.z * to.z) / d; // cm/s toward his body line
@@ -37605,33 +37618,9 @@ namespace
                 }
             }
         }
-        // Where you look, for each foe after you (flat: his AI's Target Look Dot from your view, AI's event graph;
-        // the mod's control yaw is your body, which trails your head). Written every tick; his AI works it out again.
-        if (cfg.pose_vr_look_dot && g_look_yaw_have && now - g_look_yaw_t < 0.5)
-        {
-            static const FName spine(STR("spine_05"), FNAME_Add);
-            UObject* my_mesh = object_property(pawn, STR("Mesh"));
-            Vec3 my_chest = my_mesh ? socket_location(my_mesh, spine) : me;
-            const Vec3 fwd = g_look_fwd;
-            for (UObject* w : willies)
-            {
-                if (!w || w == pawn || !object_alive(w) || w->GetName().rfind(STR("Default__"), 0) == 0) continue;
-                UObject* ai = object_property(w, STR("Controller"));
-                if (!ai || object_property(ai, STR("Target")) != pawn) continue;
-                Vec3 to = actor_location(w) - my_chest;
-                double l = hsvr::length(to);
-                if (l < 1.0 || l > 2000.0) continue;
-                double dot = (to.x * fwd.x + to.y * fwd.y + to.z * fwd.z) / l;
-                static double look_log = 0.0;
-                if (now >= look_log)
-                {
-                    look_log = now + 2.0;
-                    HSVR_LOG("LookDot: %s: his AI's own %.2f -> from your head %.2f (%.0f cm)", narrow(w->GetName()).c_str(),
-                             read_number_variable(ai, STR("Target Look Dot")), dot, l);
-                }
-                set_variable(ai, STR("Target Look Dot"), dot);
-            }
-        }
+        // (His AI's "where you look" value is not written from here: his own tick works it out again from your control
+        // rotation before anything of his reads it, so a value written between ticks was never used; and his own value
+        // matched your head's on 744 of 759 samples of the Dec 13 playtest.)
         auto* flag = static_cast<FBoolProperty*>(stance_p);
         uint8_t* byte = reinterpret_cast<uint8_t*>(pawn) + stance_p->GetOffset_Internal() + flag->GetByteOffset();
         bool was = (*byte & flag->GetFieldMask()) != 0;

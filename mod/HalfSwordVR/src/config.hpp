@@ -514,7 +514,6 @@ namespace hsvr
         // your view; in VR it is your body, which trails your head by up to pose_turn_dead_zone_deg (60), so a foe you
         // look at read you as looking away (|dot| < 0.9: never Threatened; < 0.5: he attacks your flank).
         // 1 = each foe's Target Look Dot is worked out from your head's facing instead, as flat's from its view.
-        bool pose_vr_look_dot = true;
         // 1 = a blade held still in a guard (the stance above) no longer counts as a blade in his space (pose_vr_blade_space_cm):
         // the game's own Being Threatened answers it; a moving blade in his space still does.
         bool pose_vr_blade_space_guard_off = true;
@@ -553,7 +552,6 @@ namespace hsvr
         bool foe_point_beat_hands = true;
         // A tip pointed at a foe (within pose_vr_stance_deg) within this of his body line counts as a blade in his space
         // (a thrust ready to go); 0 = off.
-        double pose_vr_thrust_space_cm = 100.0;
         // Foe defence beyond flat (Matthew 2026-12-10 13:48Z chose "Both": parry + riposte, and slip up close).
         // Each blow (an immediate parry cue after >= 0.4 s without one) gets one roll per foe. A high blow (above his
         // chest) first rolls a slip: his weapon skill x pose_vr_slip_chance -> the game's own bob and weave (AI Dodge

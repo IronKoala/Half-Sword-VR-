@@ -541,7 +541,6 @@ LAYOUT = [
         ('foe_point_side_s', 'How long his step off your point\'s line lasts (s); he then circles the game\'s own way.'),
         ('foe_point_side_cm', 'How far he sprints sideways off your point\'s line (cm; 0 = only the game\'s slow circle strafe).'),
         ('foe_point_beat_hands', '1 = his weapon hand is raised while he beats your point aside, so his sweep moves his weapon.'),
-        ('pose_vr_thrust_space_cm', 'Your blade\'s tip pointed at a foe this near (cm) is a thrust ready to go: he treats it as a blade in his space (0 = off).'),
         ('pose_vr_blade_space_cm', 'Your blade held this near a foe\'s body (cm) is a threat to him even when still: he backs off and guards (0 = off).'),
         ('pose_stamina_force_cap_n', "Hold force counted for stamina is capped here (N; snags don't drain you)."),
         ('pose_stamina_torque_cap_nm', 'Hold torque counted for stamina is capped here (N m).'),
