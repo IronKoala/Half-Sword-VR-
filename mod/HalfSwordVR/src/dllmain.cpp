@@ -5578,6 +5578,19 @@ namespace
                  K.valid && missing.empty() && fwd.x > 0.9 ? "ready" : "NOT USED", why.c_str(), B.scale, K.thigh, K.shin, K.ankle_height,
                  K.joint[body::J_PELVIS].z, K.eye_height, fwd.x, fwd.y, fwd.z);
         B.ok = K.valid && missing.empty() && fwd.x > 0.9;
+        // Standing straight (your standing height, view_height_from_standing) is his head where this skeleton has it standing
+        // straight: its head bone over the floor, on his capsule (floor + its half height). The spawn animation's head over the
+        // game's capsule (pose_calibrate) put it 11 cm higher (Dec 12/13: "Head 75 cm above the actor" against 64 for the
+        // smallest Willie), so a straight stand already pulled his hips down 5-8 of the 10.5 cm the legs allow, and a little
+        // more height (a low recenter, a strength gain) stood him on his toes with his feet off the floor.
+        if (B.ok && g_pose_anchor_fixed && g_pose.pawn == pawn)
+        {
+            const double was = g_pose_anchor_local.z;
+            g_pose_anchor_local.z = K.joint[body::J_HEAD].z - capsule_half_height(pawn);
+            HSVR_LOG("Body: the view stands his head %.1f cm above the actor (his skeleton's head %.1f cm over the floor, capsule half height %.1f); "
+                     "the calibration had %.1f",
+                     g_pose_anchor_local.z, K.joint[body::J_HEAD].z, capsule_half_height(pawn), was);
+        }
         return B.ok;
     }
 
