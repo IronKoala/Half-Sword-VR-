@@ -28989,7 +28989,8 @@ namespace
         bool heart = bool_property(cs, STR("Piercing Heart"));
         bool in_bone = bool_property(cs, STR("Stuck In Bone")) || bool_property(cs, STR("Spikes (temp)"));
         bool thrust = bool_property(cs, STR("Thrust?"));
-        double mult = in_bone ? 1.0 : (heart ? 500.0 : (brain ? 1000.0 : 25.0));
+        // The game's multiplier (read again Dec 13): in bone or Spikes (temp) x25 (heart x100, brain x200), otherwise x1.
+        double mult = in_bone ? (brain ? 200.0 : (heart ? 100.0 : 25.0)) : 1.0;
         double dm = draw <= 0.0 ? 1.0 : (draw >= 1.0 ? 1000.0 : 1.0 + draw * 999.0);
         double raw = (dens > 0.0 && std::fabs(dist) > 1e-6) ? fl * mult * 10000.0 / dens / std::fabs(dist) * (thrust ? 1.0 : dm) : -1.0;
         double hp = -1.0, con = -1.0;
@@ -29936,35 +29937,6 @@ namespace
                 ++n;
             }
         HSVR_LOG("Stab: watching %d release functions of the stuck joint and the weapon", n);
-    }
-
-    // After his tick, before the physics (where the weapons' hits happen): a weapon the mod holds is
-    // never "Being Rubber Banded". Willie sets that every tick unless BOTH hands' "Soft Not Attached"
-    // are true; the mod handles the left hand itself, so the game's left flag
-    // stays false and the right weapon was rubber-banded on 40% of his hits (playtest 2026-11-19:
-    // 475 of 1116, 644 of 1768). A rubber-banded weapon never sticks, deals x0.1 damage clamped to
-    // 1000 and needs a 100-1000 impulse to register a hit at all:
-    // "poking him with a stick".
-    void stab_no_rubber_band(UObject* pawn)
-    {
-        if (!hsvr::config().stab_no_rubber_band || !pawn || g_kbm.load()) return;
-        static int cleared[2] = {0, 0};
-        static double last_log = 0.0;
-        for (int side = 0; side < 2; ++side)
-        {
-            UObject* weapon = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
-            if (!weapon || g_hold[side].weapon != weapon) continue;
-            if (!bool_property(weapon, STR("Being Rubber Banded"))) continue;
-            set_variable(weapon, STR("Being Rubber Banded"), 0.0);
-            ++cleared[side];
-            double now = hsvr::now_seconds();
-            if (now - last_log >= 5.0)
-            {
-                last_log = now;
-                HSVR_LOG("Stab: rubber band taken off the held weapons (right %d, left %d ticks so far; his soft-not-attached R %d L %d)", cleared[1], cleared[0],
-                         (int)bool_property(pawn, STR("R Hand Soft Not Attached")), (int)bool_property(pawn, STR("L Hand Soft Not Attached")));
-            }
-        }
     }
 
     // Every tick after his: the controllers' velocity, and the deferred lines after a hit.
@@ -38471,7 +38443,6 @@ namespace
         { HSVR_SUB("after:install_player_damage"); install_player_damage(true); }
         { HSVR_SUB("after:install_foe_aim"); install_foe_aim(); }
         { HSVR_SUB("after:install_muscle_hooks"); install_muscle_hooks(); }
-        { HSVR_SUB("after:stab_no_rubber_band"); stab_no_rubber_band(context); }
         { HSVR_SUB("after:meat_watch_tick"); meat_watch_tick(); }
         { HSVR_SUB("after:stab_log_tick"); stab_log_tick(context); }
         { HSVR_SUB("after:install_hit_haptics"); install_hit_haptics(); }

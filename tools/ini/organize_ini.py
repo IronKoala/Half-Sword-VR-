@@ -625,7 +625,6 @@ LAYOUT = [
         ('pose_swing_aim_from_chest', '1 = the swing feed\'s aim disc is centred on his chest (0 = on his capsule, before Dec 13).'),
     ]),
     ('Stabbing, cutting, hits', '', [
-        ('stab_no_rubber_band', "1 = a held weapon is never left 'rubber banded' by the game (it can't stick then)."),
         ('stab_wound_in_cms', 'Fastest the blade goes deeper in a wound (cm/s).'),
         ('stab_wound_out_cms', 'Fastest it comes out (cm/s).'),
         ('stab_wound_head_factor', 'Coming-out speed x this in the head and neck.'),
