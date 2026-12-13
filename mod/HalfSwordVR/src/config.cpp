@@ -430,7 +430,6 @@ namespace hsvr
         flag("dev_fake_depth", c.dev_fake_depth);
         flag("dev_build_forget_builtin", c.dev_build_forget_builtin);
         text("dev_build_game_root", c.dev_build_game_root);
-        flag("dev_cap_diag", c.dev_cap_diag);
         flag("dev_overswing", c.dev_overswing);
         num("dev_fake_yaw", c.dev_fake_yaw);
         num("dev_fake_pitch", c.dev_fake_pitch);
@@ -701,7 +700,6 @@ namespace hsvr
         num("pose_mount_slide_s", c.pose_mount_slide_s);
         flag("pose_mount_head_ignore", c.pose_mount_head_ignore);
         flag("pose_two_hand", c.pose_two_hand);
-        num("pose_two_hand_strength", c.pose_two_hand_strength);
         num("pose_two_hand_blade_gap_cm", c.pose_two_hand_blade_gap_cm);
         num("pose_two_hand_reach_cm", c.pose_two_hand_reach_cm);
         flag("pose_two_hand_flat_rules", c.pose_two_hand_flat_rules);
@@ -745,7 +743,6 @@ namespace hsvr
         flag("pose_draw", c.pose_draw);
         num("pose_draw_touch_cm", c.pose_draw_touch_cm);
         num("pose_draw_zone_cm", c.pose_draw_zone_cm);
-        num("pose_draw_settle_s", c.pose_draw_settle_s);
         flag("pose_draw_fit_length", c.pose_draw_fit_length);
         num("pose_draw_fit_margin_cm", c.pose_draw_fit_margin_cm);
         flag("pose_holster_free_spot", c.pose_holster_free_spot);
@@ -768,9 +765,6 @@ namespace hsvr
         num("grip_flip_tap_s", c.grip_flip_tap_s);
         num("stab_wound_settle_s", c.stab_wound_settle_s);
         num("stab_wound_settle_max_s", c.stab_wound_settle_max_s);
-        num("stab_start_depth_cm", c.stab_start_depth_cm);
-        num("stab_start_depth_per_ms", c.stab_start_depth_per_ms);
-        num("stab_start_depth_max_cm", c.stab_start_depth_max_cm);
         flag("pose_sheathe", c.pose_sheathe);
         num("pose_sheathe_mouth_cm", c.pose_sheathe_mouth_cm);
         num("pose_sheathe_angle_deg", c.pose_sheathe_angle_deg);
@@ -798,7 +792,6 @@ namespace hsvr
         num("pose_rest_twist_deg", c.pose_rest_twist_deg);
         flag("pose_swing_from_chest", c.pose_swing_from_chest);
         flag("pose_swing_aim_from_chest", c.pose_swing_aim_from_chest);
-        num("pose_swing_speed_fall_s", c.pose_swing_speed_fall_s);
         flag("pose_two_hand_lock_rotation", c.pose_two_hand_lock_rotation);
         {
             double m = c.pose_two_hand_mirror;
