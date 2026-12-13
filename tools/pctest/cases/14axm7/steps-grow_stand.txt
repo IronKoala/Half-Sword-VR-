@@ -1,0 +1,27 @@
+# Smallest Willie (passport Height 0 -> 0.875, Muscle Rate -1) standing still with the pretend head at his eyes, then two
+# strength gains (Event Gain Muscle, as in a fight). Before the fix the capsule was stood on 90 x the MESH scale (8 cm in the
+# air after a gain) and the leg solver kept the start size: heels 35/35, feet off the floor, R/L Foot Near Ground 0,
+# Free Fall Rate climbing. Read the "Body:" lines (heels, ankles up, hips) and "Pose: he grew" lines in the log too.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.player_immortal
+0.7:hsvr.pawn_set Muscle Rate -1
+0.7:hsvr.passport_set Height 0
+0.8:hsvr.player_event Set Character Height
+1.0:hsvr.fake_head_pose 1
+1.1:hsvr.fake_look 0
+4.0:hsvr.mark
+6.0:hsvr.expect actor_z >= 0 (record) capsule centre before the gains
+6.0:hsvr.expect var:Character_Scale_(Set_in_BP) >= 0 (record) his size before
+6.0:hsvr.expect var:R_Foot_Near_Ground >= 1 right foot near the ground before
+6.0:hsvr.expect var:L_Foot_Near_Ground >= 1 left foot near the ground before
+6.0:hsvr.expect move_ffr_max < 0.25 no fall scream before
+6.2:hsvr.pawn_call Event Gain Muscle
+7.2:hsvr.pawn_call Event Gain Muscle
+8.0:hsvr.mark
+14.0:hsvr.expect var:Character_Scale_(Set_in_BP) > 0.95 he grew twice
+14.0:hsvr.expect actor_z >= 0 (record) capsule centre after (same floor: should not rise)
+14.0:hsvr.expect var:R_Foot_Near_Ground >= 1 right foot near the ground after the gains
+14.0:hsvr.expect var:L_Foot_Near_Ground >= 1 left foot near the ground after the gains
+14.0:hsvr.expect var:Free_Fall_Rate < 0.1 not falling
+14.0:hsvr.expect move_ffr_max < 0.25 no fall scream after the gains
+14.5:quit
