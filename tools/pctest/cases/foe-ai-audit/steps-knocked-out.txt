@@ -1,5 +1,5 @@
-# A knocked-out foe starts no back-off: empty hands, foe 250 cm ahead woken, at 12 s his Consciousness is held at 5
-# for half a second. No back-off may start while he is out.
+# A knocked-out foe starts no back-off: empty hands, foe 250 cm ahead woken, at 12 s his Consciousness is set to 1
+# (the game brings it back within a fraction of a second). No back-off may start while it is 10 or less.
 0.5:hsvr.wait room_ready = 1 6 0 room revealed
 0.6:hsvr.fake_head_drop 0
 0.7:hsvr.fake_look 0
@@ -10,11 +10,9 @@
 5.25:hsvr.foe_set Stamina 100
 5.3:hsvr.mark
 11.8:hsvr.expect foe_back_offs = 0 no back-off before
-12:hsvr.foe_set Consciousness 5
-12.15:hsvr.foe_set Consciousness 5
-12.3:hsvr.foe_set Consciousness 5
-12.45:hsvr.expect foe_cons <= 10 he is out
-12.5:hsvr.expect foe_back_offs = 0 no back-off started while he is out
-16:hsvr.expect foe_back_offs >= 0 (record) back-offs started 4 s later (a dazed one may follow once he is up)
+12:hsvr.foe_set Consciousness 1
+12.05:hsvr.expect foe_cons <= 10 he is out
+12.06:hsvr.expect foe_back_offs = 0 no back-off started while he is out
+16:hsvr.expect foe_back_offs >= 0 (record) back-offs started 4 s later (a dazed one follows once he comes to)
 16.1:hsvr.expect foe_cons >= 0 (record) his consciousness 4 s later
 17:quit

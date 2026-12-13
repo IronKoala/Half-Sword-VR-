@@ -36778,7 +36778,8 @@ namespace
             if (end)
             {
                 release(b);
-                b.until_free = now + cfg.foe_back_off_cooldown_s;
+                // Knocked out in the middle of it: no wait before the next one, so he backs off when he comes to.
+                b.until_free = strcmp(end, "knocked out") == 0 ? 0.0 : now + cfg.foe_back_off_cooldown_s;
                 b.ref_health = health, b.ref_t = now;
                 HSVR_LOG("BackOff: %ls comes back after %.1f s (%s): stamina %.0f health %.0f consciousness %.0f dist %.0f, Fear back to %.3f", who.c_str(), t, end,
                          stamina, health, cons, dist, b.fear);
@@ -36787,13 +36788,19 @@ namespace
         }
         else
         {
-            if (skip || now < b.until_free) return;
+            if (now < b.until_free) return;
             const char* why = (cfg.foe_back_off_stamina > 0.0 && stamina < cfg.foe_back_off_stamina) ? "winded"
                               : hit ? "took a blow"
                               : (cfg.foe_back_off_health > 0.0 && health >= 0.0 && health < cfg.foe_back_off_health) ? "badly hurt"
                               : (cfg.foe_back_off_consciousness > 0.0 && cons >= 0.0 && cons < cfg.foe_back_off_consciousness) ? "dazed"
                               : nullptr;
             if (!why) return;
+            if (skip)
+            {
+                if (cfg.dev_ai_threat_log > 0.0) // tests only
+                    HSVR_LOG_EVERY(1.0, "BackOff: %ls is %s but left alone (%s): stamina %.0f health %.0f consciousness %.0f dist %.0f", who.c_str(), why, skip, stamina, health, cons, dist);
+                return;
+            }
             b.on = true, b.since = now, b.why = why;
             b.fear = std::max(0.0, num(STR("Fear")));
             g_back_off_count += 1.0;
@@ -43426,6 +43433,7 @@ namespace
         g_defend_free_ticks = 0.0;
         g_slips = g_parries = g_parried = g_ripostes = 0.0;
         g_point_beats = g_point_sides = g_point_weaves = g_point_side_cm = 0.0;
+        g_back_off_count = g_back_off_ticks = 0.0;
         g_blow_blocked = g_blow_through = g_blow_hurt = 0.0;
         g_fake_tilt_pitch.store(0.0);
         g_fake_tilt_roll.store(0.0);
