@@ -17856,7 +17856,9 @@ namespace
             double pain_k = 1.0 + (std::max)(0.0, (std::min)(1.0, (pain - 5.0) / 5.0));
             double t_est = tonus * body_tonus * 5.0 * my_conscious * 0.01 * pain_k * (std::max)(1.0 + 0.5 * (std::min)(1.0, muscle), 0.5);
             b.grip_t = t_est;
-            if (cfg.pose_grab_body_hold == 2 && !b.softened && joint && now - b.since > 0.25)
+            // At once, as a loose object: until Dec 13 a body waited 0.25 s here, and for that time the earlier hold ran instead
+            // (the mod's own capped pull, the slip rule held off, the load lag by the body's mass).
+            if (cfg.pose_grab_body_hold == 2 && !b.softened && joint)
             {
                 b.softened = true; // body_grab_after_tick writes flat's arm spring on the joint from now on
                 HSVR_LOG("Body grab: %s hand's joint is flat's arm spring from now on (his grip T %.0f)", hand, b.grip_t);
