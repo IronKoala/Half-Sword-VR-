@@ -1,0 +1,13 @@
+# Thread 5r52lg "Fix neck snap quick twist". Queue for the PC session. Each ROUND runs once, in order. After a round: commit its
+# evidence to tools/pctest/evidence/5r52lg/<round>/ (results.csv, README.md, and per case a filtered log: lines from the first
+# "hsvr.foe_bone_at_hand" to the case end matching Script|WAIT|expect|EXPECT|Case:|Grab|grab|Joints|neck|Neck|latch|squeeze|Pose: wrists),
+# run tools/check_private.py, push, then poll this file (git fetch + reset to origin/claude/project-thread-5r52lg every 3 min, up to 3 h)
+# for the next ROUND. A round with "STOP" ends the session.
+
+ROUND r1: WHY THE QUICK TWIST NEVER REACHES THE TWIST (test only, no install)
+1. Half Sword (his game) must not be running; if it is, wait for it to close. Build the branch tip (cmake, Game__Shipping__Win64, target
+   HalfSwordVR) in its own folder C:\dev\hsvr-5r52lg. Report the dll SHA1.
+2. Test copy C:\HSTest\5r52lg: make it with tools\pctest\new-testcopy.ps1 -Name 5r52lg -Away if missing (else -Refresh -Away).
+3. run-suite.ps1 -Copy C:\HSTest\5r52lg -Dll <built dll> -List tools\pctest\cases\neck-grab\list-5r52lg-r1.txt -NoConfirm, twice.
+4. Evidence as above, plus in README.md for every case: grabbed both? which bone each hand latched, every "Grab: (test" line verbatim,
+   every "Joints:" snap line verbatim, and each "fake hand ... cm from its collision" line from the last 0.5 s before the squeeze.
