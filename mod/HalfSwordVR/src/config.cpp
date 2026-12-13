@@ -364,6 +364,11 @@ namespace hsvr
         text("heading", c.heading);
         num("eye_forward_cm", c.eye_forward_cm);
         num("eye_up_cm", c.eye_up_cm);
+        flag("view_height_from_standing", c.view_height_from_standing);
+        num("view_height_hold_s", c.view_height_hold_s);
+        num("view_height_steady_cm", c.view_height_steady_cm);
+        num("view_height_level_deg", c.view_height_level_deg);
+        num("view_height_ease_cms", c.view_height_ease_cms);
         num("anchor_smoothing", c.anchor_smoothing);
         flag("tracking_current_anchor", c.tracking_current_anchor);
         flag("anchor_room_unsmoothed", c.anchor_room_unsmoothed);
