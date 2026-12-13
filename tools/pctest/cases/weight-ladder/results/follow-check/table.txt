@@ -1,0 +1,9 @@
+cell | kg | lag cm | trail deg | trail fast deg | overswing deg | follow | n | lag vs base | trail vs base | follow vs base
+min_arming_1h | 1.56 | 9.0 | 13.2 | 39.1 | 10.2 | 1.08 | 2 | -1% | -1% | +1%
+min_mace1h_1h | 1.68 | 16.8 | 36.3 | 84.2 | 30.1 | 1.07 | 2 | +0% | -5% | -3%
+med_axe2h_1h | 3.31 | 8.3 | 27.4 | 61.1 | 32.1 | 1.02 | 2 | +23% | +9% | -3%  <-- moved
+med_mace1h_1h | 1.68 | 4.1 | 11.8 | 39.2 | 10.4 | 1.08 | 2 | -1% | -13% | -4%
+min_axe2h_2h | 3.31 | 22.3 | 55.1 | 40.2 | 8.9 | 1.08 | 2 | +16% | +17% | +4%  <-- moved
+med_mace2h_2h | 2.26 | 13.6 | 33.7 | 32.4 | 17.1 | 1.03 | 2 | +7% | +3% | -7%
+
+spec checks: 1 pass, 0 fail
