@@ -937,6 +937,7 @@ namespace hsvr
         num("joint_break_min_s", c.joint_break_min_s);
         flag("log_body_hits", c.log_body_hits);
         integer("pose_grab_body_hold", c.pose_grab_body_hold);
+        integer("pose_grab_object_hold", c.pose_grab_object_hold);
         num("pose_grab_body_spring", c.pose_grab_body_spring);
         num("pose_grab_body_damper", c.pose_grab_body_damper);
         num("pose_grab_body_max", c.pose_grab_body_max);

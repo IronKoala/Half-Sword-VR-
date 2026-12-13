@@ -699,6 +699,7 @@ LAYOUT = [
         ('pose_elbow_impulse_per_v', 'Elbow impulse per velocity until learnt.'),
         ('pose_elbow_velocity_scale', 'Elbow velocity scale until learnt.'),
         ('pose_grab_body_hold', "1 = the game's body-grab joint is made a soft capped spring; 0 = the game's own joint."),
+        ('pose_grab_object_hold', "2 = a loose object you grab hangs on flat's arm spring and wrist; 0 = the old carry (weight as arm lag only)."),
         ('pose_grab_body_spring', 'Body grab spring (with pose_grab_body_hold=1).'),
         ('pose_grab_body_damper', 'Body grab damper.'),
         ('pose_grab_body_cap_per_t', 'Body grab force cap x his grip strength (0 = use pose_grab_body_max).'),

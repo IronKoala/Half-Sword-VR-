@@ -15463,6 +15463,44 @@ namespace
         bool ctl0_ok = false;
     };
     BodyGrab g_body_grab[2];
+    // pose_grab_object_hold 2: a loose object the game's grab holds (a board, a rock, a cup) hangs on flat's arm spring and wrist,
+    // as a body does (Matthew's playtest 2026-12-13: a 6 m board, 15.5 kg, picked up "as if it weighs nothing" and swung into
+    // Willies; the game's locked joint on the posed hand carried it, and the arm lag counted only the 1 kg piece in his hand).
+    struct ObjSpring
+    {
+        bool on = false, softened = false;
+        double since = -1.0, soft_at = -1.0, far_since = -1.0, far_base = -1.0, last_log = -10.0;
+        UObject* comp = nullptr;
+        FName bone;
+    };
+    ObjSpring g_obj_spring[2];
+    bool obj_flat_spring_on(int side) { return g_obj_spring[side].on && g_obj_spring[side].softened && g_obj_spring[side].comp; }
+    bool flat_spring_on(int side) { return body_flat_spring_on(side) || obj_flat_spring_on(side); }
+    double body_part_mass(UObject* comp, FName bone);
+    // The game's latch: where its point on his hand is (Frame1 on hand_l/r, Pos1), the held point (Frame2 on the held bone, Pos2) and the
+    // world turn of Frame2 (the drive target's frame). Both positions are in their body's own frame (not turned by the frame's axes).
+    struct LatchPoints
+    {
+        hsvr::Vec3 pos1, held;
+        hsvr::Quat r0;
+    };
+    bool latch_points(UObject* joint, UObject* comp, FName bone, LatchPoints& out)
+    {
+        using namespace hsvr;
+        auto n3 = [&](const TCHAR* f) {
+            return Vec3{nested_number(joint, {STR("ConstraintInstance"), f, STR("X")}), nested_number(joint, {STR("ConstraintInstance"), f, STR("Y")}),
+                        nested_number(joint, {STR("ConstraintInstance"), f, STR("Z")})};
+        };
+        Vec3 pos1 = n3(STR("Pos1")), pos2 = n3(STR("Pos2")), pri2 = n3(STR("PriAxis2")), sec2 = n3(STR("SecAxis2"));
+        if (!(std::isfinite(pos1.x) && std::isfinite(pos2.x) && std::isfinite(pri2.x) && std::isfinite(sec2.x)) || length(pri2) < 0.5 || length(sec2) < 0.5) return false;
+        Vec3 px = normalized(pri2), py = normalized(sec2 - px * dot(sec2, px));
+        Quat bq = socket_rotation(comp, bone);
+        out.pos1 = pos1;
+        out.r0 = (bq * quat_from_axes(px, py, cross(px, py))).normalized();
+        out.held = socket_location(comp, bone) + bq.rotate(pos2);
+        return std::isfinite(out.held.x);
+    }
+    bool disarm_active(int side);
     bool bone_parent_axis(UObject* mesh, const char* bone_text, hsvr::Vec3& axis);
     bool bone_parent_name(UObject* mesh, FName bone, FName& parent);
     bool bone_bend_twist(UObject* mesh, const char* bone_text, double& dot_x, double& twist_deg);
@@ -16273,17 +16311,20 @@ namespace
         }
     }
 
-    void body_flat_spring(int side, UObject* pawn, const hsvr::Config& cfg);
+    void body_flat_spring(int side, UObject* pawn, const hsvr::Config& cfg, UObject* comp, FName bone, bool body);
     // Willie's tick re-shapes his hand joints every tick (as for weapons), so a softened body
     // grab's spring is written again right after it.
     void body_grab_after_tick(UObject* pawn)
     {
         hsvr::Config cfg = hsvr::config();
         int hold = g_body_hold_test.load() != -99 ? g_body_hold_test.load() : cfg.pose_grab_body_hold;
+        // A loose object on flat's arm spring (pose_grab_object_hold 2), whatever the body hold is.
+        for (int side = 0; side < 2; ++side)
+            if (obj_flat_spring_on(side)) body_flat_spring(side, pawn, cfg, g_obj_spring[side].comp, g_obj_spring[side].bone, false);
         if (hold == 2)
         {
             for (int side = 0; side < 2; ++side)
-                if (g_body_grab[side].on && g_body_grab[side].softened) body_flat_spring(side, pawn, cfg);
+                if (g_body_grab[side].on && g_body_grab[side].softened) body_flat_spring(side, pawn, cfg, g_body_grab[side].comp, g_body_grab[side].bone, true);
             return;
         }
         if (hold != 1) return;
@@ -17756,6 +17797,55 @@ namespace
             ObjectGrab& og = g_object_grab[side];
             bool grabbed = bool_property(pawn, L ? STR("Grabbed L") : STR("Grabbed R"));
             bool body = grabbed && og.component && og.character;
+            // A loose object on the game's grab: on flat's arm spring after the game's 0.2 s reel, as a body (pose_grab_object_hold 2).
+            // Not his weapon (the disarm tug holds that), not scenery that doesn't move (the game's latch holds you to it).
+            {
+                ObjSpring& os = g_obj_spring[side];
+                static UObject* fixed_comp[2] = {nullptr, nullptr};
+                bool obj = grabbed && og.component && !og.character && cfg.pose_grab_object_hold == 2 && !disarm_active(side) && og.component != fixed_comp[side];
+                if (!grabbed) fixed_comp[side] = nullptr;
+                if (obj && os.comp != og.component)
+                {
+                    Call sim(og.component, STR("IsSimulatingPhysics"));
+                    sim.name(STR("BoneName"), og.bone);
+                    FProperty* r = sim.fn && sim.run() ? sim.param(STR("ReturnValue")) : nullptr;
+                    obj = r && *(sim.buffer.data() + r->GetOffset_Internal()) != 0;
+                    if (!obj)
+                    {
+                        fixed_comp[side] = og.component;
+                        HSVR_LOG("Object grab: %s hand on %ls, which doesn't move by physics: the game's latch holds it as it is", hand, og.component->GetName().c_str());
+                    }
+                }
+                if (!obj)
+                {
+                    if (os.on) HSVR_LOG("Object grab: %s hand let go of %ls after %.2f s", hand, os.comp ? os.comp->GetName().c_str() : STR("?"), now - os.since);
+                    os = ObjSpring{};
+                }
+                else
+                {
+                    if (!os.on || os.comp != og.component)
+                    {
+                        os = ObjSpring{};
+                        os.on = true, os.since = now, os.comp = og.component, os.bone = og.bone;
+                        HSVR_LOG("Object grab: %s hand holds %ls bone %ls on the game's latch", hand, og.component->GetName().c_str(), og.bone.ToString().c_str());
+                    }
+                    UObject* joint = object_property(pawn, L ? STR("PhysicsConstraint L Hand") : STR("PhysicsConstraint R Hand"));
+                    if (!os.softened && joint && now - os.since > 0.25)
+                    {
+                        os.softened = true, os.soft_at = now;
+                        HSVR_LOG("Object grab: %s hand's joint is flat's arm spring from now on", hand);
+                    }
+                    // Torn off his hand (his hand rides it, hand_on_grab): flat's grip never lets go of a load his arm holds, so only
+                    // pose_grab_flat_let_go_cm off your controller for 0.3 s lets go.
+                    if (os.far_since >= 0.0 && now - os.far_since > 0.3)
+                    {
+                        HSVR_LOG("Object grab: %s hand pulled more than %.0f cm off your controller for 0.3 s: lets go of %ls", hand, cfg.pose_grab_flat_let_go_cm,
+                                 os.comp->GetName().c_str());
+                        release_object(side, pawn);
+                        os = ObjSpring{};
+                    }
+                }
+            }
             if (!body)
             {
                 if (b.on)
@@ -19729,7 +19819,7 @@ namespace
         return (quat_axis_angle(sa * (1.0 / ang), ang * u) * a).normalized();
     }
     bool disarm_active(int side); // a hand on another Willie's held weapon (the tug)
-    bool hand_on_flat_spring_body(int side) { return g_wrap[side].on && g_wrap[side].body && body_flat_spring_on(side); }
+    bool hand_on_flat_spring_body(int side) { return (g_wrap[side].on && g_wrap[side].body && body_flat_spring_on(side)) || obj_flat_spring_on(side); }
     bool hand_rides_grab(int side)
     {
         const WrapGrab& g = g_wrap[side];
@@ -19742,6 +19832,27 @@ namespace
         WrapGrab& g = g_wrap[side];
         g.ride = 0.0;
         g.ctl_p = target, g.ctl_q = hand_rot, g.ctl_t = now_seconds();
+        if (obj_flat_spring_on(side) && g_pose.pawn)
+        {
+            // A loose object on flat's arm spring: his drawn hand is where the game's latch joins it to the held spot (it hangs on his hand,
+            // and the hand shows it), eased in from the spring's start; his hand keeps your controller's turn (the object turns on
+            // flat's wrist). Seated by the fingers or not: the 6 m board's grab never seated ("not seated"), and the latch held it all the same.
+            ObjSpring& os = g_obj_spring[side];
+            UObject* joint = object_property(g_pose.pawn, side == 0 ? STR("PhysicsConstraint L Hand") : STR("PhysicsConstraint R Hand"));
+            LatchPoints lp;
+            if (!joint || !latch_points(joint, os.comp, os.bone, lp)) return false;
+            Vec3 rp = lp.held - hand_rot.rotate(lp.pos1);
+            double off = length(rp - target);
+            if (os.far_base < 0.0 || off < os.far_base) os.far_base = off;
+            if (off - os.far_base > cfg.pose_grab_flat_let_go_cm) { if (os.far_since < 0.0) os.far_since = now_seconds(); }
+            else os.far_since = -1.0;
+            double u = wrap_smooth((now_seconds() - os.soft_at) / (std::max)(0.01, cfg.pose_wrap_ease_s));
+            g.ride = u;
+            g.ride_off = off;
+            if (u <= 0.0) return false;
+            target = target + (rp - target) * u;
+            return true;
+        }
         if (!cfg.pose_grab_ride || !g.on || !g.seated || !g.comp || !g_pose.pawn) return false;
         if (!g.world)
         {
@@ -20410,6 +20521,8 @@ namespace
             if (!(g.mass > 0.0)) g.mass = 1.0;
         }
         g.drive = cfg.pose_grab_drive;
+        // A loose object on flat's arm spring (pose_grab_object_hold 2): the game's latch carries it, never the mod's own joint.
+        if (!g.body && cfg.pose_grab_object_hold == 2 && !disarm_active(side)) g.drive = false;
         // Both hands on one loose object (11:24, 11:35, 11:46: two drives fought, 1646 vs 2181 cm/s):
         // the hand that took it first carries it; this one rides it.
         {
@@ -25458,6 +25571,8 @@ namespace
         double kg = cfg.pose_grab_load_lag || cfg.pose_grab_body_flat_slip ? grab_load_kg(side) : 0.0;
         // A body on flat's arm spring: it hangs by physics and his hand rides it (body_flat_spring), no lag of the mod's own.
         if (g_wrap[side].body && body_flat_spring_on(side)) kg = 0.0;
+        // A loose object on the game's latch with pose_grab_object_hold 2: the same (from the grab on; the latch holds it until the spring).
+        if (g_obj_spring[side].on) kg = 0.0;
         UObject* pawn = g_pose.pawn;
         // pose_hurt_arm_lag (Matthew 2026-12-09: "instead of arm drooping, we simply add arm lagging"): a hurt or tired arm's spring
         // is the flat game's own (tonus x upper body x extra x All Body Tonus and stamina), so it lags your controller by what
@@ -25616,39 +25731,31 @@ namespace
         int hold = g_body_hold_test.load() != -99 ? g_body_hold_test.load() : hsvr::config().pose_grab_body_hold;
         return hold == 2 && g_body_grab[side].on && g_body_grab[side].softened;
     }
-    void body_flat_spring(int side, UObject* pawn, const hsvr::Config& cfg)
+    void body_flat_spring(int side, UObject* pawn, const hsvr::Config& cfg, UObject* comp, FName bone, bool body)
     {
         using namespace hsvr;
         bool L = side == 0;
         const WrapGrab& g = g_wrap[side];
-        const BodyGrab& b = g_body_grab[side];
         UObject* joint = object_property(pawn, L ? STR("PhysicsConstraint L Hand") : STR("PhysicsConstraint R Hand"));
         UObject* mesh = object_property(pawn, STR("Mesh"));
-        if (!joint || !mesh || !b.comp || !g_pose.hand_valid[side]) return;
+        if (!joint || !mesh || !comp || !g_pose.hand_valid[side]) return;
         double now = now_seconds();
-        // The joint's two frames: Frame1 on his hand bone (Pos1), Frame2 on the held bone (PriAxis2 / SecAxis2).
-        auto n3 = [&](const TCHAR* f) {
-            return Vec3{nested_number(joint, {STR("ConstraintInstance"), f, STR("X")}), nested_number(joint, {STR("ConstraintInstance"), f, STR("Y")}),
-                        nested_number(joint, {STR("ConstraintInstance"), f, STR("Z")})};
-        };
-        Vec3 pos1 = n3(STR("Pos1")), pri2 = n3(STR("PriAxis2")), sec2 = n3(STR("SecAxis2"));
-        if (!(std::isfinite(pos1.x) && std::isfinite(pri2.x) && std::isfinite(sec2.x)) || length(pri2) < 0.5 || length(sec2) < 0.5) return;
+        // The joint's two frames: Frame1 on his hand bone (Pos1), Frame2 on the held bone.
+        LatchPoints lp;
+        if (!latch_points(joint, comp, bone, lp)) return;
+        const Vec3 pos1 = lp.pos1;
         std::string sx = L ? "_l" : "_r";
         Vec3 hp = socket_location(mesh, bone_fname("hand" + sx));
         Quat hq = socket_rotation(mesh, bone_fname("hand" + sx));
         Vec3 x1 = hp + hq.rotate(pos1);                                                       // the joint's point on his drawn hand
         Vec3 want = g.ctl_t > 0.0 && now - g.ctl_t < 0.2 ? g.ctl_p + g.ctl_q.rotate(pos1) : x1; // ... where your controller puts it
-        Vec3 px = normalized(pri2), py = normalized(sec2 - px * dot(sec2, px));
-        Quat r0 = (socket_rotation(b.comp, b.bone) * quat_from_axes(px, py, cross(px, py))).normalized();
+        const Quat r0 = lp.r0;
         // Past his reach: flat's straight arm holds the body at its end (its joints, not its drives). A stiff spring on what hangs past
         // his reach from his shoulder (pose_grab_flat_reach_k), folded into the anchor: want += toward the shoulder x (k_reach / k) x past.
         // (A hard limit round his posed hand did it with impulses: a foe sagging onto a still hand read 1,000-4,300 N, more than his
         // weight, and the strangle that reads it knocked him out in 0.5 s; lift round 8.)
-        Vec3 held = socket_location(b.comp, b.bone) +
-                    r0.rotate(Vec3{nested_number(joint, {STR("ConstraintInstance"), STR("Pos2"), STR("X")}),
-                                   nested_number(joint, {STR("ConstraintInstance"), STR("Pos2"), STR("Y")}),
-                                   nested_number(joint, {STR("ConstraintInstance"), STR("Pos2"), STR("Z")})});
-        if (!std::isfinite(held.x)) held = x1;
+        // (Pos2 is in the held bone's frame: it was turned by Frame2's axes as well before, putting the held spot off by that turn.)
+        const Vec3 held = lp.held;
         Vec3 sh = socket_location(mesh, bone_fname("upperarm" + sx));
         const ArmCalibration& ac = g_pose.arm[side];
         double reach = ac.valid ? ac.upper_length + ac.lower_length : 55.0;
@@ -25660,22 +25767,46 @@ namespace
         static Last last[2];
         Last& l = last[side];
         Vec3 vt{0, 0, 0};
-        if (l.comp == b.comp && l.t > 0.0 && now - l.t > 1e-4 && now - l.t < 0.2)
+        if (l.comp == comp && l.t > 0.0 && now - l.t > 1e-4 && now - l.t < 0.2)
             vt = r0.inverse().rotate(((x1 - l.x1) - (want - l.want)) * (1.0 / (now - l.t)));
-        l.x1 = x1, l.want = want, l.t = now, l.comp = b.comp;
+        l.x1 = x1, l.want = want, l.t = now, l.comp = comp;
         // Flat's arm stiffness on a load (lift round 3: ~869 N/m for a fresh test-room Willie), x his size against that Willie's,
         // x what his arm has now (tonus products, All Body Tonus and stamina, as the flat game's drives scale).
         FlatArm fa = flat_arm(pawn, side, cfg, false, nullptr);
         double arm = (std::max)(0.02, fa.k * fa.M * 0.5);
         double k = cfg.pose_grab_flat_k * body_size_factor(pawn) / (std::max)(0.05, cfg.pose_grab_load_ref_size) * arm; // N/m
-        double whole = 0.0;
+        // What hangs on the hand: a body's whole mass (the game doubles it while he is down); a loose object's piece in the hand and
+        // what it is built onto (its actor's root body: the 6 m board's other half and frame, 15.5 kg, on a 1 kg piece).
+        double whole = 0.0, m_bone = 0.0;
+        if (body)
         {
-            Call m(b.comp, STR("GetMass"));
+            Call m(comp, STR("GetMass"));
             if (m.run()) whole = m.number();
             if (!(whole > 0.0 && whole < 2000.0)) whole = 60.0;
+            m_bone = grab_part_mass(comp, [&] { std::wstring w = bone.ToString(); return std::string(w.begin(), w.end()); }().c_str());
+        }
+        else
+        {
+            m_bone = body_part_mass(comp, bone);
+            if (!(m_bone > 0.0 && m_bone < 2000.0)) m_bone = 0.0;
+            whole = m_bone;
+            Call oc(comp, STR("GetOwner"));
+            oc.run();
+            if (UObject* owner = oc.object_result())
+            {
+                Call rc(owner, STR("K2_GetRootComponent"));
+                rc.run();
+                UObject* root = rc.object_result();
+                if (root && root != comp)
+                {
+                    double mr = body_part_mass(root, FName());
+                    if (mr > 0.0 && mr < 2000.0) whole += mr;
+                }
+            }
+            if (!(whole > 0.0)) whole = 1.0;
         }
         double c = 2.0 * (std::max)(0.0, cfg.pose_grab_flat_damping) * std::sqrt(k * (std::min)(whole, 150.0)); // N s/m
-        double m_bone = (std::max)(0.2, grab_part_mass(b.comp, [&] { std::wstring w = b.bone.ToString(); return std::string(w.begin(), w.end()); }().c_str()));
+        m_bone = (std::max)(0.2, m_bone);
         // Engine units: cm, acceleration mode (per kg of the held bone): N/m -> (1/s^2), N s/m -> (1/s).
         double ks = k / m_bone, cs = c / m_bone;
         if (past > 0.0 && k > 1.0) want = want + normalized(sh - held) * ((std::max)(0.0, cfg.pose_grab_flat_reach_k) / k * past);
@@ -25721,8 +25852,8 @@ namespace
             }
             double Ib = 0.0;
             {
-                Call it(b.comp, STR("GetInertiaTensor"));
-                it.name(STR("BoneName"), b.bone);
+                Call it(comp, STR("GetInertiaTensor"));
+                it.name(STR("BoneName"), bone);
                 if (it.run())
                 {
                     Vec3 I = it.vec();
@@ -25756,10 +25887,16 @@ namespace
         if (now - log_at[side] >= 0.5)
         {
             log_at[side] = now;
-            HSVR_LOG("Body grab: %s hand on flat's arm spring: %.0f N/m (x%.2f arm, size x%.2f), damping %.0f N s/m; held bone %.2f kg, body %.1f kg (weight %.0f N "
-                     "-> %.0f cm if he hung on this hand alone); his hand %.1f cm (down %.1f) off your controller; held spot %.1f cm past his reach",
-                     L ? "left" : "right", k, arm, body_size_factor(pawn), c, m_bone, whole, whole * 9.81, whole * 9.81 / (std::max)(1.0, k) * 100.0,
-                     length(g.ctl_p - hp), g.ctl_p.z - hp.z, past);
+            if (body)
+                HSVR_LOG("Body grab: %s hand on flat's arm spring: %.0f N/m (x%.2f arm, size x%.2f), damping %.0f N s/m; held bone %.2f kg, body %.1f kg (weight %.0f N "
+                         "-> %.0f cm if he hung on this hand alone); his hand %.1f cm (down %.1f) off your controller; held spot %.1f cm past his reach",
+                         L ? "left" : "right", k, arm, body_size_factor(pawn), c, m_bone, whole, whole * 9.81, whole * 9.81 / (std::max)(1.0, k) * 100.0,
+                         length(g.ctl_p - hp), g.ctl_p.z - hp.z, past);
+            else
+                HSVR_LOG("Object grab: %s hand on flat's arm spring: %.0f N/m (x%.2f arm, size x%.2f), damping %.0f N s/m; %ls %.2f kg, with what it is built onto %.1f kg "
+                         "(weight %.0f N -> %.0f cm sag on this hand alone); his hand %.1f cm (down %.1f) off your controller; held spot %.1f cm past his reach",
+                         L ? "left" : "right", k, arm, body_size_factor(pawn), c, comp->GetName().c_str(), m_bone, whole, whole * 9.81,
+                         whole * 9.81 / (std::max)(1.0, k) * 100.0, length(g.ctl_p - hp), g.ctl_p.z - hp.z, past);
         }
     }
     // What one of the hold's joints carries, as GetConstraintForce gives it (the game's own unit: an impulse per physics step,
@@ -48754,6 +48891,11 @@ namespace
             {
                 g_body_grab[side] = BodyGrab{};
                 clear(side == 0 ? "the left hand's body grab" : "the right hand's body grab");
+            }
+            if (gone(g_obj_spring[side].comp))
+            {
+                g_obj_spring[side] = ObjSpring{};
+                clear(side == 0 ? "the left hand's object spring" : "the right hand's object spring");
             }
             if (gone(g_young_joint[side]))
             {

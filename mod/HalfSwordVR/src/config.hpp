@@ -1367,6 +1367,9 @@ namespace hsvr
         // game broke had HIS arm at tonus 0 / health 0 after hits (T = 0: the game's broken-arm rule).
         // 2 = flat's arm spring (Matthew 2026-12-12: lifting a Willie must take real effort; see pose_grab_flat_*).
         int pose_grab_body_hold = 2;
+        // A loose object on the game's grab (a board, a rock, a cup) hangs on the same flat arm spring and wrist as a body (2), or is
+        // carried by the mod's own joint to his drawn hand with the weight as arm lag (0, the old hold).
+        int pose_grab_object_hold = 2;
         double pose_grab_body_spring = 20000.0; // drive stiffness (acceleration mode)
         double pose_grab_body_damper = 400.0;
         double pose_grab_body_cap_per_t = 450.0;
