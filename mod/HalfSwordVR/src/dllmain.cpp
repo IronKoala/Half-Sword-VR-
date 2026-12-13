@@ -2529,6 +2529,10 @@ namespace
     };
     FakeHandFollow g_fake_follow[2];
     bool held_neck_axis(int side, hsvr::Vec3& axis); // that axis (his neck's along-bone axis), while the hand holds a body
+    // Test aid "hsvr.player_hold 1|0": the player's capsule is put back where it stood (sideways only) every tick. Head-grab cases:
+    // the player was shoved up to 1.5 m by the foe he reached for, so a hand never reached his head (5r52lg r3).
+    bool g_player_hold = false;
+    hsvr::Vec3 g_player_hold_at{};
     std::atomic<double> g_carry_log_until{0.0};       // test aid hsvr.carry_log <s>: every-tick carry lines until then
     double blade_length(UObject* w);
     bool scabbard_segment(UObject* scab, double len, double& z0, double& z1);
@@ -17649,6 +17653,26 @@ namespace
 
     void fake_hand_follow_tick(UObject* pawn)
     {
+        if (g_player_hold && pawn)
+        {
+            hsvr::Vec3 at = actor_location(pawn);
+            double drift = std::hypot(at.x - g_player_hold_at.x, at.y - g_player_hold_at.y);
+            if (drift > 0.5)
+            {
+                Call mv(pawn, STR("K2_SetActorLocation"));
+                mv.three(STR("NewLocation"), g_player_hold_at.x, g_player_hold_at.y, at.z);
+                mv.flag(STR("bTeleport"), true);
+                mv.run();
+                g_wall_ok = actor_location(pawn), g_wall_ok_have = true;
+                g_kept_have = false;
+                static double plog = -10.0;
+                if (drift > 3.0 && hsvr::now_seconds() - plog > 0.5)
+                {
+                    plog = hsvr::now_seconds();
+                    HSVR_LOG("Script: hsvr.player_hold: player put back %.1f cm", drift);
+                }
+            }
+        }
         for (int sd = 0; sd < 2; ++sd)
         {
             FakeHandFollow& f = g_fake_follow[sd];
@@ -43262,6 +43286,7 @@ namespace
             g_fake_yaw_deg[i].store(0.0); for (auto& v : g_fake_hand_shift[i]) v.store(0.0);
             g_fake_yaw_neck[i].store(false);
             g_fake_follow[i] = FakeHandFollow{};
+            g_player_hold = false;
             g_fake_trigger[i].store(-1.0f);
             g_fake_squeeze[i].store(-1.0f);
             g_fake_thumb[i].store(-1.0f);
@@ -45551,6 +45576,15 @@ namespace
                 std::sscanf(entry.command.c_str() + 14, "%lf", &v);
                 g_hud_force[0] = v;
                 HSVR_LOG("Script: hsvr.hud_force black %.2f", v);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.player_hold ", 0) == 0)
+            {
+                UObject* player = nullptr;
+                find_pawn_mesh(&player);
+                g_player_hold = player && atoi(entry.command.c_str() + 17) != 0;
+                if (g_player_hold) g_player_hold_at = actor_location(player);
+                HSVR_LOG("Script: hsvr.player_hold %d at (%.0f, %.0f)", (int)g_player_hold, g_player_hold_at.x, g_player_hold_at.y);
                 continue;
             }
             if (entry.command.rfind("hsvr.player_to ", 0) == 0)

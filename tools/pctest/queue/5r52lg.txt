@@ -27,4 +27,11 @@ closes again (up to 12 times); the head-held waits allow 5 s.
 2. run-suite.ps1 -Copy C:\HSTest\5r52lg -Dll <built dll> -List tools\pctest\cases\neck-grab\list-5r52lg-r3.txt -NoConfirm, three times.
 3. Evidence to tools/pctest/evidence/5r52lg/r3 as in r2, plus per case every "regrip" / "opens and tries again" / "stops following" line.
 
-ROUND r4: STOP (unless a later push replaces this line).
+ROUND r4: PLAYER HELD IN PLACE (test only, no install)
+r3: missed hands were the player being shoved up to 1.5 m away by the foe (the hand then 60-90 cm from the head). New test aid
+hsvr.player_hold puts the player back where he stood every tick (head cases from 1.95 s).
+1. Rebuild the tip (Half Sword closed). Report the dll SHA1.
+2. run-suite.ps1 -Copy C:\HSTest\5r52lg -Dll <built dll> -List tools\pctest\cases\neck-grab\list-5r52lg-r4.txt -NoConfirm, three times.
+3. Evidence to tools/pctest/evidence/5r52lg/r4 as in r3, plus per case the count of "player_hold: player put back" lines and the largest value.
+
+ROUND r5: STOP (unless a later push replaces this line).

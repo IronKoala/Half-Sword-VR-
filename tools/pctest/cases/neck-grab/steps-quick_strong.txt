@@ -9,6 +9,8 @@
 1.4:hsvr.squeeze 1 0
 1.9:hsvr.expect held_r = 0 right hand empty (the test room starts him with a crossbow)
 1.9:hsvr.expect held_l = 0 left hand empty
+# The player is held where he stands (sideways): he was shoved up to 1.5 m by the foe he reached for (5r52lg r3).
+1.95:hsvr.player_hold 1
 2.0:hsvr.arm_move 1
 2.6:hsvr.foe_bone_at_hand 1 8 head
 2.65:hsvr.foe_freeze 1
