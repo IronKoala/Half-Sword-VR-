@@ -25850,12 +25850,14 @@ namespace
         // grip 605 -> 1,210 N; a loose object: a healthy grip x his arm now). His body is posed and can't be pulled, so uncapped it was an
         // endless anchor: with the held spot 12-26 cm past reach a dead Willie in both hands was pulled in with 2,400-5,200 N against your
         // legs, and moving your hands 50 cm (+460 N) did nothing (playtest 2026-12-13). Capped, a load past his reach sits on his grip.
+        double reach_pull = 0.0, reach_cap = 0.0;
         if (past > 0.0 && k > 1.0)
         {
             double t = body && g_body_grab[side].on ? g_body_grab[side].grip_t : k_grip_t_healthy * (std::min)(1.0, arm);
             double cap = (std::max)(0.0, t) / (0.005 * 100.0) * (std::max)(0.0, cfg.pose_grab_flat_reach_cap_x);
             double pull = (std::min)((std::max)(0.0, cfg.pose_grab_flat_reach_k) * past * 0.01, cap); // N (past in cm)
             want = want + normalized(sh - held) * (pull / k * 100.0);                                    // cm
+            reach_pull = pull, reach_cap = cap;
         }
         tgt = r0.inverse().rotate(x1 - want);
         for (const TCHAR* fn : {STR("SetLinearXLimit"), STR("SetLinearYLimit"), STR("SetLinearZLimit")})
@@ -25942,10 +25944,10 @@ namespace
             Vec3 p2 = n3(STR("Pos2")), a2 = n3(STR("PriAxis2")), s2 = n3(STR("SecAxis2"));
             Vec3 cpt = g.ctl_p + g.ctl_q.rotate(pos1);
             Vec3 pel = body ? socket_location(comp, bone_fname("pelvis")) : Vec3{0, 0, 0};
-            HSVR_LOG("Spring trace: %s past %.1f |Pos1| %.1f reach %.1f; drawn hand point to held %.1f, controller point to held %.1f; pelvis (%.1f %.1f %.1f); held (%.1f %.1f %.1f) "
+            HSVR_LOG("Spring trace: %s reach pull %.0f N (cap %.0f%s) shift %.1f cm; past %.1f |Pos1| %.1f reach %.1f; drawn hand point to held %.1f, controller point to held %.1f; pelvis (%.1f %.1f %.1f); held (%.1f %.1f %.1f) "
                      "shoulder (%.1f %.1f %.1f) controller point (%.1f %.1f %.1f) hand point (%.1f %.1f %.1f) anchor (%.1f %.1f %.1f); Pos2 (%.1f %.1f %.1f) "
                      "PriAxis2 (%.2f %.2f %.2f) SecAxis2 (%.2f %.2f %.2f)",
-                     L ? "left" : "right", past, length(pos1), reach, length(x1 - held), length(cpt - held), pel.x, pel.y, pel.z, held.x, held.y, held.z, sh.x,
+                     L ? "left" : "right", reach_pull, reach_cap, reach_pull > 0.0 && reach_pull >= reach_cap ? ", at cap" : "", reach_pull / (std::max)(1.0, k) * 100.0, past, length(pos1), reach, length(x1 - held), length(cpt - held), pel.x, pel.y, pel.z, held.x, held.y, held.z, sh.x,
                      sh.y, sh.z, cpt.x, cpt.y, cpt.z, x1.x, x1.y, x1.z, want.x, want.y, want.z, p2.x, p2.y, p2.z, a2.x, a2.y, a2.z, s2.x, s2.y, s2.z);
         }
         static double log_at[2] = {-10.0, -10.0};
@@ -47039,6 +47041,13 @@ namespace
                 std::string rest = entry.command.substr(11);
                 int spawn_side = 1;
                 bool spawn_under = false;
+                // "... loose" (last): every primitive part of it simulates physics (a board knocked loose, as in a fight).
+                bool spawn_loose = false;
+                if (rest.size() > 6 && rest.substr(rest.size() - 6) == " loose")
+                {
+                    spawn_loose = true;
+                    rest.resize(rest.size() - 6);
+                }
                 if (rest.size() > 5 && rest.substr(rest.size() - 5) == " left")
                 {
                     spawn_side = 0;
@@ -47147,6 +47156,18 @@ namespace
                         else
                             HSVR_LOG("Script: hsvr.spawn: mesh %ls %s", mesh_path.c_str(), sm_asset ? "but the actor has no Mesh component" : "NOT FOUND");
                     }
+                }
+                if (actor && spawn_loose)
+                {
+                    int n_loose = 0;
+                    for (const TCHAR* pn : {STR("Plank Part 1"), STR("Plank Part 2"), STR("Mesh"), STR("StaticMesh")})
+                        if (UObject* pc = object_property(actor, pn))
+                        {
+                            Call sp(pc, STR("SetSimulatePhysics"));
+                            sp.first_flag(true);
+                            if (sp.run()) ++n_loose;
+                        }
+                    HSVR_LOG("Script: hsvr.spawn: %d part(s) set loose (simulating physics)", n_loose);
                 }
                 HSVR_LOG("Script: hsvr.spawn: %ls at the %s (%.0f, %.0f, %.0f)", actor ? actor->GetFullName().c_str() : STR("NOTHING spawned"),
                          spawn_under ? "floor under him" : spawn_side == 0 ? "left hand" : "right hand", at.x, at.y, at.z);
