@@ -65,6 +65,20 @@ namespace hsvr
         // and sat 1.5 cm under the slits.
         double eye_forward_cm = 9.9;
         double eye_up_cm = 8.5;
+        // Your standing height is his standing height. The view's height comes from where your head is against the
+        // recenter's head height, and the only recenter is taken by itself when the headset session starts (or Home):
+        // on Dec 13 that was on the splash screen with his head 13 cm under his standing height, so for the whole
+        // session his eyes sat 13 cm over Willie's, his legs could not reach the floor (heels up 35 deg, feet off the
+        // floor), the game's foot traces found no floor within 29 cm and he screamed falling while standing.
+        // 1 = whenever you hold your head steady (view_height_steady_cm) higher than the recenter's height for
+        // view_height_hold_s with your head about level (within view_height_level_deg), that becomes the height
+        // that means "standing straight", eased in at view_height_ease_cms. It only ever goes up (crouching never
+        // moves it); Home takes it from where your head is again.
+        bool view_height_from_standing = true;
+        double view_height_hold_s = 1.5;
+        double view_height_steady_cm = 2.0;
+        double view_height_level_deg = 25.0;
+        double view_height_ease_cms = 10.0;
         // Seconds of smoothing on the head anchor (0 = none). Takes the physics jitter out.
         double anchor_smoothing = 0.06;
         // Controllers and headset placed in the world from the view anchor as it will be this frame
@@ -514,7 +528,6 @@ namespace hsvr
         // your view; in VR it is your body, which trails your head by up to pose_turn_dead_zone_deg (60), so a foe you
         // look at read you as looking away (|dot| < 0.9: never Threatened; < 0.5: he attacks your flank).
         // 1 = each foe's Target Look Dot is worked out from your head's facing instead, as flat's from its view.
-        bool pose_vr_look_dot = true;
         // 1 = a blade held still in a guard (the stance above) no longer counts as a blade in his space (pose_vr_blade_space_cm):
         // the game's own Being Threatened answers it; a moving blade in his space still does.
         bool pose_vr_blade_space_guard_off = true;
@@ -553,7 +566,6 @@ namespace hsvr
         bool foe_point_beat_hands = true;
         // A tip pointed at a foe (within pose_vr_stance_deg) within this of his body line counts as a blade in his space
         // (a thrust ready to go); 0 = off.
-        double pose_vr_thrust_space_cm = 100.0;
         // Foe defence beyond flat (Matthew 2026-12-10 13:48Z chose "Both": parry + riposte, and slip up close).
         // Each blow (an immediate parry cue after >= 0.4 s without one) gets one roll per foe. A high blow (above his
         // chest) first rolls a slip: his weapon skill x pose_vr_slip_chance -> the game's own bob and weave (AI Dodge
@@ -605,13 +617,12 @@ namespace hsvr
         // turns a one-handed weapon end for end at the same spot on its handle, gliding over grip_flip_s.
         bool grip_flip = true;
         bool grip_flip_short_only = true; // only daggers, short swords and one-handed swords flip (Matthew 2026-11-21)
-        // A blade stuck in someone comes out when your hand pulls more than stab_yank_cm from its grip for stab_yank_s
-        // (0 = never). Matthew 2026-12-10: pulling out must never drag the body (was 35 cm for 0.25 s, plus stab_drag).
+        // A blade stuck in someone comes out when your hand is more than stab_yank_cm back out along the wound past the
+        // blade's grip, or when his body at the stuck point has been moved more than stab_yank_cm (not deeper) while your
+        // hand pulls, for stab_yank_s (0 = never). Matthew 2026-12-10: pulling out must never drag the body. Dec 13: a hand
+        // that is only off to the side or still deeper than the blade does not pull it out (stabs bounced out after 0.1 s).
         double stab_yank_cm = 10.0;
-        bool stab_yank_any_way = true; // the pull counts in any direction but deeper (0 = only straight back out along the wound)
         double stab_yank_s = 0.0;
-        // ...or when the hand stays more than stab_yank_cm off the stuck blade's grip (not deeper) this long (s; 0 = off).
-        double stab_drag_free_s = 0.3;
         double grip_flip_open_hand = 1.0; // Matthew 2026-12-07: the hand opens as the flip starts, closed by its end (0 = off, 1 = fully open mid-turn)
         double grip_flip_s = 0.4; // Matthew 2026-11-21: 0.3 flipped too fast, 25% slower
         double grip_flip_tap_s = 0.4;
@@ -1379,6 +1390,13 @@ namespace hsvr
         // game broke had HIS arm at tonus 0 / health 0 after hits (T = 0: the game's broken-arm rule).
         // 2 = flat's arm spring (Matthew 2026-12-12: lifting a Willie must take real effort; see pose_grab_flat_*).
         int pose_grab_body_hold = 2;
+        // A loose object on the game's grab (a board, a rock, a cup) hangs on the same flat arm spring and wrist as a body (2), or is
+        // carried by the mod's own joint to his drawn hand with the weight as arm lag (0, the old hold).
+        int pose_grab_object_hold = 2;
+        // The reach the flat arm spring's past-reach rule allows from the wrist on to the latch's point on his palm (cm).
+        double pose_grab_flat_palm_cm = 15.0;
+        // The past-reach pull's cap, x his grip's slip threshold T in newtons (0 = no past-reach pull).
+        double pose_grab_flat_reach_cap_x = 1.0;
         double pose_grab_body_spring = 20000.0; // drive stiffness (acceleration mode)
         double pose_grab_body_damper = 400.0;
         double pose_grab_body_cap_per_t = 450.0;

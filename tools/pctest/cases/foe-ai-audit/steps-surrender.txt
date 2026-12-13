@@ -1,0 +1,22 @@
+# A foe who surrenders while he backs off stays surrendered: empty hands, foe 250 cm ahead woken, at 12 s he is
+# winded (Stamina 3) so he backs off, at 13 s the game's own surrender event runs on him. He must still yield 2 s and 5 s later.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.7:hsvr.fake_look 0
+0.75:hsvr.fake_look_foe 1
+0.8:hsvr.player_immortal
+5:hsvr.foe_front 250
+5.2:hsvr.foe_wake
+5.25:hsvr.foe_set Stamina 100
+5.3:hsvr.mark
+12:hsvr.foe_set Stamina 3
+12.9:hsvr.expect foe_back_offs >= 1 he backs off, winded
+12.95:hsvr.expect foe_yields = 0 not yielding yet
+13:hsvr.foe_call Event Lose Match
+13.3:hsvr.expect foe_yields = 1 he yields right after the game's surrender
+15:hsvr.expect foe_yields = 1 still yielding 2 s later
+15.1:hsvr.expect foe_mode >= 0 (record) his mode 2 s later
+18:hsvr.expect foe_yields = 1 still yielding 5 s later
+18.1:hsvr.expect foe_retreat >= 0 (record) his Retreat Intent 5 s later
+18.2:hsvr.expect foe_back_offs >= 0 (record) back-offs started
+19:quit
