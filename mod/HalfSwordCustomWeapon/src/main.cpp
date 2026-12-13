@@ -145,6 +145,10 @@ namespace
         // 1: every converted weapon's textures are loaded when a level starts (with its own load), not at the weapon's
         // first spawn in a fight. 0: each loads at its first spawn.
         int preload_textures = 1;
+        // Enemies: a foe's weapon in hand is swapped for a converted weapon marked "enemies can carry it" (pack.txt
+        // enemies=1) of the same kind (one-handed, two-handed or shield) and a tier no higher than the foe's own weapon,
+        // with this chance per hand (0..1).
+        double enemy_chance = 0.3;
         // Hands on the model's handle. fit_hands 0 leaves the game weapon's grip as it is.
         int fit_hands = 1;
         double two_hand_grip_cm = 14.0; // handle at least this long -> two-handed sword grip (game: 12 cm grips
@@ -197,6 +201,7 @@ namespace
             else if (k == "own_material") g_settings.own_material = std::wstring(v.begin(), v.end());
             else if (k == "own_textures") g_settings.own_textures = atoi(v.c_str());
             else if (k == "preload_textures") g_settings.preload_textures = atoi(v.c_str());
+            else if (k == "enemy_chance") g_settings.enemy_chance = atof(v.c_str());
             else if (k == "fit_hands") g_settings.fit_hands = atoi(v.c_str());
             else if (k == "two_hand_grip_cm") g_settings.two_hand_grip_cm = atof(v.c_str());
             else if (k == "swing_slide") g_settings.swing_slide = atoi(v.c_str());
@@ -2674,7 +2679,7 @@ namespace
     struct Pack
     {
         std::wstring id, dir, title, model; // dir ends with a slash; model: file name without .obj
-        bool free_play = true, progression = false;
+        bool free_play = true, progression = false, enemies = false;
         int tier = 3;      // the weapon's Tier (Enum_Ranks 0 Beggar .. 8 Lord); progression: the rank it needs
         int price = 0;     // progression: the merchant's asking price in crowns (0: by tier)
         std::string scabbard = "fit"; // fit, a game scabbard's short name (SS25 .. LS110), own, none
@@ -2755,6 +2760,7 @@ namespace
             pk.model = widen(model);
             pk.free_play = !kv.count("free_play") || kv["free_play"] != "0";
             pk.progression = kv.count("progression") && kv["progression"] == "1";
+            pk.enemies = kv.count("enemies") && kv["enemies"] == "1";
             if (kv.count("tier")) pk.tier = (std::max)(0, (std::min)(8, atoi(kv["tier"].c_str())));
             if (kv.count("price")) pk.price = (std::max)(0, atoi(kv["price"].c_str()));
             if (kv.count("scabbard")) pk.scabbard = kv["scabbard"];
@@ -3875,9 +3881,13 @@ namespace
 
     bool g_merchant_hooked = false;
 
+    bool g_hands_hooked = false;
+    void enemy_right_hand(UnrealScriptFunctionCallableContext& context, void*);
+    void enemy_left_hand(UnrealScriptFunctionCallableContext& context, void*);
+
     void hook_tick(float dt)
     {
-        if (g_free_mode_hooked && g_merchant_hooked) return;
+        if (g_free_mode_hooked && g_merchant_hooked && g_hands_hooked) return;
         g_hook_clock += dt;
         if (g_hook_clock < 1.0) return;
         g_hook_clock = 0;
@@ -3897,7 +3907,123 @@ namespace
             g_merchant_hooked = true;
             log("Hooked GI_Settings Renew Merchant: progression weapons are offered by the merchant");
         }
+        if (!g_hands_hooked)
+        {
+            auto* r = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr,
+                                                                   STR("/Game/Character/Blueprints/Willie_BP.Willie_BP_C:Set Up Right Hand Weapon"));
+            auto* l = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr,
+                                                                   STR("/Game/Character/Blueprints/Willie_BP.Willie_BP_C:Set Up Left Hand Weapon"));
+            if (r && l)
+            {
+                UObjectGlobals::RegisterHook(r, &enemy_right_hand, [](UnrealScriptFunctionCallableContext&, void*) {}, nullptr);
+                UObjectGlobals::RegisterHook(l, &enemy_left_hand, [](UnrealScriptFunctionCallableContext&, void*) {}, nullptr);
+                g_hands_hooked = true;
+                log("Hooked Willie_BP Set Up Right/Left Hand Weapon: foes can carry converted weapons (enemy_chance %.2f)", g_settings.enemy_chance);
+            }
+        }
     }
+
+    // ---- enemies carry converted weapons (Matthew 2026-12-13: a per-weapon option for enemies to carry it) -------------
+    // Every Willie, foe or player, gets its weapons in hand from Willie_BP "Set Up Right Hand Weapon" / "Set Up Left Hand
+    // Weapon" (Weapon Class, Weapon R/L, Dropped With no Damage, Destroy Previous, (Str) Weapon Passport, Don't Save): at
+    // spawn it is called with Destroy Previous set and the passport from the character passport's WeaponinHands (0 =
+    // right, 1 = left/shield), and the weapon class comes from passport.WeaponClass. Pick-ups, drops, fists and hand swaps
+    // call it without Destroy Previous or without a class. A pre-hook swaps that passport, so arena, free mode, abyss
+    // and dungeon foes all go through it. Foe = not Player and Team Int != 1 (1 = the player's side: player 2 and
+    // mercenaries), and not the tavern's dress-up Willie. Kind = the grip type the weapon is held by (grip module's
+    // "Grip R Hand Default", else the class's): 1-4 one-handed, 5-8 shield, 10-15 two-handed. The foe's own rolled
+    // weapon carries the foe's tier in its passport Tier, so a converted weapon of a higher tier is not handed out.
+    int grip_bucket_of(const uint8_t* passport)
+    {
+        UObject* cls = passport_class(passport, g_pp.grip);
+        if (!cls) cls = passport_class(passport, g_pp.weapon_class);
+        auto* uc = cls ? static_cast<UClass*>(cls) : nullptr;
+        UObject* cdo = uc ? uc->GetClassDefaultObject() : nullptr;
+        bool found = false;
+        int g = cdo ? number_of(cdo, STR("Grip R Hand Default"), found) : -1;
+        if (!found && passport_class(passport, g_pp.grip))
+        {
+            // A grip module without the default: the weapon class's own.
+            if (auto* wc = static_cast<UClass*>(passport_class(passport, g_pp.weapon_class)))
+                if (UObject* wcdo = wc->GetClassDefaultObject()) g = number_of(wcdo, STR("Grip R Hand Default"), found);
+        }
+        if (!found) return -1;
+        if (g >= 1 && g <= 4) return 1;
+        if (g >= 5 && g <= 8) return 2;
+        if (g >= 10 && g <= 15) return 3;
+        return -1;
+    }
+
+    bool bool_of(UObject* owner, const TCHAR* name, bool& found)
+    {
+        FProperty* p = owner ? owner->GetPropertyByNameInChain(name) : nullptr;
+        found = p && p->GetClass().GetName() == STR("BoolProperty");
+        if (!found) return false;
+        auto* b = static_cast<FBoolProperty*>(p);
+        return (*(reinterpret_cast<uint8_t*>(owner) + p->GetOffset_Internal() + b->GetByteOffset()) & b->GetFieldMask()) != 0;
+    }
+
+    void enemy_hand_weapon(UnrealScriptFunctionCallableContext& context, bool right)
+    {
+        if (g_settings.enemy_chance <= 0 || !passport_layout()) return;
+        UObject* willie = context.Context;
+        if (!willie) return;
+        UFunction* fn = context.TheStack.Node();
+        uint8_t* locals = context.TheStack.Locals();
+        if (!fn || !locals) return;
+        uint8_t* passport = nullptr;
+        bool destroy_previous = false;
+        for (FProperty* p : fn->ForEachProperty())
+        {
+            if (!p->HasAnyPropertyFlags(EPropertyFlags::CPF_Parm)) continue;
+            std::wstring n = p->GetName();
+            if (struct_type(p) == g_pp.type) passport = locals + p->GetOffset_Internal();
+            else if (n == STR("Destroy Previous") && p->GetClass().GetName() == STR("BoolProperty"))
+            {
+                auto* b = static_cast<FBoolProperty*>(p);
+                destroy_previous = (locals[p->GetOffset_Internal() + b->GetByteOffset()] & b->GetFieldMask()) != 0;
+            }
+        }
+        if (!passport || !destroy_previous || !passport_class(passport, g_pp.weapon_class)) return;
+        bool found = false;
+        if (bool_of(willie, STR("Player"), found) || !found) return;
+        int team = number_of(willie, STR("Team Int"), found);
+        if (found && team == 1) return;
+        if (narrow(willie->GetClassPrivate()->GetName()).find("DressUp") != std::string::npos) return;
+        std::wstring was = passport_name(passport).ToString();
+        if (was.rfind(STR("cw "), 0) == 0) return; // already one of ours
+        int bucket = grip_bucket_of(passport);
+        if (bucket < 0) return;
+        int foe_tier = g_pp.tier >= 0 ? passport[g_pp.tier] : 8;
+        load_packs();
+        if (!carrier_templates()) return;
+        // Blossfechten keeps only weapons named "sword"/"messer": a sword stays a sword.
+        std::wstring lower = was;
+        for (auto& c : lower) c = (wchar_t)towlower(c);
+        bool sword_only = lower.find(L"sword") != std::wstring::npos || lower.find(L"messer") != std::wstring::npos;
+        std::vector<const Pack*> fits;
+        std::vector<uint8_t> pp;
+        for (const Pack& pk : g_packs)
+        {
+            if (!pk.enemies || pk.tier > foe_tier || (sword_only && pk.kind > K_LONGSWORD)) continue;
+            if (!make_passport(pk, pp) || grip_bucket_of(pp.data()) != bucket) continue;
+            fits.push_back(&pk);
+        }
+        static uint32_t rng = (uint32_t)GetTickCount() * 2654435761u | 1;
+        auto roll = [&]() {
+            rng ^= rng << 13, rng ^= rng >> 17, rng ^= rng << 5;
+            return rng;
+        };
+        if (fits.empty() || (roll() % 10000) >= (uint32_t)(g_settings.enemy_chance * 10000)) return;
+        const Pack& pk = *fits[roll() % fits.size()];
+        if (!make_passport(pk, pp)) return;
+        put_number(pp.data(), g_pp.id_p, (double)(roll() & 0x7fffffff | 1)); // its own ID: identical passports merge on pick-up
+        memcpy(passport, pp.data(), g_pp.size);
+        log("Foe %s: %s hand weapon \"%s\" (tier %d) swapped for converted \"%s\" (tier %d; %zu fit)", name_of(willie).c_str(),
+            right ? "right" : "left", narrow(was).c_str(), foe_tier, narrow(pk.title).c_str(), pk.tier, fits.size());
+    }
+    void enemy_right_hand(UnrealScriptFunctionCallableContext& context, void*) { enemy_hand_weapon(context, true); }
+    void enemy_left_hand(UnrealScriptFunctionCallableContext& context, void*) { enemy_hand_weapon(context, false); }
 
     // Preload (Matthew 2026-12-13: build it and test it). Loading a pack's three 4096 maps takes ~0.4 s on the game
     // thread (ImportFileAsTexture2D decodes the PNGs there), so done at a weapon's first spawn it is a hitch in the

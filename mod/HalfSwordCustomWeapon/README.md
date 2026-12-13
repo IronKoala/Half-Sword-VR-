@@ -19,11 +19,12 @@ The log is `CustomWeapon.log` in this folder; settings are in `CustomWeapon.ini`
 
 - **Push daggers:** type Push in the converter; the crossbar is the grip and the blade points out of the fist (carried by the game's knife, no scabbard).
 - **Tier:** pack.txt `tier=` 0 Beggar .. 8 Lord, chosen in the converter. Written into the weapon's passport (free play and the merchant); the merchant offers it from that rank. The game itself never uses a weapon's tier for handling.
-- **Textures:** each texture file is loaded once per game session and reused by every later spawn. The converter's "Half-size textures" option installs them at half size (a quarter of the memory, faster first spawn).
+- **Textures:** every converted weapon's textures load when a level starts (ini `preload_textures=1`), so a first spawn mid-fight doesn't hitch; they are reused by every later spawn. The converter's "Half-size textures" option installs them at half size (a quarter of the memory, faster loading).
+- **Enemies:** weapons ticked "Enemies can carry it" (pack.txt `enemies=1`) can replace a foe's spawn weapon of the same kind (one-handed, two-handed or shield) and no lower tier; ini `enemy_chance` (default 0.3 per hand, 0 = off).
 
 ## Status
 
-Played in the game: shields and the crossbow (2026-11-22), the push dagger (2026-12-07), swords, daggers and hafted weapons. Not yet played: the merchant (progression), converted flails, the Tier choice and half-size textures.
+Played in the game: shields and the crossbow (2026-11-22), the push dagger (2026-12-07), swords, daggers and hafted weapons. Not yet played: the merchant (progression), converted flails, the Tier choice, half-size textures, preloading and enemies carrying converted weapons.
 
 ## Install
 

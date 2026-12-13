@@ -137,6 +137,7 @@ def write_pack(mod_dir, it):
              "model=" + name + ".obj",
              "free_play=" + ("1" if it["free_play"] else "0"),
              "progression=" + ("1" if it["progression"] else "0"),
+             "enemies=" + ("1" if it.get("enemies") else "0"),
              "tier=" + str(it.get("tier", 3)),
              "price=" + str(it.get("price", 0))]
     kind = it["result"][1].get("type")
@@ -529,6 +530,11 @@ class App:
         game4.pack(anchor="w", pady=(4, 0))
         ttk.Checkbutton(game4, text="Half-size textures (spawns faster, less video memory, a bit softer)",
                         variable=self.half_tex_var).pack(side="left")
+        self.enemies_var = tk.BooleanVar(value=False)
+        game5 = ttk.Frame(game_rows)
+        game5.pack(anchor="w", pady=(4, 0))
+        ttk.Checkbutton(game5, text="Enemies can carry it (foes of this tier or higher may spawn holding it)",
+                        variable=self.enemies_var).pack(side="left")
         ttk.Label(game2, text="Tier").pack(side="left", padx=(0, 3))
         self.rank_var = tk.StringVar(value=RANKS[3])
         ttk.Combobox(game2, textvariable=self.rank_var, values=RANKS, state="readonly", width=12).pack(side="left", padx=(0, 10))
@@ -749,6 +755,7 @@ class App:
         it["scabbard_flip"] = self.scab_flip_var.get()
         it["sword_class"] = dict(SWORD_CLASSES).get(self.class_var.get())
         it["half_textures"] = self.half_tex_var.get()
+        it["enemies"] = self.enemies_var.get()
         try:
             it["price"] = max(0, int(float(self.price_var.get().replace(",", "."))))
         except ValueError:
@@ -785,6 +792,7 @@ class App:
         self.class_var.set(next((t for t, v in SWORD_CLASSES if v == it.get("sword_class")), SWORD_CLASSES[0][0]))
         self.price_var.set(str(it["price"]) if it.get("price") else "")
         self.half_tex_var.set(bool(it.get("half_textures")))
+        self.enemies_var.set(bool(it.get("enemies")))
         st = it.get("stats", {})
         self.edges_var.set(next(t for t, v in EDGES if v == st.get("edges")))
         self.head_var.set(next(t for t, v in HEADS if v == st.get("head")))
@@ -1703,7 +1711,8 @@ class App:
                                 "Start Half Sword (or go back to its menu) to find it.")
 
     def where_text(self, it):
-        places = [p for p, on in (("free play", it["free_play"]), ("progression merchant", it["progression"])) if on]
+        places = [p for p, on in (("free play", it["free_play"]), ("progression merchant", it["progression"]),
+                                  ("enemies' hands", it.get("enemies"))) if on]
         return " and ".join(places) if places else "in neither free play nor progression: tick one to use it"
 
     def install_all(self):
