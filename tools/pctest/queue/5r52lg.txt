@@ -62,4 +62,20 @@ start 50CDA58B and 5f72e2dd must be an ancestor of HEAD, else STOP and report; b
 and the OFXR profile untouched). Report new dll SHA1 + CRC32, backup path. Matthew asked for this fix; standing rule install without
 asking: cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf.
 
-ROUND r8: STOP.
+ROUND r8: PALM ON HIS SKIN ON FLAT'S ARM SPRING (mod fix) + LAGGING LEFT HAND (rig), THEN INSTALL
+r6: neck_deep palm 3-9 cm short of his neck: on flat's arm spring (pose_grab_body_hold 2) the drawn hand rides the body where it was
+at the close and skipped the no-sink rule that puts the palm on his skin. Fix: same palm-to-skin correction on that path. Rig: a fake
+hand 40-80 cm behind its aim was never brought back (left-hand misses); "regrip" hands now move back at 7 cm/tick.
+0. Half Sword (his game) must not be running. If it is, he is playing: run nothing, wait until it has been closed for 10 minutes.
+1. Rebuild the tip. Report the dll SHA1.
+2. run-suite.ps1 -Copy C:\HSTest\5r52lg -Dll <built dll> -List tools\pctest\cases\neck-grab\list-5r52lg-r8.txt -NoConfirm, three times.
+3. Evidence to tools/pctest/evidence/5r52lg/r8 as in r6, plus every neck_deep grab_palm_in_r value and per-case pass counts vs r6.
+4. INSTALL, only if: no crash; every quick_weak/_b run where both hands held his head snapped; no awake-foe snap with "foe_cons > 30"
+   passing; neck_deep palm check passes in at least 2 of 3 runs; neck10/chest10/neck_drag pass as in r6.
+   Checks before copying: Half Sword closed; installed main.dll SHA1 starts E5E1EAB3 (= this branch 953fd83c, installed 09:00Z) and
+   `git merge-base --is-ancestor 953fd83c HEAD` passes; else STOP and report. Back up installed dll + ini + current save to a new
+   private\backup-<UTC>-install-5r52lg-<short sha> folder. Copy main.dll only; his ini, Mods\HalfSwordVR\xr_layers and the OFXR profile
+   untouched. Report SHA1 + CRC32, backup path. Standing rule install without asking: cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf.
+   If the gate fails, report and do not install.
+
+ROUND r9: STOP (unless a later push replaces this line).

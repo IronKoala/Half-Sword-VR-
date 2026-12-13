@@ -17722,8 +17722,22 @@ namespace
             // Eased (the hand reaches its target a frame or two late), and only while the hand is near its aim: a hand held back by
             // its reach would otherwise wind the shift up without end (round 4: 1,370-6,600 cm).
             double keep[3] = {g_fake_hand_shift[sd][0].load(), g_fake_hand_shift[sd][1].load(), g_fake_hand_shift[sd][2].load()};
+            // (regrip: a hand that fell far behind, 40-80 cm in 5r52lg r6, never came back under the 20 cm rule; it is brought back at
+            // up to 7 cm a tick instead, the whole shift kept within 150 cm so a hand held back by his reach can't wind up.)
             if (fake_hand_to_foe_bone(sd, f.bone, f.cm, f.up, 0.35, d) && hsvr::length(d) > 0.35 * 20.0)
-                for (int k = 0; k < 3; ++k) g_fake_hand_shift[sd][k].store(keep[k]);
+            {
+                if (!f.regrip)
+                    for (int k = 0; k < 3; ++k) g_fake_hand_shift[sd][k].store(keep[k]);
+                else
+                {
+                    hsvr::Vec3 step = d * (7.0 / hsvr::length(d));
+                    hsvr::Vec3 total{keep[0] + step.x, keep[1] + step.y, keep[2] + step.z};
+                    if (hsvr::length(total) > 150.0) total = total * (150.0 / hsvr::length(total));
+                    g_fake_hand_shift[sd][0].store(total.x);
+                    g_fake_hand_shift[sd][1].store(total.y);
+                    g_fake_hand_shift[sd][2].store(total.z);
+                }
+            }
         }
     }
 
@@ -19814,6 +19828,23 @@ namespace
         target = target + (rp - target) * u;
         // (A body on flat's wrist: his hand keeps your controller's turn and the joint's drive turns the body toward it.)
         if (!(flat_spring && cfg.pose_grab_flat_wrist)) hand_rot = slerp_q(hand_rot, rq, u);
+        // On flat's arm spring the hand rides the body where it was when you closed, so a grab that closed short of his skin
+        // kept the gap (5r52lg r6 neck_deep: palm 3-9 cm off his neck, fingers on air; the no-sink rule above that puts the
+        // palm on his skin is skipped on this path). Here too the palm goes onto his skin: in from short of him (up to the grab's
+        // reach), back out from inside him.
+        if (flat_spring && g.in_place && g.boned && cfg.pose_grab_body_no_sink)
+        {
+            Vec3 spot = bp + bq.rotate(g.spot_local);
+            Vec3 in = bp - spot;
+            double il = length(in);
+            if (il >= 0.5)
+            {
+                in = in * (1.0 / il);
+                double depth = dot(target + hand_rot.rotate(g.palm_local) - spot, in) + g.pad;
+                if (std::fabs(depth) >= 0.05 && (depth > 0.0 || -depth <= (std::max)(cfg.pose_grab_body_skin_reach_cm, cfg.pose_grab_radius_cm)))
+                    target = target - in * (depth * u);
+            }
+        }
         return true;
     }
     // Game tick: a hand the game's grab holds something with (a body, a loose object) wraps it.
