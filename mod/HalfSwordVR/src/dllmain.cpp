@@ -1544,6 +1544,7 @@ namespace
         hsvr::Quat chest_rot_local, pelvis_rot_local; // body frame -> spine_05 / pelvis at calibration, for the twist log
         bool feet_calibrated = false;
         double swivel_time[2] = {0.0, 0.0};
+        double calib_scale = 0.0; // his mesh's scale the lengths above were measured at (pose_follow_growth)
     };
     PoseState g_pose;
     void frame_probe(const char* tag); // round 27 test trace
@@ -1652,6 +1653,34 @@ namespace
         Call c(pawn, STR("K2_GetActorLocation"));
         c.run();
         return c.vec();
+    }
+
+    // His capsule's half height (the floor is this far under his actor location). Willie_BP sets it once (SetCapsuleHalfHeight 90)
+    // and scales it only with the actor's own scale (construction: Height -> 0.875..1). His mesh is a different scale once he gains
+    // strength: Event Gain Muscle / Rescale Character grow ONLY the Mesh (SetWorldScale3D, (1 + scale) / 2 each gain, pivot at the
+    // capsule's bottom, so he grows upward from his feet), never the capsule. 90 x the mesh's scale stood him 8 cm in the air
+    // after one gain (Dec 13 log 279.5: actor 84 -> 90-92 cm, hips at the legs' limit, heels up, the game's foot traces missing).
+    double capsule_half_height(UObject* pawn)
+    {
+        if (!pawn) return 90.0;
+        if (UObject* capsule = object_property(pawn, STR("CapsuleComponent")))
+        {
+            Call hh(capsule, STR("GetScaledCapsuleHalfHeight"));
+            if (hh.run())
+                if (FProperty* p = hh.param(STR("ReturnValue")))
+                {
+                    const uint8_t* at = hh.buffer.data() + p->GetOffset_Internal();
+                    const double h = p->GetClass().GetName() == STR("DoubleProperty") ? *reinterpret_cast<const double*>(at) : *reinterpret_cast<const float*>(at);
+                    if (h > 1.0) return h;
+                }
+        }
+        Call sc(pawn, STR("GetActorScale3D"));
+        if (sc.run())
+        {
+            const double z = sc.vec().z;
+            if (z > 0.01) return 90.0 * z;
+        }
+        return 90.0;
     }
 
     bool bone_exists(UObject* mesh, const std::string& bone)
@@ -1795,6 +1824,7 @@ namespace
             a.valid = a.upper_length > 5.0 && a.lower_length > 5.0 && chain_node("upperarm" + sx) && chain_node("lowerarm" + sx) && chain_node("hand" + sx);
             HSVR_LOG("Pose: %s arm upper %.1f cm, lower %.1f cm%s", side == 0 ? "left" : "right", a.upper_length, a.lower_length, a.valid ? "" : " (not usable)");
         }
+        g_pose.calib_scale = component_scale_z(g_pose.mesh);
         HSVR_LOG("Pose: on. Head %.0f cm above the actor, mesh offset (%.0f, %.0f, %.0f), arms %s", g_pose_anchor_local.z, g_pose.mesh_offset_local.x,
                  g_pose.mesh_offset_local.y, g_pose.mesh_offset_local.z, "exact");
         return true;
@@ -4047,7 +4077,7 @@ namespace
                 // Floor test: the right controller this far ahead of and beside his capsule, this high above
                 // the floor under it (the capsule's bottom).
                 Vec3 ap = actor_location(g_pose.pawn);
-                double floor_z = ap.z - 90.0 * component_scale_z(object_property(g_pose.pawn, STR("Mesh")));
+                double floor_z = ap.z - capsule_half_height(g_pose.pawn);
                 Vec3 flat = body.rotate(Vec3{g_arm_floor[0], g_arm_floor[1], 0.0});
                 Vec3 target{ap.x + flat.x, ap.y + flat.y, floor_z + g_arm_floor[2]};
                 // At a reach's pace (120 cm/s) from the made-up path's spot, as arm_to_item: floor_pickup puts the lantern
@@ -5426,6 +5456,7 @@ namespace
         hsvr::body::Solver solver;
         UObject* pawn = nullptr;
         bool tried = false, ok = false;
+        bool regrow = false;  // he grew (pose_follow_growth): rebuild the skeleton at the new scale, same frame
         hsvr::Quat mrel;      // the driver component's rotation in the body's frame (heading 0)
         double scale = 1.0;
         double last_t = -1.0;
@@ -5493,7 +5524,7 @@ namespace
         return true;
     }
 
-    bool body_calibrate(const hsvr::Config& cfg, UObject* pawn, UObject* driver, double heading)
+    bool body_calibrate(const hsvr::Config& cfg, UObject* pawn, UObject* driver, double heading, const hsvr::Quat* keep_mrel = nullptr)
     {
         using namespace hsvr;
         BodySolverState& B = g_body;
@@ -5505,7 +5536,9 @@ namespace
         B.sent_ok = false;
         B.solver = body::Solver{};
         B.scale = (std::max)(1e-3, component_scale_z(driver));
-        B.mrel = (quat_from_yaw_deg(heading).inverse() * component_rotation(driver)).normalized();
+        // (After a strength gain the skeleton is rebuilt mid-fight, when his mesh needn't face the aim: the frame found at the
+        // round's start is kept.)
+        B.mrel = keep_mrel ? *keep_mrel : (quat_from_yaw_deg(heading).inverse() * component_rotation(driver)).normalized();
         body::Skeleton& K = B.solver.skel;
         K.scale = B.scale;
         std::string missing;
@@ -5545,6 +5578,20 @@ namespace
                  K.valid && missing.empty() && fwd.x > 0.9 ? "ready" : "NOT USED", why.c_str(), B.scale, K.thigh, K.shin, K.ankle_height,
                  K.joint[body::J_PELVIS].z, K.eye_height, fwd.x, fwd.y, fwd.z);
         B.ok = K.valid && missing.empty() && fwd.x > 0.9;
+        // Standing straight (your standing height, view_height_from_standing) is his head where this skeleton has it standing
+        // straight: its head bone over the floor, on his capsule (floor + its half height). The spawn animation's head over the
+        // game's capsule (pose_calibrate) put it 11 cm higher (Dec 12/13: "Head 75 cm above the actor" against 64 for the
+        // smallest Willie), so a straight stand already pulled his hips down 5-8 of the 10.5 cm the legs allow, and a little
+        // more height (a low recenter, a strength gain) stood him on his toes with his feet off the floor.
+        // (Kept every frame in body_tick: his capsule's size can change under him too.)
+        if (B.ok && g_pose_anchor_fixed && g_pose.pawn == pawn)
+        {
+            const double was = g_pose_anchor_local.z;
+            g_pose_anchor_local.z = K.joint[body::J_HEAD].z - capsule_half_height(pawn);
+            HSVR_LOG("Body: the view stands his head %.1f cm above the actor (his skeleton's head %.1f cm over the floor, capsule half height %.1f); "
+                     "the calibration had %.1f",
+                     g_pose_anchor_local.z, K.joint[body::J_HEAD].z, capsule_half_height(pawn), was);
+        }
         return B.ok;
     }
 
@@ -5567,12 +5614,55 @@ namespace
     int g_sole_dn = 0;
     double g_sole_lift_last[2] = {0.0, 0.0}; // last frame's ankle lift (the solver's input is rebuilt each frame)
     int g_sole_trace_frames = 0;
+    // He grows mid-round: each strength gain (Event Gain Muscle / Rescale Character) sets his Mesh's world scale to
+    // (1 + scale) / 2 (0.875 -> 0.9375 -> 0.96875 ...). Only the mesh grows, from its pivot at the capsule's bottom (his
+    // feet); the capsule keeps its size. Everything measured off him when the pose started (his head over the actor,
+    // where his feet stand, his ankles, his arm lengths) and the body solver's skeleton were for the old size, so after a
+    // gain his legs were drawn short under a view at the new height (Dec 13: tiptoes, feet off the floor, the game's foot
+    // traces missing, the fall scream). Here those lengths grow with him, about the floor, and the solver is rebuilt.
+    void pose_follow_growth(UObject* pawn, UObject* driver)
+    {
+        using namespace hsvr;
+        if (!g_pose.calibrated || !g_pose.mesh || g_pose.calib_scale <= 0.0) return;
+        const double now_scale = component_scale_z(g_pose.mesh);
+        const double r = now_scale / g_pose.calib_scale;
+        if (std::fabs(r - 1.0) < 0.002) return;
+        const double half = capsule_half_height(pawn);
+        const Vec3 floor_local{0.0, 0.0, -half}; // the floor under the actor, in the body's frame
+        auto grow = [&](Vec3& v) { v = floor_local + (v - floor_local) * r; };
+        const double head_was = g_pose_anchor_local.z;
+        grow(g_pose_anchor_local);
+        for (int side = 0; side < 2; ++side)
+        {
+            grow(g_pose.foot_home_local[side]);
+            g_pose.ankle_height[side] *= r;
+            ArmCalibration& a = g_pose.arm[side];
+            a.upper_length *= r;
+            a.lower_length *= r;
+            a.shoulder_in_clavicle = a.shoulder_in_clavicle * r;
+        }
+        g_pose.calib_scale = now_scale;
+        g_body.regrow = true; // the body solver's skeleton again at his new size (body_calibrate)
+        HSVR_LOG("Pose: he grew x%.4f (mesh scale %.4f, capsule half height %.1f cm unchanged): head %.1f -> %.1f cm above the actor, arms %.1f / %.1f cm, "
+                 "body solver rebuilt at the new size",
+                 r, now_scale, half, head_was, g_pose_anchor_local.z, g_pose.arm[0].upper_length, g_pose.arm[0].lower_length);
+        (void)driver;
+    }
+
     bool body_tick(const hsvr::Config& cfg, UObject* pawn, UObject* driver, const hsvr::ControllerState& state, double heading, const hsvr::Vec3& actor)
     {
         using namespace hsvr;
         BodySolverState& B = g_body;
+        pose_follow_growth(pawn, driver);
         if (B.pawn != pawn || !B.tried) body_calibrate(cfg, pawn, driver, heading);
+        else if (B.regrow && B.ok)
+        {
+            const Quat keep = B.mrel;
+            body_calibrate(cfg, pawn, driver, heading, &keep);
+        }
+        B.regrow = false;
         if (!B.ok) return false;
+        if (g_pose_anchor_fixed && g_pose.pawn == pawn) g_pose_anchor_local.z = B.solver.skel.joint[body::J_HEAD].z - capsule_half_height(pawn);
         double now = now_seconds();
         double dt = B.last_t < 0.0 ? 1.0 / 60.0 : now - B.last_t;
         bool reset = B.last_t < 0.0 || dt > 0.5;
@@ -5660,7 +5750,7 @@ namespace
                 g_move_foot_float_max = (std::max)(g_move_foot_float_max, B.floor_z[side] - z);
                 B.have_floor[side] = true;
             }
-            else if (!B.have_floor[side]) B.floor_z[side] = actor.z - 87.0 * B.scale;
+            else if (!B.have_floor[side]) B.floor_z[side] = actor.z - capsule_half_height(pawn);
             in.floor_z[side] = B.floor_z[side];
         }
         // Dec 8 (crouched still, rhythmic footsteps): the solver stood the ankle at the reference pose's foot bone height
@@ -37955,7 +38045,7 @@ namespace
             const double t_now = now_seconds();
             const double dt = (std::min)(0.05, (std::max)(0.0, t_now - own_t));
             own_t = t_now;
-            const double half = 90.0 * component_scale_z(g_pose.mesh);
+            const double half = capsule_half_height(context);
             const double step = (std::max)(5.0, hsvr::config().pose_capsule_step_cm);
             const double prev = g_kept_have ? g_kept_z : g_hold_location.z;
             if (own_pawn != context || !own_have || g_own_height_reset)
@@ -38060,7 +38150,7 @@ namespace
             // loose shield or weapon, which once lifted him 57 cm (playtest 2, 147.8 s).
             if (rise < -20.0 && ground_below(context, keep.x, keep.y, keep.z + 40.0, floor_z))
             {
-                double lowest = floor_z + 90.0 * component_scale_z(g_pose.mesh) - 15.0;
+                double lowest = floor_z + capsule_half_height(context) - 15.0;
                 if (keep.z < lowest)
                 {
                     HSVR_LOG_EVERY(0.5, "Capsule: the game put it %.1f cm into the floor (centre %.1f, floor %.1f, crouch %.0f cm): kept at %.1f", lowest - keep.z, keep.z,
@@ -38096,7 +38186,7 @@ namespace
             fall_t = t_now;
             bool airborne_by_choice = flag_on(STR("Climbing In Air")) || flag_on(STR("Jump Pressed")) || jumping;
             double floor_z = 0.0;
-            double half = 90.0 * component_scale_z(g_pose.mesh);
+            double half = capsule_half_height(context);
             const bool forced_miss = t_now < g_floor_miss_until;
             bool floor = !forced_miss && ground_below(context, keep.x, keep.y, (std::max)(g_hold_location.z, keep.z) + 40.0, floor_z);
             // The feet's floors (found within 0.25 s): the higher of the two.
@@ -45982,7 +46072,7 @@ namespace
                 std::vector<UObject*> chars;
                 find_all_of(STR("Willie_BP_C"), chars);
                 const Vec3 ap = actor_location(player);
-                const double feet = ap.z - 90.0 * component_scale_z(pm);
+                const double feet = ap.z - capsule_half_height(player);
                 UObject* best_w = nullptr;
                 Vec3 best_at{};
                 double best = 1e9;
@@ -46839,7 +46929,7 @@ namespace
                     continue;
                 }
                 hsvr::Vec3 ap = actor_location(pawn);
-                const double half = 90.0 * component_scale_z(mesh);
+                const double half = capsule_half_height(pawn);
                 const double floor0 = ap.z - half; // the floor he stands on
                 // Down the way the stick's forward takes him (stick_walk_before_tick: your head's yaw, or his body's).
                 double yaw = g_turn_valid ? wrap_deg(g_turn_yaw + g_body_rel) : actor_heading(pawn);

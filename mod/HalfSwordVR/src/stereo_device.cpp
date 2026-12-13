@@ -60,12 +60,9 @@ namespace hsvr
             if (!g_view.valid) return;
             g_view.pose = pose;
             if (shared().recenter_requested.exchange(false)) vr_set_recenter_from(pose);
+            if (!vr_recenter().valid) vr_set_recenter_from(pose);
+            vr_recenter_follow_standing(pose, now_seconds());
             g_view.recenter = vr_recenter();
-            if (!g_view.recenter.valid)
-            {
-                vr_set_recenter_from(pose);
-                g_view.recenter = vr_recenter();
-            }
 
             g_view.base_yaw = camera_rotation.Yaw;
             g_view.base_pitch = 0.0;

@@ -3975,6 +3975,63 @@ float PSDepth(VSOut i) : SV_Depth
         HSVR_LOG("Recentered: head at (%.2f, %.2f, %.2f) m, heading %.0f deg", cx, cy, cz, g_recenter.yaw_deg);
     }
 
+    // Your standing height (view_height_from_standing). The recenter's head height is what "standing straight" means
+    // (his standing eye height), and it was taken wherever your head happened to be: the automatic recenter runs when the
+    // headset session starts, on the splash screen (Dec 13: 13 cm under where he stood all evening, so his eyes sat 13 cm
+    // over Willie's and his legs could not reach the floor). Here the highest height you hold steady and level for
+    // view_height_hold_s becomes the recenter's height, eased in. Only ever up: a crouch, a bow or a sit is never taken.
+    void vr_recenter_follow_standing(const FramePose& pose, double now)
+    {
+        static double since = -1.0, lo = 0.0, hi = 0.0, target = 0.0, base = 0.0, last_t = -1.0;
+        static int seen_count = -1;
+        const Config cfg = config();
+        const double dt = last_t > 0.0 ? (std::min)(0.1, (std::max)(0.0, now - last_t)) : 0.0;
+        last_t = now;
+        if (!cfg.view_height_from_standing) return;
+        float head[3];
+        float xr_yaw = 0.0f;
+        if (!head_xr_pos_yaw(pose, head, xr_yaw)) return;
+        const XrEyeRaw& a = pose.eye[0];
+        const Vec3 fwd = xr_to_ue_rotation(a.qx, a.qy, a.qz, a.qw).rotate({1, 0, 0});
+        const double pitch_deg = std::asin((std::max)(-1.0, (std::min)(1.0, fwd.z))) * 57.29578;
+        std::lock_guard<std::mutex> lock(g_recenter_mutex);
+        if (!g_recenter.valid) return;
+        if (seen_count != g_recenter_count)
+        {
+            // A new recenter (start or Home) is taken as it is; standing taller than it raises it again.
+            seen_count = g_recenter_count;
+            target = base = g_recenter_xr_pos[1];
+            since = -1.0;
+        }
+        const double y = head[1];
+        const double steady_m = (std::max)(0.002, cfg.view_height_steady_cm * 0.01);
+        if (std::fabs(pitch_deg) > cfg.view_height_level_deg || y <= target + 0.5 * steady_m) since = -1.0;
+        else if (since < 0.0 || (std::max)(hi, y) - (std::min)(lo, y) > steady_m)
+            since = now, lo = hi = y;
+        else
+        {
+            lo = (std::min)(lo, y), hi = (std::max)(hi, y);
+            if (now - since >= cfg.view_height_hold_s)
+            {
+                HSVR_LOG("View height: you stood %.1f cm taller than the standing height (head held within %.1f cm, looking %+.0f deg, for %.1f s): "
+                         "that is your standing height now (his standing eyes), eased in at %.0f cm/s",
+                         (lo - target) * 100.0, (hi - lo) * 100.0, pitch_deg, now - since, cfg.view_height_ease_cms);
+                target = lo; // the lowest of the steady stretch: a short rise onto the toes inside it is not taken
+                since = -1.0;
+            }
+        }
+        const double was = g_recenter_xr_pos[1];
+        if (target > was)
+        {
+            const double step = (std::max)(0.001, cfg.view_height_ease_cms * 0.01) * dt;
+            const double now_y = (std::min)(target, was + step);
+            g_recenter_xr_pos[1] = (float)now_y;
+            g_recenter.position_cm = xr_to_ue_position(g_recenter_xr_pos[0], g_recenter_xr_pos[1], g_recenter_xr_pos[2], 100.0);
+            if (now_y >= target)
+                HSVR_LOG("View height: standing height in now, %.1f cm over the recenter's", (now_y - base) * 100.0);
+        }
+    }
+
     void vr_render_thread_view_rect(int view_index, int min_x, int min_y, int max_x, int max_y)
     {
         if (view_index < 0 || view_index > 1) return;
