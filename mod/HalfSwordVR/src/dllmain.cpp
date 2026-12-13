@@ -17830,7 +17830,9 @@ namespace
                         HSVR_LOG("Object grab: %s hand holds %ls bone %ls on the game's latch", hand, og.component->GetName().c_str(), og.bone.ToString().c_str());
                     }
                     UObject* joint = object_property(pawn, L ? STR("PhysicsConstraint L Hand") : STR("PhysicsConstraint R Hand"));
-                    if (!os.softened && joint && now - os.since > 0.25)
+                    // At once, not after the game's 0.2 s reel as a body: the reel's locked joint on his posed hand caught a 15.5 kg board
+                    // knocked loose at 11 m/s and the game's stamina rule, which reads that joint, took him from 100 to 0 in 0.25 s (rig 12-13).
+                    if (!os.softened && joint)
                     {
                         os.softened = true, os.soft_at = now;
                         HSVR_LOG("Object grab: %s hand's joint is flat's arm spring from now on", hand);
@@ -25824,7 +25826,9 @@ namespace
             double t = body && g_body_grab[side].on ? g_body_grab[side].grip_t : k_grip_t_healthy * (std::min)(1.0, arm);
             double cap = (std::max)(0.0, t) / (0.005 * 100.0) * (std::max)(0.0, cfg.pose_grab_flat_reach_cap_x);
             double pull = (std::min)((std::max)(0.0, cfg.pose_grab_flat_reach_k) * past * 0.01, cap); // N (past in cm)
-            want = want + normalized(sh - held) * (pull / k * 100.0);                                    // cm
+            // And the anchor moves no further than the spot is past his reach (at most twice the arm's stiffness out there): at the cap
+            // alone the anchor went up to 132 cm toward his shoulder at 916 N/m, and two hands could still pin a body against him.
+            want = want + normalized(sh - held) * (std::min)(pull / k * 100.0, past); // cm
         }
         tgt = r0.inverse().rotate(x1 - want);
         for (const TCHAR* fn : {STR("SetLinearXLimit"), STR("SetLinearYLimit"), STR("SetLinearZLimit")})
