@@ -20,4 +20,11 @@ grab. The hsvr.grab_bone aid is gone (it only worked with dev_script set). Steps
 3. Evidence to tools/pctest/evidence/5r52lg/r2 as in r1 (results per run, filtered logs, README with per case: both latched? bones,
    every "nothing to grab" line, every "Joints: ... neck snaps" line, each "fake hand ... from its collision" line in the 0.2 s before the squeeze).
 
-ROUND r3: STOP (unless a later push replaces this line).
+ROUND r3: REGRIP UNTIL HE HOLDS THE HEAD (test only, no install)
+The last fake-hand aim before the squeeze is now "regrip": a grip that hasn't taken his Head within 0.25 s opens for 0.1 s and
+closes again (up to 12 times); the head-held waits allow 5 s.
+1. Rebuild the tip (Half Sword closed). Report the dll SHA1.
+2. run-suite.ps1 -Copy C:\HSTest\5r52lg -Dll <built dll> -List tools\pctest\cases\neck-grab\list-5r52lg-r3.txt -NoConfirm, three times.
+3. Evidence to tools/pctest/evidence/5r52lg/r3 as in r2, plus per case every "regrip" / "opens and tries again" / "stops following" line.
+
+ROUND r4: STOP (unless a later push replaces this line).

@@ -15,8 +15,9 @@
 2.7:hsvr.foe_bone_at_hand 1 8 head
 # Both hands put on his head while he is frozen (each from 25 cm off along its palm, 9 cm above his head bone = mid-skull; "follow" keeps
 # them there every tick until they hold, since a "frozen" foe still sags and shoves), then he is
-# unfrozen and both close 0.05 s later (a frozen foe's bones don't simulate and the game won't latch them; closing in the
-# unfreeze's own tick, the grab's overlap search often missed his head with the hand on it, 5r52lg r1).
+# unfrozen and both close 0.05 s later (a frozen foe's bones don't simulate and the game won't latch them). He shifts once
+# unfrozen, so one squeeze missed his head about half the time (5r52lg r1/r2): "regrip" opens and closes a grip again (the real
+# grab each time) until it holds his head.
 2.8:hsvr.hand_to_foe_bone 0 25 head 9 follow
 2.8:hsvr.hand_to_foe_bone 1 25 head 9 follow
 3.2:hsvr.hand_to_foe_bone 0 25 head 9 follow
@@ -29,13 +30,13 @@
 3.6:hsvr.hand_to_foe_bone 1 12 head 9 follow
 3.8:hsvr.hand_to_foe_bone 0 9 head 9 follow
 3.8:hsvr.hand_to_foe_bone 1 9 head 9 follow
-4.0:hsvr.hand_to_foe_bone 0 9 head 9 follow
-4.0:hsvr.hand_to_foe_bone 1 9 head 9 follow
+4.0:hsvr.hand_to_foe_bone 0 9 head 9 regrip
+4.0:hsvr.hand_to_foe_bone 1 9 head 9 regrip
 4.15:hsvr.foe_freeze 0
 4.2:hsvr.squeeze 1 1
 4.2:hsvr.squeeze 0 1
-4.3:hsvr.wait grabbed_r = 1 2 0 his head is held (right)
-4.3:hsvr.wait grabbed_l = 1 2 0 his head is held (left)
+4.3:hsvr.wait grab_head_r = 1 5 0 his head is held (right)
+4.3:hsvr.wait grab_head_l = 1 5 0 his head is held (left)
 4.3:hsvr.expect grab_head_r = 1 the right hand is on his head, not a shoulder or arm
 4.3:hsvr.expect grab_head_l = 1 the left hand is on his head, not a shoulder or arm
 4.5:hsvr.mark

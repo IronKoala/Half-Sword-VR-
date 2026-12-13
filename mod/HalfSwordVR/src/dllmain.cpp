@@ -2520,6 +2520,12 @@ namespace
         bool on = false;
         std::string bone;
         double cm = 0.0, up = 0.0;
+        // "regrip" mode: while the script holds that grip closed and it has not taken <bone> within 0.25 s (a miss, or another bone),
+        // the grip opens for 0.1 s and closes again, up to 12 times (the rig's just-unfrozen foe shifts, so one squeeze missed his head
+        // about half the time, 5r52lg r1/r2). Each try is the real grab: the same search and the game's latch.
+        bool regrip = false;
+        double t_press = -1.0, t_open = -1.0;
+        int tries = 0;
     };
     FakeHandFollow g_fake_follow[2];
     bool held_neck_axis(int side, hsvr::Vec3& axis); // that axis (his neck's along-bone axis), while the hand holds a body
@@ -17647,11 +17653,46 @@ namespace
         {
             FakeHandFollow& f = g_fake_follow[sd];
             if (!f.on) continue;
-            if (bool_property(pawn, sd == 0 ? STR("Grabbed L") : STR("Grabbed R")))
+            bool held = bool_property(pawn, sd == 0 ? STR("Grabbed L") : STR("Grabbed R"));
+            bool right_bone = true;
+            if (held && f.regrip)
+            {
+                FName* gb = value_ptr<FName>(pawn, sd == 0 ? STR("Grab Bone L") : STR("Grab Bone R"));
+                std::wstring have = gb ? gb->ToString() : std::wstring();
+                std::wstring want(f.bone.begin(), f.bone.end());
+                for (auto& ch : have) ch = (wchar_t)towlower(ch);
+                for (auto& ch : want) ch = (wchar_t)towlower(ch);
+                right_bone = have == want;
+            }
+            if (held && right_bone)
             {
                 f.on = false;
-                HSVR_LOG("Script: fake hand %d holds something: stops following the foe's %s", sd, f.bone.c_str());
+                HSVR_LOG("Script: fake hand %d holds something: stops following the foe's %s%s", sd, f.bone.c_str(),
+                         f.regrip ? (" (after " + std::to_string(f.tries) + " regrip(s))").c_str() : "");
                 continue;
+            }
+            if (f.regrip)
+            {
+                double now = hsvr::now_seconds();
+                if (g_fake_squeeze[sd].load() >= 0.5f)
+                {
+                    if (f.t_press < 0.0) f.t_press = now;
+                    else if (now - f.t_press > 0.25 && f.tries < 12)
+                    {
+                        g_fake_squeeze[sd].store(0.0f);
+                        f.t_press = -1.0;
+                        f.t_open = now;
+                        ++f.tries;
+                        HSVR_LOG("Script: fake hand %d: no hold on his %s 0.25 s after the squeeze (%s); opens and tries again (%d)", sd, f.bone.c_str(),
+                                 held ? "another bone" : "missed", f.tries);
+                    }
+                }
+                else if (f.t_open >= 0.0 && now - f.t_open > 0.1)
+                {
+                    g_fake_squeeze[sd].store(1.0f);
+                    f.t_open = -1.0;
+                    f.t_press = now;
+                }
             }
             hsvr::Vec3 d;
             // Eased (the hand reaches its target a frame or two late), and only while the hand is near its aim: a hand held back by
@@ -46019,7 +46060,8 @@ namespace
                 sd = sd != 0 ? 1 : 0;
                 g_fake_follow[sd] = FakeHandFollow{};
                 if (got < 3) { for (auto& v : g_fake_hand_shift[sd]) v.store(0.0); continue; }
-                if (std::string(mode) == "follow") g_fake_follow[sd] = FakeHandFollow{true, bc, cm, up};
+                if (std::string(mode) == "follow" || std::string(mode) == "regrip") g_fake_follow[sd] = FakeHandFollow{true, bc, cm, up};
+                g_fake_follow[sd].regrip = std::string(mode) == "regrip";
                 hsvr::Vec3 d;
                 if (fake_hand_to_foe_bone(sd, bc, cm, up, 1.0, d))
                     HSVR_LOG("Script: hsvr.hand_to_foe_bone %d %.1f %s%s: hand moved (%.1f, %.1f, %.1f) cm", sd, cm, bc, g_fake_follow[sd].on ? " (follows until it holds)" : "",
