@@ -1,0 +1,26 @@
+# kind size hands share   (median (cap - carry)/cap over Hold lines, hsvr.two_reset to the lag read; base-5FC64812 ladder, his ini 4EB895BF, 3 runs)
+# all lines are one-hand holds (min_pollaxe_2h: the second hand never took it); 2-hand cells log no cap/carry breakdown, so migrate_turn_whole_cap.py falls back to the kind's one-hand share for them
+axe1h min 1 0.278   # min_axe1h_1h, 83 lines, p25 0.194 p75 0.630
+axe1h med 1 0.442   # med_axe1h_1h, 82 lines, p25 0.398 p75 0.548
+axe1h giga 1 0.562   # giga_axe1h_1h, 83 lines, p25 0.527 p75 0.630
+axe2h min 1 0.128   # min_axe2h_1h, 82 lines, p25 0.000 p75 0.293
+axe2h med 1 0.113   # med_axe2h_1h, 82 lines, p25 0.061 p75 0.341
+axe2h giga 1 0.154   # giga_axe2h_1h, 82 lines, p25 0.093 p75 0.436
+dagger min 1 0.928   # min_knife_1h, 82 lines, p25 0.920 p75 0.934
+dagger med 1 0.944   # med_knife_1h, 83 lines, p25 0.938 p75 0.951
+dagger giga 1 0.951   # giga_knife_1h, 83 lines, p25 0.948 p75 0.960
+mace1h min 1 0.116   # min_mace1h_1h, 83 lines, p25 0.029 p75 0.406
+mace1h med 1 0.231   # med_mace1h_1h, 82 lines, p25 0.186 p75 0.370
+mace1h giga 1 0.339   # giga_mace1h_1h, 84 lines, p25 0.299 p75 0.419
+mace2h min 1 0.117   # min_mace2h_1h, 83 lines, p25 0.066 p75 0.393
+mace2h med 1 0.171   # med_mace2h_1h, 83 lines, p25 0.131 p75 0.320
+mace2h giga 1 0.203   # giga_mace2h_1h, 83 lines, p25 0.169 p75 0.378
+polearm min 1 0.092   # min_pollaxe_2h, 60 lines, p25 0.007 p75 0.116
+polearm med 1 0.084   # med_pollaxe_1h, 83 lines, p25 0.000 p75 0.250
+polearm giga 1 0.321   # giga_pollaxe_1h, 83 lines, p25 0.024 p75 0.385
+sword1h min 1 0.884   # min_arming_1h, 84 lines, p25 0.867 p75 0.905
+sword1h med 1 0.922   # med_arming_1h, 81 lines, p25 0.916 p75 0.940
+sword1h giga 1 0.935   # giga_arming_1h, 82 lines, p25 0.930 p75 0.946
+sword2h min 1 0.535   # min_bastard_1h, 82 lines, p25 0.447 p75 0.814
+sword2h med 1 0.710   # med_bastard_1h, 82 lines, p25 0.680 p75 0.777
+sword2h giga 1 0.792   # giga_bastard_1h, 82 lines, p25 0.767 p75 0.859
