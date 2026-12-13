@@ -1,9 +1,13 @@
-# Dec 13 marker 4 (thread 885n32): stamina a grab off the game's grip costs, right hand (waited on the game's reel) and left (never did)
-grab_axe17_l|steps-grab_axe17_l.txt
-grab_axe17_r|steps-grab_axe17_r.txt
-grab_halberd-30_l|steps-grab_halberd-30_l.txt
-grab_halberd-30_r|steps-grab_halberd-30_r.txt
-grab_halberd30_l|steps-grab_halberd30_l.txt
-grab_halberd30_r|steps-grab_halberd30_r.txt
-grab_staff-30_l|steps-grab_staff-30_l.txt
-grab_staff-30_r|steps-grab_staff-30_r.txt
+# Dec 13 marker 4 (thread 885n32): stamina a grab off the game's seat costs. _old = dev_grab_wait_reel=1 (the right hand waits on the game's reel, as before the fix)
+grab_axe17t120_r_old|steps-grab_axe17t120_r.txt|dev_grab_wait_reel=1
+grab_axe17t60_r_old|steps-grab_axe17t60_r.txt|dev_grab_wait_reel=1
+grab_halberd-30t45_r_old|steps-grab_halberd-30t45_r.txt|dev_grab_wait_reel=1
+grab_halberd30t90_r_old|steps-grab_halberd30t90_r.txt|dev_grab_wait_reel=1
+grab_axe17t120_l|steps-grab_axe17t120_l.txt
+grab_axe17t120_r|steps-grab_axe17t120_r.txt
+grab_axe17t60_l|steps-grab_axe17t60_l.txt
+grab_axe17t60_r|steps-grab_axe17t60_r.txt
+grab_halberd-30t45_l|steps-grab_halberd-30t45_l.txt
+grab_halberd-30t45_r|steps-grab_halberd-30t45_r.txt
+grab_halberd30t90_l|steps-grab_halberd30t90_l.txt
+grab_halberd30t90_r|steps-grab_halberd30t90_r.txt

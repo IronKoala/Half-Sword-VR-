@@ -31,3 +31,15 @@ it off the game's grip and the game reels, as in the playtest.
    if unchanged; else STOP and report the new SHA1). Back up installed dll + HalfSwordVR.ini + current save to a new
    private\backup-<UTC>-install-885n32-<short sha> folder. Copy main.dll only. Leave xr_layers (OFXR) and his ini untouched.
    Report new dll SHA1 + CRC32 (powershell: [System.IO.Hashing] is absent; use `certutil`-free CRC via the repo's tools or 7z h) and the backup path.
+
+ROUND r2 result: no repro (grabs landed at the hand, "not waited for" never logged, burn_int <= 6.4 everywhere). Not installed.
+
+ROUND r3: ONE BUILD, A/B BY INI KEY, NO INSTALL (the coordinator gives the install slot)
+Tip now merges zwpk9v ce96a40 (installed 5FC64812). New: dev_grab_wait_reel=1 puts the old wait back (A/B in one build); while the right
+hand waits on the reel it logs "Hold: right hand waits on the game's reel of ...: soft attach, its joint |lin|+|ang|, the game's R Hand
+Stamina Burn Rate, Stamina" every tick; hsvr.spawn takes "tilt <deg>" (about world X) before "haft <cm>".
+1. Build the tip; report SHA1 (+ CRC32 if any tool gives it: 7-Zip `7z h -scrcCRC32`, or PowerShell with a small CRC routine).
+2. Run tools\pctest\cases\grab-burn\list.txt (the _old cases carry dev_grab_wait_reel=1) on one free copy, in a quiet slot.
+   Quote per case: expect lines, "Grab: ... took/seats" lines, every "Hold: right hand waits on the game's reel" line, the
+   "not waited for" line, first "trails"/"HoldSpike" after the grab.
+3. Report and stop.
