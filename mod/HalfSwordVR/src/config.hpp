@@ -1381,6 +1381,8 @@ namespace hsvr
         // A loose object on the game's grab (a board, a rock, a cup) hangs on the same flat arm spring and wrist as a body (2), or is
         // carried by the mod's own joint to his drawn hand with the weight as arm lag (0, the old hold).
         int pose_grab_object_hold = 2;
+        // The reach the flat arm spring's past-reach rule allows from the wrist on to the latch's point on his palm (cm).
+        double pose_grab_flat_palm_cm = 15.0;
         double pose_grab_body_spring = 20000.0; // drive stiffness (acceleration mode)
         double pose_grab_body_damper = 400.0;
         double pose_grab_body_cap_per_t = 450.0;

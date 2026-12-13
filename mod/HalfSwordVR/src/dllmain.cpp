@@ -25793,7 +25793,9 @@ namespace
         // Without that last bit every hold counted the palm's 5-10 cm as past his reach, and with the held spot off by the Frame2 turn
         // (above) a dead Willie held in both hands read 12-26 cm past it for 26 s straight while his drawn hand was on him: the reach
         // spring pinned him against your legs and he didn't follow your hands at all (playtest 2026-12-13, log 2114.8-2141).
-        double reach = (ac.valid ? ac.upper_length + ac.lower_length : 55.0) + length(pos1);
+        // (The palm part at most pose_grab_flat_palm_cm: a grab that closed short leaves the latch's point far off his hand, 42 cm in a rig
+        // grab of a body on the floor, and that gap is the latch's reel, not his arm.)
+        double reach = (ac.valid ? ac.upper_length + ac.lower_length : 55.0) + (std::min)(length(pos1), (std::max)(0.0, cfg.pose_grab_flat_palm_cm));
         double past = length(held - sh) - reach;
         // Error = child (his hand's point) - (parent's point + R0 target): target = R0^-1 (x1 - want) leaves error = want - held point.
         Vec3 tgt;
