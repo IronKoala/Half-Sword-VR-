@@ -26366,9 +26366,13 @@ namespace
     // V 18.8 m/s and W 28.7 rad/s; the hand-speed fit is within 5% for knife, arming sword, mace, axe, 2H axe and pollaxe.
     // V scales with his Muscle Rate as measured (min -1: 16.7, giga 2: 23 m/s: 1 + 0.11 x Muscle Rate); stamina made no difference. The held item's
     // target (where the hold pulls it) may not run ahead of that; a faster controller leaves it behind for a moment.
-    struct SwingCapState { UObject* weapon = nullptr; double t = -1.0; hsvr::Vec3 grip{}; hsvr::Quat rot{}; hsvr::Vec3 body{}; double last_log = -1e9; int bites = 0; double worst = 0.0; };
+    // top / bottom: the game's own "Length to Top R Default" / "Length to Bottom" of that weapon (cm from the game's grip point
+    // along its +Z, read once per weapon; -1 = none), for the tip rule (pose_swing_cap_tip).
+    struct SwingCapState { UObject* weapon = nullptr; double t = -1.0; hsvr::Vec3 grip{}; hsvr::Quat rot{}; hsvr::Vec3 body{}; double last_log = -1e9; int bites = 0; double worst = 0.0;
+                           UObject* ends_for = nullptr; double top = -1.0, bottom = -1.0; };
     SwingCapState g_swing_cap[2];
     double g_swing_cap_v[2] = {-1.0, -1.0}, g_swing_cap_w[2] = {-1.0, -1.0}, g_swing_cap_r[2] = {-1.0, -1.0}; // test measures: this tick's caps (cm/s, rad/s); turn point to centre (cm)
+    double g_swing_cap_tip[2] = {-1.0, -1.0}, g_swing_cap_end[2] = {-1.0, -1.0}; // test measures: the tip rule's tip speed cap (cm/s; -1 = not used) and its far end's distance from the grip (cm)
     void swing_cap(int side, UObject* pawn, UObject* base, UObject* weapon, double mass, const hsvr::Vec3& pivot, const hsvr::Vec3& com,
                    const hsvr::Vec3& pos, const hsvr::Quat& rot, hsvr::Vec3& target_pos, hsvr::Quat& target_rot, const hsvr::Config& cfg)
     {
@@ -26430,8 +26434,47 @@ namespace
         const double kind_k = swing_cap_kind_k(side, pawn, weapon, cfg);
         const double strength = (std::max)(0.3, 1.0 + 0.11 * mr) * (std::max)(0.05, cfg.pose_swing_cap_scale) * stamina_k * cold_k * kind_k;
         const double vcap = 1880.0 * strength / (1.0 + mass / 2.73);   // cm/s
-        const double wcap = 28.7 * strength / (1.0 + I_grip / 0.6);    // rad/s
+        double wcap = 28.7 * strength / (1.0 + I_grip / 0.6);          // rad/s
+        // TIP RULE (pose_swing_cap_tip; Matthew 2026-12-13 card pick "Keep cap, fix long weapons"): the turn is capped so the weapon's
+        // far ends move no faster than flat's own top for that weapon and his strength, not by its inertia about wherever his VR hand
+        // is. Flat holds every weapon at the game's grip point and its top tip speed there is the grip's top speed plus the turn's
+        // (V / (1 + m / M) + W / (1 + I / I0) x the grip-to-tip length, I about the game's grip; round 6: pollaxe at medium 6.7 + 4.0
+        // x 1.49 = 12.7 m/s against flat's 17.1 x 0.84 = 14.4; arming sword 10.1 + 22.1 x 0.65 = 24.5 against 26.2 x 0.84 = 22). The
+        // old turn cap took I about his VR grip: a polearm held below the game's grip (or at its butt, 6.07 kg m^2) got 2.1-2.2 rad/s
+        // and his polearm tips topped out at ~0.5x flat (Dec 12/13 logs) while every other kind sat at ~0.7-1x. Here the turn allowed
+        // is what's left of that tip speed after the grip's own move this tick, over the distance from his grip to the farther end
+        // (tip or butt): held at the game's grip with the grip at full speed it is exactly the old cap; held lower it turns slower but
+        // the tip is as fast as flat's; with the grip still (a VR wrist or two-hand turn) the whole tip speed may come from the turn.
+        const HoldState& hh = g_hold[side];
+        if (s.ends_for != weapon)
+        {
+            s.ends_for = weapon, s.top = -1.0, s.bottom = -1.0;
+            if (FProperty* p = prop_chain(weapon, STR("Length to Top R Default"))) s.top = number_property(weapon, p);
+            if (FProperty* p = prop_chain(weapon, STR("Length to Bottom"))) s.bottom = number_property(weapon, p);
+        }
+        // Not for shields and other items held by a strap or rim (forearm grips), nor items with no grip-to-tip length.
+        const bool tip_rule = cfg.pose_swing_cap_tip && !hh.forearm && hh.weapon == weapon && s.top > 1.0;
+        double tipcap = -1.0, r_end = -1.0;
+        if (tip_rule)
+        {
+            // The game's grip point (item frame): its locked hand joint's Pos1 on the weapon, else the BaseMesh's origin (its grip dummy).
+            const Vec3 g0 = hh.joint_frames_known ? hh.kept_pos1 : Vec3{0.0, 0.0, 0.0};
+            const Vec3 com_l = rot.inverse().rotate(com - pos);
+            const double rc = length(com_l - g0);
+            const double I_flat = ((std::max)(I.x, I.y) + mass * rc * rc) * 1e-4; // kg m^2 about the game's grip
+            tipcap = vcap + 28.7 * strength / (1.0 + I_flat / 0.6) * s.top; // cm/s
+            const Vec3 tip_l = g0 + Vec3{0.0, 0.0, s.top}, butt_l = g0 - Vec3{0.0, 0.0, (std::max)(0.0, s.bottom)};
+            r_end = (std::max)(5.0, (std::max)(length(tip_l - pivot), length(butt_l - pivot))); // cm, his grip to the farther end
+        }
+        // The turn allowed this tick for a cap x sk (sk = 1: this cap; the stamina give-back asks without the cap's own terms).
+        auto turn_cap = [&](double sk) {
+            if (!tip_rule) return wcap / sk;
+            const double g = (std::min)(dl / dt, vcap / sk);           // the grip's own speed this tick, as capped
+            return (std::max)(0.0, tipcap / sk - g) / r_end;
+        };
+        wcap = turn_cap(1.0);
         g_swing_cap_v[side] = vcap, g_swing_cap_w[side] = wcap, g_swing_cap_r[side] = r;
+        g_swing_cap_tip[side] = tipcap, g_swing_cap_end[side] = r_end;
         const double vmax = vcap * dt, amax = wcap * dt;
         const bool bite_v = dl > vmax, bite_w = ang > amax;
         {
@@ -26442,7 +26485,7 @@ namespace
             auto let = [&](double sk) {
                 double f = 1.0;
                 if (dl > 1e-6) f = (std::min)(f, vmax / sk / dl);
-                if (ang > 1e-6) f = (std::min)(f, amax / sk / ang);
+                if (ang > 1e-6) f = (std::min)(f, turn_cap(sk) * dt / ang);
                 return f;
             };
             const double own = (std::max)(0.05, cfg.pose_swing_cap_scale) * stamina_k * cold_k;
@@ -26462,9 +26505,11 @@ namespace
             s.worst = (std::max)(s.worst, (std::max)(dl / (vmax > 1e-6 ? vmax : 1e-6), ang / (amax > 1e-6 ? amax : 1e-6)));
             if (now - s.last_log >= 0.5)
             {
+                char tipbuf[160] = "";
+                if (tip_rule) std::snprintf(tipbuf, sizeof(tipbuf), "; tip rule: tip %.0f cm/s, far end %.0f cm from the grip (game's tip %.0f, butt %.0f)", tipcap, r_end, s.top, s.bottom);
                 HSVR_LOG("SwingCap: %s %ls: asked %.0f cm/s grip, %.1f rad/s turn; cap %.0f cm/s, %.1f rad/s (mass %.2f kg, inertia about the %s %.3f kg m^2, "
-                         "centre %.0f cm out, Muscle Rate %.2f, stamina %.0f, cold x%.2f, kind x%.2f, x%.2f); %d tick(s) capped, worst x%.1f over",
-                         side == 0 ? "left" : "right", weapon->GetName().c_str(), dl / dt, ang / dt, vcap, wcap, mass, two ? "hands' midpoint" : two_ok ? "grip (nearer than the hands' midpoint)" : "grip", I_grip, r, mr, st, cold_k, kind_k, strength, s.bites, s.worst);
+                         "centre %.0f cm out, Muscle Rate %.2f, stamina %.0f, cold x%.2f, kind x%.2f, x%.2f%s); %d tick(s) capped, worst x%.1f over",
+                         side == 0 ? "left" : "right", weapon->GetName().c_str(), dl / dt, ang / dt, vcap, wcap, mass, two ? "hands' midpoint" : two_ok ? "grip (nearer than the hands' midpoint)" : "grip", I_grip, r, mr, st, cold_k, kind_k, strength, tipbuf, s.bites, s.worst);
                 s.last_log = now, s.bites = 0, s.worst = 0.0;
             }
         }
@@ -45022,8 +45067,9 @@ namespace
         else if (w == "arm_trace_weapon_deg") value = g_arm_trace_weapon;
         // swing_cap_w_*: the cap's turn this tick (rad/s); _v_*: its grip speed (cm/s); _r_*: cm from the turn point (grip or hands'
         // midpoint) to the centre. One branch for all three (the chain is at MSVC's nesting limit, C1061).
-        else if (w.size() == 13 && w.rfind("swing_cap_", 0) == 0 && (w[10] == 'w' || w[10] == 'v' || w[10] == 'r') && w[11] == '_' && (w[12] == 'l' || w[12] == 'r'))
-            value = (w[10] == 'w' ? g_swing_cap_w : w[10] == 'v' ? g_swing_cap_v : g_swing_cap_r)[w[12] == 'l' ? 0 : 1];
+        // _t_*: the tip rule's tip speed cap (cm/s; -1 = not used); _e_*: its far end, cm from the grip (one branch: MSVC C1061).
+        else if (w.size() == 13 && w.rfind("swing_cap_", 0) == 0 && (w[10] == 'w' || w[10] == 'v' || w[10] == 'r' || w[10] == 't' || w[10] == 'e') && w[11] == '_' && (w[12] == 'l' || w[12] == 'r'))
+            value = (w[10] == 'w' ? g_swing_cap_w : w[10] == 'v' ? g_swing_cap_v : w[10] == 'r' ? g_swing_cap_r : w[10] == 't' ? g_swing_cap_tip : g_swing_cap_end)[w[12] == 'l' ? 0 : 1];
         else if (w == "flat_k_l" || w == "flat_k_r") value = g_flat_k[w.back() == 'l' ? 0 : 1];       // flat-arm hold: K (1/s^2), -1 = not run
         else if (w == "flat_arm_kg_l" || w == "flat_arm_kg_r") value = g_flat_m[w.back() == 'l' ? 0 : 1]; // its arm mass at the hand (kg)
         else if (w == "flat_pull_l" || w == "flat_pull_r") value = g_flat_pull[w.back() == 'l' ? 0 : 1]; // whole-arm pull, softest axis (N/m)
