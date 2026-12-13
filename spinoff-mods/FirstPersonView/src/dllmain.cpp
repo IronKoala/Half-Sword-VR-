@@ -92,18 +92,35 @@ namespace
     void log_line(const char* fmt, ...)
     {
         std::lock_guard<std::mutex> lock(g_log_mutex);
-        if (!g_log)
-        {
-            g_log = _wfsopen((mod_folder() / L"FirstPersonView.log").c_str(), L"w", _SH_DENYWR);
-            if (!g_log) return;
-        }
+        // The line, time first.
+        char text[2048];
         SYSTEMTIME st;
         GetLocalTime(&st);
-        fprintf(g_log, "[%02d:%02d:%02d.%03d] ", st.wHour, st.wMinute, st.wSecond, st.wMilliseconds);
+        int n = snprintf(text, sizeof text, "[%02d:%02d:%02d.%03d] ", st.wHour, st.wMinute, st.wSecond, st.wMilliseconds);
         va_list ap;
         va_start(ap, fmt);
-        vfprintf(g_log, fmt, ap);
+        vsnprintf(text + n, sizeof text - n, fmt, ap);
         va_end(ap);
+        // Lines from before the file could be opened (a game still closing can hold it a while) are kept
+        // and written once it opens.
+        static std::vector<std::string> waiting;
+        static bool opened = false;
+        if (!g_log)
+        {
+            // Started new once per game; after that only added to. Shared, so a later game is not kept out.
+            g_log = _wfsopen((mod_folder() / L"FirstPersonView.log").c_str(), opened ? L"a" : L"w", _SH_DENYNO);
+            if (!g_log)
+            {
+                if (waiting.size() < 2000) waiting.emplace_back(text);
+                return;
+            }
+            if (opened) fputs("[log] the log's file handle was lost and reopened\n", g_log);
+            opened = true;
+            for (const std::string& w : waiting) fprintf(g_log, "%s\n", w.c_str());
+            if (!waiting.empty()) fprintf(g_log, "[log] the lines above waited for the file to open\n");
+            waiting.clear();
+        }
+        fputs(text, g_log);
         fputc('\n', g_log);
         fflush(g_log);
     }
@@ -1026,6 +1043,7 @@ namespace
         double raw_z[2] = {1e9, -1e9}, out_z[2] = {1e9, -1e9}, raw_side[2] = {1e9, -1e9}, out_side[2] = {1e9, -1e9};
         double raw_turn = 0.0, out_turn = 0.0; // summed frame-to-frame turn, deg
         double speed_sum = 0.0, gap_max = 0.0;
+        int at_limit = 0; // frames the view was held at steady_max_cm
         // Summed frame-to-frame movement against his capsule (the bobbing itself), cm: up/down and across the ground.
         double raw_path_z = 0.0, out_path_z = 0.0, raw_path_xy = 0.0, out_path_xy = 0.0;
         double moved = 0.0, time = 0.0; // the capsule's ground travel and the time it took (speed)
@@ -1098,7 +1116,8 @@ namespace
         Vec3 smooth{g_steady.off[0].x, g_steady.off[1].x, g_steady.off[2].x};
         Vec3 gap = smooth - off;
         double gap_len = fpv::length(gap);
-        if (gap_len > cfg.steady_max_cm && gap_len > 1e-6)
+        bool at_limit = gap_len > cfg.steady_max_cm && gap_len > 1e-6;
+        if (at_limit)
         {
             // Never further than steady_max_cm from the game's own spot: the follow is pulled along.
             gap = gap * (cfg.steady_max_cm / gap_len);
@@ -1143,13 +1162,14 @@ namespace
             }
             s.last_raw = raw_rot, s.last_out = want_rot, s.last_raw_off = off, s.last_out_off = out_off, s.last_base = base, s.have_last = true;
             s.gap_max = (std::max)(s.gap_max, fpv::length(want_at - raw_at));
+            if (at_limit && b > 0.0 && cfg.steady_view) ++s.at_limit;
             ++s.n;
             if (t - s.t0 >= 1.0)
             {
                 FPV_LOG("Stats: %d frames, speed %.0f cm/s, down %d, blend %.2f | height range game %.2f cm, steady %.2f cm | side range game %.2f cm, steady %.2f cm | turn game %.1f deg, steady %.1f deg | "
-                        "path up/down game %.1f cm, steady %.1f cm | path across game %.1f cm, steady %.1f cm | steady view up to %.1f cm from the game's",
+                        "path up/down game %.1f cm, steady %.1f cm | path across game %.1f cm, steady %.1f cm | steady view up to %.1f cm from the game's, at the limit %d%% of frames",
                         s.n, s.time > 0.0 ? s.moved / s.time : 0.0, down ? 1 : 0, b, s.raw_z[1] - s.raw_z[0], s.out_z[1] - s.out_z[0], s.raw_side[1] - s.raw_side[0], s.out_side[1] - s.out_side[0],
-                        s.raw_turn, s.out_turn, s.raw_path_z, s.out_path_z, s.raw_path_xy, s.out_path_xy, s.gap_max);
+                        s.raw_turn, s.out_turn, s.raw_path_z, s.out_path_z, s.raw_path_xy, s.out_path_xy, s.gap_max, s.n ? 100 * s.at_limit / s.n : 0);
                 Stats next{};
                 next.last_raw = s.last_raw, next.last_out = s.last_out, next.last_raw_off = s.last_raw_off, next.last_out_off = s.last_out_off, next.last_base = s.last_base;
                 next.have_last = true;
