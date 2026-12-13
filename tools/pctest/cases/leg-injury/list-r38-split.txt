@@ -1,0 +1,5 @@
+# Round 38 leg regression on the split frame order
+r38_vr_body_trace|steps-r23_vr_body_trace.txt|pose_post_physics=0
+r38_vr_foot_cut|steps-r34_vr_foot_cut_trace.txt|pose_post_physics=0
+r38_vr_thigh|steps-r9_vr_thigh_capsule.txt|pose_post_physics=0
+r38_vr_ko_capsule|steps-r10_vr_ko_capsule.txt|pose_post_physics=0
