@@ -1,0 +1,6 @@
+# fresh
+# vr: posed-body speed trace (round 23)
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+3.0:hsvr.body_trace 1.5
+5.0:hsvr.expect leg_health_r >= 0 runs

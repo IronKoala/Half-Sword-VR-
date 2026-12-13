@@ -92,7 +92,6 @@ namespace hsvr
                 "toggle_view_key=0x%X\n"
                 "; 0x22 = Page Down: flip between full-resolution mode and the fallback while playing.\n"
                 "toggle_mode_key=0x%X\n"
-                "predict_frames=%.1f\n"
                 "; Head positions older than this many finished pictures are not used (2 is right for this game; -1 = off).\n"
                 "pose_max_age=%d\n"
                 "; 1 = full headset resolution with menus on a floating panel, 0 = fallback through the game window.\n"
@@ -121,7 +120,7 @@ namespace hsvr
                 d.enabled, d.vr_auto, d.vr_auto_processes.c_str(), d.render_scale, d.world_scale, d.anchor.c_str(), d.head_bone.c_str(), d.heading.c_str(),
                 d.eye_forward_cm, d.eye_up_cm, d.anchor_smoothing, d.near_clip_cm, d.gamma_mode, d.ui_panel, d.hud_vignette,
                 d.ui_distance_m, d.ui_width_m, d.ui_height_offset_m, d.ui_opacity_gain, d.ui_menu_backdrop, d.ui_use_alpha, d.mirror_window, (unsigned)d.recenter_key, (unsigned)d.toggle_ui_key, (unsigned)d.toggle_view_key, (unsigned)d.toggle_mode_key,
-                d.predict_frames, d.pose_max_age, d.separate_render_target, d.sharpen, d.screen_percentage, d.extra_commands.c_str(), d.fix_clouds, d.cloud_mode, d.light_samples, d.idle_helper, d.log_poses, d.log_input, d.capture_seconds, d.stereo_slot_offset, d.dev_fake_headset);
+                d.pose_max_age, d.separate_render_target, d.sharpen, d.screen_percentage, d.extra_commands.c_str(), d.fix_clouds, d.cloud_mode, d.light_samples, d.idle_helper, d.log_poses, d.log_input, d.capture_seconds, d.stereo_slot_offset, d.dev_fake_headset);
         fprintf(f,
                 "; Controllers: write their positions and buttons to the log once a second.\n"
                 "log_controllers=%d\n"
@@ -342,6 +341,12 @@ namespace hsvr
         flag("enabled", c.enabled);
         integer("vr_auto", c.vr_auto);
         text("vr_auto_processes", c.vr_auto_processes);
+        flag("xr_api_layers", c.xr_api_layers);
+        text("xr_api_layers_skip", c.xr_api_layers_skip);
+        flag("xr_bundled_layers", c.xr_bundled_layers);
+        flag("xr_depth", c.xr_depth);
+        flag("xr_frame_synthesis", c.xr_frame_synthesis);
+        flag("xr_frame_synthesis_relaxed", c.xr_frame_synthesis_relaxed);
         {
             // Older name: only read when it is in the file, never added.
             auto it = kv.find("require_steamvr_running");
@@ -374,7 +379,6 @@ namespace hsvr
         num("hud_black_ramp_deg", c.hud_black_ramp_deg);
         flag("ui_pointer", c.ui_pointer);
         flag("menu_buttons", c.menu_buttons);
-        num("menu_continue_hold_s", c.menu_continue_hold_s);
         flag("ui_panel_at_view", c.ui_panel_at_view);
         text("ui_panel_widgets", c.ui_panel_widgets);
         num("ui_distance_m", c.ui_distance_m);
@@ -395,11 +399,11 @@ namespace hsvr
         integer("toggle_ui_key", c.toggle_ui_key);
         integer("toggle_view_key", c.toggle_view_key);
         integer("toggle_mode_key", c.toggle_mode_key);
-        num("predict_frames", c.predict_frames);
         integer("pose_max_age", c.pose_max_age);
         flag("separate_render_target", c.separate_render_target);
         num("sharpen", c.sharpen);
         num("screen_percentage", c.screen_percentage);
+        flag("vr_dlss", c.vr_dlss);
         text("extra_commands", c.extra_commands);
         flag("fix_clouds", c.fix_clouds);
         integer("cloud_mode", c.cloud_mode);
@@ -412,8 +416,12 @@ namespace hsvr
         num("capture_seconds", c.capture_seconds);
         flag("capture_menus_only", c.capture_menus_only);
         integer("stereo_slot_offset", c.stereo_slot_offset);
+        integer("cpu_place", c.cpu_place);
+        flag("cpu_place_workers_off", c.cpu_place_workers_off);
+        flag("cpu_no_throttle", c.cpu_no_throttle);
         flag("dev_fake_headset", c.dev_fake_headset);
         flag("dev_fake_still", c.dev_fake_still);
+        flag("dev_fake_depth", c.dev_fake_depth);
         flag("dev_build_forget_builtin", c.dev_build_forget_builtin);
         text("dev_build_game_root", c.dev_build_game_root);
         flag("dev_cap_diag", c.dev_cap_diag);
@@ -533,6 +541,13 @@ namespace hsvr
         num("pose_vr_parry_cms", c.pose_vr_parry_cms);
         num("pose_vr_blade_space_cm", c.pose_vr_blade_space_cm);
         flag("pose_vr_blade_defend", c.pose_vr_blade_defend);
+        flag("pose_vr_blade_defend_attack_free", c.pose_vr_blade_defend_attack_free);
+        flag("foe_point_answers", c.foe_point_answers);
+        num("foe_point_two_skill", c.foe_point_two_skill);
+        num("foe_point_three_skill", c.foe_point_three_skill);
+        num("foe_point_reach_cm", c.foe_point_reach_cm);
+        num("foe_point_beat_s", c.foe_point_beat_s);
+        num("foe_point_side_s", c.foe_point_side_s);
         num("pose_vr_thrust_space_cm", c.pose_vr_thrust_space_cm);
         num("pose_vr_slip_chance", c.pose_vr_slip_chance);
         num("pose_vr_lean_parry_chance", c.pose_vr_lean_parry_chance);
@@ -688,6 +703,7 @@ namespace hsvr
         flag("pose_fingers_anim_only", c.pose_fingers_anim_only);
         flag("pose_in_anim_update", c.pose_in_anim_update);
         flag("pose_post_physics", c.pose_post_physics);
+        flag("pose_visible_post_physics", c.pose_visible_post_physics);
         flag("pose_hold_target_now", c.pose_hold_target_now);
         num("pose_actor_z_smooth_s", c.pose_actor_z_smooth_s);
         num("pose_actor_z_smooth_max_cm", c.pose_actor_z_smooth_max_cm);
@@ -774,6 +790,7 @@ namespace hsvr
         num("pose_swing_cap_free_from_mr", c.pose_swing_cap_free_from_mr);
         flag("pose_swing_cap_stamina", c.pose_swing_cap_stamina);
         num("pose_swing_cap_cold", c.pose_swing_cap_cold);
+        flag("pose_swing_cap_two_mid", c.pose_swing_cap_two_mid);
         num("pose_rest_twist_deg", c.pose_rest_twist_deg);
         flag("pose_swing_from_chest", c.pose_swing_from_chest);
         num("pose_swing_speed_fall_s", c.pose_swing_speed_fall_s);
@@ -930,6 +947,16 @@ namespace hsvr
         num("pose_grab_load_lag_max_cm", c.pose_grab_load_lag_max_cm);
         flag("pose_grab_load_gain_tuned", c.pose_grab_load_gain_tuned);
         num("pose_grab_load_damping", c.pose_grab_load_damping);
+        flag("pose_grab_load_flat", c.pose_grab_load_flat);
+        num("pose_grab_load_flat_max_cm", c.pose_grab_load_flat_max_cm);
+        num("pose_grab_load_force_s", c.pose_grab_load_force_s);
+        num("pose_grab_load_ref_size", c.pose_grab_load_ref_size);
+        num("pose_grab_flat_k", c.pose_grab_flat_k);
+        num("pose_grab_flat_damping", c.pose_grab_flat_damping);
+        num("pose_grab_flat_let_go_cm", c.pose_grab_flat_let_go_cm);
+        num("pose_grab_flat_reach_k", c.pose_grab_flat_reach_k);
+        flag("pose_grab_flat_wrist", c.pose_grab_flat_wrist);
+        num("pose_grab_flat_wrist_nm", c.pose_grab_flat_wrist_nm);
         flag("pose_grab_body_flat_slip", c.pose_grab_body_flat_slip);
         flag("pose_hurt_arm_lag", c.pose_hurt_arm_lag);
         flag("pose_grab_neck_precise", c.pose_grab_neck_precise);
@@ -1021,6 +1048,7 @@ namespace hsvr
         num("wheel_size_m", c.wheel_size_m);
         integer("wheel_pixels", c.wheel_pixels);
         integer("slowmo_input", c.slowmo_input);
+        integer("surrender_input", c.surrender_input);
         flag("pose_crouch_keep_leg_ik", c.pose_crouch_keep_leg_ik);
         flag("pose_player_no_kneel", c.pose_player_no_kneel);
         flag("pose_capsule_floor_clamp", c.pose_capsule_floor_clamp);
@@ -1057,6 +1085,7 @@ namespace hsvr
         num("dev_back_joint", c.dev_back_joint);
         flag("dev_grip_trace", c.dev_grip_trace);
         num("dev_ai_threat_log", c.dev_ai_threat_log);
+        integer("dev_order_probe", c.dev_order_probe);
         flag("stab_log", c.stab_log);
         num("hit_buzz", c.hit_buzz);
         num("hit_buzz_scrape", c.hit_buzz_scrape);
@@ -1069,6 +1098,8 @@ namespace hsvr
         flag("perf_events", c.perf_events);
         flag("perf_sample", c.perf_sample);
         flag("perf_bp_segments", c.perf_bp_segments);
+        flag("cpu_log", c.cpu_log);
+        flag("cpu_log_all", c.cpu_log_all);
         num("hit_buzz_min_intensity", c.hit_buzz_min_intensity);
         num("hit_buzz_limb_min_ms", c.hit_buzz_limb_min_ms);
         flag("whoosh_bs", c.whoosh_bs);

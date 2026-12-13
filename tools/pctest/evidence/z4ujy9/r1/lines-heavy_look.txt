@@ -1,0 +1,86 @@
+[   19.682] Fingers left (splay 0.44): axes vs knuckles: along 0.99, thumb side 0.97, palm 0.98; thumb -0.50: -28/22/10 -> -41/0/-0 deg, spread 42->45, tip 13.3 cm from hand, palmward 4.6->1.4; index 0.05: 22/15/13 -> -0/4/0 deg, spread 7->5, tip 19.1 cm from hand, palmward 4.5->-0.2; middle 0.15: 29/21/10 -> 0/15/6 deg, spread 4->1, tip 19.6 cm from hand, palmward 5.5->0.6; ring 0.15: 27/19/9 -> -0/15/6 deg, spread -3->-4, tip 18.8 cm from hand, palmward 5.3->0.9; pinky 0.15: 25/20/5 -> 0/14/6 deg, spread -11->-8, tip 17.2 cm from hand, palmward 5.6->2.0;
+[   27.666] Pavise: left forearm's Shield_Pavise_Light_C_2147481874 on his arm's drive: 0.0 cm / 0 deg off; pull 430957/430957/430957 N/m (cap 4310 N), turn 2413.2 N m/rad (cap 84.2 N m); arm K 12216, mass at the hand 1.99 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   27.666] Pavise: the game put Shield_Pavise_Light_C_2147481874 in the left hand (spawn loadout, grip open): strapped on that forearm
+[   27.670] Pavise: left hand closes by Shield_Pavise_Light_C_2147481874 on its own forearm: palm at (2.2, -7.3, 13.4) on it; to each fitting: upright handle 11.7 cm, top handle 5.0 cm, lower strap 22.1 cm; nearest handle: top handle
+[   27.670] Pavise: left hand closes on the top handle of Shield_Pavise_Light_C_2147481874 on its own forearm: was 5.0 cm from the palm, the shield slides 5.0 cm along the arm to put it in the hand (eased, pose_mount_slide_s); it stays strapped on
+[   27.673] Pavise: Shield_Pavise_Light_C_2147481874 added to his Ignore Pick Up Array (3 of 4): his own traces look through it
+[   27.673] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place (gripped)
+[   27.678] Wrist: left fist turned 27 deg onto the line of the handle it closed on
+[   27.678] Wrist: left wrist locked to its forearm and the shield (bend 37 deg off the forearm, twist 11 deg into it; the forearm keeps its 5)
+[   27.689] Wrap: left hand's fingers close on the top handle of Shield_Pavise_Light_C_2147481874 strapped on that forearm: a bar of 1.6 cm round its line (18.5 cm long), measured
+[   27.690] Wrap: left hand on the top handle: bar 27 deg off the hand's grip line, grip point 5.0 cm from the bar's line (6.9 cm along it), hand bone 8.1 cm from it
+[   27.697] Wrap: left thumb on BaseMesh bone None: curls -9.00/-9.00/-9.00 (171 queries, finger radius 0.88 cm; palm 2.4 cm from it, snapshot hand 1.6 cm from the drawn hand)
+[   27.697] Wrap: left thumb shown -0.50/0.00/0.00
+[   27.697] Fingers left (splay 0.12): axes vs knuckles: along 0.99, thumb side 0.97, palm 0.98; thumb -0.50: -17/35/16 -> -29/0/0 deg, spread 44->41, tip 12.6 cm from hand, palmward 4.8->1.9; index 0.05: 46/86/50 -> -0/4/-0 deg, spread -8->1, tip 18.8 cm from hand, palmward 3.9->2.4; middle 1.00: 78/113/11 -> 78/100/65 deg, spread 9->-0, tip 9.2 cm from hand, palmward 2.3->1.7; ring 1.00: 79/108/13 -> 82/100/62 deg, spread 30->-0, tip 8.8 cm from hand, palmward 2.7->1.9; pinky 1.00: 80/137/10 -> 88/95/60 deg, spread 46->-0, tip 7.5 cm from hand, palmward 2.8->1.9;
+[   27.727] Wrap: left index on BaseMesh bone None: curls 0.00/-9.00/-9.00 (121 queries, finger radius 0.88 cm; palm 1.1 cm from it, snapshot hand 0.4 cm from the drawn hand)
+[   27.727] Wrap: left index shown 0.00/0.04/0.01
+[   27.741] Wrap: left middle on BaseMesh bone None: curls 0.49/-9.00/-9.00 (187 queries, finger radius 0.88 cm; palm 1.4 cm from it, snapshot hand 0.7 cm from the drawn hand)
+[   27.741] Wrap: left middle shown 0.80/0.92/0.97
+[   27.759] Wrap: left ring on BaseMesh bone None: curls 0.84/-9.00/-9.00 (177 queries, finger radius 0.88 cm; palm 1.3 cm from it, snapshot hand 0.3 cm from the drawn hand)
+[   27.759] Wrap: left ring shown 0.90/0.94/0.96
+[   27.776] Wrap: left pinky on BaseMesh bone None: curls 0.58/-9.00/-9.00 (178 queries, finger radius 0.88 cm; palm 1.5 cm from it, snapshot hand 0.5 cm from the drawn hand)
+[   27.776] Wrap: left pinky shown 0.66/0.72/0.78
+[   27.933] Pavise: Shield_Pavise_Light_C_2147481874 on the left forearm marked Is Held (no one else takes it)
+[   27.941] Wrap: left hand settled on the top handle after 0.25 s (wrist locked, slid in): the bar is held in the hand through the palm point (it was 0.3 cm from it, 3 deg off the grip line; 4.7 and 13.8 cm of it either side of the palm), fingers solved once more there and kept
+[   27.947] Wrap: left index on BaseMesh bone None: curls 0.61/0.91/0.91 (182 queries, finger radius 0.88 cm; palm 2.2 cm from it, snapshot hand 0.4 cm from the drawn hand)
+[   27.947] Wrap: left index shown 0.61/0.91/0.91
+[   27.961] Wrap: left middle on BaseMesh bone None: curls 0.84/0.84/0.84 (196 queries, finger radius 0.88 cm; palm 2.2 cm from it, snapshot hand 0.3 cm from the drawn hand)
+[   27.961] Wrap: left middle shown 0.84/0.84/0.84
+[   27.979] Wrap: left ring on BaseMesh bone None: curls 0.81/0.81/0.81 (196 queries, finger radius 0.88 cm; palm 2.2 cm from it, snapshot hand 0.4 cm from the drawn hand)
+[   27.979] Wrap: left ring shown 0.81/0.81/0.81
+[   27.990] Wrap: left pinky on BaseMesh bone None: curls 0.81/0.81/0.81 (190 queries, finger radius 0.88 cm; palm 2.2 cm from it, snapshot hand 0.5 cm from the drawn hand)
+[   27.990] Wrap: left pinky shown 0.81/0.81/0.81
+[   28.003] Wrap: left thumb on BaseMesh bone None: curls -0.51/0.01/0.01 (132 queries, finger radius 0.88 cm; palm 2.2 cm from it, snapshot hand 0.3 cm from the drawn hand)
+[   28.003] Wrap: left thumb shown -0.51/0.01/0.01
+[   28.150] Pavise: left hand lets go of the top handle; it stays mounted
+[   28.164] Wrap: left hand's fingers let go of the strapped shield's handle (11 solves)
+[   28.298] Wrist: left wrist free again
+[   28.669] Pavise: left forearm's Shield_Pavise_Light_C_2147481874 on his arm's drive: 0.4 cm / 1 deg off; pull 430957/430957/430957 N/m (cap 4310 N), turn 1536.9 N m/rad (cap 53.6 N m); arm K 12216, mass at the hand 1.99 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   28.682] Pavise: on the left forearm: 0.4 cm, 0.6 deg off its place
+[   28.699] Fingers left (splay 0.44): axes vs knuckles: along 0.99, thumb side 0.97, palm 0.98; thumb -0.50: -28/22/10 -> -41/-0/-0 deg, spread 42->45, tip 13.3 cm from hand, palmward 4.6->1.4; index 0.05: 22/15/13 -> 0/4/-0 deg, spread 7->5, tip 19.1 cm from hand, palmward 4.5->-0.2; middle 0.15: 29/21/10 -> 0/15/6 deg, spread 4->1, tip 19.6 cm from hand, palmward 5.5->0.6; ring 0.15: 27/19/9 -> -0/15/6 deg, spread -3->-4, tip 18.8 cm from hand, palmward 5.3->0.9; pinky 0.15: 25/20/5 -> 0/14/6 deg, spread -11->-8, tip 17.2 cm from hand, palmward 5.6->2.0;
+[   29.649] Pavise: the left forearm's pavise and Shield_Pavise_Heavy_C_2147481616 in that hand no longer collide
+[   29.658] Pavise: the game put Shield_Pavise_Heavy_C_2147481616 in the left hand: left there (that forearm has one)
+[   29.675] Pavise: left forearm's Shield_Pavise_Light_C_2147481874 on his arm's drive: 0.4 cm / 1 deg off; pull 430957/430957/430957 N/m (cap 4310 N), turn 1602.1 N m/rad (cap 55.9 N m); arm K 12216, mass at the hand 1.99 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   29.689] Pavise: on the left forearm: 0.3 cm, 0.6 deg off its place
+[   30.684] Pavise: left forearm's Shield_Pavise_Light_C_2147481874 on his arm's drive: 0.0 cm / 0 deg off; pull 430957/430957/430957 N/m (cap 4310 N), turn 2394.8 N m/rad (cap 83.6 N m); arm K 12216, mass at the hand 1.99 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   30.700] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   31.691] Pavise: left forearm's Shield_Pavise_Light_C_2147481874 on his arm's drive: 0.0 cm / 0 deg off; pull 430957/430957/430957 N/m (cap 4310 N), turn 2110.0 N m/rad (cap 73.7 N m); arm K 12216, mass at the hand 1.99 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   31.705] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   32.693] Pavise: left forearm's Shield_Pavise_Light_C_2147481874 on his arm's drive: 0.0 cm / 0 deg off; pull 430957/430957/430957 N/m (cap 4310 N), turn 2297.6 N m/rad (cap 80.2 N m); arm K 12216, mass at the hand 1.99 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   32.715] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   33.161] EXPECT FAIL: mount_handle_l = 1 (is 0) - the fist is on a handle of the strapped shield
+[   33.303] Pavise: Shield_Pavise_Light_C_2147481874 on the left forearm marked Is Held (no one else takes it)
+[   33.704] Pavise: left forearm's Shield_Pavise_Light_C_2147481874 on his arm's drive: 0.0 cm / 0 deg off; pull 430957/430957/430957 N/m (cap 4310 N), turn 2201.8 N m/rad (cap 76.9 N m); arm K 12216, mass at the hand 1.99 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   33.719] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   34.154] EXPECT FAIL: item_wrap_l = 1 (is 0) - the fingers wrap the handle (measured)
+[   34.217] EXPECT PASS: item_wrap_in_hand_l >= 0 (is 0) - (record) 1 = the bar is held in the hand, fingers kept
+[   34.259] EXPECT PASS: item_wrap_touch_l >= 0 (is 0) - (record) fingers touching the handle
+[   34.375] EXPECT PASS: finger_tips_l >= 0 (is 8.89136) - (record) fingertips from the hand, cm
+[   34.469] EXPECT PASS: finger_curls_l >= 0 (is 0.74123) - (record) shown curls summed
+[   34.714] Pavise: left forearm's Shield_Pavise_Light_C_2147481874 on his arm's drive: 0.0 cm / 0 deg off; pull 430957/430957/430957 N/m (cap 4310 N), turn 2369.0 N m/rad (cap 82.7 N m); arm K 12216, mass at the hand 1.99 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   34.726] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   35.721] EXPECT FAIL: mount_handle_l = 1 (is 0) - SNAP hand_front
+[   35.736] Pavise: left forearm's Shield_Pavise_Light_C_2147481874 on his arm's drive: 0.0 cm / 0 deg off; pull 430957/430957/430957 N/m (cap 4310 N), turn 2048.6 N m/rad (cap 71.5 N m); arm K 12216, mass at the hand 1.99 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   35.736] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   36.663] EXPECT FAIL: mount_handle_l = 1 (is 0) - SNAP hand_outside
+[   36.826] Pavise: left forearm's Shield_Pavise_Light_C_2147481874 on his arm's drive: 0.0 cm / 0 deg off; pull 430957/430957/430957 N/m (cap 4310 N), turn 2345.7 N m/rad (cap 81.9 N m); arm K 12216, mass at the hand 1.99 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   36.827] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   37.652] EXPECT FAIL: mount_handle_l = 1 (is 0) - SNAP hand_above
+[   37.878] Pavise: left forearm's Shield_Pavise_Light_C_2147481874 on his arm's drive: 0.0 cm / 0 deg off; pull 430957/430957/430957 N/m (cap 4310 N), turn 2387.8 N m/rad (cap 83.3 N m); arm K 12216, mass at the hand 1.99 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   37.878] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   38.380] Pavise: Shield_Pavise_Light_C_2147481874 on the left forearm marked Is Held (no one else takes it)
+[   38.669] EXPECT FAIL: mount_handle_l = 1 (is 0) - SNAP hand_inside
+[   38.890] Pavise: left forearm's Shield_Pavise_Light_C_2147481874 on his arm's drive: 0.0 cm / 0 deg off; pull 430957/430957/430957 N/m (cap 4310 N), turn 2343.4 N m/rad (cap 81.8 N m); arm K 12216, mass at the hand 1.99 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   38.890] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   39.657] EXPECT FAIL: mount_handle_l = 1 (is 0) - SNAP hand_behind
+[   39.891] Pavise: left forearm's Shield_Pavise_Light_C_2147481874 on his arm's drive: 0.2 cm / 1 deg off; pull 430957/430957/430957 N/m (cap 4310 N), turn 1653.1 N m/rad (cap 57.7 N m); arm K 12216, mass at the hand 1.99 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   39.891] Pavise: on the left forearm: 0.2 cm, 0.5 deg off its place
+[   40.199] Fingers left (splay 0.04): axes vs knuckles: along 0.99, thumb side 0.97, palm 0.98; thumb 0.80: -15/35/17 -> 5/28/37 deg, spread 44->38, tip 10.8 cm from hand, palmward 4.8->5.7; index 0.67: 46/86/50 -> 40/89/56 deg, spread -8->0, tip 9.1 cm from hand, palmward 3.9->3.2; middle 1.00: 78/113/11 -> 78/100/65 deg, spread 9->-0, tip 9.2 cm from hand, palmward 2.3->1.7; ring 1.00: 79/108/13 -> 82/100/62 deg, spread 30->0, tip 8.8 cm from hand, palmward 2.7->1.9; pinky 1.00: 80/137/10 -> 88/95/60 deg, spread 46->-0, tip 7.5 cm from hand, palmward 2.8->1.9;
+[   40.200] Pavise: left forearm goes with Shield_Pavise_Light_C_2147481874: 1.6 cm / 3 deg off where its drive sent it, drawn hand moved 0.4 cm (0.22)
+[   40.892] Pavise: left forearm's Shield_Pavise_Light_C_2147481874 on his arm's drive: 0.0 cm / 0 deg off; pull 430957/430957/430957 N/m (cap 4310 N), turn 2400.2 N m/rad (cap 83.8 N m); arm K 12216, mass at the hand 1.99 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   40.892] Pavise: on the left forearm: 0.0 cm, 0.0 deg off its place
+[   41.204] Fingers left (splay 0.04): axes vs knuckles: along 0.99, thumb side 0.97, palm 0.98; thumb 0.80: -22/23/10 -> -1/28/37 deg, spread 42->36, tip 11.4 cm from hand, palmward 4.6->6.3; index 0.67: 22/15/13 -> 40/89/56 deg, spread 7->0, tip 9.9 cm from hand, palmward 4.5->2.6; middle 1.00: 29/21/10 -> 78/100/65 deg, spread 4->-0, tip 9.7 cm from hand, palmward 5.5->1.4; ring 1.00: 27/19/9 -> 82/100/62 deg, spread -3->-0, tip 9.1 cm from hand, palmward 5.3->1.4; pinky 1.00: 25/20/5 -> 88/95/60 deg, spread -11->0, tip 8.0 cm from hand, palmward 5.6->1.2;
+[   41.534] Pavise: left forearm goes with Shield_Pavise_Light_C_2147481874: 1.9 cm / 2 deg off where its drive sent it, drawn hand moved 0.8 cm (0.43)
+[   41.784] Pavise: left forearm goes with Shield_Pavise_Light_C_2147481874: 1.6 cm / 2 deg off where its drive sent it, drawn hand moved 0.4 cm (0.24)
+[   41.903] Pavise: left forearm's Shield_Pavise_Light_C_2147481874 on his arm's drive: 1.7 cm / 2 deg off; pull 430957/430957/430957 N/m (cap 4310 N), turn 2243.4 N m/rad (cap 78.3 N m); arm K 12216, mass at the hand 1.99 kg, reach 0.53 m; shield 1.36 kg; locked 1.00
+[   41.903] Pavise: on the left forearm: 1.1 cm, 1.6 deg off its place

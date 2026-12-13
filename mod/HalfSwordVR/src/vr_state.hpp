@@ -35,6 +35,7 @@ namespace hsvr
         uint64_t sequence = 0;
         int64_t predicted_time = 0; // XrTime the pose was predicted for
         uint64_t presents_done = 0; // Presents of the game's window finished when the pose was taken
+        bool paced = false;         // predicted_time is the display time its game frame waited for (xrWaitFrame)
         bool valid = false;
         XrEyeRaw eye[2];
     };
@@ -85,6 +86,12 @@ namespace hsvr
         // The knocked-out vignette, 0..1 (set by the game thread; knockout_collapse): blends the blackout vignette toward
         // knockout_vignette_max / knockout_clear_deg / knockout_ramp_deg and darkens it to that much.
         std::atomic<float> knockout{0.0f};
+        // The share of the eye size the engine renders at before upscaling (r.ScreenPercentage / 100; set by the game
+        // thread, -1 = not known): the engine's depth is at that size, the eye picture at full size.
+        std::atomic<float> resolution_fraction{-1.0f};
+        // Distance in real metres at which the eyes' depth is 1 (the near plane of the reversed, infinite projection;
+        // set where the projection is made).
+        std::atomic<double> depth_near_m{0.0};
         // Diagnostics.
         std::atomic<uint64_t> frames_submitted{0};
         std::atomic<uint64_t> frames_without_image{0};

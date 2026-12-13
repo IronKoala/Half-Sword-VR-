@@ -1,0 +1,9 @@
+# Thread 'Check handle-hit damage vs flat' (Dec 13 marker 5): flat vs VR blows into a passive foe, 2 distances x 2 frame caps.
+flat_70_36|steps-flat_70_36.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1;perf_log_seconds=2
+flat_70_72|steps-flat_70_72.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1;perf_log_seconds=2
+flat_45_36|steps-flat_45_36.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1;perf_log_seconds=2
+flat_45_72|steps-flat_45_72.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1;perf_log_seconds=2
+vr_70_36|steps-vr_70_36.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1;perf_log_seconds=2
+vr_70_72|steps-vr_70_72.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1;perf_log_seconds=2
+vr_45_36|steps-vr_45_36.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1;perf_log_seconds=2
+vr_45_72|steps-vr_45_72.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1;perf_log_seconds=2

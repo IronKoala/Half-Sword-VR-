@@ -1,0 +1,37 @@
+# A/B: the old measure (live shield) on the same dll. Its "<" checks are expected to FAIL if the wind-up is the cause.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.6:hsvr.expect room_foes = 1 the one passive foe
+0.7:hsvr.fake_head_drop 0
+0.8:hsvr.player_immortal
+0.85:hsvr.mount_slide_live 1
+1:hsvr.squeeze 0 1
+1.5:hsvr.squeeze 0 0
+2.5:hsvr.clear_belt
+3:hsvr.give_weapon loadout left /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Heavy.Shield_Pavise_Heavy_C
+3.5:hsvr.arm_move 1
+4.5:hsvr.wait mount_off_l >= 0 2 0 strapped on the left forearm
+5.0:hsvr.foe_front 70
+5.55:hsvr.trigger 0 1
+5.6:hsvr.squeeze 0 1
+6.5:hsvr.expect mount_handle_l = 1 the left fist is on a handle of the strapped shield
+6.6:hsvr.expect mount_slide_l >= 0 (record) slide set by the grip, cm
+6.6:hsvr.expect mount_strap_off_l >= 0 (record) shield off the strap's place after the grip, cm
+6.7:hsvr.foe_front 70
+6.8:hsvr.arm_move 3
+8.3:hsvr.expect mount_slide_l >= 0 (record) swinging through him: slide, cm
+8.3:hsvr.expect mount_strap_off_l >= 0 (record) swinging through him: shield off the strap's place, cm
+9.8:hsvr.foe_front 60
+9.9:hsvr.arm_move 6
+9.9:hsvr.stick 0 1
+11.4:hsvr.expect mount_slide_l >= 0 (record) pushing into him: slide, cm
+11.4:hsvr.expect mount_strap_off_l >= 0 (record) pushing into him: shield off the strap's place, cm
+12.4:hsvr.stick -9 0
+12.4:hsvr.arm_move 1
+13.0:hsvr.expect mount_handle_l = 1 still gripped
+14.0:hsvr.expect mount_slide_l < 10 after the contact, still: the place has not wound off the forearm, cm
+14.0:hsvr.expect mount_strap_off_l < 12 after the contact, still: the shield sits on the forearm (at most the grip's slide), cm
+14.1:hsvr.replay_mark
+14.2:hsvr.squeeze 0 0
+14.2:hsvr.trigger 0 0
+15.2:hsvr.expect mount_strap_off_l < 6 let go: back on the strap's place, cm
+15.6:quit

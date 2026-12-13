@@ -1,0 +1,8 @@
+# Round 5: fair A/B (each twice, alternating, so both land on comparable grips) + the sword case set up right (sword given 1 s
+# after the squeeze). Screenshot at each "SNAP" expect. Copy H.
+heavy_look_a|steps-heavy_look.txt|test_room_foes=0;log_wrap=1
+heavy_look_before_a|steps-heavy_look_before.txt|test_room_foes=0;log_wrap=1
+heavy_look_b|steps-heavy_look.txt|test_room_foes=0;log_wrap=1
+heavy_look_before_b|steps-heavy_look_before.txt|test_room_foes=0;log_wrap=1
+sword_look|steps-sword_look.txt|test_room_foes=0;log_wrap=1
+sword_look_before|steps-sword_look_before.txt|test_room_foes=0;log_wrap=1

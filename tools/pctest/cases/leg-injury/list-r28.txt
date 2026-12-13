@@ -1,0 +1,6 @@
+# Round 28 (fyu1tc): posed bodies' speeds zeroed every frame (hsvr.posed_zero_v 1) / mesh placed by teleport (pose_move_bodies=0) vs control
+r28_vr_body_trace_ctl|steps-r23_vr_body_trace.txt
+r28_vr_body_trace_zero|steps-r28_vr_body_trace_zero.txt
+r28_vr_foot_cut_zero|steps-r28_vr_foot_cut_zero.txt
+r28_vr_body_trace_tp|steps-r23_vr_body_trace.txt|pose_move_bodies=0
+r28_vr_foot_cut_tp|steps-r21_vr_foot_cut.txt|pose_move_bodies=0

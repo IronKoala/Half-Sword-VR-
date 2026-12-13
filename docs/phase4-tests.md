@@ -118,13 +118,13 @@ The game's menus take only the mouse and keyboard (no focus or gamepad navigatio
 
 - **Pointer:** while a menu is up, point either controller at the floating panel. A dot shows where it lands and the Windows mouse pointer moves to that spot in the game window. The trigger is the left mouse button (held = drag, for sliders); the controller buzzes on each click. The right hand points unless only the left is on the panel. Log line: "Pointer: ... clicks the panel at".
 - **Pause:** the left menu button is Escape, held while you hold it: it opens the pause menu, and holding it closes the pause menu like holding Escape does. Log lines: "Menu: left menu button down/up".
-- **"Hold G to continue":** after a won fight, hold right A for 1 s. The mod calls the player's VO Deescalate, which is what the game's held Talk (G) calls after a win (UI_WIN, then the Next Fight menu, which you click with the pointer). It only does this while the GameMode's "Match Won" is set and his "Player Match End" is not, because G itself also surrenders (held when the fight is not won) and bites (double press). Holding A at any other time does nothing and logs why. Log line: "Menu: A held".
+- **Right A = the game's G (surrender / continue):** a short tap of right A is slow motion; held past `kick_tap_s` it presses the game's own G (its Talk input events, pressed and released as the key does) until you let go. The game then does what held G does: after a won fight it continues (UI_WIN, then the Next Fight menu, which you click with the pointer); during a fight, held about 2 s at full health (less when hurt, sooner when down) he gives up; pressed again after giving up takes it back. `surrender_input 2` puts G on Steam Frame left D-pad Right instead (taps insult, two quick presses bite). Log lines: "Surrender:".
 
 | Setting | Default | What it does |
 |---|---|---|
 | `ui_pointer` | 1 | The controller pointer and trigger click on the panel. |
-| `menu_buttons` | 1 | Left menu button = Escape; right A held = continue after a win. |
-| `menu_continue_hold_s` | 1.0 | How long right A is held to continue. |
+| `menu_buttons` | 1 | Left menu button = Escape. |
+| `surrender_input` | 1 | The game's G (surrender / continue): 1 = hold right A, 2 = left D-pad Right, 0 = off. |
 
 ## Unattended test tools (dev_script steps)
 

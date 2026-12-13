@@ -1,0 +1,18 @@
+# fresh
+# TSR (the game's own setting, 4) vs DLSS Super Resolution, both at 60 percent, 15 s each, A B A B.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.foe_freeze 1
+1.1:r.AntiAliasingMethod 4
+1.2:r.FidelityFX.FSR3.Enabled 0
+1.3:r.NGX.DLSS.Enable 0
+1.4:r.ScreenPercentage 60
+8.0:ProfileGPU
+16.0:r.NGX.DLSS.Enable 1
+24.0:ProfileGPU
+31.0:r.NGX.DLSS.Enable 0
+46.0:r.NGX.DLSS.Enable 1
+54.0:ProfileGPU
+61.0:r.NGX.DLSS.Enable 0
+62.0:hsvr.expect room_ready = 1 end of the sweep
+63:quit

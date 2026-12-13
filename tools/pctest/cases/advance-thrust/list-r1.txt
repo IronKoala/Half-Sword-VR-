@@ -1,0 +1,22 @@
+# Advancing point, Yard, 1 tier-3 foe (thread tkupy4 round 1). vr = his ini as installed; nodef = pose_vr_blade_defend 0;
+# nospace = no blade-in-space threat and no defend; vanilla = none of the mod's foe additions (parry/slip/space/defend/back-off/aim).
+adv_flat_1|steps-flat-guard.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+adv_flat_2|steps-flat-guard.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+adv_flat_3|steps-flat-guard.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+adv_flat_4|steps-flat-guard.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+adv_vr_1|steps-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+adv_vr_2|steps-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+adv_vr_3|steps-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+adv_vr_4|steps-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+adv_vrnodef_1|steps-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_blade_defend=0
+adv_vrnodef_2|steps-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_blade_defend=0
+adv_vrnodef_3|steps-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_blade_defend=0
+adv_vrnodef_4|steps-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_blade_defend=0
+adv_vrnospace_1|steps-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_blade_defend=0;pose_vr_blade_space_cm=0
+adv_vrnospace_2|steps-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_blade_defend=0;pose_vr_blade_space_cm=0
+adv_vrnospace_3|steps-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_blade_defend=0;pose_vr_blade_space_cm=0
+adv_vrnospace_4|steps-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_blade_defend=0;pose_vr_blade_space_cm=0
+adv_vrvan_1|steps-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_blade_defend=0;pose_vr_blade_space_cm=0;pose_vr_parry=0;foe_back_off=0;foe_aim_weak_spots=0
+adv_vrvan_2|steps-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_blade_defend=0;pose_vr_blade_space_cm=0;pose_vr_parry=0;foe_back_off=0;foe_aim_weak_spots=0
+adv_vrvan_3|steps-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_blade_defend=0;pose_vr_blade_space_cm=0;pose_vr_parry=0;foe_back_off=0;foe_aim_weak_spots=0
+adv_vrvan_4|steps-vr.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;pose_vr_blade_defend=0;pose_vr_blade_space_cm=0;pose_vr_parry=0;foe_back_off=0;foe_aim_weak_spots=0

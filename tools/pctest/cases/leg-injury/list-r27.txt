@@ -1,0 +1,3 @@
+# Round 27 (fyu1tc): where his posed bodies are at several points inside each frame (Frame probe lines) + every move of his mesh/capsule/actor
+r27_vr_body_trace|steps-r23_vr_body_trace.txt
+r27_vrcut_body_trace|steps-r23_vrcut_body_trace.txt

@@ -11,7 +11,14 @@
 //    ease_s. A live pose that comes back within slack_cm of the held one ends the hold at once; hold_max_s
 //    ends it in any case (then eased the same way).
 // Steps are measured relative to the head so a recentre or play-space shift (head and controllers move
-// together) is never a jump. Pure code with no OpenXR calls, so tools/ctl_jump_test can run it on the recorded track.
+// together) is never a jump.
+//
+// The time a step is allowed is the LONGER of the two clocks: the XrTime the poses were predicted for, and the
+// real (wall) time between the two reads. The predicted time alone is not the interval between samples: the game
+// reads the controllers once per game tick, but the predicted display time only moves when the present thread
+// waits for the next headset frame, so two reads 14-25 ms apart could carry the same (or nearly the same) XrTime
+// while the runtime had 14-25 ms of new tracking in between. Matthew's Dec 12 playtest: 23 of 27 "jumps" were
+// such reads (predicted dt at the 5 ms floor), real hard swings held frozen for up to 1.5 s. Pure code with no OpenXR calls, so tools/ctl_jump_test can run it on the recorded track.
 #pragma once
 #include "vr_state.hpp"
 
@@ -62,6 +69,8 @@ namespace hsvr
         double ease_left_s = 0.0;
         // For the log.
         float last_step_cm = 0.0f, last_step_cms = 0.0f, last_dt_ms = 0.0f;
+        float last_pred_dt_ms = 0.0f, last_wall_dt_ms = 0.0f;
+        int64_t last_wall = 0;
 
         void reset()
         {
@@ -96,8 +105,9 @@ namespace hsvr
 
         // grip: the live grip pose (in/out). aim: the live pointer pose (in/out, may be invalid).
         // head: the head in the same space this tick (nullptr = unknown, then steps are absolute).
-        // time: XrTime (ns) the poses were located for. Returns what happened, for the log.
-        CtlJumpEvent update(const CtlJumpSettings& s, XrPoseRaw& grip, XrPoseRaw& aim, bool aim_valid, const float* head, int64_t time)
+        // time: XrTime (ns) the poses were located for. wall: a steady clock (ns) read when the poses were located.
+        // Returns what happened, for the log.
+        CtlJumpEvent update(const CtlJumpSettings& s, XrPoseRaw& grip, XrPoseRaw& aim, bool aim_valid, const float* head, int64_t time, int64_t wall)
         {
             if (!s.on)
             {
@@ -110,8 +120,12 @@ namespace hsvr
             double dt = 0.0;
             if (have)
             {
-                dt = (double)(time - last_time) * 1e-9;
-                if (dt < 0.005) dt = 0.005; // same or out-of-order time: a minimum tick
+                const double pred_dt = (double)(time - last_time) * 1e-9;
+                const double wall_dt = (double)(wall - last_wall) * 1e-9;
+                last_pred_dt_ms = (float)(pred_dt * 1000.0);
+                last_wall_dt_ms = (float)(wall_dt * 1000.0);
+                dt = pred_dt > wall_dt ? pred_dt : wall_dt;
+                if (dt < 0.005) dt = 0.005; // two reads in the same instant: a minimum tick
                 if (dt > 0.1) dt = 0.1;     // a hitch: allow at most 0.1 s of motion
                 float dx = (grip.px - hx) - (last_live.px - last_head[0]);
                 float dy = (grip.py - hy) - (last_live.py - last_head[1]);
@@ -126,6 +140,7 @@ namespace hsvr
             last_live = live_grip;
             last_head[0] = hx, last_head[1] = hy, last_head[2] = hz;
             last_time = time;
+            last_wall = wall;
             const bool first = !have;
             have = true;
 

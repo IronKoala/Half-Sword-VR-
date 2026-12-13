@@ -1,0 +1,10 @@
+# A quick tap of right A stays slow motion: no G press, no surrender.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+2.0:hsvr.mark
+2.2:hsvr.press_a 1
+2.35:hsvr.press_a 0
+2.8:hsvr.expect move_slomo = 1 A tap: slow motion on
+3.5:hsvr.expect surrender_presses = 0 a tap sends no G
+3.5:hsvr.expect var:Give_Up = 0 tap: no surrender

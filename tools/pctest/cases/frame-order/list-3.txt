@@ -1,0 +1,10 @@
+# Round 4: the skeleton/visible-body tick loop broken (posed skeleton no longer waits on its attach parent). The new
+# default in five launches each (# fresh-like: separate keys per line so every case gets its own launch): the order must
+# be skeleton-anim > hold > [item moved] > visible-copy in every one, and the old order must no longer flip either.
+waggle_split1|steps-sword_waggle.txt|dev_order_probe=1;pose_post_physics=0;pose_visible_post_physics=1;log_frames=0
+waggle_split2|steps-sword_waggle.txt|dev_order_probe=1;pose_post_physics=0;pose_visible_post_physics=1;log_fingers=0
+waggle_split3|steps-sword_waggle.txt|dev_order_probe=1;pose_post_physics=0;pose_visible_post_physics=1;log_wrap=0
+cut_split1|steps-cut.txt|dev_order_probe=1;pose_post_physics=0;pose_visible_post_physics=1;log_frames=0
+cut_split2|steps-cut.txt|dev_order_probe=1;pose_post_physics=0;pose_visible_post_physics=1;log_fingers=0
+waggle_post1|steps-sword_waggle.txt|dev_order_probe=1;pose_post_physics=1;log_frames=0
+waggle_post2|steps-sword_waggle.txt|dev_order_probe=1;pose_post_physics=1;log_fingers=0

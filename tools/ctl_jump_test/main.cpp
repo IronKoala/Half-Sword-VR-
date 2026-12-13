@@ -24,7 +24,7 @@ int main()
         g.qx = (float)q[0], g.qy = (float)q[1], g.qz = (float)q[2], g.qw = (float)q[3];
         XrPoseRaw a = g;
         float head[3] = {(float)(h[0] / 100), (float)(h[1] / 100), (float)(h[2] / 100)};
-        CtlJumpEvent ev = f.update(s, g, a, true, head, (int64_t)(t * 1e9));
+        CtlJumpEvent ev = f.update(s, g, a, true, head, (int64_t)(t * 1e9), (int64_t)(t * 1e9));
         float o[3] = {g.px * 100, g.py * 100, g.pz * 100};
         float step = 0;
         if (have)

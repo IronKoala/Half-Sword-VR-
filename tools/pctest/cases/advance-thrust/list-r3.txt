@@ -1,0 +1,18 @@
+# Round 3 (tkupy4): point answers by skill (beat aside / step off / weave, every foe answers) + strike first, point at face height.
+# Foe tier 0 (Beggar), 3 (Militia), 7 (Knight) x4 with the build's defaults; 4 at tier 3 with both off (= installed behaviour).
+adv3_t0_1|steps-vr-high2.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=0
+adv3_t0_2|steps-vr-high2.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=0
+adv3_t0_3|steps-vr-high2.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=0
+adv3_t0_4|steps-vr-high2.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=0
+adv3_t3_1|steps-vr-high2.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=3
+adv3_t3_2|steps-vr-high2.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=3
+adv3_t3_3|steps-vr-high2.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=3
+adv3_t3_4|steps-vr-high2.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=3
+adv3_t7_1|steps-vr-high2.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=7
+adv3_t7_2|steps-vr-high2.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=7
+adv3_t7_3|steps-vr-high2.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=7
+adv3_t7_4|steps-vr-high2.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=7
+adv3_old_1|steps-vr-high2.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=3;pose_vr_blade_defend_attack_free=0;foe_point_answers=0
+adv3_old_2|steps-vr-high2.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=3;pose_vr_blade_defend_attack_free=0;foe_point_answers=0
+adv3_old_3|steps-vr-high2.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=3;pose_vr_blade_defend_attack_free=0;foe_point_answers=0
+adv3_old_4|steps-vr-high2.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=3;pose_vr_blade_defend_attack_free=0;foe_point_answers=0

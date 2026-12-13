@@ -23,3 +23,4 @@ FetchContent_MakeAvailable(openxr)
 set_target_properties(openxr_loader PROPERTIES MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 add_subdirectory(tools/xrtest)
+add_subdirectory(tools/xr_layer_test)

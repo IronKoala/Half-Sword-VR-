@@ -1,0 +1,112 @@
+[  156.676] [t12260] Script: 148 s: hsvr.foe_bone_at_hand 1 8 head (09:19:41.885 UTC)
+[  156.677] [t12260] Script: hsvr.foe_bone_at_hand 1 head : Willie_BP_C_2147474006 bone point now (928, 450, 135), hand at (928, 450, 135)
+[  156.732] [t12260] Script: 148 s: hsvr.foe_freeze 1 (09:19:41.941 UTC)
+[  156.732] [t12260] Script: hsvr.foe_freeze 1: Willie_BP_C_2147474006, pelvis (915, 454, 91)
+[  156.773] [t12260] Script: 148 s: hsvr.foe_bone_at_hand 1 8 head (09:19:41.983 UTC)
+[  156.774] [t12260] Script: hsvr.foe_bone_at_hand 1 head : Willie_BP_C_2147474006 bone point now (927, 450, 135), hand at (927, 450, 135)
+[  156.801] [t12260] Script: hsvr.player_hold: player put back 4.4 cm
+[  156.872] [t12260] Pose: wrists: left twist 39 deg, bend 30 deg; right twist -39 deg, bend 30 deg (twist before the forearm's share)
+[  156.885] [t12260] Script: 148 s: hsvr.hand_to_foe_bone 0 25 head 9 follow (09:19:42.093 UTC)
+[  156.885] [t12260] Script: hsvr.hand_to_foe_bone 0 25.0 head (follows until it holds): hand moved (19.1, -20.8, 11.4) cm
+[  156.885] [t12260] Script: 148 s: hsvr.hand_to_foe_bone 1 25 head 9 follow (09:19:42.094 UTC)
+[  156.885] [t12260] Script: hsvr.hand_to_foe_bone 1 25.0 head (follows until it holds): hand moved (6.1, -12.2, 11.9) cm
+[  156.899] [t12260] Script: fake hand 0 to the foe's head: grab point 0.4 cm from where it should be, 19.5 cm from its collision, shift (19, -21, 11) cm, player at (945, 490), foe bone at (908, 470, 148)
+[  156.899] [t12260] Script: fake hand 1 to the foe's head: grab point 0.3 cm from where it should be, 14.1 cm from its collision, shift (6, -12, 12) cm, player at (945, 490), foe bone at (934, 428, 148)
+[  156.954] [t12260] Fist trace 0.011 s: right weapon Weapon_Fists_C_2147473371, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 95
+[  156.968] [t12260] Fist trace 0.025 s: right weapon Weapon_Fists_C_2147473371, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 95
+[  156.982] [t12260] Fist trace 0.039 s: right weapon Weapon_Fists_C_2147473371, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 94
+[  156.996] [t12260] Fist trace 0.053 s: right weapon Weapon_Fists_C_2147473371, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 93
+[  157.010] [t12260] Fist trace 0.067 s: right weapon Weapon_Fists_C_2147473371, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 93
+[  157.010] [t12260] Script: fake hand 0 to the foe's head: grab point 4.4 cm from where it should be, 18.8 cm from its collision, shift (22, -15, 17) cm, player at (945, 490), foe bone at (906, 470, 148)
+[  157.010] [t12260] Script: fake hand 1 to the foe's head: grab point 1.7 cm from where it should be, 11.9 cm from its collision, shift (4, -12, 13) cm, player at (945, 490), foe bone at (933, 429, 148)
+[  157.023] [t12260] Fist trace 0.081 s: right weapon Weapon_Fists_C_2147473371, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 92
+[  157.037] [t12260] Fist trace 0.094 s: right weapon Weapon_Fists_C_2147473371, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 91
+[  157.041] [t12260] Cut: IsSimulatingPhysics on his mesh from IsSimulatingPhysics, first op 0xff, bone neck_01
+[  157.041] [t12260] Cut: his mesh answers IsSimulatingPhysics(neck_01) = 1 as flat's simulating mesh would (Dismember Function Delayed)
+[  157.041] [t12260] Cut: IsSimulatingPhysics on his mesh from IsSimulatingPhysics, first op 0xff, bone neck_02
+[  157.041] [t12260] Cut: his mesh answers IsSimulatingPhysics(neck_02) = 1 as flat's simulating mesh would (Dismember Function Delayed)
+[  157.041] [t12260] Cut: IsSimulatingPhysics on his mesh from IsSimulatingPhysics, first op 0xff, bone neck_01
+[  157.041] [t12260] Cut: his mesh answers IsSimulatingPhysics(neck_01) = 1 as flat's simulating mesh would (Dismember Function Delayed)
+[  157.041] [t12260] Cut: IsSimulatingPhysics on his mesh from IsSimulatingPhysics, first op 0xff, bone neck_02
+[  157.041] [t12260] Cut: his mesh answers IsSimulatingPhysics(neck_02) = 1 as flat's simulating mesh would (Dismember Function Delayed)
+[  157.046] [t12260] Cut watch: his bones (hidden, world scale): upperarm_l 0.97, lowerarm_l 0.97, hand_l 0.97, thigh_r 1.03, calf_r HIDDEN 1.03, foot_r HIDDEN 0.97, ball_r HIDDEN 0.97, neck_01 1.00, neck_02 1.00, head 1.00, 
+[  157.051] [t12260] Fist trace 0.108 s: right weapon Weapon_Fists_C_2147473371, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 91
+[  157.065] [t12260] Fist trace 0.122 s: right weapon Weapon_Fists_C_2147473371, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 90
+[  157.079] [t12260] Fist trace 0.136 s: right weapon Weapon_Fists_C_2147473371, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 89
+[  157.093] [t12260] Fist trace 0.150 s: right weapon Weapon_Fists_C_2147473371, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 89
+[  157.107] [t12260] Fist trace 0.164 s: right weapon Weapon_Fists_C_2147473371, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 88
+[  157.121] [t12260] Fist trace 0.178 s: right weapon Weapon_Fists_C_2147473371, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 88
+[  157.121] [t12260] Script: fake hand 0 to the foe's head: grab point 1.6 cm from where it should be, 21.8 cm from its collision, shift (24, -11, 13) cm, player at (945, 490), foe bone at (906, 470, 148)
+[  157.121] [t12260] Script: fake hand 1 to the foe's head: grab point 0.2 cm from where it should be, 10.7 cm from its collision, shift (3, -13, 13) cm, player at (945, 490), foe bone at (932, 429, 148)
+[  157.135] [t12260] Fist trace 0.192 s: right weapon Weapon_Fists_C_2147473371, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[  157.135] [t12260] Pose: wrists: left twist 71 deg, bend 96 deg; right twist -54 deg, bend 33 deg (twist before the forearm's share)
+[  157.148] [t12260] Fist trace 0.206 s: right weapon Weapon_Fists_C_2147473371, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 86
+[  157.162] [t12260] Fist trace 0.219 s: right weapon Weapon_Fists_C_2147473371, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 86
+[  157.176] [t12260] Fist trace 0.233 s: right weapon Weapon_Fists_C_2147473371, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 85
+[  157.190] [t12260] Fist trace 0.247 s: right weapon Weapon_Fists_C_2147473371, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 85
+[  157.204] [t12260] Fist trace 0.261 s: right weapon Weapon_Fists_C_2147473371, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 84
+[  157.218] [t12260] Fist trace 0.275 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 83
+[  157.232] [t12260] Fist trace 0.289 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 83
+[  157.232] [t12260] Script: fake hand 0 to the foe's head: grab point 0.7 cm from where it should be, 20.2 cm from its collision, shift (24, -11, 15) cm, player at (945, 490), foe bone at (906, 470, 148)
+[  157.232] [t12260] Script: fake hand 1 to the foe's head: grab point 0.1 cm from where it should be, 11.1 cm from its collision, shift (3, -13, 13) cm, player at (945, 490), foe bone at (932, 429, 148)
+[  157.246] [t12260] Fist trace 0.303 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 82
+[  157.260] [t12260] Fist trace 0.317 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 82
+[  157.273] [t12260] Fist trace 0.331 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 81
+[  157.274] [t12260] Script: 149 s: hsvr.hand_to_foe_bone 0 25 head 9 follow (09:19:42.483 UTC)
+[  157.274] [t12260] Script: hsvr.hand_to_foe_bone 0 25.0 head (follows until it holds): hand moved (0.1, 0.1, 0.3) cm
+[  157.274] [t12260] Script: 149 s: hsvr.hand_to_foe_bone 1 25 head 9 follow (09:19:42.483 UTC)
+[  157.274] [t12260] Script: hsvr.hand_to_foe_bone 1 25.0 head (follows until it holds): hand moved (0.2, 0.1, 0.0) cm
+[  157.473] [t12260] Script: 149 s: hsvr.hand_to_foe_bone 0 18 head 9 follow (09:19:42.682 UTC)
+[  157.473] [t12260] Script: hsvr.hand_to_foe_bone 0 18.0 head (follows until it holds): hand moved (-27.4, -36.9, 41.0) cm
+[  157.473] [t12260] Script: 149 s: hsvr.hand_to_foe_bone 1 18 head 9 follow (09:19:42.682 UTC)
+[  157.473] [t12260] Script: hsvr.hand_to_foe_bone 1 18.0 head (follows until it holds): hand moved (-23.4, -15.5, 55.8) cm
+[  157.640] [t12260] Script: 149 s: hsvr.foe_bone_at_hand 1 8 head (09:19:42.848 UTC)
+[  157.640] [t12260] Script: hsvr.foe_bone_at_hand 1 head : Willie_BP_C_2147474006 bone point now (964, 469, 83), hand at (964, 469, 83)
+[  157.681] [t12260] Script: 149 s: hsvr.hand_to_foe_bone 0 12 head 9 follow (09:19:42.890 UTC)
+[  157.682] [t12260] Script: hsvr.hand_to_foe_bone 0 12.0 head (follows until it holds): hand moved (20.2, -13.2, -2.8) cm
+[  157.682] [t12260] Script: 149 s: hsvr.hand_to_foe_bone 1 12 head 9 follow (09:19:42.891 UTC)
+[  157.682] [t12260] Script: hsvr.hand_to_foe_bone 1 12.0 head (follows until it holds): hand moved (-1.6, 8.9, 2.5) cm
+[  157.876] [t12260] Script: 149 s: hsvr.hand_to_foe_bone 0 9 head 9 follow (09:19:43.086 UTC)
+[  157.877] [t12260] Script: hsvr.hand_to_foe_bone 0 9.0 head (follows until it holds): hand moved (54.0, -20.4, -9.6) cm
+[  157.877] [t12260] Script: 149 s: hsvr.hand_to_foe_bone 1 9 head 9 follow (09:19:43.086 UTC)
+[  157.877] [t12260] Script: hsvr.hand_to_foe_bone 1 9.0 head (follows until it holds): hand moved (24.3, -6.7, -13.0) cm
+[  157.987] [t12260] Perf inside (ms a frame, calls a frame): tick:watch_input 0.06 (1.0), tick:screen_widgets 0.02 (1.0), tick:grab_button 0.10 (1.0), tick:run_dev_script 0.03 (1.0), tick:test_room_tick 0.04 (1.0), pose:leg_guard 0.04 (0.6), pose:arms_and_log 0.08 (0.6), anim:pose_body 0.18 (1.0), after:capsule_hold 0.02 (0.6), after:weapon_spring_after_tick 0.17 (0.6), after:elbow_tick 0.02 (0.6)
+[  158.070] [t12260] Script: 150 s: hsvr.hand_to_foe_bone 0 9 head 9 regrip (09:19:43.279 UTC)
+[  158.070] [t12260] Script: hsvr.hand_to_foe_bone 0 9.0 head (follows until it holds): hand moved (77.7, -24.8, 1.0) cm
+[  158.070] [t12260] Script: 150 s: hsvr.hand_to_foe_bone 1 9 head 9 regrip (09:19:43.279 UTC)
+[  158.070] [t12260] Script: hsvr.hand_to_foe_bone 1 9.0 head (follows until it holds): hand moved (50.3, -24.1, 3.7) cm
+[  158.223] [t12260] Script: 150 s: hsvr.foe_freeze 2 (09:19:43.432 UTC)
+[  158.223] [t12260] Script: hsvr.foe_freeze 2: Willie_BP_C_2147474006, pelvis (965, 469, 17)
+[  158.279] [t12260] Script: 150 s: hsvr.squeeze 1 1 (09:19:43.487 UTC)
+[  158.279] [t12260] Script: hsvr.squeeze 1 1.00
+[  158.279] [t12260] Script: 150 s: hsvr.squeeze 0 1 (09:19:43.487 UTC)
+[  158.279] [t12260] Script: hsvr.squeeze 0 1.00
+[  158.390] [t12260] Script: 150 s: hsvr.wait grab_head_r = 1 5 0 his head is held (right) (09:19:43.599 UTC)
+[  163.390] [t12260] WAIT TIMEOUT: grab_head_r = 1 (is 0) after 5.00 s - his head is held (right)
+[  163.390] [t12260] Script: failed check: replay marked
+[  163.390] [t12260] Script: 155 s: hsvr.wait grab_head_l = 1 5 0 his head is held (left) (09:19:48.599 UTC)
+[  168.390] [t12260] WAIT TIMEOUT: grab_head_l = 1 (is 0) after 5.00 s - his head is held (left)
+[  168.390] [t12260] Script: 160 s: hsvr.expect grab_head_r = 1 the right hand is on his head, not a shoulder or arm (09:19:53.599 UTC)
+[  168.390] [t12260] EXPECT FAIL: grab_head_r = 1 (is 0) - the right hand is on his head, not a shoulder or arm
+[  168.390] [t12260] Script: 160 s: hsvr.expect grab_head_l = 1 the left hand is on his head, not a shoulder or arm (09:19:53.599 UTC)
+[  168.390] [t12260] EXPECT FAIL: grab_head_l = 1 (is 0) - the left hand is on his head, not a shoulder or arm
+[  168.584] [t12260] Script: 160 s: hsvr.mark (09:19:53.793 UTC)
+[  168.584] [t12260] Script: hsvr.mark: test counters cleared
+[  168.695] [t12260] Script: 160 s: hsvr.hand_yaw 1 10 neck (09:19:53.904 UTC)
+[  168.695] [t12260] Script: 160 s: hsvr.hand_yaw 0 10 neck (09:19:53.904 UTC)
+[  168.792] [t12260] Script: 160 s: hsvr.hand_yaw 1 20 neck (09:19:54.002 UTC)
+[  168.792] [t12260] Script: 160 s: hsvr.hand_yaw 0 20 neck (09:19:54.002 UTC)
+[  168.890] [t12260] Script: 160 s: hsvr.hand_yaw 1 30 neck (09:19:54.099 UTC)
+[  168.890] [t12260] Script: 160 s: hsvr.hand_yaw 0 30 neck (09:19:54.099 UTC)
+[  168.987] [t12260] Script: 161 s: hsvr.hand_yaw 1 40 neck (09:19:54.196 UTC)
+[  168.987] [t12260] Script: 161 s: hsvr.hand_yaw 0 40 neck (09:19:54.196 UTC)
+[  169.084] [t12260] Script: 161 s: hsvr.hand_yaw 1 50 neck (09:19:54.293 UTC)
+[  169.084] [t12260] Script: 161 s: hsvr.hand_yaw 0 50 neck (09:19:54.293 UTC)
+[  169.195] [t12260] Script: 161 s: hsvr.hand_yaw 1 60 neck (09:19:54.404 UTC)
+[  169.195] [t12260] Script: 161 s: hsvr.hand_yaw 0 60 neck (09:19:54.404 UTC)
+[  169.292] [t12260] Script: 161 s: hsvr.hand_yaw 1 70 neck (09:19:54.501 UTC)
+[  169.293] [t12260] Script: 161 s: hsvr.hand_yaw 0 70 neck (09:19:54.501 UTC)
+[  171.584] [t12260] Script: 163 s: hsvr.wait neck_snaps = 1 3 0 a 70 deg two-handed wrench on an awake foe snaps his neck (09:19:56.793 UTC)
+[  174.584] [t12260] WAIT TIMEOUT: neck_snaps = 1 (is 0) after 3.00 s - a 70 deg two-handed wrench on an awake foe snaps his neck
+[  178.584] [t12260] Script: 170 s: hsvr.case_end (09:20:03.793 UTC)
+[  178.584] [t12260] Case: end two_hand_head_70_b (#7): 3 check(s) passed, 5 failed; replay marked at the first failure
