@@ -16,6 +16,24 @@ namespace hsvr
         int vr_auto = 1;
         // Comma-separated process names that count as "SteamVR is running".
         std::string vr_auto_processes = "vrserver.exe,vrmonitor.exe";
+        // 1 = load the OpenXR API layers other programs register for every OpenXR app (a frame
+        // generation layer, for one), like any OpenXR game does. 0 = talk to SteamVR directly.
+        bool xr_api_layers = true;
+        // Comma list of API layer names to leave out (the log's "OpenXR: API layer ..." lines name them).
+        std::string xr_api_layers_skip = "";
+        // 1 = load the OpenXR API layers that come with the mod (Mods\HalfSwordVR\xr_layers: OFXR-Bridge frame
+        // generation), always on, nothing installed for other games. 0 = leave them out.
+        bool xr_bundled_layers = true;
+        // 1 = the engine draws its eye depth into a texture the mod owns, and each frame's depth goes to SteamVR with
+        // the picture (OpenXR depth layer), so SteamVR's reprojection and the mod's own spacewarp can move near and far
+        // things by their real distance. 0 = the engine keeps its own depth and the headset gets the picture only.
+        bool xr_depth = true;
+        // 1 = when SteamVR offers frame synthesis (XR_EXT_frame_synthesis, its spacewarp: it makes the frames the game
+        // doesn't, from each frame's depth and motion), each frame goes with what it needs for that. Needs xr_depth=1.
+        bool xr_frame_synthesis = true;
+        // 1 = also ask SteamVR to let the game run at a lower rate while frame synthesis fills in (more time per frame,
+        // like a locked half-rate spacewarp). 0 = SteamVR decides.
+        bool xr_frame_synthesis_relaxed = false;
         // Older name of the same switch: require_steamvr_running=0 is the same as vr_auto=0.
         bool require_steamvr_running = true;
         // Unknown game build warning (game_build.cpp): 1 = check which Half Sword build runs (Steam build id, else the exe's
@@ -134,8 +152,6 @@ namespace hsvr
         int toggle_view_key = 0x2D;
         // Flips between full-resolution mode and the fallback while playing. 0x22 = Page Down.
         int toggle_mode_key = 0x22;
-        // Frames of prediction added when asking the headset for a pose (-1 = adapt automatically).
-        double predict_frames = -1.0;
         // A head position is matched to its picture by order. One that was taken more than this
         // many finished Presents before its picture is presented cannot belong to that picture
         // (the engine never runs further ahead) and is skipped. -1 = no check.
@@ -219,6 +235,9 @@ namespace hsvr
         // The pretend headset holds still, looking dev_fake_yaw degrees to the left and
         // dev_fake_pitch degrees up of where it looked when the game started.
         bool dev_fake_still = false;
+        // Test of the depth hand-over without a headset: with dev_fake_headset=1 the eyes go to their own target (nothing
+        // of them shows in the window) and the engine draws its depth into the mod's texture, as with a headset (xr_depth).
+        bool dev_fake_depth = false;
         // Tests of the unknown-build note: ignore the built-in tested-build list / read the Steam manifest as if the game lived here.
         bool dev_build_forget_builtin = false;
         std::string dev_build_game_root = "";
@@ -1348,6 +1367,9 @@ namespace hsvr
         // game broke had HIS arm at tonus 0 / health 0 after hits (T = 0: the game's broken-arm rule).
         // 2 = flat's arm spring (Matthew 2026-12-12: lifting a Willie must take real effort; see pose_grab_flat_*).
         int pose_grab_body_hold = 2;
+        // A loose object on the game's grab (a board, a rock, a cup) hangs on the same flat arm spring and wrist as a body (2), or is
+        // carried by the mod's own joint to his drawn hand with the weight as arm lag (0, the old hold).
+        int pose_grab_object_hold = 2;
         double pose_grab_body_spring = 20000.0; // drive stiffness (acceleration mode)
         double pose_grab_body_damper = 400.0;
         double pose_grab_body_cap_per_t = 450.0;
@@ -1713,6 +1735,20 @@ namespace hsvr
         // Troubleshooting: time Willie's event graph (his tick) by bytecode segment ("Perf segments"
         // lines, logs\perf_segments.tsv),.
         bool perf_bp_segments = false;
+        // "CPU" lines with each Perf line: the processor's cores, how busy each CPU was, and the game, render and RHI
+        // threads' CPU time, priority, allowed cores and the CPUs they ran on (cpu_threads.cpp; own low-priority thread).
+        bool cpu_log = true;
+        // With the CPU lines, every other engine thread by name (task workers, audio, physics...).
+        bool cpu_log_all = true;
+        // Where the busy engine threads run: 0 = where the engine puts them; 1 = the render thread on a free fast
+        // physical core of its own; 2 = the game thread and the RHI thread each on their own free fast core too.
+        // Read live; 0 puts every moved thread back.
+        int cpu_place = 0;
+        // With cpu_place, keep the engine's task workers off the cores given to those threads.
+        bool cpu_place_workers_off = true;
+        // Opt the game out of Windows power throttling (EcoQoS), which can slow a process whose window is not in
+        // front (the headset game's desktop window often isn't) and park it on efficient cores.
+        bool cpu_no_throttle = false;
         // Stab assist: the VR hold moves the weapon on its own (the game's hand joint is free), so a
         // tip meets flesh with only the weapon's mass behind it and the game's stick rule
         // (cutting rate x impulse >= 10000) rarely passes. On a hit of a piercing tip on a person's

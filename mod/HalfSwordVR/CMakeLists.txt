@@ -5,7 +5,8 @@ add_library(${TARGET} SHARED
     src/body_clips.cpp
     src/config.cpp
     src/controllers.cpp
-    src/engine_slot.cpp src/engine_texture.cpp
+    src/cpu_threads.cpp
+    src/engine_rhi.cpp src/engine_slot.cpp src/engine_texture.cpp
     src/game_build.cpp
     src/input_watch.cpp
     src/log.cpp

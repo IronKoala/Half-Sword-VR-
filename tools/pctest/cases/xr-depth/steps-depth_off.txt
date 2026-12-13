@@ -1,0 +1,8 @@
+# fresh
+# xr_depth=0: the engine keeps its own depth; same steps, so the Perf lines compare with depth_handover.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+2.0:r.ScreenPercentage 100
+7.0:r.ScreenPercentage 60
+20.0:hsvr.expect depth_handed = 0 never handed out
+21:quit

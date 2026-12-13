@@ -1,0 +1,5 @@
+# Round 38 (fyu1tc): leg regression with the arm-hang change
+r38_vr_body_trace|steps-r23_vr_body_trace.txt
+r38_vr_foot_cut|steps-r34_vr_foot_cut_trace.txt
+r38_vr_thigh|steps-r9_vr_thigh_capsule.txt
+r38_vr_ko_capsule|steps-r10_vr_ko_capsule.txt

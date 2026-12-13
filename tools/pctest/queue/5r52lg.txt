@@ -1,0 +1,87 @@
+# Thread 5r52lg "Fix neck snap quick twist". Queue for the PC session. Each ROUND runs once, in order. After a round: commit its
+# evidence to tools/pctest/evidence/5r52lg/<round>/ (results.csv, README.md, and per case a filtered log: lines from the first
+# "hsvr.foe_bone_at_hand" to the case end matching Script|WAIT|expect|EXPECT|Case:|Grab|grab|Joints|neck|Neck|latch|squeeze|Pose: wrists),
+# run tools/check_private.py, push, then poll this file (git fetch + reset to origin/claude/project-thread-5r52lg every 3 min, up to 3 h)
+# for the next ROUND. A round with "STOP" ends the session.
+
+ROUND r1: WHY THE QUICK TWIST NEVER REACHES THE TWIST (test only, no install)
+1. Half Sword (his game) must not be running; if it is, wait for it to close. Build the branch tip (cmake, Game__Shipping__Win64, target
+   HalfSwordVR) in its own folder C:\dev\hsvr-5r52lg. Report the dll SHA1.
+2. Test copy C:\HSTest\5r52lg: make it with tools\pctest\new-testcopy.ps1 -Name 5r52lg -Away if missing (else -Refresh -Away).
+3. run-suite.ps1 -Copy C:\HSTest\5r52lg -Dll <built dll> -List tools\pctest\cases\neck-grab\list-5r52lg-r1.txt -NoConfirm, twice.
+4. Evidence as above, plus in README.md for every case: grabbed both? which bone each hand latched, every "Grab: (test" line verbatim,
+   every "Joints:" snap line verbatim, and each "fake hand ... cm from its collision" line from the last 0.5 s before the squeeze.
+
+ROUND r2: HANDS CLOSE 0.05 S AFTER THE UNFREEZE (test only, no install)
+r1 showed the quick twist snaps every weak foe whose head both hands held (7/7) and never an awake one; every failure was the rig's
+grab. The hsvr.grab_bone aid is gone (it only worked with dev_script set). Steps now squeeze at 4.2 (foe unfrozen at 4.15).
+1. Rebuild the tip (Half Sword closed). Report the dll SHA1.
+2. run-suite.ps1 -Copy C:\HSTest\5r52lg -Dll <built dll> -List tools\pctest\cases\neck-grab\list-5r52lg-r2.txt -NoConfirm, three times.
+3. Evidence to tools/pctest/evidence/5r52lg/r2 as in r1 (results per run, filtered logs, README with per case: both latched? bones,
+   every "nothing to grab" line, every "Joints: ... neck snaps" line, each "fake hand ... from its collision" line in the 0.2 s before the squeeze).
+
+ROUND r3: REGRIP UNTIL HE HOLDS THE HEAD (test only, no install)
+The last fake-hand aim before the squeeze is now "regrip": a grip that hasn't taken his Head within 0.25 s opens for 0.1 s and
+closes again (up to 12 times); the head-held waits allow 5 s.
+1. Rebuild the tip (Half Sword closed). Report the dll SHA1.
+2. run-suite.ps1 -Copy C:\HSTest\5r52lg -Dll <built dll> -List tools\pctest\cases\neck-grab\list-5r52lg-r3.txt -NoConfirm, three times.
+3. Evidence to tools/pctest/evidence/5r52lg/r3 as in r2, plus per case every "regrip" / "opens and tries again" / "stops following" line.
+
+ROUND r4: PLAYER HELD IN PLACE (test only, no install)
+r3: missed hands were the player being shoved up to 1.5 m away by the foe (the hand then 60-90 cm from the head). New test aid
+hsvr.player_hold puts the player back where he stood every tick (head cases from 1.95 s).
+1. Rebuild the tip (Half Sword closed). Report the dll SHA1.
+2. run-suite.ps1 -Copy C:\HSTest\5r52lg -Dll <built dll> -List tools\pctest\cases\neck-grab\list-5r52lg-r4.txt -NoConfirm, three times.
+3. Evidence to tools/pctest/evidence/5r52lg/r4 as in r3, plus per case the count of "player_hold: player put back" lines and the largest value.
+
+ROUND r5: FOE STAYS FROZEN BUT FOR HIS NECK AND HEAD (test only, no install)
+r4: the unfrozen foe fell or walked 0.5-4 m off. "hsvr.foe_freeze 2" keeps every body kinematic except neck_01 and below (neck, head).
+1. Rebuild the tip (Half Sword closed). Report the dll SHA1.
+2. run-suite.ps1 -Copy C:\HSTest\5r52lg -Dll <built dll> -List tools\pctest\cases\neck-grab\list-5r52lg-r5.txt -NoConfirm, three times.
+3. Evidence to tools/pctest/evidence/5r52lg/r5 as in r4 (also per case the foe bone positions from the fake-hand lines after the squeeze: did he stay put?).
+
+ROUND r6: THE HOLD COUNTS THE BONE THE GAME LATCHED (mod fix) + TEST, THEN INSTALL
+r5: twice both hands held a weak foe's head and nothing snapped: the mod had picked spine_05 for the left hand, the game's latch took
+Head, and the mod's body hold kept counting spine_05 (no "both hands on his head"). Fix: the body hold follows the game's Grab Bone
+(log line "Body grab: ... the game holds bone"). quick_strong now resets his pain/consciousness before the twist.
+1. Rebuild the tip (Half Sword closed). Report the dll SHA1.
+2. run-suite.ps1 -Copy C:\HSTest\5r52lg -Dll <built dll> -List tools\pctest\cases\neck-grab\list-5r52lg-r6.txt -NoConfirm, three times.
+3. Evidence to tools/pctest/evidence/5r52lg/r6 as in r5, plus every "the game holds bone" line and per case result vs r5.
+4. INSTALL, only if: no crash; every quick_weak/_b run where both hands held his head snapped; no quick_strong/_b snapped with
+   "foe_cons > 30" passing; neck_deep/neck10/chest10/neck_drag pass at least as in xutl10 r5 sanity (pass, pass, pass, pass/SLOW).
+   Before copying: Half Sword must be closed; the installed main.dll SHA1 must start 50CDA58B (= claude/project-thread-irbf8f 5f72e2dd)
+   and `git merge-base --is-ancestor 5f72e2dd HEAD` must pass; if either fails, STOP and report. Back up installed dll + ini + current
+   save to a new private\backup-<UTC>-install-5r52lg-<short sha> folder. Copy main.dll only; leave his ini and Mods\HalfSwordVR\xr_layers
+   (and the OFXR profile) untouched. Report new dll SHA1 + CRC32, backup path, built commit. Matthew asked for this fix and his standing
+   rule is install without asking: cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf. If the gate in step 4 fails, report and do not install.
+
+ROUND r7: INSTALL THE r6 BUILD (tip 953fd83c, dll E5E1EAB3)
+r6: the neck_deep palm check fails on the build before this fix too (worse there: -7.8..-9.7 vs -4.7..-7.7), so it is not caused by
+this change and does not block. Install the r6 build exactly as written in r6 step 4 (Half Sword closed; installed main.dll SHA1 must
+start 50CDA58B and 5f72e2dd must be an ancestor of HEAD, else STOP and report; back up dll + ini + save; main.dll only; ini, xr_layers
+and the OFXR profile untouched). Report new dll SHA1 + CRC32, backup path. Matthew asked for this fix; standing rule install without
+asking: cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf.
+
+ROUND r8: PALM ON HIS SKIN ON FLAT'S ARM SPRING (mod fix) + LAGGING LEFT HAND (rig), THEN INSTALL
+r6: neck_deep palm 3-9 cm short of his neck: on flat's arm spring (pose_grab_body_hold 2) the drawn hand rides the body where it was
+at the close and skipped the no-sink rule that puts the palm on his skin. Fix: same palm-to-skin correction on that path. Rig: a fake
+hand 40-80 cm behind its aim was never brought back (left-hand misses); "regrip" hands now move back at 7 cm/tick.
+0. Half Sword (his game) must not be running. If it is, he is playing: run nothing, wait until it has been closed for 10 minutes.
+1. Rebuild the tip. Report the dll SHA1.
+2. run-suite.ps1 -Copy C:\HSTest\5r52lg -Dll <built dll> -List tools\pctest\cases\neck-grab\list-5r52lg-r8.txt -NoConfirm, three times.
+3. Evidence to tools/pctest/evidence/5r52lg/r8 as in r6, plus every neck_deep grab_palm_in_r value and per-case pass counts vs r6.
+4. INSTALL, only if: no crash; every quick_weak/_b run where both hands held his head snapped; no awake-foe snap with "foe_cons > 30"
+   passing; neck_deep palm check passes in at least 2 of 3 runs; neck10/chest10/neck_drag pass as in r6.
+   Checks before copying: Half Sword closed; installed main.dll SHA1 starts E5E1EAB3 (= this branch 953fd83c, installed 09:00Z) and
+   `git merge-base --is-ancestor 953fd83c HEAD` passes; else STOP and report. Back up installed dll + ini + current save to a new
+   private\backup-<UTC>-install-5r52lg-<short sha> folder. Copy main.dll only; his ini, Mods\HalfSwordVR\xr_layers and the OFXR profile
+   untouched. Report SHA1 + CRC32, backup path. Standing rule install without asking: cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf.
+   If the gate fails, report and do not install.
+
+ROUND r9: INSTALL THE r8 BUILD (tip 46701595, dll CD6CA995)
+The r8 run1 quick_strong snap came at consciousness 28 (health 84): at 30 or less he counts as weak, so that snap is the rule working,
+not a wrong snap (the rig's consciousness reset doesn't hold). Install the r8 build with the r8 step-4 checks (Half Sword closed, wait
+if he plays; installed SHA1 starts E5E1EAB3; 953fd83c ancestor of HEAD; backup dll + ini + save; main.dll only; ini, xr_layers, OFXR
+profile untouched). Report SHA1 + CRC32 + backup path. Standing rule: cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf.
+
+ROUND r10: STOP.

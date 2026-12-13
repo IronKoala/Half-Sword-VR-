@@ -92,7 +92,6 @@ namespace hsvr
                 "toggle_view_key=0x%X\n"
                 "; 0x22 = Page Down: flip between full-resolution mode and the fallback while playing.\n"
                 "toggle_mode_key=0x%X\n"
-                "predict_frames=%.1f\n"
                 "; Head positions older than this many finished pictures are not used (2 is right for this game; -1 = off).\n"
                 "pose_max_age=%d\n"
                 "; 1 = full headset resolution with menus on a floating panel, 0 = fallback through the game window.\n"
@@ -121,7 +120,7 @@ namespace hsvr
                 d.enabled, d.vr_auto, d.vr_auto_processes.c_str(), d.render_scale, d.world_scale, d.anchor.c_str(), d.head_bone.c_str(), d.heading.c_str(),
                 d.eye_forward_cm, d.eye_up_cm, d.anchor_smoothing, d.near_clip_cm, d.gamma_mode, d.ui_panel, d.hud_vignette,
                 d.ui_distance_m, d.ui_width_m, d.ui_height_offset_m, d.ui_opacity_gain, d.ui_menu_backdrop, d.ui_use_alpha, d.mirror_window, (unsigned)d.recenter_key, (unsigned)d.toggle_ui_key, (unsigned)d.toggle_view_key, (unsigned)d.toggle_mode_key,
-                d.predict_frames, d.pose_max_age, d.separate_render_target, d.sharpen, d.screen_percentage, d.extra_commands.c_str(), d.fix_clouds, d.cloud_mode, d.light_samples, d.idle_helper, d.log_poses, d.log_input, d.capture_seconds, d.stereo_slot_offset, d.dev_fake_headset);
+                d.pose_max_age, d.separate_render_target, d.sharpen, d.screen_percentage, d.extra_commands.c_str(), d.fix_clouds, d.cloud_mode, d.light_samples, d.idle_helper, d.log_poses, d.log_input, d.capture_seconds, d.stereo_slot_offset, d.dev_fake_headset);
         fprintf(f,
                 "; Controllers: write their positions and buttons to the log once a second.\n"
                 "log_controllers=%d\n"
@@ -342,6 +341,12 @@ namespace hsvr
         flag("enabled", c.enabled);
         integer("vr_auto", c.vr_auto);
         text("vr_auto_processes", c.vr_auto_processes);
+        flag("xr_api_layers", c.xr_api_layers);
+        text("xr_api_layers_skip", c.xr_api_layers_skip);
+        flag("xr_bundled_layers", c.xr_bundled_layers);
+        flag("xr_depth", c.xr_depth);
+        flag("xr_frame_synthesis", c.xr_frame_synthesis);
+        flag("xr_frame_synthesis_relaxed", c.xr_frame_synthesis_relaxed);
         {
             // Older name: only read when it is in the file, never added.
             auto it = kv.find("require_steamvr_running");
@@ -394,7 +399,6 @@ namespace hsvr
         integer("toggle_ui_key", c.toggle_ui_key);
         integer("toggle_view_key", c.toggle_view_key);
         integer("toggle_mode_key", c.toggle_mode_key);
-        num("predict_frames", c.predict_frames);
         integer("pose_max_age", c.pose_max_age);
         flag("separate_render_target", c.separate_render_target);
         num("sharpen", c.sharpen);
@@ -411,8 +415,12 @@ namespace hsvr
         num("capture_seconds", c.capture_seconds);
         flag("capture_menus_only", c.capture_menus_only);
         integer("stereo_slot_offset", c.stereo_slot_offset);
+        integer("cpu_place", c.cpu_place);
+        flag("cpu_place_workers_off", c.cpu_place_workers_off);
+        flag("cpu_no_throttle", c.cpu_no_throttle);
         flag("dev_fake_headset", c.dev_fake_headset);
         flag("dev_fake_still", c.dev_fake_still);
+        flag("dev_fake_depth", c.dev_fake_depth);
         flag("dev_build_forget_builtin", c.dev_build_forget_builtin);
         text("dev_build_game_root", c.dev_build_game_root);
         flag("dev_cap_diag", c.dev_cap_diag);
@@ -929,6 +937,7 @@ namespace hsvr
         num("joint_break_min_s", c.joint_break_min_s);
         flag("log_body_hits", c.log_body_hits);
         integer("pose_grab_body_hold", c.pose_grab_body_hold);
+        integer("pose_grab_object_hold", c.pose_grab_object_hold);
         num("pose_grab_body_spring", c.pose_grab_body_spring);
         num("pose_grab_body_damper", c.pose_grab_body_damper);
         num("pose_grab_body_max", c.pose_grab_body_max);
@@ -1089,6 +1098,8 @@ namespace hsvr
         flag("perf_events", c.perf_events);
         flag("perf_sample", c.perf_sample);
         flag("perf_bp_segments", c.perf_bp_segments);
+        flag("cpu_log", c.cpu_log);
+        flag("cpu_log_all", c.cpu_log_all);
         num("hit_buzz_min_intensity", c.hit_buzz_min_intensity);
         num("hit_buzz_limb_min_ms", c.hit_buzz_limb_min_ms);
         flag("whoosh_bs", c.whoosh_bs);

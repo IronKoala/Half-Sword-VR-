@@ -1,0 +1,516 @@
+[   95.162] [t34496] Script: 88 s: hsvr.foe_bone_at_hand 1 8 head (06:56:09.842 UTC)
+[   95.162] [t34496] Script: hsvr.foe_bone_at_hand 1 head : Willie_BP_C_2147478392 bone point now (490, 915, 135), hand at (490, 915, 135)
+[   95.203] [t34496] Script: 88 s: hsvr.foe_freeze 1 (06:56:09.883 UTC)
+[   95.204] [t34496] Script: hsvr.foe_freeze 1: Willie_BP_C_2147478392, pelvis (491, 912, 90)
+[   95.259] [t34496] Script: 88 s: hsvr.foe_bone_at_hand 1 8 head (06:56:09.939 UTC)
+[   95.259] [t34496] Script: hsvr.foe_bone_at_hand 1 head : Willie_BP_C_2147478392 bone point now (490, 913, 135), hand at (490, 913, 135)
+[   95.343] [t34496] Pose: wrists: left twist 39 deg, bend 30 deg; right twist -39 deg, bend 30 deg (twist before the forearm's share)
+[   95.370] [t34496] Script: 88 s: hsvr.hand_to_foe_bone 0 25 head 9 follow (06:56:10.050 UTC)
+[   95.370] [t34496] Script: hsvr.hand_to_foe_bone 0 25.0 head (follows until it holds): hand moved (26.7, -11.5, 9.7) cm
+[   95.370] [t34496] Script: 88 s: hsvr.hand_to_foe_bone 1 25 head 9 follow (06:56:10.050 UTC)
+[   95.370] [t34496] Script: hsvr.hand_to_foe_bone 1 25.0 head (follows until it holds): hand moved (12.8, -6.2, 12.1) cm
+[   95.384] [t34496] Script: fake hand 0 to the foe's head: grab point 0.7 cm from where it should be, 11.8 cm from its collision, shift (27, -11, 10) cm, player at (485, 954), foe bone at (468, 920, 148)
+[   95.384] [t34496] Script: fake hand 1 to the foe's head: grab point 0.7 cm from where it should be, 17.2 cm from its collision, shift (13, -6, 12) cm, player at (485, 954), foe bone at (513, 901, 148)
+[   95.389] [t34496] Grip: holder Willie_BP_C_2147478375.PhysicsHandle LowerBody = PhysicsHandle LowerBody (PhysicsHandleComponent) X motion nan: grabs SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478375.CharacterMesh0
+[   95.389] [t34496] Grip: holder Willie_BP_C_2147478375.PhysicsHandle UpperBody = PhysicsHandle UpperBody (PhysicsHandleComponent) X motion nan: grabs SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478375.CharacterMesh0
+[   95.398] [t34496] Fist trace 0.012 s: right weapon Weapon_Fists_C_2147477818, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.412] [t34496] Fist trace 0.026 s: right weapon Weapon_Fists_C_2147477818, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.426] [t34496] Fist trace 0.040 s: right weapon Weapon_Fists_C_2147477818, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.439] [t34496] Fist trace 0.053 s: right weapon Weapon_Fists_C_2147477818, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.453] [t34496] Fist trace 0.067 s: right weapon Weapon_Fists_C_2147477818, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.467] [t34496] Fist trace 0.081 s: right weapon Weapon_Fists_C_2147477818, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.481] [t34496] Fist trace 0.095 s: right weapon Weapon_Fists_C_2147477818, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.495] [t34496] Fist trace 0.109 s: right weapon Weapon_Fists_C_2147477818, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.495] [t34496] Script: fake hand 0 to the foe's head: grab point 4.3 cm from where it should be, 11.0 cm from its collision, shift (25, -9, 8) cm, player at (489, 950), foe bone at (470, 920, 148)
+[   95.495] [t34496] Script: fake hand 1 to the foe's head: grab point 1.6 cm from where it should be, 18.0 cm from its collision, shift (12, -4, 13) cm, player at (489, 950), foe bone at (515, 901, 148)
+[   95.509] [t34496] Fist trace 0.123 s: right weapon Weapon_Fists_C_2147477818, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.523] [t34496] Fist trace 0.137 s: right weapon Weapon_Fists_C_2147477818, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.537] [t34496] Fist trace 0.151 s: right weapon Weapon_Fists_C_2147477818, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.551] [t34496] Fist trace 0.164 s: right weapon Weapon_Fists_C_2147477818, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.564] [t34496] Fist trace 0.178 s: right weapon Weapon_Fists_C_2147477818, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.578] [t34496] Fist trace 0.192 s: right weapon Weapon_Fists_C_2147477818, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.592] [t34496] Fist trace 0.206 s: right weapon Weapon_Fists_C_2147477818, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.593] [t34496] Pose: wrists: left twist 82 deg, bend 78 deg; right twist -66 deg, bend 35 deg (twist before the forearm's share)
+[   95.606] [t34496] Fist trace 0.220 s: right weapon Weapon_Fists_C_2147477818, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.606] [t34496] Script: fake hand 0 to the foe's head: grab point 1.9 cm from where it should be, 12.5 cm from its collision, shift (24, -2, 10) cm, player at (492, 947), foe bone at (471, 920, 148)
+[   95.606] [t34496] Script: fake hand 1 to the foe's head: grab point 1.5 cm from where it should be, 17.2 cm from its collision, shift (9, 0, 13) cm, player at (492, 947), foe bone at (516, 901, 148)
+[   95.620] [t34496] Fist trace 0.234 s: right weapon Weapon_Fists_C_2147477818, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.634] [t34496] Fist trace 0.248 s: right weapon Weapon_Fists_C_2147477818, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.648] [t34496] Fist trace 0.262 s: right weapon Weapon_Fists_C_2147477818, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.662] [t34496] Fist trace 0.276 s: right weapon Weapon_Fists_C_2147477818, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.676] [t34496] Fist trace 0.289 s: right weapon Weapon_Fists_C_2147477818, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.689] [t34496] Fist trace 0.303 s: right weapon Weapon_Fists_C_2147477818, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.703] [t34496] Fist trace 0.317 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.717] [t34496] Fist trace 0.331 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.717] [t34496] Script: fake hand 0 to the foe's head: grab point 1.7 cm from where it should be, 15.9 cm from its collision, shift (22, 3, 10) cm, player at (494, 944), foe bone at (471, 920, 148)
+[   95.718] [t34496] Script: fake hand 1 to the foe's head: grab point 1.0 cm from where it should be, 15.7 cm from its collision, shift (7, 3, 14) cm, player at (494, 944), foe bone at (516, 901, 148)
+[   95.731] [t34496] Fist trace 0.345 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.745] [t34496] Fist trace 0.359 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.759] [t34496] Fist trace 0.373 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.759] [t34496] Script: 88 s: hsvr.hand_to_foe_bone 0 25 head 9 follow (06:56:10.439 UTC)
+[   95.759] [t34496] Script: hsvr.hand_to_foe_bone 0 25.0 head (follows until it holds): hand moved (-0.4, 1.6, 0.0) cm
+[   95.759] [t34496] Script: 88 s: hsvr.hand_to_foe_bone 1 25 head 9 follow (06:56:10.440 UTC)
+[   95.760] [t34496] Script: hsvr.hand_to_foe_bone 1 25.0 head (follows until it holds): hand moved (-0.7, 0.8, 0.0) cm
+[   95.773] [t34496] Fist trace 0.387 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.787] [t34496] Fist trace 0.401 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.801] [t34496] Fist trace 0.414 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.814] [t34496] Fist trace 0.428 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.828] [t34496] Fist trace 0.442 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.828] [t34496] Script: fake hand 0 to the foe's head: grab point 1.8 cm from where it should be, 16.7 cm from its collision, shift (21, 7, 10) cm, player at (496, 942), foe bone at (471, 921, 148)
+[   95.829] [t34496] Script: fake hand 1 to the foe's head: grab point 0.8 cm from where it should be, 16.9 cm from its collision, shift (5, 5, 14) cm, player at (496, 942), foe bone at (516, 901, 148)
+[   95.842] [t34496] Fist trace 0.456 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.856] [t34496] Fist trace 0.470 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.857] [t34496] Pose: wrists: left twist 88 deg, bend 63 deg; right twist -77 deg, bend 42 deg (twist before the forearm's share)
+[   95.870] [t34496] Fist trace 0.484 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.884] [t34496] Fist trace 0.498 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 98
+[   95.940] [t34496] Script: fake hand 0 to the foe's head: grab point 8.6 cm from where it should be, 14.5 cm from its collision, shift (22, 22, 8) cm, player at (497, 932), foe bone at (471, 921, 148)
+[   95.940] [t34496] Script: fake hand 1 to the foe's head: grab point 4.1 cm from where it should be, 20.1 cm from its collision, shift (4, 21, 15) cm, player at (497, 932), foe bone at (516, 901, 148)
+[   95.954] [t34496] Script: 88 s: hsvr.hand_to_foe_bone 0 18 head 9 follow (06:56:10.634 UTC)
+[   95.954] [t34496] Script: hsvr.hand_to_foe_bone 0 18.0 head (follows until it holds): hand moved (9.8, 4.9, -2.0) cm
+[   95.954] [t34496] Script: 88 s: hsvr.hand_to_foe_bone 1 18 head 9 follow (06:56:10.634 UTC)
+[   95.954] [t34496] Script: hsvr.hand_to_foe_bone 1 18.0 head (follows until it holds): hand moved (-4.7, 7.5, -1.0) cm
+[   96.051] [t34496] Script: fake hand 0 to the foe's head: grab point 5.7 cm from where it should be, 6.2 cm from its collision, shift (49, 47, 1) cm, player at (492, 917), foe bone at (477, 920, 147)
+[   96.051] [t34496] Script: fake hand 1 to the foe's head: grab point 6.2 cm from where it should be, 18.1 cm from its collision, shift (3, 37, 14) cm, player at (492, 917), foe bone at (509, 905, 147)
+[   96.107] [t34496] Pose: wrists: left twist -123 deg, bend 112 deg; right twist -152 deg, bend 95 deg (twist before the forearm's share)
+[   96.120] [t34496] Script: 88 s: hsvr.foe_bone_at_hand 1 8 head (06:56:10.801 UTC)
+[   96.121] [t34496] Script: hsvr.foe_bone_at_hand 1 head : Willie_BP_C_2147478392 bone point now (500, 901, 146), hand at (500, 901, 146)
+[   96.162] [t34496] Script: fake hand 0 to the foe's head: grab point 14.7 cm from where it should be, 15.1 cm from its collision, shift (49, 55, 7) cm, player at (486, 898), foe bone at (482, 907, 156)
+[   96.162] [t34496] Script: fake hand 1 to the foe's head: grab point 6.6 cm from where it should be, 10.9 cm from its collision, shift (12, 49, 20) cm, player at (486, 898), foe bone at (514, 892, 157)
+[   96.162] [t34496] Script: 89 s: hsvr.hand_to_foe_bone 0 12 head 9 follow (06:56:10.842 UTC)
+[   96.162] [t34496] Script: hsvr.hand_to_foe_bone 0 12.0 head (follows until it holds): hand moved (11.3, -14.0, 5.5) cm
+[   96.162] [t34496] Script: 89 s: hsvr.hand_to_foe_bone 1 12 head 9 follow (06:56:10.842 UTC)
+[   96.162] [t34496] Script: hsvr.hand_to_foe_bone 1 12.0 head (follows until it holds): hand moved (-0.4, 3.9, 3.8) cm
+[   96.167] [t34496] Hit buzz: right upperarm_r hit Willie_BP_C_2147478392 (CharacterMesh0 bone neck_01), 3.7 m/s, intensity 0.24, volume 0.53
+[   96.195] [t34496] Hit buzz: right upperarm_r hit Willie_BP_C_2147478392 (CharacterMesh0 bone neck_01), 3.9 m/s, intensity 0.28, volume 0.62
+[   96.209] [t34496] Hit buzz: right upperarm_r hit Willie_BP_C_2147478392 (CharacterMesh0 bone neck_01), 4.6 m/s, intensity 0.37, volume 0.82
+[   96.236] [t34496] Body contact: your upperarm_r (2.1 kg) into Willie_BP_C_2147478392's neck_01 (1.3 kg): impulse 805 -> 29 (closing 36 cm/s, your part 0 cm/s, his 185 cm/s)
+[   96.273] [t34496] Perf inside (ms a frame, calls a frame): tick:watch_input 0.05 (1.0), tick:grab_button 0.17 (1.0), tick:run_dev_script 0.02 (1.0), tick:test_room_tick 0.03 (1.0), pose:leg_guard 0.06 (1.0), pose:arms_and_log 0.11 (1.0), anim:pose_body 0.28 (1.0), after:capsule_hold 0.05 (1.0), after:weapon_spring_after_tick 0.66 (1.0), after:elbow_tick 0.03 (1.0)
+[   96.273] [t34496] Script: fake hand 0 to the foe's head: grab point 26.1 cm from where it should be, 27.2 cm from its collision, shift (57, 13, 15) cm, player at (479, 886), foe bone at (484, 909, 161)
+[   96.273] [t34496] Script: fake hand 1 to the foe's head: grab point 5.3 cm from where it should be, 13.4 cm from its collision, shift (6, 61, 22) cm, player at (479, 886), foe bone at (494, 895, 154)
+[   96.357] [t34496] Pose: wrists: left twist -138 deg, bend 101 deg; right twist 128 deg, bend 109 deg (twist before the forearm's share)
+[   96.370] [t34496] Script: 89 s: hsvr.hand_to_foe_bone 0 9 head 9 follow (06:56:11.050 UTC)
+[   96.370] [t34496] Script: hsvr.hand_to_foe_bone 0 9.0 head (follows until it holds): hand moved (-21.5, 40.0, -8.9) cm
+[   96.370] [t34496] Script: 89 s: hsvr.hand_to_foe_bone 1 9 head 9 follow (06:56:11.050 UTC)
+[   96.371] [t34496] Script: hsvr.hand_to_foe_bone 1 9.0 head (follows until it holds): hand moved (-4.9, 3.8, -2.2) cm
+[   96.384] [t34496] Script: fake hand 0 to the foe's head: grab point 3.6 cm from where it should be, 0.0 cm from its collision, shift (35, 53, 6) cm, player at (475, 878), foe bone at (466, 905, 151)
+[   96.384] [t34496] Script: fake hand 1 to the foe's head: grab point 0.7 cm from where it should be, 2.1 cm from its collision, shift (-7, 72, 15) cm, player at (475, 878), foe bone at (480, 895, 148)
+[   96.495] [t34496] Script: fake hand 0 to the foe's head: grab point 26.8 cm from where it should be, 24.3 cm from its collision, shift (35, 56, 3) cm, player at (474, 873), foe bone at (458, 902, 144)
+[   96.495] [t34496] Script: fake hand 1 to the foe's head: grab point 5.7 cm from where it should be, 0.0 cm from its collision, shift (-12, 72, 10) cm, player at (474, 873), foe bone at (473, 893, 143)
+[   96.551] [t34496] Script: 89 s: hsvr.hand_to_foe_bone 0 9 head 9 follow (06:56:11.231 UTC)
+[   96.551] [t34496] Script: hsvr.hand_to_foe_bone 0 9.0 head (follows until it holds): hand moved (8.8, -7.8, -5.7) cm
+[   96.551] [t34496] Script: 89 s: hsvr.hand_to_foe_bone 1 9 head 9 follow (06:56:11.231 UTC)
+[   96.551] [t34496] Script: hsvr.hand_to_foe_bone 1 9.0 head (follows until it holds): hand moved (-0.1, 0.7, -1.1) cm
+[   96.606] [t34496] Script: fake hand 0 to the foe's head: grab point 7.3 cm from where it should be, 5.6 cm from its collision, shift (61, 37, -14) cm, player at (472, 878), foe bone at (454, 895, 138)
+[   96.607] [t34496] Script: fake hand 1 to the foe's head: grab point 3.0 cm from where it should be, 9.7 cm from its collision, shift (-14, 70, 4) cm, player at (472, 878), foe bone at (470, 887, 138)
+[   96.607] [t34496] Pose: wrists: left twist 77 deg, bend 98 deg; right twist 78 deg, bend 86 deg (twist before the forearm's share)
+[   96.704] [t34496] Script: 89 s: hsvr.foe_freeze 0 (06:56:11.384 UTC)
+[   96.704] [t34496] Script: hsvr.foe_freeze 0: Willie_BP_C_2147478392, pelvis (502, 901, 79)
+[   96.717] [t34496] Script: fake hand 0 to the foe's head: grab point 14.0 cm from where it should be, 19.0 cm from its collision, shift (66, 40, -20) cm, player at (472, 879), foe bone at (454, 902, 125)
+[   96.718] [t34496] Script: fake hand 1 to the foe's head: grab point 11.2 cm from where it should be, 13.9 cm from its collision, shift (-14, 64, 0) cm, player at (472, 879), foe bone at (464, 889, 125)
+[   96.736] [t34496] Stab: left forearm's strapped Shield_Pavise_Light_C_2147478306 hit Willie_BP_C_2147478392 neck_01: impulse 465 0
+[   96.737] [t34496] Stab: left forearm's strapped Shield_Pavise_Light_C_2147478306 hit Willie_BP_C_2147478392 neck_02: impulse 28 0
+[   96.737] [t34496] Stab: left forearm's strapped Shield_Pavise_Light_C_2147478306 hit Willie_BP_C_2147478392 neck_01: impulse 105 0
+[   96.750] [t34496] Stab: left forearm's strapped Shield_Pavise_Light_C_2147478306 hit Willie_BP_C_2147478392 neck_01: impulse 85 0
+[   96.750] [t34496] Stab: left forearm's strapped Shield_Pavise_Light_C_2147478306 hit Willie_BP_C_2147478392 neck_01: impulse 61 0
+[   96.759] [t34496] Script: 89 s: hsvr.squeeze 1 1 (06:56:11.439 UTC)
+[   96.759] [t34496] Script: hsvr.squeeze 1 1.00
+[   96.759] [t34496] Script: 89 s: hsvr.squeeze 0 1 (06:56:11.439 UTC)
+[   96.759] [t34496] Script: hsvr.squeeze 0 1.00
+[   96.773] [t34496] Grab: left hand is held 39.8 cm short of your hand by his reach: looking at your controller (482 882 115)
+[   96.773] [t34496] Draw: left hand squeezed near what you carry, nothing taken: ModularWeaponBP_Axe_Hulbat_A_002_C_2147478256 (Sheath_Slot_L_1): grip 38.2 cm, touch 24.3 cm, needs 10
+[   96.774] [t34496] Grab: left grip squeezed, nothing to grab within 18 cm (overlapping: BP_LightDetectionCollider_Box_C_3.Box still, (not scenery) BP_LightDetectionCollider_Sphere_C_1.Sphere still, (not scenery) BP_LightDetectionCollider_Sphere_C_7.Sphere still, (not scenery) AI_BP_C_2147478377.Sphere still, (not scenery) AI_BP_C_2147478360.Sphere still, (not scenery) )
+[   96.774] [t34496] Draw: right hand squeezed near what you carry, nothing taken: ModularWeaponBP_Axe_Hulbat_A_002_C_2147478256 (Sheath_Slot_L_1): grip 36.8 cm, touch 23.9 cm, needs 10
+[   96.774] [t34496] Grab: right grip squeezed, nothing to grab within 18 cm (overlapping: BP_LightDetectionCollider_Box_C_3.Box still, (not scenery) BP_LightDetectionCollider_Sphere_C_1.Sphere still, (not scenery) BP_LightDetectionCollider_Sphere_C_7.Sphere still, (not scenery) AI_BP_C_2147478377.Sphere still, (not scenery) Willie_BP_C_2147478392.CollisionCylinder still, (not scenery) Willie_BP_C_2147478392.Lock On Detector Beacon still, (not scenery) Willie_BP_C_2147478392.Threat Detector still, (not scenery) AI_BP_C_2147478360.Sphere still, (not scenery) )
+[   96.774] [t34496] Grab: right grip squeezed, no loose weapon within 10 cm (11 loose of 18; nearest ModularWeaponBP_C_2147478318 at 106 cm; hand at 465 895 120)
+[   96.806] [t34496] Grip: holder Willie_BP_C_2147478375.PhysicsHandle LowerBody = PhysicsHandle LowerBody (PhysicsHandleComponent) X motion nan: grabs SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478375.CharacterMesh0
+[   96.806] [t34496] Grip: holder Willie_BP_C_2147478375.PhysicsHandle UpperBody = PhysicsHandle UpperBody (PhysicsHandleComponent) X motion nan: grabs SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147478375.CharacterMesh0
+[   96.814] [t34496] Fist trace 0.012 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 88
+[   96.828] [t34496] Fist trace 0.026 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 88
+[   96.828] [t34496] Script: fake hand 0 to the foe's head: grab point 59.1 cm from where it should be, 53.1 cm from its collision, shift (56, 25, -26) cm, player at (472, 879), foe bone at (457, 929, 89)
+[   96.829] [t34496] Script: fake hand 1 to the foe's head: grab point 11.0 cm from where it should be, 20.6 cm from its collision, shift (-13, 90, -29) cm, player at (472, 879), foe bone at (473, 923, 89)
+[   96.842] [t34496] Fist trace 0.040 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   96.856] [t34496] Fist trace 0.054 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   96.857] [t34496] Pose: wrists: left twist -37 deg, bend 66 deg; right twist 46 deg, bend 106 deg (twist before the forearm's share)
+[   96.870] [t34496] Fist trace 0.068 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   96.871] [t34496] Script: 89 s: hsvr.wait grabbed_r = 1 2 0 his head is held (right) (06:56:11.551 UTC)
+[   96.884] [t34496] Fist trace 0.081 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   96.898] [t34496] Fist trace 0.095 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   96.912] [t34496] Fist trace 0.109 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   96.926] [t34496] Fist trace 0.123 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   96.939] [t34496] Fist trace 0.137 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   96.940] [t34496] Script: fake hand 0 to the foe's head: grab point 93.4 cm from where it should be, 91.4 cm from its collision, shift (56, 25, -26) cm, player at (472, 879), foe bone at (456, 960, 62)
+[   96.940] [t34496] Script: fake hand 1 to the foe's head: grab point 47.1 cm from where it should be, 55.9 cm from its collision, shift (-9, 95, -41) cm, player at (472, 879), foe bone at (472, 953, 62)
+[   96.954] [t34496] Fist trace 0.151 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   96.967] [t34496] Fist trace 0.165 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   96.981] [t34496] Fist trace 0.179 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   96.995] [t34496] Fist trace 0.193 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   97.009] [t34496] Fist trace 0.206 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   97.023] [t34496] Fist trace 0.220 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   97.037] [t34496] Fist trace 0.234 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   97.051] [t34496] Fist trace 0.248 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   97.051] [t34496] Script: fake hand 0 to the foe's head: grab point 113.4 cm from where it should be, 109.4 cm from its collision, shift (56, 25, -26) cm, player at (472, 880), foe bone at (451, 983, 58)
+[   97.051] [t34496] Script: fake hand 1 to the foe's head: grab point 59.6 cm from where it should be, 66.2 cm from its collision, shift (-9, 95, -41) cm, player at (472, 880), foe bone at (467, 976, 58)
+[   97.064] [t34496] Fist trace 0.262 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   97.078] [t34496] Fist trace 0.276 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   97.092] [t34496] Fist trace 0.290 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   97.106] [t34496] Fist trace 0.304 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   97.120] [t34496] Fist trace 0.318 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   97.121] [t34496] Pose: wrists: left twist -37 deg, bend 66 deg; right twist 28 deg, bend 116 deg (twist before the forearm's share)
+[   97.134] [t34496] Fist trace 0.332 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   97.148] [t34496] Fist trace 0.345 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 88
+[   97.162] [t34496] Fist trace 0.359 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 88
+[   97.162] [t34496] Script: fake hand 0 to the foe's head: grab point 118.2 cm from where it should be, 109.0 cm from its collision, shift (56, 25, -26) cm, player at (472, 881), foe bone at (459, 998, 75)
+[   97.162] [t34496] Script: fake hand 1 to the foe's head: grab point 62.5 cm from where it should be, 61.4 cm from its collision, shift (-9, 95, -41) cm, player at (472, 881), foe bone at (475, 992, 75)
+[   97.176] [t34496] Fist trace 0.373 s: right weapon Weapon_Fists_C_2147477785, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 88
+[   97.189] [t34496] Fist trace 0.387 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 88
+[   97.203] [t34496] Fist trace 0.401 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 88
+[   97.217] [t34496] Fist trace 0.415 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 88
+[   97.231] [t34496] Fist trace 0.429 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 88
+[   97.245] [t34496] Fist trace 0.443 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 89
+[   97.259] [t34496] Fist trace 0.456 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 89
+[   97.273] [t34496] Fist trace 0.470 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 89
+[   97.273] [t34496] Script: fake hand 0 to the foe's head: grab point 122.5 cm from where it should be, 110.7 cm from its collision, shift (56, 25, -26) cm, player at (472, 882), foe bone at (480, 1011, 99)
+[   97.273] [t34496] Script: fake hand 1 to the foe's head: grab point 73.5 cm from where it should be, 64.8 cm from its collision, shift (-9, 95, -41) cm, player at (472, 882), foe bone at (496, 1004, 99)
+[   97.287] [t34496] Fist trace 0.484 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 89
+[   97.301] [t34496] Fist trace 0.498 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 89
+[   97.371] [t34496] Pose: wrists: left twist -37 deg, bend 66 deg; right twist 27 deg, bend 116 deg (twist before the forearm's share)
+[   97.384] [t34496] Script: fake hand 0 to the foe's head: grab point 131.9 cm from where it should be, 122.2 cm from its collision, shift (56, 25, -26) cm, player at (472, 883), foe bone at (504, 1019, 111)
+[   97.384] [t34496] Script: fake hand 1 to the foe's head: grab point 90.8 cm from where it should be, 79.9 cm from its collision, shift (-9, 95, -41) cm, player at (472, 883), foe bone at (520, 1012, 111)
+[   97.495] [t34496] Script: fake hand 0 to the foe's head: grab point 137.6 cm from where it should be, 128.7 cm from its collision, shift (56, 25, -26) cm, player at (472, 883), foe bone at (514, 1024, 111)
+[   97.495] [t34496] Script: fake hand 1 to the foe's head: grab point 98.3 cm from where it should be, 86.6 cm from its collision, shift (-9, 95, -41) cm, player at (472, 883), foe bone at (530, 1017, 111)
+[   97.606] [t34496] Script: fake hand 0 to the foe's head: grab point 137.4 cm from where it should be, 128.0 cm from its collision, shift (56, 25, -26) cm, player at (472, 884), foe bone at (514, 1024, 113)
+[   97.606] [t34496] Script: fake hand 1 to the foe's head: grab point 97.8 cm from where it should be, 85.4 cm from its collision, shift (-9, 95, -41) cm, player at (472, 884), foe bone at (530, 1017, 113)
+[   97.635] [t34496] Pose: wrists: left twist -37 deg, bend 66 deg; right twist 27 deg, bend 116 deg (twist before the forearm's share)
+[   97.717] [t34496] Script: fake hand 0 to the foe's head: grab point 134.0 cm from where it should be, 123.5 cm from its collision, shift (56, 25, -26) cm, player at (472, 885), foe bone at (510, 1021, 124)
+[   97.718] [t34496] Script: fake hand 1 to the foe's head: grab point 95.5 cm from where it should be, 82.0 cm from its collision, shift (-9, 95, -41) cm, player at (472, 885), foe bone at (526, 1014, 124)
+[   97.829] [t34496] Script: fake hand 0 to the foe's head: grab point 133.2 cm from where it should be, 121.5 cm from its collision, shift (56, 25, -26) cm, player at (472, 886), foe bone at (505, 1019, 141)
+[   97.829] [t34496] Script: fake hand 1 to the foe's head: grab point 98.0 cm from where it should be, 83.6 cm from its collision, shift (-9, 95, -41) cm, player at (472, 886), foe bone at (521, 1012, 141)
+[   97.899] [t34496] Pose: wrists: left twist -37 deg, bend 66 deg; right twist 27 deg, bend 116 deg (twist before the forearm's share)
+[   97.940] [t34496] Script: fake hand 0 to the foe's head: grab point 136.8 cm from where it should be, 124.4 cm from its collision, shift (56, 25, -26) cm, player at (472, 887), foe bone at (502, 1019, 155)
+[   97.940] [t34496] Script: fake hand 1 to the foe's head: grab point 104.7 cm from where it should be, 90.3 cm from its collision, shift (-9, 95, -41) cm, player at (472, 887), foe bone at (518, 1012, 155)
+[   98.051] [t34496] Script: fake hand 0 to the foe's head: grab point 141.6 cm from where it should be, 129.2 cm from its collision, shift (56, 25, -26) cm, player at (471, 888), foe bone at (500, 1023, 162)
+[   98.051] [t34496] Script: fake hand 1 to the foe's head: grab point 110.0 cm from where it should be, 96.2 cm from its collision, shift (-9, 95, -41) cm, player at (471, 888), foe bone at (516, 1016, 162)
+[   98.162] [t34496] Script: fake hand 0 to the foe's head: grab point 144.1 cm from where it should be, 131.6 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (497, 1026, 164)
+[   98.162] [t34496] Script: fake hand 1 to the foe's head: grab point 111.7 cm from where it should be, 98.3 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (513, 1019, 164)
+[   98.162] [t34496] Pose: wrists: left twist -37 deg, bend 66 deg; right twist 27 deg, bend 116 deg (twist before the forearm's share)
+[   98.273] [t34496] Perf inside (ms a frame, calls a frame): tick:watch_input 0.06 (1.0), tick:grab_button 0.35 (1.0), tick:test_room_tick 0.03 (1.0), pose:leg_guard 0.07 (1.0), pose:arms_and_log 0.11 (1.0), anim:pose_body 0.35 (1.0), after:capsule_hold 0.07 (1.0), after:weapon_spring_after_tick 0.15 (1.0), after:elbow_tick 0.03 (1.0)
+[   98.273] [t34496] Script: fake hand 0 to the foe's head: grab point 144.2 cm from where it should be, 131.6 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (493, 1026, 164)
+[   98.273] [t34496] Script: fake hand 1 to the foe's head: grab point 110.9 cm from where it should be, 97.9 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (510, 1020, 164)
+[   98.384] [t34496] Script: fake hand 0 to the foe's head: grab point 144.1 cm from where it should be, 131.4 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (490, 1026, 164)
+[   98.384] [t34496] Script: fake hand 1 to the foe's head: grab point 110.2 cm from where it should be, 97.5 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (507, 1020, 164)
+[   98.413] [t34496] Pose: wrists: left twist -37 deg, bend 66 deg; right twist 27 deg, bend 116 deg (twist before the forearm's share)
+[   98.495] [t34496] Script: fake hand 0 to the foe's head: grab point 144.5 cm from where it should be, 131.8 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (488, 1027, 165)
+[   98.495] [t34496] Script: fake hand 1 to the foe's head: grab point 110.1 cm from where it should be, 97.7 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (505, 1020, 165)
+[   98.606] [t34496] Script: fake hand 0 to the foe's head: grab point 144.8 cm from where it should be, 132.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (488, 1027, 165)
+[   98.606] [t34496] Script: fake hand 1 to the foe's head: grab point 110.3 cm from where it should be, 98.0 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (504, 1020, 165)
+[   98.677] [t34496] Pose: wrists: left twist -37 deg, bend 66 deg; right twist 27 deg, bend 116 deg (twist before the forearm's share)
+[   98.717] [t34496] Script: fake hand 0 to the foe's head: grab point 145.2 cm from where it should be, 132.4 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (488, 1027, 165)
+[   98.718] [t34496] Script: fake hand 1 to the foe's head: grab point 110.7 cm from where it should be, 98.3 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (504, 1020, 165)
+[   98.829] [t34496] Script: fake hand 0 to the foe's head: grab point 146.6 cm from where it should be, 133.8 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (488, 1028, 166)
+[   98.829] [t34496] Script: fake hand 1 to the foe's head: grab point 112.1 cm from where it should be, 99.7 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (504, 1022, 166)
+[   98.870] [t34496] WAIT TIMEOUT: grabbed_r = 1 (is 0) after 2.00 s - his head is held (right)
+[   98.870] [t34496] Script: failed check: replay marked
+[   98.870] [t34496] Script: 91 s: hsvr.wait grabbed_l = 1 2 0 his head is held (left) (06:56:13.550 UTC)
+[   98.940] [t34496] Script: fake hand 0 to the foe's head: grab point 149.3 cm from where it should be, 136.5 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (487, 1031, 167)
+[   98.940] [t34496] Script: fake hand 1 to the foe's head: grab point 114.2 cm from where it should be, 102.1 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (504, 1024, 167)
+[   98.940] [t34496] Pose: wrists: left twist -37 deg, bend 66 deg; right twist 27 deg, bend 116 deg (twist before the forearm's share)
+[   99.051] [t34496] Script: fake hand 0 to the foe's head: grab point 153.0 cm from where it should be, 140.0 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (486, 1034, 171)
+[   99.051] [t34496] Script: fake hand 1 to the foe's head: grab point 118.4 cm from where it should be, 106.3 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (502, 1027, 171)
+[   99.162] [t34496] Script: fake hand 0 to the foe's head: grab point 153.4 cm from where it should be, 140.5 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (487, 1034, 172)
+[   99.162] [t34496] Script: fake hand 1 to the foe's head: grab point 119.4 cm from where it should be, 107.4 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (503, 1027, 172)
+[   99.204] [t34496] Pose: wrists: left twist -37 deg, bend 66 deg; right twist 27 deg, bend 116 deg (twist before the forearm's share)
+[   99.273] [t34496] Script: fake hand 0 to the foe's head: grab point 153.8 cm from where it should be, 140.9 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (488, 1035, 170)
+[   99.273] [t34496] Script: fake hand 1 to the foe's head: grab point 119.1 cm from where it should be, 106.9 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (504, 1028, 170)
+[   99.384] [t34496] Script: fake hand 0 to the foe's head: grab point 156.2 cm from where it should be, 143.4 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (490, 1038, 170)
+[   99.384] [t34496] Script: fake hand 1 to the foe's head: grab point 121.5 cm from where it should be, 109.2 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (506, 1031, 170)
+[   99.454] [t34496] Pose: wrists: left twist -37 deg, bend 66 deg; right twist 27 deg, bend 116 deg (twist before the forearm's share)
+[   99.495] [t34496] Script: fake hand 0 to the foe's head: grab point 158.8 cm from where it should be, 146.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (492, 1040, 170)
+[   99.495] [t34496] Script: fake hand 1 to the foe's head: grab point 123.8 cm from where it should be, 111.4 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (508, 1034, 170)
+[   99.606] [t34496] Script: fake hand 0 to the foe's head: grab point 160.8 cm from where it should be, 148.0 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (493, 1043, 170)
+[   99.606] [t34496] Script: fake hand 1 to the foe's head: grab point 125.2 cm from where it should be, 112.9 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (509, 1036, 170)
+[   99.717] [t34496] Script: fake hand 0 to the foe's head: grab point 162.7 cm from where it should be, 150.0 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (494, 1045, 169)
+[   99.718] [t34496] Script: fake hand 1 to the foe's head: grab point 126.7 cm from where it should be, 114.4 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (510, 1038, 169)
+[   99.718] [t34496] Pose: wrists: left twist -37 deg, bend 66 deg; right twist 27 deg, bend 116 deg (twist before the forearm's share)
+[   99.829] [t34496] Script: fake hand 0 to the foe's head: grab point 164.7 cm from where it should be, 152.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (494, 1047, 169)
+[   99.829] [t34496] Script: fake hand 1 to the foe's head: grab point 128.1 cm from where it should be, 116.0 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (510, 1040, 169)
+[   99.940] [t34496] Script: fake hand 0 to the foe's head: grab point 166.8 cm from where it should be, 154.2 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (493, 1049, 168)
+[   99.940] [t34496] Script: fake hand 1 to the foe's head: grab point 129.4 cm from where it should be, 117.5 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (509, 1042, 168)
+[   99.982] [t34496] Pose: wrists: left twist -37 deg, bend 66 deg; right twist 27 deg, bend 116 deg (twist before the forearm's share)
+[  100.051] [t34496] Script: fake hand 0 to the foe's head: grab point 168.8 cm from where it should be, 156.2 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (492, 1051, 168)
+[  100.051] [t34496] Script: fake hand 1 to the foe's head: grab point 130.5 cm from where it should be, 118.9 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (508, 1044, 168)
+[  100.162] [t34496] Script: fake hand 0 to the foe's head: grab point 171.2 cm from where it should be, 158.7 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (492, 1054, 167)
+[  100.162] [t34496] Script: fake hand 1 to the foe's head: grab point 132.0 cm from where it should be, 120.6 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (508, 1047, 167)
+[  100.246] [t34496] Pose: wrists: left twist -37 deg, bend 66 deg; right twist 27 deg, bend 116 deg (twist before the forearm's share)
+[  100.273] [t34496] Perf inside (ms a frame, calls a frame): tick:watch_input 0.06 (1.0), tick:grab_button 0.32 (1.0), tick:test_room_tick 0.03 (1.0), pose:leg_guard 0.07 (1.0), pose:arms_and_log 0.10 (1.0), anim:pose_body 0.20 (1.0), after:capsule_hold 0.03 (1.0), after:weapon_spring_after_tick 0.11 (1.0), after:elbow_tick 0.04 (1.0)
+[  100.273] [t34496] Script: fake hand 0 to the foe's head: grab point 174.5 cm from where it should be, 162.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (491, 1058, 166)
+[  100.273] [t34496] Script: fake hand 1 to the foe's head: grab point 134.2 cm from where it should be, 123.2 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (507, 1051, 166)
+[  100.384] [t34496] Script: fake hand 0 to the foe's head: grab point 177.8 cm from where it should be, 165.4 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (490, 1061, 166)
+[  100.384] [t34496] Script: fake hand 1 to the foe's head: grab point 136.9 cm from where it should be, 126.1 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (507, 1054, 166)
+[  100.496] [t34496] Script: fake hand 0 to the foe's head: grab point 180.2 cm from where it should be, 167.7 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (489, 1062, 172)
+[  100.496] [t34496] Script: fake hand 1 to the foe's head: grab point 140.5 cm from where it should be, 129.7 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (505, 1055, 172)
+[  100.497] [t34496] Pose: wrists: left twist -37 deg, bend 66 deg; right twist 27 deg, bend 116 deg (twist before the forearm's share)
+[  100.606] [t34496] Script: fake hand 0 to the foe's head: grab point 180.3 cm from where it should be, 167.8 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (489, 1063, 169)
+[  100.606] [t34496] Script: fake hand 1 to the foe's head: grab point 139.8 cm from where it should be, 129.2 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (505, 1056, 169)
+[  100.717] [t34496] Script: fake hand 0 to the foe's head: grab point 186.7 cm from where it should be, 175.8 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (488, 1062, 169)
+[  100.718] [t34496] Script: fake hand 1 to the foe's head: grab point 137.4 cm from where it should be, 126.2 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (506, 1058, 169)
+[  100.760] [t34496] Pose: wrists: left twist -43 deg, bend 61 deg; right twist -15 deg, bend 126 deg (twist before the forearm's share)
+[  100.829] [t34496] Script: fake hand 0 to the foe's head: grab point 197.8 cm from where it should be, 189.3 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (489, 1061, 169)
+[  100.829] [t34496] Script: fake hand 1 to the foe's head: grab point 132.4 cm from where it should be, 120.0 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (507, 1062, 169)
+[  100.870] [t34496] WAIT TIMEOUT: grabbed_l = 1 (is 0) after 2.00 s - his head is held (left)
+[  100.870] [t34496] Script: 93 s: hsvr.expect grab_head_r = 1 the right hand is on his head, not a shoulder or arm (06:56:15.550 UTC)
+[  100.870] [t34496] EXPECT FAIL: grab_head_r = 1 (is 0) - the right hand is on his head, not a shoulder or arm
+[  100.870] [t34496] Script: 93 s: hsvr.expect grab_head_l = 1 the left hand is on his head, not a shoulder or arm (06:56:15.550 UTC)
+[  100.870] [t34496] EXPECT FAIL: grab_head_l = 1 (is 0) - the left hand is on his head, not a shoulder or arm
+[  100.940] [t34496] Script: fake hand 0 to the foe's head: grab point 207.6 cm from where it should be, 201.5 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (491, 1059, 169)
+[  100.940] [t34496] Script: fake hand 1 to the foe's head: grab point 126.7 cm from where it should be, 112.8 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (507, 1065, 169)
+[  101.024] [t34496] Pose: wrists: left twist 1 deg, bend 44 deg; right twist -18 deg, bend 108 deg (twist before the forearm's share)
+[  101.051] [t34496] Script: fake hand 0 to the foe's head: grab point 210.2 cm from where it should be, 206.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (493, 1058, 169)
+[  101.051] [t34496] Script: fake hand 1 to the foe's head: grab point 120.8 cm from where it should be, 105.4 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (507, 1068, 169)
+[  101.065] [t34496] Script: 93 s: hsvr.mark (06:56:15.745 UTC)
+[  101.065] [t34496] Script: hsvr.mark: test counters cleared
+[  101.162] [t34496] Script: fake hand 0 to the foe's head: grab point 208.8 cm from where it should be, 206.3 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (495, 1057, 168)
+[  101.162] [t34496] Script: fake hand 1 to the foe's head: grab point 115.5 cm from where it should be, 98.6 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (506, 1071, 168)
+[  101.176] [t34496] Script: 94 s: hsvr.hand_yaw 1 10 neck (06:56:15.856 UTC)
+[  101.176] [t34496] Script: 94 s: hsvr.hand_yaw 0 10 neck (06:56:15.856 UTC)
+[  101.273] [t34496] Script: fake hand 0 to the foe's head: grab point 207.0 cm from where it should be, 205.8 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (498, 1056, 168)
+[  101.273] [t34496] Script: fake hand 1 to the foe's head: grab point 115.7 cm from where it should be, 97.9 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (504, 1073, 168)
+[  101.273] [t34496] Script: 94 s: hsvr.hand_yaw 1 20 neck (06:56:15.953 UTC)
+[  101.273] [t34496] Script: 94 s: hsvr.hand_yaw 0 20 neck (06:56:15.953 UTC)
+[  101.288] [t34496] Pose: wrists: left twist 2 deg, bend 10 deg; right twist -32 deg, bend 74 deg (twist before the forearm's share)
+[  101.370] [t34496] Script: 94 s: hsvr.hand_yaw 1 30 neck (06:56:16.050 UTC)
+[  101.370] [t34496] Script: 94 s: hsvr.hand_yaw 0 30 neck (06:56:16.050 UTC)
+[  101.384] [t34496] Script: fake hand 0 to the foe's head: grab point 206.2 cm from where it should be, 205.9 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (501, 1056, 168)
+[  101.384] [t34496] Script: fake hand 1 to the foe's head: grab point 116.4 cm from where it should be, 97.9 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (502, 1074, 168)
+[  101.482] [t34496] Script: 94 s: hsvr.hand_yaw 1 40 neck (06:56:16.162 UTC)
+[  101.482] [t34496] Script: 94 s: hsvr.hand_yaw 0 40 neck (06:56:16.162 UTC)
+[  101.495] [t34496] Script: fake hand 0 to the foe's head: grab point 206.3 cm from where it should be, 206.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (503, 1057, 168)
+[  101.495] [t34496] Script: fake hand 1 to the foe's head: grab point 116.7 cm from where it should be, 98.1 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (500, 1074, 168)
+[  101.538] [t34496] Pose: wrists: left twist 0 deg, bend 16 deg; right twist -17 deg, bend 58 deg (twist before the forearm's share)
+[  101.565] [t34496] Script: 94 s: hsvr.hand_yaw 1 50 neck (06:56:16.244 UTC)
+[  101.565] [t34496] Script: 94 s: hsvr.hand_yaw 0 50 neck (06:56:16.244 UTC)
+[  101.606] [t34496] Script: fake hand 0 to the foe's head: grab point 206.8 cm from where it should be, 206.4 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (504, 1057, 168)
+[  101.606] [t34496] Script: fake hand 1 to the foe's head: grab point 117.0 cm from where it should be, 98.4 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (499, 1074, 168)
+[  101.676] [t34496] Script: 94 s: hsvr.hand_yaw 1 60 neck (06:56:16.356 UTC)
+[  101.676] [t34496] Script: 94 s: hsvr.hand_yaw 0 60 neck (06:56:16.356 UTC)
+[  101.717] [t34496] Script: fake hand 0 to the foe's head: grab point 207.6 cm from where it should be, 206.8 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (505, 1058, 168)
+[  101.718] [t34496] Script: fake hand 1 to the foe's head: grab point 117.1 cm from where it should be, 98.7 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (497, 1074, 168)
+[  101.773] [t34496] Script: 94 s: hsvr.hand_yaw 1 70 neck (06:56:16.453 UTC)
+[  101.773] [t34496] Script: 94 s: hsvr.hand_yaw 0 70 neck (06:56:16.453 UTC)
+[  101.801] [t34496] Pose: wrists: left twist -3 deg, bend 46 deg; right twist -10 deg, bend 32 deg (twist before the forearm's share)
+[  101.829] [t34496] Script: fake hand 0 to the foe's head: grab point 208.8 cm from where it should be, 207.3 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1059, 168)
+[  101.829] [t34496] Script: fake hand 1 to the foe's head: grab point 117.0 cm from where it should be, 99.0 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (495, 1073, 168)
+[  101.870] [t34496] Script: 94 s: hsvr.hand_yaw 1 80 neck (06:56:16.550 UTC)
+[  101.870] [t34496] Script: 94 s: hsvr.hand_yaw 0 80 neck (06:56:16.550 UTC)
+[  101.940] [t34496] Script: fake hand 0 to the foe's head: grab point 210.3 cm from where it should be, 207.8 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1060, 168)
+[  101.940] [t34496] Script: fake hand 1 to the foe's head: grab point 116.8 cm from where it should be, 99.3 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (494, 1072, 168)
+[  101.982] [t34496] Script: 94 s: hsvr.hand_yaw 1 90 neck (06:56:16.662 UTC)
+[  101.982] [t34496] Script: 94 s: hsvr.hand_yaw 0 90 neck (06:56:16.662 UTC)
+[  102.051] [t34496] Script: fake hand 0 to the foe's head: grab point 211.9 cm from where it should be, 208.4 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  102.051] [t34496] Script: fake hand 1 to the foe's head: grab point 116.4 cm from where it should be, 99.6 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1071, 168)
+[  102.051] [t34496] Pose: wrists: left twist 8 deg, bend 63 deg; right twist -12 deg, bend 16 deg (twist before the forearm's share)
+[  102.162] [t34496] Script: fake hand 0 to the foe's head: grab point 212.1 cm from where it should be, 208.6 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  102.162] [t34496] Script: fake hand 1 to the foe's head: grab point 116.5 cm from where it should be, 99.7 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1071, 168)
+[  102.273] [t34496] Perf inside (ms a frame, calls a frame): tick:watch_input 0.05 (1.0), tick:grab_button 0.32 (1.0), tick:test_room_tick 0.03 (1.0), pose:leg_guard 0.07 (1.0), pose:arms_and_log 0.12 (1.0), anim:pose_body 0.26 (1.0), after:weapon_spring_after_tick 0.11 (1.0), after:elbow_tick 0.03 (1.0)
+[  102.273] [t34496] Script: fake hand 0 to the foe's head: grab point 212.3 cm from where it should be, 208.8 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  102.273] [t34496] Script: fake hand 1 to the foe's head: grab point 116.6 cm from where it should be, 99.9 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  102.273] [t34496] Script: 95 s: hsvr.wait neck_snaps = 1 4 0 the two-handed wrench snaps his neck (06:56:16.953 UTC)
+[  102.315] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  102.384] [t34496] Script: fake hand 0 to the foe's head: grab point 212.4 cm from where it should be, 208.9 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  102.384] [t34496] Script: fake hand 1 to the foe's head: grab point 116.7 cm from where it should be, 99.9 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  102.495] [t34496] Script: fake hand 0 to the foe's head: grab point 212.4 cm from where it should be, 209.0 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  102.495] [t34496] Script: fake hand 1 to the foe's head: grab point 116.7 cm from where it should be, 100.0 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  102.579] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  102.606] [t34496] Script: fake hand 0 to the foe's head: grab point 212.4 cm from where it should be, 208.9 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  102.606] [t34496] Script: fake hand 1 to the foe's head: grab point 116.7 cm from where it should be, 99.9 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  102.718] [t34496] Script: fake hand 0 to the foe's head: grab point 212.3 cm from where it should be, 208.8 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  102.718] [t34496] Script: fake hand 1 to the foe's head: grab point 116.6 cm from where it should be, 99.9 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  102.828] [t34496] Script: fake hand 0 to the foe's head: grab point 212.2 cm from where it should be, 208.7 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  102.829] [t34496] Script: fake hand 1 to the foe's head: grab point 116.6 cm from where it should be, 99.8 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1071, 168)
+[  102.844] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  102.940] [t34496] Script: fake hand 0 to the foe's head: grab point 212.0 cm from where it should be, 208.5 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  102.940] [t34496] Script: fake hand 1 to the foe's head: grab point 116.5 cm from where it should be, 99.7 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1071, 168)
+[  103.051] [t34496] Script: fake hand 0 to the foe's head: grab point 211.9 cm from where it should be, 208.4 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  103.051] [t34496] Script: fake hand 1 to the foe's head: grab point 116.4 cm from where it should be, 99.6 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1071, 168)
+[  103.093] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  103.162] [t34496] Script: fake hand 0 to the foe's head: grab point 211.8 cm from where it should be, 208.2 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  103.162] [t34496] Script: fake hand 1 to the foe's head: grab point 116.3 cm from where it should be, 99.5 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1071, 168)
+[  103.273] [t34496] Script: fake hand 0 to the foe's head: grab point 211.6 cm from where it should be, 208.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  103.273] [t34496] Script: fake hand 1 to the foe's head: grab point 116.2 cm from where it should be, 99.4 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1071, 168)
+[  103.343] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  103.384] [t34496] Script: fake hand 0 to the foe's head: grab point 211.6 cm from where it should be, 208.0 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  103.384] [t34496] Script: fake hand 1 to the foe's head: grab point 116.2 cm from where it should be, 99.4 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1071, 168)
+[  103.495] [t34496] Script: fake hand 0 to the foe's head: grab point 211.5 cm from where it should be, 207.9 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  103.495] [t34496] Script: fake hand 1 to the foe's head: grab point 116.2 cm from where it should be, 99.3 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1071, 168)
+[  103.593] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  103.606] [t34496] Script: fake hand 0 to the foe's head: grab point 211.6 cm from where it should be, 208.0 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  103.606] [t34496] Script: fake hand 1 to the foe's head: grab point 116.2 cm from where it should be, 99.4 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1071, 168)
+[  103.717] [t34496] Script: fake hand 0 to the foe's head: grab point 211.7 cm from where it should be, 208.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  103.718] [t34496] Script: fake hand 1 to the foe's head: grab point 116.3 cm from where it should be, 99.4 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1071, 168)
+[  103.829] [t34496] Script: fake hand 0 to the foe's head: grab point 211.8 cm from where it should be, 208.2 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  103.829] [t34496] Script: fake hand 1 to the foe's head: grab point 116.3 cm from where it should be, 99.5 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1071, 168)
+[  103.857] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  103.940] [t34496] Script: fake hand 0 to the foe's head: grab point 212.0 cm from where it should be, 208.4 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  103.940] [t34496] Script: fake hand 1 to the foe's head: grab point 116.4 cm from where it should be, 99.7 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1071, 168)
+[  104.051] [t34496] Script: fake hand 0 to the foe's head: grab point 212.2 cm from where it should be, 208.6 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  104.052] [t34496] Script: fake hand 1 to the foe's head: grab point 116.6 cm from where it should be, 99.8 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1071, 168)
+[  104.121] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  104.162] [t34496] Script: fake hand 0 to the foe's head: grab point 212.3 cm from where it should be, 208.8 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  104.162] [t34496] Script: fake hand 1 to the foe's head: grab point 116.7 cm from where it should be, 99.9 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1071, 168)
+[  104.273] [t34496] Perf inside (ms a frame, calls a frame): tick:watch_input 0.05 (1.0), tick:grab_button 0.31 (1.0), tick:test_room_tick 0.03 (1.0), pose:leg_guard 0.07 (1.0), pose:arms_and_log 0.12 (1.0), anim:pose_body 0.21 (1.0), after:weapon_spring_after_tick 0.11 (1.0), after:elbow_tick 0.03 (1.0)
+[  104.273] [t34496] Script: fake hand 0 to the foe's head: grab point 212.5 cm from where it should be, 209.0 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  104.273] [t34496] Script: fake hand 1 to the foe's head: grab point 116.8 cm from where it should be, 100.0 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  104.371] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  104.384] [t34496] Script: fake hand 0 to the foe's head: grab point 212.6 cm from where it should be, 209.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  104.384] [t34496] Script: fake hand 1 to the foe's head: grab point 116.8 cm from where it should be, 100.1 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  104.495] [t34496] Script: fake hand 0 to the foe's head: grab point 212.7 cm from where it should be, 209.2 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  104.496] [t34496] Script: fake hand 1 to the foe's head: grab point 116.9 cm from where it should be, 100.2 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  104.606] [t34496] Script: fake hand 0 to the foe's head: grab point 212.7 cm from where it should be, 209.2 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  104.606] [t34496] Script: fake hand 1 to the foe's head: grab point 116.9 cm from where it should be, 100.1 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  104.621] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  104.718] [t34496] Script: fake hand 0 to the foe's head: grab point 212.6 cm from where it should be, 209.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  104.718] [t34496] Script: fake hand 1 to the foe's head: grab point 116.8 cm from where it should be, 100.1 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  104.829] [t34496] Script: fake hand 0 to the foe's head: grab point 212.5 cm from where it should be, 209.0 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  104.829] [t34496] Script: fake hand 1 to the foe's head: grab point 116.8 cm from where it should be, 100.0 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1072, 168)
+[  104.872] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  104.940] [t34496] Script: fake hand 0 to the foe's head: grab point 212.3 cm from where it should be, 208.8 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  104.940] [t34496] Script: fake hand 1 to the foe's head: grab point 116.7 cm from where it should be, 99.9 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1072, 168)
+[  105.051] [t34496] Script: fake hand 0 to the foe's head: grab point 212.2 cm from where it should be, 208.6 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  105.052] [t34496] Script: fake hand 1 to the foe's head: grab point 116.6 cm from where it should be, 99.8 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1072, 168)
+[  105.135] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  105.162] [t34496] Script: fake hand 0 to the foe's head: grab point 212.0 cm from where it should be, 208.4 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  105.162] [t34496] Script: fake hand 1 to the foe's head: grab point 116.5 cm from where it should be, 99.7 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1072, 168)
+[  105.273] [t34496] Script: fake hand 0 to the foe's head: grab point 211.8 cm from where it should be, 208.3 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  105.273] [t34496] Script: fake hand 1 to the foe's head: grab point 116.4 cm from where it should be, 99.6 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1072, 168)
+[  105.384] [t34496] Script: fake hand 0 to the foe's head: grab point 211.7 cm from where it should be, 208.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  105.384] [t34496] Script: fake hand 1 to the foe's head: grab point 116.3 cm from where it should be, 99.5 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1072, 168)
+[  105.399] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  105.495] [t34496] Script: fake hand 0 to the foe's head: grab point 211.7 cm from where it should be, 208.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  105.495] [t34496] Script: fake hand 1 to the foe's head: grab point 116.3 cm from where it should be, 99.5 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1072, 168)
+[  105.606] [t34496] Script: fake hand 0 to the foe's head: grab point 211.7 cm from where it should be, 208.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  105.607] [t34496] Script: fake hand 1 to the foe's head: grab point 116.3 cm from where it should be, 99.5 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1072, 168)
+[  105.649] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  105.717] [t34496] Script: fake hand 0 to the foe's head: grab point 211.8 cm from where it should be, 208.2 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  105.718] [t34496] Script: fake hand 1 to the foe's head: grab point 116.3 cm from where it should be, 99.5 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1072, 168)
+[  105.829] [t34496] Script: fake hand 0 to the foe's head: grab point 211.9 cm from where it should be, 208.3 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  105.829] [t34496] Script: fake hand 1 to the foe's head: grab point 116.4 cm from where it should be, 99.6 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1072, 168)
+[  105.899] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  105.940] [t34496] Script: fake hand 0 to the foe's head: grab point 212.0 cm from where it should be, 208.5 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  105.940] [t34496] Script: fake hand 1 to the foe's head: grab point 116.5 cm from where it should be, 99.7 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1071, 168)
+[  106.051] [t34496] Script: fake hand 0 to the foe's head: grab point 212.2 cm from where it should be, 208.7 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  106.051] [t34496] Script: fake hand 1 to the foe's head: grab point 116.6 cm from where it should be, 99.9 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1071, 168)
+[  106.162] [t34496] Script: fake hand 0 to the foe's head: grab point 212.4 cm from where it should be, 208.9 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  106.162] [t34496] Script: fake hand 1 to the foe's head: grab point 116.7 cm from where it should be, 100.0 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1071, 168)
+[  106.163] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  106.273] [t34496] Perf inside (ms a frame, calls a frame): tick:watch_input 0.05 (1.0), tick:grab_button 0.32 (1.0), tick:test_room_tick 0.03 (1.0), pose:leg_guard 0.07 (1.0), pose:arms_and_log 0.12 (1.0), anim:pose_body 0.21 (1.0), after:weapon_spring_after_tick 0.11 (1.0), after:elbow_tick 0.03 (1.0)
+[  106.273] [t34496] Script: fake hand 0 to the foe's head: grab point 212.5 cm from where it should be, 209.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  106.273] [t34496] Script: fake hand 1 to the foe's head: grab point 116.8 cm from where it should be, 100.1 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  106.273] [t34496] WAIT TIMEOUT: neck_snaps = 1 (is 0) after 4.00 s - the two-handed wrench snaps his neck
+[  106.384] [t34496] Script: fake hand 0 to the foe's head: grab point 212.6 cm from where it should be, 209.2 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  106.384] [t34496] Script: fake hand 1 to the foe's head: grab point 116.9 cm from where it should be, 100.2 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  106.426] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  106.495] [t34496] Script: fake hand 0 to the foe's head: grab point 212.7 cm from where it should be, 209.2 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  106.495] [t34496] Script: fake hand 1 to the foe's head: grab point 116.9 cm from where it should be, 100.2 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  106.606] [t34496] Script: fake hand 0 to the foe's head: grab point 212.7 cm from where it should be, 209.2 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  106.606] [t34496] Script: fake hand 1 to the foe's head: grab point 116.9 cm from where it should be, 100.2 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  106.690] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  106.717] [t34496] Script: fake hand 0 to the foe's head: grab point 212.6 cm from where it should be, 209.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  106.718] [t34496] Script: fake hand 1 to the foe's head: grab point 116.8 cm from where it should be, 100.1 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  106.829] [t34496] Script: fake hand 0 to the foe's head: grab point 212.4 cm from where it should be, 208.9 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  106.829] [t34496] Script: fake hand 1 to the foe's head: grab point 116.8 cm from where it should be, 100.0 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  106.940] [t34496] Script: fake hand 0 to the foe's head: grab point 212.3 cm from where it should be, 208.8 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  106.940] [t34496] Script: fake hand 1 to the foe's head: grab point 116.7 cm from where it should be, 99.9 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1071, 168)
+[  106.941] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  107.051] [t34496] Script: fake hand 0 to the foe's head: grab point 212.1 cm from where it should be, 208.6 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  107.051] [t34496] Script: fake hand 1 to the foe's head: grab point 116.6 cm from where it should be, 99.8 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1071, 168)
+[  107.162] [t34496] Script: fake hand 0 to the foe's head: grab point 211.9 cm from where it should be, 208.4 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  107.162] [t34496] Script: fake hand 1 to the foe's head: grab point 116.5 cm from where it should be, 99.7 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1071, 168)
+[  107.204] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  107.273] [t34496] Script: fake hand 0 to the foe's head: grab point 211.8 cm from where it should be, 208.2 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  107.273] [t34496] Script: fake hand 1 to the foe's head: grab point 116.4 cm from where it should be, 99.6 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1071, 168)
+[  107.384] [t34496] Script: fake hand 0 to the foe's head: grab point 211.7 cm from where it should be, 208.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  107.384] [t34496] Script: fake hand 1 to the foe's head: grab point 116.3 cm from where it should be, 99.5 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1071, 168)
+[  107.468] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  107.495] [t34496] Script: fake hand 0 to the foe's head: grab point 211.6 cm from where it should be, 208.0 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  107.496] [t34496] Script: fake hand 1 to the foe's head: grab point 116.3 cm from where it should be, 99.4 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1071, 168)
+[  107.606] [t34496] Script: fake hand 0 to the foe's head: grab point 211.6 cm from where it should be, 208.0 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  107.607] [t34496] Script: fake hand 1 to the foe's head: grab point 116.3 cm from where it should be, 99.5 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1071, 168)
+[  107.717] [t34496] Script: fake hand 0 to the foe's head: grab point 211.7 cm from where it should be, 208.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  107.718] [t34496] Script: fake hand 1 to the foe's head: grab point 116.3 cm from where it should be, 99.5 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1071, 168)
+[  107.718] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  107.829] [t34496] Script: fake hand 0 to the foe's head: grab point 211.8 cm from where it should be, 208.3 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  107.829] [t34496] Script: fake hand 1 to the foe's head: grab point 116.4 cm from where it should be, 99.6 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1071, 168)
+[  107.940] [t34496] Script: fake hand 0 to the foe's head: grab point 212.0 cm from where it should be, 208.4 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  107.940] [t34496] Script: fake hand 1 to the foe's head: grab point 116.5 cm from where it should be, 99.7 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1071, 168)
+[  107.968] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  108.051] [t34496] Script: fake hand 0 to the foe's head: grab point 212.2 cm from where it should be, 208.6 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  108.051] [t34496] Script: fake hand 1 to the foe's head: grab point 116.6 cm from where it should be, 99.8 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1071, 168)
+[  108.162] [t34496] Script: fake hand 0 to the foe's head: grab point 212.3 cm from where it should be, 208.8 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  108.162] [t34496] Script: fake hand 1 to the foe's head: grab point 116.7 cm from where it should be, 100.0 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1071, 168)
+[  108.232] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  108.273] [t34496] Perf inside (ms a frame, calls a frame): tick:watch_input 0.05 (1.0), tick:grab_button 0.31 (1.0), tick:test_room_tick 0.03 (1.0), pose:leg_guard 0.07 (1.0), pose:arms_and_log 0.12 (1.0), anim:pose_body 0.21 (1.0), after:weapon_spring_after_tick 0.11 (1.0), after:elbow_tick 0.03 (1.0)
+[  108.273] [t34496] Script: fake hand 0 to the foe's head: grab point 212.5 cm from where it should be, 209.0 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  108.273] [t34496] Script: fake hand 1 to the foe's head: grab point 116.8 cm from where it should be, 100.1 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  108.384] [t34496] Script: fake hand 0 to the foe's head: grab point 212.6 cm from where it should be, 209.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  108.384] [t34496] Script: fake hand 1 to the foe's head: grab point 116.9 cm from where it should be, 100.1 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  108.482] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  108.495] [t34496] Script: fake hand 0 to the foe's head: grab point 212.6 cm from where it should be, 209.2 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  108.495] [t34496] Script: fake hand 1 to the foe's head: grab point 116.9 cm from where it should be, 100.2 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  108.607] [t34496] Script: fake hand 0 to the foe's head: grab point 212.6 cm from where it should be, 209.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  108.607] [t34496] Script: fake hand 1 to the foe's head: grab point 116.9 cm from where it should be, 100.1 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  108.717] [t34496] Script: fake hand 0 to the foe's head: grab point 212.5 cm from where it should be, 209.0 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  108.718] [t34496] Script: fake hand 1 to the foe's head: grab point 116.8 cm from where it should be, 100.1 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  108.733] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  108.829] [t34496] Script: fake hand 0 to the foe's head: grab point 212.4 cm from where it should be, 208.9 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  108.829] [t34496] Script: fake hand 1 to the foe's head: grab point 116.7 cm from where it should be, 100.0 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  108.940] [t34496] Script: fake hand 0 to the foe's head: grab point 212.2 cm from where it should be, 208.7 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  108.940] [t34496] Script: fake hand 1 to the foe's head: grab point 116.6 cm from where it should be, 99.9 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1071, 168)
+[  108.996] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  109.051] [t34496] Script: fake hand 0 to the foe's head: grab point 212.1 cm from where it should be, 208.5 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  109.051] [t34496] Script: fake hand 1 to the foe's head: grab point 116.5 cm from where it should be, 99.8 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1071, 168)
+[  109.162] [t34496] Script: fake hand 0 to the foe's head: grab point 211.9 cm from where it should be, 208.3 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  109.162] [t34496] Script: fake hand 1 to the foe's head: grab point 116.4 cm from where it should be, 99.7 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1071, 168)
+[  109.246] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  109.273] [t34496] Script: fake hand 0 to the foe's head: grab point 211.7 cm from where it should be, 208.2 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  109.273] [t34496] Script: fake hand 1 to the foe's head: grab point 116.4 cm from where it should be, 99.6 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1071, 168)
+[  109.384] [t34496] Script: fake hand 0 to the foe's head: grab point 211.6 cm from where it should be, 208.0 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  109.384] [t34496] Script: fake hand 1 to the foe's head: grab point 116.3 cm from where it should be, 99.5 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1071, 168)
+[  109.495] [t34496] Script: fake hand 0 to the foe's head: grab point 211.6 cm from where it should be, 208.0 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  109.495] [t34496] Script: fake hand 1 to the foe's head: grab point 116.3 cm from where it should be, 99.4 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1071, 168)
+[  109.510] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  109.606] [t34496] Script: fake hand 0 to the foe's head: grab point 211.6 cm from where it should be, 208.0 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  109.607] [t34496] Script: fake hand 1 to the foe's head: grab point 116.3 cm from where it should be, 99.5 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1071, 168)
+[  109.717] [t34496] Script: fake hand 0 to the foe's head: grab point 211.7 cm from where it should be, 208.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  109.718] [t34496] Script: fake hand 1 to the foe's head: grab point 116.3 cm from where it should be, 99.5 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1071, 168)
+[  109.760] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  109.829] [t34496] Script: fake hand 0 to the foe's head: grab point 211.8 cm from where it should be, 208.3 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (508, 1062, 168)
+[  109.829] [t34496] Script: fake hand 1 to the foe's head: grab point 116.4 cm from where it should be, 99.6 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (493, 1071, 168)
+[  109.940] [t34496] Script: fake hand 0 to the foe's head: grab point 212.0 cm from where it should be, 208.5 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  109.940] [t34496] Script: fake hand 1 to the foe's head: grab point 116.5 cm from where it should be, 99.7 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1071, 168)
+[  110.010] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  110.051] [t34496] Script: fake hand 0 to the foe's head: grab point 212.2 cm from where it should be, 208.6 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  110.051] [t34496] Script: fake hand 1 to the foe's head: grab point 116.6 cm from where it should be, 99.9 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1071, 168)
+[  110.162] [t34496] Script: fake hand 0 to the foe's head: grab point 212.3 cm from where it should be, 208.8 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  110.162] [t34496] Script: fake hand 1 to the foe's head: grab point 116.7 cm from where it should be, 100.0 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  110.273] [t34496] Perf inside (ms a frame, calls a frame): tick:watch_input 0.06 (1.0), tick:grab_button 0.32 (1.0), tick:test_room_tick 0.03 (1.0), pose:leg_guard 0.07 (1.0), pose:arms_and_log 0.13 (1.0), anim:pose_body 0.22 (1.0), after:weapon_spring_after_tick 0.11 (1.0), after:elbow_tick 0.03 (1.0)
+[  110.273] [t34496] Script: fake hand 0 to the foe's head: grab point 212.5 cm from where it should be, 209.0 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  110.273] [t34496] Script: fake hand 1 to the foe's head: grab point 116.8 cm from where it should be, 100.1 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  110.274] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  110.384] [t34496] Script: fake hand 0 to the foe's head: grab point 212.6 cm from where it should be, 209.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  110.384] [t34496] Script: fake hand 1 to the foe's head: grab point 116.9 cm from where it should be, 100.1 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  110.495] [t34496] Script: fake hand 0 to the foe's head: grab point 212.6 cm from where it should be, 209.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  110.495] [t34496] Script: fake hand 1 to the foe's head: grab point 116.9 cm from where it should be, 100.2 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  110.538] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  110.607] [t34496] Script: fake hand 0 to the foe's head: grab point 212.6 cm from where it should be, 209.1 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  110.607] [t34496] Script: fake hand 1 to the foe's head: grab point 116.9 cm from where it should be, 100.2 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  110.717] [t34496] Script: fake hand 0 to the foe's head: grab point 212.5 cm from where it should be, 209.0 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  110.718] [t34496] Script: fake hand 1 to the foe's head: grab point 116.8 cm from where it should be, 100.1 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  110.802] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  110.829] [t34496] Script: fake hand 0 to the foe's head: grab point 212.4 cm from where it should be, 208.9 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (506, 1062, 168)
+[  110.829] [t34496] Script: fake hand 1 to the foe's head: grab point 116.7 cm from where it should be, 100.0 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (491, 1071, 168)
+[  110.940] [t34496] Script: fake hand 0 to the foe's head: grab point 212.2 cm from where it should be, 208.7 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  110.940] [t34496] Script: fake hand 1 to the foe's head: grab point 116.6 cm from where it should be, 99.9 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1071, 168)
+[  111.051] [t34496] Script: fake hand 0 to the foe's head: grab point 212.0 cm from where it should be, 208.5 cm from its collision, shift (56, 25, -26) cm, player at (471, 889), foe bone at (507, 1062, 168)
+[  111.051] [t34496] Script: fake hand 1 to the foe's head: grab point 116.5 cm from where it should be, 99.8 cm from its collision, shift (-9, 95, -41) cm, player at (471, 889), foe bone at (492, 1071, 168)
+[  111.066] [t34496] Pose: wrists: left twist 12 deg, bend 63 deg; right twist -11 deg, bend 16 deg (twist before the forearm's share)
+[  111.079] [t34496] Script: 103 s: hsvr.case_end (06:56:25.758 UTC)
+[  111.079] [t34496] Case: end two_hand_head (#4): 3 check(s) passed, 5 failed; replay marked at the first failure
