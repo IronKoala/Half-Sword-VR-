@@ -8,7 +8,8 @@
 #        [--gain lag=2.5,trail=3,stop=3] [--turn-kinds mace1h,mace2h,axe1h,axe2h,sword2h,polearm]
 # --turn-kinds: for these kinds a trail note goes on turn (one hand) / turn_two (two hands), the turn's strength cap, as
 # "+X%" = value / (1 + X), never above 1. The Dec 13 ladder logs (saturation.md) showed their turn sits at that cap for most of
-# a swing (maces/axes 50-86% one hand, medium/giga 2H 98-100%), where the trail stiffness barely moves anything.
+# a swing (maces/axes 50-86% one hand, medium/giga 2H 98-100%), where the trail stiffness barely moves anything. Since Dec 13
+# turn scales the whole cap (migrate_turn_whole_cap.py converts an older ini first).
 # --gain: the weapon ladder (Dec 13) showed a stiffness step moves the measured feel far less than the step itself (trail keys
 # cut 9-12% moved the measured trail 0-7%; lag 10-15% moved the gap 4-7%): the hold's other limits (turn strength cap, swing
 # cap, the two hands' own spacing) carry most of it. So a note "+X%" is applied as +gain*X% to that param (and its _two), so
