@@ -34,7 +34,8 @@
 3.8:hsvr.hand_to_foe_bone 1 9 head 9 follow
 4.0:hsvr.hand_to_foe_bone 0 9 head 9 regrip
 4.0:hsvr.hand_to_foe_bone 1 9 head 9 regrip
-4.15:hsvr.foe_freeze 0
+# Only his neck and head are unfrozen (freeze 2): unfrozen whole, he fell or walked 0.5-4 m off before both hands held (5r52lg r4).
+4.15:hsvr.foe_freeze 2
 4.2:hsvr.squeeze 1 1
 4.2:hsvr.squeeze 0 1
 4.3:hsvr.wait grab_head_r = 1 5 0 his head is held (right)

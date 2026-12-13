@@ -34,4 +34,10 @@ hsvr.player_hold puts the player back where he stood every tick (head cases from
 2. run-suite.ps1 -Copy C:\HSTest\5r52lg -Dll <built dll> -List tools\pctest\cases\neck-grab\list-5r52lg-r4.txt -NoConfirm, three times.
 3. Evidence to tools/pctest/evidence/5r52lg/r4 as in r3, plus per case the count of "player_hold: player put back" lines and the largest value.
 
-ROUND r5: STOP (unless a later push replaces this line).
+ROUND r5: FOE STAYS FROZEN BUT FOR HIS NECK AND HEAD (test only, no install)
+r4: the unfrozen foe fell or walked 0.5-4 m off. "hsvr.foe_freeze 2" keeps every body kinematic except neck_01 and below (neck, head).
+1. Rebuild the tip (Half Sword closed). Report the dll SHA1.
+2. run-suite.ps1 -Copy C:\HSTest\5r52lg -Dll <built dll> -List tools\pctest\cases\neck-grab\list-5r52lg-r5.txt -NoConfirm, three times.
+3. Evidence to tools/pctest/evidence/5r52lg/r5 as in r4 (also per case the foe bone positions from the fake-hand lines after the squeeze: did he stay put?).
+
+ROUND r6: STOP (unless a later push replaces this line).

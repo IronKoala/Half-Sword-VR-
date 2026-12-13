@@ -45243,7 +45243,10 @@ namespace
             {
                 // Stab tests: 1 = every foe's body stops simulating and holds his animated pose (a
                 // standing target that placement and hits can't knock over); 0 = physics again.
-                bool freeze = atoi(entry.command.c_str() + 16) != 0;
+                // 2 = frozen except his neck and head (from neck_01 out): head-grab cases. Unfrozen whole, the rig's foe fell or walked
+                // off 0.5-4 m before both hands held his head (5r52lg r4); the game latches only simulating bones.
+                int fmode = atoi(entry.command.c_str() + 16);
+                bool freeze = fmode != 0;
                 UObject* player = nullptr;
                 find_pawn_mesh(&player);
                 std::vector<UObject*> foes;
@@ -45257,6 +45260,14 @@ namespace
                     Call sim(fm, STR("SetAllBodiesSimulatePhysics"));
                     sim.first_flag(!freeze);
                     sim.run();
+                    if (fmode == 2)
+                    {
+                        Call part(fm, STR("SetAllBodiesBelowSimulatePhysics"));
+                        part.name(STR("InBoneName"), bone_fname("neck_01"));
+                        part.flag(STR("bNewSimulate"), true);
+                        part.flag(STR("bIncludeSelf"), true);
+                        part.run();
+                    }
                     hsvr::Vec3 p = socket_location(fm, pelvis_bone);
                     if (!freeze && fm == g_settle_mesh && !g_settle_bone.empty())
                     {
@@ -45264,7 +45275,7 @@ namespace
                         g_settle_t0 = hsvr::now_seconds();
                         g_settle_moved.store(0.0);
                     }
-                    HSVR_LOG("Script: hsvr.foe_freeze %d: %ls, pelvis (%.0f, %.0f, %.0f)", (int)freeze, foe->GetName().c_str(), p.x, p.y, p.z);
+                    HSVR_LOG("Script: hsvr.foe_freeze %d: %ls, pelvis (%.0f, %.0f, %.0f)", fmode, foe->GetName().c_str(), p.x, p.y, p.z);
                 }
                 continue;
             }
