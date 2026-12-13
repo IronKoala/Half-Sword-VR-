@@ -1,0 +1,9 @@
+# stab-bounce (thread 0zf3lr, Dec 13 3:35 AM playtest marker 7 "why is my stab bouncing off"): a stuck thrust stays in until the
+# hand draws back out past the grip (or his body is moved > stab_yank_cm); run with -MaxFps 24 (his 10-foe fight) and 72.
+# Read per case: "Stab: right stick ... held open", "Hold: right hand pulls ... out of the wound (thrust, pulled back out|dragging him",
+# "Hold: right ... stays in the wound", "Stab: release: ... Release All Jammed Bones". Stick length = release t - stick t.
+thrust_1|../stuck-flat/steps-vr_thrust.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+thrust_2|../stuck-flat/steps-vr_thrust.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+thrust_low25|../stuck-flat/steps-vr_thrust_low25.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+side_pull|../xy9eao/steps-stuck_pull.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+side_pull_fast|../xy9eao/steps-stuck_pull_fast.txt|stab_log=1;test_room_foes=1;test_room_tier=0

@@ -22543,16 +22543,15 @@ namespace
         // ... Willie will let go based off of his grip strength". A blade stuck in someone comes out when the hand pulls it
         // (below); it never drags him.
         bool in_body = bool_property(h.weapon, STR("Stuck In Body"));
-        // The hand's place against the stuck blade when it stuck (in the blade's own frame), per side and stuck joint.
-        static Vec3 stick_off[2];
+        // Where the blade and his hand were when it stuck, per side and stuck joint.
+        static Vec3 stick_wound[2];
+        static double stick_out[2] = {0.0, 0.0};
         static UObject* stick_joint[2] = {nullptr, nullptr};
         static double yank_since[2] = {-1.0, -1.0};
-        static double drag_since[2] = {-1.0, -1.0};
         if (!in_body)
         {
             stick_joint[side] = nullptr;
             yank_since[side] = -1.0;
-            drag_since[side] = -1.0;
         }
         if (in_body && t >= 0.99 && g_pose.driver && !g_draw[side].active)
         {
@@ -22561,62 +22560,72 @@ namespace
             Vec3 off_now = hand_point - grip_at;
             RawArray* joints = value_ptr<RawArray>(h.weapon, STR("Stuck Constraints Array"));
             UObject* joint = joints && joints->Data && joints->Num > 0 ? static_cast<UObject*>(joints->Data[joints->Num - 1]) : nullptr;
-            if (joint != stick_joint[side])
-            {
-                stick_joint[side] = joint;
-                stick_off[side] = rot.inverse().rotate(off_now);
-                yank_since[side] = -1.0;
-                drag_since[side] = -1.0;
-            }
-            // Pulling out never drags him (Matthew 2026-12-10 05:50 playtest: "bring the stabbing back ... but just get rid of
-            // the blade dragging the body when you go to pull it out"): a pull past stab_yank_cm, any way but deeper, frees the
-            // blade at once with the game's own Release All Jammed Bones (what a flat player's next thrust press calls), and
-            // the hand keeps it. A body that falls or walks off the blade frees it the same way.
-            // The pull is how far the hand has moved against the blade SINCE IT STUCK, not the hold's lag: the hold trails the
-            // controller in every fast blow, so at the moment a blade sticks the hand is already 6-42 cm ahead of the grip
-            // (27ijkn round 3). Counting that lag as a pull let a lodged cut go on its first tick, with the edge still deep in
-            // him, and the blade carried on through his body (Dec 10 5:50 AM playtest m06: "Why is my sword just going through
-            // him?"). Thrust and cut alike (the game's Thrust? flag misses angled thrusts: 12 of 18 in round 4). Meanwhile the
-            // game's own keep test still lets a cut go once the edge is out of him, as in flat (0.01-0.42 s, median 0.03).
-            Vec3 pull = off_now - rot.rotate(stick_off[side]);
-            double pulled = length(pull);
-            // Into the wound (the jammed tip's forward); unknown = none, so every move counts as out.
+            // Into the wound (the jammed tip's forward) and the wound itself (the jammed tip, or the grip without one). The
+            // stuck joint holds the blade to his bone, so where the blade's stuck point goes, that part of his body goes.
             Vec3 into{};
+            Vec3 wound = grip_at;
             if (UObject* jt = object_property(h.weapon, STR("Jammed Tip")))
             {
                 Call f(jt, STR("GetForwardVector"));
                 f.run();
                 Vec3 fw = f.vec();
                 if (length(fw) > 0.5) into = fw * (1.0 / length(fw));
+                wound = component_location(jt);
             }
             bool has_into = length(into) > 0.5;
-            double out_along = has_into ? -dot(pull, into) : pulled; // the pull out along the wound (pommel side); negative = deeper
-            // A blade that can't follow the hand drags what it is stuck in: in a free blow the hold's lag closes within a few
-            // ticks, so a lag (any way but deeper) that stays past stab_yank_cm for stab_drag_free_s means the hold is pulling
-            // him along through the blade (27ijkn round 5: a blade in his upper arm held 0.9 s with the hand 40 cm off, his arm
-            // coming along, while the pull since the stick stayed under 10 cm because the hand was already ahead when it stuck).
-            double lag_out = has_into ? -dot(off_now, into) : length(off_now);
+            // How far your hand is back out along the wound from the blade's grip (negative = your hand is deeper in).
+            double out_now = has_into ? -dot(off_now, into) : 0.0;
+            if (joint != stick_joint[side])
+            {
+                stick_joint[side] = joint;
+                stick_wound[side] = wound;
+                stick_out[side] = out_now;
+                yank_since[side] = -1.0;
+            }
+            // Pulling out never drags him (Matthew 2026-12-10 05:50 playtest: "bring the stabbing back ... but just get rid of
+            // the blade dragging the body when you go to pull it out"). Two ways out, both what a real hand does:
+            // - Pulled back out: your hand is more than stab_yank_cm back out along the wound past the blade's grip (past where
+            //   it already was if it stuck with your hand behind the grip). Your hand being off to the side, or still deeper in
+            //   than the blade got (the hold trails a fast thrust: 26-42 cm at the moment of the stick in the Dec 13 playtest),
+            //   is not a pull: the blade stays in until you draw your hand back past it. Before, the hand's offset from the
+            //   grip was compared against its offset at the stick in the blade's turning frame, so the blade swinging about
+            //   the wound and the hand moving on sideways read as a 10 cm "pull" and the game let every stab go about 0.1 s
+            //   after it stuck (Dec 13 3:35 AM playtest marker 7 "why is my stab bouncing off": 47 thrusts, out along the
+            //   wound -16 to +16 cm, most within 0.1 s).
+            // - Dragging him: your hand pulls any way but deeper and the blade's stuck point (his body there) has moved more
+            //   than stab_yank_cm, not deeper, since it stuck (so a body that walks or falls off the blade frees it too) (Dec 9 evening: a sword stuck in a foe dragged him when the hand went
+            //   up and sideways; 27ijkn round 5: a blade in his upper arm with his arm coming along). His body moving with
+            //   the blade is the drag itself, so the blade lets go once he is moved, not while the hold merely lags.
+            // Either one frees the blade with the game's own Release All Jammed Bones (what a flat player's next thrust press
+            // calls), and the hand keeps it. A body that falls or walks off the blade frees it the same way.
+            Vec3 moved = wound - stick_wound[side];
+            double off_len = length(off_now);
+            Vec3 pull_dir = off_len > 1e-3 ? off_now * (1.0 / off_len) : Vec3{};
+            double dragged = dot(moved, pull_dir);
+            bool hand_not_deeper = !has_into || out_now > -0.5 * off_len;
+            bool not_pushed_deeper = !has_into || -dot(moved, into) > -0.5 * length(moved);
+            bool pulled_out = has_into && cfg.stab_yank_cm > 0.0 && out_now > (std::max)(0.0, stick_out[side]) + cfg.stab_yank_cm;
+            bool dragging = cfg.stab_yank_cm > 0.0 && hand_not_deeper && not_pushed_deeper && length(moved) > cfg.stab_yank_cm;
+            bool pulling = pulled_out || dragging;
             double tn = now_seconds();
-            bool lagging = cfg.stab_drag_free_s > 0.0 && length(off_now) > cfg.stab_yank_cm && lag_out > -0.5 * length(off_now);
-            if (!lagging) drag_since[side] = -1.0;
-            else if (drag_since[side] < 0.0) drag_since[side] = tn;
-            bool dragging = lagging && tn - drag_since[side] >= cfg.stab_drag_free_s;
-            bool pulling = cfg.stab_yank_cm > 0.0 && (cfg.stab_yank_any_way ? (pulled > cfg.stab_yank_cm && out_along > -0.5 * pulled) : out_along > cfg.stab_yank_cm);
             if (pulling && yank_since[side] < 0.0) yank_since[side] = tn;
             if (!pulling) yank_since[side] = -1.0;
-            if ((pulling && tn - yank_since[side] >= cfg.stab_yank_s) || dragging)
+            if (pulling && tn - yank_since[side] >= cfg.stab_yank_s)
             {
                 const char* kind = stuck_is_thrust(h.weapon) ? "thrust" : "cut"; // before the release clears the joint
                 if (release_jammed(h.weapon)) // a frame-young stick: next tick
                 {
-                    HSVR_LOG("Hold: %s hand pulls %ls out of the wound (%s, %s; pulled %.0f cm since it stuck, %.0f out along it; hand %.0f cm from the grip "
-                             "for %.2f s)",
-                             side == 0 ? "left" : "right", h.weapon->GetName().c_str(), kind, dragging && !pulling ? "held off" : "pulled", pulled, out_along,
-                             length(off_now), drag_since[side] >= 0.0 ? tn - drag_since[side] : 0.0);
+                    HSVR_LOG("Hold: %s hand pulls %ls out of the wound (%s, %s; hand %.0f cm back out along it past the grip (%.0f when it stuck), "
+                             "blade's stuck point moved %.0f cm, %.0f toward your hand; hand %.0f cm from the grip)",
+                             side == 0 ? "left" : "right", h.weapon->GetName().c_str(), kind, pulled_out ? "pulled back out" : "dragging him", out_now,
+                             stick_out[side], length(moved), dragged, off_len);
                     yank_since[side] = -1.0;
-                    drag_since[side] = -1.0;
                 }
             }
+            else
+                HSVR_LOG_EVERY(0.1, "Hold: %s %ls stays in the wound: hand %.0f cm back out along it past the grip (%.0f when it stuck), %.0f cm from "
+                               "the grip; blade's stuck point moved %.0f cm toward your hand (%.0f in all)",
+                               side == 0 ? "left" : "right", h.weapon->GetName().c_str(), out_now, stick_out[side], off_len, dragged, length(moved));
         }
         if (follows)
         {

@@ -599,13 +599,12 @@ namespace hsvr
         // turns a one-handed weapon end for end at the same spot on its handle, gliding over grip_flip_s.
         bool grip_flip = true;
         bool grip_flip_short_only = true; // only daggers, short swords and one-handed swords flip (Matthew 2026-11-21)
-        // A blade stuck in someone comes out when your hand pulls more than stab_yank_cm from its grip for stab_yank_s
-        // (0 = never). Matthew 2026-12-10: pulling out must never drag the body (was 35 cm for 0.25 s, plus stab_drag).
+        // A blade stuck in someone comes out when your hand is more than stab_yank_cm back out along the wound past the
+        // blade's grip, or when his body at the stuck point has been moved more than stab_yank_cm (not deeper) while your
+        // hand pulls, for stab_yank_s (0 = never). Matthew 2026-12-10: pulling out must never drag the body. Dec 13: a hand
+        // that is only off to the side or still deeper than the blade does not pull it out (stabs bounced out after 0.1 s).
         double stab_yank_cm = 10.0;
-        bool stab_yank_any_way = true; // the pull counts in any direction but deeper (0 = only straight back out along the wound)
         double stab_yank_s = 0.0;
-        // ...or when the hand stays more than stab_yank_cm off the stuck blade's grip (not deeper) this long (s; 0 = off).
-        double stab_drag_free_s = 0.3;
         double grip_flip_open_hand = 1.0; // Matthew 2026-12-07: the hand opens as the flip starts, closed by its end (0 = off, 1 = fully open mid-turn)
         double grip_flip_s = 0.4; // Matthew 2026-11-21: 0.3 flipped too fast, 25% slower
         double grip_flip_tap_s = 0.4;

@@ -643,7 +643,7 @@ LAYOUT = [
         ('stab_start_depth_cm', 'A freshly stuck blade is set this deep (cm; 0 = off).'),
         ('stab_start_depth_per_ms', 'Plus this many cm per cm/s of thrust speed.'),
         ('stab_start_depth_max_cm', 'At most this deep (cm).'),
-        ('stab_yank_cm', 'A stuck blade is torn out when your hand is this far from its grip (cm; 0 = never)...'),
+        ('stab_yank_cm', 'A stuck blade comes out when your hand is this far back out past its grip, or his body there is moved this far (cm; 0 = never)...'),
         ('stab_yank_s', '...for this long (s).'),
         ('pose_hold_stuck_force_scale', 'Hold strength while the weapon is stuck in a body (share).'),
         ('hit_assist', "Your arm's mass behind every other hit."),

@@ -756,9 +756,7 @@ namespace hsvr
         flag("grip_flip", c.grip_flip);
         flag("grip_flip_short_only", c.grip_flip_short_only);
         num("stab_yank_cm", c.stab_yank_cm);
-        flag("stab_yank_any_way", c.stab_yank_any_way);
         num("stab_yank_s", c.stab_yank_s);
-        num("stab_drag_free_s", c.stab_drag_free_s);
         num("grip_flip_s", c.grip_flip_s);
         num("grip_flip_open_hand", c.grip_flip_open_hand);
         num("grip_flip_tap_s", c.grip_flip_tap_s);
