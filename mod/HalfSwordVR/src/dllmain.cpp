@@ -8821,14 +8821,8 @@ namespace
         FreeGrip free;
         bool handle_slide = false;     // sliding along its handle this tick (axial momentum kept)
         int handle_end = 0;            // the slide stopped at the handle's low (-1) or high (+1) end: held there until the hand is back in by 1.5 cm
-        hsvr::Vec3 vel_f, ang_f;       // the hand's velocity and spin at the point held, smoothed
-        bool vel_f_set = false;
-        hsvr::Vec3 handle_axis;        // that handle's line, world
-        double handle_keep = 0.0;      // how much of its own motion along the line it keeps (0..1)
         bool handle_sliding_logged = false;
         double handle_damp = 0.0;      // the slide's damper along the handle (N s/m), from the trigger
-        double wrist_tcap_nm = -1.0;   // the old hold's turning limit this tick with its wrist stop (N m; -1 = none)
-        double shoulder_cap_n = -1.0;  // the shoulder's limit on each held point's pull this tick (N; -1 = none)
         bool flipped = false;          // turned end for end by the grip flip (for the log)
         // The grip flip's turn: the grip it started from, when, how long, on which weapon (the hold's target
         // turns from it to the new grip about one fixed axis, eased, instead of jumping there).
@@ -8853,23 +8847,8 @@ namespace
         // and how much of that the hand took (0 follows the controller, 1 sits on the weapon).
         double blocked_cm = 0.0, on_weapon = 0.0;
         double started = -1.0;        // when this hand began holding this weapon
-        // Contact, from the physics' answer: where the hold sent the weapon's centre of mass last tick
-        // against where it got to. Free, it gets there (within gravity's share of a step); something in
-        // the way (the floor, a body, a shield) stops it short. The stuck rule needs this, so a weapon
-        // that only lags (a long spear swinging up at the hand's torque limit) is never let go.
-        bool have_expected = false;
-        hsvr::Vec3 expected_com;
-        // Where it really was last tick (measured velocity while it is stopped, pose_hold_measured_v).
-        bool have_prev_pose = false;
-        hsvr::Vec3 prev_com;
-        hsvr::Quat prev_rot;
-        double prev_t = 0.0;
-        UObject* prev_item = nullptr;
         hsvr::Vec3 last_set_v, last_set_w;
-        std::string last_responses;
-        double miss_cm = 0.0, last_contact = -100.0;
-        double self_checked_at = -1.0; // the stop the own-body check last looked at
-        bool self_blocked = false;
+        double miss_cm = 0.0;
         double last_blocked_cm = -1.0; // last tick's blocked_cm (a weapon still coming is not stuck)
         int two_turner = -1;            // two hands (B&S): which hand's joint turns it (for the log)
         const char* two_why = nullptr;
@@ -11611,8 +11590,6 @@ namespace
         bool active = false;
         int main = 1, second = 0;
         UObject* weapon = nullptr;
-        hsvr::Quat last_rot;       // last tick's two-hand target turn (diagnostics: how far it jumps per tick)
-        bool have_last_rot = false;
         double z = 0.0;            // the second hand's spot along the weapon, cm from the game's grip point
         bool on_blade = false;
         hsvr::Vec3 local{0, 0, 0}; // that spot in BaseMesh's frame (set by the hold each tick)
@@ -11629,9 +11606,8 @@ namespace
         hsvr::Vec3 ha, hb;
         double t = 0.0;
         std::string handle;
-        double couple = 0.0; // the second hand's force x the hands' distance on the weapon (kg cm^2/s^2), this tick
-        // B&S hold: the second hand's palm point (world), its velocity, and its spot on the weapon (BaseMesh frame).
-        hsvr::Vec3 bs_p2, bs_vel, bs_local;
+        // B&S hold: the second hand's palm point (world) and its spot on the weapon (BaseMesh frame).
+        hsvr::Vec3 bs_p2, bs_local;
         bool bs_valid = false;
         double slide_c = 300.0; // its slide damper (N s/m) this tick, from its trigger (B&S 300 .. 20)
         int take = 0;           // which take this is (B&S decides the turning hand when a hand grabs, lets go or slides)
@@ -27044,7 +27020,6 @@ namespace
                 if (!at_end)
                 {
                     h.handle_slide = true;
-                    h.handle_axis = bq.rotate(normalized(ab));
                     // B&S (Handle.cs UpdateSliding): the axis drive's damper goes 300 -> 20 N s/m as the trigger
                     // goes 0.2 -> 1 (Utils.CalculateRatio, clamped).
                     double bs_sq = (std::min)(1.0, (std::max)(0.0, (trig - 0.2) / 0.8));
@@ -28050,9 +28025,6 @@ namespace
                 std::wstring n = p->GetName();
                 if (n == STR("OtherActor") || n == STR("Other Actor")) other_actor = *reinterpret_cast<UObject**>(locals + p->GetOffset_Internal());
             }
-            if (other_actor != pawn)
-                for (int s = 0; s < 2; ++s)
-                    if (g_hold[s].weapon == weapon) g_hold[s].last_contact = now_seconds();
             if (other_actor && other_actor != pawn && other_actor != weapon) foe_blow_touch(weapon, other_actor, pawn);
             // Blade on blade: his held weapon against another Willie or a weapon in another Willie's hands (either side of the
             // hit can be his: this hook runs for his weapon's hits and for any weapon hitting his).
