@@ -263,7 +263,6 @@ namespace hsvr
         // Tests of the unknown-build note: ignore the built-in tested-build list / read the Steam manifest as if the game lived here.
         bool dev_build_forget_builtin = false;
         std::string dev_build_game_root = "";
-        bool dev_cap_diag = false; // tests: one "CapDiag" log line per tick of a flat-arm hold (drives, caps, loads); changes nothing
         bool dev_overswing = false; // tests: measure the weapon's overswing past the hand after the hand stops sharply (hsvr.expect over_*); changes nothing
         double dev_fake_yaw = 0.0;
         double dev_fake_pitch = 0.0;
@@ -631,12 +630,6 @@ namespace hsvr
         double grip_flip_tap_s = 0.4;
         double stab_wound_settle_s = 0.2; // no pulling out for this long after it goes in
         double stab_wound_settle_max_s = 0.8; // a young stick is held open until the game's own keep trace passes, at most this long
-        // A blade the game has just stuck is set this far into the wound along its tip (cm), plus
-        // stab_start_depth_per_ms cm for each cm/s of the controller along it, at most _max_cm
-        // (the game's stuck joint lets the blade slide 5 cm along a thrust).
-        double stab_start_depth_cm = 0.0; // 0 = off (stab-test11: a teleport into the wound made it let go)
-        double stab_start_depth_per_ms = 0.01;
-        double stab_start_depth_max_cm = 4.5;
         // A worn helmet's collision is not part of his body mesh: the game welds it onto CM_Helmet, which
         // pose_hold_ignore_body doesn't cover. On: the held weapon ignores that too (his own only).
         bool pose_hold_ignore_own_helmet = true;
@@ -925,9 +918,8 @@ namespace hsvr
         // Two hands on one weapon (B&S rules): squeeze the free hand on a weapon the other hand holds,
         // on its grip or anywhere along its blade (half-swording, Matthew 2026-11-18). Each hand then has
         // its own joint on its own spot (THE HOLD). The blade handle starts pose_two_hand_blade_gap_cm
-        // past the guard. (pose_two_hand_strength: unused, kept for old inis.)
+        // past the guard.
         bool pose_two_hand = true;
-        double pose_two_hand_strength = 2.0;
         double pose_two_hand_blade_gap_cm = 3.0;
         double pose_two_hand_reach_cm = 6.0; // how far from the zones a squeeze still lands on them
         // Flat's off-hand rules (Willie's event graph) on the second hand: it comes off the weapon at
@@ -1012,7 +1004,6 @@ namespace hsvr
         // zone, Interactable.touchRadius 0.1 m): a squeeze within this distance of any part of it takes it,
         // and the hand lands on its nearest handle (Matthew 2026-11-21: "I can't grab weapons off my hip").
         double pose_draw_zone_cm = 10.0;
-        double pose_draw_settle_s = 0.15;
         bool pose_draw_fit_length = true;
         double pose_draw_fit_margin_cm = -1.0;
         bool pose_holster_free_spot = true;
@@ -1072,7 +1063,6 @@ namespace hsvr
         // The swing feed's aim (the game's mouse aim disc) is centred on his posed chest (1), not his capsule (0, before Dec 13: the
         // guard hand sat high on the disc, its target past the rim, and swings almost never reached the game's swing charge).
         bool pose_swing_aim_from_chest = true;
-        double pose_swing_speed_fall_s = 0.15;
         // The second hand turns with the weapon (locked onto it as the first hand holds it, mirrored)
         // instead of with your controller.
         bool pose_two_hand_lock_rotation = true;

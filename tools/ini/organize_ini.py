@@ -386,7 +386,6 @@ LAYOUT = [
     ]),
     ('Two hands on one weapon', '', [
         ('pose_two_hand', '1 = squeeze the free hand on a weapon the other hand holds to hold it with both (grip or blade).'),
-        ('pose_two_hand_strength', 'Two hands on one weapon hold this many times as strong.'),
         ('pose_two_hand_twist_only', '1 = with two hands the turning hand only rolls the weapon; your two hands point it.'),
         ('pose_two_hand_joint_both_turn', 'Engine-joint hold, both hands on fixed grips (crossbow, sword grip zones): 1 = both wrists turn the weapon, each toward its own hand; 0 = the first hand only rolls it (lags and creeps back toward the line between the hands).'),
         ('pose_two_hand_joint_line', '1 = two hands on the joint hold: the weapon lies along the line between your hands, rolled as your main hand has it, and both hands hold that one pose (no tug of war between them). 0 = the older two-hand modes below.'),
@@ -569,7 +568,6 @@ LAYOUT = [
         ('pose_draw', "1 = squeeze near a sheathed weapon's grip to draw it."),
         ('pose_draw_touch_cm', "A squeeze this near a scabbarded weapon's grip on your belt draws it (cm)."),
         ('pose_draw_zone_cm', 'A squeeze this near any part of a belt weapon without a scabbard, or a shield on your back, takes it off you (cm).'),
-        ('pose_draw_settle_s', 'A drawn weapon eases into the hand over this long (s).'),
         ('pose_draw_step_cm', 'Most it moves along the scabbard per tick (cm).'),
         ('pose_draw_swivel', "1 = a drawn blade comes out as far as your hand is from the scabbard's mouth (the scabbard swivels toward your hand), so a cross draw from the far hip comes free; 0 = only as far as your hand goes along the scabbard's line."),
         ('pose_draw_force_scale', 'Hold strength while drawing or sheathing (share).'),
@@ -625,7 +623,6 @@ LAYOUT = [
                                 'facing, so the swinging hand\'s aim gives that twist: this many degrees at the aim\'s edge (flat ~7). 0 = off.'),
         ('pose_swing_from_chest', '1 = hand swing speed is measured against his chest (0 = against his capsule).'),
         ('pose_swing_aim_from_chest', '1 = the swing feed\'s aim disc is centred on his chest (0 = on his capsule, before Dec 13).'),
-        ('pose_swing_speed_fall_s', 'How fast the swing speed falls off (s).'),
     ]),
     ('Stabbing, cutting, hits', '', [
         ('stab_assist', "1 = a thrust gets his arm's mass behind it so the game's stab rule can pass."),
@@ -644,9 +641,6 @@ LAYOUT = [
         ('stab_wound_settle_s', 'No pulling out for this long after it goes in (s).'),
         ('stab_wound_settle_max_s', 'A fresh stick held open until the game confirms it, at most this long (s).'),
         ('stab_wound_entry_cms', 'Speed it is carried in meanwhile (cm/s).'),
-        ('stab_start_depth_cm', 'A freshly stuck blade is set this deep (cm; 0 = off).'),
-        ('stab_start_depth_per_ms', 'Plus this many cm per cm/s of thrust speed.'),
-        ('stab_start_depth_max_cm', 'At most this deep (cm).'),
         ('stab_yank_cm', 'A stuck blade comes out when your hand is this far back out past its grip, or his body there is moved this far (cm; 0 = never)...'),
         ('stab_yank_s', '...for this long (s).'),
         ('pose_hold_stuck_force_scale', 'Hold strength while the weapon is stuck in a body (share).'),
