@@ -218,3 +218,17 @@ everything else part by part ("Injury: your left arm hangs by the game's physics
 5. INSTALL if every case passes its checks, at most 1 of 8 forearm holds breaks, posed pelvis/foot speeds stay under ~20 cm/s, no
    pelvis_abs_z below -5, fps within 1 of round 34: back up dll + ini + save (backup-<UTC>-install-fyu1tc-<commit8>), copy main.dll, ini
    unchanged, standing authorization as before. Commit + push. KEEP POLLING.
+
+ROUND 39: DO CUT-OFF PARTS EVER DROP OFF IN FLAT, AND DOES VR MATCH? (no build change needed; no install). Matthew asked "But don't the
+limbs fall off sometimes?". Answer from the private game notes + a flat vs VR test on the INSTALLED build.
+1. Private game notes (private; plain words in the report, no offsets or code): after a cut, every way the game lets the cut-off part come
+   away from the stump: the hold's break threshold per part (forearm/calf 150000, foot 75000; which part gets 0 = breaks at once, and
+   which "upper-body" part gets 200000 or 0 and on what condition), any timer, later hit or event that breaks/destroys the hold or the
+   copy, and any part the game never holds at all (e.g. head, hand, upper arm?). Does it depend on the cut (sever vs partial)?
+2. Installed check (expect E5EACBF2 or newer that contains fyu1tc). Half Sword not running; at most one other test game.
+   Build nothing: use the installed dll (run-suite with the installed main.dll).
+3. run-suite.ps1 -Copy C:\HSTest\fyu1tc -List tools\pctest\cases\leg-injury\list-r39.txt (forearm/calf/foot/thigh x flat/VR x 3).
+4. docs/research/fyu1tc/round39.md (plain words; check_private.py passes): table per part and mode: held / dropped off (hold broken,
+   copy on the floor), when, peak hold force, copy distance from the stump at 0.5 / 2 / 5 s. Then the game-logic answers, and a short
+   plain conclusion: which parts flat drops and when, and whether VR now does the same (any VR-only drops left = mod-caused).
+   Commit + push. KEEP POLLING.

@@ -1,0 +1,25 @@
+# Round 39 (fyu1tc): flat vs VR, does each cut-off part stay hanging or drop off, 3 runs each, installed build
+r39_flat_forearm_1|steps-r39_flat_forearm.txt
+r39_flat_forearm_2|steps-r39_flat_forearm.txt
+r39_flat_forearm_3|steps-r39_flat_forearm.txt
+r39_vr_forearm_1|steps-r39_vr_forearm.txt
+r39_vr_forearm_2|steps-r39_vr_forearm.txt
+r39_vr_forearm_3|steps-r39_vr_forearm.txt
+r39_flat_calf_1|steps-r39_flat_calf.txt
+r39_flat_calf_2|steps-r39_flat_calf.txt
+r39_flat_calf_3|steps-r39_flat_calf.txt
+r39_vr_calf_1|steps-r39_vr_calf.txt
+r39_vr_calf_2|steps-r39_vr_calf.txt
+r39_vr_calf_3|steps-r39_vr_calf.txt
+r39_flat_foot_1|steps-r39_flat_foot.txt
+r39_flat_foot_2|steps-r39_flat_foot.txt
+r39_flat_foot_3|steps-r39_flat_foot.txt
+r39_vr_foot_1|steps-r39_vr_foot.txt
+r39_vr_foot_2|steps-r39_vr_foot.txt
+r39_vr_foot_3|steps-r39_vr_foot.txt
+r39_flat_thigh_1|steps-r39_flat_thigh.txt
+r39_flat_thigh_2|steps-r39_flat_thigh.txt
+r39_flat_thigh_3|steps-r39_flat_thigh.txt
+r39_vr_thigh_1|steps-r39_vr_thigh.txt
+r39_vr_thigh_2|steps-r39_vr_thigh.txt
+r39_vr_thigh_3|steps-r39_vr_thigh.txt
