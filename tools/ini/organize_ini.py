@@ -622,6 +622,7 @@ LAYOUT = [
                                 'its Rest Rate (resting regrowth, food and water use, heat) by that twist. In VR his hips stay on his '
                                 'facing, so the swinging hand\'s aim gives that twist: this many degrees at the aim\'s edge (flat ~7). 0 = off.'),
         ('pose_swing_from_chest', '1 = hand swing speed is measured against his chest (0 = against his capsule).'),
+        ('pose_swing_aim_from_chest', '1 = the swing feed\'s aim disc is centred on his chest (0 = on his capsule, before Dec 13).'),
         ('pose_swing_speed_fall_s', 'How fast the swing speed falls off (s).'),
     ]),
     ('Stabbing, cutting, hits', '', [
