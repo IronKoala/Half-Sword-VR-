@@ -28544,6 +28544,51 @@ namespace
             if (!(m_item > 0.0)) m_item = body_part_mass(item_comp, FName());
         }
         double m_mine = body_part_mass(my_comp, bone) * (std::max)(0.0, cfg.player_body_contact_mass_scale);
+        // A weapon (anything with the game's weapon graph): the game passes Hit Velocity = the bigger of the weapon's own
+        // last-tick velocity ("Weapon Velocity", stored before this step's contact) and the contact's Normal Impulse vector,
+        // times the weapon's parry/held factors. On a posed body that Normal Impulse is the push-out, and its vector points
+        // out of you, so reading Hit Velocity as the item's speed made a 2649 cm/s halberd blow read "closing 0" and be
+        // zeroed (Dec 13 fight: 136 of 152 foe weapon touches zeroed, 72 of them at 500+ cm/s). Here only the part the
+        // posed body changes is swapped: the contact impulse becomes what a simulated body would give (reduced mass x the
+        // weapon's own speed into you); the weapon's own velocity stays exactly as the flat game counts it, unless it is
+        // moving straight out of you (an item your body shoved away last step: within 45 deg of the normal, outward).
+        if (!scenery && cfg.player_item_contact_weapon_velocity)
+            if (FProperty* wvp = prop_chain(item, STR("Weapon Velocity")))
+                if (FProperty* nip = prop_chain(item, STR("Normal Impulse")))
+                {
+                    double t[3];
+                    read_three(reinterpret_cast<uint8_t*>(item) + wvp->GetOffset_Internal(), wvp, t);
+                    Vec3 wv{t[0], t[1], t[2]};
+                    read_three(reinterpret_cast<uint8_t*>(item) + nip->GetOffset_Internal(), nip, t);
+                    Vec3 nis{t[0], t[1], t[2]};
+                    const double wv_len = length(wv), ni_len = length(nis);
+                    const double wv_in = -dot(wv, n_out); // its own speed into you
+                    const bool shoved_out = wv_len > 1.0 && dot(wv, n_out) > 0.7 * wv_len;
+                    const double mu_w = m_item > 0.0 && m_mine > 0.0 ? m_item * m_mine / (m_item + m_mine) : 0.0;
+                    const double ni_cap = mu_w * (std::max)(0.0, wv_in);
+                    const double ki = ni_len > 1e-6 ? (std::min)(1.0, ni_cap / ni_len) : 1.0;
+                    const double picked_vr = (std::max)(wv_len, ni_len);
+                    if (picked_vr > 1.0 && mu_w > 0.0)
+                    {
+                        const double f = speed / picked_vr; // the game's own parry / held factors on Hit Velocity
+                        Vec3 wv_eff = shoved_out ? Vec3{} : wv;
+                        Vec3 ni_flat = nis * ki;
+                        Vec3 pick = length(wv_eff) > length(ni_flat) ? wv_eff : ni_flat;
+                        Vec3 v_new = pick * f;
+                        Vec3 i_new = imp * ki;
+                        if (cfg.knock_on && wv_in > 1.0) knock_add_impulse(n_out * (-length(i_new)) * cfg.knock_item_scale);
+                        if (length(v_new) >= speed - 1.0 && length(i_new) >= impulse - 1.0) return; // a real blow: untouched
+                        write_three(locals + P.vel->GetOffset_Internal(), P.vel, v_new.x, v_new.y, v_new.z);
+                        write_three(locals + P.imp->GetOffset_Internal(), P.imp, i_new.x, i_new.y, i_new.z);
+                        if (cfg.player_body_contact_log && (speed >= 200.0 || impulse >= 300.0))
+                            HSVR_LOG_EVERY(0.2, "Pinned item: %ls on your %ls: velocity %.0f -> %.0f cm/s, impulse %.0f -> %.0f (weapon's own %.0f cm/s, %.0f into you%s; "
+                                                "contact %.0f -> %.0f, item %.1f kg, part %.1f kg%s)",
+                                           item->GetName().c_str(), bone.ToString().c_str(), speed, length(v_new), impulse, length(i_new), wv_len, wv_in,
+                                           shoved_out ? ", shoved out of you: not counted" : "", ni_len, ni_len * ki, m_item, m_mine,
+                                           flipped ? ", normal turned out of you" : "");
+                        return;
+                    }
+                }
         double new_impulse = impulse;
         if (scenery && m_mine > 0.0) new_impulse = (std::min)(impulse, m_mine * closing); // it doesn't give: your part's own mass
         else if (m_item > 0.0 && m_mine > 0.0) new_impulse = (std::min)(impulse, m_item * m_mine / (m_item + m_mine) * closing);
@@ -47225,8 +47270,11 @@ namespace
                 // your head at <cm/s> coming straight at your face, made as the weapon's own Deal Complex Damage call
                 // on you, with the contact normal out of you (sign 1) or into you (-1, as 76 of 112 of his 12-07
                 // fight blows came). Tests player_item_contact_speed without a foe that has to land a blow.
-                double speed = 1000.0, sign = 1.0;
-                sscanf(entry.command.c_str() + 12, "%lf %lf", &speed, &sign);
+                // Optional 3rd <push-out>: as the game's weapon graph sends it on a posed body: the weapon's own last-tick
+                // velocity (its "Weapon Velocity") is <cm/s> into you (negative: moving out of you), its contact Normal
+                // Impulse is <push-out> out of you, and Hit Velocity is the bigger of the two x 0.75 (a held weapon).
+                double speed = 1000.0, sign = 1.0, pushout = 0.0;
+                sscanf(entry.command.c_str() + 12, "%lf %lf %lf", &speed, &sign, &pushout);
                 UObject* pawn = nullptr;
                 find_pawn_mesh(&pawn);
                 UObject* me = pawn ? object_property(pawn, STR("Mesh")) : nullptr;
@@ -47259,6 +47307,14 @@ namespace
                 hsvr::Vec3 fwd = fwc.vec();
                 hsvr::Vec3 at = head + fwd * 8.0;
                 hsvr::Vec3 v = fwd * -speed, iv = v * 1.4, nrm = fwd * sign;
+                if (pushout > 0.0)
+                {
+                    hsvr::Vec3 ni = fwd * pushout, wv = fwd * -speed;
+                    if (FProperty* p = prop_chain(weapon, STR("Weapon Velocity"))) write_three(reinterpret_cast<uint8_t*>(weapon) + p->GetOffset_Internal(), p, wv.x, wv.y, wv.z);
+                    if (FProperty* p = prop_chain(weapon, STR("Normal Impulse"))) write_three(reinterpret_cast<uint8_t*>(weapon) + p->GetOffset_Internal(), p, ni.x, ni.y, ni.z);
+                    v = (std::fabs(speed) > pushout ? wv : ni) * 0.75;
+                    iv = ni;
+                }
                 Call dc(pawn, STR("Deal Complex Damage"));
                 if (!dc.fn) continue;
                 uint8_t* base = dc.buffer.data();
