@@ -25854,8 +25854,8 @@ namespace
         {
             double t = body && g_body_grab[side].on ? g_body_grab[side].grip_t : k_grip_t_healthy * (std::min)(1.0, arm);
             double cap = (std::max)(0.0, t) / (0.005 * 100.0) * (std::max)(0.0, cfg.pose_grab_flat_reach_cap_x);
-            double pull = (std::min)((std::max)(0.0, cfg.pose_grab_flat_reach_k) * past, cap);
-            want = want + normalized(sh - held) * (pull / k);
+            double pull = (std::min)((std::max)(0.0, cfg.pose_grab_flat_reach_k) * past * 0.01, cap); // N (past in cm)
+            want = want + normalized(sh - held) * (pull / k * 100.0);                                    // cm
         }
         tgt = r0.inverse().rotate(x1 - want);
         for (const TCHAR* fn : {STR("SetLinearXLimit"), STR("SetLinearYLimit"), STR("SetLinearZLimit")})
