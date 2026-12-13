@@ -364,6 +364,11 @@ namespace hsvr
         text("heading", c.heading);
         num("eye_forward_cm", c.eye_forward_cm);
         num("eye_up_cm", c.eye_up_cm);
+        flag("view_height_from_standing", c.view_height_from_standing);
+        num("view_height_hold_s", c.view_height_hold_s);
+        num("view_height_steady_cm", c.view_height_steady_cm);
+        num("view_height_level_deg", c.view_height_level_deg);
+        num("view_height_ease_cms", c.view_height_ease_cms);
         num("anchor_smoothing", c.anchor_smoothing);
         flag("tracking_current_anchor", c.tracking_current_anchor);
         flag("anchor_room_unsmoothed", c.anchor_room_unsmoothed);
@@ -938,6 +943,9 @@ namespace hsvr
         num("joint_break_min_s", c.joint_break_min_s);
         flag("log_body_hits", c.log_body_hits);
         integer("pose_grab_body_hold", c.pose_grab_body_hold);
+        integer("pose_grab_object_hold", c.pose_grab_object_hold);
+        num("pose_grab_flat_palm_cm", c.pose_grab_flat_palm_cm);
+        num("pose_grab_flat_reach_cap_x", c.pose_grab_flat_reach_cap_x);
         num("pose_grab_body_spring", c.pose_grab_body_spring);
         num("pose_grab_body_damper", c.pose_grab_body_damper);
         num("pose_grab_body_max", c.pose_grab_body_max);
