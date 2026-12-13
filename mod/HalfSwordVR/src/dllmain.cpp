@@ -2125,7 +2125,6 @@ namespace
         bool stepping = false;
         double t = 0.0, duration = 0.3;
         hsvr::Vec3 from;
-        double yaw_from = 0.0;
         double lift = 0.0;      // this frame's height above the ground (cm)
         double ground_z = 0.0;  // where the foot bone sits when the foot is down: the floor plus the ankle height
         bool have_ground = false;
@@ -19203,7 +19202,6 @@ namespace
         Call* query = nullptr;
         FProperty* q_point = nullptr;
         FProperty* q_bone = nullptr;
-        FProperty* q_ret = nullptr;
         int queries = 0;
 
         double distance(const hsvr::Vec3& p_cs)
@@ -24213,13 +24211,7 @@ namespace
         hsvr::Vec3 prev_grip{0, 0, 0};   // where the point held actually was last tick (world)
         double fade_until = -1.0;        // the ease to B&S's cap stays allowed until then (it must also brake)
         bool fresh = false;              // made this tick: the weapon is given the old hold's velocity once
-        bool mod_turn = false;           // this tick the old hold's turn is set on the weapon, the joint only pulls
-        bool bs2 = false;                // this tick two hands as B&S (pose_two_hand_bs): the mod sets the main hand's turn, both joints only pull
         hsvr::Vec3 lim_p{0, 0, 0};       // where the point held is sent, rate-limited (world)
-        double lim_t = -1.0;
-        bool lim_valid = false;
-        bool rel2_set = false;           // second hand on fixed grips: its turn and spot taken from the first hand once
-        hsvr::Quat rel2;
         hsvr::Vec3 off2{0, 0, 0};
         int drives = -1; // which angular drives are on: bit 0 twist, bit 1 swing (-1 = not set yet)
         int limit = -1;  // its stretch limit as set: -1 not yet, 0 none, 1 all three axes, 2 across only (X sliding)
