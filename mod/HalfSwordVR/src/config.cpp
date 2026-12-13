@@ -630,12 +630,13 @@ namespace hsvr
         num("pose_kind_med_at", c.pose_kind_med_at);
         {
             static const char* kinds[9] = {"", "sword1h", "sword2h", "mace1h", "mace2h", "axe1h", "axe2h", "polearm", "dagger"};
-            static const char* vals[21] = {"lag_small", "lag_big", "stop_small", "stop_big", "turn_small", "turn_big", "lag_two_small", "lag_two_big",
+            static const char* vals[24] = {"lag_small", "lag_big", "stop_small", "stop_big", "turn_small", "turn_big", "lag_two_small", "lag_two_big",
                                            "stop_two_small", "stop_two_big", "lag_med", "stop_med", "turn_med", "lag_two_med", "stop_two_med",
-                                           "trail_small", "trail_big", "trail_two_small", "trail_two_big", "trail_med", "trail_two_med"};
-            static std::string names[9][21];
+                                           "trail_small", "trail_big", "trail_two_small", "trail_two_big", "trail_med", "trail_two_med",
+                                           "turn_two_small", "turn_two_big", "turn_two_med"};
+            static std::string names[9][24];
             for (int k = 1; k < 9; ++k)
-                for (int v = 0; v < 21; ++v)
+                for (int v = 0; v < 24; ++v)
                 {
                     if (names[k][v].empty()) names[k][v] = std::string("pose_kind_") + kinds[k] + "_" + vals[v];
                     num(names[k][v].c_str(), c.pose_kind[k][v]);

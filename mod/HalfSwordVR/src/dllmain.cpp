@@ -25352,7 +25352,9 @@ namespace
         return kinds[weapon] = k;
     }
     // His tuning for that kind (pose_kind_*), after the weight cut: lag x the pull's stiffness, trail x the turn's stiffness, stop x
-    // the turn's damping, turn x the turn's strength cap (never above 1).
+    // the turn's damping, turn x the turn's strength cap (never above 1; turn_two in two hands). Where the turn sits at its strength
+    // cap (the Dec 13 ladder: maces and axes 50-86% of a one-hand swing, medium/giga two-handed 98-100%) the trail is set by turn,
+    // and the trail stiffness barely shows; light swords and knives are the other way round.
     void flat_kind_tuning(FlatArm& f, UObject* pawn, UObject* weapon, const hsvr::Config& cfg, bool two)
     {
         if (!cfg.pose_kind_tuning || !weapon || is_fist(weapon)) return; // fists / empty hand: flat's own arm
@@ -25371,7 +25373,7 @@ namespace
                            : std::exp(std::log(mid) + (std::log(hi) - std::log(mid)) * ((a - am) / (1.0 - am)));
         };
         double s, r, d, t = 1.0; // s lag (pull stiffness), r trail (turn stiffness), d stop, t turn
-        if (two) s = lerp(v[6], v[7], v[13]), r = lerp(v[17], v[18], v[20]), d = lerp(v[8], v[9], v[14]);
+        if (two) s = lerp(v[6], v[7], v[13]), r = lerp(v[17], v[18], v[20]), d = lerp(v[8], v[9], v[14]), t = lerp(v[21], v[22], v[23]);
         else s = lerp(v[0], v[1], v[10]), r = lerp(v[15], v[16], v[19]), d = lerp(v[2], v[3], v[11]), t = lerp(v[4], v[5], v[12]);
         s = (std::max)(0.01, s), r = (std::max)(0.01, r), d = (std::max)(0.01, d);
         // Touching a foe or his weapon: flat's own spring (f.contact eases the size gain to pose_contact_gain); so does this.

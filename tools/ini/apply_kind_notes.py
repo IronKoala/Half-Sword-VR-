@@ -5,7 +5,10 @@
 # Before a min or giga value changes, the medium value is pinned (_med set to what a medium Willie gets now), so a min note
 # never moves medium and a medium note never moves min or giga: each cell of the ladder moves alone.
 # Usage: python3 -I apply_kind_notes.py <ini in> <ini out> <notes file: one "kind size param change" a line, # comments>
-#        [--gain lag=2.5,trail=3,stop=3]
+#        [--gain lag=2.5,trail=3,stop=3] [--turn-kinds mace1h,mace2h,axe1h,axe2h,sword2h,polearm]
+# --turn-kinds: for these kinds a trail note goes on turn (one hand) / turn_two (two hands), the turn's strength cap, as
+# "+X%" = value / (1 + X), never above 1. The Dec 13 ladder logs (saturation.md) showed their turn sits at that cap for most of
+# a swing (maces/axes 50-86% one hand, medium/giga 2H 98-100%), where the trail stiffness barely moves anything.
 # --gain: the weapon ladder (Dec 13) showed a stiffness step moves the measured feel far less than the step itself (trail keys
 # cut 9-12% moved the measured trail 0-7%; lag 10-15% moved the gap 4-7%): the hold's other limits (turn strength cap, swing
 # cap, the two hands' own spacing) carry most of it. So a note "+X%" is applied as +gain*X% to that param (and its _two), so
@@ -17,7 +20,11 @@ for i, a in enumerate(sys.argv):
         for kv in sys.argv[i + 1].split(","):
             k_, v_ = kv.split("=")
             gain[k_.strip()] = float(v_)
-args = [a for a in sys.argv[1:] if not a.startswith("--") and "=" not in a]
+turn_kinds = set()
+for i, a in enumerate(sys.argv):
+    if a == "--turn-kinds":
+        turn_kinds = set(sys.argv[i + 1].split(","))
+args = [a for a in sys.argv[1:] if not a.startswith("--") and "=" not in a and "," not in a]
 src, dst, notes = args[0:3]
 text = open(src, encoding="utf-8", errors="replace").read()
 lines = text.split("\n")
@@ -32,6 +39,14 @@ def put(key, val):
         if l.startswith(key + "="):
             lines[i] = s
             return
+    m = re.match(r"pose_kind_(\w+?)_turn_two_(small|big|med)$", key)
+    if m:  # new in Dec 13 (turn_two): goes after that kind's trail_two_med, 1 / 1 / -1 = as before
+        anchor = f"pose_kind_{m.group(1)}_trail_two_med="
+        for i, l in enumerate(lines):
+            if l.startswith(anchor):
+                b = f"pose_kind_{m.group(1)}_turn_two_"
+                lines[i + 1:i + 1] = [b + "small=1", b + "big=1", b + "med=-1"]
+                return put(key, val)
     raise SystemExit(f"{key} not in the ini (run the mod once so it adds its new settings)")
 am = min(0.95, max(0.05, get("pose_kind_med_at", 0.46)))
 def effective(lo, hi, mid, a):
@@ -57,18 +72,22 @@ for raw in open(notes, encoding="utf-8"):
     if not raw:
         continue
     kind, size, param, change = raw.split()
+    asked = param
+    if kind in turn_kinds and param in ("trail", "trail_two"):
+        param = "turn" if param == "trail" else "turn_two"
     ks, kb, km = keys(kind, param)
     lo, hi, mid = get(ks, 1.0), get(kb, 1.0), get(km, -1.0)
     now = {"min": effective(lo, hi, mid, 0.0), "med": effective(lo, hi, mid, am), "giga": effective(lo, hi, mid, 1.0)}
     x = float(change.strip("+-%")) / 100.0
-    if not param.startswith("cap"):
+    capped = param.startswith("cap") or param.startswith("turn")
+    if not capped:
         x *= gain.get(param[:-4] if param.endswith("_two") else param, 1.0)
     new = now[size] * (1 - x) if param.startswith("cap") else now[size] / (1 + x)
-    if param.startswith("cap"):
+    if capped:
         new = min(1.0, new)
     if mid <= 0:
         put(km, now["med"])   # pin medium where it is before an end moves
     put({"min": ks, "med": km, "giga": kb}[size], new)
-    log.append(f"{kind} {size} {param} {change} (applied {x * 100:.0f}%): {({'min': ks, 'med': km, 'giga': kb}[size])} {now[size]:.3f} -> {new:.3f}")
+    log.append(f"{kind} {size} {asked} {change}{' as ' + param if param != asked else ''} (applied {x * 100:.0f}%): {({'min': ks, 'med': km, 'giga': kb}[size])} {now[size]:.3f} -> {new:.3f}")
 open(dst, "w", encoding="utf-8", newline="").write("\n".join(lines))
 print("\n".join(log))
