@@ -1,0 +1,17 @@
+# Foe blows on you as the game's weapon graph sends them on a posed body (thread "Make foe hits hurt like flat",
+# Dec 13 fight: 136 of 152 foe weapon touches zeroed as "pinned", a 2649 cm/s halberd among them). The weapon's own
+# velocity comes into you; its contact impulse (the push-out) points out of you and is bigger, so Hit Velocity is the
+# impulse vector. Then an item your body shoved out (moving out of you) must still not hurt.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.7:hsvr.fake_look 0
+1:hsvr.arm_move 1
+2:hsvr.expect player_cons >= 0 record: consciousness before the blow
+2.1:hsvr.expect player_health >= 0 record: health before the blow
+2.5:hsvr.hit_me 1200 1 1700
+3:hsvr.expect player_cons < 97 a 1200 cm/s blow whose push-out is bigger still hurts
+3.1:hsvr.expect player_health >= 0 record: health after the blow
+6:hsvr.expect player_cons >= 0 record: consciousness before the shove
+6.5:hsvr.hit_me -600 1 800
+7:hsvr.expect player_cons >= 0 record: consciousness after the shove (should barely move)
+8:quit

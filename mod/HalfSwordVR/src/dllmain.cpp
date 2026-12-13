@@ -7204,6 +7204,7 @@ namespace
     SwingAim g_swing_aim[2];
     bool g_swing_holds[2] = {false, false};
     hsvr::Vec3 g_swing_rel[2];
+    hsvr::Vec3 g_swing_aim_rel[2]; // each hand against the aim's centre (his chest, pose_swing_aim_from_chest)
     double g_swing_v[2] = {0.0, 0.0};
     FProperty* g_swing_proxy = nullptr;
     bool g_swing_looked = false;
@@ -7266,11 +7267,26 @@ namespace
         const bool body_jumped = have_body && length(body - last_body) > (std::max)(5.0, cfg.pose_teleport_above_cm * 0.5);
         last_body = body;
         have_body = true;
+        // The aim's centre (where a still mouse leaves the game's aim: the middle of its disc): his posed chest. Against his capsule
+        // (his hips) the hand held at guard sat high on the disc and its target lay past the 90 rim on 60-100% of the fast-hand ticks
+        // of every Dec 13 3:35 AM replay, so the aim slid along the rim (g 0.1) and Aim Swing Speed reached 35, where the game's swing
+        // charge starts, on 0-1% of the held time: every VR swing cost the resting x10 (2H mace "burning no stamina"; Stamina lines:
+        // 1741 of 1872 at Aim Swing Speed 0). Against the chest, the same replays: 4-29% (tools/replay/swing_aim.py --ref chest).
+        Vec3 aim_c = body;
+        if (cfg.pose_swing_aim_from_chest && !cfg.pose_swing_from_chest)
+            if (UObject* mesh = object_property(pawn, STR("Mesh"))) aim_c = socket_location(mesh, bone_fname("spine_03"));
+        static Vec3 last_aim_c;
+        static bool have_aim_c = false;
+        const bool aim_jumped = body_jumped || (have_aim_c && length(aim_c - last_aim_c) > (std::max)(5.0, cfg.pose_teleport_above_cm * 0.5));
+        last_aim_c = aim_c;
+        have_aim_c = true;
         double fastest = 0.0;
         bool any_holds = false;
         for (int side = 0; side < 2; ++side)
         {
             Vec3 rel = g_pose.target[side] - body;
+            g_swing_aim_rel[side] = g_pose.target[side] - aim_c;
+            if (aim_jumped) g_swing_aim[side].have = false; // his chest jumped (a crouch snap): the aim starts again where the hand is
             if (body_jumped)
             {
                 g_swing_rel[side] = rel;
@@ -7328,7 +7344,7 @@ namespace
                 best = (std::max)(best, a.proxy);
                 continue;
             }
-            const Vec3& rel = g_swing_rel[side];
+            const Vec3& rel = g_swing_aim_rel[side];
             double tx = dot(rel, right) * per_cm, ty = rel.z * per_cm;
             double tn = std::sqrt(tx * tx + ty * ty);
             if (tn > 90.0) tx *= 90.0 / tn, ty *= 90.0 / tn;
@@ -7450,6 +7466,7 @@ namespace
     bool call_bool(UObject* o, const TCHAR* fn_name);
     void install_item_loss_watch();
     void flat_stuck_log(UObject* pawn);
+    void stuck_in_me_log(UObject* pawn);
     void input_before_tick(UObject* pawn)
     {
         if (!pawn) return;
@@ -7668,6 +7685,7 @@ namespace
             }
             if (context == player)
             {
+                stuck_in_me_log(context);
                 hsvr::Vec3 at = actor_location(context);
                 if (!g_knock_mark_have) g_knock_mark = at, g_knock_mark_have = true;
                 hsvr::Vec3 d{at.x - g_knock_mark.x, at.y - g_knock_mark.y, 0.0};
@@ -26060,6 +26078,7 @@ namespace
 
     // What each hand's hold joint(s) carried last physics step, for that hand's stamina (flat-arm hold).
     JointLoad g_hold_load[2];
+    double g_hold_arm_caps[2][2] = {{0.0, 0.0}, {0.0, 0.0}}; // that hand's arm drive caps this tick: pull N, turn N m (0 = none)
     double g_flat_k[2] = {-1.0, -1.0}, g_flat_m[2] = {-1.0, -1.0}; // test measures: the last flat-arm K (1/s^2), arm mass at the hand (kg)
     double g_flat_pull[2] = {-1.0, -1.0}; // test measure: the whole-arm pull's softest axis (N/m)
     // test measures (one hand, flat arm): its turn cap (N m), his whole turn before the heavy-weapon cut, its weight's turn about the grip
@@ -26206,7 +26225,9 @@ namespace
         return 1.0 + ((std::max)(0.05, cfg.pose_swing_cap_cold) - 1.0) * (std::clamp)(sh, 0.0, 1.0);
     }
 
-    double g_swing_cap_stamina_slow[2] = {1.0, 1.0}; // the cap's stamina term's actual slowdown of the held item (1 = none), smoothed
+    // How much the cap's own terms (pose_swing_cap_scale x cold x stamina) actually slowed the held item over the past ~0.1 s, against
+    // flat's own cap for his strength and the weapon's kind (1 = not at all), smoothed. The stamina burn gives back exactly that.
+    double g_swing_cap_slow[2] = {1.0, 1.0};
     // The swing cap's stamina term (pose_swing_cap_stamina, Matthew 2026-12-10 13:34Z): flat's aim rate ratio, x1 at a full bar,
     // x100/175 at an empty one, x75/175 exhausted. Shared by the cap and by the stamina burn's give-back for it.
     double swing_cap_stamina_k(UObject* pawn, double stamina, const hsvr::Config& cfg)
@@ -26261,31 +26282,37 @@ namespace
         double gain = fist || cfg.pose_stamina_game_rule ? 1.0 : (std::max)(1.0, g_flat_gain[side]);
         double game = (l.lin + l.ang) / gain * sel * strength * tw;
         TierLoad tl = fist || cfg.pose_stamina_game_rule ? TierLoad{} : tier_load(pawn, weapon, cfg); // (old rule: a weapon above his tier tires him faster)
-        // The swing cap's own slowdown (pose_swing_cap_scale under 1, Matthew 2026-12-10 "20% under flat") is a feel choice, not a
-        // weaker arm: a swing at it should cost what flat's arm pays at flat's speed (Matthew 2026-12-11: "The stamina system should
-        // accommodate the new swing cap system"). The joint carries less on a slower path (rig, min Willie, 20 s hard cuts: at
-        // scale 1 the bar empties in ~6 s like flat's ~5; at 0.8 it levels off at 16-20), so while the cap holds his arm the read
-        // load counts x (1 / scale)^pose_stamina_cap_power. Stamina's own slowdown of the cap (flat's aim-rate rule) is flat's and
-        // is not given back. No cap (the giga Willie, or pose_swing_cap 0): x1.
-        // Cold (885fjl pose_swing_cap_cold) is the cap's too: flat's shiver slows the arm yet the game's cold rule still makes
-        // flat drain ~1.8x more when cold; the cap's cold slowdown cut the joint's load instead (VR cold 72 vs warm 50 after 8 s).
-        // So the give-back covers scale x cold. And the cap's stamina term (pose_swing_cap_stamina): flat keeps paying full price
-        // with an empty bar (temp-food round 6, hard cuts on copy J: flat summed Stamina Burn 63/s at a full bar and 55/s empty,
-        // Aim Swing Speed 75 throughout), while the VR cap slowed his arm x100/175 there and the joint's load fell with it (VR
-        // 46/s full, 20/s empty: food, water and heat paid 46% of flat's; Matthew 2026-12-12 chose "Burn like flat"). Given back by how
-        // much that term actually slowed the item (g_swing_cap_stamina_slow, from swing_cap), not by its nominal x100/175..75/175: the
-        // nominal one, squared, gave x8.5 while exhausted whether or not the cap bit, and a chest-centred VR cut then burned 1.2x flat
-        // (round 13) and held Exhaustion at 1 (flat ~0.3).
-        // Not the per-kind cap (pose_kind_*_cap_*): Matthew 2026-12-11 chose "speed only,
-        // stamina as today" (rig: mace cap 0.5 with the give-back burned ~8x per swing).
-        double cap_k = 1.0;
-        if (!fist && cfg.pose_swing_cap && cfg.pose_stamina_cap_power > 0.0 && has_mr && mr < cfg.pose_swing_cap_free_from_mr && cfg.pose_swing_cap_scale > 0.0)
+        // The swing cap's own slowdown (pose_swing_cap_scale under 1, Matthew 2026-12-10 "20% under flat"; its cold term, 885fjl; its
+        // stamina term, Matthew 2026-12-10 13:34Z) is a feel choice, not a weaker arm: a swing at it should cost what flat's arm pays at
+        // flat's speed (Matthew 2026-12-11: "The stamina system should accommodate the new swing cap system"; 2026-12-12 "Burn like
+        // flat": flat summed Stamina Burn 63/s at a full bar and 55/s empty, Aim Swing Speed 75 throughout). The joint carries less on a
+        // slower path, so the load it read counts x (1 / slow)^pose_stamina_cap_power, slow = how much those terms ACTUALLY slowed the
+        // item against flat's own cap (g_swing_cap_slow, measured per tick in swing_cap). Not the per-kind cap (Matthew 2026-12-11
+        // "speed only, stamina as today").
+        // Dec 13 3:35 AM playtest (marker 6, polearm, medium Willie): the give-back was x(1 / (scale x cold x stamina slow))^2, with
+        // scale's 0.8 counted every tick whether or not the cap touched the item, on a load already at the arm's turn cap (the polearm's
+        // own weight about the grip, 19.3 of his 19.3 N m): holding it still cost x1.56, and as the bar fell the stamina term tightened,
+        // the factor rose 1.56 -> 3.63 and the burn with it (202 -> 386; bar 100 -> 19 in 5 s). Two faults, both fixed here:
+        // - the give-back answers what the cap took away, measured (a still or slow item is not slowed: x1);
+        // - what flat's arm would have carried at flat's speed is still bounded by what his arm can apply (pose_stamina_arm_cap: its
+        //   pull / turn caps). A load already at those caps (a heavy weapon's weight, or a swing the arm gives all it has) gets nothing
+        //   more, so the burn can never outgrow his arm; and as stamina weakens the arm, its caps and the burn fall, never rise.
+        double cap_k = 1.0, slow = 1.0;
+        if (!fist && cfg.pose_swing_cap && cfg.pose_stamina_cap_power > 0.0 && has_mr && mr < cfg.pose_swing_cap_free_from_mr)
         {
-            const double cap_f = (std::max)(0.05, cfg.pose_swing_cap_scale) * swing_cap_cold_k(pawn, cfg) *
-                                 (std::clamp)(g_swing_cap_stamina_slow[g_two.active && g_two.weapon == weapon ? g_two.main : side], 0.05, 1.0);
-            if (cap_f < 1.0) cap_k = std::pow(1.0 / cap_f, cfg.pose_stamina_cap_power);
+            slow = (std::clamp)(g_swing_cap_slow[g_two.active && g_two.weapon == weapon ? g_two.main : side], 0.05, 1.0);
+            if (slow < 1.0) cap_k = std::pow(1.0 / slow, cfg.pose_stamina_cap_power);
         }
-        double burn = game >= cfg.pose_stamina_gate ? game * cap_k * cfg.pose_stamina_scale * tl.stamina : 0.0;
+        double lin = l.lin * cap_k, ang = l.ang * cap_k;
+        bool bounded = false;
+        if (cap_k > 1.0 && cfg.pose_stamina_arm_cap)
+        {
+            const double fmax = g_hold_arm_caps[side][0], tmax = g_hold_arm_caps[side][1];
+            if (fmax > 0.0 && l.force_n > 1e-9 && l.force_n * cap_k > fmax) lin = (std::max)(l.lin, l.lin * fmax / l.force_n), bounded = true;
+            if (tmax > 0.0 && l.torque_nm > 1e-9 && l.torque_nm * cap_k > tmax) ang = (std::max)(l.ang, l.ang * tmax / l.torque_nm), bounded = true;
+        }
+        const double given_k = l.lin + l.ang > 1e-9 ? (lin + ang) / (l.lin + l.ang) : 1.0; // what the give-back added, after his arm's bound
+        double burn = game >= cfg.pose_stamina_gate ? game * given_k * cfg.pose_stamina_scale * tl.stamina : 0.0;
         const TCHAR* name = side == 0 ? STR("L Hand Stamina Burn Rate") : STR("R Hand Stamina Burn Rate");
         bool ok = set_variable(pawn, name, burn, nullptr, nullptr);
         static double last_line[2] = {0.0, 0.0};
@@ -26296,11 +26323,11 @@ namespace
             bool has_swing = false;
             double swing = number_var(pawn, side == 0 ? STR("Stamina Burn Swing L") : STR("Stamina Burn Swing R"), has_swing);
             HSVR_LOG("Stamina: %s hand (flat arm%s%s): bar %.1f, burn %.2f%s = joint %.0f + %.0f (%s; %.0f N, %.1f N m) x %.3g%s x Muscle Rate %s%.2f -> %.2f x twist %.2f%s "
-                     "(gate %.0f) x %.1f x weapon tier %.2f x swing cap %.2f, joint read / tuning gain %.2f; game's swing burn %.2f a second, Stamina Burn %.2f, Aim Swing Speed %.0f",
+                     "(gate %.0f) x %.1f x weapon tier %.2f x swing cap %.2f (slowed to %.2f: x%.2f%s), joint read / tuning gain %.2f; game's swing burn %.2f a second, Stamina Burn %.2f, Aim Swing Speed %.0f",
                      side == 0 ? "left" : "right", fist ? ", fist" : "", g_hold_load_two ? ", two hands" : "", read_number_variable(pawn, STR("Stamina")), burn,
                      ok ? "" : " (NOT WRITTEN: variable not found)", l.lin, l.ang, l.ok ? "read" : "NOT READ", l.force_n, l.torque_nm, sel,
                      fist ? (rigidity < 0.0 ? " (Hands Rigidity (Gauntlets) NOT FOUND)" : " (rigidity x fisting)") : "", has_mr ? "" : "(not found) ", mr, strength, tw,
-                     has_tw ? "" : " (twist dots not found)", cfg.pose_stamina_gate, cfg.pose_stamina_scale, tl.stamina, cap_k, gain, has_swing ? swing : -1.0,
+                     has_tw ? "" : " (twist dots not found)", cfg.pose_stamina_gate, cfg.pose_stamina_scale, tl.stamina, given_k, slow, cap_k, bounded ? ", bounded by his arm's caps" : "", gain, has_swing ? swing : -1.0,
                      read_number_variable(pawn, STR("Stamina Burn")), read_number_variable(pawn, STR("Aim Swing Speed")));
         }
     }
@@ -26328,7 +26355,7 @@ namespace
         const double dt = now - s.t;
         if (!cfg.pose_swing_cap || s.weapon != weapon || s.t < 0.0 || dt <= 1e-4 || dt > 0.1 || mass <= 0.06)
         {
-            g_swing_cap_stamina_slow[side] = 1.0;
+            g_swing_cap_slow[side] = 1.0;
             // Start where the item is now (never jump it to the controller).
             s.weapon = weapon, s.t = now, s.rot = cfg.pose_swing_cap ? rot : target_rot, s.body = body;
             s.grip = cfg.pose_swing_cap ? pos + rot.rotate(pivot) : grip_t;
@@ -26343,7 +26370,7 @@ namespace
         // 2026-12-09 "shouldn't have any speed cap"). The first version loosened x10 on a log scale with Muscle Rate, which left
         // his medium Willie (0.53) at 3.4x flat's speed: capped 17 times in that playtest against 263 on min ("one-to-one").
         // By Muscle Rate (min -1 .. giga 2), not body_size_factor: that read 0.74 / 1.09 / 1.14 for min / medium / giga.
-        if (mr >= cfg.pose_swing_cap_free_from_mr) { g_swing_cap_stamina_slow[side] = 1.0; s.t = now, s.grip = grip_t, s.rot = target_rot, s.body = body; return; }
+        if (mr >= cfg.pose_swing_cap_free_from_mr) { g_swing_cap_slow[side] = 1.0; s.t = now, s.grip = grip_t, s.rot = target_rot, s.body = body; return; }
         const Vec3 I = bs_joint_inertia(base);                         // kg cm^2 about its centre, crosswise in X/Y
         // The point the turn is about: the main hand's grip, or with two hands (pose_swing_cap_two_mid) midway between both grips,
         // where both arms push. About the rear hand alone a polearm held at its butt end (centre 132 cm out, 6.07 kg m^2) was
@@ -26383,17 +26410,20 @@ namespace
         const double vmax = vcap * dt, amax = wcap * dt;
         const bool bite_v = dl > vmax, bite_w = ang > amax;
         {
-            // How much of this tick's move the cap's stamina term alone took away (1 = none): the part of the move let through
-            // with it, over the part let through without it. The stamina burn gives back exactly that (drain_stamina_flat).
+            // How much of this tick's move the cap's own terms (scale x cold x stamina) took away against flat's cap for his strength
+            // and this kind (1 = none): the part of the move let through with them, over the part let through without them. 1 when
+            // the item moves slower than flat's cap anyway (held still, a slow swing). The stamina burn gives back exactly that
+            // (drain_stamina_flat).
             auto let = [&](double sk) {
                 double f = 1.0;
                 if (dl > 1e-6) f = (std::min)(f, vmax / sk / dl);
                 if (ang > 1e-6) f = (std::min)(f, amax / sk / ang);
                 return f;
             };
-            const double with = let(1.0), without = let(stamina_k > 1e-3 ? stamina_k : 1e-3);
+            const double own = (std::max)(0.05, cfg.pose_swing_cap_scale) * stamina_k * cold_k;
+            const double with = let(1.0), without = let(own > 1e-3 ? own : 1e-3);
             const double slow = without > 1e-6 ? (std::min)(1.0, with / without) : 1.0;
-            g_swing_cap_stamina_slow[side] += (slow - g_swing_cap_stamina_slow[side]) * (std::min)(1.0, dt / 0.1); // ~0.1 s, as the joint's load follows
+            g_swing_cap_slow[side] += (slow - g_swing_cap_slow[side]) * (std::min)(1.0, dt / 0.1); // ~0.1 s, as the joint's load follows
         }
         Vec3 grip = grip_t;
         Quat q = target_rot;
@@ -26511,6 +26541,7 @@ namespace
                 last_t[side] = now, last_rot[side] = rot, last_target[side] = target_rot;
             }
             g_hold_load[side] = arm_part(jl, fd.pos_max, fd.rot_max);
+            g_hold_arm_caps[side][0] = fd.pos_max, g_hold_arm_caps[side][1] = fd.rot_max;
             g_hold_load_two = false;
             out.turns = true;
             out.force_n = jl.force_n;
@@ -26807,6 +26838,8 @@ namespace
             JointLoad l1 = joint_load(m.con, h.dt), l2 = joint_load(o.con, h.dt);
             g_hold_load[side] = arm_part(l1, fd1.pos_max, fd1.rot_max);
             g_hold_load[s2] = arm_part(l2, fd2.pos_max, fd2.rot_max);
+            g_hold_arm_caps[side][0] = fd1.pos_max, g_hold_arm_caps[side][1] = fd1.rot_max;
+            g_hold_arm_caps[s2][0] = fd2.pos_max, g_hold_arm_caps[s2][1] = fd2.rot_max;
             g_hold_load_two = true;
             out.force_n = l1.force_n;
             out.torque_nm = l1.torque_nm;
@@ -28803,6 +28836,51 @@ namespace
             if (!(m_item > 0.0)) m_item = body_part_mass(item_comp, FName());
         }
         double m_mine = body_part_mass(my_comp, bone) * (std::max)(0.0, cfg.player_body_contact_mass_scale);
+        // A weapon (anything with the game's weapon graph): the game passes Hit Velocity = the bigger of the weapon's own
+        // last-tick velocity ("Weapon Velocity", stored before this step's contact) and the contact's Normal Impulse vector,
+        // times the weapon's parry/held factors. On a posed body that Normal Impulse is the push-out, and its vector points
+        // out of you, so reading Hit Velocity as the item's speed made a 2649 cm/s halberd blow read "closing 0" and be
+        // zeroed (Dec 13 fight: 136 of 152 foe weapon touches zeroed, 72 of them at 500+ cm/s). Here only the part the
+        // posed body changes is swapped: the contact impulse becomes what a simulated body would give (reduced mass x the
+        // weapon's own speed into you); the weapon's own velocity stays exactly as the flat game counts it, unless it is
+        // moving straight out of you (an item your body shoved away last step: within 45 deg of the normal, outward).
+        if (!scenery && cfg.player_item_contact_weapon_velocity)
+            if (FProperty* wvp = prop_chain(item, STR("Weapon Velocity")))
+                if (FProperty* nip = prop_chain(item, STR("Normal Impulse")))
+                {
+                    double t[3];
+                    read_three(reinterpret_cast<uint8_t*>(item) + wvp->GetOffset_Internal(), wvp, t);
+                    Vec3 wv{t[0], t[1], t[2]};
+                    read_three(reinterpret_cast<uint8_t*>(item) + nip->GetOffset_Internal(), nip, t);
+                    Vec3 nis{t[0], t[1], t[2]};
+                    const double wv_len = length(wv), ni_len = length(nis);
+                    const double wv_in = -dot(wv, n_out); // its own speed into you
+                    const bool shoved_out = wv_len > 1.0 && dot(wv, n_out) > 0.7 * wv_len;
+                    const double mu_w = m_item > 0.0 && m_mine > 0.0 ? m_item * m_mine / (m_item + m_mine) : 0.0;
+                    const double ni_cap = mu_w * (std::max)(0.0, wv_in);
+                    const double ki = ni_len > 1e-6 ? (std::min)(1.0, ni_cap / ni_len) : 1.0;
+                    const double picked_vr = (std::max)(wv_len, ni_len);
+                    if (picked_vr > 1.0 && mu_w > 0.0)
+                    {
+                        const double f = speed / picked_vr; // the game's own parry / held factors on Hit Velocity
+                        Vec3 wv_eff = shoved_out ? Vec3{} : wv;
+                        Vec3 ni_flat = nis * ki;
+                        Vec3 pick = length(wv_eff) > length(ni_flat) ? wv_eff : ni_flat;
+                        Vec3 v_new = pick * f;
+                        Vec3 i_new = imp * ki;
+                        if (cfg.knock_on && wv_in > 1.0) knock_add_impulse(n_out * (-length(i_new)) * cfg.knock_item_scale);
+                        if (length(v_new) >= speed - 1.0 && length(i_new) >= impulse - 1.0) return; // a real blow: untouched
+                        write_three(locals + P.vel->GetOffset_Internal(), P.vel, v_new.x, v_new.y, v_new.z);
+                        write_three(locals + P.imp->GetOffset_Internal(), P.imp, i_new.x, i_new.y, i_new.z);
+                        if (cfg.player_body_contact_log && (speed >= 200.0 || impulse >= 300.0))
+                            HSVR_LOG_EVERY(0.2, "Pinned item: %ls on your %ls: velocity %.0f -> %.0f cm/s, impulse %.0f -> %.0f (weapon's own %.0f cm/s, %.0f into you%s; "
+                                                "contact %.0f -> %.0f, item %.1f kg, part %.1f kg%s)",
+                                           item->GetName().c_str(), bone.ToString().c_str(), speed, length(v_new), impulse, length(i_new), wv_len, wv_in,
+                                           shoved_out ? ", shoved out of you: not counted" : "", ni_len, ni_len * ki, m_item, m_mine,
+                                           flipped ? ", normal turned out of you" : "");
+                        return;
+                    }
+                }
         double new_impulse = impulse;
         if (scenery && m_mine > 0.0) new_impulse = (std::min)(impulse, m_mine * closing); // it doesn't give: your part's own mass
         else if (m_item > 0.0 && m_mine > 0.0) new_impulse = (std::min)(impulse, m_item * m_mine / (m_item + m_mine) * closing);
@@ -30171,6 +30249,75 @@ namespace
     // the PhysicsConstraint's GetConstraintForce lin/ang against 100000 x Bone Mass) and the stuck bone;
     // a line when the joint goes (how long it held); and every 0.1 s the first foe's pelvis and its
     // distance from yours (a drag shows as the foe following you when you walk back).
+    // A blade lodged in YOU (Dec 13 playtest 31:45: one blow took health 99.86 -> 0 with raw 263468 / cut 16973.9 on his Head, then
+    // ten more such ticks 28 ms apart; only the stuck joint's own tick can give a cut that high). Every tick while a foe's (or any)
+    // weapon's stuck joint holds a bone of yours: what the game's joint reads and the raw it will give you. Both modes (flat and VR),
+    // always on: it only reads, and only while you are impaled.
+    UObject* g_throw_watch = nullptr; // hsvr.throw_at_me: the thrown weapon, logged each tick until g_throw_watch_until
+    double g_throw_watch_until = -1.0;
+    void stuck_in_me_log(UObject* pawn)
+    {
+        using namespace hsvr;
+        if (!pawn) return;
+        if (g_throw_watch && (now_seconds() > g_throw_watch_until || !object_alive(g_throw_watch))) g_throw_watch = nullptr;
+        if (g_throw_watch)
+        {
+            UObject* me = object_property(pawn, STR("Mesh"));
+            UObject* wb = object_property(g_throw_watch, STR("BaseMesh"));
+            static const FName hb(STR("head"), FNAME_Add);
+            if (me && wb)
+            {
+                Vec3 head = socket_location(me, hb), o = component_location(wb);
+                Call cm(wb, STR("GetCenterOfMass"));
+                cm.run();
+                Vec3 c = cm.vec();
+                Call lv(wb, STR("GetPhysicsLinearVelocity"));
+                Vec3 v = lv.run() ? lv.vec() : Vec3{};
+                HSVR_LOG("Throw: %ls origin %.0f cm from your head (%.0f, %.0f, %.0f), centre of mass %.0f cm, speed %.0f cm/s, simulating %d, held %d",
+                         g_throw_watch->GetName().c_str(), length(o - head), o.x - head.x, o.y - head.y, o.z - head.z, length(c - head), length(v),
+                         is_simulating(wb) ? 1 : 0, bool_property(g_throw_watch, STR("Is Held")) ? 1 : 0);
+            }
+        }
+        RawArray* by = value_ptr<RawArray>(pawn, STR("Impaled By"));
+        static std::unordered_map<UObject*, double> since;
+        if (!by || !by->Data || by->Num <= 0)
+        {
+            since.clear();
+            return;
+        }
+        double now = now_seconds();
+        for (int i = 0; i < by->Num && i < 4; ++i)
+        {
+            UObject* w = static_cast<UObject*>(by->Data[i]);
+            if (!w || !object_alive(w)) continue;
+            RawArray* joints = value_ptr<RawArray>(w, STR("Stuck Constraints Array"));
+            if (!joints || !joints->Data) continue;
+            for (int j = 0; j < joints->Num && j < 2; ++j)
+            {
+                UObject* cs = static_cast<UObject*>(joints->Data[j]);
+                if (!cs || !object_alive(cs) || object_property(cs, STR("Hit Actor")) != pawn) continue;
+                auto it = since.find(cs);
+                if (it == since.end())
+                {
+                    it = since.emplace(cs, now).first;
+                    HSVR_LOG("Stuck in you: %ls lodged in your %ls by joint %ls: thrust %d, spikes %d, edge sharp %.0f, tip sharp %.0f, draw %.3f, density %.0f, "
+                             "start impact %.0f, bone mass %.2f; your body %s",
+                             w->GetName().c_str(), stab_name_var(cs, STR("Dismember Bone Name")).c_str(), cs->GetName().c_str(), bool_property(cs, STR("Thrust?")) ? 1 : 0,
+                             bool_property(cs, STR("Spikes (temp)")) ? 1 : 0, stab_var(cs, STR("Edge Sharpness")), stab_var(cs, STR("Tip Sharpness")),
+                             stab_var(cs, STR("Draw Cut")), stab_var(cs, STR("Material Density")), stab_var(cs, STR("Start Weapon Impact")), stab_var(cs, STR("Bone Mass")),
+                             live_posed_pawn() == pawn ? "posed (kinematic)" : "the game's own");
+                }
+                UObject* wb = object_property(w, STR("BaseMesh"));
+                Call lv(wb, STR("GetPhysicsLinearVelocity"));
+                Vec3 wv = wb && lv.run() ? lv.vec() : Vec3{};
+                HSVR_LOG("Stuck in you: tick %.3f s: hitting body %.0f, activate %.0f, in bone %d, distance %.2f, depth %.1f, weapon %.0f cm/s, his holder %ls%s",
+                         now - it->second, stab_var(cs, STR("Hitting Body")), stab_var(cs, STR("Activate Constraint")), bool_property(cs, STR("Stuck In Bone")) ? 1 : 0,
+                         stab_var(cs, STR("Distance")), stab_var(cs, STR("Depth")), length(wv),
+                         object_property(w, STR("Last Parent")) ? object_property(w, STR("Last Parent"))->GetName().c_str() : STR("none"), stuck_wound_text(cs).c_str());
+            }
+        }
+    }
+
     void flat_stuck_log(UObject* pawn)
     {
         using namespace hsvr;
@@ -44728,7 +44875,7 @@ namespace
         else if (w == "liquid") value = read_number_variable(pawn, STR("Body Liquid"));
         else if (w == "burn_int") value = g_burn_int;
         else if (w == "burn_max") value = g_burn_max;
-        else if (w == "cap_slow_r") value = g_swing_cap_stamina_slow[1]; // the swing cap's stamina term's actual slowdown, right hand (1 = none)
+        else if (w == "cap_slow_r") value = g_swing_cap_slow[1]; // the swing cap's own terms' actual slowdown (scale x cold x stamina), right hand (1 = none)
         else if (w == "game_aim_x" || w == "game_aim_y" || w == "game_aim_len")
         {
             // The game's own Aim Vector (flat: the mouse's aim; VR: whatever the game made of it)
@@ -47592,8 +47739,11 @@ namespace
                 // your head at <cm/s> coming straight at your face, made as the weapon's own Deal Complex Damage call
                 // on you, with the contact normal out of you (sign 1) or into you (-1, as 76 of 112 of his 12-07
                 // fight blows came). Tests player_item_contact_speed without a foe that has to land a blow.
-                double speed = 1000.0, sign = 1.0;
-                sscanf(entry.command.c_str() + 12, "%lf %lf", &speed, &sign);
+                // Optional 3rd <push-out>: as the game's weapon graph sends it on a posed body: the weapon's own last-tick
+                // velocity (its "Weapon Velocity") is <cm/s> into you (negative: moving out of you), its contact Normal
+                // Impulse is <push-out> out of you, and Hit Velocity is the bigger of the two x 0.75 (a held weapon).
+                double speed = 1000.0, sign = 1.0, pushout = 0.0;
+                sscanf(entry.command.c_str() + 12, "%lf %lf %lf", &speed, &sign, &pushout);
                 UObject* pawn = nullptr;
                 find_pawn_mesh(&pawn);
                 UObject* me = pawn ? object_property(pawn, STR("Mesh")) : nullptr;
@@ -47626,6 +47776,14 @@ namespace
                 hsvr::Vec3 fwd = fwc.vec();
                 hsvr::Vec3 at = head + fwd * 8.0;
                 hsvr::Vec3 v = fwd * -speed, iv = v * 1.4, nrm = fwd * sign;
+                if (pushout > 0.0)
+                {
+                    hsvr::Vec3 ni = fwd * pushout, wv = fwd * -speed;
+                    if (FProperty* p = prop_chain(weapon, STR("Weapon Velocity"))) write_three(reinterpret_cast<uint8_t*>(weapon) + p->GetOffset_Internal(), p, wv.x, wv.y, wv.z);
+                    if (FProperty* p = prop_chain(weapon, STR("Normal Impulse"))) write_three(reinterpret_cast<uint8_t*>(weapon) + p->GetOffset_Internal(), p, ni.x, ni.y, ni.z);
+                    v = (std::fabs(speed) > pushout ? wv : ni) * 0.75;
+                    iv = ni;
+                }
                 Call dc(pawn, STR("Deal Complex Damage"));
                 if (!dc.fn) continue;
                 uint8_t* base = dc.buffer.data();
@@ -47647,6 +47805,80 @@ namespace
                 g_knock_skip_script = false;
                 HSVR_LOG("Script: hsvr.hit_me %.0f cm/s, normal %s you, with %ls: health %.2f -> %.2f, consciousness %.2f -> %.2f", speed, sign >= 0.0 ? "out of" : "into",
                          weapon->GetName().c_str(), h0, read_number_variable(pawn, STR("Health")), c0, read_number_variable(pawn, STR("Consciousness")));
+                continue;
+            }
+            if (entry.command.rfind("hsvr.throw_at_me ", 0) == 0)
+            {
+                // hsvr.throw_at_me <cm/s> <roll deg> [cm in front] [up cm] [cm along the blade] [blade sign 1|-1]: the nearest loose weapon (no one's hand holds it) is put in
+                // front of your face, blade sideways (its local +Z along your right), turned <roll> about the blade, and sent at your
+                // head at <cm/s>, spin 0. Its own physics hit then runs the game's whole hit (stick rule, Deal Complex Damage, the stuck
+                // joint), in flat (input_mode keyboard: his own ragdoll) and VR (posed body) alike: the one-blow head death of Dec 13.
+                double speed = 1200.0, roll = 0.0, ahead = 45.0, up = 0.0, mid = 40.0, sgn = 1.0;
+                sscanf(entry.command.c_str() + 17, "%lf %lf %lf %lf %lf %lf", &speed, &roll, &ahead, &up, &mid, &sgn);
+                UObject* pawn = nullptr;
+                find_pawn_mesh(&pawn);
+                UObject* me = pawn ? object_property(pawn, STR("Mesh")) : nullptr;
+                static const FName head_bone(STR("head"), FNAME_Add);
+                hsvr::Vec3 head = me ? socket_location(me, head_bone) : hsvr::Vec3{};
+                std::vector<UObject*> mw;
+                find_all_of(STR("ModularWeaponBP_C"), mw);
+                std::vector<UObject*> ws;
+                find_all_of(STR("Willie_BP_C"), ws);
+                UObject* weapon = nullptr;
+                double best = 1e18;
+                for (UObject* w : mw)
+                {
+                    if (!w || w->GetName().rfind(STR("Default__"), 0) == 0 || !object_alive(w) || is_fist(w)) continue;
+                    bool held = false;
+                    for (UObject* o : ws)
+                        if (o && object_alive(o) && (object_property(o, STR("Weapon R")) == w || object_property(o, STR("Weapon L")) == w)) held = true;
+                    if (held || bool_property(w, STR("Is Held"))) continue;
+                    double d = hsvr::length(actor_location(w) - head);
+                    if (d < best) best = d, weapon = w;
+                }
+                UObject* base = weapon ? object_property(weapon, STR("BaseMesh")) : nullptr;
+                if (!pawn || !me || !base)
+                {
+                    HSVR_LOG("Script: hsvr.throw_at_me: %s", !base ? "no loose weapon" : "no player");
+                    continue;
+                }
+                Call fwc(pawn, STR("GetActorForwardVector"));
+                fwc.run();
+                hsvr::Vec3 fwd = fwc.vec();
+                fwd.z = 0.0;
+                fwd = fwd * (1.0 / (std::max)(1e-6, hsvr::length(fwd)));
+                hsvr::Vec3 right{-fwd.y, fwd.x, 0.0};
+                hsvr::Vec3 upv{0.0, 0.0, 1.0};
+                double r = roll * 3.14159265358979 / 180.0;
+                // Blade (+Z) along your right; its +X turned <roll> from pointing at you toward up.
+                hsvr::Vec3 X = fwd * (-std::cos(r)) + upv * std::sin(r);
+                hsvr::Vec3 Z = right * (sgn < 0.0 ? -1.0 : 1.0);
+                hsvr::Vec3 Y = hsvr::cross(Z, X);
+                hsvr::Quat q = hsvr::quat_from_axes(X, Y, Z);
+                // Where its centre of mass sits along the blade, so the blade's middle comes at your face.
+                Call cmc(base, STR("GetCenterOfMass"));
+                cmc.run();
+                hsvr::Vec3 com_w = cmc.vec(), loc0 = component_location(base);
+                double along = hsvr::length(com_w - loc0);
+                hsvr::Vec3 target = head + upv * up;
+                // <mid> cm along the blade (+Z from the weapon's origin) meets your face line.
+                hsvr::Vec3 at = target + fwd * ahead - Z * mid;
+                set_component_transform(base, at, q, true);
+                Call slv(base, STR("SetPhysicsLinearVelocity"));
+                hsvr::Vec3 v = fwd * -speed;
+                slv.three(STR("NewVel"), v.x, v.y, v.z);
+                slv.flag(STR("bAddToCurrent"), false);
+                slv.run();
+                Call sav(base, STR("SetPhysicsAngularVelocityInRadians"));
+                sav.three(STR("NewAngVel"), 0.0, 0.0, 0.0);
+                sav.flag(STR("bAddToCurrent"), false);
+                sav.run();
+                HSVR_LOG("Script: hsvr.throw_at_me %.0f cm/s roll %.0f: %ls (%.1f m away), centre of mass %.1f cm from its origin, blade point %.0f cm along %s, "
+                         "from %.0f cm in front of your head, %.0f up; your body %s; health %.2f",
+                         speed, roll, weapon->GetName().c_str(), best / 100.0, along, mid, sgn < 0.0 ? "-Z" : "+Z", ahead, up,
+                         live_posed_pawn() == pawn ? "posed" : "the game's own", read_number_variable(pawn, STR("Health")));
+                g_throw_watch = weapon;
+                g_throw_watch_until = hsvr::now_seconds() + 1.5;
                 continue;
             }
             if (entry.command.rfind("hsvr.punch_sim ", 0) == 0)
