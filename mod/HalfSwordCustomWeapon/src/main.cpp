@@ -3993,8 +3993,12 @@ namespace
         std::wstring was = passport_name(passport).ToString();
         if (was.rfind(STR("cw "), 0) == 0) return; // already one of ours
         int bucket = grip_bucket_of(passport);
-        if (bucket < 0) return;
         int foe_tier = g_pp.tier >= 0 ? passport[g_pp.tier] : 8;
+        auto skip = [&](const char* why) {
+            log("Foe %s: %s hand weapon \"%s\" (tier %d, kind %d) kept: %s", name_of(willie).c_str(), right ? "right" : "left",
+                narrow(was).c_str(), foe_tier, bucket, why);
+        };
+        if (bucket < 0) return skip("its grip kind is not one-handed, two-handed or shield");
         load_packs();
         if (!carrier_templates()) return;
         // Blossfechten keeps only weapons named "sword"/"messer": a sword stays a sword.
@@ -4014,7 +4018,8 @@ namespace
             rng ^= rng << 13, rng ^= rng >> 17, rng ^= rng << 5;
             return rng;
         };
-        if (fits.empty() || (roll() % 10000) >= (uint32_t)(g_settings.enemy_chance * 10000)) return;
+        if (fits.empty()) return skip("no converted weapon allowed for enemies has this kind and a tier this low or lower");
+        if ((roll() % 10000) >= (uint32_t)(g_settings.enemy_chance * 10000)) return skip("chance roll (enemy_chance) said no");
         const Pack& pk = *fits[roll() % fits.size()];
         if (!make_passport(pk, pp)) return;
         put_number(pp.data(), g_pp.id_p, (double)(roll() & 0x7fffffff | 1)); // its own ID: identical passports merge on pick-up
