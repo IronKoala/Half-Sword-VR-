@@ -1,5 +1,5 @@
-# Dec 13 one-blow head death (rec 31:45): a loose Knight sword thrown edge-on at his head, roll 0, 2000 cm/s, in vr.
-# Read "Stuck in you:" lines (the game's stuck joint in him: F, distance, in bone, raw), FoeAim/Player hit raw + cut, health.
+# Dec 13 one-blow head death (rec 31:45): a loose Knight sword thrown edge-on at his head (roll 0, blade sign 1), 700 cm/s from 25 cm, in vr.
+# Read "Throw:" (where it went), "Stuck in you:" (the game's stuck joint in him: F, distance, in bone, raw), FoeAim/Player hit raw + cut.
 0.5:hsvr.wait room_ready = 1 6 0 room revealed
 0.6:hsvr.fake_head_drop 0
 0.6:hsvr.fake_look 0
@@ -10,5 +10,5 @@
 2.5:hsvr.squeeze 1 0
 3.5:hsvr.expect held_r = 0 sword dropped
 7.0:hsvr.mark
-7.2:hsvr.throw_at_me 2000 0 45 0
+7.2:hsvr.throw_at_me 700 0 25 0 40 1
 10.0:hsvr.expect held_r >= 0 (record) end
