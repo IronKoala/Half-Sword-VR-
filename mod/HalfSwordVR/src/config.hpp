@@ -251,6 +251,9 @@ namespace hsvr
         // Test without a headset: a pretend headset that slowly looks left and right. The two
         // eye views show side by side in the game window.
         bool dev_fake_headset = false;
+        // Test A/B only (thread 885n32): 1 = the right hand waits on the game's reel before holding an item the mod's grip took (the
+        // old way, which charged the game's hand burn for the joint fighting the item's keep-where-it-lay teleports).
+        bool dev_grab_wait_reel = false;
         // The pretend headset holds still, looking dev_fake_yaw degrees to the left and
         // dev_fake_pitch degrees up of where it looked when the game started.
         bool dev_fake_still = false;
