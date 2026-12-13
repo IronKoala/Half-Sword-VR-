@@ -1,0 +1,311 @@
+# O6 dead Willie, fair: beaten + Fall, Health 0 + DED 1; player crouched (head drop 95 cm) so the controllers start above the body; right hand follows spine_04 and grips; right controller up 40 cm over 2 s, then 40 cm forward, back, left, right (10 cm steps every 0.1 s, each returned), bone masses + spring trace logged.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.6:hsvr.expect room_foes = 1 the one passive foe
+0.7:hsvr.player_immortal
+0.8:hsvr.fake_head_drop 0
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+2.0:hsvr.arm_move 1
+2.1:hsvr.watch_vars grabbedr,grabbedl
+2.2:hsvr.foe_front 70
+2.3:hsvr.test_room_beat
+2.32:hsvr.foe_call Fall
+2.4:hsvr.wait foe_fallen = 1 8 0.5 he is down
+2.5:hsvr.foe_set Health 0
+2.55:hsvr.foe_set DED 1
+2.6:hsvr.foe_bone_masses
+2.65:hsvr.fake_head_drop 95
+3.2:hsvr.hand_to_foe_bone 1 3 spine_04 0 follow
+3.8:hsvr.squeeze 1 1
+4.5:hsvr.wait grabbed_r = 1 2 0 right hand holds
+4.8:hsvr.foe_bone_masses
+5.0:hsvr.arm_move 22 40 20
+9:hsvr.arm_move 22 40 200 40 0 10
+9.1:hsvr.arm_move 22 40 200 40 0 20
+9.2:hsvr.arm_move 22 40 200 40 0 30
+9.3:hsvr.arm_move 22 40 200 40 0 40
+11:hsvr.arm_move 22 40 200 40 0 30
+11.1:hsvr.arm_move 22 40 200 40 0 20
+11.2:hsvr.arm_move 22 40 200 40 0 10
+11.3:hsvr.arm_move 22 40 200 40 0 0
+13:hsvr.arm_move 22 40 200 40 0 -10
+13.1:hsvr.arm_move 22 40 200 40 0 -20
+13.2:hsvr.arm_move 22 40 200 40 0 -30
+13.3:hsvr.arm_move 22 40 200 40 0 -40
+15:hsvr.arm_move 22 40 200 40 0 -30
+15.1:hsvr.arm_move 22 40 200 40 0 -20
+15.2:hsvr.arm_move 22 40 200 40 0 -10
+15.3:hsvr.arm_move 22 40 200 40 0 0
+17:hsvr.arm_move 22 40 200 40 -10 0
+17.1:hsvr.arm_move 22 40 200 40 -20 0
+17.2:hsvr.arm_move 22 40 200 40 -30 0
+17.3:hsvr.arm_move 22 40 200 40 -40 0
+19:hsvr.arm_move 22 40 200 40 -30 0
+19.1:hsvr.arm_move 22 40 200 40 -20 0
+19.2:hsvr.arm_move 22 40 200 40 -10 0
+19.3:hsvr.arm_move 22 40 200 40 0 0
+21:hsvr.arm_move 22 40 200 40 10 0
+21.1:hsvr.arm_move 22 40 200 40 20 0
+21.2:hsvr.arm_move 22 40 200 40 30 0
+21.3:hsvr.arm_move 22 40 200 40 40 0
+23:hsvr.arm_move 22 40 200 40 30 0
+23.1:hsvr.arm_move 22 40 200 40 20 0
+23.2:hsvr.arm_move 22 40 200 40 10 0
+23.3:hsvr.arm_move 22 40 200 40 0 0
+25.0:hsvr.foe_bone_masses
+4.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+4.50:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+4.50:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+4.50:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+4.50:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+4.50:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+5.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+5.00:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+5.00:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+5.00:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+5.00:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+5.00:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+5.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+5.50:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+5.50:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+5.50:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+5.50:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+5.50:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+6.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+6.00:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+6.00:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+6.00:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+6.00:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+6.00:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+6.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+6.50:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+6.50:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+6.50:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+6.50:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+6.50:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+7.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+7.00:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+7.00:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+7.00:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+7.00:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+7.00:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+7.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+7.50:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+7.50:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+7.50:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+7.50:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+7.50:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+8.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+8.00:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+8.00:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+8.00:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+8.00:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+8.00:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+8.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+8.50:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+8.50:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+8.50:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+8.50:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+8.50:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+9.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+9.00:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+9.00:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+9.00:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+9.00:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+9.00:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+9.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+9.50:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+9.50:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+9.50:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+9.50:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+9.50:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+10.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+10.00:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+10.00:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+10.00:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+10.00:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+10.00:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+10.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+10.50:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+10.50:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+10.50:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+10.50:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+10.50:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+11.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+11.00:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+11.00:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+11.00:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+11.00:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+11.00:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+11.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+11.50:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+11.50:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+11.50:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+11.50:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+11.50:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+12.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+12.00:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+12.00:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+12.00:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+12.00:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+12.00:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+12.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+12.50:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+12.50:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+12.50:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+12.50:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+12.50:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+13.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+13.00:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+13.00:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+13.00:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+13.00:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+13.00:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+13.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+13.50:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+13.50:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+13.50:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+13.50:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+13.50:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+14.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+14.00:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+14.00:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+14.00:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+14.00:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+14.00:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+14.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+14.50:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+14.50:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+14.50:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+14.50:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+14.50:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+15.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+15.00:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+15.00:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+15.00:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+15.00:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+15.00:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+15.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+15.50:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+15.50:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+15.50:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+15.50:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+15.50:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+16.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+16.00:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+16.00:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+16.00:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+16.00:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+16.00:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+16.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+16.50:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+16.50:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+16.50:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+16.50:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+16.50:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+17.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+17.00:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+17.00:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+17.00:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+17.00:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+17.00:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+17.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+17.50:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+17.50:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+17.50:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+17.50:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+17.50:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+18.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+18.00:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+18.00:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+18.00:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+18.00:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+18.00:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+18.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+18.50:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+18.50:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+18.50:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+18.50:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+18.50:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+19.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+19.00:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+19.00:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+19.00:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+19.00:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+19.00:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+19.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+19.50:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+19.50:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+19.50:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+19.50:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+19.50:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+20.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+20.00:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+20.00:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+20.00:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+20.00:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+20.00:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+20.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+20.50:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+20.50:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+20.50:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+20.50:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+20.50:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+21.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+21.00:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+21.00:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+21.00:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+21.00:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+21.00:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+21.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+21.50:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+21.50:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+21.50:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+21.50:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+21.50:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+22.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+22.00:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+22.00:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+22.00:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+22.00:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+22.00:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+22.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+22.50:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+22.50:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+22.50:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+22.50:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+22.50:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+23.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+23.00:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+23.00:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+23.00:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+23.00:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+23.00:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+23.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+23.50:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+23.50:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+23.50:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+23.50:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+23.50:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+24.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+24.00:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+24.00:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+24.00:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+24.00:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+24.00:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+24.50:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+24.50:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+24.50:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+24.50:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+24.50:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+24.50:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+25.00:hsvr.expect foe_pelvis_z >= -1000 (record) foe_pelvis_z
+25.00:hsvr.expect foe_strangle >= -1000 (record) foe_strangle
+25.00:hsvr.expect grab_spring_off_r >= -1000 (record) grab_spring_off_r
+25.00:hsvr.expect grab_spring_off_l >= -1000 (record) grab_spring_off_l
+25.00:hsvr.expect grabbed_r >= -1000 (record) grabbed_r
+25.00:hsvr.expect grabbed_l >= -1000 (record) grabbed_l
+25.5:hsvr.replay_mark
+26.0:quit
