@@ -12,7 +12,7 @@ of the VR mod and does nothing while the VR mod shows the game in a headset.
   the start of each frame, so nothing the game reads from it changes.
 - **Invisible helmets** (`hide_helmet`): head wear is not drawn in your own first-person view. Others still
   see it, your shadow keeps it, and it still protects you.
-- **Visor key** (`visor_key`, default V): raises and lowers the visor of a sallet or armet on its hinge. Its
+- **Visor key** (`visor_key`, default H; V is the game's own change-camera key): raises and lowers the visor of a sallet or armet on its hinge. Its
   hit collision turns with it.
 
 All settings are in `FirstPersonView.ini` with notes; the log is `FirstPersonView.log` in the mod folder.

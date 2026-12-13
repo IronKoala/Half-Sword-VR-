@@ -1,10 +1,11 @@
 // FirstPersonView: a flat-screen Half Sword mod for the first-person view, loaded by UE4SS.
 //
 //  1. Steady view: the game hangs its first-person camera on Willie's head bone, so every bounce and
-//     wobble of his (physics-driven) head while he walks goes straight into the view. This mod moves
-//     only the camera, at the moment the engine reads it, to a steadied place and direction. His body,
-//     head, animation and physics stay exactly as in the game; the camera is put back where the game
-//     left it at the start of the next frame, so nothing the game itself reads from it changes.
+//     wobble of his (physics-driven) head while he walks goes straight into the view. This mod changes
+//     only the view, as the engine makes it (the camera manager's camera-shake modifier), to a steadied
+//     place and direction. His body, head, animation, physics and the camera component itself stay
+//     exactly as in the game, so nothing the game reads changes; head wear moved to match the view is
+//     put back at the start of the next frame.
 //  2. Invisible helmets: the head wear you wear is not drawn in your own first-person view (others
 //     and your shadow still have it, and it still protects you).
 //  3. Visor key: raises or lowers the visor of the helmet you wear (sallets and armets), turning on
@@ -132,7 +133,7 @@ namespace
         int hide_helmet = 0;            // 0 drawn, 1 helmets (and their visors) hidden, 2 everything on the head hidden
         int hide_helmet_key = 0;        // a key that steps hide_helmet 0 -> 1 -> 2 -> 0 (0 = none)
         // Visor
-        int visor_key = 'V';
+        int visor_key = 'H';     // V is the game's change-camera key
         double visor_speed_deg_s = 200.0;
         double visor_max_deg_sallet = 50.0;
         double visor_max_deg_armet = 90.0;
@@ -144,8 +145,10 @@ namespace
         bool dev_force_first_person = false;
         double dev_walk_seconds = 0.0;  // walks him forward then back, this long each way, after 6 s in a level
         double dev_walk_turn_deg = 0.0; // turns the view this much while walking (tests turning)
+        double dev_walk_scale = 1.0;    // how hard the test walk pushes (1 = stick all the way)
         double dev_visor_toggle_s = 0.0; // presses the visor key every this many seconds
         bool dev_ignore_vr = false;     // runs even while the VR mod shows a headset view (tests only)
+        bool dev_trace_camera = false;  // logs every distinct camera-related event the game runs (tests only)
     };
 
     int parse_key(std::string v)
@@ -232,8 +235,10 @@ namespace
                 else if (k == "dev_force_first_person") c.dev_force_first_person = b;
                 else if (k == "dev_walk_seconds") c.dev_walk_seconds = d;
                 else if (k == "dev_walk_turn_deg") c.dev_walk_turn_deg = d;
+                else if (k == "dev_walk_scale") c.dev_walk_scale = d;
                 else if (k == "dev_visor_toggle_s") c.dev_visor_toggle_s = d;
                 else if (k == "dev_ignore_vr") c.dev_ignore_vr = b;
+                else if (k == "dev_trace_camera") c.dev_trace_camera = b;
                 else FPV_LOG("Settings: unknown key '%s' ignored", k.c_str());
             }
             fclose(f);
@@ -948,6 +953,7 @@ namespace
 
     // ---- keys (UE4SS calls these on its own thread: they only set flags) -------------------------------
     std::atomic<int> g_visor_presses{0};
+    std::atomic<bool> g_trace_camera{false}; // dev_trace_camera
     std::atomic<int> g_hide_presses{0};
     std::atomic<int> g_hide_override{-1}; // the hide key's choice for this session (-1: the ini's)
 
@@ -1020,7 +1026,11 @@ namespace
         double raw_z[2] = {1e9, -1e9}, out_z[2] = {1e9, -1e9}, raw_side[2] = {1e9, -1e9}, out_side[2] = {1e9, -1e9};
         double raw_turn = 0.0, out_turn = 0.0; // summed frame-to-frame turn, deg
         double speed_sum = 0.0, gap_max = 0.0;
+        // Summed frame-to-frame movement against his capsule (the bobbing itself), cm: up/down and across the ground.
+        double raw_path_z = 0.0, out_path_z = 0.0, raw_path_xy = 0.0, out_path_xy = 0.0;
+        double moved = 0.0, time = 0.0; // the capsule's ground travel and the time it took (speed)
         Quat last_raw, last_out;
+        Vec3 last_raw_off, last_out_off, last_base;
         bool have_last = false;
         void add(double v, double r[2])
         {
@@ -1031,21 +1041,31 @@ namespace
 
     int g_camera_calls = 0;
 
-    // At the moment the engine reads the view (PlayerCameraManager::BlueprintUpdateCamera, which runs
-    // every frame after physics, the spring arms and the body's final pose, just before the view is taken
-    // from the active camera component).
-    void on_camera_update(UObject* target)
+    // The view as the camera manager has it this frame: in the game's place and direction, out ours.
+    struct ViewIO
+    {
+        Vec3 in_at;
+        Quat in_rot;
+        Vec3 out_at;
+        Quat out_rot;
+        bool changed = false;
+    };
+
+    // At the moment the engine makes the view: the camera manager's camera-shake modifier is asked to
+    // modify the view (CameraModifier::BlueprintModifyCamera), every frame after physics, the body's final
+    // pose and the game's own camera (the First Person Camera's place), and before the shakes are added.
+    // (PlayerCameraManager::BlueprintUpdateCamera, the first choice, is never run by this game.)
+    void on_camera_update(UObject* pawn, ViewIO& io)
     {
         ++g_camera_calls;
         Config cfg = config();
-        if (!cfg.enabled || (g_in_vr && !cfg.dev_ignore_vr) || !is_willie(target)) return;
-        UObject* pawn = target;
-        if (pawn != player_pawn()) return;
+        if (!cfg.enabled || (g_in_vr && !cfg.dev_ignore_vr) || !is_willie(pawn)) return;
         UObject* cam = object_property(pawn, STR("First Person Camera"));
         UObject* body = object_property(pawn, STR("Mesh"));
         UObject* capsule = object_property(pawn, STR("CapsuleComponent"));
         if (!cam || !body || !capsule) return;
-        bool fp = first_person_view(pawn, cam);
+        // The view must be the one through his First Person Camera (not a photo-mode or free camera).
+        bool fp = first_person_view(pawn, cam) && fpv::length(io.in_at - component_location(cam)) < 30.0;
         double t = now_seconds();
         double dt = t - g_steady.last_t;
         g_steady.last_t = t;
@@ -1057,8 +1077,8 @@ namespace
         if (!fp) return;
         if (dt <= 0.0 || dt > 0.1) dt = 1.0 / 60.0;
 
-        Vec3 raw_at = component_location(cam);
-        Quat raw_rot = component_rotation(cam);
+        Vec3 raw_at = io.in_at;
+        Quat raw_rot = io.in_rot;
         Vec3 base = component_location(capsule);
         Vec3 off = raw_at - base;
         bool down = is_down(pawn);
@@ -1112,23 +1132,28 @@ namespace
             s.add(want_at.z - base.z, s.out_z);
             s.add(fpv::dot(off, fwd), s.raw_side);
             s.add(fpv::dot(want_at - base, fwd), s.out_side);
-            if (s.have_last) s.raw_turn += fpv::angle_deg(raw_rot, s.last_raw), s.out_turn += fpv::angle_deg(want_rot, s.last_out);
-            s.last_raw = raw_rot, s.last_out = want_rot, s.have_last = true;
-            Call vel(pawn, STR("GetVelocity"));
-            vel.run();
-            Vec3 v = vel.vec();
-            s.speed_sum += std::sqrt(v.x * v.x + v.y * v.y);
+            Vec3 out_off = want_at - base;
+            if (s.have_last)
+            {
+                s.raw_turn += fpv::angle_deg(raw_rot, s.last_raw), s.out_turn += fpv::angle_deg(want_rot, s.last_out);
+                Vec3 dr = off - s.last_raw_off, dout = out_off - s.last_out_off, db = base - s.last_base;
+                s.raw_path_z += std::fabs(dr.z), s.out_path_z += std::fabs(dout.z);
+                s.raw_path_xy += std::sqrt(dr.x * dr.x + dr.y * dr.y), s.out_path_xy += std::sqrt(dout.x * dout.x + dout.y * dout.y);
+                s.moved += std::sqrt(db.x * db.x + db.y * db.y), s.time += dt;
+            }
+            s.last_raw = raw_rot, s.last_out = want_rot, s.last_raw_off = off, s.last_out_off = out_off, s.last_base = base, s.have_last = true;
             s.gap_max = (std::max)(s.gap_max, fpv::length(want_at - raw_at));
             ++s.n;
             if (t - s.t0 >= 1.0)
             {
                 FPV_LOG("Stats: %d frames, speed %.0f cm/s, down %d, blend %.2f | height range game %.2f cm, steady %.2f cm | side range game %.2f cm, steady %.2f cm | turn game %.1f deg, steady %.1f deg | "
-                        "steady view up to %.1f cm from the game's",
-                        s.n, s.speed_sum / s.n, down ? 1 : 0, b, s.raw_z[1] - s.raw_z[0], s.out_z[1] - s.out_z[0], s.raw_side[1] - s.raw_side[0], s.out_side[1] - s.out_side[0], s.raw_turn,
-                        s.out_turn, s.gap_max);
-                Quat lr = s.last_raw, lo = s.last_out;
-                s = Stats{};
-                s.last_raw = lr, s.last_out = lo, s.have_last = true;
+                        "path up/down game %.1f cm, steady %.1f cm | path across game %.1f cm, steady %.1f cm | steady view up to %.1f cm from the game's",
+                        s.n, s.time > 0.0 ? s.moved / s.time : 0.0, down ? 1 : 0, b, s.raw_z[1] - s.raw_z[0], s.out_z[1] - s.out_z[0], s.raw_side[1] - s.raw_side[0], s.out_side[1] - s.out_side[0],
+                        s.raw_turn, s.out_turn, s.raw_path_z, s.out_path_z, s.raw_path_xy, s.out_path_xy, s.gap_max);
+                Stats next{};
+                next.last_raw = s.last_raw, next.last_out = s.last_out, next.last_raw_off = s.last_raw_off, next.last_out_off = s.last_out_off, next.last_base = s.last_base;
+                next.have_last = true;
+                s = next;
             }
         }
 
@@ -1136,7 +1161,13 @@ namespace
         Quat d_rot = (want_rot * raw_rot.inverse()).normalized();
         auto moved_by_view = [&](const Vec3& p) { return want_at + d_rot.rotate(p - raw_at); };
         bool view_moved = fpv::length(want_at - raw_at) > 0.01 || fpv::angle_deg(want_rot, raw_rot) > 0.01;
-        if (view_moved && save_relative(SlotCamera, cam)) set_world(cam, want_at, want_rot);
+        if (view_moved)
+        {
+            // The view itself (the camera component stays where the game put it).
+            io.out_at = want_at;
+            io.out_rot = want_rot;
+            io.changed = true;
+        }
 
         int moved_index = SlotMovedFirst;
         UObject* visor = slot(SlotVisor);
@@ -1219,10 +1250,25 @@ namespace
 
     void dev_tick(const Config& cfg, UObject* pawn, double t)
     {
-        if (!cfg.dev_open_map.empty() && !g_map_opened && t - g_started > 8.0)
+        // Opened once the menu has had a player controller for 8 s (sooner, on a busy PC, the load can stall);
+        // again if no Willie came within 40 s.
+        static double controller_since = -1.0, opened_at = -1.0;
+        static int opens = 0;
+        if (!cfg.dev_open_map.empty())
         {
-            g_map_opened = true;
-            run_console(L"open " + cfg.dev_open_map);
+            if (controller_since < 0.0 && find_player_controller()) controller_since = t;
+            bool willie = pawn && is_willie(pawn);
+            if (!g_map_opened && controller_since >= 0.0 && t - controller_since > 8.0)
+            {
+                g_map_opened = true, opened_at = t, ++opens;
+                run_console(L"open " + cfg.dev_open_map);
+            }
+            else if (g_map_opened && !willie && g_last_level_pawn == nullptr && opens < 2 && t - opened_at > 40.0)
+            {
+                opened_at = t, ++opens;
+                FPV_LOG("Test: no Willie 40 s after the open: opening again");
+                run_console(L"open " + cfg.dev_open_map);
+            }
         }
         if (!pawn || !is_willie(pawn)) return;
         if (pawn != g_last_level_pawn)
@@ -1241,13 +1287,26 @@ namespace
         }
         if (cfg.dev_walk_seconds > 0.0 && age > 6.0)
         {
+            // Forward for dev_walk_seconds, stand 2 s, turn round, again (walking backwards makes him stumble).
             double walk = age - 6.0;
             double each = cfg.dev_walk_seconds;
-            double phase = std::fmod(walk, 2.0 * each + 2.0);
-            double dir = phase < each ? 1.0 : (phase >= each + 1.0 && phase < 2.0 * each + 1.0) ? -1.0 : 0.0;
+            double phase = std::fmod(walk, each + 2.0);
+            double dir = phase < each ? 1.0 : 0.0;
+            // Turned round over the middle second of standing still, as a mouse would (turned at once, he falls).
+            static double last_t = t;
+            double tick_dt = (std::min)(0.1, t - last_t);
+            last_t = t;
+            UObject* ctl = object_property(pawn, STR("Controller"));
+            if (phase >= each + 0.5 && phase < each + 1.5 && ctl)
+            {
+                double cr[3] = {0, 0, 0};
+                three_property(ctl, STR("ControlRotation"), cr);
+                Call set(ctl, STR("SetControlRotation"));
+                set.three(STR("NewRotation"), cr[0], cr[1] + 180.0 * tick_dt, 0.0);
+                set.run();
+            }
             if (dir != 0.0)
             {
-                UObject* ctl = object_property(pawn, STR("Controller"));
                 double cr[3] = {0, 0, 0};
                 three_property(ctl, STR("ControlRotation"), cr);
                 if (cfg.dev_walk_turn_deg != 0.0 && ctl)
@@ -1259,7 +1318,7 @@ namespace
                 Vec3 fwd = fpv::quat_from_yaw_deg(cr[1]).rotate(Vec3{1, 0, 0});
                 Call move(pawn, STR("AddMovementInput"));
                 move.three(STR("WorldDirection"), fwd.x * dir, fwd.y * dir, 0.0);
-                move.number(STR("ScaleValue"), 1.0);
+                move.number(STR("ScaleValue"), cfg.dev_walk_scale);
                 move.flag(STR("bForce"), false);
                 move.run();
             }
@@ -1283,6 +1342,7 @@ namespace
         if (t - cfg_check >= 1.0) cfg_check = t, config_load(false);
         vr_check();
         Config cfg = config();
+        g_trace_camera.store(cfg.dev_trace_camera, std::memory_order_relaxed);
         UObject* pawn = player_pawn();
         // A new Willie (new level or respawn): classes may have been freed, so the name caches start again.
         static UObject* cache_pawn = nullptr;
@@ -1348,13 +1408,51 @@ namespace
 
     void process_event_pre(Hook::TCallbackIterationData<void>&, UObject* context, UFunction* function, void* parms)
     {
-        if (!g_update_camera_fn || function != g_update_camera_fn || !parms) return;
-        // BlueprintUpdateCamera(AActor* CameraTarget, ...): the actor the view is taken from.
-        FProperty* p = func_param(function, STR("CameraTarget"));
-        if (!p) return;
-        UObject* target = *reinterpret_cast<UObject**>(static_cast<uint8_t*>(parms) + p->GetOffset_Internal());
-        (void)context;
-        on_camera_update(target);
+        if (g_trace_camera.load(std::memory_order_relaxed) && context && function)
+        {
+            static std::vector<std::wstring> seen;
+            std::wstring cls = context->GetClassPrivate()->GetName(), fn = function->GetName();
+            if ((cls.find(STR("Camera")) != std::wstring::npos || fn.find(STR("Camera")) != std::wstring::npos) && seen.size() < 200)
+            {
+                std::wstring key = cls + L"." + fn;
+                if (std::find(seen.begin(), seen.end(), key) == seen.end())
+                {
+                    seen.push_back(key);
+                    FPV_LOG("Trace: %s (%s)", narrow(key).c_str(), function == g_update_camera_fn ? "the hooked one" : "other");
+                }
+            }
+        }
+        if (!g_update_camera_fn || function != g_update_camera_fn || !parms || !context) return;
+        // Only the camera-shake modifier (one per camera manager, always on) of the player's own camera
+        // manager: the shakes it adds after this still go on top of the steady view.
+        static UClass* shake_class = nullptr;
+        UClass* cls = context->GetClassPrivate();
+        if (cls != shake_class)
+        {
+            if (cls->GetName() != STR("CameraModifier_CameraShake")) return;
+            shake_class = cls;
+        }
+        UObject* pc = find_player_controller();
+        if (!pc || object_property(context, STR("CameraOwner")) != object_property(pc, STR("PlayerCameraManager"))) return;
+        // BlueprintModifyCamera(DeltaTime, ViewLocation, ViewRotation, FOV, &NewViewLocation, &NewViewRotation, &NewFOV):
+        // the New* values are what the view becomes.
+        FProperty* in_loc = func_param(function, STR("ViewLocation"));
+        FProperty* in_rot = func_param(function, STR("ViewRotation"));
+        FProperty* out_loc = func_param(function, STR("NewViewLocation"));
+        FProperty* out_rot = func_param(function, STR("NewViewRotation"));
+        if (!in_loc || !in_rot || !out_loc || !out_rot) return;
+        uint8_t* base = static_cast<uint8_t*>(parms);
+        double l[3], r[3];
+        read_three(base + in_loc->GetOffset_Internal(), in_loc, l);
+        read_three(base + in_rot->GetOffset_Internal(), in_rot, r);
+        ViewIO io;
+        io.in_at = {l[0], l[1], l[2]};
+        io.in_rot = fpv::rot_to_quat(r[0], r[1], r[2]);
+        on_camera_update(object_property(pc, STR("Pawn")), io);
+        if (!io.changed) return;
+        Rot o = fpv::quat_to_rot(io.out_rot);
+        write_three(base + out_loc->GetOffset_Internal(), out_loc, io.out_at.x, io.out_at.y, io.out_at.z);
+        write_three(base + out_rot->GetOffset_Internal(), out_rot, o.pitch, o.yaw, o.roll);
     }
 } // namespace
 
@@ -1375,8 +1473,8 @@ class FirstPersonView : public CppUserModBase
     auto on_unreal_init() -> void override
     {
         Unreal::FUObjectArray::AddUObjectDeleteListener(&g_freed_listener);
-        g_update_camera_fn = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, STR("/Script/Engine.PlayerCameraManager:BlueprintUpdateCamera"));
-        FPV_LOG(g_update_camera_fn ? "Camera hook: PlayerCameraManager.BlueprintUpdateCamera found" : "WARNING: PlayerCameraManager.BlueprintUpdateCamera not found: no steady view");
+        g_update_camera_fn = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, STR("/Script/Engine.CameraModifier:BlueprintModifyCamera"));
+        FPV_LOG(g_update_camera_fn ? "Camera hook: CameraModifier.BlueprintModifyCamera found" : "WARNING: CameraModifier.BlueprintModifyCamera not found: no steady view");
         Hook::RegisterProcessEventPreCallback(&process_event_pre, {false, false, STR("FirstPersonView"), STR("CameraUpdate")});
         Hook::RegisterEngineTickPreCallback([](auto&, UEngine* engine, float delta_seconds, bool) { game_tick(reinterpret_cast<UObject*>(engine), delta_seconds); },
                                             {false, false, STR("FirstPersonView"), STR("Tick")});
