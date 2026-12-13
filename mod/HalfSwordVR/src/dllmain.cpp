@@ -5583,6 +5583,7 @@ namespace
         // game's capsule (pose_calibrate) put it 11 cm higher (Dec 12/13: "Head 75 cm above the actor" against 64 for the
         // smallest Willie), so a straight stand already pulled his hips down 5-8 of the 10.5 cm the legs allow, and a little
         // more height (a low recenter, a strength gain) stood him on his toes with his feet off the floor.
+        // (Kept every frame in body_tick: his capsule's size can change under him too.)
         if (B.ok && g_pose_anchor_fixed && g_pose.pawn == pawn)
         {
             const double was = g_pose_anchor_local.z;
@@ -5661,6 +5662,7 @@ namespace
         }
         B.regrow = false;
         if (!B.ok) return false;
+        if (g_pose_anchor_fixed && g_pose.pawn == pawn) g_pose_anchor_local.z = B.solver.skel.joint[body::J_HEAD].z - capsule_half_height(pawn);
         double now = now_seconds();
         double dt = B.last_t < 0.0 ? 1.0 / 60.0 : now - B.last_t;
         bool reset = B.last_t < 0.0 || dt > 0.5;
