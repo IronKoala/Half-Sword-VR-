@@ -166,7 +166,6 @@ LAYOUT = [
         ('pose_crouch_button_cm', 'The button crouch goes this deep (cm; 0 = off).'),
         ('pose_crouch_button_cms', 'How fast that crouch goes down and up (cm/s).'),
         ('pose_crouch', '1 = he crouches as low as you do (and the stick-click crouch works).'),
-        ('pose_crouch_keep_leg_ik', "1 = crouching keeps his legs on the leg IK (the game's kneel poses sank him 50-100 cm)."),
         ('pose_player_no_kneel', "1 = the game's kneel never takes your legs."),
         ('kick_input', 'Kick control: 1 = right stick click, 2 = a short tap of right A, 3 = left stick click (Blade & Sorcery), 0 = off.'),
         ('kick_tap_s', 'A right A press shorter than this (s) is a tap (kick_input 2, slowmo_input 1).'),

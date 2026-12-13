@@ -370,10 +370,10 @@ namespace
     // fell to 13-25 fps over 7 minutes).
     enum PerfId
     {
-        PerfTick, PerfDeepEvent, PerfCapsuleBefore, PerfCapsuleAfter, PerfPoseAnim, PerfFingersAnim, PerfFeetAnim, PerfFingersCopy,
+        PerfTick, PerfDeepEvent, PerfCapsuleBefore, PerfCapsuleAfter, PerfPoseAnim, PerfFingersAnim, PerfFingersCopy,
         PerfHitBody, PerfStabHit, PerfStabPost, PerfStabRelease, PerfForceWatch, PerfPunchPre, PerfPunchPost, PerfRoomHooks, PerfCount
     };
-    const char* const kPerfNames[PerfCount] = {"tick", "events", "before tick", "after tick", "pose", "fingers", "feet", "finger copy",
+    const char* const kPerfNames[PerfCount] = {"tick", "events", "before tick", "after tick", "pose", "fingers", "finger copy",
                                                "body hit", "weapon hit", "weapon hit post", "stab release", "force watch", "punch", "punch post", "room hooks"};
     struct PerfAcc
     {
@@ -2212,9 +2212,6 @@ namespace
     double g_kick_fired_at = -100.0; // when right A last fired the game's Kick Event (pose_feet_free_on_kick)
     double g_own_floor_seen = -100.0; // capsule own height: when the floor under his middle was last found
     bool g_own_in_air = false;        // capsule own height: in the air (a jump or a fall)
-    std::atomic<bool> g_feet_active{false};
-    FProperty* g_effector[2] = {nullptr, nullptr};
-    bool g_effector_looked = false;
 
     double wrap_deg(double a)
     {
@@ -2226,7 +2223,6 @@ namespace
     void feet_reset()
     {
         for (FootState& f : g_feet) f = FootState{};
-        g_feet_active = false;
     }
 
 
@@ -2397,101 +2393,6 @@ namespace
             else if (kind == STR("IntProperty")) *reinterpret_cast<int32_t*>(at) = g;
         }
     }
-
-
-
-
-
-
-
-
-
-    void feet_after_anim_update(Hook::TCallbackIterationData<void>&, UObject* context, UFunction* function, void*)
-    {
-        gc_sync();
-        HSVR_PROF(PerfFeetAnim);
-        using namespace hsvr;
-        if (!g_feet_active.load() || !context || context != g_pose.instance || !function) return;
-        if (g_anim_update) { if (function != g_anim_update) return; }
-        else
-        {
-            if (function->GetName() != STR("BlueprintUpdateAnimation")) return;
-            g_anim_update = function;
-        }
-        if (!g_effector_looked)
-        {
-            g_effector_looked = true;
-            g_effector[0] = prop_chain(context, STR("Left Foot Effector Location"));
-            g_effector[1] = prop_chain(context, STR("Right Foot Effector Location"));
-            std::string seen;
-            for (UStruct* level = static_cast<UStruct*>(context->GetClassPrivate()); level; level = level->GetSuperStruct())
-                for (FProperty* p : level->ForEachProperty())
-                {
-                    std::wstring n = p->GetName();
-                    if (n.find(STR("Effector")) == std::wstring::npos && n.find(STR("Foot")) == std::wstring::npos) continue;
-                    if (!seen.empty()) seen += ", ";
-                    for (wchar_t ch : n) seen += (char)(ch < 128 ? ch : '?');
-                }
-            HSVR_LOG("Feet: animation foot targets %s/%s; foot properties in the animation: %s", g_effector[0] ? "found" : "MISSING",
-                     g_effector[1] ? "found" : "MISSING", seen.c_str());
-        }
-        // His legs stay on the leg IK: the animation's kneel and falling branches (ABP_Willie BLB_131
-        // R/L Kneel, BLB_29/TWB_22 Kneel Fall, TWB_80 Free Fall Rate) replace the IK'd legs with canned
-        // poses that carry their own lower pelvis (crouch_ik.md). At a deep crouch the game's kneel
-        // trigger fired and the whole body sank 50-100 cm (playtest 2026-11-18). Cleared in the
-        // animation's copy only, after its update reads the pawn; the pawn's own values are untouched.
-        if (hsvr::config().pose_crouch_keep_leg_ik)
-        {
-            static std::vector<FProperty*> clear_bools, clear_numbers;
-            static bool looked = false;
-            if (!looked)
-            {
-                looked = true;
-                std::string names;
-                for (UStruct* level = static_cast<UStruct*>(context->GetClassPrivate()); level; level = level->GetSuperStruct())
-                    for (FProperty* p : level->ForEachProperty())
-                    {
-                        std::wstring n = p->GetName();
-                        auto kind = p->GetClass().GetName();
-                        bool kneel_flag = kind == STR("BoolProperty") && n.find(STR("Kneel")) != std::wstring::npos;
-                        bool fall_rate = (kind == STR("DoubleProperty") || kind == STR("FloatProperty")) && n == STR("Free Fall Rate");
-                        if (!kneel_flag && !fall_rate) continue;
-                        (kneel_flag ? clear_bools : clear_numbers).push_back(p);
-                        if (!names.empty()) names += ", ";
-                        for (wchar_t ch : n) names += (char)(ch < 128 ? ch : '?');
-                    }
-                HSVR_LOG("Crouch: kept off in the animation every frame (legs stay on the IK): %s", names.empty() ? "NONE FOUND" : names.c_str());
-            }
-            std::string was;
-            for (FProperty* p : clear_bools)
-            {
-                auto* flag = static_cast<FBoolProperty*>(p);
-                uint8_t* byte = reinterpret_cast<uint8_t*>(context) + p->GetOffset_Internal() + flag->GetByteOffset();
-                if (*byte & flag->GetFieldMask())
-                {
-                    std::wstring n = p->GetName();
-                    was += " ";
-                    for (wchar_t ch : n) was += (char)(ch < 128 ? ch : '?');
-                }
-                *byte &= (uint8_t)~flag->GetFieldMask();
-            }
-            for (FProperty* p : clear_numbers)
-            {
-                double v = number_property(context, p);
-                if (v > 0.01)
-                {
-                    char part[48];
-                    std::snprintf(part, sizeof(part), " Free Fall Rate %.2f", v);
-                    was += part;
-                }
-                uint8_t* at = reinterpret_cast<uint8_t*>(context) + p->GetOffset_Internal();
-                if (p->GetClass().GetName() == STR("DoubleProperty")) *reinterpret_cast<double*>(at) = 0.0;
-                else *reinterpret_cast<float*>(at) = 0.0f;
-            }
-            if (!was.empty()) HSVR_LOG_EVERY(0.5, "Crouch: the animation wanted canned legs (crouch %.0f cm):%s; kept on the leg IK", g_crouch_drop, was.c_str());
-        }
-    }
-
 
     std::atomic<int> g_fake_arm_mode{0};
     std::atomic<bool> g_fake_look{true}; // test: hsvr.fake_look 0 = the made-up head stops looking about
@@ -6015,7 +5916,6 @@ namespace
         {
             g_pose = PoseState{};
             feet_reset();
-            g_effector_looked = false;
             g_anim_update = nullptr;
             g_pose.pawn = pawn;
             g_pose.mesh = mesh;
@@ -6378,13 +6278,6 @@ namespace
             double look_yaw = have_look ? quat_yaw_deg(look_rot) : 0.0;
             HSVR_LOG("Pose: capsule velocity (%.0f, %.0f, %.0f) mode %d, torso twist %.0f deg asked; on screen: head %.0f, chest %.0f, hips %.0f (chest %+.0f from hips)",
                      v[0], v[1], v[2], mode, g_pose.twist_deg, look_yaw, chest_yaw, hips_yaw, wrap_deg(chest_yaw - hips_yaw));
-            if (g_feet_active.load())
-            {
-                Vec3 fl = socket_location(mesh, bone_fname("foot_l")), fr = socket_location(mesh, bone_fname("foot_r"));
-                HSVR_LOG("Feet: left at (%.0f, %.0f) foot bone (%.0f, %.0f, %.0f) ground %.0f%s, %d steps; right at (%.0f, %.0f) foot bone (%.0f, %.0f, %.0f) ground %.0f%s, %d steps",
-                         g_feet[0].at.x, g_feet[0].at.y, fl.x, fl.y, fl.z, g_feet[0].ground_z, g_feet[0].stepping ? " stepping" : "", g_feet[0].steps,
-                         g_feet[1].at.x, g_feet[1].at.y, fr.x, fr.y, fr.z, g_feet[1].ground_z, g_feet[1].stepping ? " stepping" : "", g_feet[1].steps);
-            }
             HSVR_LOG("Pose: wrists: left twist %.0f deg, bend %.0f deg; right twist %.0f deg, bend %.0f deg (twist before the forearm's share)",
                      g_pose.arm[0].twist_deg, g_pose.arm[0].bend_deg, g_pose.arm[1].twist_deg, g_pose.arm[1].bend_deg);
             HSVR_LOG("Pose: actor (%.0f, %.0f, %.0f) heading %.0f, pelvis gap %.0f cm, room moved (%.0f, %.0f) this frame (%.1f, %.1f), head %s, hands %s/%s, "
@@ -50442,7 +50335,6 @@ class HalfSwordVR : public CppUserModBase
         Hook::RegisterProcessEventPostCallback(&ai_defend_after_tick, {false, false, STR("HalfSwordVR"), STR("AiDefendAfter")});
         Hook::RegisterProcessEventPreCallback(&ai_back_off_before_tick, {false, false, STR("HalfSwordVR"), STR("AiBackOffBefore")});
         Hook::RegisterProcessEventPostCallback(&pose_after_anim_update, {false, false, STR("HalfSwordVR"), STR("PoseAfterAnim")});
-        Hook::RegisterProcessEventPostCallback(&feet_after_anim_update, {false, false, STR("HalfSwordVR"), STR("FeetAfterAnim")});
         Hook::RegisterProcessEventPostCallback(&fingers_after_anim_update, {false, false, STR("HalfSwordVR"), STR("FingersAfterAnim")});
         Hook::RegisterProcessEventPostCallback(&fingers_after_copy_update, {false, false, STR("HalfSwordVR"), STR("FingersAfterCopy")});
         Hook::RegisterEngineTickPreCallback(

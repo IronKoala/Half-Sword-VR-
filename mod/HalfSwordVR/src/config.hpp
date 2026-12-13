@@ -1598,11 +1598,6 @@ namespace hsvr
         // Right (whole presses as the key: a tap insults, two quick presses bite; dropped when the bug marker, D-pad Left,
         // comes with it within jump_marker_guard_s), 0 = off.
         int surrender_input = 1;
-        // Crouching keeps his legs on the leg IK: the animation's kneel and falling leg poses are kept
-        // off (they sank the whole body 50-100 cm at a deep crouch). And the capsule is never put more
-        // than 15 cm below its standing height over the floor (the game drops it ~77 cm when its foot
-        // traces miss).
-        bool pose_crouch_keep_leg_ik = true;
         // No knockdowns for your player: the game's kneel never takes his legs. While the body is posed,
         // his own R/L Kneel and R/L Kneel Falling are kept off and Legs Tonus Far Step kept at 1, just
         // before and just after his tick. In VR the game read a bent, leaning pose as kneel-falling, fired
