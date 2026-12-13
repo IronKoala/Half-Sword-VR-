@@ -55,4 +55,11 @@ Head, and the mod's body hold kept counting spine_05 (no "both hands on his head
    (and the OFXR profile) untouched. Report new dll SHA1 + CRC32, backup path, built commit. Matthew asked for this fix and his standing
    rule is install without asking: cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf. If the gate in step 4 fails, report and do not install.
 
-ROUND r7: STOP (unless a later push replaces this line).
+ROUND r7: INSTALL THE r6 BUILD (tip 953fd83c, dll E5E1EAB3)
+r6: the neck_deep palm check fails on the build before this fix too (worse there: -7.8..-9.7 vs -4.7..-7.7), so it is not caused by
+this change and does not block. Install the r6 build exactly as written in r6 step 4 (Half Sword closed; installed main.dll SHA1 must
+start 50CDA58B and 5f72e2dd must be an ancestor of HEAD, else STOP and report; back up dll + ini + save; main.dll only; ini, xr_layers
+and the OFXR profile untouched). Report new dll SHA1 + CRC32, backup path. Matthew asked for this fix; standing rule install without
+asking: cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf.
+
+ROUND r8: STOP.
