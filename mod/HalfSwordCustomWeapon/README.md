@@ -15,11 +15,15 @@ Adds weapons made with WeaponConverter (`tools/weapon_converter_app.py`) to Half
 - **Crossbow:** carried by `BP_Weapon_Ranged_Weapon_Crossbow_Light` (a zero passport with that class: it is in neither free mode list). The model is the look only: the skeletal mesh is hidden and the model rides on `CM_Test_Stock`, framed by the crossbow itself (forward = the stock's Up, across = arm to arm, up = towards the bolt seat `Scene_0`); the physics cubes, joints, masses and bolt stay the game's, so it shoots as the game's crossbow (the string does not move on the model).
 - **Saves:** the game saves the passport unchanged, so without this mod a saved converted weapon is simply the carrier weapon; reinstalling brings it back.
 
-The log is `CustomWeapon.log` in this folder; settings are in `CustomWeapon.ini`.md` and (not in the repo).
+The log is `CustomWeapon.log` in this folder; settings are in `CustomWeapon.ini`.
 
-## Not yet
+- **Push daggers:** type Push in the converter; the crossbar is the grip and the blade points out of the fist (carried by the game's knife, no scabbard).
+- **Tier:** pack.txt `tier=` 0 Beggar .. 8 Lord, chosen in the converter. Written into the weapon's passport (free play and the merchant); the merchant offers it from that rank. The game itself never uses a weapon's tier for handling.
+- **Textures:** each texture file is loaded once per game session and reused by every later spawn. The converter's "Half-size textures" option installs them at half size (a quarter of the memory, faster first spawn).
 
-Untested in the game so far: progression, scabbards, shields, flails and the crossbow (all written from the game's rules; the first game run's CustomWeapon.log shows what each did). Done: own damage points per weapon (edges, point, blunt, rigidity, hit boxes, Base), balance by part masses, mass/centre of mass/lengths measured again after the swap, double-ended weapons, .fbx import (tools/fbx_reader.py, no extra packages).
+## Status
+
+Played in the game: shields and the crossbow (2026-11-22), the push dagger (2026-12-07), swords, daggers and hafted weapons. Not yet played: the merchant (progression), converted flails, the Tier choice and half-size textures.
 
 ## Install
 
