@@ -1,0 +1,263 @@
+# O4 dead Willie: beaten + the game's Fall, Health 0 + DED 1, both hands follow his spine_04, grip; right controller up 40 cm over 2 s, then 40 cm sideways in 4 steps over 0.4 s (left controller still: arm_move 22 moves the right only).
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.6:hsvr.expect room_foes = 1 the one passive foe
+0.7:hsvr.player_immortal
+0.8:hsvr.fake_head_drop 0
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+1.9:hsvr.expect held_r = 0 right hand empty
+2.0:hsvr.arm_move 1
+2.1:hsvr.watch_vars grabbedr,grabbedl
+2.2:hsvr.stamina_trace 0.05
+2.3:hsvr.test_room_beat
+2.32:hsvr.foe_call Fall
+2.4:hsvr.wait foe_fallen = 1 8 0.5 he is down
+2.5:hsvr.foe_set Health 0
+2.55:hsvr.foe_set DED 1
+2.7:hsvr.hand_to_foe_bone 1 3 spine_04 0 follow
+2.72:hsvr.hand_to_foe_bone 0 3 spine_04 0 follow
+3.0:hsvr.squeeze 1 1
+3.0:hsvr.squeeze 0 1
+3.5:hsvr.wait grabbed_r = 1 2 0 right hand holds
+4.0:hsvr.wait grabbed_l = 1 2 0 left hand holds
+6.25:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+6.25:hsvr.expect foe_health >= -100000 (record) foe_health
+6.25:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+6.25:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+6.25:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+6.25:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+6.25:hsvr.expect stamina >= -100000 (record) stamina
+6.25:hsvr.expect foe_dist >= -100000 (record) foe_dist
+6.50:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+6.50:hsvr.expect foe_health >= -100000 (record) foe_health
+6.50:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+6.50:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+6.50:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+6.50:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+6.50:hsvr.expect stamina >= -100000 (record) stamina
+6.50:hsvr.expect foe_dist >= -100000 (record) foe_dist
+6.75:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+6.75:hsvr.expect foe_health >= -100000 (record) foe_health
+6.75:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+6.75:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+6.75:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+6.75:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+6.75:hsvr.expect stamina >= -100000 (record) stamina
+6.75:hsvr.expect foe_dist >= -100000 (record) foe_dist
+7.0:hsvr.arm_move 22 40 20
+7.00:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+7.00:hsvr.expect foe_health >= -100000 (record) foe_health
+7.00:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+7.00:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+7.00:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+7.00:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+7.00:hsvr.expect stamina >= -100000 (record) stamina
+7.00:hsvr.expect foe_dist >= -100000 (record) foe_dist
+7.25:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+7.25:hsvr.expect foe_health >= -100000 (record) foe_health
+7.25:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+7.25:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+7.25:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+7.25:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+7.25:hsvr.expect stamina >= -100000 (record) stamina
+7.25:hsvr.expect foe_dist >= -100000 (record) foe_dist
+7.50:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+7.50:hsvr.expect foe_health >= -100000 (record) foe_health
+7.50:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+7.50:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+7.50:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+7.50:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+7.50:hsvr.expect stamina >= -100000 (record) stamina
+7.50:hsvr.expect foe_dist >= -100000 (record) foe_dist
+7.75:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+7.75:hsvr.expect foe_health >= -100000 (record) foe_health
+7.75:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+7.75:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+7.75:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+7.75:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+7.75:hsvr.expect stamina >= -100000 (record) stamina
+7.75:hsvr.expect foe_dist >= -100000 (record) foe_dist
+8.00:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+8.00:hsvr.expect foe_health >= -100000 (record) foe_health
+8.00:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+8.00:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+8.00:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+8.00:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+8.00:hsvr.expect stamina >= -100000 (record) stamina
+8.00:hsvr.expect foe_dist >= -100000 (record) foe_dist
+8.25:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+8.25:hsvr.expect foe_health >= -100000 (record) foe_health
+8.25:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+8.25:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+8.25:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+8.25:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+8.25:hsvr.expect stamina >= -100000 (record) stamina
+8.25:hsvr.expect foe_dist >= -100000 (record) foe_dist
+8.50:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+8.50:hsvr.expect foe_health >= -100000 (record) foe_health
+8.50:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+8.50:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+8.50:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+8.50:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+8.50:hsvr.expect stamina >= -100000 (record) stamina
+8.50:hsvr.expect foe_dist >= -100000 (record) foe_dist
+8.75:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+8.75:hsvr.expect foe_health >= -100000 (record) foe_health
+8.75:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+8.75:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+8.75:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+8.75:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+8.75:hsvr.expect stamina >= -100000 (record) stamina
+8.75:hsvr.expect foe_dist >= -100000 (record) foe_dist
+9.00:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+9.00:hsvr.expect foe_health >= -100000 (record) foe_health
+9.00:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+9.00:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+9.00:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+9.00:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+9.00:hsvr.expect stamina >= -100000 (record) stamina
+9.00:hsvr.expect foe_dist >= -100000 (record) foe_dist
+9.25:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+9.25:hsvr.expect foe_health >= -100000 (record) foe_health
+9.25:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+9.25:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+9.25:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+9.25:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+9.25:hsvr.expect stamina >= -100000 (record) stamina
+9.25:hsvr.expect foe_dist >= -100000 (record) foe_dist
+9.50:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+9.50:hsvr.expect foe_health >= -100000 (record) foe_health
+9.50:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+9.50:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+9.50:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+9.50:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+9.50:hsvr.expect stamina >= -100000 (record) stamina
+9.50:hsvr.expect foe_dist >= -100000 (record) foe_dist
+9.75:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+9.75:hsvr.expect foe_health >= -100000 (record) foe_health
+9.75:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+9.75:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+9.75:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+9.75:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+9.75:hsvr.expect stamina >= -100000 (record) stamina
+9.75:hsvr.expect foe_dist >= -100000 (record) foe_dist
+10.0:hsvr.arm_move 22 40 200 40 -10
+10.00:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+10.00:hsvr.expect foe_health >= -100000 (record) foe_health
+10.00:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+10.00:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+10.00:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+10.00:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+10.00:hsvr.expect stamina >= -100000 (record) stamina
+10.00:hsvr.expect foe_dist >= -100000 (record) foe_dist
+10.1:hsvr.arm_move 22 40 200 40 -20
+10.2:hsvr.arm_move 22 40 200 40 -30
+10.25:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+10.25:hsvr.expect foe_health >= -100000 (record) foe_health
+10.25:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+10.25:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+10.25:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+10.25:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+10.25:hsvr.expect stamina >= -100000 (record) stamina
+10.25:hsvr.expect foe_dist >= -100000 (record) foe_dist
+10.3:hsvr.arm_move 22 40 200 40 -40
+10.50:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+10.50:hsvr.expect foe_health >= -100000 (record) foe_health
+10.50:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+10.50:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+10.50:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+10.50:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+10.50:hsvr.expect stamina >= -100000 (record) stamina
+10.50:hsvr.expect foe_dist >= -100000 (record) foe_dist
+10.75:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+10.75:hsvr.expect foe_health >= -100000 (record) foe_health
+10.75:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+10.75:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+10.75:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+10.75:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+10.75:hsvr.expect stamina >= -100000 (record) stamina
+10.75:hsvr.expect foe_dist >= -100000 (record) foe_dist
+11.00:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+11.00:hsvr.expect foe_health >= -100000 (record) foe_health
+11.00:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+11.00:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+11.00:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+11.00:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+11.00:hsvr.expect stamina >= -100000 (record) stamina
+11.00:hsvr.expect foe_dist >= -100000 (record) foe_dist
+11.25:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+11.25:hsvr.expect foe_health >= -100000 (record) foe_health
+11.25:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+11.25:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+11.25:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+11.25:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+11.25:hsvr.expect stamina >= -100000 (record) stamina
+11.25:hsvr.expect foe_dist >= -100000 (record) foe_dist
+11.50:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+11.50:hsvr.expect foe_health >= -100000 (record) foe_health
+11.50:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+11.50:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+11.50:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+11.50:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+11.50:hsvr.expect stamina >= -100000 (record) stamina
+11.50:hsvr.expect foe_dist >= -100000 (record) foe_dist
+11.75:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+11.75:hsvr.expect foe_health >= -100000 (record) foe_health
+11.75:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+11.75:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+11.75:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+11.75:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+11.75:hsvr.expect stamina >= -100000 (record) stamina
+11.75:hsvr.expect foe_dist >= -100000 (record) foe_dist
+12.00:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+12.00:hsvr.expect foe_health >= -100000 (record) foe_health
+12.00:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+12.00:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+12.00:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+12.00:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+12.00:hsvr.expect stamina >= -100000 (record) stamina
+12.00:hsvr.expect foe_dist >= -100000 (record) foe_dist
+12.25:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+12.25:hsvr.expect foe_health >= -100000 (record) foe_health
+12.25:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+12.25:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+12.25:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+12.25:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+12.25:hsvr.expect stamina >= -100000 (record) stamina
+12.25:hsvr.expect foe_dist >= -100000 (record) foe_dist
+12.50:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+12.50:hsvr.expect foe_health >= -100000 (record) foe_health
+12.50:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+12.50:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+12.50:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+12.50:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+12.50:hsvr.expect stamina >= -100000 (record) stamina
+12.50:hsvr.expect foe_dist >= -100000 (record) foe_dist
+12.75:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+12.75:hsvr.expect foe_health >= -100000 (record) foe_health
+12.75:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+12.75:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+12.75:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+12.75:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+12.75:hsvr.expect stamina >= -100000 (record) stamina
+12.75:hsvr.expect foe_dist >= -100000 (record) foe_dist
+13.00:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+13.00:hsvr.expect foe_health >= -100000 (record) foe_health
+13.00:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+13.00:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+13.00:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+13.00:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+13.00:hsvr.expect stamina >= -100000 (record) stamina
+13.00:hsvr.expect foe_dist >= -100000 (record) foe_dist
+13.25:hsvr.expect foe_pelvis_z >= -100000 (record) foe_pelvis_z
+13.25:hsvr.expect foe_health >= -100000 (record) foe_health
+13.25:hsvr.expect grab_spring_off_r >= -100000 (record) grab_spring_off_r
+13.25:hsvr.expect grab_spring_off_l >= -100000 (record) grab_spring_off_l
+13.25:hsvr.expect grabbed_r >= -100000 (record) grabbed_r
+13.25:hsvr.expect grabbed_l >= -100000 (record) grabbed_l
+13.25:hsvr.expect stamina >= -100000 (record) stamina
+13.25:hsvr.expect foe_dist >= -100000 (record) foe_dist
+13.5:hsvr.replay_mark
+17:quit

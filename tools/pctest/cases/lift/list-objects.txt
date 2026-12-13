@@ -1,0 +1,8 @@
+o1_board_h2|steps-o1_board.txt|test_room_foes=1;pose_grab_load_ref_size=1.02;pose_grab_body_hold=2;pose_grab_object_hold=2
+o2_rock22_h2|steps-o2_rock22.txt|test_room_foes=1;pose_grab_load_ref_size=1.02;pose_grab_body_hold=2;pose_grab_object_hold=2
+o3_cup_h2|steps-o3_cup.txt|test_room_foes=1;pose_grab_load_ref_size=1.02;pose_grab_body_hold=2;pose_grab_object_hold=2
+o4_dead_h2|steps-o4_dead_willie.txt|test_room_foes=1;pose_grab_load_ref_size=1.02;pose_grab_body_hold=2;pose_grab_object_hold=2
+t1_throat_h2|steps-t1_throat.txt|test_room_foes=1;pose_grab_load_ref_size=1.02;pose_grab_body_hold=2;pose_grab_object_hold=2
+o1_board_h0|steps-o1_board.txt|test_room_foes=1;pose_grab_load_ref_size=1.02;pose_grab_body_hold=2;pose_grab_object_hold=0
+o2_rock22_h0|steps-o2_rock22.txt|test_room_foes=1;pose_grab_load_ref_size=1.02;pose_grab_body_hold=2;pose_grab_object_hold=0
+o3_cup_h0|steps-o3_cup.txt|test_room_foes=1;pose_grab_load_ref_size=1.02;pose_grab_body_hold=2;pose_grab_object_hold=0

@@ -1,0 +1,3 @@
+o1_board_h2|steps-o1_board.txt|test_room_foes=1;pose_grab_load_ref_size=1.02;pose_grab_body_hold=2;pose_grab_object_hold=2
+o4_dead_h2|steps-o4_dead_willie.txt|test_room_foes=1;pose_grab_load_ref_size=1.02;pose_grab_body_hold=2;pose_grab_object_hold=2
+o1_board_h0|steps-o1_board.txt|test_room_foes=1;pose_grab_load_ref_size=1.02;pose_grab_body_hold=2;pose_grab_object_hold=0

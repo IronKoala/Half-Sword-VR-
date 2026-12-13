@@ -25542,6 +25542,28 @@ namespace
     bool grab_measure(const std::string& w, int sd, double& value)
     {
         if (w == "grab_lag") value = g_grab_lag_cm[sd];
+        else if (w == "grab_obj_z" || w == "grab_obj_speed" || w == "grab_obj_far_z" || w == "grab_obj_far_speed")
+        {
+            // Test: the loose thing in that hand (the game's grab): its gripped piece's height (cm) / speed (cm/s), or the
+            // other piece of a two-piece board (Plank Part 1/2) far from the hand. -1000 / -1 with nothing held.
+            UObject* comp = g_object_grab[sd].component && !g_object_grab[sd].character ? g_object_grab[sd].component : nullptr;
+            value = (w == "grab_obj_z" || w == "grab_obj_far_z") ? -1000.0 : -1.0;
+            if (comp && (w == "grab_obj_far_z" || w == "grab_obj_far_speed"))
+            {
+                Call own(comp, STR("GetOwner"));
+                UObject* owner = own.run() ? own.object_result() : nullptr;
+                UObject* p1 = owner ? object_property(owner, STR("Plank Part 1")) : nullptr;
+                UObject* p2 = owner ? object_property(owner, STR("Plank Part 2")) : nullptr;
+                comp = comp == p1 ? p2 : comp == p2 ? p1 : nullptr;
+            }
+            if (comp && (w == "grab_obj_z" || w == "grab_obj_far_z")) value = component_location(comp).z;
+            else if (comp)
+            {
+                Call v(comp, STR("GetPhysicsLinearVelocity"));
+                v.name(STR("BoneName"), g_object_grab[sd].bone);
+                value = v.run() ? hsvr::length(v.vec()) : -1.0;
+            }
+        }
         else if (w == "grab_bone_neck") // test: 1 when the game's Grab Bone on that side names a neck bone; logs the name
         {
             FName* b = g_pose.pawn ? value_ptr<FName>(g_pose.pawn, sd ? STR("Grab Bone R") : STR("Grab Bone L")) : nullptr;
@@ -25891,6 +25913,21 @@ namespace
         }
         g_flat_spring_k[side] = k;
         g_flat_spring_off[side] = length(g.ctl_p - hp);
+        static double trace_at[2] = {-10.0, -10.0};
+        if (cfg.dev_fake_headset && now - trace_at[side] >= 0.1)
+        {
+            // Test rigs only (fake headset): the spring's frames every 0.1 s.
+            trace_at[side] = now;
+            auto n3 = [&](const TCHAR* f) {
+                return Vec3{nested_number(joint, {STR("ConstraintInstance"), f, STR("X")}), nested_number(joint, {STR("ConstraintInstance"), f, STR("Y")}),
+                            nested_number(joint, {STR("ConstraintInstance"), f, STR("Z")})};
+            };
+            Vec3 p2 = n3(STR("Pos2")), a2 = n3(STR("PriAxis2")), s2 = n3(STR("SecAxis2"));
+            HSVR_LOG("Spring trace: %s held (%.1f %.1f %.1f) shoulder (%.1f %.1f %.1f) past %.1f; controller point (%.1f %.1f %.1f) hand point (%.1f %.1f %.1f) "
+                     "anchor (%.1f %.1f %.1f); Pos2 (%.1f %.1f %.1f) PriAxis2 (%.2f %.2f %.2f) SecAxis2 (%.2f %.2f %.2f); target (%.1f %.1f %.1f)",
+                     L ? "left" : "right", held.x, held.y, held.z, sh.x, sh.y, sh.z, past, g.ctl_p.x, g.ctl_p.y, g.ctl_p.z, x1.x, x1.y, x1.z, want.x, want.y,
+                     want.z, p2.x, p2.y, p2.z, a2.x, a2.y, a2.z, s2.x, s2.y, s2.z, tgt.x, tgt.y, tgt.z);
+        }
         static double log_at[2] = {-10.0, -10.0};
         if (now - log_at[side] >= 0.5)
         {
