@@ -28726,11 +28726,82 @@ namespace
         FProperty *hit_comp = nullptr, *collided = nullptr, *bone = nullptr, *loc = nullptr, *normal = nullptr, *vel = nullptr, *imp = nullptr;
         bool ok = false;
     };
+    double stab_var(UObject* owner, const TCHAR* name); // below (stab log)
+    // dev_foe_blade_log: one "FoeBlade:" line per foe weapon touching you (flat or VR), as the game handed it over, before
+    // any rule here changes it: which part, the weapon's own edge/tip alignment and cut rate, the hit's speed and impulse,
+    // the weapon's own last-tick speed and contact impulse, and how far the foe stood. Read only.
+    void foe_blade_log(UObject* pawn, UFunction* fn, uint8_t* locals)
+    {
+        static FProperty *coll = nullptr, *bone_p = nullptr, *vel = nullptr, *imp = nullptr, *cut = nullptr, *stab = nullptr;
+        static bool found = false;
+        if (!found)
+        {
+            for (FProperty* p : fn->ForEachProperty())
+            {
+                std::wstring n = p->GetName();
+                if (n == STR("Collided Component")) coll = p;
+                else if (n == STR("Hit Bone")) bone_p = p;
+                else if (n == STR("Hit Velocity")) vel = p;
+                else if (n == STR("Hit Impulse")) imp = p;
+                else if (n == STR("Cutting Power")) cut = p;
+                else if (n == STR("Stab Rate")) stab = p;
+            }
+            found = true;
+            HSVR_LOG("FoeBlade: Deal Complex Damage parameters: collided %d, bone %d, velocity %d, impulse %d, cutting power %d, stab rate %d", coll != nullptr,
+                     bone_p != nullptr, vel != nullptr, imp != nullptr, cut != nullptr, stab != nullptr);
+        }
+        if (!coll || !vel || !imp) return;
+        UObject* comp = *reinterpret_cast<UObject**>(locals + coll->GetOffset_Internal());
+        if (!comp) return;
+        Call oc(comp, STR("GetOwner"));
+        oc.run();
+        UObject* item = oc.object_result();
+        if (!item || item == pawn || is_a(item, STR("Willie_BP_C"))) return;
+        if (object_property(pawn, STR("Weapon R")) == item || object_property(pawn, STR("Weapon L")) == item) return;
+        FProperty* wvp = prop_chain(item, STR("Weapon Velocity"));
+        if (!wvp) return; // not a weapon (scenery, a thrown thing)
+        double t[3];
+        read_three(reinterpret_cast<uint8_t*>(item) + wvp->GetOffset_Internal(), wvp, t);
+        const double wv = hsvr::length(hsvr::Vec3{t[0], t[1], t[2]});
+        double ni = -1.0;
+        if (FProperty* nip = prop_chain(item, STR("Normal Impulse")))
+        {
+            read_three(reinterpret_cast<uint8_t*>(item) + nip->GetOffset_Internal(), nip, t);
+            ni = hsvr::length(hsvr::Vec3{t[0], t[1], t[2]});
+        }
+        auto num = [&](FProperty* p) { return p ? number_property(reinterpret_cast<UObject*>(locals), p) : -1.0; // reads at base + offset };
+        const double v = hsvr::length(read_param_vec(locals, vel)), im = hsvr::length(read_param_vec(locals, imp));
+        FName bone = bone_p ? *reinterpret_cast<FName*>(locals + bone_p->GetOffset_Internal()) : FName();
+        // The foe holding it (the weapon's owner) and how far his pelvis stands from yours, flat on the ground.
+        Call wo(item, STR("GetOwner"));
+        wo.run();
+        UObject* foe = wo.object_result();
+        static const FName pelvis(STR("pelvis"), FNAME_Add);
+        double gap = -1.0;
+        UObject* fm = foe ? object_property(foe, STR("Mesh")) : nullptr;
+        UObject* pm = object_property(pawn, STR("Mesh"));
+        if (fm && pm)
+        {
+            hsvr::Vec3 d = socket_location(fm, pelvis) - socket_location(pm, pelvis);
+            gap = std::sqrt(d.x * d.x + d.y * d.y);
+        }
+        HSVR_LOG_EVERY(0.05, "FoeBlade: %ls.%ls on your %ls: cut %.2f stab %.2f (edge align %.3f, tip align %.3f, cutting rate %.2f, just parried %.2f, edge sharp %.1f); "
+                             "velocity %.0f, impulse %.0f (weapon's own %.0f, contact %.0f); foe %ls %.0f cm away",
+                       item->GetName().c_str(), comp->GetName().c_str(), bone.ToString().c_str(), num(cut), num(stab), stab_var(item, STR("Edge Alignment")),
+                       stab_var(item, STR("Tip Alignment")), stab_var(item, STR("Cutting Rate")), stab_var(item, STR("Just Parried Rate")),
+                       stab_var(item, STR("Edge Sharpness")), v, im, wv, ni, foe ? foe->GetName().c_str() : STR("?"), gap);
+    }
     void item_contact_hook(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
     {
         gc_sync();
         HSVR_PROF(PerfPunchPre);
         UObject* pawn = g_hitf.pawn;
+        if (hsvr::config().dev_foe_blade_log && context.Context && custom_data && context.TheStack.Locals())
+        {
+            UObject* me = pawn;
+            if (!me && !g_pose_active.load()) find_pawn_mesh(&me); // flat comparison runs (pose_body=0): the player's pawn
+            if (me && context.Context == me) foe_blade_log(me, static_cast<UFunction*>(custom_data), context.TheStack.Locals());
+        }
         if (!pawn || context.Context != pawn) return; // only damage to you
         if (g_elbow_calling.load()) return;
         UFunction* fn = static_cast<UFunction*>(custom_data);
@@ -40171,6 +40242,7 @@ namespace
         return reinterpret_cast<const uint8_t*>(arr->Data);
     }
 
+    bool room_alive(UObject* foe, const std::vector<UObject*>& willies); // below (test room)
     void script_give_weapon(const std::string& step)
     {
         std::string path = step;
@@ -40179,8 +40251,50 @@ namespace
         // stays in the hand as the older tests expect. "left ..." = the left hand (Set Up Left Hand Weapon); otherwise the right.
         bool loadout = path.rfind("loadout ", 0) == 0;
         if (loadout) path = path.substr(8);
+        // "foe ..." = the nearest live foe's hand instead of the player's (foe-blade tests: the same weapon on the foe in flat
+        // and VR runs; random loadouts made the Dec 13 flat/VR comparison meaningless). "foe left fists" = an empty left fist.
+        bool to_foe = path.rfind("foe ", 0) == 0;
+        if (to_foe) path = path.substr(4);
         bool left = path.rfind("left ", 0) == 0;
         if (left) path = path.substr(5);
+        UObject* foe_pawn = nullptr;
+        if (to_foe)
+        {
+            UObject* player = nullptr;
+            find_pawn_mesh(&player);
+            std::vector<UObject*> willies;
+            find_all_of(STR("Willie_BP_C"), willies);
+            static const FName pelvis_bone(STR("pelvis"), FNAME_Add);
+            UObject* pmesh = player ? object_property(player, STR("Mesh")) : nullptr;
+            hsvr::Vec3 pp = pmesh ? socket_location(pmesh, pelvis_bone) : hsvr::Vec3{};
+            double best = 1e30;
+            for (UObject* w : willies)
+            {
+                if (!w || w == player || w->GetName().rfind(STR("Default__"), 0) == 0 || !room_alive(w, willies)) continue;
+                UObject* fm = object_property(w, STR("Mesh"));
+                double d = fm ? hsvr::length(socket_location(fm, pelvis_bone) - pp) : 1e29;
+                if (d < best) best = d, foe_pawn = w;
+            }
+            if (!foe_pawn)
+            {
+                HSVR_LOG("Script: hsvr.give_weapon foe: no live foe");
+                return;
+            }
+            if (path == "fists")
+            {
+                UObject* any_fist = UObjectGlobals::FindFirstOf(STR("Weapon_Fists_C"));
+                UClass* fc = any_fist ? any_fist->GetClassPrivate() : nullptr;
+                if (!fc)
+                {
+                    HSVR_LOG("Script: hsvr.give_weapon foe: no Weapon_Fists_C loaded");
+                    return;
+                }
+                std::wstring fp = fc->GetFullName(); // "BlueprintGeneratedClass /Game/.../X.X_C"
+                size_t sp = fp.find(L' ');
+                if (sp != std::wstring::npos) fp = fp.substr(sp + 1);
+                path.assign(fp.begin(), fp.end());
+            }
+        }
         const TCHAR* setup_name = left ? STR("Set Up Left Hand Weapon") : STR("Set Up Right Hand Weapon");
         // "passport <inventory data asset> <index>": hand him a fully built weapon from that list.
         std::wstring passport_asset;
@@ -40228,15 +40342,15 @@ namespace
         {
             bool weapon = false;
             for (UStruct* level = cls; level; level = level->GetSuperStruct())
-                if (level->GetName() == STR("ModularWeaponBP_C")) weapon = true;
+                if (level->GetName() == STR("ModularWeaponBP_C") || (to_foe && level->GetName() == STR("Weapon_Fists_C"))) weapon = true;
             if (!weapon)
             {
                 HSVR_LOG("Script: hsvr.give_weapon: %s is not a ModularWeaponBP, not given (use hsvr.spawn)", path.c_str());
                 return;
             }
         }
-        UObject* pawn = nullptr;
-        find_pawn_mesh(&pawn);
+        UObject* pawn = foe_pawn;
+        if (!pawn) find_pawn_mesh(&pawn);
         UFunction* fn = pawn ? func_chain(pawn, setup_name) : nullptr;
         if (!fn)
         {
@@ -40300,7 +40414,7 @@ namespace
                 UScriptStruct* type = struct_type(p);
                 uint8_t* at = parameters + p->GetOffset_Internal();
                 hsvr::Vec3 hand{0, 0, 0};
-                if (UObject* mesh = find_pawn_mesh()) hand = socket_location(mesh, bone_fname(left ? "hand_l" : "hand_r"));
+                if (UObject* mesh = foe_pawn ? object_property(foe_pawn, STR("Mesh")) : find_pawn_mesh()) hand = socket_location(mesh, bone_fname(left ? "hand_l" : "hand_r"));
                 if (FProperty* r = struct_member(type, STR("Rotation")))
                 {
                     UScriptStruct* qt = struct_type(r);
@@ -40323,7 +40437,8 @@ namespace
         }
         pawn->ProcessEvent(fn, parameters);
         UObject* weapon = object_property(pawn, left ? STR("Weapon L") : STR("Weapon R"));
-        HSVR_LOG("Script: hsvr.give_weapon: %s hand now holds %ls", left ? "left" : "right", weapon ? weapon->GetFullName().c_str() : STR("nothing"));
+        HSVR_LOG("Script: hsvr.give_weapon: %ls's %s hand now holds %ls", pawn->GetName().c_str(), left ? "left" : "right", weapon ? weapon->GetFullName().c_str() : STR("nothing"));
+        if (foe_pawn) return;
         g_script_in_hand[left ? 0 : 1] = loadout ? nullptr : weapon;
         // A bottle given this way comes empty (drink test 3: Liquid Amount In Bottle 0, the class
         // default 1): it gets its class default back, read from the default object.

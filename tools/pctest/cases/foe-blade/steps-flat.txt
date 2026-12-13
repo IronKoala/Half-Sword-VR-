@@ -1,0 +1,14 @@
+# Where foe blows land on you, flat vs VR (thread "Make foes hit with the blade"). The foe gets the SAME knight sword as you
+# and an empty left fist, starts 300 cm in front and fights freely for 45 s in the Yard. Read the "FoeBlade:" and "FoeAim: blow on him" lines.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+1.0:hsvr.input_mode keyboard
+2.0:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+3.0:hsvr.wait held_r = 1 3 0 the sword is in the right hand
+4.5:hsvr.give_weapon foe passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+4.7:hsvr.give_weapon foe left fists
+5:hsvr.foe_front 300
+5.2:hsvr.foe_wake
+5.3:hsvr.mark
+50:hsvr.expect player_health >= 0 (record) your health after 45 s
+50.1:hsvr.expect player_cons >= 0 (record) your consciousness after 45 s
+51:quit
