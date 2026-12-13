@@ -1,0 +1,3 @@
+# Fall scream / tiptoes while standing (Matthew Dec 13 3:35 AM playtest, markers 1-3). The smallest Willie stands still,
+# then gains strength twice (the game grows his mesh 0.875 -> 0.9375 -> 0.96875; the capsule keeps its size).
+grow_stand|steps-grow_stand.txt|
