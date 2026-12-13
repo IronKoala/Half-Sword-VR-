@@ -142,6 +142,9 @@ namespace
         std::wstring own_material = L"/Game/Assets/Props/Cooking_Utencils/Materials/MI_Prop_Cooking_Utencil_Pot_002.MI_Prop_Cooking_Utencil_Pot_002";
         std::wstring tex_base = L"D", tex_normal = L"N", tex_orm = L"ORM";
         int own_textures = 1;     // 0: keep the game's material untouched
+        // 1: every converted weapon's textures are loaded when a level starts (with its own load), not at the weapon's
+        // first spawn in a fight. 0: each loads at its first spawn.
+        int preload_textures = 1;
         // Hands on the model's handle. fit_hands 0 leaves the game weapon's grip as it is.
         int fit_hands = 1;
         double two_hand_grip_cm = 14.0; // handle at least this long -> two-handed sword grip (game: 12 cm grips
@@ -193,6 +196,7 @@ namespace
             else if (k == "tex_orm") g_settings.tex_orm = std::wstring(v.begin(), v.end());
             else if (k == "own_material") g_settings.own_material = std::wstring(v.begin(), v.end());
             else if (k == "own_textures") g_settings.own_textures = atoi(v.c_str());
+            else if (k == "preload_textures") g_settings.preload_textures = atoi(v.c_str());
             else if (k == "fit_hands") g_settings.fit_hands = atoi(v.c_str());
             else if (k == "two_hand_grip_cm") g_settings.two_hand_grip_cm = atof(v.c_str());
             else if (k == "swing_slide") g_settings.swing_slide = atoi(v.c_str());
@@ -3895,9 +3899,58 @@ namespace
         }
     }
 
+    // Preload (Matthew 2026-12-13: build it and test it). Loading a pack's three 4096 maps takes ~0.4 s on the game
+    // thread (ImportFileAsTexture2D decodes the PNGs there), so done at a weapon's first spawn it is a hitch in the
+    // middle of play. Here every pack's maps are loaded on the first frame of each new level instead, next to the
+    // level's own load. A level change can free the kept textures (2026-12-06: the cache handed out freed ones after
+    // the tavern -> cellar travel; the delete listener strikes them off), so each new level loads again whatever was
+    // freed; what is still kept costs nothing.
+    // A new level = a new PlayerController on the local player (the game viewport's World is not a reflected property).
+    UObject* g_preload_controller = nullptr;
+    UObject* local_controller()
+    {
+        UObject* viewport = object_property(g_engine, STR("GameViewport"));
+        UObject* game_instance = object_property(viewport, STR("GameInstance"));
+        auto* players = game_instance ? game_instance->GetValuePtrByPropertyNameInChain<RawArray>(STR("LocalPlayers")) : nullptr;
+        if (!players || players->Num < 1 || !players->Data) return nullptr;
+        return object_property(static_cast<UObject* const*>(players->Data)[0], STR("PlayerController"));
+    }
+    double g_preload_clock = 0;
+    void preload_tick(float dt)
+    {
+        if (!g_settings.preload_textures || !g_settings.own_textures) return;
+        g_preload_clock += dt;
+        if (g_preload_clock < 0.1) return;
+        g_preload_clock = 0;
+        UObject* world = local_controller(); // the world context for the loads
+        if (!world || world == g_preload_controller) return;
+        g_preload_controller = world;
+        load_packs();
+        double t0 = now_ms();
+        int loaded = 0, kept = 0;
+        for (const Pack& pk : g_packs)
+            for (const wchar_t* m : {L"_BaseColor.png", L"_Normal.png", L"_ORM.png"})
+            {
+                std::wstring path = pk.dir + pk.model + m;
+                auto it = g_textures.find(path);
+                bool have = it != g_textures.end() && it->second.texture && tex_watched(it->second.texture) &&
+                            it->second.stamp == file_stamp(path);
+                if (have)
+                {
+                    ++kept;
+                    continue;
+                }
+                if (!file_stamp(path)) continue;
+                if (load_texture(world, path)) ++loaded;
+            }
+        log("Preload for %s: %d textures loaded (%.0f ms), %d still kept from before, %d freed by the game so far",
+            name_of(world).c_str(), loaded, now_ms() - t0, kept, g_tex_freed.load());
+    }
+
     void tick(UObject* engine, float dt)
     {
         g_engine = engine;
+        preload_tick(dt);
         hook_tick(dt);
         held_tick(dt);
         slide_tick(dt);
