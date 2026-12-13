@@ -78,4 +78,10 @@ hand 40-80 cm behind its aim was never brought back (left-hand misses); "regrip"
    untouched. Report SHA1 + CRC32, backup path. Standing rule install without asking: cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf.
    If the gate fails, report and do not install.
 
-ROUND r9: STOP (unless a later push replaces this line).
+ROUND r9: INSTALL THE r8 BUILD (tip 46701595, dll CD6CA995)
+The r8 run1 quick_strong snap came at consciousness 28 (health 84): at 30 or less he counts as weak, so that snap is the rule working,
+not a wrong snap (the rig's consciousness reset doesn't hold). Install the r8 build with the r8 step-4 checks (Half Sword closed, wait
+if he plays; installed SHA1 starts E5E1EAB3; 953fd83c ancestor of HEAD; backup dll + ini + save; main.dll only; ini, xr_layers, OFXR
+profile untouched). Report SHA1 + CRC32 + backup path. Standing rule: cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf.
+
+ROUND r10: STOP.
