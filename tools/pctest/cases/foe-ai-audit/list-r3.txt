@@ -1,0 +1,5 @@
+# Round 3: the back-off cases only
+aud_surrender_1|steps-surrender.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=3;foe_back_off_stamina=20
+aud_knocked_out_1|steps-knocked-out.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=3
+aud_surrender_2|steps-surrender.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=3;foe_back_off_stamina=20
+aud_knocked_out_2|steps-knocked-out.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=3
