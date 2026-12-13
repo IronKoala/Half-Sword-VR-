@@ -1158,6 +1158,7 @@ namespace hsvr
         flag("player_own_gear_no_hits", c.player_own_gear_no_hits);
         flag("player_foot_hit_log", c.player_foot_hit_log);
         flag("player_item_contact_speed", c.player_item_contact_speed);
+        flag("player_item_contact_weapon_velocity", c.player_item_contact_weapon_velocity);
         flag("weapon_windup", c.weapon_windup);
         num("weapon_windup_window_s", c.weapon_windup_window_s);
         num("weapon_windup_min_cm", c.weapon_windup_min_cm);

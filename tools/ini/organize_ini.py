@@ -235,6 +235,7 @@ LAYOUT = [
         ('player_own_gear_no_hits', '1 = your own belt/back gear and strapped pavise bumping your body is not a hit: no footstep sounds while you stand or crouch still with a lantern on your belt.'),
         ('player_foot_hit_log', '1 = log what hits your feet ("Foot hit:" lines; the game plays a footstep for each).'),
         ('player_item_contact_speed', '1 = an item pinned or squeezed against you hurts only by how fast it comes into you (real blows unchanged).'),
+        ('player_item_contact_weapon_velocity', '1 = a foe weapon blow on you counts the weapon\'s own speed as the flat game does; only your posed body\'s push-out is cut (0 = old rule: zeroed many real blows).'),
         ('player_stump_blood', '1 = blood from your own cut-off limb stays at the stump (not floating where the limb was).'),
         ('injury_limbs', '1 = your bad injuries cripple you: a leg below injury_limb_health, broken, dislocated or cut off slows you; an arm only broken, dislocated or cut off (as flat: a low-health arm is just weaker).'),
         ('injury_limb_health', "Leg health below this counts as a bad leg for walking speed (25 = the game's own bone-break threshold; a bone put back gets 25). It never drops you."),

@@ -7465,6 +7465,7 @@ namespace
     bool call_bool(UObject* o, const TCHAR* fn_name);
     void install_item_loss_watch();
     void flat_stuck_log(UObject* pawn);
+    void stuck_in_me_log(UObject* pawn);
     void input_before_tick(UObject* pawn)
     {
         if (!pawn) return;
@@ -7683,6 +7684,7 @@ namespace
             }
             if (context == player)
             {
+                stuck_in_me_log(context);
                 hsvr::Vec3 at = actor_location(context);
                 if (!g_knock_mark_have) g_knock_mark = at, g_knock_mark_have = true;
                 hsvr::Vec3 d{at.x - g_knock_mark.x, at.y - g_knock_mark.y, 0.0};
@@ -28820,6 +28822,51 @@ namespace
             if (!(m_item > 0.0)) m_item = body_part_mass(item_comp, FName());
         }
         double m_mine = body_part_mass(my_comp, bone) * (std::max)(0.0, cfg.player_body_contact_mass_scale);
+        // A weapon (anything with the game's weapon graph): the game passes Hit Velocity = the bigger of the weapon's own
+        // last-tick velocity ("Weapon Velocity", stored before this step's contact) and the contact's Normal Impulse vector,
+        // times the weapon's parry/held factors. On a posed body that Normal Impulse is the push-out, and its vector points
+        // out of you, so reading Hit Velocity as the item's speed made a 2649 cm/s halberd blow read "closing 0" and be
+        // zeroed (Dec 13 fight: 136 of 152 foe weapon touches zeroed, 72 of them at 500+ cm/s). Here only the part the
+        // posed body changes is swapped: the contact impulse becomes what a simulated body would give (reduced mass x the
+        // weapon's own speed into you); the weapon's own velocity stays exactly as the flat game counts it, unless it is
+        // moving straight out of you (an item your body shoved away last step: within 45 deg of the normal, outward).
+        if (!scenery && cfg.player_item_contact_weapon_velocity)
+            if (FProperty* wvp = prop_chain(item, STR("Weapon Velocity")))
+                if (FProperty* nip = prop_chain(item, STR("Normal Impulse")))
+                {
+                    double t[3];
+                    read_three(reinterpret_cast<uint8_t*>(item) + wvp->GetOffset_Internal(), wvp, t);
+                    Vec3 wv{t[0], t[1], t[2]};
+                    read_three(reinterpret_cast<uint8_t*>(item) + nip->GetOffset_Internal(), nip, t);
+                    Vec3 nis{t[0], t[1], t[2]};
+                    const double wv_len = length(wv), ni_len = length(nis);
+                    const double wv_in = -dot(wv, n_out); // its own speed into you
+                    const bool shoved_out = wv_len > 1.0 && dot(wv, n_out) > 0.7 * wv_len;
+                    const double mu_w = m_item > 0.0 && m_mine > 0.0 ? m_item * m_mine / (m_item + m_mine) : 0.0;
+                    const double ni_cap = mu_w * (std::max)(0.0, wv_in);
+                    const double ki = ni_len > 1e-6 ? (std::min)(1.0, ni_cap / ni_len) : 1.0;
+                    const double picked_vr = (std::max)(wv_len, ni_len);
+                    if (picked_vr > 1.0 && mu_w > 0.0)
+                    {
+                        const double f = speed / picked_vr; // the game's own parry / held factors on Hit Velocity
+                        Vec3 wv_eff = shoved_out ? Vec3{} : wv;
+                        Vec3 ni_flat = nis * ki;
+                        Vec3 pick = length(wv_eff) > length(ni_flat) ? wv_eff : ni_flat;
+                        Vec3 v_new = pick * f;
+                        Vec3 i_new = imp * ki;
+                        if (cfg.knock_on && wv_in > 1.0) knock_add_impulse(n_out * (-length(i_new)) * cfg.knock_item_scale);
+                        if (length(v_new) >= speed - 1.0 && length(i_new) >= impulse - 1.0) return; // a real blow: untouched
+                        write_three(locals + P.vel->GetOffset_Internal(), P.vel, v_new.x, v_new.y, v_new.z);
+                        write_three(locals + P.imp->GetOffset_Internal(), P.imp, i_new.x, i_new.y, i_new.z);
+                        if (cfg.player_body_contact_log && (speed >= 200.0 || impulse >= 300.0))
+                            HSVR_LOG_EVERY(0.2, "Pinned item: %ls on your %ls: velocity %.0f -> %.0f cm/s, impulse %.0f -> %.0f (weapon's own %.0f cm/s, %.0f into you%s; "
+                                                "contact %.0f -> %.0f, item %.1f kg, part %.1f kg%s)",
+                                           item->GetName().c_str(), bone.ToString().c_str(), speed, length(v_new), impulse, length(i_new), wv_len, wv_in,
+                                           shoved_out ? ", shoved out of you: not counted" : "", ni_len, ni_len * ki, m_item, m_mine,
+                                           flipped ? ", normal turned out of you" : "");
+                        return;
+                    }
+                }
         double new_impulse = impulse;
         if (scenery && m_mine > 0.0) new_impulse = (std::min)(impulse, m_mine * closing); // it doesn't give: your part's own mass
         else if (m_item > 0.0 && m_mine > 0.0) new_impulse = (std::min)(impulse, m_item * m_mine / (m_item + m_mine) * closing);
@@ -30188,6 +30235,75 @@ namespace
     // the PhysicsConstraint's GetConstraintForce lin/ang against 100000 x Bone Mass) and the stuck bone;
     // a line when the joint goes (how long it held); and every 0.1 s the first foe's pelvis and its
     // distance from yours (a drag shows as the foe following you when you walk back).
+    // A blade lodged in YOU (Dec 13 playtest 31:45: one blow took health 99.86 -> 0 with raw 263468 / cut 16973.9 on his Head, then
+    // ten more such ticks 28 ms apart; only the stuck joint's own tick can give a cut that high). Every tick while a foe's (or any)
+    // weapon's stuck joint holds a bone of yours: what the game's joint reads and the raw it will give you. Both modes (flat and VR),
+    // always on: it only reads, and only while you are impaled.
+    UObject* g_throw_watch = nullptr; // hsvr.throw_at_me: the thrown weapon, logged each tick until g_throw_watch_until
+    double g_throw_watch_until = -1.0;
+    void stuck_in_me_log(UObject* pawn)
+    {
+        using namespace hsvr;
+        if (!pawn) return;
+        if (g_throw_watch && (now_seconds() > g_throw_watch_until || !object_alive(g_throw_watch))) g_throw_watch = nullptr;
+        if (g_throw_watch)
+        {
+            UObject* me = object_property(pawn, STR("Mesh"));
+            UObject* wb = object_property(g_throw_watch, STR("BaseMesh"));
+            static const FName hb(STR("head"), FNAME_Add);
+            if (me && wb)
+            {
+                Vec3 head = socket_location(me, hb), o = component_location(wb);
+                Call cm(wb, STR("GetCenterOfMass"));
+                cm.run();
+                Vec3 c = cm.vec();
+                Call lv(wb, STR("GetPhysicsLinearVelocity"));
+                Vec3 v = lv.run() ? lv.vec() : Vec3{};
+                HSVR_LOG("Throw: %ls origin %.0f cm from your head (%.0f, %.0f, %.0f), centre of mass %.0f cm, speed %.0f cm/s, simulating %d, held %d",
+                         g_throw_watch->GetName().c_str(), length(o - head), o.x - head.x, o.y - head.y, o.z - head.z, length(c - head), length(v),
+                         is_simulating(wb) ? 1 : 0, bool_property(g_throw_watch, STR("Is Held")) ? 1 : 0);
+            }
+        }
+        RawArray* by = value_ptr<RawArray>(pawn, STR("Impaled By"));
+        static std::unordered_map<UObject*, double> since;
+        if (!by || !by->Data || by->Num <= 0)
+        {
+            since.clear();
+            return;
+        }
+        double now = now_seconds();
+        for (int i = 0; i < by->Num && i < 4; ++i)
+        {
+            UObject* w = static_cast<UObject*>(by->Data[i]);
+            if (!w || !object_alive(w)) continue;
+            RawArray* joints = value_ptr<RawArray>(w, STR("Stuck Constraints Array"));
+            if (!joints || !joints->Data) continue;
+            for (int j = 0; j < joints->Num && j < 2; ++j)
+            {
+                UObject* cs = static_cast<UObject*>(joints->Data[j]);
+                if (!cs || !object_alive(cs) || object_property(cs, STR("Hit Actor")) != pawn) continue;
+                auto it = since.find(cs);
+                if (it == since.end())
+                {
+                    it = since.emplace(cs, now).first;
+                    HSVR_LOG("Stuck in you: %ls lodged in your %ls by joint %ls: thrust %d, spikes %d, edge sharp %.0f, tip sharp %.0f, draw %.3f, density %.0f, "
+                             "start impact %.0f, bone mass %.2f; your body %s",
+                             w->GetName().c_str(), stab_name_var(cs, STR("Dismember Bone Name")).c_str(), cs->GetName().c_str(), bool_property(cs, STR("Thrust?")) ? 1 : 0,
+                             bool_property(cs, STR("Spikes (temp)")) ? 1 : 0, stab_var(cs, STR("Edge Sharpness")), stab_var(cs, STR("Tip Sharpness")),
+                             stab_var(cs, STR("Draw Cut")), stab_var(cs, STR("Material Density")), stab_var(cs, STR("Start Weapon Impact")), stab_var(cs, STR("Bone Mass")),
+                             live_posed_pawn() == pawn ? "posed (kinematic)" : "the game's own");
+                }
+                UObject* wb = object_property(w, STR("BaseMesh"));
+                Call lv(wb, STR("GetPhysicsLinearVelocity"));
+                Vec3 wv = wb && lv.run() ? lv.vec() : Vec3{};
+                HSVR_LOG("Stuck in you: tick %.3f s: hitting body %.0f, activate %.0f, in bone %d, distance %.2f, depth %.1f, weapon %.0f cm/s, his holder %ls%s",
+                         now - it->second, stab_var(cs, STR("Hitting Body")), stab_var(cs, STR("Activate Constraint")), bool_property(cs, STR("Stuck In Bone")) ? 1 : 0,
+                         stab_var(cs, STR("Distance")), stab_var(cs, STR("Depth")), length(wv),
+                         object_property(w, STR("Last Parent")) ? object_property(w, STR("Last Parent"))->GetName().c_str() : STR("none"), stuck_wound_text(cs).c_str());
+            }
+        }
+    }
+
     void flat_stuck_log(UObject* pawn)
     {
         using namespace hsvr;
@@ -47637,8 +47753,11 @@ namespace
                 // your head at <cm/s> coming straight at your face, made as the weapon's own Deal Complex Damage call
                 // on you, with the contact normal out of you (sign 1) or into you (-1, as 76 of 112 of his 12-07
                 // fight blows came). Tests player_item_contact_speed without a foe that has to land a blow.
-                double speed = 1000.0, sign = 1.0;
-                sscanf(entry.command.c_str() + 12, "%lf %lf", &speed, &sign);
+                // Optional 3rd <push-out>: as the game's weapon graph sends it on a posed body: the weapon's own last-tick
+                // velocity (its "Weapon Velocity") is <cm/s> into you (negative: moving out of you), its contact Normal
+                // Impulse is <push-out> out of you, and Hit Velocity is the bigger of the two x 0.75 (a held weapon).
+                double speed = 1000.0, sign = 1.0, pushout = 0.0;
+                sscanf(entry.command.c_str() + 12, "%lf %lf %lf", &speed, &sign, &pushout);
                 UObject* pawn = nullptr;
                 find_pawn_mesh(&pawn);
                 UObject* me = pawn ? object_property(pawn, STR("Mesh")) : nullptr;
@@ -47671,6 +47790,14 @@ namespace
                 hsvr::Vec3 fwd = fwc.vec();
                 hsvr::Vec3 at = head + fwd * 8.0;
                 hsvr::Vec3 v = fwd * -speed, iv = v * 1.4, nrm = fwd * sign;
+                if (pushout > 0.0)
+                {
+                    hsvr::Vec3 ni = fwd * pushout, wv = fwd * -speed;
+                    if (FProperty* p = prop_chain(weapon, STR("Weapon Velocity"))) write_three(reinterpret_cast<uint8_t*>(weapon) + p->GetOffset_Internal(), p, wv.x, wv.y, wv.z);
+                    if (FProperty* p = prop_chain(weapon, STR("Normal Impulse"))) write_three(reinterpret_cast<uint8_t*>(weapon) + p->GetOffset_Internal(), p, ni.x, ni.y, ni.z);
+                    v = (std::fabs(speed) > pushout ? wv : ni) * 0.75;
+                    iv = ni;
+                }
                 Call dc(pawn, STR("Deal Complex Damage"));
                 if (!dc.fn) continue;
                 uint8_t* base = dc.buffer.data();
@@ -47692,6 +47819,80 @@ namespace
                 g_knock_skip_script = false;
                 HSVR_LOG("Script: hsvr.hit_me %.0f cm/s, normal %s you, with %ls: health %.2f -> %.2f, consciousness %.2f -> %.2f", speed, sign >= 0.0 ? "out of" : "into",
                          weapon->GetName().c_str(), h0, read_number_variable(pawn, STR("Health")), c0, read_number_variable(pawn, STR("Consciousness")));
+                continue;
+            }
+            if (entry.command.rfind("hsvr.throw_at_me ", 0) == 0)
+            {
+                // hsvr.throw_at_me <cm/s> <roll deg> [cm in front] [up cm] [cm along the blade] [blade sign 1|-1]: the nearest loose weapon (no one's hand holds it) is put in
+                // front of your face, blade sideways (its local +Z along your right), turned <roll> about the blade, and sent at your
+                // head at <cm/s>, spin 0. Its own physics hit then runs the game's whole hit (stick rule, Deal Complex Damage, the stuck
+                // joint), in flat (input_mode keyboard: his own ragdoll) and VR (posed body) alike: the one-blow head death of Dec 13.
+                double speed = 1200.0, roll = 0.0, ahead = 45.0, up = 0.0, mid = 40.0, sgn = 1.0;
+                sscanf(entry.command.c_str() + 17, "%lf %lf %lf %lf %lf %lf", &speed, &roll, &ahead, &up, &mid, &sgn);
+                UObject* pawn = nullptr;
+                find_pawn_mesh(&pawn);
+                UObject* me = pawn ? object_property(pawn, STR("Mesh")) : nullptr;
+                static const FName head_bone(STR("head"), FNAME_Add);
+                hsvr::Vec3 head = me ? socket_location(me, head_bone) : hsvr::Vec3{};
+                std::vector<UObject*> mw;
+                find_all_of(STR("ModularWeaponBP_C"), mw);
+                std::vector<UObject*> ws;
+                find_all_of(STR("Willie_BP_C"), ws);
+                UObject* weapon = nullptr;
+                double best = 1e18;
+                for (UObject* w : mw)
+                {
+                    if (!w || w->GetName().rfind(STR("Default__"), 0) == 0 || !object_alive(w) || is_fist(w)) continue;
+                    bool held = false;
+                    for (UObject* o : ws)
+                        if (o && object_alive(o) && (object_property(o, STR("Weapon R")) == w || object_property(o, STR("Weapon L")) == w)) held = true;
+                    if (held || bool_property(w, STR("Is Held"))) continue;
+                    double d = hsvr::length(actor_location(w) - head);
+                    if (d < best) best = d, weapon = w;
+                }
+                UObject* base = weapon ? object_property(weapon, STR("BaseMesh")) : nullptr;
+                if (!pawn || !me || !base)
+                {
+                    HSVR_LOG("Script: hsvr.throw_at_me: %s", !base ? "no loose weapon" : "no player");
+                    continue;
+                }
+                Call fwc(pawn, STR("GetActorForwardVector"));
+                fwc.run();
+                hsvr::Vec3 fwd = fwc.vec();
+                fwd.z = 0.0;
+                fwd = fwd * (1.0 / (std::max)(1e-6, hsvr::length(fwd)));
+                hsvr::Vec3 right{-fwd.y, fwd.x, 0.0};
+                hsvr::Vec3 upv{0.0, 0.0, 1.0};
+                double r = roll * 3.14159265358979 / 180.0;
+                // Blade (+Z) along your right; its +X turned <roll> from pointing at you toward up.
+                hsvr::Vec3 X = fwd * (-std::cos(r)) + upv * std::sin(r);
+                hsvr::Vec3 Z = right * (sgn < 0.0 ? -1.0 : 1.0);
+                hsvr::Vec3 Y = hsvr::cross(Z, X);
+                hsvr::Quat q = hsvr::quat_from_axes(X, Y, Z);
+                // Where its centre of mass sits along the blade, so the blade's middle comes at your face.
+                Call cmc(base, STR("GetCenterOfMass"));
+                cmc.run();
+                hsvr::Vec3 com_w = cmc.vec(), loc0 = component_location(base);
+                double along = hsvr::length(com_w - loc0);
+                hsvr::Vec3 target = head + upv * up;
+                // <mid> cm along the blade (+Z from the weapon's origin) meets your face line.
+                hsvr::Vec3 at = target + fwd * ahead - Z * mid;
+                set_component_transform(base, at, q, true);
+                Call slv(base, STR("SetPhysicsLinearVelocity"));
+                hsvr::Vec3 v = fwd * -speed;
+                slv.three(STR("NewVel"), v.x, v.y, v.z);
+                slv.flag(STR("bAddToCurrent"), false);
+                slv.run();
+                Call sav(base, STR("SetPhysicsAngularVelocityInRadians"));
+                sav.three(STR("NewAngVel"), 0.0, 0.0, 0.0);
+                sav.flag(STR("bAddToCurrent"), false);
+                sav.run();
+                HSVR_LOG("Script: hsvr.throw_at_me %.0f cm/s roll %.0f: %ls (%.1f m away), centre of mass %.1f cm from its origin, blade point %.0f cm along %s, "
+                         "from %.0f cm in front of your head, %.0f up; your body %s; health %.2f",
+                         speed, roll, weapon->GetName().c_str(), best / 100.0, along, mid, sgn < 0.0 ? "-Z" : "+Z", ahead, up,
+                         live_posed_pawn() == pawn ? "posed" : "the game's own", read_number_variable(pawn, STR("Health")));
+                g_throw_watch = weapon;
+                g_throw_watch_until = hsvr::now_seconds() + 1.5;
                 continue;
             }
             if (entry.command.rfind("hsvr.punch_sim ", 0) == 0)

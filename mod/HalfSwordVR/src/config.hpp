@@ -1867,6 +1867,9 @@ namespace hsvr
         // comes into your body part, not by how hard your posed body squeezes it out (a passive
         // Willie's tongs pinned between you took your consciousness 95 -> 55 in 2 s). Real blows unchanged.
         bool player_item_contact_speed = true;
+        // A foe weapon's blow keeps its own velocity as the flat game counts it; only the posed body's contact impulse is
+        // swapped for a simulated body's (reduced mass x the weapon's speed into you).
+        bool player_item_contact_weapon_velocity = true;
         // Wind-up (Matthew 2026-12-07: "a wrist flick shouldn't be enough to one tap any enemy"): your weapon's blow
         // counts by how far your arm carried it. The game hurts by Rigidity x max(weapon speed, contact impulse),
         // and a VR hand drives the weapon so hard that a flick of the wrist hits like a swing. The hit's speed and
