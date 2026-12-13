@@ -7203,6 +7203,7 @@ namespace
     SwingAim g_swing_aim[2];
     bool g_swing_holds[2] = {false, false};
     hsvr::Vec3 g_swing_rel[2];
+    hsvr::Vec3 g_swing_aim_rel[2]; // each hand against the aim's centre (his chest, pose_swing_aim_from_chest)
     double g_swing_v[2] = {0.0, 0.0};
     FProperty* g_swing_proxy = nullptr;
     bool g_swing_looked = false;
@@ -7265,11 +7266,26 @@ namespace
         const bool body_jumped = have_body && length(body - last_body) > (std::max)(5.0, cfg.pose_teleport_above_cm * 0.5);
         last_body = body;
         have_body = true;
+        // The aim's centre (where a still mouse leaves the game's aim: the middle of its disc): his posed chest. Against his capsule
+        // (his hips) the hand held at guard sat high on the disc and its target lay past the 90 rim on 60-100% of the fast-hand ticks
+        // of every Dec 13 3:35 AM replay, so the aim slid along the rim (g 0.1) and Aim Swing Speed reached 35, where the game's swing
+        // charge starts, on 0-1% of the held time: every VR swing cost the resting x10 (2H mace "burning no stamina"; Stamina lines:
+        // 1741 of 1872 at Aim Swing Speed 0). Against the chest, the same replays: 4-29% (tools/replay/swing_aim.py --ref chest).
+        Vec3 aim_c = body;
+        if (cfg.pose_swing_aim_from_chest && !cfg.pose_swing_from_chest)
+            if (UObject* mesh = object_property(pawn, STR("Mesh"))) aim_c = socket_location(mesh, bone_fname("spine_03"));
+        static Vec3 last_aim_c;
+        static bool have_aim_c = false;
+        const bool aim_jumped = body_jumped || (have_aim_c && length(aim_c - last_aim_c) > (std::max)(5.0, cfg.pose_teleport_above_cm * 0.5));
+        last_aim_c = aim_c;
+        have_aim_c = true;
         double fastest = 0.0;
         bool any_holds = false;
         for (int side = 0; side < 2; ++side)
         {
             Vec3 rel = g_pose.target[side] - body;
+            g_swing_aim_rel[side] = g_pose.target[side] - aim_c;
+            if (aim_jumped) g_swing_aim[side].have = false; // his chest jumped (a crouch snap): the aim starts again where the hand is
             if (body_jumped)
             {
                 g_swing_rel[side] = rel;
@@ -7327,7 +7343,7 @@ namespace
                 best = (std::max)(best, a.proxy);
                 continue;
             }
-            const Vec3& rel = g_swing_rel[side];
+            const Vec3& rel = g_swing_aim_rel[side];
             double tx = dot(rel, right) * per_cm, ty = rel.z * per_cm;
             double tn = std::sqrt(tx * tx + ty * ty);
             if (tn > 90.0) tx *= 90.0 / tn, ty *= 90.0 / tn;
@@ -26046,6 +26062,7 @@ namespace
 
     // What each hand's hold joint(s) carried last physics step, for that hand's stamina (flat-arm hold).
     JointLoad g_hold_load[2];
+    double g_hold_arm_caps[2][2] = {{0.0, 0.0}, {0.0, 0.0}}; // that hand's arm drive caps this tick: pull N, turn N m (0 = none)
     double g_flat_k[2] = {-1.0, -1.0}, g_flat_m[2] = {-1.0, -1.0}; // test measures: the last flat-arm K (1/s^2), arm mass at the hand (kg)
     double g_flat_pull[2] = {-1.0, -1.0}; // test measure: the whole-arm pull's softest axis (N/m)
     // test measures (one hand, flat arm): its turn cap (N m), his whole turn before the heavy-weapon cut, its weight's turn about the grip
@@ -26192,7 +26209,9 @@ namespace
         return 1.0 + ((std::max)(0.05, cfg.pose_swing_cap_cold) - 1.0) * (std::clamp)(sh, 0.0, 1.0);
     }
 
-    double g_swing_cap_stamina_slow[2] = {1.0, 1.0}; // the cap's stamina term's actual slowdown of the held item (1 = none), smoothed
+    // How much the cap's own terms (pose_swing_cap_scale x cold x stamina) actually slowed the held item over the past ~0.1 s, against
+    // flat's own cap for his strength and the weapon's kind (1 = not at all), smoothed. The stamina burn gives back exactly that.
+    double g_swing_cap_slow[2] = {1.0, 1.0};
     // The swing cap's stamina term (pose_swing_cap_stamina, Matthew 2026-12-10 13:34Z): flat's aim rate ratio, x1 at a full bar,
     // x100/175 at an empty one, x75/175 exhausted. Shared by the cap and by the stamina burn's give-back for it.
     double swing_cap_stamina_k(UObject* pawn, double stamina, const hsvr::Config& cfg)
@@ -26247,31 +26266,37 @@ namespace
         double gain = fist || cfg.pose_stamina_game_rule ? 1.0 : (std::max)(1.0, g_flat_gain[side]);
         double game = (l.lin + l.ang) / gain * sel * strength * tw;
         TierLoad tl = fist || cfg.pose_stamina_game_rule ? TierLoad{} : tier_load(pawn, weapon, cfg); // (old rule: a weapon above his tier tires him faster)
-        // The swing cap's own slowdown (pose_swing_cap_scale under 1, Matthew 2026-12-10 "20% under flat") is a feel choice, not a
-        // weaker arm: a swing at it should cost what flat's arm pays at flat's speed (Matthew 2026-12-11: "The stamina system should
-        // accommodate the new swing cap system"). The joint carries less on a slower path (rig, min Willie, 20 s hard cuts: at
-        // scale 1 the bar empties in ~6 s like flat's ~5; at 0.8 it levels off at 16-20), so while the cap holds his arm the read
-        // load counts x (1 / scale)^pose_stamina_cap_power. Stamina's own slowdown of the cap (flat's aim-rate rule) is flat's and
-        // is not given back. No cap (the giga Willie, or pose_swing_cap 0): x1.
-        // Cold (885fjl pose_swing_cap_cold) is the cap's too: flat's shiver slows the arm yet the game's cold rule still makes
-        // flat drain ~1.8x more when cold; the cap's cold slowdown cut the joint's load instead (VR cold 72 vs warm 50 after 8 s).
-        // So the give-back covers scale x cold. And the cap's stamina term (pose_swing_cap_stamina): flat keeps paying full price
-        // with an empty bar (temp-food round 6, hard cuts on copy J: flat summed Stamina Burn 63/s at a full bar and 55/s empty,
-        // Aim Swing Speed 75 throughout), while the VR cap slowed his arm x100/175 there and the joint's load fell with it (VR
-        // 46/s full, 20/s empty: food, water and heat paid 46% of flat's; Matthew 2026-12-12 chose "Burn like flat"). Given back by how
-        // much that term actually slowed the item (g_swing_cap_stamina_slow, from swing_cap), not by its nominal x100/175..75/175: the
-        // nominal one, squared, gave x8.5 while exhausted whether or not the cap bit, and a chest-centred VR cut then burned 1.2x flat
-        // (round 13) and held Exhaustion at 1 (flat ~0.3).
-        // Not the per-kind cap (pose_kind_*_cap_*): Matthew 2026-12-11 chose "speed only,
-        // stamina as today" (rig: mace cap 0.5 with the give-back burned ~8x per swing).
-        double cap_k = 1.0;
-        if (!fist && cfg.pose_swing_cap && cfg.pose_stamina_cap_power > 0.0 && has_mr && mr < cfg.pose_swing_cap_free_from_mr && cfg.pose_swing_cap_scale > 0.0)
+        // The swing cap's own slowdown (pose_swing_cap_scale under 1, Matthew 2026-12-10 "20% under flat"; its cold term, 885fjl; its
+        // stamina term, Matthew 2026-12-10 13:34Z) is a feel choice, not a weaker arm: a swing at it should cost what flat's arm pays at
+        // flat's speed (Matthew 2026-12-11: "The stamina system should accommodate the new swing cap system"; 2026-12-12 "Burn like
+        // flat": flat summed Stamina Burn 63/s at a full bar and 55/s empty, Aim Swing Speed 75 throughout). The joint carries less on a
+        // slower path, so the load it read counts x (1 / slow)^pose_stamina_cap_power, slow = how much those terms ACTUALLY slowed the
+        // item against flat's own cap (g_swing_cap_slow, measured per tick in swing_cap). Not the per-kind cap (Matthew 2026-12-11
+        // "speed only, stamina as today").
+        // Dec 13 3:35 AM playtest (marker 6, polearm, medium Willie): the give-back was x(1 / (scale x cold x stamina slow))^2, with
+        // scale's 0.8 counted every tick whether or not the cap touched the item, on a load already at the arm's turn cap (the polearm's
+        // own weight about the grip, 19.3 of his 19.3 N m): holding it still cost x1.56, and as the bar fell the stamina term tightened,
+        // the factor rose 1.56 -> 3.63 and the burn with it (202 -> 386; bar 100 -> 19 in 5 s). Two faults, both fixed here:
+        // - the give-back answers what the cap took away, measured (a still or slow item is not slowed: x1);
+        // - what flat's arm would have carried at flat's speed is still bounded by what his arm can apply (pose_stamina_arm_cap: its
+        //   pull / turn caps). A load already at those caps (a heavy weapon's weight, or a swing the arm gives all it has) gets nothing
+        //   more, so the burn can never outgrow his arm; and as stamina weakens the arm, its caps and the burn fall, never rise.
+        double cap_k = 1.0, slow = 1.0;
+        if (!fist && cfg.pose_swing_cap && cfg.pose_stamina_cap_power > 0.0 && has_mr && mr < cfg.pose_swing_cap_free_from_mr)
         {
-            const double cap_f = (std::max)(0.05, cfg.pose_swing_cap_scale) * swing_cap_cold_k(pawn, cfg) *
-                                 (std::clamp)(g_swing_cap_stamina_slow[g_two.active && g_two.weapon == weapon ? g_two.main : side], 0.05, 1.0);
-            if (cap_f < 1.0) cap_k = std::pow(1.0 / cap_f, cfg.pose_stamina_cap_power);
+            slow = (std::clamp)(g_swing_cap_slow[g_two.active && g_two.weapon == weapon ? g_two.main : side], 0.05, 1.0);
+            if (slow < 1.0) cap_k = std::pow(1.0 / slow, cfg.pose_stamina_cap_power);
         }
-        double burn = game >= cfg.pose_stamina_gate ? game * cap_k * cfg.pose_stamina_scale * tl.stamina : 0.0;
+        double lin = l.lin * cap_k, ang = l.ang * cap_k;
+        bool bounded = false;
+        if (cap_k > 1.0 && cfg.pose_stamina_arm_cap)
+        {
+            const double fmax = g_hold_arm_caps[side][0], tmax = g_hold_arm_caps[side][1];
+            if (fmax > 0.0 && l.force_n > 1e-9 && l.force_n * cap_k > fmax) lin = (std::max)(l.lin, l.lin * fmax / l.force_n), bounded = true;
+            if (tmax > 0.0 && l.torque_nm > 1e-9 && l.torque_nm * cap_k > tmax) ang = (std::max)(l.ang, l.ang * tmax / l.torque_nm), bounded = true;
+        }
+        const double given_k = l.lin + l.ang > 1e-9 ? (lin + ang) / (l.lin + l.ang) : 1.0; // what the give-back added, after his arm's bound
+        double burn = game >= cfg.pose_stamina_gate ? game * given_k * cfg.pose_stamina_scale * tl.stamina : 0.0;
         const TCHAR* name = side == 0 ? STR("L Hand Stamina Burn Rate") : STR("R Hand Stamina Burn Rate");
         bool ok = set_variable(pawn, name, burn, nullptr, nullptr);
         static double last_line[2] = {0.0, 0.0};
@@ -26282,11 +26307,11 @@ namespace
             bool has_swing = false;
             double swing = number_var(pawn, side == 0 ? STR("Stamina Burn Swing L") : STR("Stamina Burn Swing R"), has_swing);
             HSVR_LOG("Stamina: %s hand (flat arm%s%s): bar %.1f, burn %.2f%s = joint %.0f + %.0f (%s; %.0f N, %.1f N m) x %.3g%s x Muscle Rate %s%.2f -> %.2f x twist %.2f%s "
-                     "(gate %.0f) x %.1f x weapon tier %.2f x swing cap %.2f, joint read / tuning gain %.2f; game's swing burn %.2f a second, Stamina Burn %.2f, Aim Swing Speed %.0f",
+                     "(gate %.0f) x %.1f x weapon tier %.2f x swing cap %.2f (slowed to %.2f: x%.2f%s), joint read / tuning gain %.2f; game's swing burn %.2f a second, Stamina Burn %.2f, Aim Swing Speed %.0f",
                      side == 0 ? "left" : "right", fist ? ", fist" : "", g_hold_load_two ? ", two hands" : "", read_number_variable(pawn, STR("Stamina")), burn,
                      ok ? "" : " (NOT WRITTEN: variable not found)", l.lin, l.ang, l.ok ? "read" : "NOT READ", l.force_n, l.torque_nm, sel,
                      fist ? (rigidity < 0.0 ? " (Hands Rigidity (Gauntlets) NOT FOUND)" : " (rigidity x fisting)") : "", has_mr ? "" : "(not found) ", mr, strength, tw,
-                     has_tw ? "" : " (twist dots not found)", cfg.pose_stamina_gate, cfg.pose_stamina_scale, tl.stamina, cap_k, gain, has_swing ? swing : -1.0,
+                     has_tw ? "" : " (twist dots not found)", cfg.pose_stamina_gate, cfg.pose_stamina_scale, tl.stamina, given_k, slow, cap_k, bounded ? ", bounded by his arm's caps" : "", gain, has_swing ? swing : -1.0,
                      read_number_variable(pawn, STR("Stamina Burn")), read_number_variable(pawn, STR("Aim Swing Speed")));
         }
     }
@@ -26314,7 +26339,7 @@ namespace
         const double dt = now - s.t;
         if (!cfg.pose_swing_cap || s.weapon != weapon || s.t < 0.0 || dt <= 1e-4 || dt > 0.1 || mass <= 0.06)
         {
-            g_swing_cap_stamina_slow[side] = 1.0;
+            g_swing_cap_slow[side] = 1.0;
             // Start where the item is now (never jump it to the controller).
             s.weapon = weapon, s.t = now, s.rot = cfg.pose_swing_cap ? rot : target_rot, s.body = body;
             s.grip = cfg.pose_swing_cap ? pos + rot.rotate(pivot) : grip_t;
@@ -26329,7 +26354,7 @@ namespace
         // 2026-12-09 "shouldn't have any speed cap"). The first version loosened x10 on a log scale with Muscle Rate, which left
         // his medium Willie (0.53) at 3.4x flat's speed: capped 17 times in that playtest against 263 on min ("one-to-one").
         // By Muscle Rate (min -1 .. giga 2), not body_size_factor: that read 0.74 / 1.09 / 1.14 for min / medium / giga.
-        if (mr >= cfg.pose_swing_cap_free_from_mr) { g_swing_cap_stamina_slow[side] = 1.0; s.t = now, s.grip = grip_t, s.rot = target_rot, s.body = body; return; }
+        if (mr >= cfg.pose_swing_cap_free_from_mr) { g_swing_cap_slow[side] = 1.0; s.t = now, s.grip = grip_t, s.rot = target_rot, s.body = body; return; }
         const Vec3 I = bs_joint_inertia(base);                         // kg cm^2 about its centre, crosswise in X/Y
         // The point the turn is about: the main hand's grip, or with two hands (pose_swing_cap_two_mid) midway between both grips,
         // where both arms push. About the rear hand alone a polearm held at its butt end (centre 132 cm out, 6.07 kg m^2) was
@@ -26369,17 +26394,20 @@ namespace
         const double vmax = vcap * dt, amax = wcap * dt;
         const bool bite_v = dl > vmax, bite_w = ang > amax;
         {
-            // How much of this tick's move the cap's stamina term alone took away (1 = none): the part of the move let through
-            // with it, over the part let through without it. The stamina burn gives back exactly that (drain_stamina_flat).
+            // How much of this tick's move the cap's own terms (scale x cold x stamina) took away against flat's cap for his strength
+            // and this kind (1 = none): the part of the move let through with them, over the part let through without them. 1 when
+            // the item moves slower than flat's cap anyway (held still, a slow swing). The stamina burn gives back exactly that
+            // (drain_stamina_flat).
             auto let = [&](double sk) {
                 double f = 1.0;
                 if (dl > 1e-6) f = (std::min)(f, vmax / sk / dl);
                 if (ang > 1e-6) f = (std::min)(f, amax / sk / ang);
                 return f;
             };
-            const double with = let(1.0), without = let(stamina_k > 1e-3 ? stamina_k : 1e-3);
+            const double own = (std::max)(0.05, cfg.pose_swing_cap_scale) * stamina_k * cold_k;
+            const double with = let(1.0), without = let(own > 1e-3 ? own : 1e-3);
             const double slow = without > 1e-6 ? (std::min)(1.0, with / without) : 1.0;
-            g_swing_cap_stamina_slow[side] += (slow - g_swing_cap_stamina_slow[side]) * (std::min)(1.0, dt / 0.1); // ~0.1 s, as the joint's load follows
+            g_swing_cap_slow[side] += (slow - g_swing_cap_slow[side]) * (std::min)(1.0, dt / 0.1); // ~0.1 s, as the joint's load follows
         }
         Vec3 grip = grip_t;
         Quat q = target_rot;
@@ -26497,6 +26525,7 @@ namespace
                 last_t[side] = now, last_rot[side] = rot, last_target[side] = target_rot;
             }
             g_hold_load[side] = arm_part(jl, fd.pos_max, fd.rot_max);
+            g_hold_arm_caps[side][0] = fd.pos_max, g_hold_arm_caps[side][1] = fd.rot_max;
             g_hold_load_two = false;
             out.turns = true;
             out.force_n = jl.force_n;
@@ -26793,6 +26822,8 @@ namespace
             JointLoad l1 = joint_load(m.con, h.dt), l2 = joint_load(o.con, h.dt);
             g_hold_load[side] = arm_part(l1, fd1.pos_max, fd1.rot_max);
             g_hold_load[s2] = arm_part(l2, fd2.pos_max, fd2.rot_max);
+            g_hold_arm_caps[side][0] = fd1.pos_max, g_hold_arm_caps[side][1] = fd1.rot_max;
+            g_hold_arm_caps[s2][0] = fd2.pos_max, g_hold_arm_caps[s2][1] = fd2.rot_max;
             g_hold_load_two = true;
             out.force_n = l1.force_n;
             out.torque_nm = l1.torque_nm;
@@ -44759,7 +44790,7 @@ namespace
         else if (w == "liquid") value = read_number_variable(pawn, STR("Body Liquid"));
         else if (w == "burn_int") value = g_burn_int;
         else if (w == "burn_max") value = g_burn_max;
-        else if (w == "cap_slow_r") value = g_swing_cap_stamina_slow[1]; // the swing cap's stamina term's actual slowdown, right hand (1 = none)
+        else if (w == "cap_slow_r") value = g_swing_cap_slow[1]; // the swing cap's own terms' actual slowdown (scale x cold x stamina), right hand (1 = none)
         else if (w == "game_aim_x" || w == "game_aim_y" || w == "game_aim_len")
         {
             // The game's own Aim Vector (flat: the mouse's aim; VR: whatever the game made of it)
