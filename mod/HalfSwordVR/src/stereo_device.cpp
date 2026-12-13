@@ -1,6 +1,7 @@
 #include "stereo_device.hpp"
 
 #include "config.hpp"
+#include "cpu_threads.hpp"
 #include "engine_texture.hpp"
 #include "log.hpp"
 #include "ue_abi.hpp"
@@ -253,6 +254,7 @@ namespace hsvr
 
             void SetFinalViewRect(ue::FRHICommandListImmediate&, const int32_t ViewIndex, const ue::FIntRect& FinalViewRect) override
             {
+                hsvr::cpu::note_render_thread();
                 vr_render_thread_view_rect(ViewIndex, FinalViewRect.MinX, FinalViewRect.MinY, FinalViewRect.MaxX, FinalViewRect.MaxY);
             }
 

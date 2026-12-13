@@ -1732,6 +1732,20 @@ namespace hsvr
         // Troubleshooting: time Willie's event graph (his tick) by bytecode segment ("Perf segments"
         // lines, logs\perf_segments.tsv),.
         bool perf_bp_segments = false;
+        // "CPU" lines with each Perf line: the processor's cores, how busy each CPU was, and the game, render and RHI
+        // threads' CPU time, priority, allowed cores and the CPUs they ran on (cpu_threads.cpp; own low-priority thread).
+        bool cpu_log = true;
+        // With the CPU lines, every other engine thread by name (task workers, audio, physics...).
+        bool cpu_log_all = true;
+        // Where the busy engine threads run: 0 = where the engine puts them; 1 = the render thread on a free fast
+        // physical core of its own; 2 = the game thread and the RHI thread each on their own free fast core too.
+        // Read live; 0 puts every moved thread back.
+        int cpu_place = 0;
+        // With cpu_place, keep the engine's task workers off the cores given to those threads.
+        bool cpu_place_workers_off = true;
+        // Opt the game out of Windows power throttling (EcoQoS), which can slow a process whose window is not in
+        // front (the headset game's desktop window often isn't) and park it on efficient cores.
+        bool cpu_no_throttle = false;
         // Stab assist: the VR hold moves the weapon on its own (the game's hand joint is free), so a
         // tip meets flesh with only the weapon's mass behind it and the game's stick rule
         // (cutting rate x impulse >= 10000) rarely passes. On a hit of a piercing tip on a person's

@@ -415,6 +415,9 @@ namespace hsvr
         num("capture_seconds", c.capture_seconds);
         flag("capture_menus_only", c.capture_menus_only);
         integer("stereo_slot_offset", c.stereo_slot_offset);
+        integer("cpu_place", c.cpu_place);
+        flag("cpu_place_workers_off", c.cpu_place_workers_off);
+        flag("cpu_no_throttle", c.cpu_no_throttle);
         flag("dev_fake_headset", c.dev_fake_headset);
         flag("dev_fake_still", c.dev_fake_still);
         flag("dev_fake_depth", c.dev_fake_depth);
@@ -1094,6 +1097,8 @@ namespace hsvr
         flag("perf_events", c.perf_events);
         flag("perf_sample", c.perf_sample);
         flag("perf_bp_segments", c.perf_bp_segments);
+        flag("cpu_log", c.cpu_log);
+        flag("cpu_log_all", c.cpu_log_all);
         num("hit_buzz_min_intensity", c.hit_buzz_min_intensity);
         num("hit_buzz_limb_min_ms", c.hit_buzz_limb_min_ms);
         flag("whoosh_bs", c.whoosh_bs);

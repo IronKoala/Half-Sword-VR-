@@ -72,6 +72,9 @@ LAYOUT = [
         ('mirror_smooth_s', 'Game window picture follows your head smoothed over this many seconds, hiding small shakes for viewers (0 = exactly your head).'),
         ('mirror_level', '1 = keep the game window picture level (your head tilt taken out).'),
         ('stereo_slot_offset', '0 = find automatically.'),
+        ('cpu_place', "Where the busy engine threads run: 0 = engine's choice; 1 = render thread on a free fast core of its own; 2 = game and RHI threads on their own fast cores too."),
+        ('cpu_place_workers_off', "1 = with cpu_place, the engine's task workers stay off the cores given to those threads."),
+        ('cpu_no_throttle', '1 = Windows never slows the game or parks it on efficient cores when its window is not in front (power throttling off).'),
     ]),
     ('Eyes and world scale', 'Where your eyes sit in his head and how big the world feels.', [
         ('world_scale', '1 = life size.'),
@@ -804,6 +807,8 @@ LAYOUT = [
         ('perf_events', "1 = with each Perf line, time the game's Blueprint calls per class (troubleshooting, ~1 ms a frame)."),
         ('perf_sample', '1 = with each Perf line, sample where the game thread spends its time (troubleshooting).'),
         ('perf_bp_segments', "1 = with each Perf line, time Willie's tick graph by bytecode segment (troubleshooting)."),
+        ('cpu_log', "1 = with each Perf line, 'CPU' lines: cores, how busy each CPU was, and the game, render and RHI threads' time and cores."),
+        ('cpu_log_all', '1 = the CPU lines also list every other engine thread by name.'),
         ('capture_seconds', 'Troubleshooting pictures every this many seconds (0 = off).'),
         ('capture_menus_only', '1 = screen captures only while a menu is up.'),
         ('haptics_test', '1 = a short buzz each time a trigger is pulled all the way.'),
