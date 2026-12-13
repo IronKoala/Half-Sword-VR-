@@ -1,1 +1,6 @@
 *.dll
+# written by OFXR at run time (status, logs); only the shipped profile is kept in the repository
+profile/*
+!profile/Profiles/
+profile/Profiles/*
+!profile/Profiles/HalfSwordUE5-Win64-Shipping.exe.ini

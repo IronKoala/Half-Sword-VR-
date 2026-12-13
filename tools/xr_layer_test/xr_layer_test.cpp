@@ -25,6 +25,11 @@ namespace hsvr
         printf("\n");
         va_end(args);
     }
+
+    // The mod's folder as the loader sees it: <dll folder>\mod\ once main() has set it (bundled layers
+    // live in its xr_layers\ folder).
+    std::wstring g_test_mod_dir = L"C:\\xrlt-no-such-folder\\";
+    const std::wstring& mod_dir() { return g_test_mod_dir; }
 } // namespace hsvr
 
 static int g_failed = 0;
@@ -205,6 +210,34 @@ int main(int argc, char** argv)
     SetEnvironmentVariableA("XR_ENABLE_API_LAYERS", "XR_APILAYER_test_f");
     expect("failing layer: its runtime instance closed, then started without layers", run(true, ""),
            "runtime:create XR_APILAYER_test_f:fail runtime:destroy runtime:create runtime:end");
+
+    // Layers that come with the mod: <mod>\xr_layers\<folder>\*.json in name order with case ignored
+    // (y.json before Z.json, so b is outermost), after the folder's layer_env.txt set its variables
+    // (%LAYER_DIR% filled in; a variable already set is kept).
+    SetEnvironmentVariableA("XR_ENABLE_API_LAYERS", nullptr);
+    std::string mod = dir + "mod\\";
+    CreateDirectoryA(mod.c_str(), nullptr);
+    CreateDirectoryA((mod + "xr_layers").c_str(), nullptr);
+    std::string bundle = mod + "xr_layers\\pair\\";
+    CreateDirectoryA(bundle.c_str(), nullptr);
+    layer_manifest(bundle + "Z.json", "XR_APILAYER_test_a", dir + "layer_a.dll");
+    layer_manifest(bundle + "y.json", "XR_APILAYER_test_b", dir + "layer_b.dll");
+    write_file(bundle + "layer_env.txt", "# comment\r\nXRLT_PROFILE=%LAYER_DIR%profile\r\n  XRLT_KEEP=from file\r\nnot a line\r\n");
+    SetEnvironmentVariableA("XRLT_PROFILE", nullptr);
+    SetEnvironmentVariableA("XRLT_KEEP", "already set");
+    hsvr::g_test_mod_dir = std::wstring(mod.begin(), mod.end());
+    expect("bundled layers in name order, case ignored (y before Z)", run(true, ""),
+           "runtime:create XR_APILAYER_test_a:create XR_APILAYER_test_b:create XR_APILAYER_test_b:end XR_APILAYER_test_a:end runtime:end");
+    char env[1024] = {};
+    GetEnvironmentVariableA("XRLT_PROFILE", env, sizeof(env));
+    expect("layer_env.txt sets a variable with %LAYER_DIR% filled in", env, bundle + "profile");
+    env[0] = 0;
+    GetEnvironmentVariableA("XRLT_KEEP", env, sizeof(env));
+    expect("layer_env.txt keeps a variable already set", env, "already set");
+    hsvr::xr_set_bundled_layers(false);
+    expect("bundled layers off", run(true, ""), "runtime:create runtime:end");
+    hsvr::xr_set_bundled_layers(true);
+    hsvr::g_test_mod_dir = L"C:\\xrlt-no-such-folder\\";
 
     if (registry)
     {

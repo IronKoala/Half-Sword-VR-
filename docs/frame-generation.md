@@ -37,6 +37,22 @@ registry entry, so no other game sees it). A layer of the same name installed on
 official signed release at install time (see its README). While OFXR is loaded the mod does not ask
 SteamVR for frame synthesis (OFXR asks for the runtime's own smoothing to be off).
 
+Folders and manifests load in name order with case ignored (within a folder the first manifest is the
+outer layer). A folder's `layer_env.txt` (`NAME=VALUE`, `%LAYER_DIR%` = the folder) is applied to the
+game process before its layers load, unless the variable is already set. The OFXR folder uses it to set
+`OFXR_BRIDGE_PROFILE_DIR`, so OFXR's per-game profile (the settings its F10 menu changes: mode,
+multiplier, foveated rendering) lives in `xr_layers\ofxr\profile\` instead of `%LOCALAPPDATA%`.
+
+## Eye-tracked foveated DLSS (OFXR's companion layer)
+
+`XR_APILAYER_OFXRBridge_foveated.json` loads OFXR's `XR_APILAYER_OFXR_foveated.dll` inside the main OFXR
+layer. It asks SteamVR for `XR_EXT_eye_gaze_interaction` when offered and follows the gaze (Dynamic mode,
+holds the centre without gaze). It works on the game's own DLSS Super Resolution call: OFXR catches the
+game's DLSS evaluation and runs it as a sharp centre box plus a cheaper rest. So it needs DLSS picked in
+the game's graphics menu (it does nothing with TSR). The game's DLSS was checked to run for both eyes
+through the mod (pctest `cases/dlss-vr`). The shipped profile sets `foveated_enabled=1`,
+`foveated_mode=1`, a 32% box and `foveated_synthesis=1`; change them in OFXR's F10 menu or that file.
+
 ## Depth with every frame (built in, `xr_depth=1`)
 
 The engine asks the stereo target manager for the eyes' depth texture every frame it draws the eyes

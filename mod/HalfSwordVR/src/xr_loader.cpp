@@ -4,6 +4,7 @@
 
 #include <openxr/openxr_loader_negotiation.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -259,6 +260,64 @@ namespace hsvr
             return false;
         }
 
+        // Names matching a FindFirstFile pattern, sorted with case ignored. Folders only, or files only.
+        std::vector<std::wstring> sorted_names(const std::wstring& pattern, bool folders)
+        {
+            std::vector<std::wstring> out;
+            WIN32_FIND_DATAW fd;
+            HANDLE h = FindFirstFileW(pattern.c_str(), &fd);
+            if (h == INVALID_HANDLE_VALUE) return out;
+            do
+            {
+                bool is_dir = (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+                if (is_dir != folders || fd.cFileName[0] == L'.') continue;
+                out.push_back(fd.cFileName);
+            } while (FindNextFileW(h, &fd));
+            FindClose(h);
+            std::sort(out.begin(), out.end(), [](const std::wstring& a, const std::wstring& b) { return _wcsicmp(a.c_str(), b.c_str()) < 0; });
+            return out;
+        }
+
+        // A bundled layer folder may hold layer_env.txt: NAME=VALUE lines ('#' starts a comment) set in this process
+        // before its layers load, with %LAYER_DIR% standing for the folder (ending in '\'). A variable already set
+        // (by the player) is left alone. This is how a layer's own settings stay inside the mod folder.
+        void apply_layer_env(const std::wstring& folder)
+        {
+            std::string text = read_text_file(folder + L"layer_env.txt");
+            if (text.empty()) return;
+            std::string dir = narrow(folder);
+            size_t start = 0;
+            while (start < text.size())
+            {
+                size_t eol = text.find('\n', start);
+                std::string line = text.substr(start, eol == std::string::npos ? std::string::npos : eol - start);
+                start = eol == std::string::npos ? text.size() : eol + 1;
+                while (!line.empty() && (line.back() == '\r' || line.back() == ' ' || line.back() == '\t')) line.pop_back();
+                size_t a = line.find_first_not_of(" \t");
+                if (a == std::string::npos || line[a] == '#') continue;
+                line = line.substr(a);
+                size_t eq = line.find('=');
+                if (eq == std::string::npos || eq == 0) continue;
+                std::string name = line.substr(0, eq), value = line.substr(eq + 1);
+                for (size_t at; (at = value.find("%LAYER_DIR%")) != std::string::npos;) value.replace(at, 11, dir);
+                if (env_set(name))
+                {
+                    HSVR_LOG("OpenXR: %s is already set, kept (layer_env.txt of %s)", name.c_str(), dir.c_str());
+                    continue;
+                }
+                std::wstring wvalue(value.begin(), value.end());
+                int wn = MultiByteToWideChar(CP_UTF8, 0, value.c_str(), (int)value.size(), nullptr, 0);
+                if (wn > 0)
+                {
+                    wvalue.resize(wn);
+                    MultiByteToWideChar(CP_UTF8, 0, value.c_str(), (int)value.size(), &wvalue[0], wn);
+                }
+                std::wstring wname(name.begin(), name.end());
+                SetEnvironmentVariableW(wname.c_str(), wvalue.c_str());
+                HSVR_LOG("OpenXR: set %s=%s for the layers in %s", name.c_str(), value.c_str(), dir.c_str());
+            }
+        }
+
         // Loads one layer's library, negotiates with it and adds it to the chain (innermost so far).
         void load_layer(const LayerManifest& m)
         {
@@ -335,36 +394,33 @@ namespace hsvr
             if (g_bundled_layers)
             {
                 std::wstring root = mod_dir() + L"xr_layers\\";
-                WIN32_FIND_DATAW dir_data;
-                HANDLE dirs = FindFirstFileW((root + L"*").c_str(), &dir_data);
-                if (dirs != INVALID_HANDLE_VALUE)
+                // Folders and manifests in name order (case ignored), so the chain order never depends on the
+                // file system: within a folder the layer whose manifest name sorts first is the outer one.
+                for (const std::wstring& name : sorted_names(root + L"*", true))
                 {
-                    do
+                    std::wstring folder = root + name + L"\\";
+                    apply_layer_env(folder);
+                    for (const std::wstring& file : sorted_names(folder + L"*.json", false))
                     {
-                        if (!(dir_data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || dir_data.cFileName[0] == L'.') continue;
-                        std::wstring folder = root + dir_data.cFileName + L"\\";
-                        WIN32_FIND_DATAW file_data;
-                        HANDLE files = FindFirstFileW((folder + L"*.json").c_str(), &file_data);
-                        if (files == INVALID_HANDLE_VALUE) continue;
-                        do
+                        LayerManifest m;
+                        if (!read_layer_manifest(folder + file, m)) continue;
+                        if (layer_loaded(m.name))
                         {
-                            LayerManifest m;
-                            if (!read_layer_manifest(folder + file_data.cFileName, m)) continue;
-                            if (layer_loaded(m.name))
-                            {
-                                HSVR_LOG("OpenXR: API layer %s that comes with the mod not loaded: the one installed on this PC is used", m.name.c_str());
-                                continue;
-                            }
-                            if (listed(skip_layers, m.name))
-                            {
-                                HSVR_LOG("OpenXR: API layer %s skipped (xr_api_layers_skip)", m.name.c_str());
-                                continue;
-                            }
-                            load_layer(m);
-                        } while (FindNextFileW(files, &file_data));
-                        FindClose(files);
-                    } while (FindNextFileW(dirs, &dir_data));
-                    FindClose(dirs);
+                            HSVR_LOG("OpenXR: API layer %s that comes with the mod not loaded: the one installed on this PC is used", m.name.c_str());
+                            continue;
+                        }
+                        if (env_set(m.disable_env))
+                        {
+                            HSVR_LOG("OpenXR: API layer %s is off (%s is set)", m.name.c_str(), m.disable_env.c_str());
+                            continue;
+                        }
+                        if (listed(skip_layers, m.name))
+                        {
+                            HSVR_LOG("OpenXR: API layer %s skipped (xr_api_layers_skip)", m.name.c_str());
+                            continue;
+                        }
+                        load_layer(m);
+                    }
                 }
             }
 

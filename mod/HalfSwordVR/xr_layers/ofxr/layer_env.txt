@@ -1,0 +1,3 @@
+# Set by the mod before these layers load (%LAYER_DIR% = this folder). A variable already set on the PC is kept.
+# OFXR keeps its settings profile (what its F10 menu changes) in this folder's profile\ instead of %LOCALAPPDATA%\ofxr-bridge.
+OFXR_BRIDGE_PROFILE_DIR=%LAYER_DIR%profile
