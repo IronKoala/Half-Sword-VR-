@@ -44,10 +44,16 @@
 4.3:hsvr.expect grab_head_l = 1 the left hand is on his head, not a shoulder or arm
 4.4:hsvr.foe_set Health 100
 4.4:hsvr.foe_set Consciousness 100
+4.4:hsvr.foe_set Pain 0
 # He must still be awake for this to mean anything: a two-hand grab from past the player's reach yanks his head and can knock him
 # out (5r52lg r1: consciousness 96 -> 0 in 0.1 s, Asleep), and then the quick twist rightly snaps his neck.
 4.45:hsvr.expect foe_yields = 0 (rig) he is awake and not yielding before the twist
 4.5:hsvr.mark
+# The rig's latch yanks his head (joint force 5-60 kN) and the pain drops his consciousness to ~30 within 0.1 s (5r52lg r3/r5); at
+# 30 or less he counts as weak and the twist rightly snaps. Set him awake and painless again right before the twist and check it.
+4.55:hsvr.foe_set Pain 0
+4.55:hsvr.foe_set Consciousness 100
+4.58:hsvr.expect foe_cons > 30 (rig) he is still awake right before the twist
 4.6:hsvr.hand_yaw 1 25 neck
 4.6:hsvr.hand_yaw 0 25 neck
 4.7:hsvr.hand_yaw 1 50 neck

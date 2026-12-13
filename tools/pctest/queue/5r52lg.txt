@@ -40,4 +40,19 @@ r4: the unfrozen foe fell or walked 0.5-4 m off. "hsvr.foe_freeze 2" keeps every
 2. run-suite.ps1 -Copy C:\HSTest\5r52lg -Dll <built dll> -List tools\pctest\cases\neck-grab\list-5r52lg-r5.txt -NoConfirm, three times.
 3. Evidence to tools/pctest/evidence/5r52lg/r5 as in r4 (also per case the foe bone positions from the fake-hand lines after the squeeze: did he stay put?).
 
-ROUND r6: STOP (unless a later push replaces this line).
+ROUND r6: THE HOLD COUNTS THE BONE THE GAME LATCHED (mod fix) + TEST, THEN INSTALL
+r5: twice both hands held a weak foe's head and nothing snapped: the mod had picked spine_05 for the left hand, the game's latch took
+Head, and the mod's body hold kept counting spine_05 (no "both hands on his head"). Fix: the body hold follows the game's Grab Bone
+(log line "Body grab: ... the game holds bone"). quick_strong now resets his pain/consciousness before the twist.
+1. Rebuild the tip (Half Sword closed). Report the dll SHA1.
+2. run-suite.ps1 -Copy C:\HSTest\5r52lg -Dll <built dll> -List tools\pctest\cases\neck-grab\list-5r52lg-r6.txt -NoConfirm, three times.
+3. Evidence to tools/pctest/evidence/5r52lg/r6 as in r5, plus every "the game holds bone" line and per case result vs r5.
+4. INSTALL, only if: no crash; every quick_weak/_b run where both hands held his head snapped; no quick_strong/_b snapped with
+   "foe_cons > 30" passing; neck_deep/neck10/chest10/neck_drag pass at least as in xutl10 r5 sanity (pass, pass, pass, pass/SLOW).
+   Before copying: Half Sword must be closed; the installed main.dll SHA1 must start 50CDA58B (= claude/project-thread-irbf8f 5f72e2dd)
+   and `git merge-base --is-ancestor 5f72e2dd HEAD` must pass; if either fails, STOP and report. Back up installed dll + ini + current
+   save to a new private\backup-<UTC>-install-5r52lg-<short sha> folder. Copy main.dll only; leave his ini and Mods\HalfSwordVR\xr_layers
+   (and the OFXR profile) untouched. Report new dll SHA1 + CRC32, backup path, built commit. Matthew asked for this fix and his standing
+   rule is install without asking: cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf. If the gate in step 4 fails, report and do not install.
+
+ROUND r7: STOP (unless a later push replaces this line).

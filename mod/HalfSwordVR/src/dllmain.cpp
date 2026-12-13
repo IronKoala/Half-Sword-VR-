@@ -17750,6 +17750,22 @@ namespace
                 b = BodyGrab{};
                 continue;
             }
+            // The bone held is the one the game's latch joined the hand to, not the mod's pick: the latch can take another bone
+            // (5r52lg r5: "the mod picked spine_05", the game latched Head), and the twist/neck-snap code then read a hand on his
+            // head as a hand on his back, so two hands on a weak foe's head never snapped it.
+            if (FName* gb = value_ptr<FName>(pawn, L ? STR("Grab Bone L") : STR("Grab Bone R")))
+                // (A head pick the latch moved to his neck is pose_grab_head_keep's: it joins the hand back to his head.)
+                if (gb->ToString() != STR("None") && !(*gb == og.bone) && !(cfg.pose_grab_head_keep && head_bone(og.bone) && neck_bone(*gb)))
+                {
+                    HSVR_LOG("Body grab: %s hand: the game holds bone %ls, the mod's pick was %ls; the hold now counts %ls", hand, gb->ToString().c_str(),
+                             og.bone.ToString().c_str(), gb->ToString().c_str());
+                    og.bone = *gb;
+                    if (b.on)
+                    {
+                        b.bone = *gb;
+                        b.rest = length((mesh ? socket_location(mesh, bone_fname(L ? "hand_l" : "hand_r")) : Vec3{}) - socket_location(b.comp, b.bone));
+                    }
+                }
             Vec3 hb = mesh ? socket_location(mesh, bone_fname(L ? "hand_l" : "hand_r")) : Vec3{};
             // A hand riding the held body (hand_on_grab) is on it: the stretch is your hand's.
             if (hand_rides_grab(side) && g_pose.hand_valid[side]) hb = g_pose.target[side];
