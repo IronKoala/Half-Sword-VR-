@@ -1066,6 +1066,9 @@ namespace hsvr
         // capsule. Off: run 16 34f9db2 showed the run-14 slaps came from the test rig's hand jump, not the capsule, and against
         // the chest his bend and twist alone made the still left hand slap (swing speed 33-67).
         bool pose_swing_from_chest = false;
+        // The swing feed's aim (the game's mouse aim disc) is centred on his posed chest (1), not his capsule (0, before Dec 13: the
+        // guard hand sat high on the disc, its target past the rim, and swings almost never reached the game's swing charge).
+        bool pose_swing_aim_from_chest = true;
         double pose_swing_speed_fall_s = 0.15;
         // The second hand turns with the weapon (locked onto it as the first hand holds it, mirrored)
         // instead of with your controller.
@@ -1864,6 +1867,9 @@ namespace hsvr
         // comes into your body part, not by how hard your posed body squeezes it out (a passive
         // Willie's tongs pinned between you took your consciousness 95 -> 55 in 2 s). Real blows unchanged.
         bool player_item_contact_speed = true;
+        // A foe weapon's blow keeps its own velocity as the flat game counts it; only the posed body's contact impulse is
+        // swapped for a simulated body's (reduced mass x the weapon's speed into you).
+        bool player_item_contact_weapon_velocity = true;
         // Wind-up (Matthew 2026-12-07: "a wrist flick shouldn't be enough to one tap any enemy"): your weapon's blow
         // counts by how far your arm carried it. The game hurts by Rigidity x max(weapon speed, contact impulse),
         // and a VR hand drives the weapon so hard that a flick of the wrist hits like a swing. The hit's speed and
