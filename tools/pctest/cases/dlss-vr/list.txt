@@ -1,0 +1,5 @@
+# Does the game's DLSS upscaler run for both eyes through the mod's stereo renderer? The pretend headset draws both eye
+# views side by side in the game window; capture_seconds saves that picture every 4 s (Mods\HalfSwordVR\captures, the
+# log's "Capture NN saved" lines give the time). Order: TSR, DLSS, TSR, DLSS at 60 percent, one foe frozen.
+# Read the Perf lines between the Script lines, the game log's DLSS / NGX lines and the captures of each phase.
+dlss_vr|steps-dlss_vr.txt|perf_log_seconds=2;capture_seconds=4;screen_percentage=-1
