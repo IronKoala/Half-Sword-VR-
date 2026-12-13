@@ -21,6 +21,9 @@ namespace hsvr
         bool xr_api_layers = true;
         // Comma list of API layer names to leave out (the log's "OpenXR: API layer ..." lines name them).
         std::string xr_api_layers_skip = "";
+        // 1 = load the OpenXR API layers that come with the mod (Mods\HalfSwordVR\xr_layers: OFXR-Bridge frame
+        // generation), always on, nothing installed for other games. 0 = leave them out.
+        bool xr_bundled_layers = true;
         // 1 = the engine draws its eye depth into a texture the mod owns, and each frame's depth goes to SteamVR with
         // the picture (OpenXR depth layer), so SteamVR's reprojection and the mod's own spacewarp can move near and far
         // things by their real distance. 0 = the engine keeps its own depth and the headset gets the picture only.

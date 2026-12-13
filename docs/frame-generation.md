@@ -27,6 +27,16 @@ enabled in its tray before the game starts, the log shows `OpenXR: instance crea
 layer(s), outermost first: XR_APILAYER_OFXRBridge`. Turn off SteamVR's own motion smoothing for
 the game while it runs.
 
+## OFXR-Bridge comes with the mod (`xr_bundled_layers=1`)
+
+Matthew's call (Dec 12): frame generation ships with the mod, like other VR mods that bundle
+OFXR-Bridge, nothing extra to install. The loader loads every layer manifest in
+`Mods\HalfSwordVR\xr_layers\<folder>\*.json` after the implicit ones, from that folder only (no
+registry entry, so no other game sees it). A layer of the same name installed on the PC wins.
+`mod/HalfSwordVR/xr_layers/ofxr/` holds the manifest and `ofxr_bridge.ini`; the dlls come from the
+official signed release at install time (see its README). While OFXR is loaded the mod does not ask
+SteamVR for frame synthesis (OFXR asks for the runtime's own smoothing to be off).
+
 ## Depth with every frame (built in, `xr_depth=1`)
 
 The engine asks the stereo target manager for the eyes' depth texture every frame it draws the eyes

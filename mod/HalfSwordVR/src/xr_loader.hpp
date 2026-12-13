@@ -79,6 +79,10 @@ namespace hsvr
     bool xr_load_runtime(XrApi& api, bool use_layers, const std::string& skip_layers);
     // Names of the API layers in the chain after CreateInstance, outermost first (empty when none).
     const std::vector<std::string>& xr_active_layers();
+    // Load the API layers that come with the mod (<mod folder>\xr_layers); call before xr_load_runtime.
+    void xr_set_bundled_layers(bool on);
+    // A layer of this name was loaded into the chain about to be (or that was) used.
+    bool xr_layer_loaded(const std::string& name);
     // Resolves the remaining functions once an instance exists.
     bool xr_resolve_functions(XrApi& api, XrInstance instance);
 } // namespace hsvr

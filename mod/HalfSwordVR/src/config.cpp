@@ -344,6 +344,7 @@ namespace hsvr
         text("vr_auto_processes", c.vr_auto_processes);
         flag("xr_api_layers", c.xr_api_layers);
         text("xr_api_layers_skip", c.xr_api_layers_skip);
+        flag("xr_bundled_layers", c.xr_bundled_layers);
         flag("xr_depth", c.xr_depth);
         flag("xr_frame_synthesis", c.xr_frame_synthesis);
         flag("xr_frame_synthesis_relaxed", c.xr_frame_synthesis_relaxed);

@@ -3521,6 +3521,7 @@ float PSDepth(VSOut i) : SV_Depth
         {
             HSVR_LOG("vr_auto=0: starting VR whether or not SteamVR is running (OpenXR opens SteamVR if it is closed)");
         }
+        xr_set_bundled_layers(cfg.xr_bundled_layers);
         if (!xr_load_runtime(xr, cfg.xr_api_layers, cfg.xr_api_layers_skip)) return false;
 
         std::vector<std::string> offered_extensions;
@@ -3557,7 +3558,10 @@ float PSDepth(VSOut i) : SV_Depth
         g_xr_synthesis_extension = false;
         bool synthesis_offered =
                 std::find(offered_extensions.begin(), offered_extensions.end(), std::string(XR_EXT_FRAME_SYNTHESIS_EXTENSION_NAME)) != offered_extensions.end();
-        if (g_xr_depth_extension && cfg.xr_frame_synthesis && synthesis_offered)
+        // OFXR-Bridge makes the in-between frames itself and asks for the runtime's own smoothing to be off.
+        bool frame_gen_layer = xr_layer_loaded("XR_APILAYER_OFXRBridge");
+        if (frame_gen_layer) HSVR_LOG("OpenXR: OFXR-Bridge frame generation is loaded; SteamVR's frame synthesis is not asked for");
+        if (g_xr_depth_extension && cfg.xr_frame_synthesis && synthesis_offered && !frame_gen_layer)
         {
             extensions.push_back(XR_EXT_FRAME_SYNTHESIS_EXTENSION_NAME);
             g_xr_synthesis_extension = true;

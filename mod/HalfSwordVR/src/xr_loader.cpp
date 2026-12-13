@@ -128,6 +128,7 @@ namespace hsvr
         PFN_xrCreateInstance g_runtime_create_instance = nullptr;
         std::vector<Layer> g_layers;              // loaded and negotiated, outermost first
         std::vector<std::string> g_active_layers; // in the chain of the instance that was created
+        bool g_bundled_layers = true;             // load the layers in <mod folder>\xr_layers
         PFN_xrGetInstanceProcAddr g_top_gipa = nullptr;
 
         bool env_set(const std::string& name)
@@ -328,6 +329,45 @@ namespace hsvr
                 load_layer(m);
             }
 
+            // Layers that come with the mod: <mod folder>\xr_layers\<one folder each>\*.json, each manifest beside
+            // its library. Loaded always (no registry, nothing installed for other games); one of the same name
+            // already loaded above (installed for every OpenXR game) wins.
+            if (g_bundled_layers)
+            {
+                std::wstring root = mod_dir() + L"xr_layers\\";
+                WIN32_FIND_DATAW dir_data;
+                HANDLE dirs = FindFirstFileW((root + L"*").c_str(), &dir_data);
+                if (dirs != INVALID_HANDLE_VALUE)
+                {
+                    do
+                    {
+                        if (!(dir_data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || dir_data.cFileName[0] == L'.') continue;
+                        std::wstring folder = root + dir_data.cFileName + L"\\";
+                        WIN32_FIND_DATAW file_data;
+                        HANDLE files = FindFirstFileW((folder + L"*.json").c_str(), &file_data);
+                        if (files == INVALID_HANDLE_VALUE) continue;
+                        do
+                        {
+                            LayerManifest m;
+                            if (!read_layer_manifest(folder + file_data.cFileName, m)) continue;
+                            if (layer_loaded(m.name))
+                            {
+                                HSVR_LOG("OpenXR: API layer %s that comes with the mod not loaded: the one installed on this PC is used", m.name.c_str());
+                                continue;
+                            }
+                            if (listed(skip_layers, m.name))
+                            {
+                                HSVR_LOG("OpenXR: API layer %s skipped (xr_api_layers_skip)", m.name.c_str());
+                                continue;
+                            }
+                            load_layer(m);
+                        } while (FindNextFileW(files, &file_data));
+                        FindClose(files);
+                    } while (FindNextFileW(dirs, &dir_data));
+                    FindClose(dirs);
+                }
+            }
+
             char wanted[4096];
             DWORD n = GetEnvironmentVariableA("XR_ENABLE_API_LAYERS", wanted, sizeof(wanted) - 1);
             if (n == 0 || n >= sizeof(wanted) - 1) return;
@@ -446,6 +486,10 @@ namespace hsvr
     } // namespace
 
     const std::vector<std::string>& xr_active_layers() { return g_active_layers; }
+
+    void xr_set_bundled_layers(bool on) { g_bundled_layers = on; }
+
+    bool xr_layer_loaded(const std::string& name) { return layer_loaded(name); }
 
     bool xr_load_runtime(XrApi& api, bool use_layers, const std::string& skip_layers)
     {

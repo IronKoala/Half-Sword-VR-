@@ -26,6 +26,7 @@ LAYOUT = [
         ('vr_auto_processes', 'Process names that count as SteamVR running.'),
         ('xr_api_layers', '1 = load the OpenXR API layers other programs install for every OpenXR game (such as a frame generation tool); 0 = talk to SteamVR directly.'),
         ('xr_api_layers_skip', 'API layer names to leave out, comma separated (the log names each layer it loads).'),
+        ('xr_bundled_layers', '1 = load the frame generation that comes with the mod (OFXR-Bridge, in Mods\\HalfSwordVR\\xr_layers); 0 = leave it out.'),
         ('xr_depth', "1 = send the game's depth to SteamVR with each frame (better reprojection, needed for the mod's own spacewarp); 0 = picture only."),
         ('xr_frame_synthesis', "1 = when SteamVR offers frame synthesis (its spacewarp), send what it needs with each frame. Needs xr_depth=1."),
         ('xr_frame_synthesis_relaxed', '1 = also let the game run at a lower rate while SteamVR fills in frames; 0 = SteamVR decides.'),
