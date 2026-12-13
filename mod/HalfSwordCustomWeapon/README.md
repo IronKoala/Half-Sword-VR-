@@ -19,12 +19,16 @@ The log is `CustomWeapon.log` in this folder; settings are in `CustomWeapon.ini`
 
 - **Push daggers:** type Push in the converter; the crossbar is the grip and the blade points out of the fist (carried by the game's knife, no scabbard).
 - **Tier:** pack.txt `tier=` 0 Beggar .. 8 Lord, chosen in the converter. Written into the weapon's passport (free play and the merchant); the merchant offers it from that rank. The game itself never uses a weapon's tier for handling.
-- **Textures:** every converted weapon's textures load when a level starts (ini `preload_textures=1`), so a first spawn mid-fight doesn't hitch; they are reused by every later spawn. The converter's "Half-size textures" option installs them at half size (a quarter of the memory, faster loading).
+- **Textures:** every converted weapon's textures load once, on the first level after the game starts (ini `preload_textures=1`; ~0.4 s per weapon at 4096), so a first spawn mid-fight doesn't hitch; they are reused by every later spawn. They are kept alive by the game instance's referenced-objects list (UE4SS's root-set flag alone does not stop UE 5.4's garbage collector). The converter's "Half-size textures" option installs them at half size (a quarter of the memory, faster loading).
 - **Enemies:** weapons ticked "Enemies can carry it" (pack.txt `enemies=1`) can replace a foe's spawn weapon of the same kind (one-handed, two-handed or shield) and no lower tier; ini `enemy_chance` (default 0.3 per hand, 0 = off).
 
 ## Status
 
 Played in the game: shields and the crossbow (2026-11-22), the push dagger (2026-12-07), swords, daggers and hafted weapons. Not yet played: the merchant (progression), converted flails, the Tier choice, half-size textures, preloading and enemies carrying converted weapons.
+
+## Requirements
+
+UE4SS 3.0.1 exactly (the dll is built against it). Not bundled: players who already run UE4SS keep theirs. The release ships no weapon models; users convert models they made or have permission to use.
 
 ## Install
 
