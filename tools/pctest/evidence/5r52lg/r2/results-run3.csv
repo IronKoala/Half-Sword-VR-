@@ -1,0 +1,9 @@
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+quick_weak,shared,1,1,5,0,pass,15,460 477,,70.5
+quick_strong,shared,1,2,5,3,FAIL,22,482 958,replay-2026-12-13_01-02-22.csv,72
+two_hand_head_70,shared,1,3,4,3,FAIL,28,482 958,replay-2026-12-13_01-02-44.csv,72
+two_hand_head,shared,1,4,4,3,FAIL,28,945 490,replay-2026-12-13_01-03-12.csv,72
+quick_weak_b,shared,1,5,3,4,FAIL,25,482 958,replay-2026-12-13_01-03-40.csv,72
+quick_strong_b,shared,1,6,6,1,FAIL,20,482 958,replay-2026-12-13_01-04-02.csv,72
+two_hand_head_70_b,shared,1,7,3,4,FAIL,27,722 442,replay-2026-12-13_01-04-24.csv,72
+one_hand_wrench,shared,1,8,4,0,pass,20,722 442,,72
