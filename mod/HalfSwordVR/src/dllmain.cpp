@@ -25758,7 +25758,11 @@ namespace
         const Vec3 held = lp.held;
         Vec3 sh = socket_location(mesh, bone_fname("upperarm" + sx));
         const ArmCalibration& ac = g_pose.arm[side];
-        double reach = ac.valid ? ac.upper_length + ac.lower_length : 55.0;
+        // His reach to the held spot: shoulder to wrist (the arm's two bones) and on from the wrist to the latch's point on his palm (Pos1).
+        // Without that last bit every hold counted the palm's 5-10 cm as past his reach, and with the held spot off by the Frame2 turn
+        // (above) a dead Willie held in both hands read 12-26 cm past it for 26 s straight while his drawn hand was on him: the reach
+        // spring pinned him against your legs and he didn't follow your hands at all (playtest 2026-12-13, log 2114.8-2141).
+        double reach = (ac.valid ? ac.upper_length + ac.lower_length : 55.0) + length(pos1);
         double past = length(held - sh) - reach;
         // Error = child (his hand's point) - (parent's point + R0 target): target = R0^-1 (x1 - want) leaves error = want - held point.
         Vec3 tgt;
