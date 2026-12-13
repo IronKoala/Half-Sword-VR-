@@ -1,0 +1,8 @@
+vr_r0_1200|C:/dev/hsvr-zwpk9v/tools/pctest/cases/head-stick/steps-vr_r0_1200.txt|test_room_foes=0;stab_log=1
+vr_r0_2000|C:/dev/hsvr-zwpk9v/tools/pctest/cases/head-stick/steps-vr_r0_2000.txt|test_room_foes=0;stab_log=1
+vr_r90_1200|C:/dev/hsvr-zwpk9v/tools/pctest/cases/head-stick/steps-vr_r90_1200.txt|test_room_foes=0;stab_log=1
+vr_r90_2000|C:/dev/hsvr-zwpk9v/tools/pctest/cases/head-stick/steps-vr_r90_2000.txt|test_room_foes=0;stab_log=1
+flat_r0_1200|C:/dev/hsvr-zwpk9v/tools/pctest/cases/head-stick/steps-flat_r0_1200.txt|test_room_foes=0;stab_log=1
+flat_r0_2000|C:/dev/hsvr-zwpk9v/tools/pctest/cases/head-stick/steps-flat_r0_2000.txt|test_room_foes=0;stab_log=1
+flat_r90_1200|C:/dev/hsvr-zwpk9v/tools/pctest/cases/head-stick/steps-flat_r90_1200.txt|test_room_foes=0;stab_log=1
+flat_r90_2000|C:/dev/hsvr-zwpk9v/tools/pctest/cases/head-stick/steps-flat_r90_2000.txt|test_room_foes=0;stab_log=1
