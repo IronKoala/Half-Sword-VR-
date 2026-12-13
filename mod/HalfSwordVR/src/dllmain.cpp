@@ -2621,6 +2621,7 @@ namespace
     bool hand_world_sweep(const hsvr::Vec3& from, const hsvr::Vec3& to, double radius, hsvr::Vec3& stop);
     bool stuck_is_thrust(UObject* weapon);
     bool release_jammed(UObject* weapon);
+    bool stuck_joints_ready(UObject* weapon);
     bool two_hand_pose(int side, hsvr::Vec3& target, hsvr::Quat& hand_rot);
     bool hand_on_scabbard(int side, hsvr::Vec3& target, hsvr::Quat& hand_rot);
     std::atomic<bool> g_hold_reach_clamp{true};
@@ -22738,8 +22739,8 @@ namespace
         // (below); it never drags him.
         bool in_body = bool_property(h.weapon, STR("Stuck In Body"));
         // Where the blade and his hand were when it stuck, per side and stuck joint.
-        static Vec3 stick_wound[2];
-        static double stick_out[2] = {0.0, 0.0};
+        static Vec3 stick_wound[2], stick_hand[2];
+        static double stick_out[2] = {0.0, 0.0}, stick_t[2] = {0.0, 0.0};
         static UObject* stick_joint[2] = {nullptr, nullptr};
         static double yank_since[2] = {-1.0, -1.0};
         if (!in_body)
@@ -22769,17 +22770,23 @@ namespace
             bool has_into = length(into) > 0.5;
             // How far your hand is back out along the wound from the blade's grip (negative = your hand is deeper in).
             double out_now = has_into ? -dot(off_now, into) : 0.0;
-            if (joint != stick_joint[side])
+            // The start is taken once the game's stuck joint has set itself up (one frame late): until then the blade is
+            // still settling into the wound, and at 24 fps it moved 11-31 cm in that one frame (Dec 13 rig, copy I), which
+            // read as the body being dragged or the hand being out past the grip and let the stab go a frame after it stuck.
+            bool settling = !stuck_joints_ready(h.weapon);
+            if (joint != stick_joint[side] || settling)
             {
                 stick_joint[side] = joint;
                 stick_wound[side] = wound;
+                stick_hand[side] = hand_point;
                 stick_out[side] = out_now;
+                stick_t[side] = now_seconds();
                 yank_since[side] = -1.0;
             }
             // Pulling out never drags him (Matthew 2026-12-10 05:50 playtest: "bring the stabbing back ... but just get rid of
             // the blade dragging the body when you go to pull it out"). Two ways out, both what a real hand does:
-            // - Pulled back out: your hand is more than stab_yank_cm back out along the wound past the blade's grip (past where
-            //   it already was if it stuck with your hand behind the grip). Your hand being off to the side, or still deeper in
+            // - Pulled back out: your hand is stab_yank_cm back out along the wound past the blade's grip (past where it
+            //   already was if it stuck with your hand behind the grip), by your own pull or by his walking off the blade. Your hand being off to the side, or still deeper in
             //   than the blade got (the hold trails a fast thrust: 26-42 cm at the moment of the stick in the Dec 13 playtest),
             //   is not a pull: the blade stays in until you draw your hand back past it. Before, the hand's offset from the
             //   grip was compared against its offset at the stick in the blade's turning frame, so the blade swinging about
@@ -22787,19 +22794,25 @@ namespace
             //   after it stuck (Dec 13 3:35 AM playtest marker 7 "why is my stab bouncing off": 47 thrusts, out along the
             //   wound -16 to +16 cm, most within 0.1 s).
             // - Dragging him: your hand pulls any way but deeper and the blade's stuck point (his body there) has moved more
-            //   than stab_yank_cm, not deeper, since it stuck (so a body that walks or falls off the blade frees it too) (Dec 9 evening: a sword stuck in a foe dragged him when the hand went
+            //   than stab_yank_cm toward your hand since it stuck (Dec 9 evening: a sword stuck in a foe dragged him when the hand went
             //   up and sideways; 27ijkn round 5: a blade in his upper arm with his arm coming along). His body moving with
-            //   the blade is the drag itself, so the blade lets go once he is moved, not while the hold merely lags.
+            //   the blade toward your hand is the drag itself, so the blade lets go once he is pulled, not while the hold
+            //   merely lags.
             // Either one frees the blade with the game's own Release All Jammed Bones (what a flat player's next thrust press
-            // calls), and the hand keeps it. A body that falls or walks off the blade frees it the same way.
+            // calls), and the hand keeps it.
             Vec3 moved = wound - stick_wound[side];
             double off_len = length(off_now);
             Vec3 pull_dir = off_len > 1e-3 ? off_now * (1.0 / off_len) : Vec3{};
-            double dragged = dot(moved, pull_dir);
+            double dragged = dot(moved, pull_dir); // his body at the stuck point, toward your hand
+            double hand_back = has_into ? -dot(hand_point - stick_hand[side], into) : 0.0; // your hand's own move back out
             bool hand_not_deeper = !has_into || out_now > -0.5 * off_len;
-            bool not_pushed_deeper = !has_into || -dot(moved, into) > -0.5 * length(moved);
-            bool pulled_out = has_into && cfg.stab_yank_cm > 0.0 && out_now > (std::max)(0.0, stick_out[side]) + cfg.stab_yank_cm;
-            bool dragging = cfg.stab_yank_cm > 0.0 && hand_not_deeper && not_pushed_deeper && length(moved) > cfg.stab_yank_cm;
+            // Pulled out = your hand is stab_yank_cm further back out past the grip than when it stuck, by your hand's own
+            // move back out, or (once the blade has sat in him 0.2 s, past the jolt of the blow) by his body walking off it.
+            bool past_grip = out_now > (std::max)(0.0, stick_out[side]) + cfg.stab_yank_cm;
+            bool pulled_out = has_into && cfg.stab_yank_cm > 0.0 && !settling && past_grip &&
+                              (hand_back > cfg.stab_yank_cm || now_seconds() - stick_t[side] >= 0.2);
+            // Dragging = his body there pulled toward your hand stab_yank_cm (not knocked away from it).
+            bool dragging = cfg.stab_yank_cm > 0.0 && !settling && hand_not_deeper && dragged > cfg.stab_yank_cm;
             bool pulling = pulled_out || dragging;
             double tn = now_seconds();
             if (pulling && yank_since[side] < 0.0) yank_since[side] = tn;
@@ -22810,16 +22823,17 @@ namespace
                 if (release_jammed(h.weapon)) // a frame-young stick: next tick
                 {
                     HSVR_LOG("Hold: %s hand pulls %ls out of the wound (%s, %s; hand %.0f cm back out along it past the grip (%.0f when it stuck), "
-                             "blade's stuck point moved %.0f cm, %.0f toward your hand; hand %.0f cm from the grip)",
+                             "moved %.0f back out; blade's stuck point moved %.0f cm, %.0f toward your hand; hand %.0f cm from the grip)",
                              side == 0 ? "left" : "right", h.weapon->GetName().c_str(), kind, pulled_out ? "pulled back out" : "dragging him", out_now,
-                             stick_out[side], length(moved), dragged, off_len);
+                             stick_out[side], hand_back, length(moved), dragged, off_len);
                     yank_since[side] = -1.0;
                 }
             }
             else
                 HSVR_LOG_EVERY(0.1, "Hold: %s %ls stays in the wound: hand %.0f cm back out along it past the grip (%.0f when it stuck), %.0f cm from "
-                               "the grip; blade's stuck point moved %.0f cm toward your hand (%.0f in all)",
-                               side == 0 ? "left" : "right", h.weapon->GetName().c_str(), out_now, stick_out[side], off_len, dragged, length(moved));
+                               "the grip, moved %.0f back out; blade's stuck point moved %.0f cm toward your hand (%.0f in all)%s",
+                               side == 0 ? "left" : "right", h.weapon->GetName().c_str(), out_now, stick_out[side], off_len, hand_back, dragged, length(moved),
+                               settling ? "; its stuck joint is still setting up" : "");
         }
         if (follows)
         {
