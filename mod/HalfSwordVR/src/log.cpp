@@ -231,6 +231,14 @@ namespace hsvr
             collect(dir, L"replay-", L".csv", false, 0, list);
             prune(dir, "replays", std::move(list), 1, 0, gb(replays_gb), 50);
         }
+        {
+            // xr_layers\ofxr\: the bundled OFXR-Bridge writes a flight log per game run next to its dll
+            // (ofxr_bridge.ini [diagnostics] logging_enabled=1, 32 MB cap each) and never deletes them. Newest 10 stay.
+            std::wstring dir = mod_dir() + L"xr_layers\\ofxr\\";
+            std::vector<Entry> list;
+            collect(dir, L"ofxr-bridge-flight-", L".log", false, 0, list);
+            if (!list.empty()) prune(dir, "OFXR flight logs", std::move(list), 1, 10, 0, 10);
+        }
         if (save_backups > 0)
         {
             // save_backups\: the test room's copy of the save from each launch. This launch's copy is

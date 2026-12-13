@@ -403,6 +403,7 @@ namespace hsvr
         flag("separate_render_target", c.separate_render_target);
         num("sharpen", c.sharpen);
         num("screen_percentage", c.screen_percentage);
+        flag("vr_dlss", c.vr_dlss);
         text("extra_commands", c.extra_commands);
         flag("fix_clouds", c.fix_clouds);
         integer("cloud_mode", c.cloud_mode);
