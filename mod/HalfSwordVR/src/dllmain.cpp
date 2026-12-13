@@ -28769,7 +28769,7 @@ namespace
             read_three(reinterpret_cast<uint8_t*>(item) + nip->GetOffset_Internal(), nip, t);
             ni = hsvr::length(hsvr::Vec3{t[0], t[1], t[2]});
         }
-        auto num = [&](FProperty* p) { return p ? number_property(reinterpret_cast<UObject*>(locals), p) : -1.0; // reads at base + offset };
+        auto num = [&](FProperty* p) { return p ? number_property(reinterpret_cast<UObject*>(locals), p) : -1.0; }; // reads at base + offset
         const double v = hsvr::length(read_param_vec(locals, vel)), im = hsvr::length(read_param_vec(locals, imp));
         FName bone = bone_p ? *reinterpret_cast<FName*>(locals + bone_p->GetOffset_Internal()) : FName();
         // The foe holding it (the weapon's owner) and how far his pelvis stands from yours, flat on the ground.
@@ -40252,7 +40252,7 @@ namespace
         bool loadout = path.rfind("loadout ", 0) == 0;
         if (loadout) path = path.substr(8);
         // "foe ..." = the nearest live foe's hand instead of the player's (foe-blade tests: the same weapon on the foe in flat
-        // and VR runs; random loadouts made the Dec 13 flat/VR comparison meaningless). "foe left fists" = an empty left fist.
+        // and VR runs; random loadouts made the Dec 13 flat/VR comparison meaningless).
         bool to_foe = path.rfind("foe ", 0) == 0;
         if (to_foe) path = path.substr(4);
         bool left = path.rfind("left ", 0) == 0;
@@ -40279,20 +40279,6 @@ namespace
             {
                 HSVR_LOG("Script: hsvr.give_weapon foe: no live foe");
                 return;
-            }
-            if (path == "fists")
-            {
-                UObject* any_fist = UObjectGlobals::FindFirstOf(STR("Weapon_Fists_C"));
-                UClass* fc = any_fist ? any_fist->GetClassPrivate() : nullptr;
-                if (!fc)
-                {
-                    HSVR_LOG("Script: hsvr.give_weapon foe: no Weapon_Fists_C loaded");
-                    return;
-                }
-                std::wstring fp = fc->GetFullName(); // "BlueprintGeneratedClass /Game/.../X.X_C"
-                size_t sp = fp.find(L' ');
-                if (sp != std::wstring::npos) fp = fp.substr(sp + 1);
-                path.assign(fp.begin(), fp.end());
             }
         }
         const TCHAR* setup_name = left ? STR("Set Up Left Hand Weapon") : STR("Set Up Right Hand Weapon");
@@ -40342,7 +40328,7 @@ namespace
         {
             bool weapon = false;
             for (UStruct* level = cls; level; level = level->GetSuperStruct())
-                if (level->GetName() == STR("ModularWeaponBP_C") || (to_foe && level->GetName() == STR("Weapon_Fists_C"))) weapon = true;
+                if (level->GetName() == STR("ModularWeaponBP_C")) weapon = true;
             if (!weapon)
             {
                 HSVR_LOG("Script: hsvr.give_weapon: %s is not a ModularWeaponBP, not given (use hsvr.spawn)", path.c_str());
