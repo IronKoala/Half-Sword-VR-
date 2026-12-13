@@ -51,6 +51,7 @@
 #include "body_solver.hpp"
 #include "config.hpp"
 #include "controllers.hpp"
+#include "cpu_threads.hpp"
 #include "wheel.hpp"
 #include "engine_slot.hpp"
 #include "game_build.hpp"
@@ -49522,6 +49523,8 @@ namespace
         gc_sync();
         g_ev_active = false; // the census below calls the game; not the game's own time
         perf_report(delta_seconds); // outside the tick's own scope: the census is not per-frame time
+        hsvr::cpu::start();
+        hsvr::cpu::note_game_thread();
         probes_tick();
         segments_tick();
         HSVR_PROF(PerfTick);

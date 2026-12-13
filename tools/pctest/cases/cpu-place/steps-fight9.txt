@@ -1,0 +1,6 @@
+# fresh
+# Dec 13 CPU thread placement (thread "Move render thread to a free fast core"): 9 foes, no frame cap, 60 s. Read the Perf and CPU lines.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+1.0:r.ScreenPercentage 60
+61.0:hsvr.expect room_ready = 1 end
