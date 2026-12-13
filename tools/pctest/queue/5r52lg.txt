@@ -11,3 +11,13 @@ ROUND r1: WHY THE QUICK TWIST NEVER REACHES THE TWIST (test only, no install)
 3. run-suite.ps1 -Copy C:\HSTest\5r52lg -Dll <built dll> -List tools\pctest\cases\neck-grab\list-5r52lg-r1.txt -NoConfirm, twice.
 4. Evidence as above, plus in README.md for every case: grabbed both? which bone each hand latched, every "Grab: (test" line verbatim,
    every "Joints:" snap line verbatim, and each "fake hand ... cm from its collision" line from the last 0.5 s before the squeeze.
+
+ROUND r2: HANDS CLOSE 0.05 S AFTER THE UNFREEZE (test only, no install)
+r1 showed the quick twist snaps every weak foe whose head both hands held (7/7) and never an awake one; every failure was the rig's
+grab. The hsvr.grab_bone aid is gone (it only worked with dev_script set). Steps now squeeze at 4.2 (foe unfrozen at 4.15).
+1. Rebuild the tip (Half Sword closed). Report the dll SHA1.
+2. run-suite.ps1 -Copy C:\HSTest\5r52lg -Dll <built dll> -List tools\pctest\cases\neck-grab\list-5r52lg-r2.txt -NoConfirm, three times.
+3. Evidence to tools/pctest/evidence/5r52lg/r2 as in r1 (results per run, filtered logs, README with per case: both latched? bones,
+   every "nothing to grab" line, every "Joints: ... neck snaps" line, each "fake hand ... from its collision" line in the 0.2 s before the squeeze).
+
+ROUND r3: STOP (unless a later push replaces this line).
