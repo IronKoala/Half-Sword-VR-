@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Re-run the mod's swing speed feed (swing_speed_before_tick, ttgwhd 6c0fcd1: the game's aim rule) on real replays.
 
-Usage: swing_aim.py <replay.csv> [more.csv ...] [--cm 60,40,30]
+Usage: swing_aim.py <replay.csv> [more.csv ...] [--cm 60,40,30] [--ref capsule|chest]
+
+--ref: the aim's centre. capsule (default) = his actor location, which the mod uses while pose_swing_from_chest=0 (its default);
+chest = bone spine_03 (pose_swing_from_chest=1). Before Dec 13 this tool always used the chest, the mod the capsule.
 
 For each file and each aim size (cm from his chest to the aim's 90 edge): right hand only, ticks where it holds an item.
 Prints: held seconds, share of held time with Aim Swing Speed >= 35 (where the game's swing charge starts), its max, and for
@@ -34,15 +37,18 @@ def pick(col, *names):
     return None
 
 
-def run(path, sizes):
+def run(path, sizes, ref="capsule"):
     meta, logs, header, col, rows, items, marks = load(path)
     tcol = pick(col, "t", "time", "tick_t")
     tx, ty, tz = (pick(col, "r_target_" + a) for a in "xyz")
-    cx, cy, cz = (pick(col, "bone_spine_03_" + a, "spine_03_" + a) for a in "xyz")
+    if ref == "chest":
+        cx, cy, cz = (pick(col, "bone_spine_03_" + a, "spine_03_" + a) for a in "xyz")
+    else:
+        cx, cy, cz = (pick(col, "actor_" + a) for a in "xyz")
     q = [pick(col, "actor_q" + a, "actor_" + a) for a in ("x", "y", "z", "w")]
     held = pick(col, "r_hold_item", "r_slot_item")
     sta = pick(col, "stamina")
-    missing = [n for n, v in (("time", tcol), ("r_target", tx), ("spine_03", cx), ("actor quat", q[3]), ("hold", held)) if v is None]
+    missing = [n for n, v in (("time", tcol), ("r_target", tx), ("aim centre (" + ref + ")", cx), ("actor quat", q[3]), ("hold", held)) if v is None]
     if missing:
         print(path, "missing columns:", missing)
         print("columns:", ", ".join(header[:120]))
@@ -52,7 +58,7 @@ def run(path, sizes):
         ax = ay = proxy = 0.0
         have = False
         last = None
-        held_s = hot_s = 0.0
+        held_s = hot_s = mult_s = 0.0
         best = 0.0
         fast = []
         prev_rel = None
@@ -109,6 +115,7 @@ def run(path, sizes):
             proxy = min(75.0, max(0.0, (proxy + 0.3 * vn * g) * (1.0 - min(1.0, dt * decay))))
             ass = 0.0 if proxy <= 25.0 else (proxy - 25.0) * 1.5
             held_s += dt
+            mult_s += mrc(ass, 35.0, 70.0, 10.0, 85.0) * dt  # the game's swing burn multiplier on the hand's burn
             if ass >= 35.0:
                 hot_s += dt
             best = max(best, ass)
@@ -123,9 +130,9 @@ def run(path, sizes):
         fast.sort()
         n = len(fast)
         med = fast[n // 2][0] if n else None
-        print("%s  aim edge %d cm: held %.1f s, ASS>=35 %.0f%% (%.1f s), max %.0f | fast-hand ticks %d: ASS median %s, target past the edge %.0f%%, "
+        print("%s  [%s] aim edge %d cm: held %.1f s, ASS>=35 %.0f%% (%.1f s), max %.0f, mean swing-burn multiplier x%.1f (10 at rest, 85 at ASS 70) | fast-hand ticks %d: ASS median %s, target past the edge %.0f%%, "
               "sideways+up share of speed %.2f, forward/back %.2f" % (
-                  os.path.basename(path), cm, held_s, 100.0 * hot_s / held_s if held_s else 0.0, hot_s, best, n,
+                  os.path.basename(path), ref, cm, held_s, 100.0 * hot_s / held_s if held_s else 0.0, hot_s, best, mult_s / held_s if held_s else 0.0, n,
                   "%.0f" % med if med is not None else "-", 100.0 * sum(1 for f in fast if f[1]) / n if n else 0.0,
                   sum(f[2] for f in fast) / n if n else 0.0, sum(f[3] for f in fast) / n if n else 0.0))
 
@@ -137,8 +144,13 @@ def main():
         i = args.index("--cm")
         sizes = [float(x) for x in args[i + 1].split(",")]
         del args[i:i + 2]
+    ref = "capsule"
+    if "--ref" in args:
+        i = args.index("--ref")
+        ref = args[i + 1]
+        del args[i:i + 2]
     for p in args:
-        run(p, sizes)
+        run(p, sizes, ref)
 
 
 if __name__ == "__main__":
