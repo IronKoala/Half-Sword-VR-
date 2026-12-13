@@ -535,8 +535,8 @@ namespace hsvr
         bool pose_vr_blade_defend_attack_free = true;
         // Your point coming at a foe (aimed at his body line, its tip closing; a thrust or the point walked in) is always
         // answered by a foe on his feet: beat it aside (his aim sweeps across your blade over foe_point_beat_s, slower the
-        // lower his skill, then he strikes), step off its line (the game's circle strafe + its dash, held foe_point_side_s),
-        // bob and weave. One answer below foe_point_two_skill (his Weapon Skill), two from it, all three from
+        // lower his skill, then he strikes), step off its line (he sprints foe_point_side_cm sideways, away from the point,
+        // within foe_point_side_s, then the game's circle strafe), bob and weave. One answer below foe_point_two_skill (his Weapon Skill), two from it, all three from
         // foe_point_three_skill. 0 = off: the slip/lean/parry rolls as for any blow (Matthew 2026-12-12).
         bool foe_point_answers = true;
         double foe_point_two_skill = 0.4;
@@ -545,6 +545,12 @@ namespace hsvr
         double foe_point_reach_cm = 120.0;
         double foe_point_beat_s = 0.3;
         double foe_point_side_s = 0.8;
+        // How far his sidestep off your point's line goes (cm, sprinted, away from the side the point is on); 0 = only the
+        // game's circle strafe, which in a close fight moves him ~5 cm in 0.8 s (Dec 13 playtest: no sidestep seen).
+        double foe_point_side_cm = 80.0;
+        // While he beats your point aside his weapon hand is raised (the AI's own Activate R/L Hand), so the sweep moves
+        // his weapon; his AI lowers it whenever its own guard conditions lapse (Dec 13: hand down on 81% of beats).
+        bool foe_point_beat_hands = true;
         // A tip pointed at a foe (within pose_vr_stance_deg) within this of his body line counts as a blade in his space
         // (a thrust ready to go); 0 = off.
         double pose_vr_thrust_space_cm = 100.0;
