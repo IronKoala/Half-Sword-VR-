@@ -1383,6 +1383,8 @@ namespace hsvr
         int pose_grab_object_hold = 2;
         // The reach the flat arm spring's past-reach rule allows from the wrist on to the latch's point on his palm (cm).
         double pose_grab_flat_palm_cm = 15.0;
+        // The past-reach pull's cap, x his grip's slip threshold T in newtons (0 = no past-reach pull).
+        double pose_grab_flat_reach_cap_x = 1.0;
         double pose_grab_body_spring = 20000.0; // drive stiffness (acceleration mode)
         double pose_grab_body_damper = 400.0;
         double pose_grab_body_cap_per_t = 450.0;

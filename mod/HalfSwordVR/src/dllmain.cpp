@@ -25846,7 +25846,17 @@ namespace
         m_bone = (std::max)(0.2, m_bone);
         // Engine units: cm, acceleration mode (per kg of the held bone): N/m -> (1/s^2), N s/m -> (1/s).
         double ks = k / m_bone, cs = c / m_bone;
-        if (past > 0.0 && k > 1.0) want = want + normalized(sh - held) * ((std::max)(0.0, cfg.pose_grab_flat_reach_k) / k * past);
+        // That pull is capped at his grip's own strength (the game's slip threshold T, as newtons: T / (substep 0.005 x 100); a healthy
+        // grip 605 -> 1,210 N; a loose object: a healthy grip x his arm now). His body is posed and can't be pulled, so uncapped it was an
+        // endless anchor: with the held spot 12-26 cm past reach a dead Willie in both hands was pulled in with 2,400-5,200 N against your
+        // legs, and moving your hands 50 cm (+460 N) did nothing (playtest 2026-12-13). Capped, a load past his reach sits on his grip.
+        if (past > 0.0 && k > 1.0)
+        {
+            double t = body && g_body_grab[side].on ? g_body_grab[side].grip_t : k_grip_t_healthy * (std::min)(1.0, arm);
+            double cap = (std::max)(0.0, t) / (0.005 * 100.0) * (std::max)(0.0, cfg.pose_grab_flat_reach_cap_x);
+            double pull = (std::min)((std::max)(0.0, cfg.pose_grab_flat_reach_k) * past, cap);
+            want = want + normalized(sh - held) * (pull / k);
+        }
         tgt = r0.inverse().rotate(x1 - want);
         for (const TCHAR* fn : {STR("SetLinearXLimit"), STR("SetLinearYLimit"), STR("SetLinearZLimit")})
         {
