@@ -31,6 +31,8 @@ namespace hsvr
     };
     Recenter vr_recenter();
     void vr_set_recenter_from(const FramePose& pose);
+    // Raises the recenter's height to your standing height once you hold your head there (view_height_from_standing).
+    void vr_recenter_follow_standing(const FramePose& pose, double now);
 
     // ---- Render thread ----------------------------------------------------------------------
     // The scene for one eye has been drawn into this rectangle of the engine's render target.

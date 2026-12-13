@@ -364,6 +364,11 @@ namespace hsvr
         text("heading", c.heading);
         num("eye_forward_cm", c.eye_forward_cm);
         num("eye_up_cm", c.eye_up_cm);
+        flag("view_height_from_standing", c.view_height_from_standing);
+        num("view_height_hold_s", c.view_height_hold_s);
+        num("view_height_steady_cm", c.view_height_steady_cm);
+        num("view_height_level_deg", c.view_height_level_deg);
+        num("view_height_ease_cms", c.view_height_ease_cms);
         num("anchor_smoothing", c.anchor_smoothing);
         flag("tracking_current_anchor", c.tracking_current_anchor);
         flag("anchor_room_unsmoothed", c.anchor_room_unsmoothed);
@@ -534,7 +539,6 @@ namespace hsvr
         flag("foe_aim_weak_spots", c.foe_aim_weak_spots);
         num("pose_vr_stance_deg", c.pose_vr_stance_deg);
         num("pose_vr_stance_still_cms", c.pose_vr_stance_still_cms);
-        flag("pose_vr_look_dot", c.pose_vr_look_dot);
         flag("pose_vr_blade_space_guard_off", c.pose_vr_blade_space_guard_off);
         flag("pose_vr_parry", c.pose_vr_parry);
         num("pose_vr_parry_cm", c.pose_vr_parry_cm);
@@ -548,7 +552,8 @@ namespace hsvr
         num("foe_point_reach_cm", c.foe_point_reach_cm);
         num("foe_point_beat_s", c.foe_point_beat_s);
         num("foe_point_side_s", c.foe_point_side_s);
-        num("pose_vr_thrust_space_cm", c.pose_vr_thrust_space_cm);
+        num("foe_point_side_cm", c.foe_point_side_cm);
+        flag("foe_point_beat_hands", c.foe_point_beat_hands);
         num("pose_vr_slip_chance", c.pose_vr_slip_chance);
         num("pose_vr_lean_parry_chance", c.pose_vr_lean_parry_chance);
         num("pose_vr_slip_s", c.pose_vr_slip_s);
@@ -756,9 +761,7 @@ namespace hsvr
         flag("grip_flip", c.grip_flip);
         flag("grip_flip_short_only", c.grip_flip_short_only);
         num("stab_yank_cm", c.stab_yank_cm);
-        flag("stab_yank_any_way", c.stab_yank_any_way);
         num("stab_yank_s", c.stab_yank_s);
-        num("stab_drag_free_s", c.stab_drag_free_s);
         num("grip_flip_s", c.grip_flip_s);
         num("grip_flip_open_hand", c.grip_flip_open_hand);
         num("grip_flip_tap_s", c.grip_flip_tap_s);
@@ -939,6 +942,9 @@ namespace hsvr
         num("joint_break_min_s", c.joint_break_min_s);
         flag("log_body_hits", c.log_body_hits);
         integer("pose_grab_body_hold", c.pose_grab_body_hold);
+        integer("pose_grab_object_hold", c.pose_grab_object_hold);
+        num("pose_grab_flat_palm_cm", c.pose_grab_flat_palm_cm);
+        num("pose_grab_flat_reach_cap_x", c.pose_grab_flat_reach_cap_x);
         num("pose_grab_body_spring", c.pose_grab_body_spring);
         num("pose_grab_body_damper", c.pose_grab_body_damper);
         num("pose_grab_body_max", c.pose_grab_body_max);

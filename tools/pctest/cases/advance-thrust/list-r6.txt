@@ -1,0 +1,20 @@
+# Round 6 (thread yoz9y7, Dec 13 playtest: no sidesteps seen, beats only touch): sidestep = sprint foe_point_side_cm to the side
+# by his AI's MoveToLocation; beat raises his weapon hand; weave with a beat is the body lean only. new = defaults; old = side_cm 0 + beat_hands 0.
+adv6_t0_new_1|steps-vr-high3.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=0
+adv6_t0_new_2|steps-vr-high3.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=0
+adv6_t0_new_3|steps-vr-high3.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=0
+adv6_t0_new_4|steps-vr-high3.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=0
+adv6_t3_new_1|steps-vr-high3.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=3
+adv6_t3_new_2|steps-vr-high3.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=3
+adv6_t3_new_3|steps-vr-high3.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=3
+adv6_t3_new_4|steps-vr-high3.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=3
+adv6_t7_new_1|steps-vr-high3.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=7
+adv6_t7_new_2|steps-vr-high3.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=7
+adv6_t7_new_3|steps-vr-high3.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=7
+adv6_t7_new_4|steps-vr-high3.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=7
+adv6_t3_old_1|steps-vr-high3.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=3;foe_point_side_cm=0;foe_point_beat_hands=0
+adv6_t3_old_2|steps-vr-high3.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=3;foe_point_side_cm=0;foe_point_beat_hands=0
+adv6_t3_old_3|steps-vr-high3.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=3;foe_point_side_cm=0;foe_point_beat_hands=0
+adv6_t7_old_1|steps-vr-high3.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=7;foe_point_side_cm=0;foe_point_beat_hands=0
+adv6_t7_old_2|steps-vr-high3.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=7;foe_point_side_cm=0;foe_point_beat_hands=0
+adv6_t7_old_3|steps-vr-high3.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=7;foe_point_side_cm=0;foe_point_beat_hands=0
