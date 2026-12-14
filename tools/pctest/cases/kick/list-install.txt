@@ -1,0 +1,3 @@
+# Thread mo5qop install check: VR kick 55/70 once on the install tip
+kickI_vr_55|steps-kick8_vr_55.txt
+kickI_vr_70|steps-kick8_vr_70.txt

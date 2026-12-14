@@ -1,0 +1,99 @@
+# Thread "Find why foes die too easily": what one blow does to a passive foe, FLAT reference (mouse and keyboard), Knight sword,
+# fresh
+# medium Willie (Muscle Rate 0.5 as the VR case), foe 70 cm in front. Attack held + side-to-side mouse cuts for 14 s.
+# His Health/Consciousness/Head/Neck Health go back to 100 every 2 s (read per call, not kills). Read the "FoeDamage:" lines:
+# calls per blow, raw, cutting power, part, health lost per blow, and how many blows would take him from 100 to 0.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.7:hsvr.pawn_set Muscle Rate 0.5
+0.8:hsvr.player_immortal
+1.0:hsvr.input_mode keyboard
+2.0:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 2
+3.0:hsvr.wait held_r = 1 3 0 the sword is in the right hand
+5:hsvr.foe_front 70
+5.3:hsvr.mark
+7.0:hsvr.expect input_kbm = 1 on mouse and keyboard
+7.5:hsvr.input Right_Guard_Axis 1 15
+7.85:hsvr.foe_set Health 100
+7.87:hsvr.foe_set Consciousness 100
+7.89:hsvr.foe_set Head Health 100
+7.91:hsvr.foe_set Neck Health 100
+7.95:hsvr.foe_front 70
+8.00:hsvr.input Left_Mouse 8 0.3
+8.30:hsvr.input Left_Mouse -8 0.3
+8.60:hsvr.input Left_Mouse 8 0.3
+8.90:hsvr.input Left_Mouse -8 0.3
+9.20:hsvr.input Left_Mouse 8 0.3
+9.50:hsvr.input Left_Mouse -8 0.3
+9.80:hsvr.input Left_Mouse 8 0.3
+9.85:hsvr.foe_set Health 100
+9.87:hsvr.foe_set Consciousness 100
+9.89:hsvr.foe_set Head Health 100
+9.91:hsvr.foe_set Neck Health 100
+9.95:hsvr.foe_front 70
+10.10:hsvr.input Left_Mouse -8 0.3
+10.40:hsvr.input Left_Mouse 8 0.3
+10.70:hsvr.input Left_Mouse -8 0.3
+11.00:hsvr.input Left_Mouse 8 0.3
+11.30:hsvr.input Left_Mouse -8 0.3
+11.60:hsvr.input Left_Mouse 8 0.3
+11.85:hsvr.foe_set Health 100
+11.87:hsvr.foe_set Consciousness 100
+11.89:hsvr.foe_set Head Health 100
+11.90:hsvr.input Left_Mouse -8 0.3
+11.91:hsvr.foe_set Neck Health 100
+11.95:hsvr.foe_front 70
+12.20:hsvr.input Left_Mouse 8 0.3
+12.50:hsvr.input Left_Mouse -8 0.3
+12.80:hsvr.input Left_Mouse 8 0.3
+13.10:hsvr.input Left_Mouse -8 0.3
+13.40:hsvr.input Left_Mouse 8 0.3
+13.70:hsvr.input Left_Mouse -8 0.3
+13.85:hsvr.foe_set Health 100
+13.87:hsvr.foe_set Consciousness 100
+13.89:hsvr.foe_set Head Health 100
+13.91:hsvr.foe_set Neck Health 100
+13.95:hsvr.foe_front 70
+14.00:hsvr.input Left_Mouse 8 0.3
+14.30:hsvr.input Left_Mouse -8 0.3
+14.60:hsvr.input Left_Mouse 8 0.3
+14.90:hsvr.input Left_Mouse -8 0.3
+15.20:hsvr.input Left_Mouse 8 0.3
+15.50:hsvr.input Left_Mouse -8 0.3
+15.80:hsvr.input Left_Mouse 8 0.3
+15.85:hsvr.foe_set Health 100
+15.87:hsvr.foe_set Consciousness 100
+15.89:hsvr.foe_set Head Health 100
+15.91:hsvr.foe_set Neck Health 100
+15.95:hsvr.foe_front 70
+16.10:hsvr.input Left_Mouse -8 0.3
+16.40:hsvr.input Left_Mouse 8 0.3
+16.70:hsvr.input Left_Mouse -8 0.3
+17.00:hsvr.input Left_Mouse 8 0.3
+17.30:hsvr.input Left_Mouse -8 0.3
+17.60:hsvr.input Left_Mouse 8 0.3
+17.85:hsvr.foe_set Health 100
+17.87:hsvr.foe_set Consciousness 100
+17.89:hsvr.foe_set Head Health 100
+17.90:hsvr.input Left_Mouse -8 0.3
+17.91:hsvr.foe_set Neck Health 100
+17.95:hsvr.foe_front 70
+18.20:hsvr.input Left_Mouse 8 0.3
+18.50:hsvr.input Left_Mouse -8 0.3
+18.80:hsvr.input Left_Mouse 8 0.3
+19.10:hsvr.input Left_Mouse -8 0.3
+19.40:hsvr.input Left_Mouse 8 0.3
+19.70:hsvr.input Left_Mouse -8 0.3
+19.85:hsvr.foe_set Health 100
+19.87:hsvr.foe_set Consciousness 100
+19.89:hsvr.foe_set Head Health 100
+19.91:hsvr.foe_set Neck Health 100
+19.95:hsvr.foe_front 70
+20.00:hsvr.input Left_Mouse 8 0.3
+20.30:hsvr.input Left_Mouse -8 0.3
+20.60:hsvr.input Left_Mouse 8 0.3
+20.90:hsvr.input Left_Mouse -8 0.3
+21.20:hsvr.input Left_Mouse 8 0.3
+21.50:hsvr.input Left_Mouse -8 0.3
+21.80:hsvr.input Left_Mouse 8 0.3
+23:hsvr.expect held_r >= 0 (record) still holding
+24:quit
