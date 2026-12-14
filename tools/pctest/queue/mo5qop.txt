@@ -137,3 +137,11 @@ or its Kick Rate L/R > 0.01; only that leg simulates and only its contacts keep 
    the flag, when does it drop), foot peak vs flat's, push, touch, falls, standing leg's foot vs its pose during the kick.
 3. If VR reach >= flat's median - 5 cm and push/touch/stability still pass: report "passes, ready" (no install: wait for an
    INSTALL line). If reach still falls short of flat's, report the lag numbers; do not change physical animation strengths.
+
+INSTALL (coordinator 04:23Z, slot is ours): the tip now merges claude/project-thread-459c1d cb0662d9 (installed 31861BDD).
+1. Check the installed dll. If it is NOT 31861BDD, the strapped-pavise thread (claude/project-thread-3vx4g3) installed meanwhile:
+   merge that branch into this branch too (push the merge), then build.
+2. Build the tip (-m:4). Quick check: kick_vr_55 and kick_vr_70 once (one leg simulates, contacts kept, no falls, no "has no ...
+   flag"). Half Sword (his) closed; back up dll + save to HSVR-Private\backup-<UTC>-install-mo5qop-<commit8>, copy main.dll,
+   ini untouched; standing authorization cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf. Report the dll SHA1 + CRC
+   and commit. Then stop polling.
