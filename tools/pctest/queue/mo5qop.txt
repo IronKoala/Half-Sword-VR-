@@ -94,3 +94,17 @@ kicking leg's contact ("impulse N kept [kicking leg: the game's kick]"), no spee
 3. INSTALL if VR touch rate, push and falls are within ~2x of flat at 55/70 cm (both directions) and the knee meter work has
    not changed the build: rules as round 2 step 5 (merge the latest installed branch first if newer than zmojs0 843c2e4).
    Report; keep polling (knee fix next).
+
+ROUND 7: THE FLAT FOOTSTEP PATH (evidence for the knee fix, no install). Round 4: standing strain is identical flat vs VR; only
+footstep heals differ (VR posed feet are kept 1 cm off the floor since the Dec 8 crouch footstep fix, so the game's
+foot-floor hit path almost never runs: no footstep sound, no Restore Bone).
+1. Private game-file notes: the exact chain from a foot/ball floor hit to Foot Sound, the footstep sound and Restore Bone:
+   which event/function (name, parameters), its gates (impulse min/max, speed, which bones, crouch, fallen, cooldown),
+   the Foot Sound value it computes from what (impulse? velocity?), and whether it is a function/custom event the mod can
+   call on the pawn with those parameters (like Kick Event), or only inline in the mesh hit event.
+2. Rig FLAT walking: walk him with the keyboard input (hsvr.input W, or whatever drives flat movement in keyboard mode;
+   check he actually moves: actor position every 2 s) for 30 s after 60 s standing. Log every foot-floor hit (bone,
+   impulse), Foot Sound, each Restore Bone amount, knee meter every 2.5 s, step count and steps per second. Same in VR
+   (fake stick walk) for comparison: how many floor hits/heals per step in each.
+3. Report: per flat step, the impulse and heal; which function to call per VR step, with what parameters, to get the same.
+   Keep polling.
