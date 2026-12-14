@@ -50,3 +50,12 @@ kicking_flag(), which logs once "Kick: ... has no ... flag" if the name is wrong
    mo5qop-<commit8>, first merge the LATEST INSTALLED branch at that moment if it is newer than claude/project-thread-zmojs0
    843c2e4 (rebuild then), copy main.dll, ini untouched; standing authorization cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf.
    Otherwise do not install; report why. Report, then keep polling for ROUND 3 (the knee fix).
+
+ROUND 3: KICK STATE OUTSIDE THE BODY SOLVER. Tip now reads the kick flags and the drawn foot's speed every posed tick in
+feet_kick_tick() (right after the injury-down check in pose_body), not inside body_tick, so the leg is marked kicking and
+its contacts count at the drawn foot's speed even when the solver is idle. Keep the round 2 knee run going when a slot frees.
+1. Build the tip (same idle build folder, -m:4). Run kick list-r2-vr (VR kicks). Expect "Kick: right leg left to the game's
+   kick" lines and "[kicking leg: drawn foot + leg]" contact lines; report foe health/cons per kick vs round 1 flat.
+   If the 70 cm case's tracked arm hits him at the kick again, note its share separately (arm vs leg contacts).
+2. INSTALL per round 2 step 5 rules if VR kicks now hurt within ~2x of flat at 55/70 cm. Otherwise report the contact lines.
+3. Knee curves (round 2 step 3) when a slot frees. Report, then keep polling for ROUND 4 (the knee fix).

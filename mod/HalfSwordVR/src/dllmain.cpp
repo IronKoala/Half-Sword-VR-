@@ -5557,6 +5557,33 @@ namespace
         (void)driver;
     }
 
+    // The game's kick has a leg: the leg is left to it, and that leg's contacts count at the drawn foot's speed
+    // (player_body_contact_kick). Read every tick on its own, not inside the body solver: the kick and its hits are the
+    // game's whether or not the solver poses his legs this tick (round 2 rig: with the solver idle the leg was never marked
+    // kicking and every kick contact was cut to the posed foot's 0 cm/s).
+    void feet_kick_tick(const hsvr::Config& cfg, UObject* pawn, UObject* driver)
+    {
+        using namespace hsvr;
+        if (!pawn || !driver) return;
+        const double now = now_seconds();
+        for (int side = 0; side < 2; ++side)
+        {
+            bool flag = kicking_flag(pawn, side);
+            bool kicking = cfg.pose_feet_free_on_kick && (flag || now - g_kick_fired_at < cfg.pose_feet_kick_free_s);
+            if (kicking != g_feet[side].kicking)
+                HSVR_LOG("Kick: %s leg %s", side == 0 ? "left" : "right", kicking ? "left to the game's kick" : "back on the mod's pose");
+            g_feet[side].kicking = kicking;
+            // The drawn foot's speed (the game's kick animation moves it while the leg is released): body contacts of a
+            // kicking leg count at this speed, as a hand's count at the tracked hand's (player_body_contact_speed).
+            const Vec3 fp = socket_location(driver, bone_fname(side == 0 ? "foot_l" : "foot_r"));
+            FootState& F = g_feet[side];
+            if (F.drawn_t > 0.0 && now - F.drawn_t > 1e-4 && now - F.drawn_t < 0.2) F.drawn_v = (fp - F.drawn_prev) * (1.0 / (now - F.drawn_t));
+            else F.drawn_v = Vec3{};
+            F.drawn_prev = fp;
+            F.drawn_t = now;
+        }
+    }
+
     bool body_tick(const hsvr::Config& cfg, UObject* pawn, UObject* driver, const hsvr::ControllerState& state, double heading, const hsvr::Vec3& actor)
     {
         using namespace hsvr;
@@ -5761,23 +5788,6 @@ namespace
                     }
                 }
             }
-        // The game's kick has a leg: the leg is left to it.
-        for (int side = 0; side < 2; ++side)
-        {
-            bool flag = kicking_flag(pawn, side);
-            bool kicking = cfg.pose_feet_free_on_kick && (flag || now - g_kick_fired_at < cfg.pose_feet_kick_free_s);
-            if (kicking != g_feet[side].kicking)
-                HSVR_LOG("Kick: %s leg %s", side == 0 ? "left" : "right", kicking ? "left to the game's kick" : "back on the body solver");
-            g_feet[side].kicking = kicking;
-            // The drawn foot's speed (the game's kick animation moves it while the leg is released): body contacts of a
-            // kicking leg count at this speed, as a hand's count at the tracked hand's (player_body_contact_speed).
-            const Vec3 fp = socket_location(driver, bone_fname(side == 0 ? "foot_l" : "foot_r"));
-            FootState& F = g_feet[side];
-            if (F.drawn_t > 0.0 && now - F.drawn_t > 1e-4 && now - F.drawn_t < 0.2) F.drawn_v = (fp - F.drawn_prev) * (1.0 / (now - F.drawn_t));
-            else F.drawn_v = Vec3{};
-            F.drawn_prev = fp;
-            F.drawn_t = now;
-        }
         body::Output o = B.solver.solve(in);
         if (!o.valid) return false;
 
@@ -5949,6 +5959,7 @@ namespace
         }
         // Dead, or both legs out: he falls (physics on) and nothing below poses him.
         if (g_pose.calibrated && injury_down_tick(cfg, pawn, mesh)) return;
+        feet_kick_tick(cfg, pawn, driver); // the game's kick on his legs, whatever below poses him this tick
         HSVR_SUB_BEGIN(start_sub, "pose:start_to_room");
         // Keep his posed bodies posed, every frame. The game turns his physics on again after a spawn and when it rescales the
         // body, and that the game-side flag shows. But the bodies also end up simulating in the physics scene while the
