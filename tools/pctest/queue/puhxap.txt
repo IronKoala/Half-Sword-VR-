@@ -49,4 +49,19 @@ r2: flat never touched his neck (0 of 331 contacts), so there is no flat number 
    contact, and during the contact window: hand target trail (cm), pull (N) and turn (N m) on the weapon (flat = game hand joint,
    VR = hold), whether the weapon bounced off (velocity reversed) or kept pressing. Commit the cases too.
 
-ROUND r4: STOP. (r3 answered it: flat snaps from one fast cutting/guard contact; VR is not easier.) End the session.
+ROUND r4: done (was STOP). (r3 answered it: flat snaps from one fast cutting/guard contact; VR is not easier.) End the session.
+
+ROUND r5: two_hand_head_70 REGRESSION (coordinator 2026-12-14 06:14Z): passed 4/4 on c71wjh bf501897, fails 6/7 on installed
+5FF3ED57 and 7/8 on on1c8x d6fd763 (results HSVR-Private\on1c8x-r2-regress\thh70-*). Find which merge did it, test only, no install.
+0. PC rules: one other test game at a time (check for other Half Sword test processes; wait if one besides a ladder runs); never while
+   his own Half Sword is open; builds reuse a build folder (C:\dev\hsvr-puhxap\build-mod) with -m:4.
+1. Read thh70-* first: for every failing run, which expect/wait failed, both hands on Head? (grab_head waits), the "Joints:" lines (strain,
+   counted, your wrist, "your wrist turns ... N m"), the "his neck" twist reached, the foe's Consciousness/Pain at the wrench, any foe
+   AI line (step/back-step/sidestep/defend/parry/riposte/kick/fall) for that foe after 4.15 s, and "player_hold" put-backs. Compare
+   with a passing c71wjh run if one is there. Write that to evidence/puhxap/r5/README.md first and push (so I can read it early).
+2. Bisect by building these commits (detached checkouts in C:\dev\hsvr-puhxap, same build folder) and running
+   tools\pctest\cases\neck-grab two_hand_head_70 alone 4 times each (a one-line list file; Cellar map key as in list-5r52lg-r8.txt):
+   origin claude/project-thread-3vx4g3 first-parent order: 843c2e46 (zmojs0), 3bd50ffc (n5njx6 strap work), df286c7e (d331hu merge),
+   6351f9f2 (459c1d merge), 5a5f12b0 (mo5qop merge), 968ce3b7 (6c5lju merge). Binary search: start with 6351f9f2; if it passes >= 3/4
+   try 5a5f12b0, else df286c7e; continue until the first failing commit. Report each commit's pass count and dll SHA1.
+3. Evidence to evidence/puhxap/r5/ (README with the table + per failing run the lines from step 1). Push, report, poll for r6.
