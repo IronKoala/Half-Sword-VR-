@@ -711,6 +711,10 @@ namespace hsvr
         num("pose_mount_locked_cm", c.pose_mount_locked_cm);
         num("pose_mount_locked_deg", c.pose_mount_locked_deg);
         flag("pose_mount_arm_rides", c.pose_mount_arm_rides);
+        flag("pose_mount_drawn_on_shield", c.pose_mount_drawn_on_shield);
+        flag("pose_mount_on_skeleton", c.pose_mount_on_skeleton);
+        num("pose_mount_contact_pull", c.pose_mount_contact_pull);
+        num("pose_mount_contact_turn", c.pose_mount_contact_turn);
         num("pose_mount_slide_s", c.pose_mount_slide_s);
         flag("pose_mount_head_ignore", c.pose_mount_head_ignore);
         flag("pose_two_hand", c.pose_two_hand);
@@ -1077,6 +1081,7 @@ namespace hsvr
         num("pose_swivel_smooth_s", c.pose_swivel_smooth_s);
         num("pose_forearm_twist_share", c.pose_forearm_twist_share);
         flag("pose_feet_free_on_kick", c.pose_feet_free_on_kick);
+        flag("pose_kick_leg_physics", c.pose_kick_leg_physics);
         num("pose_feet_kick_free_s", c.pose_feet_kick_free_s);
         num("pose_foot_sole_clear_cm", c.pose_foot_sole_clear_cm);
         num("pose_foot_press_weight", c.pose_foot_press_weight);

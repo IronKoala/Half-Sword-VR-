@@ -1,0 +1,51 @@
+# vr_big: vr strapped light pavise on the left forearm, big Willie (Muscle Rate 2, Weight 2, Height 1), push 'sm'
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+0.7:hsvr.pawn_set Muscle Rate 2
+0.7:hsvr.passport_set Weight 2
+0.7:hsvr.passport_set Height 1
+0.8:hsvr.player_event Set Character Height
+0.9:hsvr.pawn_call Event Gain Muscle
+0.9:hsvr.player_immortal
+1.0:hsvr.passive_foe
+1.1:hsvr.squeeze 0 1
+1.1:hsvr.squeeze 1 1
+1.6:hsvr.squeeze 0 0
+1.6:hsvr.squeeze 1 0
+2.5:hsvr.arm_move 1
+2.6:hsvr.clear_belt
+3.0:hsvr.give_weapon loadout left /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C
+4.0:hsvr.wait mount_off_l >= 0 3 0 strapped on the left forearm (the mod's mount)
+6.0:hsvr.expect var:Muscle_Rate > -5 (record) his Muscle Rate
+6.0:hsvr.expect var:Mass_Scale_(Set_in_BP) > 0 (record) his Mass Scale
+6.0:hsvr.expect mount_off_l >= 0 (record) at rest: cm off its place on the drawn forearm
+6.5:hsvr.weapon_push sm 0 30 10 1.5
+7.7:hsvr.expect mount_off_l >= 0 (record) 30 N at 10 cm: cm off its place on the drawn forearm
+8.1:hsvr.expect push_end_cm > -1000 (record) 30 N at 10 cm: settled give, cm
+8.1:hsvr.expect push_peak_deg > -1000 (record) 30 N at 10 cm: most turn, deg
+9.0:hsvr.weapon_push sm 0 100 10 1.5
+10.2:hsvr.expect mount_off_l >= 0 (record) 100 N at 10 cm: cm off its place on the drawn forearm
+10.6:hsvr.expect push_end_cm > -1000 (record) 100 N at 10 cm: settled give, cm
+10.6:hsvr.expect push_peak_deg > -1000 (record) 100 N at 10 cm: most turn, deg
+11.5:hsvr.weapon_push sm 0 300 10 1.5
+12.7:hsvr.expect mount_off_l >= 0 (record) 300 N at 10 cm: cm off its place on the drawn forearm
+13.1:hsvr.expect push_end_cm > -1000 (record) 300 N at 10 cm: settled give, cm
+13.1:hsvr.expect push_peak_deg > -1000 (record) 300 N at 10 cm: most turn, deg
+14.0:hsvr.weapon_push sm 0 30 30 1.5
+15.2:hsvr.expect mount_off_l >= 0 (record) 30 N at 30 cm: cm off its place on the drawn forearm
+15.6:hsvr.expect push_end_cm > -1000 (record) 30 N at 30 cm: settled give, cm
+15.6:hsvr.expect push_peak_deg > -1000 (record) 30 N at 30 cm: most turn, deg
+16.5:hsvr.weapon_push sm 0 100 30 1.5
+17.7:hsvr.expect mount_off_l >= 0 (record) 100 N at 30 cm: cm off its place on the drawn forearm
+18.1:hsvr.expect push_end_cm > -1000 (record) 100 N at 30 cm: settled give, cm
+18.1:hsvr.expect push_peak_deg > -1000 (record) 100 N at 30 cm: most turn, deg
+19.0:hsvr.weapon_push sm 0 300 30 1.5
+20.2:hsvr.expect mount_off_l >= 0 (record) 300 N at 30 cm: cm off its place on the drawn forearm
+20.6:hsvr.expect push_end_cm > -1000 (record) 300 N at 30 cm: settled give, cm
+20.6:hsvr.expect push_peak_deg > -1000 (record) 300 N at 30 cm: most turn, deg
+21.5:hsvr.weapon_push sm 0 100 30 4.0
+25.0:hsvr.expect mount_off_l >= 0 (record) 4 s lean: cm off its place on the drawn forearm
+25.6:hsvr.expect push_end_cm > -1000 (record) 4 s lean 100 N at 30 cm: settled give, cm
+25.6:hsvr.expect push_peak_deg > -1000 (record) 4 s lean: most turn, deg
+26.5:quit

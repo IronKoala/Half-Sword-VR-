@@ -1,0 +1,7 @@
+# Thread mo5qop round 1: your kick vs a passive foe, flat (game's Kick Event) vs VR (right stick click), 55/70/90 cm
+kick_flat_55|steps-kick_flat_55.txt
+kick_vr_55|steps-kick_vr_55.txt
+kick_flat_70|steps-kick_flat_70.txt
+kick_vr_70|steps-kick_vr_70.txt
+kick_flat_90|steps-kick_flat_90.txt
+kick_vr_90|steps-kick_vr_90.txt

@@ -1,8 +1,12 @@
 # A kick (right stick click) over loose items with no floor found under him (traces forced to miss for 1.2 s, as when 5 loose things
 # used up the middle trace and both feet were off the floor): he must stay standing, no jump needed.
+# (The pretend head at his eyes, hsvr.fake_head_pose 1 + fake_look 0, so the body solver runs as with a headset: without it the
+# solver never ran in these cases and the feet had no floor traces, round 3.)
 0.5:hsvr.wait room_ready = 1 6 0 room revealed
 1.0:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
 1.0:hsvr.squeeze 1 1
+1.1:hsvr.fake_look 0
 1.5:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Ranged/Weapon/BP_Weapon_Ranged_Weapon_Crossbow_Light.BP_Weapon_Ranged_Weapon_Crossbow_Light_C
 2.5:hsvr.squeeze 1 0
 3.0:hsvr.squeeze 1 1
