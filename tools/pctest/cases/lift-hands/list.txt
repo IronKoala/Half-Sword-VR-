@@ -1,0 +1,7 @@
+# Keep hands on a lifted Willie (thread on1c8x, 2026-12-14): his drawn hand on the game's latch point while a body hangs on flat's arm spring.
+lift_chest_r|steps-lift_chest_r.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+lift_chest_l|steps-lift_chest_l.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+hold_chest_r|steps-hold_chest_r.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+hold_neck_r|steps-hold_neck_r.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+lift_chest_r2|steps-lift_chest_r.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+lift_chest_l2|steps-lift_chest_l.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
