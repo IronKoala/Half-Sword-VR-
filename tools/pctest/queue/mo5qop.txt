@@ -1,0 +1,26 @@
+Thread mo5qop: "Make kicks connect like flat" (Matthew's Dec 13 6:24-7:12 PM CT playtest, rec 29:30-29:56: "Why do my knees
+crack when I kick?", "Kicking is so unreliable ... most of my kicks are missing", "you can check the log").
+Write findings to HSVR-Private\mo5qop\ (private folder; decompile facts stay there). In the repo only plain-words results
+(docs/research/mo5qop/roundN.md, no game-code offsets or listing quotes; check_private.py must pass).
+
+ROUND 1: EVIDENCE (no install).
+1. Playtest log (Dec 13 18:24 session; rec s = log t - 71.67, so rec 28:30-30:30 = log t ~1782-1902; the playtest copy is in
+   HalfSwordDecomp\private\playtest-2026-12-13-1824\ or the game's Mods\HalfSwordVR log of that session). Copy to
+   HSVR-Private\mo5qop\ and quote VERBATIM: every "Kick:" line of the whole session (count: fired / refused and why), and in
+   log t 1770-1910 every line with Kick, Body contact, foot, calf, thigh, knee, leg, Dislocat, Break, Fracture, bone, crack,
+   Pain, Injur, Stumble, Fallen. Also the replay CSV kicking_l/kicking_r columns for that window if a replay covers it.
+   Table: each kick press -> did the game's Kick Event fire, which leg, how long Kicking was set, any contact with a foe
+   (which bones, impulse kept/cut), and what happened to HIS OWN leg (health, tonus, broken/dislocated) right after.
+2. Decompile (decompile-26820056\docs + listing/pseudocode; read, don't guess): (a) Willie's Kick Event / kick timeline in
+   flat: what moves the leg (anim graph pose from Kicking L/R / Kick Rate, physical animation strength, any AddForce /
+   AddImpulse / velocity set on foot/calf/thigh/pelvis), which direction the kick aims (actor forward? aim? target?), how far
+   it reaches, cooldown; (b) what damage a kick deals and where (the body-hit-by-limbs block; Kick Power); (c) EVERY place
+   that plays a bone crack / crunch / snap sound (sound cue names) and the condition that fires it, especially any that
+   could fire on the KICKER's own knee/leg (joint over its limit, leg dislocation, leg damage from own kick, Kick Rate).
+3. Rig test with the CURRENTLY INSTALLED dll (66CA423D), copy C:\HSTest\A (or any free copy), Half Sword closed:
+   run-suite.ps1 -List tools\pctest\cases\kick\list-r1.txt. Also, if hsvr.body_trace / contact_log help, add them.
+   Per case: foe moved / health / consciousness / fallen after each kick, leg_contacts, foot_hits, his own leg health,
+   and from the case log every "Kick:" and "Body contact" line with [kicking leg] verbatim, plus any crack/dislocation line.
+   Flat vs VR side by side.
+4. Report back (message to the thread): findings in plain words with the quoted lines. Then keep polling this file on the
+   branch (git fetch origin claude/project-thread-mo5qop every ~3 min, up to 3 hours) for ROUND 2 and run it when it appears.
