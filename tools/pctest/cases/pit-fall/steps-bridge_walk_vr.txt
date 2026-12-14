@@ -1,7 +1,11 @@
 # Bridge walk (vr): placed where he stood on the pit bridge before it gave way (Dec 13 log t 1978: (-39, -57), floor 6),
 # stands 4 s, walks forward and back over it twice, stands 4 s. The boards' state is read (and every board logged) before and after.
+# (The pretend head at his eyes, hsvr.fake_head_pose 1 + fake_look 0, so the body solver runs as with a headset: without it the
+# solver never ran in these cases and the feet had no floor traces, round 3.)
 0.5:hsvr.wait room_ready = 1 8 0 room revealed
 0.8:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+1.1:hsvr.fake_look 0
 2.0:hsvr.expect boards_broken = 0 the bridge whole before
 2.0:hsvr.expect boards_moved_max < 10 board parts in place before
 2.2:hsvr.player_to -39 -57 95 -17
