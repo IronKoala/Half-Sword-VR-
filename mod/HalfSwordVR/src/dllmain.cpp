@@ -37371,6 +37371,13 @@ namespace
     //    by the game's own rule (x his skill, Send Threat Location R).
     //  - riposte: a parry whose Parry Rate reached 0.25 fills his attack countdown (Change Attack Rate 1),
     //    so the game starts his next swing at once.
+    hsvr::Vec3 foe_pelvis(UObject* foe)
+    {
+        static const FName pelvis(STR("pelvis"), FNAME_Add);
+        UObject* fm = object_property(foe, STR("Mesh"));
+        return fm ? socket_location(fm, pelvis) : actor_location(foe);
+    }
+
     struct FoeGuard
     {
         double last_blow = 0.0, slip_until = 0.0, rate_peak = 0.0, gx = 0.0, gy = 0.0, acc = 0.0, acc_t = 0.0;
@@ -37386,7 +37393,7 @@ namespace
         // sprint before it (so it is left as it was), and where he stood.
         bool side_on = false, side_was_sprinting = false, side_was_dodging = false, side_fast_done = false;
         double side_next = 0.0, side_log_t = 0.0, side_acc0 = -1.0; // side_acc0: his MaxAcceleration before the step (-1 = not taken)
-        hsvr::Vec3 side_to, side_from;
+        hsvr::Vec3 side_to, side_from, side_pelvis0; // side_pelvis0: his ragdoll pelvis when the step began
         // What the blow did (foe_blow_touch/_bone): when your blade first met his weapon or his hands/forearms behind it, and
         // first touched the rest of his body (s after the blow was seen coming, -1 = not), that bone, and his health then.
         bool open = false;
@@ -37416,6 +37423,10 @@ namespace
     double g_attack_into = 0.0, g_holds = 0.0, g_back_steps = 0.0, g_block_ripostes = 0.0; // tests: foe_attack_into, foe_holds, foe_back_steps, foe_block_ripostes
     double g_swing_recoil = 0.0, g_swing_abort = 0.0, g_swing_chain = 0.0;               // tests: foe_swing_recoil, foe_swing_abort, foe_swing_chain
     std::unordered_map<UObject*, FoeGuard> g_guard; // by foe pawn
+    // Tests only (hsvr.foe_front): when a foe was last put in place with his body's physics off. A step asked for while
+    // his body is still settling measures the placement, not his feet (rig r2/r3: 3 of 4 back-steps began 33-35 ms
+    // after a placement, one was placed again mid-step).
+    std::unordered_map<UObject*, double> g_foe_placed_at;
     double g_slips = 0.0, g_parries = 0.0, g_parried = 0.0, g_ripostes = 0.0; // tests: foe_slips, foe_parries, foe_parried, foe_ripostes
     double g_point_beats = 0.0, g_point_sides = 0.0, g_point_weaves = 0.0; // tests: foe_point_beats, foe_point_sides, foe_point_weaves
     double g_point_side_cm = 0.0; // test: foe_point_side_cm, total cm his steps off your point's line took him sideways
@@ -37559,7 +37570,7 @@ namespace
                         const hsvr::Vec3* from = nullptr, double speed = -1.0, bool thrust = false)
     {
         const hsvr::Config& cfg = hsvr::config();
-        static bool tracked = on_freed([] { erase_gone_keys(g_guard); });
+        static bool tracked = on_freed([] { erase_gone_keys(g_guard); erase_gone_keys(g_foe_placed_at); });
         (void)tracked;
         double now = hsvr::now_seconds();
         FoeGuard& g = g_guard[foe];
@@ -37579,8 +37590,11 @@ namespace
             // B&S TryToDodge for a thrust on course (your point, or any blade driven along its own length at foe_hold_speed_min
             // or faster): chance 0.5 at full health to 1 at 60% lost, per physics step while it is <= 0.56 s away (so near-certain),
             // here one roll of 1 - (1 - p)^foe_back_step_rolls; not while he strikes (B&S: no dodge while attacking).
-            auto back_step_roll = [&]() {
-                if (!(cfg.foe_back_step_cm > 0.0) || speed < cfg.foe_hold_speed_min || !ai || !threat_at || !from || fallen || seq == 3.0) return false;
+            // strike_ends: he holds and guards this blow, and his guard takes over from his strike (the guard puts his attack
+            // back to its start, ai_defend_after_tick), so a strike under way does not stop the step (rig r3: 16 of 17 cuts came
+            // while his attack step was 3, and not one cut got a back-step).
+            auto back_step_roll = [&](bool strike_ends) {
+                if (!(cfg.foe_back_step_cm > 0.0) || speed < cfg.foe_hold_speed_min || !ai || !threat_at || !from || fallen || (seq == 3.0 && !strike_ends)) return false;
                 double h = read_number_variable(foe, STR("Health"));
                 double lost = h >= 0.0 ? std::clamp((100.0 - h) / 60.0, 0.0, 1.0) : 0.0;
                 double p = 0.5 + 0.5 * lost;
@@ -37605,7 +37619,7 @@ namespace
                 // A thrust on course (your point coming at foe_hold_speed_min or faster, not a point walked in): B&S's NPC steps
                 // straight back from it (TryToDodge: chance 0.5 at full health to 1 at 60% health lost, rolled again every
                 // physics step while it is <= 0.56 s away), even while he guards it. It takes the place of the step to the side.
-                if (back_step_roll()) g.point_mask = (g.point_mask & ~2) | 8, g.back = true;
+                if (back_step_roll(false)) g.point_mask = (g.point_mask & ~2) | 8, g.back = true;
                 g.beat_side = gx >= 0.0 ? 1.0 : -1.0;
                 g.beat_s = cfg.foe_point_beat_s / (0.5 + 0.5 * skill);
             }
@@ -37657,7 +37671,7 @@ namespace
                         if (FProperty* ap = prop_chain(foe, STR("Aim Vector"))) read_three(reinterpret_cast<uint8_t*>(foe) + ap->GetOffset_Internal(), ap, av);
                         guard_in_way = std::hypot(av[0] - gx, av[1] - gy) <= 45.0 * (std::max)(0.2, skill);
                     }
-                    if (!guard_in_way && back_step_roll()) g.point_mask = (g.point_mask & ~2) | 8, g.back = true;
+                    if (!guard_in_way && back_step_roll(danger >= 0.0)) g.point_mask = (g.point_mask & ~2) | 8, g.back = true;
                     g.cut_answers = true;
                     g.act = (g.point_mask & 1) ? ((g.point_mask & 4) ? 3 : 1) : ((g.point_mask & 4) ? 2 : 0);
                     if (n >= 2) g_cut_multi += 1.0;
@@ -37700,7 +37714,10 @@ namespace
                 if (ai)
                 {
                     if (!(g.point_mask & 8)) set_variable(ai, STR("Strafing Intent"), 1.0);
-                    if (cfg.foe_point_side_cm > 0.0 && threat_at && from && !fallen)
+                    auto placed = g_foe_placed_at.find(foe);
+                    bool just_placed = placed != g_foe_placed_at.end() && now - placed->second < 0.6;
+                    if (just_placed) HSVR_LOG("Guard: %ls was put in place by the test %.2f s ago: no step this time", foe->GetName().c_str(), now - placed->second);
+                    if (cfg.foe_point_side_cm > 0.0 && threat_at && from && !fallen && !just_placed)
                     {
                         hsvr::Vec3 f = actor_location(foe);
                         double dx = f.x - from->x, dy = f.y - from->y, dl = std::hypot(dx, dy);
@@ -37716,6 +37733,7 @@ namespace
                                 g.side_acc0 = -1.0;
                             }
                             g.side_on = true, g.side_next = 0.0, g.side_from = f, g.side_fast_done = false, g.side_log_t = 0.0;
+                            g.side_pelvis0 = foe_pelvis(foe);
                             g.side_to = {f.x + px * sgn * cfg.foe_point_side_cm, f.y + py * sgn * cfg.foe_point_side_cm, f.z};
                             // Back-step from your thrust: straight away from you instead.
                             if (g.point_mask & 8) g.side_to = {f.x + dx / dl * cfg.foe_back_step_cm, f.y + dy / dl * cfg.foe_back_step_cm, f.z};
@@ -37852,12 +37870,16 @@ namespace
                                 if (FProperty* rp = st.param(STR("ReturnValue"))) status = (int)*(st.buffer.data() + rp->GetOffset_Internal());
                         }
                         double side_v = sl > 1.0 ? (v[0] * sx + v[1] * sy) / sl : 0.0;
+                        // His body against his capsule: the capsule is what his feet's walk moves; the pelvis is where he is.
+                        hsvr::Vec3 pv = foe_pelvis(foe);
+                        double pmoved = sl > 1.0 ? ((pv.x - g.side_pelvis0.x) * sx + (pv.y - g.side_pelvis0.y) * sy) / sl : 0.0;
+                        double cap_pel = std::hypot(f.x - pv.x, f.y - pv.y);
                         uint8_t* mode = value_ptr<uint8_t>(ai, STR("Combat Behavior"));
-                        HSVR_LOG("Guard: %ls's step +%.2f s: %.0f of %.0f cm, speed %.0f cm/s (%.0f toward the spot), MaxWalkSpeed %.0f, MaxAcceleration %.0f (game's %.0f), "
+                        HSVR_LOG("Guard: %ls's step +%.2f s: %.0f of %.0f cm (pelvis %.0f cm, capsule %.0f cm from it), speed %.0f cm/s (%.0f toward the spot), MaxWalkSpeed %.0f, MaxAcceleration %.0f (game's %.0f), "
                                  "GroundFriction %.1f, BrakingDecelerationWalking %.0f, "
                                  "move status %d, Sprinting %d Dodging %d, mode %d, attack step %.0f, Stamina %.0f, Aim Swing Speed %.0f, Walk Speed Rate Run %.2f, "
                                  "Running Speed Rate %.2f, Equipment Weight To Strength %.2f",
-                                 foe->GetName().c_str(), now - g.start, moved, sl, std::hypot(v[0], v[1]), side_v, mws, acc, g.side_acc0, fric, brake, status,
+                                 foe->GetName().c_str(), now - g.start, moved, sl, pmoved, cap_pel, std::hypot(v[0], v[1]), side_v, mws, acc, g.side_acc0, fric, brake, status,
                                  bool_property(ai, STR("Sprinting")) ? 1 : 0, bool_property(foe, STR("Dodging")) ? 1 : 0, mode ? (int)*mode : -1,
                                  read_number_variable(ai, STR("Attack Sequence")), read_number_variable(foe, STR("Stamina")),
                                  read_number_variable(foe, STR("Aim Swing Speed")), read_number_variable(foe, STR("Walk Speed Rate Run")),
@@ -37889,9 +37911,11 @@ namespace
                     hsvr::Vec3 f = actor_location(foe);
                     double sx = g.side_to.x - g.side_from.x, sy = g.side_to.y - g.side_from.y, sl = std::hypot(sx, sy);
                     double moved = sl > 1.0 ? ((f.x - g.side_from.x) * sx + (f.y - g.side_from.y) * sy) / sl : 0.0;
+                    hsvr::Vec3 pv = foe_pelvis(foe);
+                    double pmoved = sl > 1.0 ? ((pv.x - g.side_pelvis0.x) * sx + (pv.y - g.side_pelvis0.y) * sy) / sl : 0.0;
                     g_point_side_cm += moved;
-                    HSVR_LOG("Guard: %ls's %s your %s line done: %.0f cm toward the %s spot (%.0f cm away)", foe->GetName().c_str(), g.back ? "step back from" : "step off",
-                             g.act == 4 ? "point's" : "blade's", moved, g.back ? "back" : "side", sl);
+                    HSVR_LOG("Guard: %ls's %s your %s line done: %.0f cm toward the %s spot (%.0f cm away; pelvis %.0f cm)", foe->GetName().c_str(), g.back ? "step back from" : "step off",
+                             g.act == 4 ? "point's" : "blade's", moved, g.back ? "back" : "side", sl, pmoved);
                 }
             }
             bool slip = now < g.slip_until;
@@ -46857,6 +46881,15 @@ namespace
                         HSVR_LOG("Script: hsvr.foe_front: %ls left where it is (%s)", foe->GetName().c_str(), room_alive(foe, foes) ? "not the nearest live foe" : "out of the fight");
                         continue;
                     }
+                    // Not while he is stepping away from a blow: a placement mid-step was read as his step (rig r3 thrust,
+                    // 100.73 s); his next placement comes with the next line.
+                    if (auto gs = g_guard.find(foe); gs != g_guard.end() && gs->second.side_on)
+                    {
+                        HSVR_LOG("Script: hsvr.foe_front: %ls left where it is (a step of his under way)", foe->GetName().c_str());
+                        ++moved;
+                        continue;
+                    }
+                    g_foe_placed_at[foe] = hsvr::now_seconds();
                     UObject* fm = object_property(foe, STR("Mesh"));
                     // As room_place_foes: his body stops simulating while he is moved and comes back to
                     // physics at rest (room_settle_foes). Moved while simulating, the pose drives saw the
