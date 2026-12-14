@@ -34,3 +34,9 @@ d79aaf18, already merged into this tip (verify: git merge-base --is-ancestor d79
 the stamina left after the flurry on the new build is no FURTHER from the flat reference than the installed build's (or within 10
 points of it). If it fails, report the numbers and do NOT install. If the installed dll is no longer 522994A9, merge that thread's
 branch, push, rebuild, then install. Then the INSTALL steps above. Report "installed <SHA1> <CRC> <commit>".
+
+UPDATE 07:57Z: stuck-sword round 2 (claude/project-thread-c6c8qm 0edbfaa6) is being installed by its thread now; this tip
+already merges 0edbfaa6. Build/A-B from this tip (if round 1 built an older tip, rebuild before installing; the A/B result
+stands). For INSTALL: the expected installed dll is then c6c8qm 0edbfaa6's (whatever SHA1 its thread reports; check the
+newest HSVR-Private\backup-*-install-c6c8qm-0edbfaa* folder), not 522994A9. Wait until that install has finished (its backup
+folder exists and the Mods main.dll changed) before installing ours.
