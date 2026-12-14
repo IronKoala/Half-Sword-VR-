@@ -5570,6 +5570,34 @@ namespace
             bool kicking = cfg.pose_feet_free_on_kick && (flag || now - g_kick_fired_at < cfg.pose_feet_kick_free_s);
             if (kicking != g_feet[side].kicking)
                 HSVR_LOG("Kick: %s leg %s", side == 0 ? "left" : "right", kicking ? "left to the game's kick" : "back on the mod's pose");
+            // Read-only measure of each kick (thread mo5qop round 8): how far ahead of his hips the foot's body reached
+            // (along his heading) and how far it was from the drawn (animated) foot at that moment.
+            static double reach_max[2] = {-1e9, -1e9}, drawn_at_max[2] = {0, 0}, gap_at_max[2] = {0, 0}, gap_max[2] = {0, 0}, h_at_max[2] = {0, 0};
+            if (g_pose.mesh && g_pose.driver && (kicking || g_feet[side].kicking))
+            {
+                FName fb = bone_fname(side == 0 ? "foot_l" : "foot_r");
+                Vec3 body_foot = socket_location(g_pose.mesh, fb), drawn_foot = socket_location(g_pose.driver, fb);
+                Vec3 hips = socket_location(g_pose.mesh, bone_fname("pelvis")), drawn_hips = socket_location(g_pose.driver, bone_fname("pelvis"));
+                double hr = actor_heading(pawn) * 3.14159265358979 / 180.0;
+                Vec3 fwd{std::cos(hr), std::sin(hr), 0.0};
+                double reach = dot(body_foot - hips, fwd), gap = length(body_foot - drawn_foot);
+                if (gap > gap_max[side]) gap_max[side] = gap;
+                if (reach > reach_max[side])
+                {
+                    reach_max[side] = reach;
+                    drawn_at_max[side] = dot(drawn_foot - drawn_hips, fwd);
+                    gap_at_max[side] = gap;
+                    h_at_max[side] = body_foot.z - hips.z;
+                }
+            }
+            if (!kicking && g_feet[side].kicking && reach_max[side] > -1e8)
+            {
+                HSVR_LOG("Kick: your %s foot's peak: body %.0f cm ahead of the hips (%.0f cm above/below them), drawn foot %.0f cm ahead; body vs drawn foot %.0f cm "
+                         "there, %.0f cm at most",
+                         side == 0 ? "left" : "right", reach_max[side], h_at_max[side], drawn_at_max[side], gap_at_max[side], gap_max[side]);
+                reach_max[side] = -1e9;
+                gap_max[side] = 0.0;
+            }
             g_feet[side].kicking = kicking;
         }
     }
