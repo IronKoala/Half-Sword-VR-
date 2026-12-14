@@ -40,3 +40,7 @@ already merges 0edbfaa6. Build/A-B from this tip (if round 1 built an older tip,
 stands). For INSTALL: the expected installed dll is then c6c8qm 0edbfaa6's (whatever SHA1 its thread reports; check the
 newest HSVR-Private\backup-*-install-c6c8qm-0edbfaa* folder), not 522994A9. Wait until that install has finished (its backup
 folder exists and the Mods main.dll changed) before installing ours.
+
+UPDATE 08:03Z (coordinator): c6c8qm install done. Latest installed = a92b5c31 (CRC 553932A3) = claude/project-thread-c6c8qm
+6bfa8542, merged into this tip. Expected installed dll at INSTALL time = a92b5c31 (if you already A/B'd against 522994A9, that
+A/B stands: c6c8qm's change is stuck swords, not stamina). Build THIS tip for install. Slot is ours.
