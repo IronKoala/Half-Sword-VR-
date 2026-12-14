@@ -3421,14 +3421,26 @@ namespace
     }
 
     bool xbow_test_grip(int side, hsvr::Vec3& grip, hsvr::Quat& grip_rot);
+    // Each controller's grip pose as the hold got it this tick (world), for the stamina trace's pose line (tools/replay/
+    // weapon_to_ctl.py turns the flat game's weapon path into a controller track for hsvr.ctl_replay).
+    hsvr::Vec3 g_trace_grip_p[2];
+    hsvr::Quat g_trace_grip_q[2];
+    bool g_trace_grip_ok[2] = {false, false};
     // Test aid hsvr.ctl_replay <track file> [blend s] / off: both pretend controllers play back Matthew's own recorded motion,
     // in his body's frame (position from the actor, yaw only), looped. A track is a replay capture cut down by
     // tools/replay/ctl_track.py (t, actor x y z yaw, then each hand's controller x y z qx qy qz qw, world). Made for two-hand
     // jitter (playtest 2026-11-23 19:00Z), which the rig's smooth made-up paths never showed.
+    // hsvr.weapon_replay <track file> [blend s] / off: the same track format, but its right columns are a held WEAPON's pose
+    // (its BaseMesh, as the stamina trace logs it in the flat game; tools/replay/weapon_to_ctl.py). On start the right controller's
+    // grip is put where it must be for the hold to carry that weapon along the recorded path (the weapon's pose in the grip's frame,
+    // measured that tick); the left hand stays on the rig's path. For comparing flat and VR cost on the same weapon motion.
     struct CtlTrack
     {
         std::vector<std::array<double, 19>> rows; // t, ax, ay, az, yaw, l(7), r(7)
         bool on = false;
+        bool weapon = false, rel_set = false; // weapon_replay: right columns are the weapon; its pose in the grip's frame
+        hsvr::Vec3 rel_p;
+        hsvr::Quat rel_q;
         double start = -1.0, blend = 0.5;
         hsvr::Vec3 from_p[2];
         hsvr::Quat from_q[2];
@@ -3550,11 +3562,26 @@ namespace
         g_ctl_track = t;
         return true;
     }
+    UObject* held_weapon_of(int side);
     void ctl_track_grip(int side, hsvr::Vec3& grip, hsvr::Quat& grip_rot)
     {
         using namespace hsvr;
         CtlTrack& t = g_ctl_track;
         if (!t.on || !g_pose.pawn) return;
+        if (t.weapon && side == 0) return;
+        if (t.weapon && !t.rel_set)
+        {
+            UObject* w = held_weapon_of(1);
+            UObject* wb = w ? object_property(w, STR("BaseMesh")) : nullptr;
+            if (!wb) return; // nothing held yet: the rig keeps the hand
+            Quat gi = grip_rot.inverse();
+            t.rel_p = gi.rotate(component_location(wb) - grip);
+            t.rel_q = (gi * component_rotation(wb)).normalized();
+            t.rel_set = true;
+            t.start = now_seconds();
+            HSVR_LOG("Script: hsvr.weapon_replay: weapon %ls sits %.1f, %.1f, %.1f cm in the grip's frame", w->GetName().c_str(), t.rel_p.x, t.rel_p.y,
+                     t.rel_p.z);
+        }
         double now = now_seconds();
         double t0 = t.rows.front()[0], len = t.rows.back()[0] - t0;
         if (len <= 0.0) return;
@@ -3582,6 +3609,11 @@ namespace
         Quat yaw_now = quat_from_yaw_deg(rc.vec().y);
         Vec3 p = actor_location(g_pose.pawn) + yaw_now.rotate(lp);
         Quat q = (yaw_now * lq).normalized();
+        if (t.weapon) // p, q are where the weapon goes: the grip that carries it there
+        {
+            q = (q * t.rel_q.inverse()).normalized();
+            p = p - q.rotate(t.rel_p);
+        }
         // Eased in from wherever the rig had the hand over the first blend seconds.
         if (!t.from_set[side]) t.from_p[side] = grip, t.from_q[side] = grip_rot, t.from_set[side] = true;
         double e = t.blend > 0.0 ? (std::min)(1.0, (now - t.start) / t.blend) : 1.0;
@@ -4206,6 +4238,7 @@ namespace
             cur[side] = cur[side] + (next[side] - cur[side]) * 0.5;
             grip = grip + cur[side];
         }
+        g_trace_grip_p[side] = grip, g_trace_grip_q[side] = grip_rot, g_trace_grip_ok[side] = true;
         // A badly hurt arm: the controller no longer places it (it hangs, or flops when dislocated).
         bool limp = false;
         g_inj.ctrl[side] = grip + grip_rot.rotate({cfg.pose_wrist_forward_cm, cfg.pose_wrist_right_cm * out, cfg.pose_wrist_up_cm});
@@ -7638,6 +7671,31 @@ namespace
         snprintf(buf, sizeof(buf), "R Down=%d; R_Thrusting=%d; ", bool_property(pawn, STR("R Down")) ? 1 : 0, bool_property(pawn, STR("R_Thrusting")) ? 1 : 0);
         line += buf;
         UObject* wr = object_property(pawn, STR("Weapon R"));
+        // Poses (world, cm): his actor (yaw deg), the right weapon's BaseMesh, the right controller's grip (VR only), so a flat
+        // swing's weapon path can be played back through the VR hold (tools/replay/weapon_to_ctl.py).
+        {
+            using hsvr::Vec3;
+            Call rc(pawn, STR("K2_GetActorRotation"));
+            rc.run();
+            Vec3 a = actor_location(pawn);
+            snprintf(buf, sizeof(buf), "pose actor=%.2f,%.2f,%.2f,%.3f; ", a.x, a.y, a.z, rc.vec().y);
+            line += buf;
+            if (UObject* wb = wr ? object_property(wr, STR("BaseMesh")) : nullptr)
+            {
+                Vec3 w = component_location(wb);
+                hsvr::Quat q = component_rotation(wb);
+                snprintf(buf, sizeof(buf), "weapon=%.3f,%.3f,%.3f,%.6f,%.6f,%.6f,%.6f; ", w.x, w.y, w.z, q.x, q.y, q.z, q.w);
+                line += buf;
+            }
+            for (int sd = 0; sd < 2; ++sd)
+                if (g_trace_grip_ok[sd])
+                {
+                    const Vec3& g = g_trace_grip_p[sd];
+                    const hsvr::Quat& q = g_trace_grip_q[sd];
+                    snprintf(buf, sizeof(buf), "grip%s=%.3f,%.3f,%.3f,%.6f,%.6f,%.6f,%.6f; ", sd == 0 ? "L" : "R", g.x, g.y, g.z, q.x, q.y, q.z, q.w);
+                    line += buf;
+                }
+        }
         HSVR_LOG("StaminaTrace: %.3f (%.2f s) weaponR %ls; %s", now, frame, wr ? wr->GetName().c_str() : STR("none"), line.c_str());
     }
 
@@ -49573,17 +49631,18 @@ namespace
                     HSVR_LOG("Script: hsvr.head_replay: could not read %s", file);
                 continue;
             }
-            if (entry.command.rfind("hsvr.ctl_replay ", 0) == 0)
+            if (entry.command.rfind("hsvr.ctl_replay ", 0) == 0 || entry.command.rfind("hsvr.weapon_replay ", 0) == 0)
             {
+                const bool weapon = entry.command.rfind("hsvr.weapon_replay ", 0) == 0;
                 char file[512] = {0};
                 double blend = 0.5;
-                int got = sscanf(entry.command.c_str() + 16, "%511s %lf", file, &blend);
+                int got = sscanf(entry.command.c_str() + (weapon ? 19 : 16), "%511s %lf", file, &blend);
                 if (got >= 1 && std::string(file) == "off")
                 {
                     g_ctl_track.on = false;
-                    HSVR_LOG("Script: hsvr.ctl_replay off");
+                    HSVR_LOG("Script: hsvr.%s off", weapon ? "weapon_replay" : "ctl_replay");
                 }
-                else if (got >= 1 && ctl_track_load(file, blend))
+                else if (got >= 1 && ctl_track_load(file, blend) && ((g_ctl_track.weapon = weapon), true))
                     HSVR_LOG("Script: hsvr.ctl_replay %s: %d rows, %.2f s, eased in over %.2f s", file, (int)g_ctl_track.rows.size(),
                              g_ctl_track.rows.back()[0] - g_ctl_track.rows.front()[0], g_ctl_track.blend);
                 else
