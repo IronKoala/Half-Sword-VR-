@@ -1,0 +1,15 @@
+# Foe stamina flat vs VR, round 1 (thread h7e8j4)
+flat_cuts_1|steps-flat-cuts.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;foe_back_off=0
+vr_cuts_1|steps-vr-cuts.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;foe_back_off=0
+vr_cuts_nodef_1|steps-vr-cuts.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;foe_back_off=0;pose_vr_slip_chance=0;pose_vr_lean_parry_chance=0;pose_vr_parry_chance=0;pose_vr_riposte_chance=0
+vr_cuts_noblade_1|steps-vr-cuts.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;foe_back_off=0;pose_vr_slip_chance=0;pose_vr_lean_parry_chance=0;pose_vr_parry_chance=0;pose_vr_riposte_chance=0;pose_vr_parry=0;pose_vr_blade_defend=0;pose_vr_blade_space_cm=0;pose_vr_thrust_space_cm=0
+flat_guard_1|steps-flat-guard.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;foe_back_off=0
+vr_still_1|steps-vr-still.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;foe_back_off=0
+vr_still_noblade_1|steps-vr-still.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;foe_back_off=0;pose_vr_slip_chance=0;pose_vr_lean_parry_chance=0;pose_vr_parry_chance=0;pose_vr_riposte_chance=0;pose_vr_parry=0;pose_vr_blade_defend=0;pose_vr_blade_space_cm=0;pose_vr_thrust_space_cm=0
+flat_cuts_2|steps-flat-cuts.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;foe_back_off=0
+vr_cuts_2|steps-vr-cuts.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;foe_back_off=0
+vr_cuts_nodef_2|steps-vr-cuts.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;foe_back_off=0;pose_vr_slip_chance=0;pose_vr_lean_parry_chance=0;pose_vr_parry_chance=0;pose_vr_riposte_chance=0
+vr_cuts_noblade_2|steps-vr-cuts.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;foe_back_off=0;pose_vr_slip_chance=0;pose_vr_lean_parry_chance=0;pose_vr_parry_chance=0;pose_vr_riposte_chance=0;pose_vr_parry=0;pose_vr_blade_defend=0;pose_vr_blade_space_cm=0;pose_vr_thrust_space_cm=0
+flat_guard_2|steps-flat-guard.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;foe_back_off=0
+vr_still_2|steps-vr-still.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;foe_back_off=0
+vr_still_noblade_2|steps-vr-still.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;foe_back_off=0;pose_vr_slip_chance=0;pose_vr_lean_parry_chance=0;pose_vr_parry_chance=0;pose_vr_riposte_chance=0;pose_vr_parry=0;pose_vr_blade_defend=0;pose_vr_blade_space_cm=0;pose_vr_thrust_space_cm=0

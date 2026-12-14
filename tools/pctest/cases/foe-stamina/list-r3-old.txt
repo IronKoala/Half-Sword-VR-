@@ -1,0 +1,4 @@
+# Round 3 (thread h7e8j4): old dll (no foe rules), same fight as list-r3-today; run with -Fresh, alone
+old_1|steps-vr-still-old.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_respawn=0;test_room_fight_x=0;test_room_fight_y=0;log_frames=1
+old_2|steps-vr-still-old.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_respawn=0;test_room_fight_x=0;test_room_fight_y=0;log_frames=1
+old_3|steps-vr-still-old.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_respawn=0;test_room_fight_x=0;test_room_fight_y=0;log_frames=1
