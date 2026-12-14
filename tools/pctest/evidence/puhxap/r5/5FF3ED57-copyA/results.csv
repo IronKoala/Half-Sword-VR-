@@ -1,0 +1,5 @@
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+thh70_a,fresh,1,1,5,1,FAIL,20,722 442,replay-2026-12-14_00-29-15.csv,71.7
+thh70_b,fresh,2,1,5,1,FAIL,21,460 477,replay-2026-12-14_00-30-02.csv,71.3
+thh70_c,fresh,3,1,5,1,FAIL,21,923 927,replay-2026-12-14_00-30-50.csv,69
+thh70_d,fresh,4,1,5,1,FAIL,20,945 490,replay-2026-12-14_00-31-36.csv,71.9

@@ -55,3 +55,44 @@ Sources: the c71wjh r8 passes (bf501897 = dll 7FF5EB84, copy C:\HSTest\I) and th
 So the c71wjh -> 5FF3ED57 comparison is not like for like: it changed the copy (save: player size and strength) as well as the dll.
 The bisect below therefore runs on ONE copy, and also runs bf501897 (the c71wjh tip) on it as the control, and the
 latest (968ce3b7) with copy I's save, to split "code" from "weak Willie save".
+
+## Step 2: control before bisecting (copy C:\HSTest\puhxap, 2026-12-14 ~06:30Z)
+
+The two ends of the bisect range, each on copy I's save (29C8A837: scale 0.96, mass 1.10, Muscle Rate 0.38) and on copy A's
+save (40C95474: scale 0.875, mass 0.75, Muscle Rate -1.0), two_hand_head_70 alone, 4 fresh launches each, same base ini
+(HSVR-Private HalfSwordVR.ini.on1c8x-base), list tools/pctest/cases/neck-grab/list-puhxap-r5.txt:
+
+| dll | copy I save | copy A save |
+|---|---|---|
+| 7FF5EB84 (c71wjh bf501897, the passing build) | 4/4 pass (one SLOW at 51 fps, but passed) | 1/4 pass |
+| 5FF3ED57 (3vx4g3 968ce3b7, installed, "failing") | 4/4 pass | 0/4 pass |
+
+Per run (same columns as step 1):
+
+| run | fails | failed | scale | muscle | gripT | you_consc_pain | release_max | let_go | wrist | his_neck | Nm_cap | neck01_strain/health | foe_consc | foe_ai_lines | putbacks | block_drop_off_s |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 5FF3ED57-copyA/thh70_a-fresh | 1 | neck_snaps = 1 (is 0) after 3.00 s - a 70 deg two-handed wre | 0.8750/0.750 | -1.0000 | 241 | 91/5.3 | 0.99 | 0.69, 0.71 | - | - | - | 0.00/100 | 88->88 | 0 | 56 (max 9.9 cm) | 0.56 |
+| 5FF3ED57-copyA/thh70_b-fresh | 1 | neck_snaps = 1 (is 0) after 3.00 s - a 70 deg two-handed wre | 0.8750/0.750 | -1.0000 | 208 | 83/3.8 | 0.99 | 0.68, 0.71 | - | - | - | 0.00/100 | 59->59 | 0 | 57 (max 11.6 cm) | 0.56 |
+| 5FF3ED57-copyA/thh70_c-fresh | 1 | neck_snaps = 1 (is 0) after 3.00 s - a 70 deg two-handed wre | 0.8750/0.750 | -1.0000 | 246 | 98/1.7 | 0.96 | 0.17, 0.86, 1.37 | 30 | 25 | 8/61 | 0.07/100 | 59->57 | 0 | 57 (max 13.0 cm) | 0.56 |
+| 5FF3ED57-copyA/thh70_d-fresh | 1 | neck_snaps = 1 (is 0) after 3.00 s - a 70 deg two-handed wre | 0.8750/0.750 | -1.0000 | 284 | 57/151.3 | 0.98 | 0.69, 0.69 | 30 | -4 | 51/62 | 0.00/100 | 86->86 | 0 | 56 (max 12.2 cm) | 0.56 |
+| 5FF3ED57-copyI/thh70_a-fresh | 0 |  | 0.9603/1.096 | 0.3845 | 586 | 98/1.0 | 0.13 | held | 70 | 47 | 34/145 | 1.00/0 | 77->0 | 0 | 45 (max 16.3 cm) | 0.56 |
+| 5FF3ED57-copyI/thh70_b-fresh | 0 |  | 0.9603/1.096 | 0.3845 | 587 | 98/0.0 | 0.89 | 1.64 | 70 | 47 | 34/146 | 1.00/0 | 96->0 | 0 | 45 (max 8.9 cm) | 0.56 |
+| 5FF3ED57-copyI/thh70_c-fresh | 0 |  | 0.9603/1.096 | 0.3845 | 675 | 66/8.6 | 0.00 | held | 70 | 43 | 40/123 | 1.00/0 | 96->0 | 0 | 45 (max 8.9 cm) | 0.55 |
+| 5FF3ED57-copyI/thh70_d-fresh | 0 |  | 0.9603/1.096 | 0.3845 | 1141 | 96/175.5 | 0.73 | held | 70 | 31 | 59/188 | 1.00/0 | 96->0 | 0 | 45 (max 6.6 cm) | 0.56 |
+| 7FF5EB84-copyA/thh70_a-fresh | 1 | neck_snaps = 1 (is 0) after 3.00 s - a 70 deg two-handed wre | 0.8750/0.750 | -1.0000 | 246 | 98/0.0 | 0.98 | 0.96, 1.04 | 30 | 14 | 24/61 | 0.00/100 | 97->97 | 0 | 57 (max 0.6 cm) | 0.56 |
+| 7FF5EB84-copyA/thh70_b-fresh | 0 |  | 0.8750/0.750 | -1.0000 | 246 | 98/0.8 | 0.98 | 3.35, 4.37 | 70 | 35 | 59/88 | 1.00/0 | 96->0 | 0 | 46 (max 12.3 cm) | 0.56 |
+| 7FF5EB84-copyA/thh70_c-fresh | 1 | neck_snaps = 1 (is 0) after 3.00 s - a 70 deg two-handed wre | 0.8750/0.750 | -1.0000 | 247 | 99/0.0 | 0.98 | 0.97, 1.08 | 30 | 3 | 40/61 | 0.04/100 | 97->97 | 0 | 56 (max 0.6 cm) | 0.56 |
+| 7FF5EB84-copyA/thh70_d-fresh | 1 | neck_snaps = 1 (is 0) after 3.00 s - a 70 deg two-handed wre | 0.8750/0.750 | -1.0000 | 477 | 95/12.4 | 0.97 | 0.85, 0.92 | 30 | 2 | 42/92 | 0.00/100 | 96->96 | 0 | 56 (max 10.8 cm) | 0.56 |
+| 7FF5EB84-copyI/thh70_a-fresh | 0 |  | 0.9603/1.096 | 0.3845 | 588 | 99/0.4 | 0.00 | held | 30 | 3 | 41/146 | 0.00/0 | 23->0 | 0 | 47 (max 2.8 cm) | 0.56 |
+| 7FF5EB84-copyI/thh70_b-fresh | 0 |  | 0.9603/1.096 | 0.3845 | 584 | 98/0.0 | 0.00 | held | 70 | 53 | 25/145 | 1.00/0 | 98->0 | 0 | 45 (max 0.0 cm) | 0.56 |
+| 7FF5EB84-copyI/thh70_c-fresh | 0 |  | 0.9603/1.096 | 0.3845 | 560 | 98/1.1 | 0.00 | held | 70 | 53 | 26/143 | 1.00/0 | 96->0 | 0 | 44 (max 11.4 cm) | 0.56 |
+| 7FF5EB84-copyI/thh70_d-fresh | 0 |  | 0.9603/1.096 | 0.3845 | 585 | 98/0.0 | 0.00 | held | 70 | 46 | 36/145 | 1.00/0 | 96->0 | 0 | 45 (max 8.4 cm) | 0.56 |
+
+**There is no code regression.** The c71wjh build fails the same way on the weak-Willie save (hands let go 0.85-1.1 s
+after the grab, grip T ~246, release rate ~0.98), and the latest build passes 4/4 on the stronger save (grip T 586-1141,
+release rate 0-0.89, neck_01 health 0 every run). The c71wjh passes were on copy I and the on1c8x failures on copy A, so
+the save changed with the dll. The bisect (step 2 of the round) was not run: both ends behave the same on the same save.
+
+What actually fails: on the weakest/smallest Willie (Muscle Rate -1, mass 0.75) a two-handed head grab of an awake foe
+is let go ~0.4 s after the "block drop" gate opens (0.56 s), before the 70 deg wrench gets past 30 deg.
+Filtered logs per run: <dll>-<save>/thh70_*.log (Case/EXPECT/WAIT/Strength/Body grab/let go/wrist/neck Joints lines).

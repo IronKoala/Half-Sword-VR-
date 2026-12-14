@@ -1,0 +1,5 @@
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+thh70_a,fresh,1,1,5,0,SLOW,17,945 490,,51.3
+thh70_b,fresh,2,1,5,0,pass,16,923 927,,68.7
+thh70_c,fresh,3,1,5,0,pass,17,722 442,,71.1
+thh70_d,fresh,4,1,5,0,pass,17,722 442,,70.8
