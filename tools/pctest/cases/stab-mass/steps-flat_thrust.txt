@@ -1,7 +1,7 @@
 # stab-mass (thread 4qwg7c, Dec 13 evening playtest "stabbing so much more difficult"): the FLAT game's thrust into a passive foe,
 # medium Willie (Muscle Rate 0.5), Knight-tier sword, for the impulse the game gets per tip contact ("Stab: #N ... before: ... impulse/speed")
 # and how often it sticks. Each thrust = the game's Thrust action pressed, released 0.4 s later, attack held (Right_Guard_Axis), foe put
-# 5 cm past the tip before each thrust (only then: a teleport would end a stick). Needs the held-input fix (a held Right_Guard_Axis no longer
+# 140 cm in front of his pelvis before each thrust (about the guard tip, measured r1 12-14; "foe_front tip" read no tips until the sword first touched something, put him 20 cm out on his own blade and knocked him down). Needs the held-input fix (a held Right_Guard_Axis no longer
 # double-clicks thrusts).
 # fresh
 0.5:hsvr.wait room_ready = 1 6 0 room revealed
@@ -14,52 +14,52 @@
 4.5:hsvr.input Right_Guard_Axis 1 40
 6.00:hsvr.foe_set Health 100
 6.05:hsvr.foe_set Consciousness 100
-6.10:hsvr.foe_front tip 5
+6.10:hsvr.foe_front 140
 6.80:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
 7.20:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
 9.20:hsvr.foe_set Health 100
 9.25:hsvr.foe_set Consciousness 100
-9.30:hsvr.foe_front tip 5
+9.30:hsvr.foe_front 140
 10.00:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
 10.40:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
 12.40:hsvr.foe_set Health 100
 12.45:hsvr.foe_set Consciousness 100
-12.50:hsvr.foe_front tip 5
+12.50:hsvr.foe_front 140
 13.20:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
 13.60:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
 15.60:hsvr.foe_set Health 100
 15.65:hsvr.foe_set Consciousness 100
-15.70:hsvr.foe_front tip 5
+15.70:hsvr.foe_front 140
 16.40:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
 16.80:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
 18.80:hsvr.foe_set Health 100
 18.85:hsvr.foe_set Consciousness 100
-18.90:hsvr.foe_front tip 5
+18.90:hsvr.foe_front 140
 19.60:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
 20.00:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
 22.00:hsvr.foe_set Health 100
 22.05:hsvr.foe_set Consciousness 100
-22.10:hsvr.foe_front tip 5
+22.10:hsvr.foe_front 140
 22.80:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
 23.20:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
 25.20:hsvr.foe_set Health 100
 25.25:hsvr.foe_set Consciousness 100
-25.30:hsvr.foe_front tip 5
+25.30:hsvr.foe_front 140
 26.00:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
 26.40:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
 28.40:hsvr.foe_set Health 100
 28.45:hsvr.foe_set Consciousness 100
-28.50:hsvr.foe_front tip 5
+28.50:hsvr.foe_front 140
 29.20:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
 29.60:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
 31.60:hsvr.foe_set Health 100
 31.65:hsvr.foe_set Consciousness 100
-31.70:hsvr.foe_front tip 5
+31.70:hsvr.foe_front 140
 32.40:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
 32.80:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
 34.80:hsvr.foe_set Health 100
 34.85:hsvr.foe_set Consciousness 100
-34.90:hsvr.foe_front tip 5
+34.90:hsvr.foe_front 140
 35.60:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_0
 36.00:hsvr.pawn_call InpActEvt_Thrust_K2Node_InputActionEvent_1
 38.50:hsvr.expect held_r >= 0 record: still holding
