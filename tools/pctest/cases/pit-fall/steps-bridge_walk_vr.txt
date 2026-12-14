@@ -1,0 +1,20 @@
+# Bridge walk (vr): placed where he stood on the pit bridge before it gave way (Dec 13 log t 1978: (-39, -57), floor 6),
+# stands 4 s, walks forward and back over it twice, stands 4 s. The boards' state is read (and every board logged) before and after.
+0.5:hsvr.wait room_ready = 1 8 0 room revealed
+0.8:hsvr.player_immortal
+2.0:hsvr.expect boards_broken = 0 the bridge whole before
+2.0:hsvr.expect boards_moved_max < 10 board parts in place before
+2.2:hsvr.player_to -39 -57 95 -17
+4.0:hsvr.expect cap_z > 40 standing on the bridge
+6.2:hsvr.expect boards_moved_max < 10 board parts in place standing
+6.3:hsvr.stick 0 0.6
+7.8:hsvr.stick -9 0
+8.0:hsvr.stick 0 -0.6
+9.5:hsvr.stick -9 0
+9.7:hsvr.stick 0 0.6
+11.2:hsvr.stick -9 0
+11.4:hsvr.stick 0 -0.6
+12.9:hsvr.stick -9 0
+17.0:hsvr.expect boards_broken = 0 the bridge whole after the walk
+17.0:hsvr.expect boards_moved_max < 10 board parts in place after the walk
+17.0:hsvr.expect cap_z > 40 still on the bridge

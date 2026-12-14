@@ -44120,6 +44120,39 @@ namespace
         find_pawn_mesh(&pawn);
         value = 0.0;
         if (dec07_value(w, value)) return true;
+        // Breakable planks and boards (Dec 13 marker 9, the arena pit bridge): the game's own break rule (the plank master's tick)
+        // is Part 2 more than 10 cm from where it was built, in Part 1's frame. boards_moved_max = the most any is out of place (cm),
+        // boards_broken = how many are past 10 cm. Every plank is logged with where its parts are (the first read lists the layout).
+        if (w == "boards_moved_max" || w == "boards_broken")
+        {
+            std::vector<UObject*> planks;
+            for (const TCHAR* cls : {STR("BP_Structure_Plank_Destructible_Master_C"), STR("BP_Structure_Board_Destructible_1X6M_C"), STR("BP_Structure_Board_Destructible_1X4M_C"),
+                                     STR("BP_Structure_Board_Destructible_1X3M_C"), STR("BP_Structure_Plank_Destructible_2M_C"), STR("BP_Structure_Plank_Destructible_3M_C"),
+                                     STR("BP_Structure_Plank_Destructible_4M_C")})
+            {
+                std::vector<UObject*> found;
+                find_all_of(cls, found);
+                for (UObject* o : found)
+                    if (std::find(planks.begin(), planks.end(), o) == planks.end()) planks.push_back(o);
+            }
+            double most = 0.0;
+            int broken = 0;
+            for (UObject* pl : planks)
+            {
+                UObject* p1 = object_property(pl, STR("Plank Part 1"));
+                UObject* p2 = object_property(pl, STR("Plank Part 2"));
+                if (!p1 || !p2) continue;
+                const hsvr::Vec3 a1 = component_location(p1), a2 = component_location(p2);
+                const hsvr::Vec3 rel = component_rotation(p1).inverse().rotate(a2 - a1);
+                const double d = hsvr::length(rel - vec_property(pl, STR("Default Planks Dislocation")));
+                most = (std::max)(most, d);
+                if (d > 10.0) ++broken;
+                HSVR_LOG_EVERY(0.0, "Boards: %ls part 1 at (%.0f, %.0f, %.0f), part 2 at (%.0f, %.0f, %.0f): %.1f cm out of place%s", pl->GetName().c_str(), a1.x, a1.y,
+                               a1.z, a2.x, a2.y, a2.z, d, d > 10.0 ? " (broken by the game's rule)" : "");
+            }
+            value = w == "boards_broken" ? broken : most;
+            return true;
+        }
         // Injuries: the mod's arm mode (0 driven, 1 dislocated flop, 2 limp), and the game's own arm health and tonus.
         if (w == "inj_arm_l" || w == "inj_arm_r") { value = g_inj.pawn == pawn ? g_inj.arm[w.back() == 'l' ? 0 : 1] : -1.0; return true; }
         if (w == "arm_health_l" || w == "arm_health_r") { value = pawn ? read_number_variable(pawn, w.back() == 'l' ? STR("Arm_L Health") : STR("Arm_R Health")) : -1.0; return true; }
