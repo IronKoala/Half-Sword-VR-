@@ -1,0 +1,5 @@
+# v1: first 4 cases of list-main.txt, to check the run-parallel idle fix (8861dfe)
+neck-grab__two_hand_head_70|..\neck-grab\steps-two_hand_head_70.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck-grab__two_hand_head|..\neck-grab\steps-two_hand_head_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck-grab__one_hand_wrench|..\neck-grab\steps-one_hand_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck-grab__quick_weak|..\neck-grab\steps-quick_weak.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar

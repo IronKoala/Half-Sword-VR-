@@ -1,0 +1,25 @@
+# r1 rest: cases not reached in sweep-k7qk7k-main-2026-12-11T074354Z (copies A and B dropped after run errors)
+neck-grab__quick_weak|..\neck-grab\steps-quick_weak.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck-grab__quick_strong|..\neck-grab\steps-quick_strong.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+dec10__rock_slip|..\dec10\steps-rock_slip.txt|test_room_foes=1
+dec10__grabload_rock|..\dec09\steps-grabload_rock.txt|test_room_foes=1
+dec10__pavise_heavy_wrap|..\dec10\steps-pavise_heavy_wrap.txt|test_room_foes=1;log_wrap=1
+stamina-aim__w0_min|..\stamina-aim\steps-stamina_min.txt|test_room_foes=0;pose_stamina_cap_power=0;pose_no_shiver=1;pose_swing_cap_cold=0.5
+stamina-aim__a_giga|..\stamina-aim\steps-stamina_giga.txt|test_room_foes=0
+stamina-aim__a_min|..\stamina-aim\steps-stamina_min.txt|test_room_foes=0
+cold-speed__warm_r1|..\cold-speed\steps-warm.txt|test_room_foes=0
+cold-speed__cold_r1|..\cold-speed\steps-cold.txt|test_room_foes=0
+cold-speed__cold_noshiver_r1|..\cold-speed\steps-cold_noshiver.txt|test_room_foes=0
+cold-speed__cold_free_r1|..\cold-speed\steps-cold_free.txt|test_room_foes=0
+shiver__vr_warm_r1|..\shiver\steps-vr_warm.txt|test_room_foes=0
+shiver__vr_cold_r1|..\shiver\steps-vr_cold.txt|test_room_foes=0
+shiver__vr_cold_shiver_on|..\shiver\steps-vr_cold.txt|test_room_foes=0;pose_no_shiver=0
+e3ufm3__room_built|..\e3ufm3\steps-room_built.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+e3ufm3__book_weapons|..\e3ufm3\steps-book_weapons.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+e3ufm3__book_photo|..\e3ufm3\steps-book_photo.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+move-speed__walk_legs|..\move-speed\steps-walk_legs.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+move-speed__walk_body_hurt|..\move-speed\steps-walk_body_hurt.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+walk-trail__trail_a|..\walk-trail\steps-walk_trail.txt|hold_blocker_log=1
+walk-trail__trail_b_no_follow|..\walk-trail\steps-walk_trail.txt|hold_blocker_log=1;pose_hold_hand_follows=0
+walk-trail__trail_c_no_self|..\walk-trail\steps-walk_trail.txt|hold_blocker_log=1;pose_hold_self_collision=0
+stamina-aim__smoke_min_bastard_2h|..\stamina-aim\steps-smoke_min_bastard_2h.txt

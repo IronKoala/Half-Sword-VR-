@@ -1,0 +1,10 @@
+# from cases/knock/list-r1.txt
+knock__kick_flat|..\knock\steps-kick_flat.txt
+knock__kick_vr|..\knock\steps-kick_vr.txt
+knock__kick_vr_off|..\knock\steps-kick_vr.txt|knock_on=0
+knock__blow_flat|..\knock\steps-blow_flat.txt
+knock__blow_vr|..\knock\steps-blow_vr.txt
+knock__blow_vr_off|..\knock\steps-blow_vr.txt|knock_on=0
+knock__fight_flat1|..\knock\steps-fight_flat.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+knock__fight_vr1|..\knock\steps-fight_vr.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+knock__fight_vr_off1|..\knock\steps-fight_vr.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;knock_on=0

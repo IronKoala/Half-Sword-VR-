@@ -1,0 +1,11 @@
+# r1 rest 2: neck-grab cases each in a launch of their own (a room reopened after a neck grab crashes the installed dll), plus cases lost to those crashes
+neck-grab__two_hand_head_70|..\neck-grab\steps-two_hand_head_70.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck-grab__two_hand_head|..\neck-grab\steps-two_hand_head_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck-grab__quick_weak|..\neck-grab\steps-quick_weak.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck-grab__quick_strong|..\neck-grab\steps-quick_strong.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+dec10__rock_slip|..\dec10\steps-rock_slip.txt|test_room_foes=1
+dec10__grabload_rock|..\dec09\steps-grabload_rock.txt|test_room_foes=1
+dec10__pavise_heavy_wrap|..\dec10\steps-pavise_heavy_wrap.txt|test_room_foes=1;log_wrap=1
+stamina-aim__w0_min|..\stamina-aim\steps-stamina_min.txt|test_room_foes=0;pose_stamina_cap_power=0;pose_no_shiver=1;pose_swing_cap_cold=0.5
+stamina-aim__a_giga|..\stamina-aim\steps-stamina_giga.txt|test_room_foes=0
+stamina-aim__a_min|..\stamina-aim\steps-stamina_min.txt|test_room_foes=0

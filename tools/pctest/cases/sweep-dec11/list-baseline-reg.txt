@@ -1,0 +1,16 @@
+# r3 failures for the 3-dll baseline
+reg-crossbow__xbow_r|..\..\lists\crossbow\steps-xbow_r.txt|pose_hold_joint=1
+reg-crossbow__xbow_l|..\..\lists\crossbow\steps-xbow_l.txt|pose_hold_joint=1
+reg-crossbow__xbow_roll_p|..\..\lists\crossbow\steps-xbow_roll_p.txt|pose_hold_joint=1
+reg-crossbow__xbow_pitch_m|..\..\lists\crossbow\steps-xbow_pitch_m.txt|pose_hold_joint=1
+reg-test-room__room_built|..\..\lists\test-room\steps-room_built.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+reg-two-hand__two_crossbow|..\..\lists\two-hand\steps-crossbow.txt
+reg-two-hand__ctl_longsword|..\..\lists\two-hand\steps-line-longsword.txt|pose_two_hand_bs=0
+reg-two-hand__ctl_polehammer|..\..\lists\two-hand\steps-line-polehammer.txt|pose_two_hand_bs=0
+reg-two-hand__ctl_warstaff|..\..\lists\two-hand\steps-line-warstaff.txt|pose_two_hand_bs=0
+reg-two-hand__ctl_crossbow|..\..\lists\two-hand\steps-line-crossbow.txt|pose_two_hand_bs=0
+reg-two-hand__ctl_bastard_knight2|..\..\lists\two-hand\steps-line-bastard_knight2.txt|pose_two_hand_bs=0
+reg-two-hand__pull2_spin_longsword|..\..\lists\two-hand\steps-spin_longsword.txt|pose_hold_joint_pull_once=0
+reg-two-hand__park_solid_axe2h|..\..\lists\two-hand\steps-park_axe2h.txt|pose_hold_free_hand_collides=1
+reg-two-hand__auto_polehammer|..\..\lists\two-hand\steps-auto_polehammer.txt|pose_two_hand_auto_slide_cm=10
+reg-two-hand__auto_warstaff|..\..\lists\two-hand\steps-auto_warstaff.txt|pose_two_hand_auto_slide_cm=10
