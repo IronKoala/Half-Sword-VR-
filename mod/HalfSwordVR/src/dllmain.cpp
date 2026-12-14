@@ -9943,6 +9943,7 @@ namespace
         double since = -1.0;
     };
     WorldGrab g_world[2];
+    UObject* g_test_scenery_pick = nullptr; // hsvr.hand_to_scenery: what auto_complex picked last ("same")
     double g_test_inside_d = -2.0; // hsvr.hand_to_scenery test probe (scenery_inside_d)
     bool g_wrap_on_side(int side); // (defined with the wrap)
     // The hand holds an object, a body or scenery, or has just asked the game to (its fist must wait).
@@ -47287,9 +47288,11 @@ namespace
                 }
                 else if (want == STR("auto_complex"))
                 {
-                    // The nearest StaticMeshActor within 4 m that has NO simple collision (triangles only, like the
+                    // The nearest StaticMeshActor within 8 m that has NO simple collision (triangles only, like the
                     // Yard fence and the Dec 13 evening marker 10 wall), its nearest face at least 30 cm above his feet.
-                    double best = 400.0;
+                    // Up to 8 m: the test room's spawn is random, and 4 m found none from four of six spawns (picks 7-9 m away
+                    // left him on top of something, his hand 5 m up).
+                    double best = 800.0;
                     double feet = actor_location(player).z - 80.0;
                     for (UObject* a : actors)
                     {
@@ -47311,6 +47314,14 @@ namespace
                         want = a->GetName();
                     }
                     HSVR_LOG("Script: hsvr.hand_to_scenery auto_complex: picked %ls (%.0f cm)", comp ? want.c_str() : STR("none"), best);
+                    g_test_scenery_pick = comp;
+                }
+                else if (want == STR("same"))
+                {
+                    // The scenery the last auto_complex picked (a second placement near it must not search again: from where the
+                    // first move put him, a far pick's next search found nothing, f8fc02a round).
+                    comp = object_alive(g_test_scenery_pick) ? g_test_scenery_pick : nullptr;
+                    HSVR_LOG("Script: hsvr.hand_to_scenery same: %ls", comp ? comp->GetName().c_str() : STR("none"));
                 }
                 else if (want.rfind(STR("class:"), 0) == 0)
                 {
