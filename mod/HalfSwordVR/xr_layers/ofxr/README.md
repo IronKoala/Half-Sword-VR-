@@ -23,7 +23,8 @@ Settings live in two places:
   game keeps the headset's rate, 2X only when it can't) and Hybrid's optical flow at half resolution. An install
   copies it when it is not there yet; otherwise it adds only the keys the file lacks, so changes made in the F10
   menu are kept.
-- Diagnostics: `ofxr_bridge.ini` has `logging_enabled=1`, so each run leaves an `ofxr-bridge-flight-*.log` here
+- Diagnostics: the profile has `diagnostics=1` (OFXR copies it into `ofxr_bridge.ini`'s `logging_enabled` at start, so
+  that key alone gets switched off again), so each run leaves an `ofxr-bridge-flight-*.log` here
   (32 MB cap); the mod deletes all but the newest 10 at start-up.
 
 The binaries come from the official signed release zip
