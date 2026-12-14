@@ -7575,6 +7575,8 @@ namespace
         const Vec3 me = actor_location(pawn);
         static const FName none_bone = FName(STR("None"), FNAME_Add);
         static double said = -10.0;
+        const bool say = now - said >= 0.25;
+        bool said_any = false;
         for (UObject* b : boards)
         {
             if (gone(b) || !object_alive(b)) continue;
@@ -7590,14 +7592,15 @@ namespace
                 lv.name(STR("BoneName"), none_bone);
                 const double v = lv.run() ? length(lv.vec()) / 100.0 : 0.0;
                 if (v > g_plank_speed_max.load()) g_plank_speed_max.store(v);
-                if (v > 0.3 && now - said >= 0.25)
+                if (say && (v > 0.3 || (d > 1.0 && g_knock_mark_t >= 0.0))) // displaced and still: only in tests (after hsvr.mark)
                 {
-                    said = now;
-                    HSVR_LOG("Plank: %ls.%ls at %.1f m/s, %.1f cm from where it was at the mark (he is %.0f cm from it)", b->GetName().c_str(),
-                             c->GetName().c_str(), v, d, length(Vec3{p.x - me.x, p.y - me.y, 0.0}));
+                    said_any = true;
+                    HSVR_LOG("Plank: %ls.%ls at (%.0f, %.0f, %.0f) %.1f m/s, %.1f cm from where it was at the mark; he is at (%.0f, %.0f, %.0f), %.0f cm from it",
+                             b->GetName().c_str(), c->GetName().c_str(), p.x, p.y, p.z, v, d, me.x, me.y, me.z, length(Vec3{p.x - me.x, p.y - me.y, 0.0}));
                 }
             }
         }
+        if (said_any) said = now;
     }
 
     void capsule_before_tick(Hook::TCallbackIterationData<void>&, UObject* context, UFunction* function, void*)
@@ -47285,6 +47288,12 @@ namespace
                 }
                 HSVR_LOG("Script: hsvr.spawn: %ls at the %s (%.0f, %.0f, %.0f)", actor ? actor->GetFullName().c_str() : STR("NOTHING spawned"),
                          spawn_ahead ? "floor ahead of him" : spawn_under ? "floor under him" : spawn_side == 0 ? "left hand" : "right hand", at.x, at.y, at.z);
+                if (actor && spawn_ahead)
+                {
+                    Call ar(pawn, STR("K2_GetActorRotation"));
+                    ar.run();
+                    HSVR_LOG("Script: hsvr.spawn:   turned to %.0f deg (control yaw); his actor faces %.0f deg", ahead_yaw, ar.vec().y);
+                }
                 if (actor && spawn_ahead)
                     for (UObject* c : static_parts_of(actor))
                     {
