@@ -37,6 +37,9 @@ namespace hsvr
     // Places a pose from tracking space (a controller, say) in the game world the same way the
     // eyes were placed for the last frame. Game thread. False until a frame has been placed.
     bool stereo_tracking_to_world(const XrPoseRaw& pose, Vec3& location, Quat& rotation);
+    // The headset (the point between the eyes, eye 0's orientation, in tracking space) exactly as this frame's
+    // views were set up from it (located at the latch). Game thread. False until a frame has been latched.
+    bool stereo_latched_head(XrPoseRaw& head);
     // Where the view is anchored this frame (the point between the eyes at the recenter pose) and
     // the heading "straight ahead" maps to. Game thread. False until a frame has been placed.
     bool stereo_view_anchor(Vec3& anchor, double& base_yaw);
