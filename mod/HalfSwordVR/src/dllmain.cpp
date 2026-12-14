@@ -2533,6 +2533,7 @@ namespace
     // Since 12-07 (forward flip): flip_fwd = the most the tip points along his fingers during a flip (1 = straight out over the
     // fingertips), flip_side = the most it points through the palm or the back of the hand (0 = never, 1 = straight through).
     std::atomic<double> g_flip_fwd[2] = {-2.0, -2.0}, g_flip_side[2] = {0.0, 0.0};
+    std::atomic<double> g_flip_took[2] = {-1.0, -1.0}; // test measure: how long the last flip took to land (s; grip_flip_finger_turn), -1 = none yet
     // (test baseline foe_settle_moved: how far the last hsvr.foe_bone_at_hand bone moves in the 0.7 s after hsvr.foe_freeze 0, cm)
     UObject* g_settle_mesh = nullptr;
     std::string g_settle_bone;
@@ -8932,6 +8933,8 @@ namespace
         hsvr::Vec3 flip_axis{1.0, 0.0, 0.0}; // the flip's turn axis, the weapon's own frame (square to its length)
         double flip_roll = 0.0;              // rad about the weapon's length rolled in over the flip (lands in the old grip)
         UObject* flip_weapon = nullptr;
+        double flip_off_deg = -1.0;          // how far the item is from where the flip turns it this tick (deg; -1 = no flip)
+        double flip_cap_nm = -1.0;           // the flip's turn cap this tick (grip_flip_finger_turn; -1 = the arm's own)
         hsvr::Vec3 last_target_pos;
         hsvr::Quat last_target_rot;
         double last_time = 0.0;
@@ -27105,6 +27108,24 @@ namespace
             g_flat_m[side] = fa.m_arm;
             g_flat_gain[side] = fa.gain;
             g_flat_pull[side] = (std::min)((std::min)(pk.x, pk.y), pk.z);
+            h.flip_cap_nm = -1.0;
+            if (cfg.grip_flip_finger_turn && h.flip_t0 >= 0.0 && h.flip_weapon == weapon)
+            {
+                // The flip is his fingers turning it in an opening hand (grip_flip_finger_turn): only what spinning it end for end over
+                // grip_flip_s takes in free air (eased: peak 6 pi / T^2 rad/s^2), x the margin, plus its weight about the grip. Dec 13
+                // evening markers 5-6: a flip whose blade met a foe was driven at the arm's whole turn cap (53.7 N m, 100 deg behind),
+                // which the game's hand rule charged as stamina (burn 580, bar 95 -> 19 in 0.3 s) and which clubbed the foe with the grip.
+                const double T = (std::max)(0.05, h.flip_s);
+                const double spin = item_inertia_about(I, err_l) * 6.0 * 3.14159265358979 / (T * T);
+                const double cap = (std::max)(spin * (std::max)(1.0, cfg.grip_flip_turn_margin) + (std::max)(0.0, fa.hold_need),
+                                              fd.rot_max * (std::clamp)(cfg.grip_flip_turn_floor, 0.0, 1.0));
+                const double arm_own = fd.rot_max;
+                if (cap < fd.rot_max) fd.rot_max = cap;
+                h.flip_cap_nm = fd.rot_max;
+                HSVR_LOG_EVERY(0.1, "Flip: %s hand turns %ls with its fingers: turn cap %.1f N m (spin %.1f x %.1f + its weight %.1f; arm's own %.1f); %.0f deg from where the flip has it",
+                               side == 0 ? "left" : "right", weapon->GetName().c_str(), fd.rot_max, spin, cfg.grip_flip_turn_margin, fa.hold_need,
+                               arm_own, h.flip_off_deg);
+            }
             g_turn_cap[side] = fd.rot_max, g_turn_full[side] = fd.rot_full, g_turn_need[side] = fa.hold_need;
             m.stretch_cm = length(stretch);
             bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, slide_c, err_l, &pk, &pc);
@@ -27702,14 +27723,42 @@ namespace
             // round, eased in and out over grip_flip_s. (The target used to jump the whole half turn at once: the
             // joint then took the shortest way, which at 180 deg is either way, kicked 50 deg in one tick, crawled
             // 2-3 deg a tick for 0.15 s and sped up again; Matthew 2026-12-06 "can't decide which way to rotate".)
+            // The flip is his fingers' (grip_flip_finger_turn): it is not over when its time is, but when the item has come round to
+            // the new grip. Dec 13 evening markers 5-6: a blade that met a foe mid-flip sat 100 deg short when the time ran out, and
+            // the hold then turned it at the arm's full cap (HoldSpike 220.8 N m, x3.0) against a body it had lodged in.
+            h.flip_off_deg = -1.0;
             if (h.flip_t0 >= 0.0)
             {
                 double u = (now - h.flip_t0) / (std::max)(0.05, h.flip_s);
-                if (h.flip_weapon != weapon || u >= 1.0) h.flip_t0 = -1.0;
-                else
+                // The item's turn in his hand now (f1 is none here): target_rot = hand x rebase x f2, so f2 as it is = (hand x rebase)^-1 x item.
+                const Quat rebase_now = g_hold_rebase_for[side] == weapon ? g_hold_rebase[side] : Quat{};
+                const Quat rel_now = ((hand_rot * rebase_now).inverse() * component_rotation(base)).normalized();
+                auto off = [&](const Quat& rel) { return length(scaled_axis((rel.inverse() * rel_now).normalized())) * 57.2958; };
+                if (h.flip_weapon != weapon) h.flip_t0 = -1.0;
+                else if (u < 1.0)
                 {
                     double e = wrap_smooth((std::max)(0.0, u));
                     f2 = (h.flip_from_rel * quat_axis_angle(h.flip_axis, 3.14159265358979 * e) * quat_axis_angle(Vec3{0.0, 0.0, 1.0}, h.flip_roll * e)).normalized();
+                    h.flip_off_deg = off(f2);
+                }
+                else if (!cfg.grip_flip_finger_turn) g_flip_took[side].store(now - h.flip_t0), h.flip_t0 = -1.0;
+                else
+                {
+                    const double to_new = off(h.free.rel);
+                    if (to_new <= cfg.grip_flip_done_deg) g_flip_took[side].store(now - h.flip_t0), h.flip_t0 = -1.0;
+                    else if (now - h.flip_t0 > h.flip_s + (std::max)(0.0, cfg.grip_flip_give_up_s))
+                    {
+                        // Gave up: his hand closes on whichever grip the item is nearer.
+                        const double to_old = off(h.flip_from_rel);
+                        if (to_old < to_new) h.free.rel = h.flip_from_rel, h.flipped = !h.flipped;
+                        const double late = now - h.flip_t0 - h.flip_s;
+                        g_flip_took[side].store(now - h.flip_t0);
+                        h.flip_t0 = -1.0;
+                        HSVR_LOG("Flip: %s hand: %ls still %.0f deg from the new grip %.2f s after the flip's time; the hand closes on the %s grip (%.0f deg off)",
+                                 side == 0 ? "left" : "right", weapon->GetName().c_str(), to_new, late,
+                                 to_old < to_new ? "old" : "new", (std::min)(to_old, to_new));
+                    }
+                    else h.flip_off_deg = to_new; // its fingers still turning it there
                 }
             }
         }
@@ -45481,6 +45530,7 @@ namespace
         else if (w == "grab_off_l" || w == "grab_off_r" || w == "grab_sink_l" || w == "grab_sink_r" || w == "grab_palm_in_l" || w == "grab_palm_in_r")
             value = (w[5] == 'o' ? g_grab_off : w[5] == 's' ? g_grab_sink : g_grab_palm_in)[w.back() == 'l' ? 0 : 1].load();
         else if (w == "grab_speed_l" || w == "grab_speed_r") value = g_grab_speed[w.back() == 'l' ? 0 : 1].load();
+        else if (w == "flip_took_l" || w == "flip_took_r") value = g_flip_took[w.back() == 'l' ? 0 : 1].load();
         else if (w == "flip_step_l" || w == "flip_step_r" || w == "flip_backs_l" || w == "flip_backs_r")
             value = w[6] == 't' ? g_flip_step[w.back() == 'l' ? 0 : 1].load() : (double)g_flip_backs[w.back() == 'l' ? 0 : 1].load();
         else if ((w.rfind("flip_", 0) == 0 && (w.back() == 'l' || w.back() == 'r') && (w.rfind("flip_fwd_", 0) == 0 || w.rfind("flip_side_", 0) == 0 || w.rfind("flip_open_", 0) == 0)) ||
