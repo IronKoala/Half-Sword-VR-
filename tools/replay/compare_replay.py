@@ -7,7 +7,9 @@ the hand joint's raw load (flat: the game's PhysicsConstraint R Hand, "jointR"; 
 (R Hand Stamina Burn Rate, Stamina Burn Swing R, Stamina Burn, Aim Swing Speed). Means and p90 over the first trace stretch, plus
 the VR / flat ratio of each mean. Raw joint units are the game's (what its hand burn reads): the same for both sides.
 
-Usage: compare_replay.py <flat log> <vr log> [<vr log> ...] [--from S] [--to S]
+Usage: compare_replay.py <flat log> <vr log> [<vr log> ...] [--from S] [--to S] [--inertia KGM2]
+  --inertia  the weapon's inertia across its grip (kg m^2): adds ang_nm (the joint's angular load in N m over the physics substep,
+             frame / ceil(frame / 5 ms)) and ia_nm (inertia x the weapon's angular acceleration: the torque its motion alone needs)
 """
 import argparse
 import math
@@ -60,15 +62,29 @@ def ticks(path):
     t0 = rows[0]["t"] if rows else 0.0
     for r in rows:
         r["t"] -= t0
-    # weapon turn rate (deg/s) and angular acceleration (rad/s^2) from the poses
+    # weapon turn rate (deg/s) and angular acceleration (rad/s^2, from the change of the spin VECTOR) from the poses
+    def qmul(a, b):
+        ax, ay, az, aw = a
+        bx, by, bz, bw = b
+        return (aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx, aw * bz + ax * by - ay * bx + az * bw,
+                aw * bw - ax * bx - ay * by - az * bz)
     prev_w = None
     for a, b in zip(rows, rows[1:]):
+        if "ang" in b and b["t"] > a["t"]:
+            dt = b["t"] - a["t"]
+            sub = dt / min(16, max(1, math.ceil(dt / 0.005 - 1e-6)))
+            b["ang_nm"] = b["ang"] / 1e4 / sub
         if "q" in a and "q" in b and b["t"] > a["t"]:
-            d = abs(sum(x * y for x, y in zip(a["q"], b["q"])))
-            w = 2 * math.acos(min(1.0, d)) / (b["t"] - a["t"])
-            b["turn"] = w * 57.2958
-            if prev_w is not None:
-                b["alpha"] = abs(w - prev_w[0]) / (b["t"] - prev_w[1])
+            dt = b["t"] - a["t"]
+            d = qmul(b["q"], (-a["q"][0], -a["q"][1], -a["q"][2], a["q"][3]))
+            if d[3] < 0:
+                d = tuple(-c for c in d)
+            sn = math.sqrt(d[0] ** 2 + d[1] ** 2 + d[2] ** 2)
+            ang = 2 * math.atan2(sn, d[3])
+            w = tuple(c / sn * ang / dt for c in d[:3]) if sn > 1e-12 else (0.0, 0.0, 0.0)
+            b["turn"] = math.sqrt(sum(c * c for c in w)) * 57.2958
+            if prev_w is not None and b["t"] > prev_w[1]:
+                b["alpha"] = math.sqrt(sum((x - y) ** 2 for x, y in zip(w, prev_w[0]))) / (b["t"] - prev_w[1])
             prev_w = (w, b["t"])
     return rows
 
@@ -86,12 +102,18 @@ def main():
     ap.add_argument("vr", nargs="+")
     ap.add_argument("--from", dest="t0", type=float, default=0.0)
     ap.add_argument("--to", dest="t1", type=float, default=1e9)
+    ap.add_argument("--inertia", type=float, default=0.0)
     a = ap.parse_args()
     keys = ["lin", "ang", "lin_cap", "ang_cap", "turn", "alpha", "hand_burn", "swing_r", "burn", "aim"]
+    if a.inertia > 0.0:
+        keys += ["ang_nm", "ia_nm"]
     flat_means = {}
     print("log | ticks | " + " | ".join(f"{k} mean/p90" for k in keys))
     for n, path in enumerate([a.flat] + a.vr):
         rows = [r for r in ticks(path) if a.t0 <= r["t"] <= a.t1]
+        for r in rows:
+            if a.inertia > 0.0 and "alpha" in r:
+                r["ia_nm"] = a.inertia * r["alpha"]
         cells = []
         for k in keys:
             m, p = stats([r.get(k) for r in rows])
