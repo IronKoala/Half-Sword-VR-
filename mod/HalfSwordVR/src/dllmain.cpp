@@ -7345,11 +7345,51 @@ namespace
     void install_item_loss_watch();
     void flat_stuck_log(UObject* pawn);
     void stuck_in_me_log(UObject* pawn);
+    // A held test input (seconds > 0) must also win the engine's own call of the same axis event: the input component calls
+    // every bound axis event every tick with the real key's value (0 on an unattended test game). Called between our calls,
+    // that 0 ran the game's release path and our 1 its press path again, so a held "Right Guard Axis" (the left mouse button)
+    // counted two presses inside 0.2 s every tick, the game's double-click thrust: every flat test cut also paid Stamina Burn
+    // Thrust R (stamina-cost trace, Dec 13: 22-37% of flat ticks, spikes of 300-1000). This pre-hook puts the held value into
+    // every call of the event while the test input lasts.
+    void test_input_axis_pre(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
+    {
+        if (g_test_inputs.empty() || !custom_data) return;
+        UFunction* fn = static_cast<UFunction*>(custom_data);
+        uint8_t* locals = context.TheStack.Locals();
+        if (!locals || context.TheStack.Node() != fn) return;
+        const std::wstring n = fn->GetName();
+        const double now = hsvr::now_seconds();
+        for (const TestInput& t : g_test_inputs)
+        {
+            if (t.once || now >= t.until || n.find(t.part) == std::wstring::npos) continue;
+            for (FProperty* p : fn->ForEachProperty())
+                if (p->GetName() == STR("AxisValue"))
+                {
+                    auto kind = p->GetClass().GetName();
+                    if (kind == STR("FloatProperty")) *reinterpret_cast<float*>(locals + p->GetOffset_Internal()) = (float)t.value;
+                    else if (kind == STR("DoubleProperty")) *reinterpret_cast<double*>(locals + p->GetOffset_Internal()) = t.value;
+                }
+            return;
+        }
+    }
+    void install_test_input_hooks(UObject* pawn)
+    {
+        static bool installed = false;
+        if (installed || !pawn) return;
+        installed = true;
+        int n = 0;
+        for (UStruct* level = static_cast<UStruct*>(pawn->GetClassPrivate()); level; level = level->GetSuperStruct())
+            for (UFunction* f : level->ForEachFunction())
+                if (std::wstring(f->GetName()).rfind(STR("InpAxisEvt_"), 0) == 0)
+                    UObjectGlobals::RegisterHook(f, &test_input_axis_pre, [](Unreal::UnrealScriptFunctionCallableContext&, void*) {}, f), ++n;
+        HSVR_LOG("Input: held test inputs also set the engine's own call of %d axis events", n);
+    }
     void input_before_tick(UObject* pawn)
     {
         if (!pawn) return;
         flat_stuck_log(pawn); // stab_log on the plain flat game (27ijkn round 2)
         install_punch_watch(); // flat mode has no posed tick to install it
+        if (!g_test_inputs.empty()) install_test_input_hooks(pawn); // only once a test has used hsvr.input
         if (g_input_list_now)
         {
             g_input_list_now = false;
@@ -7413,12 +7453,13 @@ namespace
                 for (FProperty* p : level->ForEachProperty())
                 {
                     auto kind = p->GetClass().GetName();
-                    if (kind != STR("DoubleProperty") && kind != STR("FloatProperty")) continue;
+                    if (kind != STR("DoubleProperty") && kind != STR("FloatProperty") && kind != STR("IntProperty")) continue;
                     std::wstring lower;
                     for (wchar_t ch : std::wstring(p->GetName())) lower += (wchar_t)towlower(ch);
                     if (lower.find(STR("stamina")) != std::wstring::npos || lower.find(STR("burn")) != std::wstring::npos ||
                         lower.find(STR("swing")) != std::wstring::npos || lower == STR("muscle rate") || lower == STR("fat rate") ||
-                        lower == STR("liver pain") || lower.find(STR("fisting rate")) != std::wstring::npos)
+                        lower == STR("liver pain") || lower.find(STR("fisting rate")) != std::wstring::npos || lower == STR("lawnmower rate") ||
+                        lower == STR("times pressed r") || lower == STR("r thrust alpha"))
                         g_stamina_trace_props.push_back(p);
                 }
             HSVR_LOG("StaminaTrace: %d variables", (int)g_stamina_trace_props.size());
@@ -7443,6 +7484,8 @@ namespace
                      hsvr::length(f.vec(STR("OutAngularForce"))));
             line += buf;
         }
+        snprintf(buf, sizeof(buf), "R Down=%d; R_Thrusting=%d; ", bool_property(pawn, STR("R Down")) ? 1 : 0, bool_property(pawn, STR("R_Thrusting")) ? 1 : 0);
+        line += buf;
         UObject* wr = object_property(pawn, STR("Weapon R"));
         HSVR_LOG("StaminaTrace: %.3f (%.2f s) weaponR %ls; %s", now, frame, wr ? wr->GetName().c_str() : STR("none"), line.c_str());
     }
