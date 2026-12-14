@@ -1,0 +1,4 @@
+# Thread mo5qop round 2: VR kicks on the new build
+kick_vr_55|steps-kick_vr_55.txt
+kick_vr_70|steps-kick_vr_70.txt
+kick_vr_90|steps-kick_vr_90.txt

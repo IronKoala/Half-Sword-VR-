@@ -224,6 +224,23 @@ namespace
         return (*byte & flag->GetFieldMask()) != 0;
     }
 
+    // The game's kick flags are named "Kicking  L" and "Kicking  R", with TWO spaces (Willie_BP). The mod read "Kicking L",
+    // which does not exist, so every read was false (playtest 2026-12-13 evening: every kick logged "kicking L 0 R 0"; his
+    // legs were freed only by the 1 s after-press window, and a foe's kick was never seen by its flag). Read by the real
+    // name; a build of the game without it says so once in the log.
+    bool kicking_flag(UObject* owner, int side)
+    {
+        if (!owner) return false;
+        const TCHAR* name = side == 0 ? STR("Kicking  L") : STR("Kicking  R");
+        if (!prop_chain(owner, name))
+        {
+            static bool told = false;
+            if (!told) told = true, HSVR_LOG("Kick: %ls has no \"%ls\" flag: kicks read as not running", owner->GetName().c_str(), name);
+            return false;
+        }
+        return bool_property(owner, name);
+    }
+
     // What a widget with a "Brush" (an Image) draws: a texture, a material or a render target.
     UObject* brush_resource(UObject* widget)
     {
@@ -1540,6 +1557,7 @@ namespace
     void frame_probe(const char* tag); // round 27 test trace
     bool g_arm_hang_physics = true;     // hsvr.arm_hang_physics 0: test, a broken/cut arm hangs as the mod's posed pendulum (old)
     bool g_arm_hanging[2] = {false, false};
+    bool g_leg_kick_sim[2] = {false, false}; // the kicking leg simulates (pose_kick_leg_physics)
     bool g_mount_slide_placed = true;   // hsvr.mount_slide_live 1: test, the strapped shield's handle slide measured on the live shield (old, winds up)
     bool g_posed_lock = true;           // hsvr.posed_lock 0: test, his bodies not told every frame (fyu1tc round 31)
 
@@ -2131,9 +2149,7 @@ namespace
         double ground_t = -100.0; // when a trace last found the floor under this foot
         int steps = 0;
         bool kicking = false;   // the game's kick has this leg (Kicking L/R): no planting, no flat foot
-        hsvr::Vec3 drawn_v;     // the drawn foot bone's world velocity (cm/s), last tick: what a kick brings (its posed body reads ~0)
-        hsvr::Vec3 drawn_prev;
-        double drawn_t = -1.0;
+        bool kick_leg = false;  // this is the leg the game's kick swings (its Kicking flag or Kick Rate): it simulates, its contacts are the kick's
     };
     FootState g_feet[2];
     UObject* g_foot_floor[2] = {nullptr, nullptr}; // what the floor trace under each foot hit this frame (a component)
@@ -5541,6 +5557,90 @@ namespace
         (void)driver;
     }
 
+    // The game's kick has a leg: the leg is left to it, and that leg's contacts keep the game's impulse
+    // (player_body_contact_kick). Read every tick on its own, not inside the body solver: the kick and its hits are the
+    // game's whether or not the solver poses his legs this tick (round 2 rig: with the solver idle the leg was never marked
+    // kicking and every kick contact was cut to the posed foot's 0 cm/s).
+    // Read-only measure of each kick (thread mo5qop rounds 8-9), VR and flat alike: how far ahead of his hips the foot's
+    // body reached (along his heading), where the drawn (animated) foot was then, and how far the two were apart. One line
+    // per leg when its kick window ends; "kick leg" marks the leg the game's kick swung (flag or Kick Rate).
+    void kick_peak_measure(UObject* pawn, UObject* mesh, UObject* driver, int side, bool active, bool kick_leg, const char* who, bool flag = false, double rate = 0.0)
+    {
+        using namespace hsvr;
+        struct Peak
+        {
+            bool on = false, swung = false;
+            double reach = -1e9, drawn = 0, gap_at = 0, gap_max = 0, h = 0, t0 = 0, flag_last = -1, rate_last = -1, rate_max = 0;
+        };
+        static Peak P[2];
+        Peak& k = P[side];
+        if (active && mesh && driver && pawn)
+        {
+            if (!k.on) k = Peak{}, k.on = true, k.t0 = now_seconds();
+            if (kick_leg) k.swung = true;
+            const double tn = now_seconds() - k.t0;
+            if (flag) k.flag_last = tn;
+            if (rate > 0.01) k.rate_last = tn;
+            if (rate > k.rate_max) k.rate_max = rate;
+            FName fb = bone_fname(side == 0 ? "foot_l" : "foot_r");
+            Vec3 body_foot = socket_location(mesh, fb), drawn_foot = socket_location(driver, fb);
+            Vec3 hips = socket_location(mesh, bone_fname("pelvis")), drawn_hips = socket_location(driver, bone_fname("pelvis"));
+            double hr = actor_heading(pawn) * 3.14159265358979 / 180.0;
+            Vec3 fwd{std::cos(hr), std::sin(hr), 0.0};
+            double reach = dot(body_foot - hips, fwd), gap = length(body_foot - drawn_foot);
+            if (gap > k.gap_max) k.gap_max = gap;
+            if (reach > k.reach)
+            {
+                k.reach = reach;
+                k.drawn = dot(drawn_foot - drawn_hips, fwd);
+                k.gap_at = gap;
+                k.h = body_foot.z - hips.z;
+            }
+            return;
+        }
+        if (k.on && k.reach > -1e8)
+            HSVR_LOG("Kick: %s %s foot's peak%s: body %.0f cm ahead of the hips (%.0f cm above/below them), drawn foot %.0f cm ahead; body vs drawn foot %.0f cm "
+                     "there, %.0f cm at most (%.2f s; flag until %.2f s, Kick Rate up to %.2f until %.2f s)",
+                     who, side == 0 ? "left" : "right", k.swung ? " (kick leg)" : " (standing leg)", k.reach, k.h, k.drawn, k.gap_at, k.gap_max, now_seconds() - k.t0,
+                     k.flag_last, k.rate_max, k.rate_last);
+        k.on = false;
+    }
+
+    // Flat (keyboard) mode: the same kick measure, the game's own kick on its own simulated leg.
+    void flat_kick_measure(UObject* pawn)
+    {
+        UObject* mesh = object_property(pawn, STR("Mesh"));
+        UObject* driver = object_property(pawn, STR("DriverSkeleton"));
+        for (int side = 0; side < 2; ++side)
+        {
+            bool flag = kicking_flag(pawn, side);
+            double rate = read_number_variable(pawn, side == 0 ? STR("Kick Rate L") : STR("Kick Rate R"));
+            bool leg = flag || rate > 0.01;
+            kick_peak_measure(pawn, mesh, driver, side, leg, leg, "flat", flag, rate);
+        }
+    }
+
+    void feet_kick_tick(const hsvr::Config& cfg, UObject* pawn)
+    {
+        using namespace hsvr;
+        if (!pawn) return;
+        const double now = now_seconds();
+        for (int side = 0; side < 2; ++side)
+        {
+            bool flag = kicking_flag(pawn, side);
+            bool kicking = cfg.pose_feet_free_on_kick && (flag || now - g_kick_fired_at < cfg.pose_feet_kick_free_s);
+            // Only the leg the kick swings: the press window above frees both legs from the mod's pose, but the standing leg
+            // simulating went limp (rig round 8: its foot 11-37 cm off its pose). The game keeps that leg's Kick Rate up while
+            // it is out, past the flag (the same read as a foe's late kick contact).
+            g_feet[side].kick_leg = flag || read_number_variable(pawn, side == 0 ? STR("Kick Rate L") : STR("Kick Rate R")) > 0.01;
+            if (kicking != g_feet[side].kicking)
+                HSVR_LOG("Kick: %s leg %s", side == 0 ? "left" : "right", kicking ? "left to the game's kick" : "back on the mod's pose");
+            kick_peak_measure(pawn, g_pose.mesh, g_pose.driver, side, kicking || g_feet[side].kicking || g_feet[side].kick_leg, g_feet[side].kick_leg, "your", flag,
+                              read_number_variable(pawn, side == 0 ? STR("Kick Rate L") : STR("Kick Rate R")));
+            g_feet[side].kicking = kicking;
+        }
+    }
+
     bool body_tick(const hsvr::Config& cfg, UObject* pawn, UObject* driver, const hsvr::ControllerState& state, double heading, const hsvr::Vec3& actor)
     {
         using namespace hsvr;
@@ -5756,23 +5856,6 @@ namespace
                     }
                 }
             }
-        // The game's kick has a leg: the leg is left to it.
-        for (int side = 0; side < 2; ++side)
-        {
-            bool flag = bool_property(pawn, side == 0 ? STR("Kicking L") : STR("Kicking R"));
-            bool kicking = cfg.pose_feet_free_on_kick && (flag || now - g_kick_fired_at < cfg.pose_feet_kick_free_s);
-            if (kicking != g_feet[side].kicking)
-                HSVR_LOG("Kick: %s leg %s", side == 0 ? "left" : "right", kicking ? "left to the game's kick" : "back on the body solver");
-            g_feet[side].kicking = kicking;
-            // The drawn foot's speed (the game's kick animation moves it while the leg is released): body contacts of a
-            // kicking leg count at this speed, as a hand's count at the tracked hand's (player_body_contact_speed).
-            const Vec3 fp = socket_location(driver, bone_fname(side == 0 ? "foot_l" : "foot_r"));
-            FootState& F = g_feet[side];
-            if (F.drawn_t > 0.0 && now - F.drawn_t > 1e-4 && now - F.drawn_t < 0.2) F.drawn_v = (fp - F.drawn_prev) * (1.0 / (now - F.drawn_t));
-            else F.drawn_v = Vec3{};
-            F.drawn_prev = fp;
-            F.drawn_t = now;
-        }
         body::Output o = B.solver.solve(in);
         if (!o.valid) return false;
 
@@ -5928,6 +6011,7 @@ namespace
             // The chain probe also reads the plain flat game's own hand weapon (vanilla comparison, 2026-12-09); it
             // only measures (and pushes on hsvr.chain_kick), nothing else of the pose runs here.
             if (pawn && willie) chain_watch_tick(pawn);
+            if (pawn && willie && g_kbm.load()) flat_kick_measure(pawn); // read-only (kick rounds)
             return;
         }
         if (g_pose.pawn != pawn || g_pose.instance != instance)
@@ -5944,6 +6028,7 @@ namespace
         }
         // Dead, or both legs out: he falls (physics on) and nothing below poses him.
         if (g_pose.calibrated && injury_down_tick(cfg, pawn, mesh)) return;
+        feet_kick_tick(cfg, pawn); // the game's kick on his legs, whatever below poses him this tick
         HSVR_SUB_BEGIN(start_sub, "pose:start_to_room");
         // Keep his posed bodies posed, every frame. The game turns his physics on again after a spawn and when it rescales the
         // body, and that the game-side flag shows. But the bodies also end up simulating in the physics scene while the
@@ -5967,8 +6052,12 @@ namespace
         // 15 of 20 VR runs, flat 4 of 4 held). Test: hsvr.arm_hang_physics 0 = the old posed pendulum.
         bool hang[2] = {false, false};
         for (int side = 0; side < 2; ++side) hang[side] = g_arm_hang_physics && g_inj.pawn == pawn && g_inj.arm[side] == 2;
-        if (game_on) set_simulate(mesh, false), g_arm_hanging[0] = g_arm_hanging[1] = false;
-        else if (g_posed_lock && !hang[0] && !hang[1])
+        // A leg the game's kick has (feet_kick_tick) simulates from the thigh down, as every flat leg does: the game's own leg
+        // physics pulls it to the kick pose, so it lands as a jointed leg of its own mass, not a kinematic ram.
+        bool kick_sim[2] = {false, false};
+        for (int side = 0; side < 2; ++side) kick_sim[side] = cfg.pose_kick_leg_physics && g_feet[side].kick_leg;
+        if (game_on) set_simulate(mesh, false), g_arm_hanging[0] = g_arm_hanging[1] = false, g_leg_kick_sim[0] = g_leg_kick_sim[1] = false;
+        else if (g_posed_lock && !hang[0] && !hang[1] && !kick_sim[0] && !kick_sim[1])
         {
             Call k(mesh, STR("SetAllBodiesSimulatePhysics"));
             k.flag(STR("bNewSimulate"), false);
@@ -5993,8 +6082,8 @@ namespace
             };
             for (const char* b : {"pelvis", "spine_01", "spine_02", "spine_03", "spine_04", "spine_05", "clavicle_l", "clavicle_r"}) body_off(b);
             below_off("neck_01");
-            below_off("thigh_l");
-            below_off("thigh_r");
+            if (!kick_sim[0]) below_off("thigh_l");
+            if (!kick_sim[1]) below_off("thigh_r");
             if (!hang[0]) below_off("upperarm_l");
             if (!hang[1]) below_off("upperarm_r");
         }
@@ -6014,6 +6103,23 @@ namespace
             else if (!hang[side] && g_arm_hanging[side])
                 HSVR_LOG("Injury: your %s arm is yours again (posed)", side == 0 ? "left" : "right");
             g_arm_hanging[side] = hang[side];
+        }
+        for (int side = 0; side < 2; ++side)
+        {
+            const char* thigh = side == 0 ? "thigh_l" : "thigh_r";
+            if (kick_sim[side] && (!g_leg_kick_sim[side] || is_simulating(mesh, thigh) != 1))
+            {
+                Call k(mesh, STR("SetAllBodiesBelowSimulatePhysics"));
+                k.name(STR("InBoneName"), bone_fname(thigh));
+                k.flag(STR("bNewSimulate"), true);
+                k.flag(STR("bIncludeSelf"), true);
+                k.run();
+                injury_keep_cut_bodies_off(mesh);
+                if (!g_leg_kick_sim[side]) HSVR_LOG("Kick: your %s leg simulates (the game's kick drives it, as in flat)", side == 0 ? "left" : "right");
+            }
+            else if (!kick_sim[side] && g_leg_kick_sim[side])
+                HSVR_LOG("Kick: your %s leg is posed again", side == 0 ? "left" : "right");
+            g_leg_kick_sim[side] = kick_sim[side];
         }
         if (now - g_pose.last_check >= 0.5)
         {
@@ -6466,7 +6572,7 @@ namespace
                 }
             }
         }
-        if (bool_property(pawn, STR("Kick Cooldown")) || bool_property(pawn, STR("Kicking L")) || bool_property(pawn, STR("Kicking R")))
+        if (bool_property(pawn, STR("Kick Cooldown")) || kicking_flag(pawn, 0) || kicking_flag(pawn, 1))
         {
             HSVR_LOG("Kick: %s, still kicking or cooling down, no kick", how);
             return;
@@ -6475,7 +6581,7 @@ namespace
         pawn->ProcessEvent(kick, block.data());
         g_kick_fired_at = now_seconds();
         g_count_kicks.fetch_add(1);
-        HSVR_LOG("Kick: %s: Kick Event (kicking L %d R %d)", how, (int)bool_property(pawn, STR("Kicking L")), (int)bool_property(pawn, STR("Kicking R")));
+        HSVR_LOG("Kick: %s: Kick Event (kicking L %d R %d)", how, (int)kicking_flag(pawn, 0), (int)kicking_flag(pawn, 1));
     }
 
     // Left stick click and right stick up/down, as Blade & Sorcery has them (Matthew 2026-12-07: "kicking and
@@ -16602,11 +16708,148 @@ namespace
                            weapon->GetName().c_str(), victim->GetName().c_str(), path, cfg.weapon_windup_window_s, k, length(v), length(j), g_hand_rel_v[side] * 100.0);
     }
 
+    // ---- Damage-call log (hsvr.log_dcd 1; read-only, tests only) -------------------------------
+    // Logs every Willie 'Deal Complex Damage' call with all its parameters, and his health and
+    // consciousness before and after it (a kick's damage path, flat vs VR: thread mo5qop round 5).
+    std::string narrow(const std::wstring& w);
+    std::atomic<bool> g_dcd_log{false};
+    struct DcdFrame
+    {
+        UObject* who;
+        double h, c;
+        int serial;
+    };
+    std::vector<DcdFrame> g_dcd_stack;
+    int g_dcd_serial = 0;
+
+    std::string fn_params_string(UFunction* fn, uint8_t* locals)
+    {
+        const int parms = (int)fn->GetParmsSize();
+        std::string s;
+        for (FProperty* p : fn->ForEachProperty())
+        {
+            if (p->GetOffset_Internal() >= parms) continue;
+            auto kind = p->GetClass().GetName();
+            uint8_t* at = locals + p->GetOffset_Internal();
+            char buf[160];
+            buf[0] = 0;
+            if (kind == STR("DoubleProperty") || kind == STR("FloatProperty") || kind == STR("IntProperty") || kind == STR("ByteProperty"))
+                snprintf(buf, sizeof buf, "%g", read_param_number(locals, p));
+            else if (kind == STR("BoolProperty"))
+                snprintf(buf, sizeof buf, "%d", (int)read_param_bool(locals, p));
+            else if (kind == STR("NameProperty"))
+                snprintf(buf, sizeof buf, "%s", narrow(reinterpret_cast<FName*>(at)->ToString()).c_str());
+            else if (kind == STR("ObjectProperty"))
+            {
+                UObject* o = *reinterpret_cast<UObject**>(at);
+                std::string on = o ? narrow(o->GetName()) : std::string("none");
+                if (o)
+                {
+                    Call oc(o, STR("GetOwner"));
+                    if (oc.run() && oc.object_result()) on += " of " + narrow(oc.object_result()->GetName());
+                }
+                snprintf(buf, sizeof buf, "%s", on.c_str());
+            }
+            else if (kind == STR("StructProperty"))
+            {
+                hsvr::Vec3 v = read_param_vec(locals, p);
+                snprintf(buf, sizeof buf, "(%.0f %.0f %.0f |%.0f|)", v.x, v.y, v.z, hsvr::length(v));
+            }
+            else
+                continue;
+            s += (s.empty() ? "" : ", ") + narrow(p->GetName()) + " " + buf;
+        }
+        return s;
+    }
+
+    // hsvr.log_call <Willie_BP function name>: logs every call of it on any Willie with its parameters and the
+    // knee meters (read-only; e.g. "Restore Bone": which part, how much, from where). Hooked once per name.
+    std::vector<std::wstring> g_log_call_names;
+    void log_call_pre(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
+    {
+        UFunction* fn = static_cast<UFunction*>(custom_data);
+        UObject* who = context.Context;
+        uint8_t* locals = context.TheStack.Locals();
+        if (!fn || !who || !locals) return;
+        HSVR_LOG("Call: %ls %ls(%s) [Leg R Dislocation State %.5f, Leg L %.5f, Left Foot Sound %.1f, Right Foot Sound %.1f]", who->GetName().c_str(), fn->GetName().c_str(),
+                 fn_params_string(fn, locals).c_str(), read_number_variable(who, STR("Leg R Dislocation State")), read_number_variable(who, STR("Leg L Dislocation State")),
+                 read_number_variable(who, STR("Left Foot Sound")), read_number_variable(who, STR("Right Foot Sound")));
+    }
+    void log_call_post(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
+    {
+        UFunction* fn = static_cast<UFunction*>(custom_data);
+        UObject* who = context.Context;
+        if (!fn || !who) return;
+        HSVR_LOG("Call: %ls %ls done [Leg R Dislocation State %.5f, Leg L %.5f]", who->GetName().c_str(), fn->GetName().c_str(), read_number_variable(who, STR("Leg R Dislocation State")),
+                 read_number_variable(who, STR("Leg L Dislocation State")));
+    }
+    void log_call_install(const std::wstring& name)
+    {
+        for (auto& n : g_log_call_names)
+            if (n == name) return;
+        std::wstring path = STR("/Game/Character/Blueprints/Willie_BP.Willie_BP_C:") + name;
+        UFunction* fn = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, path.c_str());
+        if (!fn)
+        {
+            HSVR_LOG("Call: no Willie_BP function %ls", name.c_str());
+            return;
+        }
+        g_log_call_names.push_back(name);
+        UObjectGlobals::RegisterHook(fn, &log_call_pre, &log_call_post, fn);
+        HSVR_LOG("Call: logging every %ls", name.c_str());
+    }
+
+    void dcd_log_pre(Unreal::UnrealScriptFunctionCallableContext& context, UFunction* fn)
+    {
+        UObject* who = context.Context;
+        uint8_t* locals = context.TheStack.Locals();
+        if (!fn || !who || !locals) return;
+        std::string s = fn_params_string(fn, locals);
+        DcdFrame f{who, read_number_variable(who, STR("Health")), read_number_variable(who, STR("Consciousness")), ++g_dcd_serial};
+        g_dcd_stack.push_back(f);
+        HSVR_LOG("DCD #%d: %ls's Deal Complex Damage (depth %d; health %.2f, consciousness %.2f, Last Complex Damage Impulse %.0f, Last Damage Taken %.1f, "
+                 "Kicking  L %g, Kicking  R %g): %s",
+                 f.serial, who->GetName().c_str(), (int)g_dcd_stack.size(), f.h, f.c, read_number_variable(who, STR("Last Complex Damage Impulse")),
+                 read_number_variable(who, STR("Last Damage Taken")), read_number_variable(who, STR("Kicking  L")), read_number_variable(who, STR("Kicking  R")), s.c_str());
+    }
+
+    void dcd_log_post(Unreal::UnrealScriptFunctionCallableContext& context, UFunction* fn)
+    {
+        if (g_dcd_stack.empty()) return;
+        DcdFrame f = g_dcd_stack.back();
+        g_dcd_stack.pop_back();
+        UObject* who = context.Context;
+        if (!who || who != f.who) return;
+        std::string outs;
+        uint8_t* locals = context.TheStack.Locals();
+        if (fn && locals)
+        {
+            const int parms = (int)fn->GetParmsSize();
+            for (FProperty* p : fn->ForEachProperty())
+            {
+                if (p->GetOffset_Internal() >= parms) continue;
+                std::wstring n = p->GetName();
+                if (n.find(STR("Out")) == std::wstring::npos && n.find(STR("Hit Rigidity")) == std::wstring::npos && n.find(STR("Lower Threshold Hit")) == std::wstring::npos)
+                    continue;
+                auto kind = p->GetClass().GetName();
+                char buf[64];
+                if (kind == STR("BoolProperty")) snprintf(buf, sizeof buf, "%d", (int)read_param_bool(locals, p));
+                else if (kind == STR("DoubleProperty") || kind == STR("FloatProperty")) snprintf(buf, sizeof buf, "%g", read_param_number(locals, p));
+                else continue;
+                outs += (outs.empty() ? "" : ", ") + narrow(n) + " " + buf;
+            }
+        }
+        double h = read_number_variable(who, STR("Health")), c = read_number_variable(who, STR("Consciousness"));
+        HSVR_LOG("DCD #%d: -> %ls health %.2f -> %.2f, consciousness %.2f -> %.2f, Last Damage Taken %.1f, Sustained Damage %.1f%s%s", f.serial, who->GetName().c_str(), f.h, h,
+                 f.c, c, read_number_variable(who, STR("Last Damage Taken")), read_number_variable(who, STR("Sustained Damage")), outs.empty() ? "" : "; out: ", outs.c_str());
+    }
+
     // Watches every 'Deal Complex Damage' a Willie gets: the player's fist hits are learnt (and logged).
     void punch_watch_hook(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
     {
         gc_sync();
         HSVR_PROF(PerfPunchPre);
+        if (g_dcd_log.load()) dcd_log_pre(context, static_cast<UFunction*>(custom_data));
         if (g_elbow_calling.load()) return;
         UFunction* fn = static_cast<UFunction*>(custom_data);
         if (g_kbm.load())
@@ -16766,10 +17009,11 @@ namespace
     }
 
     // After his Deal Complex Damage: what the blow (or touch) did to him.
-    void punch_watch_post(Unreal::UnrealScriptFunctionCallableContext& context, void*)
+    void punch_watch_post(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
     {
         gc_sync();
         HSVR_PROF(PerfPunchPost);
+        if (g_dcd_log.load()) dcd_log_post(context, static_cast<UFunction*>(custom_data));
         if (!g_punch_victim || context.Context != g_punch_victim) return;
         UObject* w = g_punch_victim;
         g_punch_victim = nullptr;
@@ -28500,10 +28744,10 @@ namespace
         }
         std::wstring b = my_bone.ToString();
         if (!is_leg_bone_name(b)) return false;
-        if (g_feet[0].kicking || g_feet[1].kicking || bool_property(pawn, STR("Kicking L")) || bool_property(pawn, STR("Kicking R")) ||
+        if (g_feet[0].kicking || g_feet[1].kicking || kicking_flag(pawn, 0) || kicking_flag(pawn, 1) ||
             hsvr::now_seconds() - g_kick_fired_at < cfg.pose_feet_kick_free_s)
             return false;
-        if (him && (bool_property(him, STR("Kicking L")) || bool_property(him, STR("Kicking R")))) return false;
+        if (him && (kicking_flag(him, 0) || kicking_flag(him, 1))) return false;
         // His kick still landing as its timeline ends (Kicking already cleared): the game keeps Kick Cooldown set from the kick's
         // start until after it (Willie's event graph, cleared by the finish delay) and Kick Rate L/R up while the leg is out.
         // Test txot25 r1: three kick contacts (thigh 1049, calf 2730/2790) were zeroed here as walk-ons, so the flat game's blow,
@@ -28830,24 +29074,23 @@ namespace
             v_mine = stab_ctrl_velocity(arm_side);
             arm_note = " [tracked hand + arm]";
         }
-        // Your leg in a kick (the game's kick animation has it): the posed foot's physics body reads 34-338 cm/s while the
-        // drawn foot moves 1500-1800 (playtest 2026-12-09 06:08, 14 kicks cut e.g. 1522 -> 206, no damage). Counted at the
-        // drawn foot's speed with the leg's mass behind it (thigh + calf + foot of his own skeleton), as the flat game's
-        // simulated leg brings it; the game's own limb-hit rule then scores it.
-        if (arm_side < 0 && mine_self && cfg.player_body_contact_kick)
+        // Your leg in a kick (the game's kick animation has it): the game's own contact impulse stands, as flat's. The speed
+        // cap above exists because a posed (kinematic) part's push-out follows penetration, not speed; but a kicking leg IS
+        // moved by the game's kick, and the man kicked scores the blow by his own rule (impulse clamped to 1500 standing,
+        // limb gate, the kick's x3 rigidity), which is all a flat kick gets too. Any cap measured from speeds lost it: the
+        // posed foot reads 0 cm/s (playtest 2026-12-13 evening, every kick cut e.g. 7029 -> 200), and even the drawn foot's
+        // speed gave closing speeds of 6-650 cm/s once his part was already moving off (rig round 3: 9723 -> 50).
+        // In either mesh's event: a kick landing is mostly reported in HIS.
+        if (arm_side < 0 && cfg.player_body_contact_kick)
         {
             const std::wstring mb = my_bone.ToString();
             const int leg = is_leg_bone_name(mb) ? (mb.find(STR("_l")) != std::wstring::npos ? 0 : mb.find(STR("_r")) != std::wstring::npos ? 1 : -1) : -1;
-            if (leg >= 0 && g_feet[leg].kicking)
+            if (leg >= 0 && g_feet[leg].kick_leg)
             {
-                UObject* mm = object_property(pawn, STR("Mesh"));
-                const char* L = leg == 0 ? "_l" : "_r";
-                double legm = 0.0;
-                for (const char* b : {"thigh", "calf", "foot"})
-                    legm += body_part_mass(mm, bone_fname((std::string(b) + L).c_str()));
-                if (legm > m_mine) m_mine = legm * (std::max)(0.0, cfg.player_body_contact_mass_scale);
-                v_mine = g_feet[leg].drawn_v;
-                arm_note = " [kicking leg: drawn foot + leg]";
+                if (cfg.player_body_contact_log && raw >= 100.0)
+                    HSVR_LOG_EVERY(0.2, "Body contact: your %ls %s %ls's %ls: impulse %.0f kept [kicking leg: the game's kick]", mb.c_str(),
+                                   mine_self ? "hit by" : "into", (mine_self ? other : self)->GetName().c_str(), his_bone.ToString().c_str(), raw);
+                return;
             }
         }
         double mu = m_mine * m_his / (m_mine + m_his);
@@ -36070,7 +36313,7 @@ namespace
         snprintf(b, sizeof b, ",%d", g_two.active ? 1 : 0);
         row += b;
         num(read_number_variable(pawn, STR("Stamina"))), num(read_number_variable(pawn, STR("Aim Swing Speed")));
-        snprintf(b, sizeof b, ",%d,%d,%d", (int)bool_property(pawn, STR("Kicking L")), (int)bool_property(pawn, STR("Kicking R")), (int)bool_property(pawn, STR("Fallen")));
+        snprintf(b, sizeof b, ",%d,%d,%d", (int)kicking_flag(pawn, 0), (int)kicking_flag(pawn, 1), (int)bool_property(pawn, STR("Fallen")));
         row += b;
         num(read_number_variable(pawn, STR("R Sheath Slot Concrete"))), num(read_number_variable(pawn, STR("L Sheath Slot Concrete")));
         // Which skeleton moves: the driver (ABP_Willie, where the arm pose is written) and the visible
@@ -36521,8 +36764,8 @@ namespace
             if (g_two.active) fr.flags |= 2;
             if (bool_property(pawn, STR("Slomo Active"))) fr.flags |= 4;
             if (bool_property(pawn, STR("Fallen"))) fr.flags |= 8;
-            if (bool_property(pawn, STR("Kicking L"))) fr.flags |= 16;
-            if (bool_property(pawn, STR("Kicking R"))) fr.flags |= 32;
+            if (kicking_flag(pawn, 0)) fr.flags |= 16;
+            if (kicking_flag(pawn, 1)) fr.flags |= 32;
             if (g_button_crouch_on) fr.flags |= 64;
             if (st.active && !st.focused) fr.flags |= 128;
             static UObject* slot_ptr[2] = {nullptr, nullptr};
@@ -37387,6 +37630,13 @@ namespace
     //    by the game's own rule (x his skill, Send Threat Location R).
     //  - riposte: a parry whose Parry Rate reached 0.25 fills his attack countdown (Change Attack Rate 1),
     //    so the game starts his next swing at once.
+    hsvr::Vec3 foe_pelvis(UObject* foe)
+    {
+        static const FName pelvis(STR("pelvis"), FNAME_Add);
+        UObject* fm = object_property(foe, STR("Mesh"));
+        return fm ? socket_location(fm, pelvis) : actor_location(foe);
+    }
+
     struct FoeGuard
     {
         double last_blow = 0.0, slip_until = 0.0, rate_peak = 0.0, gx = 0.0, gy = 0.0, acc = 0.0, acc_t = 0.0;
@@ -37402,7 +37652,7 @@ namespace
         // sprint before it (so it is left as it was), and where he stood.
         bool side_on = false, side_was_sprinting = false, side_was_dodging = false, side_fast_done = false;
         double side_next = 0.0, side_log_t = 0.0, side_acc0 = -1.0; // side_acc0: his MaxAcceleration before the step (-1 = not taken)
-        hsvr::Vec3 side_to, side_from;
+        hsvr::Vec3 side_to, side_from, side_pelvis0; // side_pelvis0: his ragdoll pelvis when the step began
         // What the blow did (foe_blow_touch/_bone): when your blade first met his weapon or his hands/forearms behind it, and
         // first touched the rest of his body (s after the blow was seen coming, -1 = not), that bone, and his health then.
         bool open = false;
@@ -37432,6 +37682,10 @@ namespace
     double g_attack_into = 0.0, g_holds = 0.0, g_back_steps = 0.0, g_block_ripostes = 0.0; // tests: foe_attack_into, foe_holds, foe_back_steps, foe_block_ripostes
     double g_swing_recoil = 0.0, g_swing_abort = 0.0, g_swing_chain = 0.0;               // tests: foe_swing_recoil, foe_swing_abort, foe_swing_chain
     std::unordered_map<UObject*, FoeGuard> g_guard; // by foe pawn
+    // Tests only (hsvr.foe_front): when a foe was last put in place with his body's physics off. A step asked for while
+    // his body is still settling measures the placement, not his feet (rig r2/r3: 3 of 4 back-steps began 33-35 ms
+    // after a placement, one was placed again mid-step).
+    std::unordered_map<UObject*, double> g_foe_placed_at;
     double g_slips = 0.0, g_parries = 0.0, g_parried = 0.0, g_ripostes = 0.0; // tests: foe_slips, foe_parries, foe_parried, foe_ripostes
     double g_point_beats = 0.0, g_point_sides = 0.0, g_point_weaves = 0.0; // tests: foe_point_beats, foe_point_sides, foe_point_weaves
     double g_point_side_cm = 0.0; // test: foe_point_side_cm, total cm his steps off your point's line took him sideways
@@ -37575,7 +37829,7 @@ namespace
                         const hsvr::Vec3* from = nullptr, double speed = -1.0, bool thrust = false)
     {
         const hsvr::Config& cfg = hsvr::config();
-        static bool tracked = on_freed([] { erase_gone_keys(g_guard); });
+        static bool tracked = on_freed([] { erase_gone_keys(g_guard); erase_gone_keys(g_foe_placed_at); });
         (void)tracked;
         double now = hsvr::now_seconds();
         FoeGuard& g = g_guard[foe];
@@ -37595,8 +37849,11 @@ namespace
             // B&S TryToDodge for a thrust on course (your point, or any blade driven along its own length at foe_hold_speed_min
             // or faster): chance 0.5 at full health to 1 at 60% lost, per physics step while it is <= 0.56 s away (so near-certain),
             // here one roll of 1 - (1 - p)^foe_back_step_rolls; not while he strikes (B&S: no dodge while attacking).
-            auto back_step_roll = [&]() {
-                if (!(cfg.foe_back_step_cm > 0.0) || speed < cfg.foe_hold_speed_min || !ai || !threat_at || !from || fallen || seq == 3.0) return false;
+            // strike_ends: he holds and guards this blow, and his guard takes over from his strike (the guard puts his attack
+            // back to its start, ai_defend_after_tick), so a strike under way does not stop the step (rig r3: 16 of 17 cuts came
+            // while his attack step was 3, and not one cut got a back-step).
+            auto back_step_roll = [&](bool strike_ends) {
+                if (!(cfg.foe_back_step_cm > 0.0) || speed < cfg.foe_hold_speed_min || !ai || !threat_at || !from || fallen || (seq == 3.0 && !strike_ends)) return false;
                 double h = read_number_variable(foe, STR("Health"));
                 double lost = h >= 0.0 ? std::clamp((100.0 - h) / 60.0, 0.0, 1.0) : 0.0;
                 double p = 0.5 + 0.5 * lost;
@@ -37621,7 +37878,7 @@ namespace
                 // A thrust on course (your point coming at foe_hold_speed_min or faster, not a point walked in): B&S's NPC steps
                 // straight back from it (TryToDodge: chance 0.5 at full health to 1 at 60% health lost, rolled again every
                 // physics step while it is <= 0.56 s away), even while he guards it. It takes the place of the step to the side.
-                if (back_step_roll()) g.point_mask = (g.point_mask & ~2) | 8, g.back = true;
+                if (back_step_roll(false)) g.point_mask = (g.point_mask & ~2) | 8, g.back = true;
                 g.beat_side = gx >= 0.0 ? 1.0 : -1.0;
                 g.beat_s = cfg.foe_point_beat_s / (0.5 + 0.5 * skill);
             }
@@ -37673,7 +37930,7 @@ namespace
                         if (FProperty* ap = prop_chain(foe, STR("Aim Vector"))) read_three(reinterpret_cast<uint8_t*>(foe) + ap->GetOffset_Internal(), ap, av);
                         guard_in_way = std::hypot(av[0] - gx, av[1] - gy) <= 45.0 * (std::max)(0.2, skill);
                     }
-                    if (!guard_in_way && back_step_roll()) g.point_mask = (g.point_mask & ~2) | 8, g.back = true;
+                    if (!guard_in_way && back_step_roll(danger >= 0.0)) g.point_mask = (g.point_mask & ~2) | 8, g.back = true;
                     g.cut_answers = true;
                     g.act = (g.point_mask & 1) ? ((g.point_mask & 4) ? 3 : 1) : ((g.point_mask & 4) ? 2 : 0);
                     if (n >= 2) g_cut_multi += 1.0;
@@ -37716,7 +37973,10 @@ namespace
                 if (ai)
                 {
                     if (!(g.point_mask & 8)) set_variable(ai, STR("Strafing Intent"), 1.0);
-                    if (cfg.foe_point_side_cm > 0.0 && threat_at && from && !fallen)
+                    auto placed = g_foe_placed_at.find(foe);
+                    bool just_placed = placed != g_foe_placed_at.end() && now - placed->second < 0.6;
+                    if (just_placed) HSVR_LOG("Guard: %ls was put in place by the test %.2f s ago: no step this time", foe->GetName().c_str(), now - placed->second);
+                    if (cfg.foe_point_side_cm > 0.0 && threat_at && from && !fallen && !just_placed)
                     {
                         hsvr::Vec3 f = actor_location(foe);
                         double dx = f.x - from->x, dy = f.y - from->y, dl = std::hypot(dx, dy);
@@ -37732,6 +37992,7 @@ namespace
                                 g.side_acc0 = -1.0;
                             }
                             g.side_on = true, g.side_next = 0.0, g.side_from = f, g.side_fast_done = false, g.side_log_t = 0.0;
+                            g.side_pelvis0 = foe_pelvis(foe);
                             g.side_to = {f.x + px * sgn * cfg.foe_point_side_cm, f.y + py * sgn * cfg.foe_point_side_cm, f.z};
                             // Back-step from your thrust: straight away from you instead.
                             if (g.point_mask & 8) g.side_to = {f.x + dx / dl * cfg.foe_back_step_cm, f.y + dy / dl * cfg.foe_back_step_cm, f.z};
@@ -37868,12 +38129,16 @@ namespace
                                 if (FProperty* rp = st.param(STR("ReturnValue"))) status = (int)*(st.buffer.data() + rp->GetOffset_Internal());
                         }
                         double side_v = sl > 1.0 ? (v[0] * sx + v[1] * sy) / sl : 0.0;
+                        // His body against his capsule: the capsule is what his feet's walk moves; the pelvis is where he is.
+                        hsvr::Vec3 pv = foe_pelvis(foe);
+                        double pmoved = sl > 1.0 ? ((pv.x - g.side_pelvis0.x) * sx + (pv.y - g.side_pelvis0.y) * sy) / sl : 0.0;
+                        double cap_pel = std::hypot(f.x - pv.x, f.y - pv.y);
                         uint8_t* mode = value_ptr<uint8_t>(ai, STR("Combat Behavior"));
-                        HSVR_LOG("Guard: %ls's step +%.2f s: %.0f of %.0f cm, speed %.0f cm/s (%.0f toward the spot), MaxWalkSpeed %.0f, MaxAcceleration %.0f (game's %.0f), "
+                        HSVR_LOG("Guard: %ls's step +%.2f s: %.0f of %.0f cm (pelvis %.0f cm, capsule %.0f cm from it), speed %.0f cm/s (%.0f toward the spot), MaxWalkSpeed %.0f, MaxAcceleration %.0f (game's %.0f), "
                                  "GroundFriction %.1f, BrakingDecelerationWalking %.0f, "
                                  "move status %d, Sprinting %d Dodging %d, mode %d, attack step %.0f, Stamina %.0f, Aim Swing Speed %.0f, Walk Speed Rate Run %.2f, "
                                  "Running Speed Rate %.2f, Equipment Weight To Strength %.2f",
-                                 foe->GetName().c_str(), now - g.start, moved, sl, std::hypot(v[0], v[1]), side_v, mws, acc, g.side_acc0, fric, brake, status,
+                                 foe->GetName().c_str(), now - g.start, moved, sl, pmoved, cap_pel, std::hypot(v[0], v[1]), side_v, mws, acc, g.side_acc0, fric, brake, status,
                                  bool_property(ai, STR("Sprinting")) ? 1 : 0, bool_property(foe, STR("Dodging")) ? 1 : 0, mode ? (int)*mode : -1,
                                  read_number_variable(ai, STR("Attack Sequence")), read_number_variable(foe, STR("Stamina")),
                                  read_number_variable(foe, STR("Aim Swing Speed")), read_number_variable(foe, STR("Walk Speed Rate Run")),
@@ -37905,9 +38170,11 @@ namespace
                     hsvr::Vec3 f = actor_location(foe);
                     double sx = g.side_to.x - g.side_from.x, sy = g.side_to.y - g.side_from.y, sl = std::hypot(sx, sy);
                     double moved = sl > 1.0 ? ((f.x - g.side_from.x) * sx + (f.y - g.side_from.y) * sy) / sl : 0.0;
+                    hsvr::Vec3 pv = foe_pelvis(foe);
+                    double pmoved = sl > 1.0 ? ((pv.x - g.side_pelvis0.x) * sx + (pv.y - g.side_pelvis0.y) * sy) / sl : 0.0;
                     g_point_side_cm += moved;
-                    HSVR_LOG("Guard: %ls's %s your %s line done: %.0f cm toward the %s spot (%.0f cm away)", foe->GetName().c_str(), g.back ? "step back from" : "step off",
-                             g.act == 4 ? "point's" : "blade's", moved, g.back ? "back" : "side", sl);
+                    HSVR_LOG("Guard: %ls's %s your %s line done: %.0f cm toward the %s spot (%.0f cm away; pelvis %.0f cm)", foe->GetName().c_str(), g.back ? "step back from" : "step off",
+                             g.act == 4 ? "point's" : "blade's", moved, g.back ? "back" : "side", sl, pmoved);
                 }
             }
             bool slip = now < g.slip_until;
@@ -40800,6 +41067,8 @@ namespace
     {
         if (g_watch_words.empty()) return;
         UObject* pawn = g_pose.pawn;
+        // Flat (keyboard) mode: no posed pawn, so the player's own pawn (it had kept watching the last posed one, frozen).
+        if (g_kbm.load() || !pawn) find_pawn_mesh(&pawn);
         // The fourth: his animation blueprint (ABP_Willie on his DriverSkeleton), whose own variables pick the
         // poses the game blends in (playtest 2026-11-23 17:10: "a vomit-like animation" each time a pavise
         // went on or off, nothing of the mod's in the log at those times).
@@ -46177,6 +46446,21 @@ namespace
                 HSVR_LOG("Watch: %d words", (int)g_watch_words.size());
                 continue;
             }
+            if (entry.command.rfind("hsvr.log_call ", 0) == 0)
+            {
+                // hsvr.log_call Restore Bone: every call of that Willie_BP function, with its parameters (read-only)
+                std::string n = entry.command.substr(14);
+                log_call_install(std::wstring(n.begin(), n.end()));
+                continue;
+            }
+            if (entry.command.rfind("hsvr.log_dcd ", 0) == 0)
+            {
+                // hsvr.log_dcd 1|0: every Willie Deal Complex Damage call with its parameters and what it did (read-only)
+                g_dcd_log.store(atoi(entry.command.c_str() + 13) != 0);
+                g_dcd_stack.clear();
+                HSVR_LOG("Script: hsvr.log_dcd %d", (int)g_dcd_log.load());
+                continue;
+            }
             if (entry.command.rfind("hsvr.joint_trace ", 0) == 0)
             {
                 g_joint_trace.store(atoi(entry.command.c_str() + 17) != 0);
@@ -46935,6 +47219,15 @@ namespace
                         HSVR_LOG("Script: hsvr.foe_front: %ls left where it is (%s)", foe->GetName().c_str(), room_alive(foe, foes) ? "not the nearest live foe" : "out of the fight");
                         continue;
                     }
+                    // Not while he is stepping away from a blow: a placement mid-step was read as his step (rig r3 thrust,
+                    // 100.73 s); his next placement comes with the next line.
+                    if (auto gs = g_guard.find(foe); gs != g_guard.end() && gs->second.side_on)
+                    {
+                        HSVR_LOG("Script: hsvr.foe_front: %ls left where it is (a step of his under way)", foe->GetName().c_str());
+                        ++moved;
+                        continue;
+                    }
+                    g_foe_placed_at[foe] = hsvr::now_seconds();
                     UObject* fm = object_property(foe, STR("Mesh"));
                     // As room_place_foes: his body stops simulating while he is moved and comes back to
                     // physics at rest (room_settle_foes). Moved while simulating, the pose drives saw the
