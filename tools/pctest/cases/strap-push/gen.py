@@ -49,4 +49,6 @@ for mode, who in (("flat", "me"), ("vr", "sm"), ("vrc", "smc")):
         s.append(f"{t:.1f}:quit")
         open(f"steps-{name}.txt", "w").write("\n".join(s) + "\n")
         lines.append(f"{name}|steps-{name}.txt")
+lines += ["# Visible forearm drawn on the strapped shield (pose_mount_drawn_on_shield), on and off (steps-drawn_l.txt is hand-written).",
+          "drawn_l|steps-drawn_l.txt", "drawn_l_off|steps-drawn_l.txt|pose_mount_drawn_on_shield=0"]
 open("list.txt", "w").write("\n".join(lines) + "\n")

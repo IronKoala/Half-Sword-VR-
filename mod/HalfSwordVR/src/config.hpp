@@ -888,6 +888,9 @@ namespace hsvr
         // forearm together and the shield never shows off the forearm. Eases in from 1 cm to pose_hold_blocked_from_cm. 0 = the drawn
         // forearm stays on your controller and the pushed shield shows off it (r6: 15-37 cm in a bash).
         bool pose_mount_arm_rides = true;
+        // With pose_visible_post_physics: his visible forearm is drawn where the physics step left the strapped shield (flat draws
+        // the forearm the shield is locked to from the physics), so the shield never shows off the forearm. 0 = test switch.
+        bool pose_mount_drawn_on_shield = true;
         // The shield slides along the forearm to put the handle in the palm over about this long (time constant), never
         // in one jump (Matthew 2026-12-07: "it snaps into place. I don't like that"). 0 = in one step.
         double pose_mount_slide_s = 0.08;

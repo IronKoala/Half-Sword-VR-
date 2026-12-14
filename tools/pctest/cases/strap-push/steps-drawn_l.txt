@@ -1,0 +1,44 @@
+# Strapped light pavise on the LEFT forearm, left fist on its top handle (as in Dec 13 evening marker 4), then fast swings
+# (arm_move 3), a reach-and-walk into the passive foe (arm_move 6 + stick forward), then still. Records the visible forearm's
+# socket off the shield before (mount_drawn_gap_l) and after (mount_drawn_after_l) pose_mount_drawn_on_shield draws it on.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.6:hsvr.expect room_foes = 1 the one passive foe
+0.7:hsvr.fake_head_drop 0
+0.8:hsvr.player_immortal
+1:hsvr.squeeze 0 1
+1.5:hsvr.squeeze 0 0
+2.5:hsvr.clear_belt
+3:hsvr.give_weapon loadout left /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C
+3.5:hsvr.arm_move 1
+4.5:hsvr.wait mount_off_l >= 0 2 0 strapped on the left forearm
+5.0:hsvr.foe_front 90
+5.2:hsvr.expect mount_drawn_gap_l >= 0 (record) still, not gripped: visible forearm off the shield before, cm
+5.2:hsvr.expect mount_drawn_after_l >= 0 (record) still, not gripped: after, cm
+5.55:hsvr.trigger 0 1
+5.6:hsvr.squeeze 0 1
+6.5:hsvr.expect mount_handle_l >= 0 (record) the left fist on a handle (1)
+6.6:hsvr.expect mount_drawn_gap_l >= 0 (record) still, gripped: before, cm
+6.6:hsvr.expect mount_drawn_after_l >= 0 (record) still, gripped: after, cm
+6.8:hsvr.arm_move 3
+7.3:hsvr.expect mount_drawn_gap_l >= 0 (record) swinging 0.5 s: before, cm
+7.3:hsvr.expect mount_drawn_after_l >= 0 (record) swinging 0.5 s: after, cm
+7.7:hsvr.expect mount_drawn_gap_l >= 0 (record) swinging 0.9 s: before, cm
+7.7:hsvr.expect mount_drawn_after_l >= 0 (record) swinging 0.9 s: after, cm
+8.1:hsvr.expect mount_drawn_gap_l >= 0 (record) swinging 1.3 s: before, cm
+8.1:hsvr.expect mount_drawn_after_l >= 0 (record) swinging 1.3 s: after, cm
+8.1:hsvr.expect mount_off_l >= 0 (record) swinging 1.3 s: shield off its place (drive), cm
+9.8:hsvr.foe_front 60
+9.9:hsvr.arm_move 6
+9.9:hsvr.stick 0 1
+10.6:hsvr.expect mount_drawn_gap_l >= 0 (record) pushing into him 0.7 s: before, cm
+10.6:hsvr.expect mount_drawn_after_l >= 0 (record) pushing into him 0.7 s: after, cm
+11.4:hsvr.expect mount_drawn_gap_l >= 0 (record) pushing into him 1.5 s: before, cm
+11.4:hsvr.expect mount_drawn_after_l >= 0 (record) pushing into him 1.5 s: after, cm
+11.4:hsvr.expect mount_off_l >= 0 (record) pushing into him: shield off its place (drive), cm
+12.4:hsvr.stick -9 0
+12.4:hsvr.arm_move 1
+13.5:hsvr.expect mount_drawn_after_l < 3 still again: the visible forearm on the shield, cm
+13.5:hsvr.expect mount_off_l < 8 still again: the shield back on its place, cm
+13.6:hsvr.squeeze 0 0
+13.6:hsvr.trigger 0 0
+14.0:quit
