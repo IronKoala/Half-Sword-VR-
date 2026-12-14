@@ -96,18 +96,18 @@ One game at a time (the safe-install gate proof on copy F may be running: wait f
    Paste every output (one table per cell) into docs/research/pghcej/round5.md, plus for each cell 10 consecutive ticks around the
    flat log's biggest jointR ang and the VR log's ticks at the same t (lin, ang, turn, hand_burn). Push, report. Keep polling.
 
-ROUND 6 (11:50Z): analysis + decompile reading only, NO test games, NO install. Findings in HSVR-Private\stamina-cost-dec14\r6\
-(decompile quotes stay private); plain words + numbers in docs/research/pghcej/round6.md.
+ROUND 6 (11:50Z): analysis + game listing reading only, NO test games, NO install. Findings in HSVR-Private\stamina-cost-dec14\r6\
+(listing quotes stay private); plain words + numbers in docs/research/pghcej/round6.md.
 1. Flat giga's non-hand cost: in the r4a flat logs (all 8, giga first), mean and p90 over the traced stretch of EVERY variable the
    StaminaTrace line carries (all stamina/burn/swing vars, Lawnmower Rate etc.). Say which term makes flat giga's Stamina Burn 86/41
    when its hand burn is 2-4 (e.g. Stamina Burn Lower Body, Stamina Burn Dodge, Control Rotation Z Additional's term, or the swing
-   term's armour part). If the term's source isn't in the trace, find in the decompiled listing what feeds it.
+   term's armour part). If the term's source isn't in the trace, find in the game listing what feeds it.
 2. Physics check: rerun compare_replay.py (pghcej tip: now has --inertia, vector alpha, ang_nm, ia_nm) per cell on the r4a flat
    log + r5his + r5r3a logs, --from 0.5 --to 4.5, with --inertia = arming 0.0445, mace1h 0.1018 (kg m^2 about the game grip).
    Table per cell: flat ang_nm vs ia_nm, VR ang_nm vs ia_nm (ratios). Question: which side's joint torque matches what the
    weapon's own motion needs (I x alpha, plus the weapon's weight about the grip: arming ~1.56 kg x 9.81 x COM offset 0.093 m,
    mace 1.68 x 9.81 x 0.428 m)?
-3. Decompile: how the flat game holds a weapon on PhysicsConstraint R Hand (the BP that attaches a picked-up weapon: which bodies,
+3. Game listing: how the flat game holds a weapon on PhysicsConstraint R Hand (the BP that attaches a picked-up weapon: which bodies,
    bone names, constraint frames / where the pivot sits on the weapon and on the hand, linear/angular motion locked or limited,
    drives, projection, any SetConstraintReferenceFrame / SetConstraintReferencePosition). Then the mod's hold joint set-up (bs_drive_joint
    and where it is made: made_at / joint_in_item). Say whether both joints report GetConstraintForce about the same point on the
