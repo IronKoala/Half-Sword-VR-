@@ -2432,6 +2432,7 @@ namespace
     std::atomic<double> g_fake_thrust_pitch{60.0};
     hsvr::Vec3 g_fake_sheathe_axis{}; // hsvr.arm_move 12: the scabbard line the test hand lines the blade up with
     std::atomic<double> g_fake_thrust_up{-5.0};
+    std::atomic<double> g_fake_thrust_t0{0.0}; // hsvr.arm_move 10: when it was issued; the 2.5 s thrust cycle starts here (stab-mass: placements line up with thrusts)
     std::atomic<double> g_fake_thrust_side{0.0}; // hsvr.arm_move 10/22 5th number: the right hand this far to his right (- = left, cm; 27ijkn aim)
     std::atomic<double> g_fake_roll_deg[2]{0.0, 0.0}; // test aid hsvr.hand_roll: the fake hand turned about the forward axis
     std::atomic<double> g_fake_hand_shift[2][3]{}; // test aid hsvr.hand_to_foe_bone: the fake hand moved this far (world cm)
@@ -3703,7 +3704,7 @@ namespace
                 {
                     double v = (std::max)(20.0, g_fake_two_up.load());
                     double t_in = 42.0 / v;
-                    double t = std::fmod(now, 2.5);
+                    double t = std::fmod((std::max)(0.0, now - g_fake_thrust_t0.load()), 2.5);
                     double x = 20.0;
                     if (g_fake_two_up.load() < 1.0) t = 99.0; // speed 0: held back, aiming only
                     if (t < t_in) x = 20.0 + v * t;
@@ -49204,6 +49205,7 @@ namespace
                 int mode_arg = 0;
                 double a1 = 0, a2 = 0, a3 = 0, a4 = 0;
                 int got = sscanf(entry.command.c_str() + 14, "%d %lf %lf %lf %lf", &mode_arg, &a1, &a2, &a3, &a4);
+                if (mode_arg == 10) g_fake_thrust_t0.store(hsvr::now_seconds());
                 if ((mode_arg == 10 || mode_arg == 22) && got >= 5) g_fake_thrust_side.store(a4);
                 else if (mode_arg != 22) g_fake_thrust_side.store(0.0);
                 if (got >= 2) g_fake_two_up.store(a1);
