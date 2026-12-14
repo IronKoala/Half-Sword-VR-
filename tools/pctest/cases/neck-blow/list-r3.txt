@@ -1,0 +1,6 @@
+# r3 (thread puhxap): flat side cuts aimed at his neck (aim raised with Down_Mouse -10, foe 33/36/37 cm, three times the swings)
+# vs VR 45 cm, all with arm/stamina trace every 0.02 s. Flat reaching the neck is hit-and-miss (tries 1-4: 5 neck swings in 16 launches).
+flat_neck_long33|steps-flat_neck_long33.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1
+flat_neck_long36|steps-flat_neck_long36.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1
+flat_neck_long37|steps-flat_neck_long37.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1
+vr_neck_45|steps-vr_neck_45.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1

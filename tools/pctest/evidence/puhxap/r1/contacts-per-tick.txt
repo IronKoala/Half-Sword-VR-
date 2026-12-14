@@ -1,0 +1,197 @@
+=== foe 2147470021, log 1121.40-1121.80
+1121.433 Body hit: Willie_BP_C_2147470021 last hit impulse 0, health 98.2 -> 98.2, consciousness 79 -> 78, hit by limbs 0, by BP_Weapon_Tool_Hoe_B_C_2147469995.BaseMesh
+1121.459 Body hit: Willie_BP_C_2147470021 last hit impulse 0, health 98.2 -> 98.1, consciousness 78 -> 78, hit by limbs 0, by BP_Weapon_Tool_Hoe_B_C_2147469995.BaseMesh
+1121.489 Body hit: Willie_BP_C_2147470021 last hit impulse 0, health 98.1 -> 98.1, consciousness 78 -> 77, hit by limbs 0, by BP_Weapon_Tool_Hoe_B_C_2147469995.BaseMesh
+1121.514 Body hit: Willie_BP_C_2147470021 last hit impulse 0, health 98.1 -> 98.1, consciousness 77 -> 77, hit by limbs 0, by StaticMeshActor_307.StaticMeshComponent0
+1121.542 Body hit: Willie_BP_C_2147470021 last hit impulse 0, health 98.1 -> 98.1, consciousness 77 -> 77, hit by limbs 0, by BP_Weapon_Tool_Hoe_B_C_2147469995.BaseMesh
+1121.552 Hit buzz: ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147470021 (CharacterMesh0 bone neck_01) flesh, 4.5 m/s, impulse 1235, intensity 0.41 (speed 0.29, impulse 0.41), hands right, volume 0.49
+1121.552 CONTACTS n=1: neck_01/1235 (ctl speed 554 cm/s)
+1121.552 Wind-up: your right ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147470021: hand path 77 cm in 0.30 s -> x1.00 (velocity 926, impulse 1235; hand 497 cm/s)
+1121.569 Body hit: Willie_BP_C_2147470021 last hit impulse 0, health 98.1 -> 98.0, consciousness 77 -> 72, hit by limbs 0, by ModularWeaponBP_C_2147471860.Grip
+1121.579 Body contact: your lowerarm_r (5.1 kg) into Willie_BP_C_2147470021's Head (4.3 kg): impulse 2385 -> 523 (closing 225 cm/s, your part 595 cm/s, his 342 cm/s) [tracked hand + arm]
+1121.579 Body contact: your lowerarm_r into Willie_BP_C_2147470021's Head: impulse 253 kept (closing 158 cm/s, cap 366) [tracked hand + arm]
+1121.580 CONTACTS n=6: neck_01/214 neck_01/201 neck_01/322 neck_01/236 neck_01/253 neck_01/265 (ctl speed 595 cm/s)
+1121.598 Body hit: Willie_BP_C_2147470021 last hit impulse 523, health 98.0 -> 98.0, consciousness 72 -> 72, hit by limbs 0, by BP_Weapon_Tool_Hoe_B_C_2147469995.BaseMesh
+1121.608 Hit buzz: ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147470021 (CharacterMesh0 bone neck_01) flesh, 11.1 m/s, impulse 419, intensity 0.74 (speed 0.74, impulse 0.14), hands right, volume 0.86
+1121.608 CONTACTS n=5: neck_01/419 neck_01/416 neck_01/407 neck_01/1174 spine_05/1137 (ctl speed 634 cm/s)
+1121.609 Wind-up: your right ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147470021: hand path 115 cm in 0.30 s -> x1.00 (velocity 853, impulse 0; hand 666 cm/s)
+1121.609 CONTACTS n=1: neck_01/2623
+1121.611 CONTACTS n=2: spine_05/1376 neck_01/3273 (ctl speed 634 cm/s)
+1121.626 Body hit: Willie_BP_C_2147470021 last hit impulse 523, health 98.0 -> 95.0, consciousness 72 -> 72, hit by limbs 0, by ModularWeaponBP_C_2147471860.Grip
+1121.637 CONTACTS n=1: spine_05/655
+1121.638 CONTACTS n=2: clavicle_r/284 neck_01/2352
+1121.639 CONTACTS n=3: spine_05/1 clavicle_r/656 neck_01/1416
+1121.640 CONTACTS n=4: clavicle_r/513 neck_01/416 clavicle_r/229 neck_01/117
+1121.641 CONTACTS n=2: neck_02/388 clavicle_r/124 (ctl speed 649 cm/s)
+1121.658 Body hit: Willie_BP_C_2147470021 last hit impulse 523, health 95.0 -> 86.1, consciousness 72 -> 71, hit by limbs 0, by Willie_BP_C_2147470021.Box1
+1121.671 Wind-up: your right ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147470021: hand path 148 cm in 0.30 s -> x1.00 (velocity 684, impulse 0; hand 694 cm/s)
+1121.698 Body hit: Willie_BP_C_2147470021 last hit impulse 523, health 86.1 -> 75.5, consciousness 71 -> 70, hit by limbs 0, by Willie_BP_C_2147470021.Box1
+1121.727 Body hit: Willie_BP_C_2147470021 last hit impulse 139, health 75.5 -> 75.4, consciousness 70 -> 69, hit by limbs 0, by Willie_BP_C_2147472205.CharacterMesh0 (you)
+1121.753 Body hit: Willie_BP_C_2147470021 last hit impulse 139, health 75.4 -> 75.4, consciousness 69 -> 68, hit by limbs 0, by BP_Weapon_Tool_Hoe_B_C_2147469995.Weapon
+1121.779 Body hit: Willie_BP_C_2147470021 last hit impulse 139, health 75.4 -> 75.4, consciousness 68 -> 68, hit by limbs 0, by Willie_BP_C_2147470021.CharacterMesh0
+=== foe 2147470021, log 1125.40-1125.65
+1125.418 Body hit: Willie_BP_C_2147470021 last hit impulse 0, health 69.8 -> 69.8, consciousness 43 -> 43, hit by limbs 0, by BP_Weapon_Tool_Hoe_B_C_2147469995.BaseMesh
+1125.447 Body hit: Willie_BP_C_2147470021 last hit impulse 0, health 69.8 -> 69.7, consciousness 43 -> 43, hit by limbs 0, by BP_Weapon_Tool_Hoe_B_C_2147469995.BaseMesh
+1125.473 Body hit: Willie_BP_C_2147470021 last hit impulse 0, health 69.7 -> 69.7, consciousness 43 -> 43, hit by limbs 0, by BP_Weapon_Tool_Hoe_B_C_2147469995.BaseMesh
+1125.485 Hit buzz: ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147470021 (CharacterMesh0 bone Head) flesh, 6.2 m/s, impulse 932, intensity 0.41 (speed 0.41, impulse 0.31), hands right, volume 0.49
+1125.485 CONTACTS n=1: Head/932 (ctl speed 647 cm/s)
+1125.485 Wind-up: your right ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147470021: hand path 84 cm in 0.30 s -> x1.00 (velocity 699, impulse 932; hand 536 cm/s)
+1125.486 CONTACTS n=2: Head/40 Head/59 (ctl speed 647 cm/s)
+1125.501 Body hit: Willie_BP_C_2147470021 last hit impulse 0, health 69.7 -> 69.4, consciousness 43 -> 0, hit by limbs 0, by ModularWeaponBP_C_2147471860.Grip
+1125.512 CONTACTS n=6: Head/160 Head/266 Head/148 Head/34 neck_01/584 Head/0
+1125.513 CONTACTS n=1: neck_01/656 (ctl speed 687 cm/s)
+1125.529 Body hit: Willie_BP_C_2147470021 last hit impulse 0, health 69.4 -> 69.1, consciousness 0 -> 1, hit by limbs 0, by BP_Weapon_Tool_Hoe_B_C_2147469995.Weapon
+1125.540 CONTACTS n=6: neck_01/500 neck_01/433 neck_01/355 neck_01/258 neck_01/305 neck_01/309 (ctl speed 729 cm/s)
+1125.558 Body hit: Willie_BP_C_2147470021 last hit impulse 0, health 69.1 -> 69.1, consciousness 1 -> 2, hit by limbs 0, by BP_Weapon_Tool_Hoe_B_C_2147469995.Weapon
+1125.568 Hit buzz: ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147470021 (CharacterMesh0 bone neck_01) flesh, 7.7 m/s, impulse 389, intensity 0.50 (speed 0.50, impulse 0.13), hands right, volume 0.60
+1125.568 CONTACTS n=3: neck_01/389 neck_01/566 neck_01/1284 (ctl speed 661 cm/s)
+1125.568 Wind-up: your right ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147470021: hand path 143 cm in 0.30 s -> x1.00 (velocity 963, impulse 0; hand 711 cm/s)
+1125.569 CONTACTS n=1: neck_02/715
+1125.570 CONTACTS n=1: neck_01/1714
+1125.571 CONTACTS n=1: neck_02/1113 (ctl speed 661 cm/s)
+1125.592 Body hit: Willie_BP_C_2147470021 last hit impulse 0, health 69.1 -> 0.0, consciousness 2 -> 0, hit by limbs 0, by BP_Weapon_Tool_Hoe_B_C_2147469995.Weapon
+1125.636 Wind-up: your right ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147470021: hand path 177 cm in 0.30 s -> x1.00 (velocity 419, impulse 0; hand 707 cm/s)
+=== foe 2147472283, log 1051.40-1051.70
+1051.528 Hit buzz: ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147472283 (CharacterMesh0 bone neck_01) flesh, 2.7 m/s, impulse 794, intensity 0.26 (speed 0.17, impulse 0.26), hands right, volume 0.34
+1051.528 CONTACTS n=1: neck_01/794 (ctl speed 527 cm/s)
+1051.528 Wind-up: your right ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147472283: hand path 76 cm in 0.30 s -> x1.00 (velocity 596, impulse 794; hand 508 cm/s)
+1051.529 CONTACTS n=4: neck_01/237 neck_01/188 neck_01/244 neck_01/290 (ctl speed 527 cm/s)
+1051.548 Body hit: Willie_BP_C_2147472283 last hit impulse 0, health 100.0 -> 99.5, consciousness 94 -> 90, hit by limbs 0, by ModularWeaponBP_C_2147471860.Grip
+1051.554 CONTACTS n=6: neck_01/130 neck_01/132 neck_01/159 neck_01/262 neck_01/547 neck_01/563 (ctl speed 597 cm/s)
+1051.555 Body contact: your hand_r into Willie_BP_C_2147472283's Head: impulse 148 kept (closing 192 cm/s, cap 399) [tracked hand + arm]
+1051.576 Body hit: Willie_BP_C_2147472283 last hit impulse 148, health 99.5 -> 99.5, consciousness 90 -> 79, hit by limbs 0, by Willie_BP_C_2147472205.CharacterMesh0 (you)
+1051.582 CONTACTS n=2: neck_01/522 neck_01/470 (ctl speed 603 cm/s)
+1051.582 Hit buzz: ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147472283 (CharacterMesh0 bone neck_01) flesh, 1.9 m/s, impulse 1532, intensity 0.51 (speed 0.11, impulse 0.51), hands right, volume 0.61
+1051.582 CONTACTS n=1: neck_01/1532 (ctl speed 603 cm/s)
+1051.582 Wind-up: your right ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147472283: hand path 111 cm in 0.30 s -> x1.00 (velocity 1149, impulse 1532; hand 627 cm/s)
+1051.585 CONTACTS n=5: neck_01/208 spine_05/614 neck_01/168 spine_05/191 neck_01/0 (ctl speed 603 cm/s)
+1051.605 Body hit: Willie_BP_C_2147472283 last hit impulse 148, health 99.5 -> 0.0, consciousness 79 -> 0, hit by limbs 0, by ModularWeaponBP_C_2147471860.Grip
+1051.639 CONTACTS n=6: spine_05/132 neck_01/52 spine_05/259 neck_01/205 spine_05/20 spine_05/55
+1051.640 CONTACTS n=1: spine_05/37
+=== foe 2147469438, log 1158.15-1158.45
+1158.175 Body hit: Willie_BP_C_2147469438 last hit impulse 0, health 92.4 -> 92.3, consciousness 74 -> 74, hit by limbs 0, by BP_Weapon_Tool_Hammer_Smithing_007_C_2147469392.BaseMesh
+1158.200 Body hit: Willie_BP_C_2147469438 last hit impulse 0, health 92.3 -> 92.2, consciousness 74 -> 74, hit by limbs 0, by BP_Weapon_Tool_Hammer_Smithing_007_C_2147469392.BaseMesh
+1158.227 Body hit: Willie_BP_C_2147469438 last hit impulse 0, health 92.2 -> 92.2, consciousness 74 -> 74, hit by limbs 0, by Willie_BP_C_2147469438.Box1
+1158.255 Body hit: Willie_BP_C_2147469438 last hit impulse 0, health 92.2 -> 92.1, consciousness 74 -> 74, hit by limbs 0, by Willie_BP_C_2147469438.Box1
+1158.262 Hit buzz: ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147469438 (CharacterMesh0 bone Head) flesh, 3.2 m/s, impulse 1061, intensity 0.35 (speed 0.20, impulse 0.35), hands right, volume 0.43
+1158.262 CONTACTS n=1: Head/1061 (ctl speed 530 cm/s)
+1158.262 Wind-up: your right ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147469438: hand path 70 cm in 0.30 s -> x1.00 (velocity 796, impulse 1061; hand 506 cm/s)
+1158.264 CONTACTS n=1: Head/390 (ctl speed 530 cm/s)
+1158.283 Body hit: Willie_BP_C_2147469438 last hit impulse 0, health 92.1 -> 91.8, consciousness 74 -> 13, hit by limbs 0, by ModularWeaponBP_C_2147471860.Grip
+1158.292 Hit buzz: ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147469438 (CharacterMesh0 bone Head) flesh, 9.0 m/s, impulse 68, intensity 0.59 (speed 0.59, impulse 0.02), hands right, volume 0.71
+1158.292 CONTACTS n=3: Head/68 Head/306 Head/437
+1158.293 CONTACTS n=3: Head/375 Head/386 Head/364 (ctl speed 618 cm/s)
+1158.310 Body hit: Willie_BP_C_2147469438 last hit impulse 0, health 91.8 -> 91.7, consciousness 13 -> 14, hit by limbs 0, by StaticMeshActor_63.StaticMeshComponent0
+1158.319 CONTACTS n=4: Head/222 Head/24 Head/280 Head/165 (ctl speed 736 cm/s)
+1158.338 Body hit: Willie_BP_C_2147469438 last hit impulse 0, health 91.7 -> 91.6, consciousness 14 -> 16, hit by limbs 0, by Willie_BP_C_2147469438.Box1
+1158.347 CONTACTS n=4: Head/939 Head/407 Head/282 neck_02/274 (ctl speed 819 cm/s)
+1158.347 Wind-up: your right ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147469438: hand path 142 cm in 0.30 s -> x1.00 (velocity 700, impulse 265; hand 874 cm/s)
+1158.349 CONTACTS n=1: Head/250
+1158.350 CONTACTS n=1: neck_02/69
+1158.351 CONTACTS n=1: Head/148 (ctl speed 819 cm/s)
+1158.383 Body hit: Willie_BP_C_2147469438 last hit impulse 0, health 91.6 -> 64.8, consciousness 16 -> 0, hit by limbs 0, by ModularWeaponBP_C_2147471860.Head
+1158.395 CONTACTS n=2: Head/371 Head/415
+1158.396 CONTACTS n=3: Head/375 Head/254 Head/68 (ctl speed 656 cm/s)
+1158.410 Body hit: Willie_BP_C_2147469438 last hit impulse 0, health 64.8 -> 64.6, consciousness 0 -> 1, hit by limbs 0, by Willie_BP_C_2147469438.Box1
+1158.435 Body hit: Willie_BP_C_2147469438 last hit impulse 0, health 64.6 -> 64.6, consciousness 1 -> 1, hit by limbs 0, by StaticMeshActor_63.StaticMeshComponent0
+=== foe 2147471016, log 1187.40-1187.80
+1187.517 Hit buzz: ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147471016 (CM_Helmet bone None) plate, 4.4 m/s, impulse 124, intensity 0.28 (speed 0.28, impulse 0.04), hands right, volume 0.11
+1187.517 CONTACTS n=1: None/124 (ctl speed 628 cm/s)
+1187.517 Wind-up: your right ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147471016: hand path 96 cm in 0.30 s -> x1.00 (velocity 632, impulse 124; hand 623 cm/s)
+1187.517 CONTACTS n=1: None/199 (ctl speed 628 cm/s)
+1187.571 Hit buzz: ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147471016 (CharacterMesh0 bone Head) flesh, 10.9 m/s, impulse 407, intensity 0.72 (speed 0.72, impulse 0.13), hands right, volume 0.85
+1187.571 Wind-up: your right ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147471016: hand path 146 cm in 0.30 s -> x1.00 (velocity 339, impulse 0; hand 874 cm/s)
+1187.599 Body hit: Willie_BP_C_2147471016 last hit impulse 0, health 100.0 -> 81.4, consciousness 88 -> 27, hit by limbs 0, by ModularWeaponBP_C_2147471860.Grip
+1187.636 Body hit: Willie_BP_C_2147471016 last hit impulse 0, health 81.4 -> 58.9, consciousness 27 -> 12, hit by limbs 0, by ModularWeaponBP_C_2147471860.Head
+1187.668 Body hit: Willie_BP_C_2147471016 last hit impulse 0, health 58.9 -> 0.4, consciousness 12 -> 9, hit by limbs 0, by ModularWeaponBP_C_2147471860.Head
+1187.695 Body hit: Willie_BP_C_2147471016 last hit impulse 0, health 0.4 -> 0.3, consciousness 9 -> 4, hit by limbs 0, by Willie_BP_C_2147471016.CharacterMesh0
+1187.708 Hit buzz: ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147471016 (CharacterMesh0 bone spine_05) flesh, 2.9 m/s, impulse 2344, intensity 0.78 (speed 0.18, impulse 0.78), hands right, volume 0.90
+1187.722 Body hit: Willie_BP_C_2147471016 last hit impulse 0, health 0.3 -> 0.1, consciousness 4 -> 2, hit by limbs 0, by ModularWeaponBP_C_2147471860.Head
+1187.749 Body hit: Willie_BP_C_2147471016 last hit impulse 0, health 0.1 -> 0.0, consciousness 2 -> 1, hit by limbs 0, by ModularWeaponBP_C_2147471860.Head
+1187.779 Body hit: Willie_BP_C_2147471016 last hit impulse 0, health 0.0 -> 0.0, consciousness 1 -> 0, hit by limbs 0, by ModularWeaponBP_C_2147471860.Head
+=== foe 2147468981, log 1194.20-1194.60
+1194.209 Body hit: Willie_BP_C_2147468981 last hit impulse 0, health 18.3 -> 18.3, consciousness 36 -> 36, hit by limbs 0, by ModularWeaponBP_Halberd_D_C_2147468917.Grip_0
+1194.239 Body hit: Willie_BP_C_2147468981 last hit impulse 0, health 18.3 -> 18.3, consciousness 36 -> 36, hit by limbs 0, by Willie_BP_C_2147468981.CharacterMesh0
+1194.270 Body hit: Willie_BP_C_2147468981 last hit impulse 0, health 18.3 -> 18.3, consciousness 36 -> 36, hit by limbs 0, by Willie_BP_C_2147468981.CharacterMesh0
+1194.300 Body hit: Willie_BP_C_2147468981 last hit impulse 0, health 18.3 -> 18.2, consciousness 36 -> 36, hit by limbs 0, by ModularWeaponBP_Halberd_D_C_2147468917.Grip_0
+1194.331 Body hit: Willie_BP_C_2147468981 last hit impulse 0, health 18.2 -> 18.2, consciousness 36 -> 36, hit by limbs 0, by ModularWeaponBP_Halberd_D_C_2147468917.Grip_0
+1194.361 Body hit: Willie_BP_C_2147468981 last hit impulse 0, health 18.2 -> 18.2, consciousness 36 -> 36, hit by limbs 0, by Willie_BP_C_2147468981.CharacterMesh0
+1194.376 Hit buzz: ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147468981 (CharacterMesh0 bone Head) flesh, 4.1 m/s, impulse 1359, intensity 0.45 (speed 0.26, impulse 0.45), hands right, volume 0.54
+1194.376 CONTACTS n=1: Head/1359 (ctl speed 580 cm/s)
+1194.376 Wind-up: your right ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147468981: hand path 92 cm in 0.30 s -> x1.00 (velocity 1019, impulse 1359; hand 568 cm/s)
+1194.377 CONTACTS n=2: None/36 None/63
+1194.378 CONTACTS n=4: Head/615 None/80 Head/438 None/87
+1194.379 CONTACTS n=4: Head/421 None/136 Head/378 None/132
+1194.380 CONTACTS n=2: Head/380 None/114 (ctl speed 580 cm/s)
+1194.396 Body hit: Willie_BP_C_2147468981 last hit impulse 0, health 18.2 -> 18.1, consciousness 36 -> 11, hit by limbs 0, by Willie_BP_C_2147468981.CharacterMesh0
+1194.410 Hit buzz: ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147468981 (CharacterMesh0 bone Head) flesh, 8.8 m/s, impulse 492, intensity 0.58 (speed 0.58, impulse 0.16), hands right, volume 0.69
+1194.410 CONTACTS n=1: Head/492
+1194.411 CONTACTS n=6: None/123 Head/492 None/128 Head/657 None/40 Head/491
+1194.412 CONTACTS n=4: Head/586 None/304 Head/1744 None/450 (ctl speed 687 cm/s)
+1194.412 Hit buzz: ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147468981 (CharacterMesh0 bone neck_01) flesh, 6.6 m/s, impulse 4199, intensity 1.00 (speed 0.43, impulse 1.00), hands right, volume 1.00
+1194.412 CONTACTS n=1: neck_01/4199
+1194.413 CONTACTS n=1: neck_02/1653
+1194.415 CONTACTS n=1: Head/4046 (ctl speed 687 cm/s)
+1194.433 Body hit: Willie_BP_C_2147468981 last hit impulse 0, health 18.1 -> 16.9, consciousness 11 -> 12, hit by limbs 0, by Willie_BP_C_2147468981.CharacterMesh0
+1194.453 Wind-up: your right ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147468981: hand path 143 cm in 0.30 s -> x1.00 (velocity 807, impulse 0; hand 951 cm/s)
+1194.459 Body contact: your hand_r into Willie_BP_C_2147468981's None: impulse 521 kept (closing 265 cm/s, cap 1103) [tracked hand + arm]
+1194.459 Body contact: your hand_r (4.3 kg) into Willie_BP_C_2147468981's None (119.2 kg): impulse 1118 -> 799 (closing 192 cm/s, your part 806 cm/s, his 106 cm/s) [armour proxy] [tracked hand + arm]
+1194.479 Body hit: Willie_BP_C_2147468981 last hit impulse 799, health 16.9 -> 13.8, consciousness 12 -> 13, hit by limbs 0, by ModularWeaponBP_C_2147471860.Grip
+1194.500 Hit buzz: ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147468981 (CharacterMesh0 bone neck_01) flesh, 4.1 m/s, impulse 6029, intensity 1.00 (speed 0.26, impulse 1.00), hands right, volume 1.00
+1194.503 Wind-up: your right ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147468981: hand path 168 cm in 0.30 s -> x1.00 (velocity 3333, impulse 0; hand 868 cm/s)
+1194.528 Body hit: Willie_BP_C_2147468981 last hit impulse 799, health 13.8 -> 0.0, consciousness 13 -> 0, hit by limbs 0, by Willie_BP_C_2147468981.CharacterMesh0
+=== foe 2147468072, log 1214.30-1214.65
+1214.396 Hit buzz: ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147468072 (CharacterMesh0 bone Head) flesh, 6.2 m/s, impulse 637, intensity 0.41 (speed 0.41, impulse 0.21), hands right, volume 0.49
+1214.396 CONTACTS n=1: Head/637 (ctl speed 555 cm/s)
+1214.396 Wind-up: your right ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147468072: hand path 84 cm in 0.30 s -> x1.00 (velocity 561, impulse 637; hand 539 cm/s)
+1214.397 CONTACTS n=2: Head/74 Head/0 (ctl speed 555 cm/s)
+1214.415 Body hit: Willie_BP_C_2147468072 last hit impulse 0, health 98.6 -> 98.5, consciousness 77 -> 43, hit by limbs 0, by ModularWeaponBP_C_2147471860.Grip
+1214.424 CONTACTS n=3: Head/117 Head/169 Head/0
+1214.425 CONTACTS n=1: neck_01/913
+1214.426 CONTACTS n=3: neck_02/366 neck_01/467 neck_01/518 (ctl speed 642 cm/s)
+1214.444 Body hit: Willie_BP_C_2147468072 last hit impulse 0, health 98.5 -> 96.4, consciousness 43 -> 44, hit by limbs 0, by ModularWeaponBP_C_2147471860.Grip
+1214.453 CONTACTS n=1: neck_01/663 (ctl speed 725 cm/s)
+1214.453 Wind-up: your right ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147468072: hand path 130 cm in 0.30 s -> x1.00 (velocity 497, impulse 0; hand 749 cm/s)
+1214.453 CONTACTS n=1: neck_01/693
+1214.454 CONTACTS n=4: neck_01/670 neck_01/780 neck_01/597 neck_01/729 (ctl speed 725 cm/s)
+1214.454 Body contact: your lowerarm_r (5.1 kg) into Willie_BP_C_2147468072's Head (4.0 kg): impulse 1281 -> 778 (closing 347 cm/s, your part 725 cm/s, his 347 cm/s) [tracked hand + arm]
+1214.454 Body contact: your lowerarm_r into Willie_BP_C_2147468072's Head: impulse 707 kept (closing 332 cm/s, cap 744) [tracked hand + arm]
+1214.483 Body hit: Willie_BP_C_2147468072 last hit impulse 778, health 96.4 -> 96.4, consciousness 44 -> 44, hit by limbs 0, by Willie_BP_C_2147472205.CharacterMesh0 (you)
+1214.493 Hit buzz: right lowerarm_r hit Willie_BP_C_2147468072 (CharacterMesh0 bone Head), 12.4 m/s, intensity 1.00, volume 0.60
+1214.493 CONTACTS n=1: neck_01/2680
+1214.494 CONTACTS n=1: Head/725
+1214.495 CONTACTS n=1: spine_05/1732
+1214.496 CONTACTS n=1: neck_01/3987
+1214.498 CONTACTS n=2: neck_02/226 Head/1170
+1214.499 CONTACTS n=5: spine_05/50 neck_01/3150 neck_02/157 spine_05/441 neck_01/3836
+1214.500 CONTACTS n=2: neck_02/558 spine_05/468 (ctl speed 765 cm/s)
+1214.515 Body hit: Willie_BP_C_2147468072 last hit impulse 778, health 96.4 -> 75.8, consciousness 44 -> 44, hit by limbs 0, by Willie_BP_C_2147468072.Box1
+1214.532 Wind-up: your right ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147468072: hand path 175 cm in 0.30 s -> x1.00 (velocity 1013, impulse 0; hand 841 cm/s)
+1214.551 Body hit: Willie_BP_C_2147468072 last hit impulse 778, health 75.8 -> 65.7, consciousness 44 -> 44, hit by limbs 0, by Willie_BP_C_2147468072.CharacterMesh0
+1214.578 Body hit: Willie_BP_C_2147468072 last hit impulse 778, health 65.7 -> 65.7, consciousness 44 -> 44, hit by limbs 0, by Willie_BP_C_2147468072.CharacterMesh0
+1214.605 Body hit: Willie_BP_C_2147468072 last hit impulse 778, health 65.7 -> 65.6, consciousness 44 -> 43, hit by limbs 0, by StaticMeshActor_63.StaticMeshComponent0
+1214.633 Body hit: Willie_BP_C_2147468072 last hit impulse 778, health 65.6 -> 65.6, consciousness 43 -> 43, hit by limbs 0, by Willie_BP_C_2147468072.CharacterMesh0
+=== foe 2147468072, log 1217.55-1217.90
+1217.557 Body hit: Willie_BP_C_2147468072 last hit impulse 0, health 60.9 -> 60.8, consciousness 44 -> 44, hit by limbs 0, by BP_Weapon_Tool_Axe_D_C_2147468041.BaseMesh
+1217.583 Body hit: Willie_BP_C_2147468072 last hit impulse 0, health 60.8 -> 60.8, consciousness 44 -> 44, hit by limbs 0, by BP_Weapon_Tool_Axe_D_C_2147468041.BaseMesh
+1217.613 Body hit: Willie_BP_C_2147468072 last hit impulse 0, health 60.8 -> 60.8, consciousness 44 -> 44, hit by limbs 0, by BP_Weapon_Tool_Axe_D_C_2147468041.BaseMesh
+1217.638 Body hit: Willie_BP_C_2147468072 last hit impulse 0, health 60.8 -> 60.8, consciousness 44 -> 44, hit by limbs 0, by BP_Weapon_Tool_Axe_D_C_2147468041.BaseMesh
+1217.665 Body hit: Willie_BP_C_2147468072 last hit impulse 0, health 60.8 -> 60.7, consciousness 44 -> 44, hit by limbs 0, by StaticMeshActor_63.StaticMeshComponent0
+1217.694 Body hit: Willie_BP_C_2147468072 last hit impulse 0, health 60.7 -> 60.7, consciousness 44 -> 44, hit by limbs 0, by BP_Weapon_Tool_Axe_D_C_2147468041.BaseMesh
+1217.703 Hit buzz: ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147468072 (CharacterMesh0 bone Head) flesh, 5.1 m/s, impulse 1156, intensity 0.38 (speed 0.33, impulse 0.38), hands right, volume 0.46
+1217.703 CONTACTS n=1: Head/1156 (ctl speed 670 cm/s)
+1217.703 Wind-up: your right ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147468072: hand path 93 cm in 0.30 s -> x1.00 (velocity 867, impulse 1156; hand 577 cm/s)
+1217.705 CONTACTS n=2: Head/84 Head/125 (ctl speed 670 cm/s)
+1217.722 Body hit: Willie_BP_C_2147468072 last hit impulse 0, health 60.7 -> 60.4, consciousness 44 -> 0, hit by limbs 0, by ModularWeaponBP_C_2147471860.Grip
+1217.733 Hit buzz: ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147468072 (CharacterMesh0 bone Head) flesh, 9.3 m/s, impulse 202, intensity 0.61 (speed 0.61, impulse 0.06), hands right, volume 0.73
+1217.734 CONTACTS n=6: Head/202 Head/252 Head/116 Head/57 Head/62 Head/156 (ctl speed 822 cm/s)
+1217.752 Body hit: Willie_BP_C_2147468072 last hit impulse 0, health 60.4 -> 60.3, consciousness 0 -> 1, hit by limbs 0, by ModularWeaponBP_C_2147471860.Grip
+1217.762 CONTACTS n=2: Head/150 neck_01/673 (ctl speed 924 cm/s)
+1217.762 Wind-up: your right ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147468072: hand path 146 cm in 0.30 s -> x1.00 (velocity 587, impulse 0; hand 938 cm/s)
+1217.762 CONTACTS n=3: neck_01/434 neck_01/330 spine_05/953 (ctl speed 924 cm/s)
+1217.779 Body hit: Willie_BP_C_2147468072 last hit impulse 0, health 60.3 -> 59.8, consciousness 1 -> 2, hit by limbs 0, by ModularWeaponBP_C_2147471860.Grip
+1217.790 Hit buzz: ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147468072 (CharacterMesh0 bone spine_05) flesh, 7.9 m/s, impulse 206, intensity 0.52 (speed 0.52, impulse 0.06), hands right, volume 0.62
+1217.810 Body hit: Willie_BP_C_2147468072 last hit impulse 0, health 59.8 -> 0.0, consciousness 2 -> 0, hit by limbs 0, by ModularWeaponBP_C_2147471860.Grip
+1217.823 Wind-up: your right ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147468072: hand path 198 cm in 0.30 s -> x1.00 (velocity 624, impulse 0; hand 1073 cm/s)
+1217.892 Body contact: your hand_r (4.2 kg) into Willie_BP_C_2147468072's spine_05 (4.7 kg): impulse 582 -> 194 (closing 88 cm/s, your part 675 cm/s, his 473 cm/s) [tracked hand + arm]
+1217.893 Wind-up: your right ModularWeaponBP_C_2147471860 hit Willie_BP_C_2147468072: hand path 229 cm in 0.30 s -> x1.00 (velocity 551, impulse 735; hand 780 cm/s)

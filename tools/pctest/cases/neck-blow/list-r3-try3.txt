@@ -1,0 +1,5 @@
+# r3 try 3: around hi35 (the one that reached his neck)
+flat_neck_hi35|steps-flat_neck_hi35.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1
+flat_neck_hi33|steps-flat_neck_hi33.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1
+flat_neck_hi37|steps-flat_neck_hi37.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1
+flat_neck_hi35b|steps-flat_neck_hi35b.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1

@@ -1,0 +1,5 @@
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+flat_neck_long33,shared,1,1,12,0,pass,36,460 477,,70.9
+flat_neck_long36,shared,2,1,12,0,SLOW,37,945 490,,52.4
+flat_neck_long37,shared,3,1,12,0,SLOW,36,1010 708,,63.7
+vr_neck_45,shared,4,1,11,0,pass,23,722 442,,67.6

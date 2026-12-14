@@ -1,0 +1,20 @@
+out C:\Users\matth\Documents\Codex\HSVR-Private\neck-snap-puhxap\r2-run2
+test dll 25aa597942bf90492e1cee9ec718c7f4a14f340c
+game window: offscreen
+launch 1 (shared): test room after 25 s
+flat_70                                  shared  pass      pass 12 fail 0   22 s spawn 1010 708 fps 68.7
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 2 (shared): test room after 23 s
+flat_45                                  shared  pass      pass 12 fail 0   23 s spawn 482 958 fps 70.5
+  launch 2 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 3 (shared): test room after 23 s
+vr_70                                    shared  pass      pass 11 fail 0   22 s spawn 722 442 fps 71.5
+  launch 3 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+launch 4 (shared): test room after 22 s
+vr_45                                    shared  pass      pass 11 fail 0   22 s spawn 722 1001 fps 71.1
+  launch 4 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 3 min; results C:\Users\matth\Documents\Codex\HSVR-Private\neck-snap-puhxap\r2-run2\results.csv

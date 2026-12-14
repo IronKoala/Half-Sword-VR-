@@ -1,0 +1,852 @@
+1051.6328 Willie_BP_C_2147472283 | Health=0 | Consciousness=0 | Neck Health=0 | Neck Snapped=1 | Strangle Rate=0.77577 | Choke To Death Rate=0.0011904 | Neck Dislocation State=0.99992
+1061.8794 Willie_BP_C_2147470593 | Health=100 | Consciousness=100 | Head Health=100 | Neck Health=100 | Being Grabbed=0 | Neck Snapped=0 | Strangle Rate=0 | Choke To Death Rate=0 | Neck Dislocation State=0 | Neck Strain=0
+1091.2552 Willie_BP_C_2147472263 | Health=62.67 | Consciousness=0.52919 | Head Health=87.027 | Neck Health=0.10084 | Strangle Rate=1.0617 | Choke To Death Rate=0.0014823 | Neck Dislocation State=0.0031768
+1091.3663 Willie_BP_C_2147472263 | Health=62.597 | Consciousness=2.6745 | Head Health=87.204 | Neck Health=0.27922 | Strangle Rate=1.4375 | Choke To Death Rate=0.005066 | Neck Dislocation State=0.0030743
+1091.4772 Willie_BP_C_2147472263 | Health=62.486 | Consciousness=4.6339 | Head Health=87.341 | Neck Health=0.41676 | Strangle Rate=1.6234 | Choke To Death Rate=0.0094065 | Neck Dislocation State=0.0030229
+1091.5898 Willie_BP_C_2147472263 | Health=62.367 | Consciousness=6.3849 | Head Health=87.467 | Neck Health=0.54297 | Strangle Rate=1.7023 | Choke To Death Rate=0.014054 | Neck Dislocation State=0.0030083
+1091.6992 Willie_BP_C_2147472263 | Health=62.22 | Consciousness=7.9894 | Head Health=87.568 | Neck Health=0.64415 | Strangle Rate=1.7261 | Choke To Death Rate=0.018932 | Neck Dislocation State=0.0029295
+1091.8121 Willie_BP_C_2147472263 | Health=62.06 | Consciousness=9.3779 | Head Health=87.643 | Neck Health=0.71971 | Strangle Rate=1.7241 | Choke To Death Rate=0.023669 | Neck Dislocation State=0.0029084
+1091.9251 Willie_BP_C_2147472263 | Health=61.889 | Consciousness=10.659 | Head Health=87.712 | Neck Health=0.78901 | Strangle Rate=1.7102 | Choke To Death Rate=0.028517 | Neck Dislocation State=0.0028453
+1092.0339 Willie_BP_C_2147472263 | Health=61.722 | Consciousness=11.787 | Head Health=87.78 | Neck Health=0.85723 | Strangle Rate=1.6903 | Choke To Death Rate=0.033243 | Neck Dislocation State=0.0027579
+1092.1438 Willie_BP_C_2147472263 | Health=61.565 | Consciousness=12.093 | Head Health=87.846 | Neck Health=0.92294 | Strangle Rate=1.6677 | Choke To Death Rate=0.037814 | Neck Dislocation State=0.0027013
+1092.2545 Willie_BP_C_2147472263 | Health=61.406 | Consciousness=12.18 | Head Health=87.912 | Neck Health=0.98907 | Strangle Rate=1.6432 | Choke To Death Rate=0.042391 | Neck Dislocation State=0.0026326
+1092.3659 Willie_BP_C_2147472263 | Health=61.243 | Consciousness=12.393 | Head Health=87.982 | Neck Health=1.0583 | Strangle Rate=1.6172 | Choke To Death Rate=0.046948 | Neck Dislocation State=0.0024023
+1092.4767 Willie_BP_C_2147472263 | Health=61.082 | Consciousness=11.984 | Head Health=88.05 | Neck Health=1.127 | Strangle Rate=1.5908 | Choke To Death Rate=0.051362 | Neck Dislocation State=0.0021093
+1092.5876 Willie_BP_C_2147472263 | Health=60.923 | Consciousness=12.217 | Head Health=88.116 | Neck Health=1.1931 | Strangle Rate=1.5643 | Choke To Death Rate=0.055691 | Neck Dislocation State=0.001895
+1092.7004 Willie_BP_C_2147472263 | Health=60.763 | Consciousness=12.399 | Head Health=88.181 | Neck Health=1.2575 | Strangle Rate=1.5378 | Choke To Death Rate=0.059987 | Neck Dislocation State=0.0017635
+1092.8099 Willie_BP_C_2147472263 | Health=60.604 | Consciousness=12.556 | Head Health=88.244 | Neck Health=1.3206 | Strangle Rate=1.5117 | Choke To Death Rate=0.064232 | Neck Dislocation State=0.0016827
+1092.9217 Willie_BP_C_2147472263 | Health=60.447 | Consciousness=12.74 | Head Health=88.306 | Neck Health=1.383 | Strangle Rate=1.4863 | Choke To Death Rate=0.068355 | Neck Dislocation State=0.0015809
+1093.0332 Willie_BP_C_2147472263 | Health=60.29 | Consciousness=13.03 | Head Health=88.372 | Neck Health=1.4483 | Strangle Rate=1.4606 | Choke To Death Rate=0.072463 | Neck Dislocation State=0.0013506
+1093.1444 Willie_BP_C_2147472263 | Health=60.137 | Consciousness=13.457 | Head Health=88.439 | Neck Health=1.5157 | Strangle Rate=1.4347 | Choke To Death Rate=0.076433 | Neck Dislocation State=0.00095333
+1093.2537 Willie_BP_C_2147472263 | Health=59.981 | Consciousness=14.023 | Head Health=88.511 | Neck Health=1.588 | Strangle Rate=1.4071 | Choke To Death Rate=0.080437 | Neck Dislocation State=0.00037374
+1093.3659 Willie_BP_C_2147472263 | Health=59.828 | Consciousness=14.548 | Head Health=88.581 | Neck Health=1.6575 | Strangle Rate=1.3796 | Choke To Death Rate=0.084304 | Neck Dislocation State=0
+1093.4778 Willie_BP_C_2147472263 | Health=59.679 | Consciousness=15.087 | Head Health=88.649 | Neck Health=1.7261 | Strangle Rate=1.3524 | Choke To Death Rate=0.088042
+1093.5868 Willie_BP_C_2147472263 | Health=59.528 | Consciousness=15.474 | Head Health=88.715 | Neck Health=1.7914 | Strangle Rate=1.325 | Choke To Death Rate=0.091778
+1093.6996 Willie_BP_C_2147472263 | Health=59.379 | Consciousness=15.824 | Head Health=88.778 | Neck Health=1.8546 | Strangle Rate=1.2987 | Choke To Death Rate=0.09541
+1093.8105 Willie_BP_C_2147472263 | Health=59.231 | Consciousness=16.223 | Head Health=88.842 | Neck Health=1.919 | Strangle Rate=1.2726 | Choke To Death Rate=0.098985
+1093.9203 Willie_BP_C_2147472263 | Health=59.086 | Consciousness=16.603 | Head Health=88.905 | Neck Health=1.9814 | Strangle Rate=1.2472 | Choke To Death Rate=0.10243
+1094.0317 Willie_BP_C_2147472263 | Health=58.938 | Consciousness=16.972 | Head Health=88.968 | Neck Health=2.0451 | Strangle Rate=1.2211 | Choke To Death Rate=0.10593
+1094.1432 Willie_BP_C_2147472263 | Health=58.797 | Consciousness=17.279 | Head Health=89.028 | Neck Health=2.1043 | Strangle Rate=1.1967 | Choke To Death Rate=0.10921
+1094.2574 Willie_BP_C_2147472263 | Health=58.654 | Consciousness=17.511 | Head Health=89.086 | Neck Health=2.1624 | Strangle Rate=1.1723 | Choke To Death Rate=0.11251
+1094.3649 Willie_BP_C_2147472263 | Health=58.513 | Consciousness=17.83 | Head Health=89.145 | Neck Health=2.2222 | Strangle Rate=1.1483 | Choke To Death Rate=0.11573
+1094.4767 Willie_BP_C_2147472263 | Health=58.372 | Consciousness=18.141 | Head Health=89.205 | Neck Health=2.2817 | Strangle Rate=1.1242 | Choke To Death Rate=0.11889
+1094.5881 Willie_BP_C_2147472263 | Health=58.232 | Consciousness=18.434 | Head Health=89.264 | Neck Health=2.3406 | Strangle Rate=1.1002 | Choke To Death Rate=0.12202
+1094.6983 Willie_BP_C_2147472263 | Health=58.095 | Consciousness=18.759 | Head Health=89.323 | Neck Health=2.3993 | Strangle Rate=1.0768 | Choke To Death Rate=0.12502
+1094.8103 Willie_BP_C_2147472263 | Health=57.957 | Consciousness=19.1 | Head Health=89.383 | Neck Health=2.4596 | Strangle Rate=1.0528 | Choke To Death Rate=0.12801
+1094.9210 Willie_BP_C_2147472263 | Health=57.826 | Consciousness=19.396 | Head Health=89.438 | Neck Health=2.5149 | Strangle Rate=1.0301 | Choke To Death Rate=0.13081
+1095.0346 Willie_BP_C_2147472263 | Health=57.691 | Consciousness=19.672 | Head Health=89.495 | Neck Health=2.5721 | Strangle Rate=1.0069 | Choke To Death Rate=0.13365
+1095.1436 Willie_BP_C_2147472263 | Health=57.56 | Consciousness=19.936 | Head Health=89.552 | Neck Health=2.6284 | Strangle Rate=0.98414 | Choke To Death Rate=0.13638
+1095.2543 Willie_BP_C_2147472263 | Health=57.428 | Consciousness=20.214 | Head Health=89.619 | Neck Health=2.6954 | Strangle Rate=0.96037 | Choke To Death Rate=0.13909
+1095.3661 Willie_BP_C_2147472263 | Health=57.298 | Consciousness=20.542 | Head Health=89.693 | Neck Health=2.7701 | Strangle Rate=0.93382 | Choke To Death Rate=0.14171
+1095.4763 Willie_BP_C_2147472263 | Health=57.168 | Consciousness=20.905 | Head Health=89.757 | Neck Health=2.8338 | Strangle Rate=0.90702 | Choke To Death Rate=0.14427
+1095.5875 Willie_BP_C_2147472263 | Health=57.041 | Consciousness=21.262 | Head Health=89.814 | Neck Health=2.8903 | Strangle Rate=0.88187 | Choke To Death Rate=0.14675
+1095.6993 Willie_BP_C_2147472263 | Health=56.916 | Consciousness=21.665 | Head Health=89.869 | Neck Health=2.9455 | Strangle Rate=0.85831 | Choke To Death Rate=0.14913
+1095.8123 Willie_BP_C_2147472263 | Health=56.791 | Consciousness=22.09 | Head Health=89.924 | Neck Health=3.0013 | Strangle Rate=0.83507 | Choke To Death Rate=0.15148
+1095.9207 Willie_BP_C_2147472263 | Health=56.668 | Consciousness=22.522 | Head Health=89.979 | Neck Health=3.056 | Strangle Rate=0.81257 | Choke To Death Rate=0.15375
+1096.0378 Willie_BP_C_2147472263 | Health=56.538 | Consciousness=22.998 | Head Health=90.038 | Neck Health=3.1145 | Strangle Rate=0.78856 | Choke To Death Rate=0.15611
+1096.1472 Willie_BP_C_2147472263 | Health=56.418 | Consciousness=23.446 | Head Health=90.092 | Neck Health=3.1688 | Strangle Rate=0.76678 | Choke To Death Rate=0.15823
+1096.2589 Willie_BP_C_2147472263 | Health=56.296 | Consciousness=23.919 | Head Health=90.148 | Neck Health=3.2246 | Strangle Rate=0.74419 | Choke To Death Rate=0.16036
+1096.3692 Willie_BP_C_2147472263 | Health=56.181 | Consciousness=24.379 | Head Health=90.203 | Neck Health=3.2793 | Strangle Rate=0.72266 | Choke To Death Rate=0.16235
+1096.4809 Willie_BP_C_2147472263 | Health=56.068 | Consciousness=24.915 | Head Health=90.261 | Neck Health=3.3383 | Strangle Rate=0.7 | Choke To Death Rate=0.16433
+1096.5940 Willie_BP_C_2147472263 | Health=55.956 | Consciousness=25.596 | Head Health=90.323 | Neck Health=3.3993 | Strangle Rate=0.67657 | Choke To Death Rate=0.16625
+1096.7042 Willie_BP_C_2147472263 | Health=55.843 | Consciousness=26.384 | Head Health=90.383 | Neck Health=3.4593 | Strangle Rate=0.6525 | Choke To Death Rate=0.16812
+1096.8168 Willie_BP_C_2147472263 | Health=55.734 | Consciousness=26.78 | Head Health=90.443 | Neck Health=3.5202 | Strangle Rate=0.62848 | Choke To Death Rate=0.16992
+1096.9256 Willie_BP_C_2147472263 | Health=55.633 | Consciousness=27.161 | Head Health=90.503 | Neck Health=3.5798 | Strangle Rate=0.6055 | Choke To Death Rate=0.17157
+1097.0365 Willie_BP_C_2147472263 | Health=55.531 | Consciousness=27.57 | Head Health=90.569 | Neck Health=3.6454 | Strangle Rate=0.58038 | Choke To Death Rate=0.17323
+1097.1502 Willie_BP_C_2147472263 | Health=55.436 | Consciousness=27.968 | Head Health=90.634 | Neck Health=3.711 | Strangle Rate=0.55572 | Choke To Death Rate=0.17476
+1097.2605 Willie_BP_C_2147472263 | Health=55.343 | Consciousness=28.389 | Head Health=90.706 | Neck Health=3.7823 | Strangle Rate=0.52883 | Choke To Death Rate=0.17627
+1097.3718 Willie_BP_C_2147472263 | Health=55.253 | Consciousness=28.82 | Head Health=90.78 | Neck Health=3.8564 | Strangle Rate=0.50081 | Choke To Death Rate=0.17771
+1097.4907 Willie_BP_C_2147472263 | Health=55.16 | Consciousness=29.294 | Head Health=90.862 | Neck Health=3.9392 | Strangle Rate=0.46912 | Choke To Death Rate=0.17917
+1097.6003 Willie_BP_C_2147472263 | Health=55.08 | Consciousness=29.732 | Head Health=90.94 | Neck Health=4.0169 | Strangle Rate=0.43985 | Choke To Death Rate=0.1804
+1097.7227 Willie_BP_C_2147472263 | Health=54.992 | Consciousness=30.238 | Head Health=91.023 | Neck Health=4.1001 | Strangle Rate=0.40672 | Choke To Death Rate=0.18166
+1097.8346 Willie_BP_C_2147472263 | Health=54.912 | Consciousness=30.703 | Head Health=91.099 | Neck Health=4.1761 | Strangle Rate=0.37669 | Choke To Death Rate=0.18273
+1097.9459 Willie_BP_C_2147472263 | Health=54.838 | Consciousness=31.169 | Head Health=91.178 | Neck Health=4.2549 | Strangle Rate=0.34639 | Choke To Death Rate=0.18371
+1098.0600 Willie_BP_C_2147472263 | Health=54.763 | Consciousness=31.675 | Head Health=91.266 | Neck Health=4.3433 | Strangle Rate=0.31269 | Choke To Death Rate=0.18466
+1098.1716 Willie_BP_C_2147472263 | Health=54.697 | Consciousness=32.173 | Head Health=91.356 | Neck Health=4.4327 | Strangle Rate=0.2791 | Choke To Death Rate=0.18548
+1098.2841 Willie_BP_C_2147472263 | Health=54.637 | Consciousness=32.67 | Head Health=91.447 | Neck Health=4.5242 | Strangle Rate=0.24488 | Choke To Death Rate=0.18618
+1098.3951 Willie_BP_C_2147472263 | Health=54.58 | Consciousness=33.188 | Head Health=91.545 | Neck Health=4.6217 | Strangle Rate=0.20824 | Choke To Death Rate=0.18681
+1098.5046 Willie_BP_C_2147472263 | Health=54.529 | Consciousness=33.714 | Head Health=91.646 | Neck Health=4.7227 | Strangle Rate=0.17026 | Choke To Death Rate=0.18732
+1098.6172 Willie_BP_C_2147472263 | Health=54.484 | Consciousness=34.239 | Head Health=91.748 | Neck Health=4.8249 | Strangle Rate=0.13184 | Choke To Death Rate=0.18772
+1098.7266 Willie_BP_C_2147472263 | Health=54.443 | Consciousness=34.794 | Head Health=91.858 | Neck Health=4.9347 | Strangle Rate=0.090356 | Choke To Death Rate=0.18515
+1098.8406 Willie_BP_C_2147472263 | Health=54.406 | Consciousness=35.356 | Head Health=91.97 | Neck Health=5.0471 | Strangle Rate=0.051327 | Choke To Death Rate=0.1742
+1098.9493 Willie_BP_C_2147472263 | Health=54.376 | Consciousness=35.91 | Head Health=92.084 | Neck Health=5.1608 | Strangle Rate=0.02861 | Choke To Death Rate=0.16343
+1099.0605 Willie_BP_C_2147472263 | Health=54.349 | Consciousness=36.488 | Head Health=92.207 | Neck Health=5.2838 | Strangle Rate=0.015517 | Choke To Death Rate=0.15214
+1099.1712 Willie_BP_C_2147472263 | Health=54.328 | Consciousness=37.042 | Head Health=92.33 | Neck Health=5.407 | Strangle Rate=0.0086078 | Choke To Death Rate=0.14121
+1099.2835 Willie_BP_C_2147472263 | Health=54.312 | Consciousness=37.603 | Head Health=92.46 | Neck Health=5.5371 | Strangle Rate=0.0047131 | Choke To Death Rate=0.13005
+1099.3944 Willie_BP_C_2147472263 | Health=54.302 | Consciousness=38.164 | Head Health=92.597 | Neck Health=5.6734 | Strangle Rate=0.0025586 | Choke To Death Rate=0.11873
+1099.5063 Willie_BP_C_2147472263 | Health=54.297 | Consciousness=38.695 | Head Health=92.732 | Neck Health=5.8085 | Strangle Rate=0.0014277 | Choke To Death Rate=0.10788
+1099.6171 Willie_BP_C_2147472263 | Health=54.297 | Consciousness=39.237 | Head Health=92.876 | Neck Health=5.9527 | Strangle Rate=0.00077909 | Choke To Death Rate=0.096652
+1099.7276 Willie_BP_C_2147472263 | Health=54.302 | Consciousness=39.771 | Head Health=93.025 | Neck Health=6.1013 | Strangle Rate=0.00042555 | Choke To Death Rate=0.085431
+1099.8398 Willie_BP_C_2147472263 | Health=54.313 | Consciousness=40.284 | Head Health=93.173 | Neck Health=6.2497 | Strangle Rate=0.00023692 | Choke To Death Rate=0.074537
+1099.9490 Willie_BP_C_2147472263 | Health=54.329 | Consciousness=40.805 | Head Health=93.331 | Neck Health=6.4074 | Strangle Rate=0.00012919 | Choke To Death Rate=0.063287
+1100.0615 Willie_BP_C_2147472263 | Health=54.35 | Consciousness=41.307 | Head Health=93.489 | Neck Health=6.5657 | Strangle Rate=0 | Choke To Death Rate=0.052308
+1100.1711 Willie_BP_C_2147472263 | Health=54.377 | Consciousness=41.814 | Head Health=93.656 | Neck Health=6.7328 | Choke To Death Rate=0.041044
+1100.2830 Willie_BP_C_2147472263 | Health=54.408 | Consciousness=42.305 | Head Health=93.824 | Neck Health=6.9012 | Choke To Death Rate=0.029998
+1100.3964 Willie_BP_C_2147472263 | Health=54.446 | Consciousness=42.793 | Head Health=93.999 | Neck Health=7.0758 | Choke To Death Rate=0.01885
+1100.5050 Willie_BP_C_2147472263 | Health=54.488 | Consciousness=43.269 | Head Health=94.176 | Neck Health=7.2526 | Choke To Death Rate=0.0078556
+1100.6176 Willie_BP_C_2147472263 | Health=54.537 | Consciousness=43.742 | Head Health=94.359 | Neck Health=7.4356 | Choke To Death Rate=0
+1100.7267 Willie_BP_C_2147472263 | Health=54.591 | Consciousness=44.213 | Head Health=94.548 | Neck Health=7.625
+1100.8386 Willie_BP_C_2147472263 | Health=54.65 | Consciousness=44.673 | Head Health=94.74 | Neck Health=7.8171
+1100.9491 Willie_BP_C_2147472263 | Health=54.717 | Consciousness=45.139 | Head Health=94.943 | Neck Health=8.0196
+1101.0608 Willie_BP_C_2147472263 | Health=54.785 | Consciousness=45.573 | Head Health=95.138 | Neck Health=8.2152
+1101.1734 Willie_BP_C_2147472263 | Health=54.86 | Consciousness=46.023 | Head Health=95.346 | Neck Health=8.4229
+1101.2823 Willie_BP_C_2147472263 | Health=54.938 | Consciousness=46.47 | Head Health=95.553 | Neck Health=8.63
+1101.3934 Willie_BP_C_2147472263 | Health=55.016 | Consciousness=46.902 | Head Health=95.757 | Neck Health=8.8341
+1101.5043 Willie_BP_C_2147472263 | Health=55.101 | Consciousness=47.342 | Head Health=95.97 | Neck Health=9.0472
+1101.6172 Willie_BP_C_2147472263 | Health=55.188 | Consciousness=47.776 | Head Health=96.185 | Neck Health=9.2613
+1101.7277 Willie_BP_C_2147472263 | Health=55.279 | Consciousness=48.215 | Head Health=96.402 | Neck Health=9.4783
+1101.8376 Willie_BP_C_2147472263 | Health=55.367 | Consciousness=48.642 | Head Health=96.613 | Neck Health=9.6895
+1101.9512 Willie_BP_C_2147472263 | Health=55.458 | Consciousness=49.07 | Head Health=96.826 | Neck Health=9.9028
+1102.0604 Willie_BP_C_2147472263 | Health=55.552 | Consciousness=49.49 | Head Health=97.041 | Neck Health=10.118
+1102.1723 Willie_BP_C_2147472263 | Health=55.652 | Consciousness=49.904 | Head Health=97.262 | Neck Health=10.339
+1102.2826 Willie_BP_C_2147472263 | Health=55.756 | Consciousness=50.307 | Head Health=97.484 | Neck Health=10.561
+1102.3934 Willie_BP_C_2147472263 | Health=55.868 | Consciousness=50.714 | Head Health=97.717 | Neck Health=10.793
+1102.5045 Willie_BP_C_2147472263 | Health=55.984 | Consciousness=51.111 | Head Health=97.951 | Neck Health=11.027
+1102.6148 Willie_BP_C_2147472263 | Health=56.102 | Consciousness=51.493 | Head Health=98.183 | Neck Health=11.26
+1102.7283 Willie_BP_C_2147472263 | Health=56.229 | Consciousness=51.882 | Head Health=98.425 | Neck Health=11.502
+1102.8384 Willie_BP_C_2147472263 | Health=56.361 | Consciousness=52.269 | Head Health=98.674 | Neck Health=11.751
+1102.9505 Willie_BP_C_2147472263 | Health=56.496 | Consciousness=52.643 | Head Health=98.922 | Neck Health=11.999
+1103.0615 Willie_BP_C_2147472263 | Health=56.638 | Consciousness=53.017 | Head Health=99.177 | Neck Health=12.254
+1103.1709 Willie_BP_C_2147472263 | Health=56.786 | Consciousness=53.391 | Head Health=99.438 | Neck Health=12.515
+1103.2828 Willie_BP_C_2147472263 | Health=56.937 | Consciousness=53.754 | Head Health=99.7 | Neck Health=12.777
+1103.3936 Willie_BP_C_2147472263 | Health=57.095 | Consciousness=54.117 | Head Health=99.968 | Neck Health=13.045
+1103.5077 Willie_BP_C_2147472263 | Health=57.27 | Consciousness=54.499 | Head Health=100 | Neck Health=13.338
+1103.6193 Willie_BP_C_2147472263 | Health=57.433 | Consciousness=54.834 | Neck Health=13.605
+1103.7288 Willie_BP_C_2147472263 | Health=57.601 | Consciousness=55.166 | Neck Health=13.878
+1103.8395 Willie_BP_C_2147472263 | Health=57.786 | Consciousness=55.51 | Neck Health=14.173
+1103.9508 Willie_BP_C_2147472263 | Health=57.971 | Consciousness=55.836 | Neck Health=14.463
+1104.0629 Willie_BP_C_2147472263 | Health=58.163 | Consciousness=56.159 | Neck Health=14.761
+1104.1766 Willie_BP_C_2147472263 | Health=58.375 | Consciousness=56.496 | Neck Health=15.085
+1104.1766 Willie_BP_C_2147471198 | Health=95.114 | Consciousness=53.583 | Head Health=86.096 | Neck Health=96.425 | Neck Dislocation State=0.0020148
+1104.3024 Willie_BP_C_2147472263 | Health=58.602 | Consciousness=56.839 | Neck Health=15.428
+1104.3024 Willie_BP_C_2147471198 | Health=73.006 | Consciousness=28.973 | Head Health=35.827 | Neck Health=58.355 | Strangle Rate=0.26741 | Choke To Death Rate=0.00056469 | Neck Dislocation State=0.048266
+1104.4054 Willie_BP_C_2147472263 | Health=58.806 | Consciousness=57.13 | Neck Health=15.732
+1104.4054 Willie_BP_C_2147471198 | Health=72.903 | Consciousness=29.207 | Head Health=35.917 | Neck Health=58.449 | Strangle Rate=0.15736 | Choke To Death Rate=0.001083 | Neck Dislocation State=0.047906
+1104.5155 Willie_BP_C_2147472263 | Health=59.007 | Consciousness=57.403 | Neck Health=16.028
+1104.5155 Willie_BP_C_2147471198 | Health=72.799 | Consciousness=29.337 | Head Health=35.991 | Neck Health=58.526 | Strangle Rate=0.10822 | Choke To Death Rate=0.0014014 | Neck Dislocation State=0.047757
+1104.6200 Willie_BP_C_2147472263 | Health=59.215 | Consciousness=57.672 | Neck Health=16.33
+1104.6200 Willie_BP_C_2147471198 | Health=72.695 | Consciousness=29.408 | Head Health=36.062 | Neck Health=58.601 | Strangle Rate=0.090206 | Choke To Death Rate=0 | Neck Dislocation State=0.047722
+1104.7309 Willie_BP_C_2147472263 | Health=59.445 | Consciousness=57.957 | Neck Health=16.662
+1104.7309 Willie_BP_C_2147471198 | Health=72.585 | Consciousness=29.469 | Head Health=36.139 | Neck Health=58.681 | Strangle Rate=0.090614 | Neck Dislocation State=0.047714
+1104.8425 Willie_BP_C_2147472263 | Health=59.681 | Consciousness=58.236 | Neck Health=16.999
+1104.8425 Willie_BP_C_2147471198 | Health=72.475 | Consciousness=29.554 | Head Health=36.216 | Neck Health=58.761 | Strangle Rate=0.049647 | Neck Dislocation State=0.04767
+1104.9566 Willie_BP_C_2147472263 | Health=59.926 | Consciousness=58.511 | Neck Health=17.346
+1104.9566 Willie_BP_C_2147471198 | Health=72.365 | Consciousness=29.628 | Head Health=36.293 | Neck Health=58.841 | Strangle Rate=0.02702 | Neck Dislocation State=0.047659
+1105.0666 Willie_BP_C_2147472263 | Health=60.179 | Consciousness=58.782 | Neck Health=17.7
+1105.0666 Willie_BP_C_2147471198 | Health=72.257 | Consciousness=29.715 | Head Health=36.371 | Neck Health=58.922 | Strangle Rate=0.014658 | Neck Dislocation State=0.04763
+1105.1757 Willie_BP_C_2147472263 | Health=60.425 | Consciousness=59.033 | Neck Health=18.041
+1105.1757 Willie_BP_C_2147471198 | Health=72.155 | Consciousness=29.81 | Head Health=36.444 | Neck Health=58.999 | Strangle Rate=0.0082314 | Neck Dislocation State=0.047582
+1105.2876 Willie_BP_C_2147472263 | Health=60.686 | Consciousness=59.285 | Neck Health=18.399
+1105.2876 Willie_BP_C_2147471198 | Health=72.051 | Consciousness=29.907 | Head Health=36.52 | Neck Health=59.078 | Strangle Rate=0.0045384 | Neck Dislocation State=0.047534
+1105.3974 Willie_BP_C_2147472263 | Health=60.956 | Consciousness=59.535 | Neck Health=18.767
+1105.3974 Willie_BP_C_2147471198 | Health=71.946 | Consciousness=29.994 | Head Health=36.596 | Neck Health=59.157 | Strangle Rate=0.0024809 | Neck Dislocation State=0.047508
+1105.5082 Willie_BP_C_2147472263 | Health=61.233 | Consciousness=59.78 | Neck Health=19.141
+1105.5082 Willie_BP_C_2147471198 | Health=71.841 | Consciousness=30.088 | Head Health=36.673 | Neck Health=59.236 | Strangle Rate=0.0013549 | Neck Dislocation State=0.04747
+1105.6197 Willie_BP_C_2147472263 | Health=61.51 | Consciousness=60.014 | Neck Health=19.513
+1105.6197 Willie_BP_C_2147471198 | Health=71.739 | Consciousness=30.178 | Head Health=36.747 | Neck Health=59.313 | Strangle Rate=0.00075171 | Neck Dislocation State=0.047436
+1105.7318 Willie_BP_C_2147472263 | Health=61.797 | Consciousness=60.245 | Neck Health=19.894
+1105.7318 Willie_BP_C_2147471198 | Health=71.635 | Consciousness=30.263 | Head Health=36.822 | Neck Health=59.391 | Strangle Rate=0.00041393 | Neck Dislocation State=0.047415
+1105.8434 Willie_BP_C_2147472263 | Health=62.093 | Consciousness=60.472 | Neck Health=20.284
+1105.8434 Willie_BP_C_2147471198 | Health=71.531 | Consciousness=30.357 | Head Health=36.897 | Neck Health=59.469 | Strangle Rate=0.00022722 | Neck Dislocation State=0.047375
+1105.9525 Willie_BP_C_2147472263 | Health=62.39 | Consciousness=60.689 | Neck Health=20.674
+1105.9525 Willie_BP_C_2147471198 | Health=71.428 | Consciousness=30.439 | Head Health=36.971 | Neck Health=59.546 | Strangle Rate=0.00012595 | Neck Dislocation State=0.047357
+1106.0657 Willie_BP_C_2147472263 | Health=62.703 | Consciousness=60.906 | Neck Health=21.08
+1106.0657 Willie_BP_C_2147471198 | Health=71.323 | Consciousness=30.525 | Head Health=37.046 | Neck Health=59.624 | Strangle Rate=0 | Neck Dislocation State=0.047333
+1106.1761 Willie_BP_C_2147472263 | Health=63.017 | Consciousness=61.115 | Neck Health=21.487
+1106.1761 Willie_BP_C_2147471198 | Health=71.219 | Consciousness=30.614 | Head Health=37.121 | Neck Health=59.7 | Neck Dislocation State=0.047301
+1106.2877 Willie_BP_C_2147472263 | Health=63.339 | Consciousness=61.317 | Neck Health=21.9
+1106.2877 Willie_BP_C_2147471198 | Health=71.116 | Consciousness=30.697 | Head Health=37.194 | Neck Health=59.777 | Neck Dislocation State=0.047282
+1106.4049 Willie_BP_C_2147472263 | Health=63.698 | Consciousness=61.532 | Neck Health=22.358
+1106.4049 Willie_BP_C_2147471198 | Health=71.003 | Consciousness=30.793 | Head Health=37.275 | Neck Health=59.86 | Neck Dislocation State=0.047246
+1106.5159 Willie_BP_C_2147472263 | Health=64.032 | Consciousness=61.722 | Neck Health=22.781
+1106.5159 Willie_BP_C_2147471198 | Health=70.901 | Consciousness=30.879 | Head Health=37.348 | Neck Health=59.935 | Neck Dislocation State=0.047218
+1106.6269 Willie_BP_C_2147472263 | Health=64.384 | Consciousness=61.911 | Neck Health=23.223
+1106.6269 Willie_BP_C_2147471198 | Health=70.795 | Consciousness=30.962 | Head Health=37.422 | Neck Health=60.012 | Neck Dislocation State=0.047199
+1106.7400 Willie_BP_C_2147472263 | Health=64.74 | Consciousness=62.093 | Neck Health=23.669
+1106.7400 Willie_BP_C_2147471198 | Health=70.691 | Consciousness=31.056 | Head Health=37.496 | Neck Health=60.088 | Neck Dislocation State=0.047158
+1106.8509 Willie_BP_C_2147472263 | Health=65.1 | Consciousness=62.268 | Neck Health=24.116
+1106.8509 Willie_BP_C_2147471198 | Health=70.588 | Consciousness=31.143 | Head Health=37.569 | Neck Health=60.163 | Neck Dislocation State=0.047129
+1106.9604 Willie_BP_C_2147472263 | Health=65.484 | Consciousness=62.446 | Neck Health=24.592
+1106.9604 Willie_BP_C_2147471198 | Health=70.345 | Consciousness=25.263 | Head Health=37.645 | Neck Health=60.241 | Neck Dislocation State=0.047119
+1107.0726 Willie_BP_C_2147472263 | Health=65.864 | Consciousness=62.613 | Neck Health=25.06
+1107.0726 Willie_BP_C_2147471198 | Health=70.239 | Consciousness=26.891 | Head Health=37.72 | Neck Health=60.318 | Neck Dislocation State=0.046981
+1107.1826 Willie_BP_C_2147472263 | Health=66.245 | Consciousness=62.772 | Neck Health=25.527
+1107.1826 Willie_BP_C_2147471198 | Health=70.137 | Consciousness=28.471 | Head Health=37.794 | Neck Health=60.394 | Neck Dislocation State=0.046867
+1107.2942 Willie_BP_C_2147472263 | Health=66.649 | Consciousness=62.933 | Neck Health=26.02
+1107.2942 Willie_BP_C_2147471198 | Health=70.031 | Consciousness=28.665 | Head Health=37.871 | Neck Health=60.473 | Neck Dislocation State=0.046704
+1107.4057 Willie_BP_C_2147472263 | Health=67.043 | Consciousness=63.083 | Neck Health=26.501
+1107.4057 Willie_BP_C_2147471198 | Health=69.929 | Consciousness=29.017 | Head Health=37.95 | Neck Health=60.554 | Neck Dislocation State=0.046268
+1107.5153 Willie_BP_C_2147472263 | Health=67.446 | Consciousness=63.229 | Neck Health=26.992
+1107.5153 Willie_BP_C_2147471198 | Health=69.826 | Consciousness=29.234 | Head Health=38.025 | Neck Health=60.631 | Neck Dislocation State=0.046095
+1107.6268 Willie_BP_C_2147472263 | Health=67.869 | Consciousness=63.374 | Neck Health=27.507
+1107.6268 Willie_BP_C_2147471198 | Health=69.72 | Consciousness=29.397 | Head Health=38.099 | Neck Health=60.707 | Neck Dislocation State=0.045999
+1107.7382 Willie_BP_C_2147472263 | Health=68.287 | Consciousness=63.511 | Neck Health=28.014
+1107.7382 Willie_BP_C_2147471198 | Health=69.617 | Consciousness=29.618 | Head Health=38.172 | Neck Health=60.782 | Neck Dislocation State=0.045821
+1107.8494 Willie_BP_C_2147472263 | Health=68.727 | Consciousness=63.648 | Neck Health=28.548
+1107.8494 Willie_BP_C_2147471198 | Health=69.351 | Consciousness=0 | Head Health=33.444 | Neck Health=60.86 | Neck Dislocation State=0.046493
+1107.9598 Willie_BP_C_2147472263 | Health=69.159 | Consciousness=63.776 | Neck Health=29.07
+1107.9598 Willie_BP_C_2147471198 | Health=69.248 | Consciousness=4.708 | Head Health=33.515 | Neck Health=60.933 | Neck Dislocation State=0.04638
+1108.0711 Willie_BP_C_2147472263 | Health=69.609 | Consciousness=63.902 | Neck Health=29.613
+1108.0711 Willie_BP_C_2147471198 | Health=69.143 | Consciousness=9.0179 | Head Health=33.587 | Neck Health=61.007 | Neck Dislocation State=0.046233
+1108.1823 Willie_BP_C_2147472263 | Health=70.076 | Consciousness=64.027 | Neck Health=30.177
+1108.1823 Willie_BP_C_2147471198 | Health=69.035 | Consciousness=12.949 | Head Health=33.665 | Neck Health=61.087 | Neck Dislocation State=0.045843
+1108.2931 Willie_BP_C_2147472263 | Health=70.53 | Consciousness=64.142 | Neck Health=30.724
+1108.2931 Willie_BP_C_2147471198 | Health=68.933 | Consciousness=13.402 | Head Health=33.74 | Neck Health=61.163 | Neck Dislocation State=0.045458
+1108.4069 Willie_BP_C_2147472263 | Health=70.997 | Consciousness=64.254 | Neck Health=31.285
+1108.4069 Willie_BP_C_2147471198 | Health=68.829 | Consciousness=13.921 | Head Health=33.817 | Neck Health=61.242 | Neck Dislocation State=0.044948
+1108.5153 Willie_BP_C_2147472263 | Health=71.476 | Consciousness=64.363 | Neck Health=31.861
+1108.5153 Willie_BP_C_2147471198 | Health=68.724 | Consciousness=14.502 | Head Health=33.896 | Neck Health=61.323 | Neck Dislocation State=0.044315
+1108.6284 Willie_BP_C_2147472263 | Health=71.966 | Consciousness=64.468 | Neck Health=32.448
+1108.6284 Willie_BP_C_2147471198 | Health=68.619 | Consciousness=15.057 | Head Health=33.975 | Neck Health=61.403 | Neck Dislocation State=0.043731
+1108.7381 Willie_BP_C_2147472263 | Health=72.462 | Consciousness=64.568 | Neck Health=33.041
+1108.7381 Willie_BP_C_2147471198 | Health=68.515 | Consciousness=15.548 | Head Health=34.051 | Neck Health=61.481 | Neck Dislocation State=0.043256
+1108.8494 Willie_BP_C_2147472263 | Health=72.977 | Consciousness=64.666 | Neck Health=33.657
+1108.8494 Willie_BP_C_2147471198 | Health=68.408 | Consciousness=16.013 | Head Health=34.127 | Neck Health=61.558 | Neck Dislocation State=0.042827
+1108.9603 Willie_BP_C_2147472263 | Health=73.502 | Consciousness=64.761 | Neck Health=34.283
+1108.9603 Willie_BP_C_2147471198 | Health=68.301 | Consciousness=16.507 | Head Health=34.204 | Neck Health=61.636 | Neck Dislocation State=0.042343
+1109.0720 Willie_BP_C_2147472263 | Health=74.015 | Consciousness=64.847 | Neck Health=34.895
+1109.0720 Willie_BP_C_2147471198 | Health=68.198 | Consciousness=16.984 | Head Health=34.278 | Neck Health=61.711 | Neck Dislocation State=0.041887
+1109.1822 Willie_BP_C_2147472263 | Health=74.552 | Consciousness=64.932 | Neck Health=35.535
+1109.1822 Willie_BP_C_2147471198 | Health=68.092 | Consciousness=17.411 | Head Health=34.351 | Neck Health=61.786 | Neck Dislocation State=0.041512
+1109.2933 Willie_BP_C_2147472263 | Health=75.082 | Consciousness=65.011 | Neck Health=36.164
+1109.2933 Willie_BP_C_2147471198 | Health=67.99 | Consciousness=17.752 | Head Health=34.419 | Neck Health=61.855 | Neck Dislocation State=0.041276
+1109.4044 Willie_BP_C_2147472263 | Health=75.638 | Consciousness=65.09 | Neck Health=36.824
+1109.4044 Willie_BP_C_2147471198 | Health=67.884 | Consciousness=18.026 | Head Health=34.486 | Neck Health=61.924 | Neck Dislocation State=0.041156
+1109.5164 Willie_BP_C_2147472263 | Health=76.197 | Consciousness=65.162 | Neck Health=37.486
+1109.5164 Willie_BP_C_2147471198 | Health=67.779 | Consciousness=18.27 | Head Health=34.552 | Neck Health=61.991 | Neck Dislocation State=0.041082
+1109.6268 Willie_BP_C_2147472263 | Health=76.773 | Consciousness=65.232 | Neck Health=38.167
+1109.6268 Willie_BP_C_2147471198 | Health=67.673 | Consciousness=18.499 | Head Health=34.618 | Neck Health=62.057 | Neck Dislocation State=0.041035
+1109.7398 Willie_BP_C_2147472263 | Health=77.35 | Consciousness=65.297 | Neck Health=38.849
+1109.7398 Willie_BP_C_2147471198 | Health=67.569 | Consciousness=18.7 | Head Health=34.681 | Neck Health=62.122 | Neck Dislocation State=0.041033
+1109.8498 Willie_BP_C_2147472263 | Health=77.957 | Consciousness=65.362 | Neck Health=39.566
+1109.8498 Willie_BP_C_2147471198 | Health=67.461 | Consciousness=18.921 | Head Health=34.747 | Neck Health=62.189 | Neck Dislocation State=0.040996
+1109.9602 Willie_BP_C_2147472263 | Health=78.553 | Consciousness=65.42 | Neck Health=40.268
+1109.9602 Willie_BP_C_2147471198 | Health=67.357 | Consciousness=19.121 | Head Health=34.81 | Neck Health=62.252 | Neck Dislocation State=0.040984
+1110.0724 Willie_BP_C_2147472263 | Health=79.156 | Consciousness=65.474 | Neck Health=40.979
+1110.0724 Willie_BP_C_2147471198 | Health=67.253 | Consciousness=19.319 | Head Health=34.872 | Neck Health=62.316 | Neck Dislocation State=0.040972
+1110.1820 Willie_BP_C_2147472263 | Health=79.794 | Consciousness=65.528 | Neck Health=41.73
+1110.1820 Willie_BP_C_2147471198 | Health=67.145 | Consciousness=19.514 | Head Health=34.936 | Neck Health=62.381 | Neck Dislocation State=0.040973
+1110.2946 Willie_BP_C_2147472263 | Health=80.418 | Consciousness=65.576 | Neck Health=42.462
+1110.2946 Willie_BP_C_2147471198 | Health=67.042 | Consciousness=19.687 | Head Health=34.997 | Neck Health=62.443 | Neck Dislocation State=0.040997
+1110.4055 Willie_BP_C_2147472263 | Health=81.061 | Consciousness=65.62 | Neck Health=43.216
+1110.4055 Willie_BP_C_2147471198 | Health=66.937 | Consciousness=19.87 | Head Health=35.059 | Neck Health=62.505 | Neck Dislocation State=0.041007
+1110.5153 Willie_BP_C_2147472263 | Health=81.726 | Consciousness=65.663 | Neck Health=43.995
+1110.5153 Willie_BP_C_2147471198 | Health=66.83 | Consciousness=20.06 | Head Health=35.122 | Neck Health=62.569 | Neck Dislocation State=0.041006
+1110.6273 Willie_BP_C_2147472263 | Health=82.389 | Consciousness=65.701 | Neck Health=44.77
+1110.6273 Willie_BP_C_2147471198 | Health=66.725 | Consciousness=20.244 | Head Health=35.183 | Neck Health=62.631 | Neck Dislocation State=0.041007
+1110.7379 Willie_BP_C_2147472263 | Health=83.064 | Consciousness=65.736 | Neck Health=45.559
+1110.7379 Willie_BP_C_2147471198 | Health=66.62 | Consciousness=20.429 | Head Health=35.244 | Neck Health=62.693 | Neck Dislocation State=0.041004
+1110.8496 Willie_BP_C_2147472263 | Health=83.758 | Consciousness=65.768 | Neck Health=46.369
+1110.8496 Willie_BP_C_2147471198 | Health=66.514 | Consciousness=20.61 | Head Health=35.305 | Neck Health=62.755 | Neck Dislocation State=0.041009
+1110.9611 Willie_BP_C_2147472263 | Health=84.456 | Consciousness=65.797 | Neck Health=47.182
+1110.9611 Willie_BP_C_2147471198 | Health=66.41 | Consciousness=20.783 | Head Health=35.365 | Neck Health=62.815 | Neck Dislocation State=0.041021
+1111.0720 Willie_BP_C_2147472263 | Health=85.173 | Consciousness=65.822 | Neck Health=48.017
+1111.0720 Willie_BP_C_2147471198 | Health=66.304 | Consciousness=20.951 | Head Health=35.426 | Neck Health=62.876 | Neck Dislocation State=0.041044
+1111.1845 Willie_BP_C_2147472263 | Health=85.893 | Consciousness=65.844 | Neck Health=48.854
+1111.1845 Willie_BP_C_2147471198 | Health=66.2 | Consciousness=21.12 | Head Health=35.486 | Neck Health=62.937 | Neck Dislocation State=0.041061
+1111.2938 Willie_BP_C_2147472263 | Health=86.64 | Consciousness=65.864 | Neck Health=49.722
+1111.2938 Willie_BP_C_2147471198 | Health=66.094 | Consciousness=21.312 | Head Health=35.547 | Neck Health=62.998 | Neck Dislocation State=0.041041
+1111.4045 Willie_BP_C_2147472263 | Health=87.404 | Consciousness=65.881 | Neck Health=50.608
+1111.4045 Willie_BP_C_2147471198 | Health=65.988 | Consciousness=21.515 | Head Health=35.608 | Neck Health=63.06 | Neck Dislocation State=0.041004
+1111.5156 Willie_BP_C_2147472263 | Health=87.816 | Consciousness=65.894 | Neck Health=51.483
+1111.5156 Willie_BP_C_2147471198 | Health=65.886 | Consciousness=21.71 | Head Health=35.668 | Neck Health=63.12 | Neck Dislocation State=0.040971
+1111.6281 Willie_BP_C_2147472263 | Health=88.038 | Consciousness=65.905 | Neck Health=52.382
+1111.6281 Willie_BP_C_2147471198 | Health=65.783 | Consciousness=21.902 | Head Health=35.728 | Neck Health=63.181 | Neck Dislocation State=0.040947
+1111.7388 Willie_BP_C_2147472263 | Health=88.262 | Consciousness=65.913 | Neck Health=53.287
+1111.7388 Willie_BP_C_2147471198 | Health=65.682 | Consciousness=22.087 | Head Health=35.787 | Neck Health=63.24 | Neck Dislocation State=0.040932
+1111.8492 Willie_BP_C_2147472263 | Health=88.493 | Consciousness=65.919 | Neck Health=54.187
+1111.8492 Willie_BP_C_2147471198 | Health=65.584 | Consciousness=22.264 | Head Health=35.845 | Neck Health=63.299 | Neck Dislocation State=0.040925
+1111.9599 Willie_BP_C_2147472263 | Health=88.721 | Consciousness=65.922 | Neck Health=55.115
+1111.9599 Willie_BP_C_2147471198 | Health=65.485 | Consciousness=22.44 | Head Health=35.904 | Neck Health=63.358 | Neck Dislocation State=0.040924
+1112.0716 Willie_BP_C_2147472263 | Health=88.952 | Consciousness=65.823 | Neck Health=56.046
+1112.0716 Willie_BP_C_2147471198 | Health=65.387 | Consciousness=22.607 | Head Health=35.963 | Neck Health=63.417 | Neck Dislocation State=0.040935
+1112.1821 Willie_BP_C_2147472263 | Health=89.188 | Consciousness=65.579 | Neck Health=56.989
+1112.1821 Willie_BP_C_2147471198 | Health=65.291 | Consciousness=22.769 | Head Health=36.021 | Neck Health=63.475 | Neck Dislocation State=0.040954
+1112.2938 Willie_BP_C_2147472263 | Health=89.424 | Consciousness=65.348 | Neck Health=57.933
+1112.2938 Willie_BP_C_2147471198 | Health=65.196 | Consciousness=22.924 | Head Health=36.078 | Neck Health=63.533 | Neck Dislocation State=0.040981
+1112.4097 Willie_BP_C_2147472263 | Health=89.661 | Consciousness=65.121 | Neck Health=58.882
+1112.4097 Willie_BP_C_2147471198 | Health=65.103 | Consciousness=23.074 | Head Health=36.135 | Neck Health=63.59 | Neck Dislocation State=0.041013
+1112.5161 Willie_BP_C_2147472263 | Health=89.904 | Consciousness=64.883 | Neck Health=59.849
+1112.5161 Willie_BP_C_2147471198 | Health=65.011 | Consciousness=23.223 | Head Health=36.192 | Neck Health=63.647 | Neck Dislocation State=0.041048
+1112.6273 Willie_BP_C_2147472263 | Health=90.146 | Consciousness=64.646 | Neck Health=60.816
+1112.6273 Willie_BP_C_2147471198 | Health=64.922 | Consciousness=23.367 | Head Health=36.25 | Neck Health=63.705 | Neck Dislocation State=0.041086
+1112.7398 Willie_BP_C_2147472263 | Health=90.392 | Consciousness=64.43 | Neck Health=61.809
+1112.7398 Willie_BP_C_2147471198 | Health=64.834 | Consciousness=23.512 | Head Health=36.311 | Neck Health=63.766 | Neck Dislocation State=0.041127
+1112.8490 Willie_BP_C_2147472263 | Health=90.634 | Consciousness=64.202 | Neck Health=62.793
+1112.8490 Willie_BP_C_2147471198 | Health=64.751 | Consciousness=23.652 | Head Health=36.372 | Neck Health=63.828 | Neck Dislocation State=0.041165
+1112.9604 Willie_BP_C_2147472263 | Health=90.885 | Consciousness=63.977 | Neck Health=63.794
+1112.9604 Willie_BP_C_2147471198 | Health=64.671 | Consciousness=23.792 | Head Health=36.437 | Neck Health=63.892 | Neck Dislocation State=0.041207
+1113.0731 Willie_BP_C_2147472263 | Health=91.139 | Consciousness=63.745 | Neck Health=64.809
+1113.0731 Willie_BP_C_2147471198 | Health=64.593 | Consciousness=23.931 | Head Health=36.504 | Neck Health=63.959 | Neck Dislocation State=0.041247
+1113.1819 Willie_BP_C_2147472263 | Health=91.391 | Consciousness=63.523 | Neck Health=65.824
+1113.1819 Willie_BP_C_2147471198 | Health=64.519 | Consciousness=24.069 | Head Health=36.571 | Neck Health=64.027 | Neck Dislocation State=0.041284
+1113.2931 Willie_BP_C_2147472263 | Health=91.655 | Consciousness=63.297 | Neck Health=66.865
+1113.2931 Willie_BP_C_2147471198 | Health=64.446 | Consciousness=24.207 | Head Health=36.642 | Neck Health=64.097 | Neck Dislocation State=0.041325
+1113.4067 Willie_BP_C_2147472263 | Health=91.906 | Consciousness=63.078 | Neck Health=67.888
+1113.4067 Willie_BP_C_2147471198 | Health=64.378 | Consciousness=24.34 | Head Health=36.712 | Neck Health=64.167 | Neck Dislocation State=0.041363
+1113.5157 Willie_BP_C_2147472263 | Health=92.172 | Consciousness=62.849 | Neck Health=68.956
+1113.5157 Willie_BP_C_2147471198 | Health=64.309 | Consciousness=24.478 | Head Health=36.786 | Neck Health=64.241 | Neck Dislocation State=0.0414
+1113.6267 Willie_BP_C_2147472263 | Health=92.433 | Consciousness=62.626 | Neck Health=70.009
+1113.6267 Willie_BP_C_2147471198 | Health=64.245 | Consciousness=24.613 | Head Health=36.859 | Neck Health=64.314 | Neck Dislocation State=0.041438
+1113.7383 Willie_BP_C_2147472263 | Health=92.7 | Consciousness=62.403 | Neck Health=71.065
+1113.7383 Willie_BP_C_2147471198 | Health=64.182 | Consciousness=24.746 | Head Health=36.932 | Neck Health=64.387 | Neck Dislocation State=0.041475
+1113.8486 Willie_BP_C_2147472263 | Health=92.966 | Consciousness=62.185 | Neck Health=72.15
+1113.8486 Willie_BP_C_2147471198 | Health=64.12 | Consciousness=24.881 | Head Health=37.006 | Neck Health=64.462 | Neck Dislocation State=0.041513
+1113.9603 Willie_BP_C_2147472263 | Health=93.239 | Consciousness=61.98 | Neck Health=73.234
+1113.9603 Willie_BP_C_2147471198 | Health=64.061 | Consciousness=25.013 | Head Health=37.081 | Neck Health=64.536 | Neck Dislocation State=0.041552
+1114.0709 Willie_BP_C_2147472263 | Health=93.515 | Consciousness=61.78 | Neck Health=74.323
+1114.0709 Willie_BP_C_2147471198 | Health=64.004 | Consciousness=25.142 | Head Health=37.156 | Neck Health=64.611 | Neck Dislocation State=0.041593
+1114.1825 Willie_BP_C_2147472263 | Health=93.786 | Consciousness=61.569 | Neck Health=75.425
+1114.1825 Willie_BP_C_2147471198 | Health=63.95 | Consciousness=25.269 | Head Health=37.233 | Neck Health=64.689 | Neck Dislocation State=0.041635
+1114.2929 Willie_BP_C_2147472263 | Health=94.069 | Consciousness=61.355 | Neck Health=76.586
+1114.2929 Willie_BP_C_2147471198 | Health=63.896 | Consciousness=25.403 | Head Health=37.316 | Neck Health=64.771 | Neck Dislocation State=0.041677
+1114.4046 Willie_BP_C_2147472263 | Health=94.344 | Consciousness=61.16 | Neck Health=77.657
+1114.4046 Willie_BP_C_2147471198 | Health=63.849 | Consciousness=25.525 | Head Health=37.392 | Neck Health=64.847 | Neck Dislocation State=0.041712
+1114.5163 Willie_BP_C_2147472263 | Health=94.627 | Consciousness=60.951 | Neck Health=78.8
+1114.5163 Willie_BP_C_2147471198 | Health=63.801 | Consciousness=25.653 | Head Health=37.473 | Neck Health=64.929 | Neck Dislocation State=0.041754
+1114.6416 Willie_BP_C_2147472263 | Health=94.95 | Consciousness=60.713 | Neck Health=80.116
+1114.6416 Willie_BP_C_2147471198 | Health=63.749 | Consciousness=25.796 | Head Health=37.567 | Neck Health=65.023 | Neck Dislocation State=0.041801
+1114.7525 Willie_BP_C_2147472263 | Health=95.235 | Consciousness=60.501 | Neck Health=81.236
+1114.7525 Willie_BP_C_2147471198 | Health=63.708 | Consciousness=25.917 | Head Health=37.648 | Neck Health=65.104 | Neck Dislocation State=0.04184
+1114.8682 Willie_BP_C_2147472263 | Health=95.552 | Consciousness=60.304 | Neck Health=82.486
+1114.8682 Willie_BP_C_2147471198 | Health=63.665 | Consciousness=26.049 | Head Health=37.739 | Neck Health=65.194 | Neck Dislocation State=0.041884
+1114.9918 Willie_BP_C_2147472263 | Health=95.837 | Consciousness=60.125 | Neck Health=83.636
+1114.9918 Willie_BP_C_2147471198 | Health=63.628 | Consciousness=26.168 | Head Health=37.823 | Neck Health=65.279 | Neck Dislocation State=0.041926
+1115.1190 Willie_BP_C_2147472263 | Health=96.211 | Consciousness=59.843 | Neck Health=85.132
+1115.1190 Willie_BP_C_2147471198 | Health=63.585 | Consciousness=26.32 | Head Health=37.934 | Neck Health=65.39 | Neck Dislocation State=0.041981
+1115.2390 Willie_BP_C_2147472263 | Health=96.532 | Consciousness=59.601 | Neck Health=86.437
+1115.2390 Willie_BP_C_2147471198 | Health=63.551 | Consciousness=26.45 | Head Health=38.032 | Neck Health=65.488 | Neck Dislocation State=0.042026
+1115.3493 Willie_BP_C_2147470021 | Health=100 | Consciousness=100 | Head Health=100 | Neck Health=100 | Being Grabbed=0 | Neck Snapped=0 | Strangle Rate=0 | Choke To Death Rate=0 | Neck Dislocation State=0 | Neck Strain=0
+1115.3493 Willie_BP_C_2147472263 | Health=96.843 | Consciousness=59.382 | Neck Health=87.65
+1115.3493 Willie_BP_C_2147471198 | Health=63.523 | Consciousness=26.57 | Head Health=38.124 | Neck Health=65.579 | Neck Dislocation State=0.042067
+1115.4604 Willie_BP_C_2147472263 | Health=97.136 | Consciousness=59.167 | Neck Health=88.851
+1115.4604 Willie_BP_C_2147471198 | Health=63.497 | Consciousness=26.685 | Head Health=38.215 | Neck Health=65.67 | Neck Dislocation State=0.042107
+1115.5729 Willie_BP_C_2147472263 | Health=97.443 | Consciousness=58.956 | Neck Health=90.081
+1115.5729 Willie_BP_C_2147471198 | Health=63.474 | Consciousness=26.803 | Head Health=38.309 | Neck Health=65.764 | Neck Dislocation State=0.042149
+1115.6837 Willie_BP_C_2147472263 | Health=97.753 | Consciousness=58.739 | Neck Health=91.318
+1115.6837 Willie_BP_C_2147471198 | Health=63.452 | Consciousness=26.922 | Head Health=38.403 | Neck Health=65.858 | Neck Dislocation State=0.042189
+1115.7947 Willie_BP_C_2147472263 | Health=98.067 | Consciousness=58.52 | Neck Health=92.583
+1115.7947 Willie_BP_C_2147471198 | Health=63.432 | Consciousness=27.041 | Head Health=38.499 | Neck Health=65.954 | Neck Dislocation State=0.042229
+1115.9048 Willie_BP_C_2147472263 | Health=98.383 | Consciousness=58.306 | Neck Health=93.845
+1115.9048 Willie_BP_C_2147471198 | Health=63.414 | Consciousness=27.157 | Head Health=38.594 | Neck Health=66.05 | Neck Dislocation State=0.042271
+1116.0168 Willie_BP_C_2147472263 | Health=98.712 | Consciousness=58.087 | Neck Health=95.158
+1116.0168 Willie_BP_C_2147471198 | Health=63.398 | Consciousness=27.274 | Head Health=38.694 | Neck Health=66.149 | Neck Dislocation State=0.042316
+1116.1290 Willie_BP_C_2147472263 | Health=99.027 | Consciousness=57.89 | Neck Health=96.4
+1116.1290 Willie_BP_C_2147471198 | Health=63.386 | Consciousness=27.384 | Head Health=38.789 | Neck Health=66.245 | Neck Dislocation State=0.042357
+1116.2392 Willie_BP_C_2147472263 | Health=99.355 | Consciousness=57.678 | Neck Health=97.742
+1116.2392 Willie_BP_C_2147471198 | Health=63.375 | Consciousness=27.503 | Head Health=38.892 | Neck Health=66.348 | Neck Dislocation State=0.042398
+1116.3495 Willie_BP_C_2147472263 | Health=99.672 | Consciousness=57.479 | Neck Health=99.021
+1116.3495 Willie_BP_C_2147471198 | Health=63.367 | Consciousness=27.613 | Head Health=38.991 | Neck Health=66.446 | Neck Dislocation State=0.042441
+1116.4627 Willie_BP_C_2147472263 | Health=100 | Consciousness=57.278 | Neck Health=100
+1116.4627 Willie_BP_C_2147471198 | Health=63.361 | Consciousness=27.724 | Head Health=39.092 | Neck Health=66.547 | Neck Dislocation State=0.042486
+1116.5736 Willie_BP_C_2147471198 | Health=63.357 | Consciousness=27.837 | Head Health=39.196 | Neck Health=66.651 | Neck Dislocation State=0.042526
+1116.6829 Willie_BP_C_2147471198 | Health=63.355 | Consciousness=27.952 | Head Health=39.301 | Neck Health=66.756 | Neck Dislocation State=0.042566
+1116.7947 Willie_BP_C_2147471198 | Health=63.355 | Consciousness=28.067 | Head Health=39.405 | Neck Health=66.861 | Neck Dislocation State=0.042607
+1116.9052 Willie_BP_C_2147471198 | Health=63.357 | Consciousness=28.174 | Head Health=39.508 | Neck Health=66.963 | Neck Dislocation State=0.04265
+1117.0161 Willie_BP_C_2147471198 | Health=63.361 | Consciousness=28.284 | Head Health=39.613 | Neck Health=67.069 | Neck Dislocation State=0.042694
+1117.1287 Willie_BP_C_2147471198 | Health=63.368 | Consciousness=28.393 | Head Health=39.722 | Neck Health=67.177 | Neck Dislocation State=0.042739
+1117.2384 Willie_BP_C_2147471198 | Health=63.377 | Consciousness=28.505 | Head Health=39.833 | Neck Health=67.289 | Neck Dislocation State=0.042784
+1117.3506 Willie_BP_C_2147471198 | Health=63.388 | Consciousness=28.611 | Head Health=39.939 | Neck Health=67.394 | Neck Dislocation State=0.042821
+1117.4633 Willie_BP_C_2147471198 | Health=63.4 | Consciousness=28.723 | Head Health=40.049 | Neck Health=67.505 | Neck Dislocation State=0.042862
+1117.5713 Willie_BP_C_2147471198 | Health=63.414 | Consciousness=28.835 | Head Health=40.158 | Neck Health=67.614 | Neck Dislocation State=0.042901
+1117.6822 Willie_BP_C_2147471198 | Health=63.428 | Consciousness=28.947 | Head Health=40.266 | Neck Health=67.722 | Neck Dislocation State=0.042938
+1117.7938 Willie_BP_C_2147471198 | Health=63.443 | Consciousness=29.059 | Head Health=40.375 | Neck Health=67.831 | Neck Dislocation State=0.042978
+1117.9057 Willie_BP_C_2147471198 | Health=63.46 | Consciousness=29.174 | Head Health=40.488 | Neck Health=67.943 | Neck Dislocation State=0.04302
+1118.0244 Willie_BP_C_2147471198 | Health=63.48 | Consciousness=29.288 | Head Health=40.601 | Neck Health=68.057 | Neck Dislocation State=0.043068
+1118.1370 Willie_BP_C_2147471198 | Health=63.5 | Consciousness=29.394 | Head Health=40.709 | Neck Health=68.164 | Neck Dislocation State=0.043113
+1118.2480 Willie_BP_C_2147471198 | Health=63.523 | Consciousness=29.5 | Head Health=40.82 | Neck Health=68.275 | Neck Dislocation State=0.043158
+1118.3594 Willie_BP_C_2147471198 | Health=63.548 | Consciousness=29.607 | Head Health=40.931 | Neck Health=68.387 | Neck Dislocation State=0.043203
+1118.4715 Willie_BP_C_2147471198 | Health=63.575 | Consciousness=29.716 | Head Health=41.045 | Neck Health=68.5 | Neck Dislocation State=0.043245
+1118.5816 Willie_BP_C_2147471198 | Health=63.604 | Consciousness=29.82 | Head Health=41.156 | Neck Health=68.612 | Neck Dislocation State=0.043289
+1118.6936 Willie_BP_C_2147471198 | Health=63.636 | Consciousness=29.925 | Head Health=41.271 | Neck Health=68.727 | Neck Dislocation State=0.043337
+1118.8041 Willie_BP_C_2147471198 | Health=63.669 | Consciousness=30.029 | Head Health=41.386 | Neck Health=68.842 | Neck Dislocation State=0.043381
+1118.9240 Willie_BP_C_2147471198 | Health=63.705 | Consciousness=30.134 | Head Health=41.502 | Neck Health=68.958 | Neck Dislocation State=0.043424
+1119.0262 Willie_BP_C_2147471198 | Health=63.743 | Consciousness=30.241 | Head Health=41.62 | Neck Health=69.075 | Neck Dislocation State=0.043468
+1119.1368 Willie_BP_C_2147471198 | Health=63.782 | Consciousness=30.349 | Head Health=41.738 | Neck Health=69.194 | Neck Dislocation State=0.04351
+1119.2484 Willie_BP_C_2147471198 | Health=63.822 | Consciousness=30.458 | Head Health=41.854 | Neck Health=69.31 | Neck Dislocation State=0.043549
+1119.3586 Willie_BP_C_2147471198 | Health=63.862 | Consciousness=30.565 | Head Health=41.969 | Neck Health=69.424 | Neck Dislocation State=0.04359
+1119.4706 Willie_BP_C_2147471198 | Health=63.904 | Consciousness=30.676 | Head Health=42.086 | Neck Health=69.542 | Neck Dislocation State=0.04363
+1119.5819 Willie_BP_C_2147471198 | Health=63.944 | Consciousness=30.781 | Head Health=42.195 | Neck Health=69.651 | Neck Dislocation State=0.043669
+1119.6944 Willie_BP_C_2147471198 | Health=63.987 | Consciousness=30.894 | Head Health=42.311 | Neck Health=69.766 | Neck Dislocation State=0.043709
+1119.8042 Willie_BP_C_2147471198 | Health=64.029 | Consciousness=31.003 | Head Health=42.422 | Neck Health=69.877 | Neck Dislocation State=0.04375
+1119.9166 Willie_BP_C_2147471198 | Health=64.073 | Consciousness=31.113 | Head Health=42.533 | Neck Health=69.989 | Neck Dislocation State=0.043791
+1120.0257 Willie_BP_C_2147471198 | Health=64.117 | Consciousness=31.223 | Head Health=42.645 | Neck Health=70.101 | Neck Dislocation State=0.043835
+1120.1374 Willie_BP_C_2147471198 | Health=64.163 | Consciousness=31.329 | Head Health=42.756 | Neck Health=70.212 | Neck Dislocation State=0.043881
+1120.2487 Willie_BP_C_2147471198 | Health=64.212 | Consciousness=31.435 | Head Health=42.869 | Neck Health=70.324 | Neck Dislocation State=0.043931
+1120.3582 Willie_BP_C_2147471198 | Health=64.261 | Consciousness=31.537 | Head Health=42.978 | Neck Health=70.434 | Neck Dislocation State=0.043978
+1120.4765 Willie_BP_C_2147471198 | Health=64.313 | Consciousness=31.642 | Head Health=43.093 | Neck Health=70.548 | Neck Dislocation State=0.044028
+1120.5857 Willie_BP_C_2147471198 | Health=64.37 | Consciousness=31.75 | Head Health=43.211 | Neck Health=70.667 | Neck Dislocation State=0.044078
+1120.6977 Willie_BP_C_2147471198 | Health=64.427 | Consciousness=31.855 | Head Health=43.328 | Neck Health=70.783 | Neck Dislocation State=0.044129
+1120.8085 Willie_BP_C_2147471198 | Health=64.486 | Consciousness=31.96 | Head Health=43.445 | Neck Health=70.901 | Neck Dislocation State=0.044177
+1120.9193 Willie_BP_C_2147471198 | Health=64.548 | Consciousness=32.067 | Head Health=43.566 | Neck Health=71.021 | Neck Dislocation State=0.044226
+1121.0318 Willie_BP_C_2147471198 | Health=64.611 | Consciousness=32.174 | Head Health=43.686 | Neck Health=71.141 | Neck Dislocation State=0.044273
+1121.1501 Willie_BP_C_2147471198 | Health=64.673 | Consciousness=32.276 | Head Health=43.799 | Neck Health=71.254 | Neck Dislocation State=0.044317
+1121.2592 Willie_BP_C_2147471198 | Health=64.741 | Consciousness=32.389 | Head Health=43.923 | Neck Health=71.378 | Neck Dislocation State=0.044365
+1121.3712 Willie_BP_C_2147471198 | Health=64.805 | Consciousness=32.496 | Head Health=44.039 | Neck Health=71.495 | Neck Dislocation State=0.044408
+1121.4888 Willie_BP_C_2147471198 | Health=64.872 | Consciousness=32.609 | Head Health=44.16 | Neck Health=71.616 | Neck Dislocation State=0.044454
+1121.5977 Willie_BP_C_2147470021 | Health=97.975 | Consciousness=71.821 | Neck Health=97.952 | Neck Dislocation State=0.0021329
+1121.5977 Willie_BP_C_2147471198 | Health=64.935 | Consciousness=32.716 | Head Health=44.274 | Neck Health=71.73 | Neck Dislocation State=0.044498
+1121.7272 Willie_BP_C_2147470021 | Health=75.446 | Consciousness=69.081 | Neck Health=20.898 | Neck Dislocation State=0.077529
+1121.7272 Willie_BP_C_2147471198 | Health=65.01 | Consciousness=32.849 | Head Health=44.411 | Neck Health=71.866 | Neck Dislocation State=0.044545
+1121.8369 Willie_BP_C_2147470021 | Health=75.333 | Consciousness=66.617 | Neck Health=20.98 | Neck Dislocation State=0.077492
+1121.8369 Willie_BP_C_2147471198 | Health=65.066 | Consciousness=32.949 | Head Health=44.514 | Neck Health=71.969 | Neck Dislocation State=0.044585
+1121.9467 Willie_BP_C_2147470021 | Health=75.202 | Consciousness=64.145 | Neck Health=21.067 | Neck Dislocation State=0.077417
+1121.9467 Willie_BP_C_2147471198 | Health=65.129 | Consciousness=33.061 | Head Health=44.628 | Neck Health=72.084 | Neck Dislocation State=0.044633
+1122.0568 Willie_BP_C_2147470021 | Health=75.079 | Consciousness=62.047 | Neck Health=21.149 | Neck Dislocation State=0.077345
+1122.0568 Willie_BP_C_2147471198 | Health=65.188 | Consciousness=33.169 | Head Health=44.736 | Neck Health=72.192 | Neck Dislocation State=0.044675
+1122.1673 Willie_BP_C_2147470021 | Health=74.952 | Consciousness=60.109 | Neck Health=21.234 | Neck Dislocation State=0.077293
+1122.1673 Willie_BP_C_2147471198 | Health=65.247 | Consciousness=33.281 | Head Health=44.847 | Neck Health=72.303 | Neck Dislocation State=0.044719
+1122.2789 Willie_BP_C_2147470021 | Health=74.83 | Consciousness=58.428 | Neck Health=21.316 | Neck Dislocation State=0.077277
+1122.2789 Willie_BP_C_2147471198 | Health=65.305 | Consciousness=33.39 | Head Health=44.954 | Neck Health=72.41 | Neck Dislocation State=0.044765
+1122.3901 Willie_BP_C_2147470021 | Health=74.709 | Consciousness=56.929 | Neck Health=21.398 | Neck Dislocation State=0.077257
+1122.3901 Willie_BP_C_2147471198 | Health=65.362 | Consciousness=33.503 | Head Health=45.059 | Neck Health=72.515 | Neck Dislocation State=0.044805
+1122.5052 Willie_BP_C_2147470021 | Health=74.588 | Consciousness=55.586 | Neck Health=21.482 | Neck Dislocation State=0.077154
+1122.5052 Willie_BP_C_2147471198 | Health=65.417 | Consciousness=33.616 | Head Health=45.163 | Neck Health=72.619 | Neck Dislocation State=0.044849
+1122.6117 Willie_BP_C_2147470021 | Health=74.469 | Consciousness=54.395 | Neck Health=21.565 | Neck Dislocation State=0.077073
+1122.6117 Willie_BP_C_2147471198 | Health=65.47 | Consciousness=33.732 | Head Health=45.265 | Neck Health=72.72 | Neck Dislocation State=0.044889
+1122.7229 Willie_BP_C_2147470021 | Health=74.35 | Consciousness=53.322 | Neck Health=21.648 | Neck Dislocation State=0.077023
+1122.7229 Willie_BP_C_2147471198 | Health=65.521 | Consciousness=33.852 | Head Health=45.365 | Neck Health=72.82 | Neck Dislocation State=0.044925
+1122.8342 Willie_BP_C_2147470021 | Health=74.234 | Consciousness=52.39 | Neck Health=21.728 | Neck Dislocation State=0.076994
+1122.8342 Willie_BP_C_2147471198 | Health=65.568 | Consciousness=33.972 | Head Health=45.458 | Neck Health=72.914 | Neck Dislocation State=0.044963
+1122.9452 Willie_BP_C_2147470021 | Health=74.117 | Consciousness=51.543 | Neck Health=21.811 | Neck Dislocation State=0.076972
+1122.9452 Willie_BP_C_2147471198 | Health=65.613 | Consciousness=34.097 | Head Health=45.55 | Neck Health=73.006 | Neck Dislocation State=0.044997
+1123.0569 Willie_BP_C_2147470021 | Health=74 | Consciousness=50.788 | Neck Health=21.893 | Neck Dislocation State=0.076956
+1123.0569 Willie_BP_C_2147471198 | Health=65.653 | Consciousness=34.229 | Head Health=45.637 | Neck Health=73.093 | Neck Dislocation State=0.045028
+1123.1671 Willie_BP_C_2147470021 | Health=73.888 | Consciousness=50.138 | Neck Health=21.973 | Neck Dislocation State=0.076944
+1123.1671 Willie_BP_C_2147471198 | Health=65.687 | Consciousness=34.362 | Head Health=45.715 | Neck Health=73.171 | Neck Dislocation State=0.045054
+1123.2805 Willie_BP_C_2147470021 | Health=73.775 | Consciousness=49.555 | Neck Health=22.054 | Neck Dislocation State=0.076936
+1123.2805 Willie_BP_C_2147471198 | Health=65.715 | Consciousness=34.499 | Head Health=45.787 | Neck Health=73.243 | Neck Dislocation State=0.045082
+1123.3908 Willie_BP_C_2147470021 | Health=73.665 | Consciousness=49.046 | Neck Health=22.134 | Neck Dislocation State=0.076931
+1123.3908 Willie_BP_C_2147471198 | Health=65.738 | Consciousness=34.636 | Head Health=45.852 | Neck Health=73.307 | Neck Dislocation State=0.04511
+1123.5006 Willie_BP_C_2147470021 | Health=73.554 | Consciousness=48.59 | Neck Health=22.214 | Neck Dislocation State=0.076929
+1123.5006 Willie_BP_C_2147471198 | Health=65.755 | Consciousness=34.775 | Head Health=45.91 | Neck Health=73.366 | Neck Dislocation State=0.045138
+1123.6124 Willie_BP_C_2147470021 | Health=73.447 | Consciousness=48.193 | Neck Health=22.295 | Neck Dislocation State=0.076928
+1123.6124 Willie_BP_C_2147471198 | Health=65.768 | Consciousness=34.913 | Head Health=45.963 | Neck Health=73.418 | Neck Dislocation State=0.045173
+1123.7237 Willie_BP_C_2147470021 | Health=73.339 | Consciousness=47.838 | Neck Health=22.376 | Neck Dislocation State=0.076926
+1123.7237 Willie_BP_C_2147471198 | Health=65.778 | Consciousness=35.048 | Head Health=46.012 | Neck Health=73.468 | Neck Dislocation State=0.045216
+1123.8363 Willie_BP_C_2147470021 | Health=73.235 | Consciousness=47.534 | Neck Health=22.456 | Neck Dislocation State=0.076922
+1123.8363 Willie_BP_C_2147471198 | Health=65.786 | Consciousness=35.175 | Head Health=46.059 | Neck Health=73.514 | Neck Dislocation State=0.045267
+1123.9461 Willie_BP_C_2147470021 | Health=73.129 | Consciousness=47.26 | Neck Health=22.537 | Neck Dislocation State=0.076921
+1123.9461 Willie_BP_C_2147471198 | Health=65.795 | Consciousness=35.298 | Head Health=46.106 | Neck Health=73.562 | Neck Dislocation State=0.045328
+1124.0579 Willie_BP_C_2147470021 | Health=73.025 | Consciousness=47.021 | Neck Health=22.617 | Neck Dislocation State=0.076918
+1124.0579 Willie_BP_C_2147471198 | Health=65.805 | Consciousness=35.416 | Head Health=46.155 | Neck Health=73.611 | Neck Dislocation State=0.045391
+1124.1676 Willie_BP_C_2147470021 | Health=72.922 | Consciousness=46.807 | Neck Health=22.697 | Neck Dislocation State=0.076917
+1124.1676 Willie_BP_C_2147471198 | Health=65.815 | Consciousness=35.543 | Head Health=46.204 | Neck Health=73.659 | Neck Dislocation State=0.045437
+1124.2783 Willie_BP_C_2147470021 | Health=72.819 | Consciousness=46.613 | Neck Health=22.778 | Neck Dislocation State=0.076915
+1124.2783 Willie_BP_C_2147471198 | Health=65.822 | Consciousness=35.676 | Head Health=46.249 | Neck Health=73.705 | Neck Dislocation State=0.045479
+1124.3903 Willie_BP_C_2147470021 | Health=72.715 | Consciousness=46.442 | Neck Health=22.858 | Neck Dislocation State=0.076911
+1124.3903 Willie_BP_C_2147471198 | Health=65.827 | Consciousness=35.805 | Head Health=46.292 | Neck Health=73.747 | Neck Dislocation State=0.045526
+1124.5008 Willie_BP_C_2147470021 | Health=72.611 | Consciousness=46.288 | Neck Health=22.937 | Neck Dislocation State=0.076904
+1124.5008 Willie_BP_C_2147471198 | Health=65.831 | Consciousness=35.93 | Head Health=46.333 | Neck Health=73.788 | Neck Dislocation State=0.045578
+1124.6142 Willie_BP_C_2147470021 | Health=72.505 | Consciousness=46.15 | Neck Health=23.016 | Neck Dislocation State=0.076897
+1124.6142 Willie_BP_C_2147471198 | Health=65.834 | Consciousness=36.053 | Head Health=46.374 | Neck Health=73.829 | Neck Dislocation State=0.045634
+1124.7244 Willie_BP_C_2147470021 | Health=72.401 | Consciousness=46.028 | Neck Health=23.093 | Neck Dislocation State=0.07689
+1124.7244 Willie_BP_C_2147471198 | Health=65.839 | Consciousness=36.169 | Head Health=46.415 | Neck Health=73.87 | Neck Dislocation State=0.045693
+1124.8365 Willie_BP_C_2147470021 | Health=70.802 | Consciousness=45.32 | Neck Health=23.175 | Neck Dislocation State=0.076889
+1124.8365 Willie_BP_C_2147471198 | Health=65.846 | Consciousness=36.288 | Head Health=46.461 | Neck Health=73.916 | Neck Dislocation State=0.045763
+1124.9472 Willie_BP_C_2147470021 | Health=70.62 | Consciousness=44.805 | Neck Health=23.251 | Neck Dislocation State=0.076883
+1124.9472 Willie_BP_C_2147471198 | Health=65.855 | Consciousness=36.399 | Head Health=46.507 | Neck Health=73.962 | Neck Dislocation State=0.045828
+1125.0575 Willie_BP_C_2147470021 | Health=70.42 | Consciousness=44.359 | Neck Health=23.324 | Neck Dislocation State=0.076876
+1125.0575 Willie_BP_C_2147471198 | Health=65.865 | Consciousness=36.505 | Head Health=46.554 | Neck Health=74.01 | Neck Dislocation State=0.045893
+1125.1688 Willie_BP_C_2147470021 | Health=70.214 | Consciousness=43.947 | Neck Health=23.4 | Neck Dislocation State=0.076875
+1125.1688 Willie_BP_C_2147471198 | Health=65.878 | Consciousness=36.613 | Head Health=46.605 | Neck Health=74.06 | Neck Dislocation State=0.045957
+1125.2800 Willie_BP_C_2147470021 | Health=70.012 | Consciousness=43.585 | Neck Health=23.475 | Neck Dislocation State=0.076873
+1125.2800 Willie_BP_C_2147471198 | Health=65.892 | Consciousness=36.72 | Head Health=46.656 | Neck Health=74.112 | Neck Dislocation State=0.046018
+1125.3900 Willie_BP_C_2147470021 | Health=69.803 | Consciousness=43.252 | Neck Health=23.551 | Neck Dislocation State=0.076871
+1125.3900 Willie_BP_C_2147471198 | Health=65.907 | Consciousness=36.829 | Head Health=46.71 | Neck Health=74.166 | Neck Dislocation State=0.04608
+1125.5010 Willie_BP_C_2147470021 | Health=69.373 | Consciousness=0 | Head Health=93.289 | Neck Health=23.627 | Neck Dislocation State=0.079113
+1125.5010 Willie_BP_C_2147471198 | Health=65.923 | Consciousness=36.936 | Head Health=46.765 | Neck Health=74.22 | Neck Dislocation State=0.046141
+1125.6221 Willie_BP_C_2147470021 | Health=0 | Head Health=87.696 | Neck Health=0 | Neck Snapped=1 | Strangle Rate=0.83353 | Choke To Death Rate=0.0010227 | Neck Dislocation State=1
+1125.6221 Willie_BP_C_2147471198 | Health=65.943 | Consciousness=37.052 | Head Health=46.827 | Neck Health=74.283 | Neck Dislocation State=0.046214
+1125.7325 Willie_BP_C_2147471198 | Health=65.962 | Consciousness=37.149 | Head Health=46.882 | Neck Health=74.338 | Neck Dislocation State=0.046275
+1125.8452 Willie_BP_C_2147471198 | Health=65.983 | Consciousness=37.251 | Head Health=46.944 | Neck Health=74.399 | Neck Dislocation State=0.046343
+1125.9561 Willie_BP_C_2147471198 | Health=66.006 | Consciousness=37.347 | Head Health=47.005 | Neck Health=74.46 | Neck Dislocation State=0.046408
+1126.0655 Willie_BP_C_2147471198 | Health=66.031 | Consciousness=37.443 | Head Health=47.069 | Neck Health=74.525 | Neck Dislocation State=0.046476
+1126.1786 Willie_BP_C_2147471198 | Health=66.058 | Consciousness=37.538 | Head Health=47.135 | Neck Health=74.591 | Neck Dislocation State=0.04654
+1126.2900 Willie_BP_C_2147471198 | Health=66.086 | Consciousness=37.635 | Head Health=47.204 | Neck Health=74.66 | Neck Dislocation State=0.046601
+1126.3996 Willie_BP_C_2147471198 | Health=66.116 | Consciousness=37.729 | Head Health=47.273 | Neck Health=74.728 | Neck Dislocation State=0.046662
+1126.5102 Willie_BP_C_2147471198 | Health=66.146 | Consciousness=37.826 | Head Health=47.343 | Neck Health=74.798 | Neck Dislocation State=0.046725
+1126.6225 Willie_BP_C_2147471198 | Health=66.176 | Consciousness=37.92 | Head Health=47.413 | Neck Health=74.868 | Neck Dislocation State=0.046785
+1126.7314 Willie_BP_C_2147471198 | Health=66.208 | Consciousness=38.013 | Head Health=47.485 | Neck Health=74.94 | Neck Dislocation State=0.046851
+1126.8489 Willie_BP_C_2147471198 | Health=66.244 | Consciousness=38.113 | Head Health=47.565 | Neck Health=75.021 | Neck Dislocation State=0.046921
+1126.9598 Willie_BP_C_2147471198 | Health=66.277 | Consciousness=38.197 | Head Health=47.636 | Neck Health=75.091 | Neck Dislocation State=0.046984
+1127.0691 Willie_BP_C_2147471198 | Health=66.313 | Consciousness=38.285 | Head Health=47.712 | Neck Health=75.168 | Neck Dislocation State=0.047046
+1127.1818 Willie_BP_C_2147471198 | Health=66.351 | Consciousness=38.373 | Head Health=47.791 | Neck Health=75.246 | Neck Dislocation State=0.047113
+1127.2919 Willie_BP_C_2147471198 | Health=66.389 | Consciousness=38.459 | Head Health=47.869 | Neck Health=75.324 | Neck Dislocation State=0.047174
+1127.4045 Willie_BP_C_2147471198 | Health=66.429 | Consciousness=38.549 | Head Health=47.951 | Neck Health=75.406 | Neck Dislocation State=0.04724
+1127.5147 Willie_BP_C_2147471198 | Health=66.47 | Consciousness=38.637 | Head Health=48.033 | Neck Health=75.488 | Neck Dislocation State=0.047301
+1127.6263 Willie_BP_C_2147471198 | Health=66.511 | Consciousness=38.724 | Head Health=48.115 | Neck Health=75.571 | Neck Dislocation State=0.047363
+1127.7364 Willie_BP_C_2147471198 | Health=66.552 | Consciousness=38.806 | Head Health=48.196 | Neck Health=75.651 | Neck Dislocation State=0.047431
+1127.8481 Willie_BP_C_2147471198 | Health=66.598 | Consciousness=38.892 | Head Health=48.284 | Neck Health=75.74 | Neck Dislocation State=0.047505
+1127.9586 Willie_BP_C_2147471198 | Health=66.643 | Consciousness=38.971 | Head Health=48.37 | Neck Health=75.825 | Neck Dislocation State=0.047569
+1128.0706 Willie_BP_C_2147471198 | Health=66.69 | Consciousness=39.05 | Head Health=48.458 | Neck Health=75.913 | Neck Dislocation State=0.047635
+1128.1836 Willie_BP_C_2147471198 | Health=66.739 | Consciousness=39.133 | Head Health=48.55 | Neck Health=76.005 | Neck Dislocation State=0.047702
+1128.2932 Willie_BP_C_2147471198 | Health=66.786 | Consciousness=39.224 | Head Health=48.637 | Neck Health=76.092 | Neck Dislocation State=0.047748
+1128.4034 Willie_BP_C_2147471198 | Health=66.831 | Consciousness=39.321 | Head Health=48.724 | Neck Health=76.18 | Neck Dislocation State=0.047793
+1128.5139 Willie_BP_C_2147471198 | Health=66.873 | Consciousness=39.414 | Head Health=48.806 | Neck Health=76.262 | Neck Dislocation State=0.04784
+1128.6266 Willie_BP_C_2147471198 | Health=66.914 | Consciousness=39.503 | Head Health=48.887 | Neck Health=76.342 | Neck Dislocation State=0.047899
+1128.7359 Willie_BP_C_2147471198 | Health=66.956 | Consciousness=39.589 | Head Health=48.969 | Neck Health=76.425 | Neck Dislocation State=0.047965
+1128.8483 Willie_BP_C_2147471198 | Health=66.999 | Consciousness=39.672 | Head Health=49.052 | Neck Health=76.508 | Neck Dislocation State=0.04803
+1128.9583 Willie_BP_C_2147471198 | Health=67.043 | Consciousness=39.753 | Head Health=49.136 | Neck Health=76.592 | Neck Dislocation State=0.048099
+1129.0708 Willie_BP_C_2147471198 | Health=67.088 | Consciousness=39.831 | Head Health=49.222 | Neck Health=76.677 | Neck Dislocation State=0.048167
+1129.1807 Willie_BP_C_2147471198 | Health=67.136 | Consciousness=39.913 | Head Health=49.311 | Neck Health=76.766 | Neck Dislocation State=0.04823
+1129.2923 Willie_BP_C_2147471198 | Health=67.184 | Consciousness=39.994 | Head Health=49.399 | Neck Health=76.855 | Neck Dislocation State=0.048295
+1129.4036 Willie_BP_C_2147471198 | Health=67.233 | Consciousness=40.075 | Head Health=49.49 | Neck Health=76.945 | Neck Dislocation State=0.04836
+1129.5144 Willie_BP_C_2147471198 | Health=67.283 | Consciousness=40.155 | Head Health=49.579 | Neck Health=77.035 | Neck Dislocation State=0.048423
+1129.6261 Willie_BP_C_2147471198 | Health=67.333 | Consciousness=40.234 | Head Health=49.67 | Neck Health=77.125 | Neck Dislocation State=0.048487
+1129.7363 Willie_BP_C_2147471198 | Health=67.385 | Consciousness=40.313 | Head Health=49.764 | Neck Health=77.219 | Neck Dislocation State=0.048555
+1129.8473 Willie_BP_C_2147471198 | Health=67.437 | Consciousness=40.389 | Head Health=49.856 | Neck Health=77.312 | Neck Dislocation State=0.048618
+1129.9586 Willie_BP_C_2147471198 | Health=67.491 | Consciousness=40.463 | Head Health=49.95 | Neck Health=77.406 | Neck Dislocation State=0.048689
+1130.0702 Willie_BP_C_2147471198 | Health=67.547 | Consciousness=40.54 | Head Health=50.049 | Neck Health=77.504 | Neck Dislocation State=0.048758
+1130.1813 Willie_BP_C_2147471198 | Health=67.604 | Consciousness=40.614 | Head Health=50.147 | Neck Health=77.602 | Neck Dislocation State=0.048826
+1130.2931 Willie_BP_C_2147471198 | Health=67.661 | Consciousness=40.691 | Head Health=50.246 | Neck Health=77.701 | Neck Dislocation State=0.048889
+1130.4033 Willie_BP_C_2147471198 | Health=67.719 | Consciousness=40.767 | Head Health=50.345 | Neck Health=77.801 | Neck Dislocation State=0.048955
+1130.5143 Willie_BP_C_2147471198 | Health=67.778 | Consciousness=40.843 | Head Health=50.445 | Neck Health=77.901 | Neck Dislocation State=0.04902
+1130.6276 Willie_BP_C_2147471198 | Health=67.838 | Consciousness=40.919 | Head Health=50.548 | Neck Health=78.003 | Neck Dislocation State=0.049086
+1130.7379 Willie_BP_C_2147471198 | Health=67.897 | Consciousness=40.991 | Head Health=50.648 | Neck Health=78.103 | Neck Dislocation State=0.04915
+1130.8470 Willie_BP_C_2147471198 | Health=67.957 | Consciousness=41.062 | Head Health=50.749 | Neck Health=78.204 | Neck Dislocation State=0.049215
+1130.9593 Willie_BP_C_2147471198 | Health=68.02 | Consciousness=41.133 | Head Health=50.853 | Neck Health=78.308 | Neck Dislocation State=0.049285
+1131.0694 Willie_BP_C_2147471198 | Health=68.085 | Consciousness=41.203 | Head Health=50.96 | Neck Health=78.416 | Neck Dislocation State=0.049355
+1131.1822 Willie_BP_C_2147471198 | Health=68.15 | Consciousness=41.275 | Head Health=51.068 | Neck Health=78.523 | Neck Dislocation State=0.049421
+1131.2930 Willie_BP_C_2147471198 | Health=68.215 | Consciousness=41.347 | Head Health=51.174 | Neck Health=78.63 | Neck Dislocation State=0.049483
+1131.4030 Willie_BP_C_2147471198 | Health=68.281 | Consciousness=41.419 | Head Health=51.282 | Neck Health=78.737 | Neck Dislocation State=0.049544
+1131.5139 Willie_BP_C_2147471198 | Health=68.348 | Consciousness=41.493 | Head Health=51.392 | Neck Health=78.847 | Neck Dislocation State=0.049608
+1131.6277 Willie_BP_C_2147471198 | Health=68.415 | Consciousness=41.565 | Head Health=51.501 | Neck Health=78.956 | Neck Dislocation State=0.049675
+1131.7377 Willie_BP_C_2147471198 | Health=68.482 | Consciousness=41.635 | Head Health=51.608 | Neck Health=79.064 | Neck Dislocation State=0.049741
+1131.8484 Willie_BP_C_2147471198 | Health=68.552 | Consciousness=41.706 | Head Health=51.722 | Neck Health=79.178 | Neck Dislocation State=0.049809
+1131.9595 Willie_BP_C_2147471198 | Health=68.621 | Consciousness=41.771 | Head Health=51.832 | Neck Health=79.288 | Neck Dislocation State=0.04988
+1132.0696 Willie_BP_C_2147471198 | Health=68.694 | Consciousness=41.841 | Head Health=51.948 | Neck Health=79.404 | Neck Dislocation State=0.049948
+1132.1811 Willie_BP_C_2147471198 | Health=68.767 | Consciousness=41.909 | Head Health=52.063 | Neck Health=79.519 | Neck Dislocation State=0.050017
+1132.2931 Willie_BP_C_2147471198 | Health=68.841 | Consciousness=41.979 | Head Health=52.18 | Neck Health=79.635 | Neck Dislocation State=0.050081
+1132.4031 Willie_BP_C_2147471198 | Health=68.914 | Consciousness=42.048 | Head Health=52.295 | Neck Health=79.75 | Neck Dislocation State=0.050147
+1132.5164 Willie_BP_C_2147471198 | Health=68.987 | Consciousness=42.118 | Head Health=52.41 | Neck Health=79.866 | Neck Dislocation State=0.050212
+1132.6262 Willie_BP_C_2147471198 | Health=69.063 | Consciousness=42.187 | Head Health=52.529 | Neck Health=79.985 | Neck Dislocation State=0.050278
+1132.7366 Willie_BP_C_2147471198 | Health=69.138 | Consciousness=42.255 | Head Health=52.646 | Neck Health=80.102 | Neck Dislocation State=0.050345
+1132.8516 Willie_BP_C_2147471198 | Health=69.215 | Consciousness=42.325 | Head Health=52.766 | Neck Health=80.221 | Neck Dislocation State=0.050411
+1132.9587 Willie_BP_C_2147471198 | Health=69.291 | Consciousness=42.389 | Head Health=52.883 | Neck Health=80.339 | Neck Dislocation State=0.050481
+1133.0709 Willie_BP_C_2147471198 | Health=69.371 | Consciousness=42.456 | Head Health=53.007 | Neck Health=80.463 | Neck Dislocation State=0.050551
+1133.1798 Willie_BP_C_2147471198 | Health=69.45 | Consciousness=42.522 | Head Health=53.129 | Neck Health=80.584 | Neck Dislocation State=0.050618
+1133.2931 Willie_BP_C_2147471198 | Health=69.53 | Consciousness=42.588 | Head Health=53.251 | Neck Health=80.707 | Neck Dislocation State=0.050684
+1133.4030 Willie_BP_C_2147471198 | Health=69.611 | Consciousness=42.659 | Head Health=53.375 | Neck Health=80.83 | Neck Dislocation State=0.050746
+1133.5136 Willie_BP_C_2147471198 | Health=69.692 | Consciousness=42.731 | Head Health=53.498 | Neck Health=80.954 | Neck Dislocation State=0.050808
+1133.6265 Willie_BP_C_2147471198 | Health=69.772 | Consciousness=42.796 | Head Health=53.621 | Neck Health=81.077 | Neck Dislocation State=0.050879
+1133.7358 Willie_BP_C_2147471198 | Health=69.854 | Consciousness=42.862 | Head Health=53.746 | Neck Health=81.201 | Neck Dislocation State=0.050949
+1133.8468 Willie_BP_C_2147471198 | Health=69.937 | Consciousness=42.93 | Head Health=53.872 | Neck Health=81.327 | Neck Dislocation State=0.051018
+1133.9584 Willie_BP_C_2147471198 | Health=70.022 | Consciousness=42.996 | Head Health=54 | Neck Health=81.456 | Neck Dislocation State=0.051094
+1134.0750 Willie_BP_C_2147471198 | Health=70.109 | Consciousness=43.061 | Head Health=54.13 | Neck Health=81.586 | Neck Dislocation State=0.051166
+1134.1856 Willie_BP_C_2147471198 | Health=70.2 | Consciousness=43.13 | Head Health=54.266 | Neck Health=81.721 | Neck Dislocation State=0.051238
+1134.2986 Willie_BP_C_2147471198 | Health=70.286 | Consciousness=43.2 | Head Health=54.395 | Neck Health=81.851 | Neck Dislocation State=0.051304
+1134.4072 Willie_BP_C_2147471198 | Health=70.371 | Consciousness=43.267 | Head Health=54.522 | Neck Health=81.978 | Neck Dislocation State=0.051369
+1134.5192 Willie_BP_C_2147471198 | Health=70.459 | Consciousness=43.338 | Head Health=54.653 | Neck Health=82.109 | Neck Dislocation State=0.051435
+1134.6305 Willie_BP_C_2147471198 | Health=70.544 | Consciousness=43.407 | Head Health=54.781 | Neck Health=82.236 | Neck Dislocation State=0.051502
+1134.7438 Willie_BP_C_2147471198 | Health=68.946 | Consciousness=43.001 | Head Health=53.899 | Neck Health=82.375 | Strangle Rate=0.043217 | Neck Dislocation State=0.051573
+1134.8520 Willie_BP_C_2147471198 | Health=66.091 | Consciousness=43.046 | Head Health=54.02 | Neck Health=29.186 | Strangle Rate=0.023904 | Neck Dislocation State=0.051642
+1134.9737 Willie_BP_C_2147471198 | Health=66.151 | Consciousness=43.144 | Head Health=54.135 | Neck Health=29.301 | Strangle Rate=0.013216 | Neck Dislocation State=0.051631
+1135.0818 Willie_BP_C_2147471198 | Health=66.187 | Consciousness=43.383 | Head Health=54.224 | Neck Health=29.39 | Strangle Rate=0.0071072 | Neck Dislocation State=0.051441
+1135.1941 Willie_BP_C_2147471198 | Health=66.111 | Consciousness=43.548 | Head Health=54.268 | Neck Health=29.434 | Strangle Rate=0.0038434 | Neck Dislocation State=0.051362
+1135.3063 Willie_BP_C_2147471198 | Health=66.001 | Consciousness=43.701 | Head Health=54.301 | Neck Health=29.467 | Strangle Rate=0.0020674 | Neck Dislocation State=0.0514
+1135.4130 Willie_BP_C_2147471198 | Health=65.9 | Consciousness=43.827 | Head Health=54.331 | Neck Health=29.497 | Strangle Rate=0.0011843 | Neck Dislocation State=0.051339
+1135.5294 Willie_BP_C_2147471198 | Health=65.782 | Consciousness=43.961 | Head Health=54.365 | Neck Health=29.531 | Strangle Rate=0.00061478 | Neck Dislocation State=0.051315
+1135.6409 Willie_BP_C_2147471198 | Health=65.68 | Consciousness=44.065 | Head Health=54.394 | Neck Health=29.56 | Strangle Rate=0.00034908 | Neck Dislocation State=0.051275
+1135.7525 Willie_BP_C_2147471198 | Health=65.569 | Consciousness=44.127 | Head Health=53.817 | Neck Health=29.593 | Strangle Rate=0.028899 | Neck Dislocation State=0.051086
+1135.8641 Willie_BP_C_2147471198 | Health=65.463 | Consciousness=44.171 | Head Health=53.848 | Neck Health=29.624 | Strangle Rate=0.016027 | Neck Dislocation State=0.050984
+1135.9742 Willie_BP_C_2147471198 | Health=65.357 | Consciousness=44.232 | Head Health=53.877 | Neck Health=29.654 | Strangle Rate=0.0089113 | Neck Dislocation State=0.050951
+1136.0859 Willie_BP_C_2147471198 | Health=65.248 | Consciousness=44.299 | Head Health=53.907 | Neck Health=29.683 | Strangle Rate=0.0048898 | Neck Dislocation State=0.050913
+1136.1959 Willie_BP_C_2147471198 | Health=65.139 | Consciousness=44.366 | Head Health=53.937 | Neck Health=29.713 | Strangle Rate=0.0026663 | Neck Dislocation State=0.050883
+1136.3117 Willie_BP_C_2147471198 | Health=65.031 | Consciousness=44.429 | Head Health=53.966 | Neck Health=29.742 | Strangle Rate=0.0014709 | Neck Dislocation State=0.050832
+1136.4193 Willie_BP_C_2147471198 | Health=64.925 | Consciousness=44.504 | Head Health=53.995 | Neck Health=29.771 | Strangle Rate=0.00081527 | Neck Dislocation State=0.050806
+1136.5302 Willie_BP_C_2147471198 | Health=64.814 | Consciousness=45.175 | Head Health=54.025 | Neck Health=29.801 | Strangle Rate=0.00044244 | Neck Dislocation State=0.050777
+1136.6408 Willie_BP_C_2147471198 | Health=64.709 | Consciousness=46.524 | Head Health=54.053 | Neck Health=29.829 | Strangle Rate=0.00024662 | Neck Dislocation State=0.05075
+1136.7533 Willie_BP_C_2147471198 | Health=64.6 | Consciousness=48.492 | Head Health=54.083 | Neck Health=29.859 | Strangle Rate=0.000134 | Neck Dislocation State=0.050745
+1136.8627 Willie_BP_C_2147471198 | Health=64.492 | Consciousness=48.992 | Head Health=54.114 | Neck Health=29.89 | Strangle Rate=0 | Neck Dislocation State=0.050722
+1136.9741 Willie_BP_C_2147471198 | Health=64.386 | Consciousness=49.078 | Head Health=54.142 | Neck Health=29.918 | Neck Dislocation State=0.050674
+1137.0870 Willie_BP_C_2147471198 | Health=64.279 | Consciousness=49.145 | Head Health=54.171 | Neck Health=29.947 | Neck Dislocation State=0.050655
+1137.1960 Willie_BP_C_2147471198 | Health=64.172 | Consciousness=49.208 | Head Health=54.201 | Neck Health=29.977 | Neck Dislocation State=0.05064
+1137.3074 Willie_BP_C_2147471198 | Health=64.063 | Consciousness=49.281 | Head Health=54.231 | Neck Health=30.007 | Neck Dislocation State=0.050615
+1137.4180 Willie_BP_C_2147471198 | Health=63.955 | Consciousness=49.358 | Head Health=54.259 | Neck Health=30.035 | Neck Dislocation State=0.050582
+1137.5301 Willie_BP_C_2147471198 | Health=63.848 | Consciousness=49.447 | Head Health=54.288 | Neck Health=30.064 | Neck Dislocation State=0.050531
+1137.6430 Willie_BP_C_2147471198 | Health=63.74 | Consciousness=49.55 | Head Health=54.317 | Neck Health=30.093 | Neck Dislocation State=0.05046
+1137.7528 Willie_BP_C_2147471198 | Health=63.631 | Consciousness=49.663 | Head Health=54.347 | Neck Health=30.123 | Neck Dislocation State=0.05037
+1137.8634 Willie_BP_C_2147471198 | Health=63.524 | Consciousness=49.779 | Head Health=54.376 | Neck Health=30.152 | Neck Dislocation State=0.050275
+1137.9740 Willie_BP_C_2147471198 | Health=63.416 | Consciousness=49.891 | Head Health=54.405 | Neck Health=30.181 | Neck Dislocation State=0.050185
+1138.0852 Willie_BP_C_2147471198 | Health=63.307 | Consciousness=49.997 | Head Health=54.434 | Neck Health=30.211 | Neck Dislocation State=0.050104
+1138.1969 Willie_BP_C_2147471198 | Health=63.2 | Consciousness=50.102 | Head Health=54.463 | Neck Health=30.239 | Neck Dislocation State=0.050025
+1138.3087 Willie_BP_C_2147471198 | Health=63.09 | Consciousness=50.201 | Head Health=54.492 | Neck Health=30.268 | Neck Dislocation State=0.049954
+1138.4201 Willie_BP_C_2147471198 | Health=62.983 | Consciousness=50.262 | Head Health=54.52 | Neck Health=30.296 | Neck Dislocation State=0.049936
+1138.5323 Willie_BP_C_2147471198 | Health=24.956 | Consciousness=30.549 | Head Health=30.636 | Neck Health=30.321 | Strangle Rate=0.0052168 | Neck Dislocation State=0.054268
+1138.6409 Willie_BP_C_2147471198 | Health=0 | Consciousness=0 | Head Health=0.0011107 | Neck Health=30.322 | Strangle Rate=0.055613 | Neck Dislocation State=0.060342
+1138.7531 Willie_BP_C_2147471198 | Head Health=0 | Strangle Rate=0.03041 | Neck Dislocation State=0.067506
+1148.7515 Willie_BP_C_2147469438 | Health=100 | Consciousness=100 | Head Health=100 | Neck Health=100 | Being Grabbed=0 | Neck Snapped=0 | Strangle Rate=0 | Choke To Death Rate=0 | Neck Dislocation State=0 | Neck Strain=0
+1148.8625 Willie_BP_C_2147472263 | Health=0 | Consciousness=0 | Head Health=63.581 | Strangle Rate=0.0028282 | Neck Dislocation State=0.0048533
+1154.8779 Willie_BP_C_2147469438 | Health=97.759 | Consciousness=43.957 | Head Health=94.607 | Neck Health=98.594 | Neck Dislocation State=0.0025195
+1154.9895 Willie_BP_C_2147469438 | Health=97.702 | Consciousness=47.993 | Head Health=94.761 | Neck Health=98.748 | Neck Dislocation State=0.0025087
+1155.0991 Willie_BP_C_2147469438 | Health=97.634 | Consciousness=52.285 | Head Health=94.909 | Neck Health=98.897 | Neck Dislocation State=0.0024791
+1155.2108 Willie_BP_C_2147469438 | Health=97.533 | Consciousness=56.323 | Head Health=95.021 | Neck Health=99.009 | Neck Dislocation State=0.0024187
+1155.3212 Willie_BP_C_2147469438 | Health=97.431 | Consciousness=59.853 | Head Health=95.129 | Neck Health=99.117 | Neck Dislocation State=0.002331
+1155.4316 Willie_BP_C_2147469438 | Health=97.326 | Consciousness=63.135 | Head Health=95.24 | Neck Health=99.228 | Neck Dislocation State=0.0023052
+1155.5437 Willie_BP_C_2147469438 | Health=97.225 | Consciousness=65.945 | Head Health=95.347 | Neck Health=99.335 | Neck Dislocation State=0.0022752
+1155.6540 Willie_BP_C_2147469438 | Health=97.121 | Consciousness=68.533 | Head Health=95.456 | Neck Health=99.444 | Neck Dislocation State=0.0022514
+1155.7649 Willie_BP_C_2147469438 | Health=97.018 | Consciousness=70.811 | Head Health=95.564 | Neck Health=99.552 | Neck Dislocation State=0.0022117
+1155.8761 Willie_BP_C_2147469438 | Health=96.915 | Consciousness=72.857 | Head Health=95.672 | Neck Health=99.66 | Neck Dislocation State=0.0021985
+1155.9874 Willie_BP_C_2147469438 | Health=96.812 | Consciousness=74.668 | Head Health=95.779 | Neck Health=99.767 | Neck Dislocation State=0.0021742
+1156.0985 Willie_BP_C_2147469438 | Health=96.707 | Consciousness=76.333 | Head Health=95.889 | Neck Health=99.877 | Neck Dislocation State=0.0021368
+1156.2098 Willie_BP_C_2147469438 | Health=96.605 | Consciousness=77.774 | Head Health=95.996 | Neck Health=99.984 | Neck Dislocation State=0.0021145
+1156.3205 Willie_BP_C_2147469438 | Health=96.501 | Consciousness=79.084 | Head Health=96.104 | Neck Health=100 | Neck Dislocation State=0.0021004
+1157.2022 Willie_BP_C_2147469248 | Health=100 | Consciousness=100 | Head Health=100 | Neck Health=100 | Being Grabbed=0 | Neck Snapped=0 | Strangle Rate=0 | Choke To Death Rate=0 | Neck Dislocation State=0 | Neck Strain=0
+1158.4103 Willie_BP_C_2147469438 | Health=64.645 | Consciousness=0.8507 | Head Health=82.012 | Neck Health=0.050875 | Strangle Rate=0.90237 | Choke To Death Rate=0.0012546 | Neck Dislocation State=0.0082847
+1158.5190 Willie_BP_C_2147469438 | Health=64.347 | Consciousness=2.5782 | Head Health=82.081 | Neck Health=0.12102 | Strangle Rate=1.359 | Choke To Death Rate=0.0044335 | Neck Dislocation State=0.0081476
+1158.6224 Willie_BP_C_2147469438 | Health=64.061 | Consciousness=4.0817 | Head Health=82.148 | Neck Health=0.18788 | Strangle Rate=1.5999 | Choke To Death Rate=0.0082943 | Neck Dislocation State=0.0080305
+1158.7335 Willie_BP_C_2147469438 | Health=63.742 | Consciousness=5.5949 | Head Health=82.221 | Neck Health=0.26241 | Strangle Rate=1.7395 | Choke To Death Rate=0.013106 | Neck Dislocation State=0.0078826
+1158.8454 Willie_BP_C_2147469438 | Health=63.437 | Consciousness=6.898 | Head Health=82.292 | Neck Health=0.33397 | Strangle Rate=1.8001 | Choke To Death Rate=0.017974 | Neck Dislocation State=0.0077263
+1158.9570 Willie_BP_C_2147469438 | Health=63.131 | Consciousness=7.3603 | Head Health=82.362 | Neck Health=0.40417 | Strangle Rate=1.8213 | Choke To Death Rate=0.022956 | Neck Dislocation State=0.0076176
+1159.0684 Willie_BP_C_2147469438 | Health=62.816 | Consciousness=7.3354 | Head Health=82.434 | Neck Health=0.47624 | Strangle Rate=1.8202 | Choke To Death Rate=0.028134 | Neck Dislocation State=0.0075062
+1159.1776 Willie_BP_C_2147469438 | Health=62.508 | Consciousness=7.3744 | Head Health=82.502 | Neck Health=0.54499 | Strangle Rate=1.807 | Choke To Death Rate=0.033171 | Neck Dislocation State=0.0074571
+1159.2904 Willie_BP_C_2147469438 | Health=62.207 | Consciousness=7.3905 | Head Health=82.568 | Neck Health=0.61123 | Strangle Rate=1.788 | Choke To Death Rate=0.03808 | Neck Dislocation State=0.0074524
+1159.3995 Willie_BP_C_2147469438 | Health=61.902 | Consciousness=7.4213 | Head Health=82.634 | Neck Health=0.67816 | Strangle Rate=1.7652 | Choke To Death Rate=0.04302 | Neck Dislocation State=0.0074404
+1159.5116 Willie_BP_C_2147469438 | Health=61.597 | Consciousness=7.4989 | Head Health=82.701 | Neck Health=0.74541 | Strangle Rate=1.7406 | Choke To Death Rate=0.047904 | Neck Dislocation State=0.0073769
+1159.6226 Willie_BP_C_2147469438 | Health=61.288 | Consciousness=7.6279 | Head Health=82.769 | Neck Health=0.81403 | Strangle Rate=1.7144 | Choke To Death Rate=0.05279 | Neck Dislocation State=0.0072546
+1159.7329 Willie_BP_C_2147469438 | Health=60.996 | Consciousness=7.7333 | Head Health=82.833 | Neck Health=0.8776 | Strangle Rate=1.6892 | Choke To Death Rate=0.057377 | Neck Dislocation State=0.007182
+1159.8442 Willie_BP_C_2147469438 | Health=60.698 | Consciousness=7.8244 | Head Health=82.896 | Neck Health=0.94103 | Strangle Rate=1.6636 | Choke To Death Rate=0.06199 | Neck Dislocation State=0.0071439
+1159.9585 Willie_BP_C_2147469438 | Health=60.375 | Consciousness=7.9366 | Head Health=82.964 | Neck Health=1.0095 | Strangle Rate=1.6355 | Choke To Death Rate=0.066936 | Neck Dislocation State=0.0070986
+1160.0666 Willie_BP_C_2147469438 | Health=60.083 | Consciousness=8.0805 | Head Health=83.026 | Neck Health=1.0717 | Strangle Rate=1.6107 | Choke To Death Rate=0.071347 | Neck Dislocation State=0.0070186
+1160.1741 Willie_BP_C_2147469438 | Health=59.813 | Consciousness=8.2402 | Head Health=83.084 | Neck Health=1.1293 | Strangle Rate=1.5878 | Choke To Death Rate=0.075382 | Neck Dislocation State=0.0069257
+1160.2857 Willie_BP_C_2147469438 | Health=59.518 | Consciousness=8.4561 | Head Health=83.147 | Neck Health=1.1929 | Strangle Rate=1.5623 | Choke To Death Rate=0.079749 | Neck Dislocation State=0.0067726
+1160.3955 Willie_BP_C_2147469438 | Health=59.225 | Consciousness=8.6868 | Head Health=83.21 | Neck Health=1.2555 | Strangle Rate=1.537 | Choke To Death Rate=0.084025 | Neck Dislocation State=0.0066119
+1160.5141 Willie_BP_C_2147469438 | Health=58.91 | Consciousness=8.9081 | Head Health=83.275 | Neck Health=1.321 | Strangle Rate=1.5098 | Choke To Death Rate=0.088573 | Neck Dislocation State=0.0064845
+1160.6261 Willie_BP_C_2147469438 | Health=58.621 | Consciousness=9.0788 | Head Health=83.333 | Neck Health=1.3789 | Strangle Rate=1.4858 | Choke To Death Rate=0.092682 | Neck Dislocation State=0.0064339
+1160.7357 Willie_BP_C_2147469438 | Health=58.332 | Consciousness=9.2651 | Head Health=83.391 | Neck Health=1.4366 | Strangle Rate=1.4621 | Choke To Death Rate=0.096754 | Neck Dislocation State=0.0063751
+1160.8469 Willie_BP_C_2147469438 | Health=58.04 | Consciousness=9.4371 | Head Health=83.448 | Neck Health=1.4936 | Strangle Rate=1.4385 | Choke To Death Rate=0.10081 | Neck Dislocation State=0.006351
+1160.9593 Willie_BP_C_2147469438 | Health=57.754 | Consciousness=9.6649 | Head Health=83.505 | Neck Health=1.5506 | Strangle Rate=1.4155 | Choke To Death Rate=0.10474 | Neck Dislocation State=0.0062601
+1161.0711 Willie_BP_C_2147469438 | Health=57.462 | Consciousness=9.9483 | Head Health=83.564 | Neck Health=1.6095 | Strangle Rate=1.392 | Choke To Death Rate=0.10869 | Neck Dislocation State=0.0061066
+1161.1811 Willie_BP_C_2147469438 | Health=57.178 | Consciousness=10.223 | Head Health=83.621 | Neck Health=1.6664 | Strangle Rate=1.3691 | Choke To Death Rate=0.1125 | Neck Dislocation State=0.0059746
+1161.2919 Willie_BP_C_2147469438 | Health=56.895 | Consciousness=10.501 | Head Health=83.677 | Neck Health=1.7229 | Strangle Rate=1.3463 | Choke To Death Rate=0.11625 | Neck Dislocation State=0.00585
+1161.4030 Willie_BP_C_2147469438 | Health=56.615 | Consciousness=10.771 | Head Health=83.733 | Neck Health=1.7782 | Strangle Rate=1.3238 | Choke To Death Rate=0.11991 | Neck Dislocation State=0.0057448
+1161.5142 Willie_BP_C_2147469438 | Health=56.326 | Consciousness=11.018 | Head Health=83.788 | Neck Health=1.8341 | Strangle Rate=1.3008 | Choke To Death Rate=0.12364 | Neck Dislocation State=0.0056885
+1161.6256 Willie_BP_C_2147469438 | Health=56.046 | Consciousness=11.242 | Head Health=83.842 | Neck Health=1.8874 | Strangle Rate=1.2789 | Choke To Death Rate=0.12721 | Neck Dislocation State=0.0056686
+1161.7369 Willie_BP_C_2147469438 | Health=55.77 | Consciousness=11.469 | Head Health=83.894 | Neck Health=1.9396 | Strangle Rate=1.2576 | Choke To Death Rate=0.13067 | Neck Dislocation State=0.0056527
+1161.8489 Willie_BP_C_2147469438 | Health=55.495 | Consciousness=11.751 | Head Health=83.947 | Neck Health=1.9929 | Strangle Rate=1.2363 | Choke To Death Rate=0.13409 | Neck Dislocation State=0.0055731
+1161.9591 Willie_BP_C_2147469438 | Health=55.22 | Consciousness=12.102 | Head Health=84.002 | Neck Health=2.0477 | Strangle Rate=1.2148 | Choke To Death Rate=0.13746 | Neck Dislocation State=0.0054128
+1162.0689 Willie_BP_C_2147469438 | Health=54.936 | Consciousness=12.474 | Head Health=84.059 | Neck Health=2.1044 | Strangle Rate=1.1921 | Choke To Death Rate=0.1409 | Neck Dislocation State=0.0052393
+1162.1806 Willie_BP_C_2147469438 | Health=54.663 | Consciousness=12.812 | Head Health=84.112 | Neck Health=2.1578 | Strangle Rate=1.1705 | Choke To Death Rate=0.14414 | Neck Dislocation State=0.0051144
+1162.2935 Willie_BP_C_2147469438 | Health=54.389 | Consciousness=13.102 | Head Health=84.164 | Neck Health=2.21 | Strangle Rate=1.149 | Choke To Death Rate=0.14737 | Neck Dislocation State=0.0050645
+1162.4030 Willie_BP_C_2147469438 | Health=54.12 | Consciousness=13.421 | Head Health=84.216 | Neck Health=2.2618 | Strangle Rate=1.1281 | Choke To Death Rate=0.15049 | Neck Dislocation State=0.0049812
+1162.5199 Willie_BP_C_2147469438 | Health=53.848 | Consciousness=13.808 | Head Health=84.27 | Neck Health=2.3156 | Strangle Rate=1.1067 | Choke To Death Rate=0.1536 | Neck Dislocation State=0.0048203
+1162.6202 Willie_BP_C_2147469438 | Health=53.59 | Consciousness=14.135 | Head Health=84.321 | Neck Health=2.3664 | Strangle Rate=1.0852 | Choke To Death Rate=0.15649 | Neck Dislocation State=0.004675
+1162.7229 Willie_BP_C_2147469438 | Health=53.342 | Consciousness=14.454 | Head Health=84.368 | Neck Health=2.4138 | Strangle Rate=1.0665 | Choke To Death Rate=0.15924 | Neck Dislocation State=0.0046
+1162.8344 Willie_BP_C_2147469438 | Health=53.074 | Consciousness=14.891 | Head Health=84.422 | Neck Health=2.4675 | Strangle Rate=1.0455 | Choke To Death Rate=0.16218 | Neck Dislocation State=0.004399
+1162.9460 Willie_BP_C_2147469438 | Health=52.812 | Consciousness=15.287 | Head Health=84.473 | Neck Health=2.5188 | Strangle Rate=1.0249 | Choke To Death Rate=0.165 | Neck Dislocation State=0.0042541
+1163.0555 Willie_BP_C_2147469438 | Health=52.542 | Consciousness=15.644 | Head Health=84.524 | Neck Health=2.5701 | Strangle Rate=1.0038 | Choke To Death Rate=0.16787 | Neck Dislocation State=0.0041775
+1163.1668 Willie_BP_C_2147469438 | Health=52.277 | Consciousness=16.033 | Head Health=84.576 | Neck Health=2.6218 | Strangle Rate=0.98309 | Choke To Death Rate=0.17064 | Neck Dislocation State=0.0040363
+1163.2785 Willie_BP_C_2147469438 | Health=52.02 | Consciousness=16.415 | Head Health=84.627 | Neck Health=2.6723 | Strangle Rate=0.96304 | Choke To Death Rate=0.17327 | Neck Dislocation State=0.0038768
+1163.3899 Willie_BP_C_2147469438 | Health=51.759 | Consciousness=16.809 | Head Health=84.681 | Neck Health=2.7263 | Strangle Rate=0.94215 | Choke To Death Rate=0.17591 | Neck Dislocation State=0.0035779
+1163.4998 Willie_BP_C_2147469438 | Health=51.499 | Consciousness=17.207 | Head Health=84.735 | Neck Health=2.781 | Strangle Rate=0.92084 | Choke To Death Rate=0.17849 | Neck Dislocation State=0.0032262
+1163.6123 Willie_BP_C_2147469438 | Health=51.24 | Consciousness=17.61 | Head Health=84.79 | Neck Health=2.8359 | Strangle Rate=0.89926 | Choke To Death Rate=0.18101 | Neck Dislocation State=0.0028531
+1163.7227 Willie_BP_C_2147469438 | Health=50.982 | Consciousness=18.019 | Head Health=84.846 | Neck Health=2.8914 | Strangle Rate=0.8774 | Choke To Death Rate=0.18347 | Neck Dislocation State=0.0024381
+1163.8337 Willie_BP_C_2147469438 | Health=50.725 | Consciousness=18.434 | Head Health=84.903 | Neck Health=2.9487 | Strangle Rate=0.85512 | Choke To Death Rate=0.18588 | Neck Dislocation State=0.0019258
+1163.9451 Willie_BP_C_2147469438 | Health=50.471 | Consciousness=18.866 | Head Health=84.96 | Neck Health=3.0056 | Strangle Rate=0.83276 | Choke To Death Rate=0.18821 | Neck Dislocation State=0.0013903
+1164.0562 Willie_BP_C_2147469438 | Health=50.214 | Consciousness=19.382 | Head Health=85.016 | Neck Health=3.0612 | Strangle Rate=0.80998 | Choke To Death Rate=0.19051 | Neck Dislocation State=0.00094561
+1164.1671 Willie_BP_C_2147469438 | Health=49.957 | Consciousness=19.975 | Head Health=85.067 | Neck Health=3.1124 | Strangle Rate=0.78787 | Choke To Death Rate=0.19276 | Neck Dislocation State=0.00071775
+1164.2797 Willie_BP_C_2147469438 | Health=49.7 | Consciousness=20.634 | Head Health=85.117 | Neck Health=3.1621 | Strangle Rate=0.76675 | Choke To Death Rate=0.19496 | Neck Dislocation State=0.00055183
+1164.3910 Willie_BP_C_2147469438 | Health=49.462 | Consciousness=21.303 | Head Health=85.164 | Neck Health=3.2097 | Strangle Rate=0.74755 | Choke To Death Rate=0.19695 | Neck Dislocation State=0.00032952
+1164.5002 Willie_BP_C_2147469438 | Health=49.212 | Consciousness=22.058 | Head Health=85.213 | Neck Health=3.2589 | Strangle Rate=0.72738 | Choke To Death Rate=0.199 | Neck Dislocation State=0.00012538
+1164.6118 Willie_BP_C_2147469438 | Health=48.965 | Consciousness=22.856 | Head Health=85.261 | Neck Health=3.3069 | Strangle Rate=0.70768 | Choke To Death Rate=0.20098 | Neck Dislocation State=0
+1164.7227 Willie_BP_C_2147469438 | Health=48.719 | Consciousness=23.699 | Head Health=85.31 | Neck Health=3.3555 | Strangle Rate=0.6881 | Choke To Death Rate=0.20292
+1164.8346 Willie_BP_C_2147469438 | Health=45.213 | Consciousness=22.949 | Head Health=85.361 | Neck Health=3.4066 | Strangle Rate=0.66687 | Choke To Death Rate=0.20494
+1164.9482 Willie_BP_C_2147469438 | Health=10.919 | Consciousness=22.871 | Head Health=85.39 | Neck Health=3.4352 | Strangle Rate=0.65015 | Choke To Death Rate=0.20668
+1165.0572 Willie_BP_C_2147469438 | Health=10.722 | Consciousness=21.653 | Head Health=85.4 | Neck Health=3.4457 | Strangle Rate=0.63827 | Choke To Death Rate=0.20842
+1165.1668 Willie_BP_C_2147469438 | Health=1.0468 | Consciousness=20.235 | Head Health=85.408 | Neck Health=3.4541 | Strangle Rate=0.62978 | Choke To Death Rate=0.21014
+1165.2752 Willie_BP_C_2147469438 | Health=1.1509 | Consciousness=18.193 | Head Health=85.41 | Neck Health=3.4555 | Strangle Rate=0.62447 | Choke To Death Rate=0.21188
+1165.3866 Willie_BP_C_2147469438 | Health=1.2849 | Consciousness=16.382 | Head Health=85.412 | Neck Health=3.4576 | Strangle Rate=0.62122 | Choke To Death Rate=0.21361
+1165.5003 Willie_BP_C_2147469438 | Health=1.0888 | Consciousness=14.733 | Head Health=85.414 | Neck Health=3.4596 | Strangle Rate=0.61904 | Choke To Death Rate=0.21535
+1165.6092 Willie_BP_C_2147469438 | Health=1.074 | Consciousness=13.28 | Head Health=85.416 | Neck Health=3.4616 | Strangle Rate=0.6175 | Choke To Death Rate=0.21705
+1165.7195 Willie_BP_C_2147469438 | Health=1.1639 | Consciousness=11.993 | Head Health=85.418 | Neck Health=3.4633 | Strangle Rate=0.61634 | Choke To Death Rate=0.21875
+1165.8320 Willie_BP_C_2147469438 | Health=1.0182 | Consciousness=10.831 | Head Health=85.42 | Neck Health=3.4656 | Strangle Rate=0.61532 | Choke To Death Rate=0.22044
+1165.9409 Willie_BP_C_2147469438 | Health=1.0907 | Consciousness=9.7825 | Head Health=85.423 | Neck Health=3.4685 | Strangle Rate=0.61427 | Choke To Death Rate=0.22214
+1166.0538 Willie_BP_C_2147469438 | Health=0.96616 | Consciousness=8.8052 | Head Health=85.426 | Neck Health=3.4715 | Strangle Rate=0.61309 | Choke To Death Rate=0.2239
+1166.1630 Willie_BP_C_2147469438 | Health=0.97488 | Consciousness=7.9751 | Head Health=85.432 | Neck Health=3.4779 | Strangle Rate=0.6116 | Choke To Death Rate=0.22556
+1166.2776 Willie_BP_C_2147469438 | Health=0.90301 | Consciousness=7.2159 | Head Health=85.437 | Neck Health=3.4826 | Strangle Rate=0.60974 | Choke To Death Rate=0.22725
+1166.3866 Willie_BP_C_2147469438 | Health=0.91151 | Consciousness=6.5331 | Head Health=85.439 | Neck Health=3.4842 | Strangle Rate=0.60829 | Choke To Death Rate=0.22893
+1166.4970 Willie_BP_C_2147469438 | Health=0.83998 | Consciousness=5.8927 | Head Health=85.442 | Neck Health=3.4877 | Strangle Rate=0.60697 | Choke To Death Rate=0.23068
+1166.6077 Willie_BP_C_2147469438 | Health=0.84872 | Consciousness=5.3507 | Head Health=85.446 | Neck Health=3.4917 | Strangle Rate=0.60559 | Choke To Death Rate=0.23233
+1166.7196 Willie_BP_C_2147469438 | Health=0.69657 | Consciousness=4.8486 | Head Health=85.451 | Neck Health=3.4963 | Strangle Rate=0.60404 | Choke To Death Rate=0.23401
+1166.8314 Willie_BP_C_2147469438 | Health=0.70529 | Consciousness=4.3984 | Head Health=85.456 | Neck Health=3.5014 | Strangle Rate=0.60228 | Choke To Death Rate=0.23566
+1166.9417 Willie_BP_C_2147469438 | Health=0.55345 | Consciousness=3.9773 | Head Health=85.459 | Neck Health=3.5048 | Strangle Rate=0.60053 | Choke To Death Rate=0.23737
+1167.0534 Willie_BP_C_2147469438 | Health=0.48216 | Consciousness=3.5925 | Head Health=85.462 | Neck Health=3.5072 | Strangle Rate=0.59913 | Choke To Death Rate=0.23904
+1167.1641 Willie_BP_C_2147469438 | Health=0.41047 | Consciousness=3.2564 | Head Health=85.464 | Neck Health=3.5095 | Strangle Rate=0.59798 | Choke To Death Rate=0.24066
+1167.2764 Willie_BP_C_2147469438 | Health=0.17895 | Consciousness=2.9175 | Head Health=85.466 | Neck Health=3.5119 | Strangle Rate=0.59686 | Choke To Death Rate=0.2424
+1167.3867 Willie_BP_C_2147469438 | Health=0.18714 | Consciousness=2.6382 | Head Health=85.47 | Neck Health=3.5156 | Strangle Rate=0.59572 | Choke To Death Rate=0.24396
+1167.4975 Willie_BP_C_2147469438 | Health=0.10659 | Consciousness=2.3617 | Head Health=85.471 | Neck Health=3.5168 | Strangle Rate=0.59466 | Choke To Death Rate=0.24564
+1167.6083 Willie_BP_C_2147469438 | Health=0.039383 | Consciousness=2.1149 | Head Health=85.474 | Neck Health=3.5192 | Strangle Rate=0.59378 | Choke To Death Rate=0.24727
+1167.7224 Willie_BP_C_2147469438 | Health=0 | Consciousness=0 | Head Health=85.475 | Neck Health=3.5202 | Strangle Rate=0.59294 | Choke To Death Rate=0.24892
+1175.3989 Willie_BP_C_2147468981 | Health=100 | Consciousness=100 | Head Health=100 | Neck Health=100 | Being Grabbed=0 | Neck Snapped=0 | Strangle Rate=0 | Choke To Death Rate=0 | Neck Dislocation State=0 | Neck Strain=0
+1187.6360 Willie_BP_C_2147471016 | Health=58.945 | Consciousness=12.01 | Head Health=16.462 | Neck Health=19.498 | Strangle Rate=0.37449 | Choke To Death Rate=0.00058612 | Neck Dislocation State=0.050227
+1187.7494 Willie_BP_C_2147471016 | Health=0.042386 | Consciousness=0.83327 | Head Health=16.471 | Neck Health=0.0087481 | Strangle Rate=1.8886 | Choke To Death Rate=0.004652 | Neck Dislocation State=0.99946
+1187.8611 Willie_BP_C_2147471016 | Health=0 | Consciousness=0 | Head Health=16.474 | Neck Health=0.011209 | Strangle Rate=2.3486 | Choke To Death Rate=0.01058 | Neck Dislocation State=0.99913
+1188.0767 Willie_BP_C_2147471016 | Neck Health=0 | Strangle Rate=2.3431 | Choke To Death Rate=0.022836 | Neck Dislocation State=0.99868
+1194.4335 Willie_BP_C_2147468981 | Health=16.895 | Consciousness=11.655 | Head Health=81.295 | Neck Health=87.013 | Neck Dislocation State=0.018198
+1194.5691 Willie_BP_C_2147468981 | Health=0 | Consciousness=0 | Head Health=81.374 | Neck Health=0 | Neck Snapped=1 | Strangle Rate=1.207 | Choke To Death Rate=0.0019267 | Neck Dislocation State=1
+1198.0300 Willie_BP_C_2147468112 | Health=100 | Consciousness=100 | Head Health=100 | Neck Health=100 | Being Grabbed=0 | Neck Snapped=0 | Strangle Rate=0 | Choke To Death Rate=0 | Neck Dislocation State=0 | Neck Strain=0
+1204.9251 Willie_BP_C_2147468072 | Health=100 | Consciousness=100 | Head Health=100 | Neck Health=100 | Being Grabbed=0 | Neck Snapped=0 | Strangle Rate=0 | Choke To Death Rate=0 | Neck Dislocation State=0 | Neck Strain=0
+1214.4833 Willie_BP_C_2147468072 | Health=96.378 | Consciousness=43.68 | Head Health=95.312 | Neck Health=90.555 | Neck Dislocation State=0.010391
+1214.6051 Willie_BP_C_2147468072 | Health=65.635 | Consciousness=43.457 | Head Health=51.139 | Neck Health=22.301 | Strangle Rate=0.13064 | Choke To Death Rate=0.00032041 | Neck Dislocation State=0.091483
+1214.7161 Willie_BP_C_2147468072 | Health=65.504 | Consciousness=43.315 | Head Health=51.209 | Neck Health=22.373 | Strangle Rate=0.072316 | Choke To Death Rate=0 | Neck Dislocation State=0.091448
+1214.8323 Willie_BP_C_2147468072 | Health=65.367 | Consciousness=43.288 | Head Health=51.282 | Neck Health=22.449 | Strangle Rate=0.03878 | Neck Dislocation State=0.091417
+1214.9431 Willie_BP_C_2147468072 | Health=65.239 | Consciousness=43.324 | Head Health=51.351 | Neck Health=22.52 | Strangle Rate=0.02145 | Neck Dislocation State=0.091401
+1215.0535 Willie_BP_C_2147468072 | Health=65.109 | Consciousness=43.391 | Head Health=51.421 | Neck Health=22.593 | Strangle Rate=0.011734 | Neck Dislocation State=0.091381
+1215.1646 Willie_BP_C_2147468072 | Health=64.981 | Consciousness=43.473 | Head Health=51.491 | Neck Health=22.665 | Strangle Rate=0.0064147 | Neck Dislocation State=0.091349
+1215.2798 Willie_BP_C_2147468072 | Health=64.854 | Consciousness=43.561 | Head Health=51.561 | Neck Health=22.737 | Strangle Rate=0.0035195 | Neck Dislocation State=0.091317
+1215.3876 Willie_BP_C_2147468072 | Health=64.734 | Consciousness=43.646 | Head Health=51.628 | Neck Health=22.807 | Strangle Rate=0.0019775 | Neck Dislocation State=0.091272
+1215.4972 Willie_BP_C_2147468072 | Health=64.609 | Consciousness=43.735 | Head Health=51.698 | Neck Health=22.879 | Strangle Rate=0.0010787 | Neck Dislocation State=0.091243
+1215.6089 Willie_BP_C_2147468072 | Health=64.487 | Consciousness=43.821 | Head Health=51.767 | Neck Health=22.949 | Strangle Rate=0.00059261 | Neck Dislocation State=0.091229
+1215.7204 Willie_BP_C_2147468072 | Health=64.367 | Consciousness=43.904 | Head Health=51.835 | Neck Health=23.019 | Strangle Rate=0.00032766 | Neck Dislocation State=0.091223
+1215.8306 Willie_BP_C_2147468072 | Health=64.246 | Consciousness=43.986 | Head Health=51.904 | Neck Health=23.091 | Strangle Rate=0.00017841 | Neck Dislocation State=0.091221
+1215.9422 Willie_BP_C_2147468072 | Health=64.129 | Consciousness=44.063 | Head Health=51.972 | Neck Health=23.16 | Strangle Rate=9.8669e-05 | Neck Dislocation State=0.091218
+1216.0539 Willie_BP_C_2147468072 | Health=64.01 | Consciousness=44.141 | Head Health=52.04 | Neck Health=23.231 | Strangle Rate=0 | Neck Dislocation State=0.09121
+1216.1650 Willie_BP_C_2147468072 | Health=63.896 | Consciousness=44.214 | Head Health=52.107 | Neck Health=23.3 | Neck Dislocation State=0.091201
+1216.2772 Willie_BP_C_2147468072 | Health=63.781 | Consciousness=44.286 | Head Health=52.175 | Neck Health=23.369 | Neck Dislocation State=0.091194
+1216.3881 Willie_BP_C_2147468072 | Health=63.667 | Consciousness=44.357 | Head Health=52.243 | Neck Health=23.439 | Neck Dislocation State=0.091183
+1216.4971 Willie_BP_C_2147468072 | Health=63.556 | Consciousness=44.424 | Head Health=52.309 | Neck Health=23.507 | Neck Dislocation State=0.091179
+1216.6091 Willie_BP_C_2147468072 | Health=63.445 | Consciousness=44.485 | Head Health=52.375 | Neck Health=23.575 | Neck Dislocation State=0.091173
+1216.7211 Willie_BP_C_2147468072 | Health=63.332 | Consciousness=44.541 | Head Health=52.443 | Neck Health=23.644 | Neck Dislocation State=0.091167
+1216.8314 Willie_BP_C_2147468072 | Health=63.221 | Consciousness=44.59 | Head Health=52.509 | Neck Health=23.712 | Neck Dislocation State=0.091164
+1216.9430 Willie_BP_C_2147468072 | Health=63.11 | Consciousness=44.633 | Head Health=52.576 | Neck Health=23.78 | Neck Dislocation State=0.09116
+1217.0539 Willie_BP_C_2147468072 | Health=62.991 | Consciousness=44.674 | Head Health=52.645 | Neck Health=23.851 | Neck Dislocation State=0.091158
+1217.1651 Willie_BP_C_2147468072 | Health=61.232 | Consciousness=43.785 | Head Health=52.71 | Neck Health=23.917 | Neck Dislocation State=0.091154
+1217.2769 Willie_BP_C_2147468072 | Health=61.122 | Consciousness=43.911 | Head Health=52.773 | Neck Health=23.981 | Neck Dislocation State=0.09115
+1217.3876 Willie_BP_C_2147468072 | Health=61.01 | Consciousness=44.027 | Head Health=52.837 | Neck Health=24.047 | Neck Dislocation State=0.091145
+1217.4989 Willie_BP_C_2147468072 | Health=60.899 | Consciousness=44.13 | Head Health=52.9 | Neck Health=24.111 | Neck Dislocation State=0.091139
+1217.6135 Willie_BP_C_2147468072 | Health=60.788 | Consciousness=44.223 | Head Health=52.964 | Neck Health=24.176 | Neck Dislocation State=0.091138
+1217.7221 Willie_BP_C_2147468072 | Health=60.387 | Consciousness=0 | Head Health=45.37 | Neck Health=24.242 | Neck Dislocation State=0.093688
+1217.8411 Willie_BP_C_2147468072 | Health=0 | Head Health=26.181 | Neck Health=0 | Neck Snapped=1 | Strangle Rate=0.66626 | Choke To Death Rate=0.00094915 | Neck Dislocation State=1
+1225.4031 Willie_BP_C_2147468112 | Health=93.941 | Consciousness=64.611 | Neck Health=83.388 | Strangle Rate=0.017959 | Neck Dislocation State=0.014089
+1225.5138 Willie_BP_C_2147468112 | Health=94.019 | Consciousness=62.481 | Neck Health=83.684 | Strangle Rate=0.010039 | Neck Dislocation State=0.014111
+1225.6248 Willie_BP_C_2147468112 | Health=94.002 | Consciousness=60.63 | Neck Health=83.882 | Strangle Rate=0.0055967 | Neck Dislocation State=0.01396
+1225.7358 Willie_BP_C_2147468112 | Health=93.896 | Consciousness=58.925 | Neck Health=83.994 | Strangle Rate=0.0030449 | Neck Dislocation State=0.013674
+1225.8459 Willie_BP_C_2147468112 | Health=93.793 | Consciousness=57.463 | Neck Health=84.099 | Strangle Rate=0.0016952 | Neck Dislocation State=0.013434
+1225.9578 Willie_BP_C_2147468112 | Health=93.689 | Consciousness=56.139 | Neck Health=84.206 | Strangle Rate=0.00093515 | Neck Dislocation State=0.013198
+1226.0674 Willie_BP_C_2147468112 | Health=93.588 | Consciousness=54.981 | Neck Health=84.308 | Strangle Rate=0.00052285 | Neck Dislocation State=0.013041
+1226.1786 Willie_BP_C_2147468112 | Health=93.482 | Consciousness=53.907 | Neck Health=84.413 | Strangle Rate=0.00028575 | Neck Dislocation State=0.01296
+1226.2891 Willie_BP_C_2147468112 | Health=93.376 | Consciousness=52.946 | Neck Health=84.516 | Strangle Rate=0.00015589 | Neck Dislocation State=0.012941
+1226.4001 Willie_BP_C_2147468112 | Health=93.271 | Consciousness=52.096 | Neck Health=84.62 | Strangle Rate=0 | Neck Dislocation State=0.012802
+1226.5132 Willie_BP_C_2147468112 | Health=93.167 | Consciousness=51.34 | Neck Health=84.725 | Neck Dislocation State=0.012579
+1226.6219 Willie_BP_C_2147468112 | Health=93.064 | Consciousness=50.674 | Neck Health=84.828 | Neck Dislocation State=0.01241
+1226.7331 Willie_BP_C_2147468112 | Health=92.956 | Consciousness=50.05 | Neck Health=84.934 | Neck Dislocation State=0.012271
+1226.8438 Willie_BP_C_2147468112 | Health=92.853 | Consciousness=49.522 | Neck Health=85.034 | Neck Dislocation State=0.012179
+1226.9558 Willie_BP_C_2147468112 | Health=92.749 | Consciousness=49.588 | Neck Health=85.135 | Neck Dislocation State=0.012112
+1227.0670 Willie_BP_C_2147468112 | Health=92.645 | Consciousness=50.533 | Neck Health=85.235 | Neck Dislocation State=0.012066
+1227.1790 Willie_BP_C_2147468112 | Health=92.54 | Consciousness=52.189 | Neck Health=85.335 | Neck Dislocation State=0.012031
+1227.2890 Willie_BP_C_2147468112 | Health=92.434 | Consciousness=54.416 | Neck Health=85.436 | Neck Dislocation State=0.011998
+1227.4008 Willie_BP_C_2147468112 | Health=92.327 | Consciousness=57.089 | Neck Health=85.538 | Neck Dislocation State=0.011968
+1227.5119 Willie_BP_C_2147468112 | Health=92.225 | Consciousness=59.928 | Neck Health=85.635 | Neck Dislocation State=0.011944
+1227.6224 Willie_BP_C_2147468112 | Health=92.121 | Consciousness=62.993 | Neck Health=85.734 | Neck Dislocation State=0.01192
+1227.7333 Willie_BP_C_2147468112 | Health=92.016 | Consciousness=65.881 | Neck Health=85.833 | Neck Dislocation State=0.011899
+1227.8444 Willie_BP_C_2147468112 | Health=91.911 | Consciousness=68.447 | Neck Health=85.932 | Neck Dislocation State=0.011881
+1227.9560 Willie_BP_C_2147468112 | Health=91.806 | Consciousness=70.757 | Neck Health=86.031 | Neck Dislocation State=0.011865
+1228.0808 Willie_BP_C_2147468112 | Health=91.697 | Consciousness=72.891 | Neck Health=86.133 | Neck Dislocation State=0.011854
+1228.0808 Willie_BP_C_2147467712 | Health=100 | Consciousness=100 | Head Health=100 | Neck Health=100 | Being Grabbed=0 | Neck Snapped=0 | Strangle Rate=0 | Choke To Death Rate=0 | Neck Dislocation State=0 | Neck Strain=0
+1228.1907 Willie_BP_C_2147468112 | Health=91.582 | Consciousness=74.861 | Neck Health=86.24 | Neck Dislocation State=0.011841
+1228.3044 Willie_BP_C_2147468112 | Health=88.712 | Consciousness=72.83 | Neck Health=86.336 | Neck Dislocation State=0.011837
+1228.4141 Willie_BP_C_2147468112 | Health=88.398 | Consciousness=69.891 | Neck Health=86.429 | Neck Dislocation State=0.011832
+1228.5243 Willie_BP_C_2147468112 | Health=88.006 | Consciousness=67.101 | Neck Health=86.525 | Neck Dislocation State=0.011816
+1228.6344 Willie_BP_C_2147468112 | Health=87.846 | Consciousness=64.699 | Neck Health=86.619 | Neck Dislocation State=0.011797
+1228.7461 Willie_BP_C_2147468112 | Health=87.484 | Consciousness=61.878 | Neck Health=86.711 | Neck Dislocation State=0.011784
+1228.8610 Willie_BP_C_2147468112 | Health=87.21 | Consciousness=59.252 | Neck Health=86.807 | Neck Dislocation State=0.01177
+1228.9913 Willie_BP_C_2147468112 | Health=86.711 | Consciousness=56.722 | Neck Health=86.91 | Neck Dislocation State=0.011761
+1229.0976 Willie_BP_C_2147468112 | Health=86.451 | Consciousness=54.757 | Neck Health=87 | Neck Dislocation State=0.011756
+1229.2320 Willie_BP_C_2147468112 | Health=86.135 | Consciousness=52.648 | Neck Health=87.108 | Neck Dislocation State=0.011751
+1229.3345 Willie_BP_C_2147468112 | Health=85.887 | Consciousness=51.176 | Neck Health=87.193 | Neck Dislocation State=0.011748
+1229.4414 Willie_BP_C_2147468112 | Health=85.626 | Consciousness=49.793 | Neck Health=87.282 | Neck Dislocation State=0.011741
+1229.5534 Willie_BP_C_2147468112 | Health=85.359 | Consciousness=48.524 | Neck Health=87.373 | Neck Dislocation State=0.01173
+1229.6741 Willie_BP_C_2147468112 | Health=85.074 | Consciousness=47.321 | Neck Health=87.469 | Neck Dislocation State=0.011726
+1229.7960 Willie_BP_C_2147468112 | Health=84.776 | Consciousness=46.215 | Neck Health=87.571 | Neck Dislocation State=0.011723
+1229.9013 Willie_BP_C_2147468112 | Health=84.515 | Consciousness=45.36 | Neck Health=87.659 | Neck Dislocation State=0.011728
+1230.0110 Willie_BP_C_2147468112 | Health=84.261 | Consciousness=44.615 | Neck Health=87.746 | Neck Dislocation State=0.011723
+1230.1158 Willie_BP_C_2147468112 | Health=84.024 | Consciousness=43.996 | Neck Health=87.826 | Neck Dislocation State=0.011726
+1230.2273 Willie_BP_C_2147468112 | Health=83.767 | Consciousness=43.395 | Neck Health=87.914 | Neck Dislocation State=0.011731
+1230.3382 Willie_BP_C_2147468112 | Health=83.505 | Consciousness=42.847 | Neck Health=88.004 | Neck Dislocation State=0.011735
+1230.4499 Willie_BP_C_2147468112 | Health=83.254 | Consciousness=42.381 | Neck Health=88.093 | Neck Dislocation State=0.011739
+1230.5607 Willie_BP_C_2147468112 | Health=83.003 | Consciousness=41.968 | Neck Health=88.182 | Neck Dislocation State=0.011744
+1230.6736 Willie_BP_C_2147468112 | Health=82.748 | Consciousness=41.598 | Neck Health=88.272 | Neck Dislocation State=0.011745
+1230.7827 Willie_BP_C_2147468112 | Health=82.5 | Consciousness=41.279 | Neck Health=88.361 | Neck Dislocation State=0.011747
+1230.8969 Willie_BP_C_2147468112 | Health=82.253 | Consciousness=41.001 | Neck Health=88.449 | Neck Dislocation State=0.011751
+1231.0056 Willie_BP_C_2147468112 | Health=82.004 | Consciousness=40.754 | Neck Health=88.539 | Neck Dislocation State=0.011755
+1231.1164 Willie_BP_C_2147468112 | Health=81.761 | Consciousness=40.544 | Neck Health=88.627 | Neck Dislocation State=0.011759
+1231.2275 Willie_BP_C_2147468112 | Health=81.519 | Consciousness=40.36 | Neck Health=88.715 | Neck Dislocation State=0.011764
+1231.3383 Willie_BP_C_2147468112 | Health=81.277 | Consciousness=40.202 | Neck Health=88.804 | Neck Dislocation State=0.011765
+1231.4506 Willie_BP_C_2147468112 | Health=81.036 | Consciousness=40.066 | Neck Health=88.893 | Neck Dislocation State=0.011762
+1231.5597 Willie_BP_C_2147468112 | Health=80.797 | Consciousness=39.951 | Neck Health=88.979 | Neck Dislocation State=0.011757
+1231.6734 Willie_BP_C_2147468112 | Health=80.552 | Consciousness=39.853 | Neck Health=89.063 | Neck Dislocation State=0.011753
+1231.7827 Willie_BP_C_2147468112 | Health=80.314 | Consciousness=39.774 | Neck Health=89.144 | Neck Dislocation State=0.011753
+1231.8935 Willie_BP_C_2147468112 | Health=80.072 | Consciousness=39.707 | Neck Health=89.229 | Neck Dislocation State=0.011753
+1232.0066 Willie_BP_C_2147468112 | Health=79.836 | Consciousness=39.654 | Neck Health=89.312 | Neck Dislocation State=0.011754
+1232.1163 Willie_BP_C_2147468112 | Health=79.602 | Consciousness=39.612 | Neck Health=89.395 | Neck Dislocation State=0.01176
+1232.2265 Willie_BP_C_2147468112 | Health=79.364 | Consciousness=39.58 | Neck Health=89.481 | Neck Dislocation State=0.011761
+1232.3385 Willie_BP_C_2147468112 | Health=79.132 | Consciousness=39.558 | Neck Health=89.564 | Neck Dislocation State=0.011759
+1232.4488 Willie_BP_C_2147468112 | Health=78.899 | Consciousness=39.545 | Neck Health=89.644 | Neck Dislocation State=0.011755
+1232.5606 Willie_BP_C_2147468112 | Health=78.663 | Consciousness=39.538 | Neck Health=89.726 | Neck Dislocation State=0.011747
+1232.6723 Willie_BP_C_2147468112 | Health=78.43 | Consciousness=39.539 | Neck Health=89.806 | Neck Dislocation State=0.01174
+1232.7847 Willie_BP_C_2147468112 | Health=78.199 | Consciousness=39.545 | Neck Health=89.885 | Neck Dislocation State=0.011734
+1232.8933 Willie_BP_C_2147468112 | Health=77.977 | Consciousness=39.556 | Neck Health=89.962 | Neck Dislocation State=0.011733
+1233.0129 Willie_BP_C_2147468112 | Health=77.73 | Consciousness=39.574 | Neck Health=90.048 | Neck Dislocation State=0.011733
+1233.1240 Willie_BP_C_2147468112 | Health=77.509 | Consciousness=39.594 | Neck Health=90.124 | Neck Dislocation State=0.011734
+1233.2349 Willie_BP_C_2147468112 | Health=77.273 | Consciousness=39.619 | Neck Health=90.206 | Neck Dislocation State=0.011727
+1233.3467 Willie_BP_C_2147468112 | Health=77.053 | Consciousness=39.646 | Neck Health=90.283 | Neck Dislocation State=0.011721
+1233.4574 Willie_BP_C_2147468112 | Health=76.831 | Consciousness=39.677 | Neck Health=90.36 | Neck Dislocation State=0.011714
+1233.5722 Willie_BP_C_2147468112 | Health=76.612 | Consciousness=39.71 | Neck Health=90.437 | Neck Dislocation State=0.011714
+1233.6811 Willie_BP_C_2147468112 | Health=76.391 | Consciousness=39.745 | Neck Health=90.515 | Neck Dislocation State=0.01171
+1233.7905 Willie_BP_C_2147468112 | Health=76.174 | Consciousness=39.783 | Neck Health=90.591 | Neck Dislocation State=0.011706
+1233.9012 Willie_BP_C_2147468112 | Health=75.95 | Consciousness=39.823 | Neck Health=90.669 | Neck Dislocation State=0.011702
+1234.0132 Willie_BP_C_2147468112 | Health=75.737 | Consciousness=39.864 | Neck Health=90.745 | Neck Dislocation State=0.011698
+1234.1244 Willie_BP_C_2147468112 | Health=75.518 | Consciousness=39.908 | Neck Health=90.822 | Neck Dislocation State=0.011693
+1234.2343 Willie_BP_C_2147468112 | Health=75.307 | Consciousness=39.952 | Neck Health=90.897 | Neck Dislocation State=0.011692
+1234.3478 Willie_BP_C_2147468112 | Health=75.097 | Consciousness=39.996 | Neck Health=90.973 | Neck Dislocation State=0.011689
+1234.4572 Willie_BP_C_2147468112 | Health=74.887 | Consciousness=40.043 | Neck Health=91.052 | Neck Dislocation State=0.011686
+1234.5681 Willie_BP_C_2147468112 | Health=74.682 | Consciousness=40.09 | Neck Health=91.131 | Neck Dislocation State=0.011683
+1234.6798 Willie_BP_C_2147468112 | Health=74.475 | Consciousness=40.14 | Neck Health=91.214 | Neck Dislocation State=0.011681
+1234.7917 Willie_BP_C_2147468112 | Health=74.278 | Consciousness=40.215 | Neck Health=91.297 | Neck Dislocation State=0.011677
+1234.9030 Willie_BP_C_2147468112 | Health=74.082 | Consciousness=40.69 | Neck Health=91.384 | Neck Dislocation State=0.011681
+1235.0129 Willie_BP_C_2147468112 | Health=73.891 | Consciousness=41.592 | Neck Health=91.473 | Neck Dislocation State=0.011678
+1235.1236 Willie_BP_C_2147468112 | Health=73.704 | Consciousness=42.822 | Neck Health=91.564 | Neck Dislocation State=0.011676
+1235.2365 Willie_BP_C_2147468112 | Health=73.522 | Consciousness=44.291 | Neck Health=91.657 | Neck Dislocation State=0.011673
+1235.3465 Willie_BP_C_2147468112 | Health=73.343 | Consciousness=45.96 | Neck Health=91.754 | Neck Dislocation State=0.01167
+1235.4598 Willie_BP_C_2147468112 | Health=73.163 | Consciousness=47.83 | Neck Health=91.858 | Neck Dislocation State=0.011667
+1235.5679 Willie_BP_C_2147468112 | Health=72.997 | Consciousness=49.676 | Neck Health=91.959 | Neck Dislocation State=0.011668
+1235.6801 Willie_BP_C_2147468112 | Health=72.829 | Consciousness=51.662 | Neck Health=92.069 | Neck Dislocation State=0.011668
+1235.7915 Willie_BP_C_2147468112 | Health=72.667 | Consciousness=53.603 | Neck Health=92.175 | Neck Dislocation State=0.011657
+1235.9015 Willie_BP_C_2147468112 | Health=72.501 | Consciousness=55.589 | Neck Health=92.282 | Neck Dislocation State=0.011643
+1236.0134 Willie_BP_C_2147468112 | Health=72.336 | Consciousness=57.54 | Neck Health=92.386 | Neck Dislocation State=0.011635
+1236.1240 Willie_BP_C_2147468112 | Health=72.176 | Consciousness=59.439 | Neck Health=92.493 | Neck Dislocation State=0.011632
+1236.2346 Willie_BP_C_2147468112 | Health=72.024 | Consciousness=61.26 | Neck Health=92.602 | Neck Dislocation State=0.011632
+1236.3461 Willie_BP_C_2147468112 | Health=71.874 | Consciousness=63.074 | Neck Health=92.721 | Neck Dislocation State=0.011639
+1236.4569 Willie_BP_C_2147468112 | Health=71.734 | Consciousness=64.786 | Neck Health=92.842 | Neck Dislocation State=0.011642
+1236.5684 Willie_BP_C_2147468112 | Health=71.596 | Consciousness=66.47 | Neck Health=92.97 | Neck Dislocation State=0.011642
+1236.6788 Willie_BP_C_2147468112 | Health=71.465 | Consciousness=68.054 | Neck Health=93.101 | Neck Dislocation State=0.011638
+1236.7912 Willie_BP_C_2147468112 | Health=71.339 | Consciousness=69.57 | Neck Health=93.236 | Neck Dislocation State=0.011634
+1236.9013 Willie_BP_C_2147468112 | Health=71.219 | Consciousness=70.982 | Neck Health=93.371 | Neck Dislocation State=0.011629
+1237.0128 Willie_BP_C_2147468112 | Health=71.1 | Consciousness=72.313 | Neck Health=93.511 | Neck Dislocation State=0.011632
+1237.1239 Willie_BP_C_2147468112 | Health=70.983 | Consciousness=73.529 | Neck Health=93.656 | Neck Dislocation State=0.011631
+1237.2346 Willie_BP_C_2147468112 | Health=70.875 | Consciousness=74.588 | Neck Health=93.799 | Neck Dislocation State=0.011631
+1237.3473 Willie_BP_C_2147468112 | Health=70.768 | Consciousness=75.566 | Neck Health=93.948 | Neck Dislocation State=0.01163
+1237.4585 Willie_BP_C_2147468112 | Health=70.663 | Consciousness=76.476 | Neck Health=94.103 | Neck Dislocation State=0.011625
+1237.5683 Willie_BP_C_2147468112 | Health=70.567 | Consciousness=77.257 | Neck Health=94.254 | Neck Dislocation State=0.01162
+1237.6799 Willie_BP_C_2147468112 | Health=70.472 | Consciousness=77.988 | Neck Health=94.412 | Neck Dislocation State=0.011616
+1237.7914 Willie_BP_C_2147468112 | Health=70.381 | Consciousness=78.657 | Neck Health=94.574 | Neck Dislocation State=0.01162
+1237.9018 Willie_BP_C_2147468112 | Health=70.294 | Consciousness=79.266 | Neck Health=94.738 | Neck Dislocation State=0.01162
+1238.0127 Willie_BP_C_2147468112 | Health=70.215 | Consciousness=79.802 | Neck Health=94.9 | Neck Dislocation State=0.01162
+1238.1255 Willie_BP_C_2147468112 | Health=70.138 | Consciousness=80.303 | Neck Health=95.068 | Neck Dislocation State=0.011619
+1238.2362 Willie_BP_C_2147468112 | Health=70.065 | Consciousness=80.765 | Neck Health=95.24 | Neck Dislocation State=0.011614
+1238.3474 Willie_BP_C_2147468112 | Health=69.995 | Consciousness=81.201 | Neck Health=95.42 | Neck Dislocation State=0.01161
+1238.4573 Willie_BP_C_2147468112 | Health=69.932 | Consciousness=81.586 | Neck Health=95.597 | Neck Dislocation State=0.01161
+1238.5685 Willie_BP_C_2147468112 | Health=69.872 | Consciousness=81.944 | Neck Health=95.777 | Neck Dislocation State=0.011609
+1238.6812 Willie_BP_C_2147468112 | Health=69.816 | Consciousness=82.279 | Neck Health=95.963 | Neck Dislocation State=0.011609
+1238.7903 Willie_BP_C_2147468112 | Health=69.764 | Consciousness=82.596 | Neck Health=96.155 | Neck Dislocation State=0.011606
+1238.9018 Willie_BP_C_2147468112 | Health=69.715 | Consciousness=82.893 | Neck Health=96.351 | Neck Dislocation State=0.011601
+1239.0132 Willie_BP_C_2147468112 | Health=69.674 | Consciousness=83.152 | Neck Health=96.537 | Neck Dislocation State=0.011596
+1239.1239 Willie_BP_C_2147468112 | Health=69.634 | Consciousness=83.407 | Neck Health=96.735 | Neck Dislocation State=0.011592
+1239.2349 Willie_BP_C_2147468112 | Health=69.599 | Consciousness=83.645 | Neck Health=96.935 | Neck Dislocation State=0.011595
+1239.3459 Willie_BP_C_2147468112 | Health=69.568 | Consciousness=83.869 | Neck Health=97.137 | Neck Dislocation State=0.011595
+1239.4577 Willie_BP_C_2147468112 | Health=69.54 | Consciousness=84.083 | Neck Health=97.344 | Neck Dislocation State=0.011595
+1239.5692 Willie_BP_C_2147468112 | Health=69.517 | Consciousness=84.286 | Neck Health=97.555 | Neck Dislocation State=0.011593
+1239.6789 Willie_BP_C_2147468112 | Health=69.499 | Consciousness=84.476 | Neck Health=97.765 | Neck Dislocation State=0.011589
+1239.7932 Willie_BP_C_2147468112 | Health=69.485 | Consciousness=84.661 | Neck Health=97.982 | Neck Dislocation State=0.011585
+1239.9045 Willie_BP_C_2147468112 | Health=69.476 | Consciousness=84.838 | Neck Health=98.204 | Neck Dislocation State=0.011585

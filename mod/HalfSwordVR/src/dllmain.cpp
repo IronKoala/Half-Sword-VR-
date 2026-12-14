@@ -16493,7 +16493,7 @@ namespace
     struct WeaponBlow
     {
         UObject* victim = nullptr;
-        double c0 = 0.0, h0 = 0.0;
+        double c0 = 0.0, h0 = 0.0, n0 = 0.0;
         std::wstring part, bone, weapon;
         double v = 0.0, ni = 0.0, rig = 0.0, cut = 0.0, stab = 0.0, kick = 0.0, blunt = 0.0;
         int side = -1;
@@ -16505,6 +16505,10 @@ namespace
     int g_blow_batch_max = 0; // most contacts of one frame on one Willie that each took something
     int g_blow_last_grip = -1; // 1 = the last blow was by a grip/pommel/guard part, 0 = by the head (blade), -1 none
     std::atomic<int> g_count_grip_blows{0};
+    // One swing's contacts on one Willie (blows less than 0.15 s apart): how many reached the game, how many were on his
+    // neck bones, how long it pressed on him and how much Neck Health it took (the game's neck snap needs Neck Health <= 25).
+    double g_burst_max_neck_drop = 0.0;
+    int g_burst_max_contacts = 0, g_burst_max_neck_contacts = 0;
 
     void weapon_blow_pre(UFunction* fn, uint8_t* locals, UObject* victim, UObject* weapon, UObject* comp, int side, bool flat)
     {
@@ -16529,6 +16533,7 @@ namespace
         }
         b.c0 = read_number_variable(victim, STR("Consciousness"));
         b.h0 = read_number_variable(victim, STR("Health"));
+        b.n0 = read_number_variable(victim, STR("Neck Health"));
         g_blow = b;
     }
 
@@ -16538,6 +16543,31 @@ namespace
         WeaponBlow b = g_blow;
         g_blow.victim = nullptr;
         double h1 = read_number_variable(victim, STR("Health")), c1 = read_number_variable(victim, STR("Consciousness"));
+        double n1 = read_number_variable(victim, STR("Neck Health"));
+        {
+            static UObject* burst_victim = nullptr;
+            static double burst_t0 = -10.0, burst_last = -10.0, burst_neck0 = 0.0;
+            static int burst_n = 0, burst_neck = 0;
+            double t = hsvr::now_seconds();
+            if (victim != burst_victim || t - burst_last > 0.15)
+            {
+                burst_victim = victim, burst_t0 = t, burst_neck0 = b.n0, burst_n = 0, burst_neck = 0;
+            }
+            burst_last = t;
+            ++burst_n;
+            std::wstring lb = b.bone;
+            for (auto& ch : lb) ch = static_cast<wchar_t>(towlower(ch));
+            if (lb.rfind(STR("neck"), 0) == 0) ++burst_neck;
+            double drop = burst_neck0 - n1;
+            if (drop > g_burst_max_neck_drop) g_burst_max_neck_drop = drop;
+            if (burst_n > g_burst_max_contacts) g_burst_max_contacts = burst_n;
+            if (burst_neck > g_burst_max_neck_contacts) g_burst_max_neck_contacts = burst_neck;
+            if (std::fabs(n1 - b.n0) >= 0.01 || lb.rfind(STR("neck"), 0) == 0)
+                HSVR_LOG("Weapon blow (%s) swing: %ls's neck health %.2f -> %.2f on bone %ls (impulse %.0f, %.0f cm/s); this swing %d contact(s), %d on his neck, %.3f s, "
+                         "neck health %.2f -> %.2f, neck snapped %d",
+                         b.flat ? "flat" : "VR", victim->GetName().c_str(), b.n0, n1, b.bone.c_str(), b.ni, b.v, burst_n, burst_neck, t - burst_t0, burst_neck0, n1,
+                         (int)bool_property(victim, STR("Neck Snapped")));
+        }
         // Only blows worth reading: something moved fast, or he lost something.
         if (b.v < 100.0 && b.ni < 100.0 && b.c0 - c1 < 0.5 && b.h0 - h1 < 0.05) return;
         bool grip = false;
@@ -44509,7 +44539,8 @@ namespace
         else if (w == "worn") value = (double)armour_worn(pawn).size(); // your worn pieces (panties not counted)
         else if (w == "player_health") value = read_number_variable(pawn, STR("Health"));
         else if (w == "player_cons") value = read_number_variable(pawn, STR("Consciousness"));
-        else if (w == "foe_worn" || w == "foe_fallen" || w == "foe_yields" || w == "foe_armed" || w == "foe_armed_r" || w == "foe_health" || w == "foe_cons" || w == "foe_dist" || w == "foe_pelvis_z")
+        else if (w == "foe_worn" || w == "foe_fallen" || w == "foe_yields" || w == "foe_armed" || w == "foe_armed_r" || w == "foe_health" || w == "foe_cons" || w == "foe_dist" || w == "foe_pelvis_z" ||
+                 w == "foe_neck_health" || w == "foe_neck_snapped")
         {
             // the first other Willie: his worn pieces / whether he is down / down or yielding (Fallen,
             // Downed, Give Up, Asleep, DED) / whether his right or left hand holds a weapon (not a fist)
@@ -44524,6 +44555,8 @@ namespace
             else if (w == "foe_yields") value = willie_yields(foe) ? 1.0 : 0.0;
             else if (w == "foe_health") value = read_number_variable(foe, STR("Health"));
             else if (w == "foe_cons") value = read_number_variable(foe, STR("Consciousness"));
+            else if (w == "foe_neck_health") value = read_number_variable(foe, STR("Neck Health"));
+            else if (w == "foe_neck_snapped") value = bool_property(foe, STR("Neck Snapped")) ? 1.0 : 0.0;
             else if (w == "foe_dist") value = hsvr::length(actor_location(foe) - actor_location(pawn)); // cm, actor to actor
             else if (w == "foe_pelvis_z") // 27ijkn round 7 (test): his pelvis height over your actor's feet... as world z less your pelvis z + 96
             {
@@ -44680,7 +44713,10 @@ namespace
         else if (w == "blow_dcons") value = g_blow_last_dcons;                  // consciousness the last blow took
         else if (w == "blow_max_dcons") value = g_blow_max_dcons;               // most consciousness one blow took
         else if (w == "blow_grip") value = g_blow_last_grip;                    // 1 the last blow was by a grip part, 0 blade head
-        else if (w == "blow_batch_max") value = g_blow_batch_max;               // most counted blows on one Willie in one frame
+        else if (w == "blow_batch_max") value = g_blow_batch_max;
+        else if (w == "swing_neck_drop_max") value = g_burst_max_neck_drop;      // most Neck Health one swing of your weapon took off a Willie
+        else if (w == "swing_contacts_max") value = g_burst_max_contacts;        // most contacts one swing put on a Willie
+        else if (w == "swing_neck_contacts_max") value = g_burst_max_neck_contacts; // most of them on his neck bones               // most counted blows on one Willie in one frame
         else if (w == "hand_path_l" || w == "hand_path_r") value = g_hand_path[w.back() == 'l' ? 0 : 1].sum(hsvr::now_seconds(), hsvr::config().weapon_windup_window_s); // cm
         else if (w == "punches") value = g_count_punches.load();               // punches with a blow in them
         else if (w == "punches_counted") value = g_count_punches_counted.load(); // of them, ones that took consciousness or health

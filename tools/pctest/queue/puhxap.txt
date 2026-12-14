@@ -1,0 +1,52 @@
+# Thread puhxap "Make neck snaps as hard as flat". Queue for the PC session. Each ROUND runs once, in order. After a round:
+# commit its log evidence (log lines only, nothing from the private game notes) to
+# tools/pctest/evidence/puhxap/<round>/ (README.md + filtered logs), run tools/check_private.py, push to
+# origin claude/project-thread-puhxap, then report what you found. Then poll this file (git fetch + reset to
+# origin/claude/project-thread-puhxap every 3 min, up to 4 h) for the next ROUND. A round with "STOP" ends the session.
+# Private game-rule notes go ONLY in your report and in HSVR-Private\neck-snap-puhxap\ (never the repo).
+# PC RULES TONIGHT (coordinator, 2026-12-14 01:40Z), for every round below:
+#  (1) The weight ladder runs on WL1/WL2 until about 03:00Z; only ONE other test game may run at a time. Before any test launch,
+#      check for other Half Sword test processes; if one besides the ladder's is running, wait.
+#  (2) Never run tests or builds while Matthew's own Half Sword is open.
+#  (3) No from-scratch builds and no unbounded -m: reuse an existing build folder (copy another thread's CMake build dir if needed)
+#      or cap with -m:4 (a full build froze his playtest).
+#  Latest installed build: 66CA423D = claude/project-thread-zmojs0 843c2e4 (this branch is based on it).
+
+ROUND r1: done (what snapped his neck in the Dec 13 evening playtest; evidence/puhxap/r1).
+
+ROUND r2: NECK HEALTH PER SWING, FLAT VS VR (test only, no install)
+r1: no hand on him; the game's own neck rule. One VR swing of the grip put ~25 counted contacts on him in 90 ms, alternating
+neck_01/spine_05/clavicle_r/neck_02, and took Neck Health 98 -> 21 (the game counts each contact on a new bone again). Is that VR-only?
+This branch merges pghcej 8a6e8e2c (flat test input fix) + 2yftsd bf3cb08 (Weapon blow lines) and logs "Weapon blow (flat|VR) swing:"
+lines (Neck Health per contact and per swing) + expects swing_neck_drop_max / swing_contacts_max / swing_neck_contacts_max /
+foe_neck_health / foe_neck_snapped.
+0. Tonight's PC rules above (one other test game at a time; never while his own Half Sword is open; no unbounded builds).
+1. Build the tip (reuse a build folder, -m:4). Report the dll SHA1.
+2. Test copy: C:\HSTest\puhxap (tools\pctest\new-testcopy.ps1 -Name puhxap -Away if missing, else -Refresh -Away).
+   run-suite.ps1 -Copy C:\HSTest\puhxap -Dll <built dll> -List tools\pctest\cases\neck-blow\list.txt -NoConfirm, twice.
+3. Evidence to tools/pctest/evidence/puhxap/r2/: results per run; per case a filtered log (lines matching Weapon blow|Case:|EXPECT|expect|
+   Snap|snapped|Neck|neck); README.md with a table per case and run: swings that touched him, per swing (contacts, of them on neck bones,
+   duration s, Neck Health drop, which part of the weapon, peak impulse and velocity), recorded expects, any neck snap. Then flat vs VR:
+   contacts per swing, neck contacts per swing, Neck Health per swing, per contact, swing duration, at similar velocity.
+   Also: in the same windows, how far did the weapon part travel INTO him during a swing's contacts (if any log line says it), and
+   from the Stab/hold lines the hold's force/drive on the weapon in VR during contact.
+
+ROUND r3: FLAT SWINGS THAT REACH HIS NECK + HOLD/ARM TRACE DURING CONTACT (test only, no install)
+r2: flat never touched his neck (0 of 331 contacts), so there is no flat number to set against VR's grind (VR 45 cm: one 0.165 s swing,
+51 contacts, 28 on the neck, hold pulling 155-292 N with the target 18 -> 44 cm past the stopped weapon). We need the same thing in flat.
+0. Tonight's PC rules (one other test game at a time; never while his own Half Sword is open; -m:4 builds). Same build as r2 unless the
+   tip's mod/ folder changed (then rebuild, -m:4, report SHA1).
+1. Make flat cases (copy tools/pctest/cases/neck-blow/steps-flat_45_72.txt to steps-flat_neck_*.txt in the same folder, add to a new
+   list-r3.txt) whose cuts land on his neck_01/neck_02/Head: find the flat game's vertical mouse axis event (the Willie's InpAxisEvt_*
+   names; Left_Mouse is the side axis) and hold it up so the guard/hand rides at his neck height, and/or change foe_front distance
+   (35-60 cm). Iterate (max ~5 short launches) until a case gets >= 3 swings with neck contacts. Same for a VR case if needed:
+   steps-vr_neck_*.txt from steps-vr_45_72.txt (VR 45 already reaches the neck; keep it).
+2. In every r3 case add, from the mark to the end: hsvr.arm_trace 0.02 and hsvr.stamina_trace 0.02 (flat: the game's hand joint
+   |lin|/|ang|; VR: the hold's lines), so each contact window shows the hand target's distance past the weapon (trail), the pull / turn
+   on the weapon, and the weapon's speed.
+3. Run the r3 list twice (flat neck case(s) + vr_45). Evidence to tools/pctest/evidence/puhxap/r3/: README with per swing that touched
+   his neck/head, flat vs VR side by side: contacts, neck contacts, duration of contact, Neck Health drop, velocity/impulse of the first
+   contact, and during the contact window: hand target trail (cm), pull (N) and turn (N m) on the weapon (flat = game hand joint,
+   VR = hold), whether the weapon bounced off (velocity reversed) or kept pressing. Commit the cases too.
+
+ROUND r4: STOP. (r3 answered it: flat snaps from one fast cutting/guard contact; VR is not easier.) End the session.
