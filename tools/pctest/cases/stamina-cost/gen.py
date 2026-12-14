@@ -6,7 +6,7 @@
 KNIGHT = "/Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight"
 SIZES = {"min": "-1", "med": "0", "giga": "2"}
 WEAPONS = {"arming": "3", "mace1h": "4"}
-KEYS = ["burn_int", "burn_max", "stamina", "var:Aim_Swing_Speed", "var:Muscle_Rate", "arm_trace_tip_speed", "arm_trace_hand_speed"]
+KEYS = ["burn_int", "burn_max", "stamina", "var:Aim_Swing_Speed", "var:Muscle_Rate", "arm_trace_tip_speed", "arm_trace_hand_speed", "hold_n_r"]
 
 def rec(t, tag):
     return [f"{t:.2f}:hsvr.expect {k} >= -1000000 (record) {tag} {k}" for k in KEYS]

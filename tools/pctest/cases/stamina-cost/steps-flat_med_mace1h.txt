@@ -23,6 +23,7 @@
 14.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) hold var:Muscle_Rate
 14.00:hsvr.expect arm_trace_tip_speed >= -1000000 (record) hold arm_trace_tip_speed
 14.00:hsvr.expect arm_trace_hand_speed >= -1000000 (record) hold arm_trace_hand_speed
+14.00:hsvr.expect hold_n_r >= -1000000 (record) hold hold_n_r
 14.20:hsvr.pawn_set Stamina 100
 14.22:hsvr.mark
 14.24:hsvr.arm_trace 0.05
@@ -38,6 +39,7 @@
 25.30:hsvr.expect var:Muscle_Rate >= -1000000 (record) single var:Muscle_Rate
 25.30:hsvr.expect arm_trace_tip_speed >= -1000000 (record) single arm_trace_tip_speed
 25.30:hsvr.expect arm_trace_hand_speed >= -1000000 (record) single arm_trace_hand_speed
+25.30:hsvr.expect hold_n_r >= -1000000 (record) single hold_n_r
 27.30:hsvr.pawn_set Stamina 100
 27.32:hsvr.mark
 27.34:hsvr.arm_trace 0.05
@@ -62,5 +64,6 @@
 31.40:hsvr.expect var:Muscle_Rate >= -1000000 (record) flurry var:Muscle_Rate
 31.40:hsvr.expect arm_trace_tip_speed >= -1000000 (record) flurry arm_trace_tip_speed
 31.40:hsvr.expect arm_trace_hand_speed >= -1000000 (record) flurry arm_trace_hand_speed
+31.40:hsvr.expect hold_n_r >= -1000000 (record) flurry hold_n_r
 31.6:hsvr.expect held_r = 1 still holding
 32.0:quit
