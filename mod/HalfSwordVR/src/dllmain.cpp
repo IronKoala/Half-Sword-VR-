@@ -25482,7 +25482,7 @@ namespace
             IpParticle p;
             if (!ip_read_raw(h, p, joint_type))
             {
-                HSVR_LOG("InertiaProbe: %s %ls: reading its particle failed", side ? "left" : "right", weapon->GetName().c_str());
+                HSVR_LOG("InertiaProbe: %s %ls: reading its particle failed", side ? "right" : "left", weapon->GetName().c_str());
                 continue;
             }
             // Known joints' other ends: the hold spheres (this and the other hand, own and second-hand joints).
@@ -25552,13 +25552,13 @@ namespace
                      "bounds (%.1f, %.1f, %.1f)-(%.1f, %.1f, %.1f), half in the mass frame %.1f/%.1f/%.1f; E %.1f/%.1f/%.1f (R %.2f); "
                      "about item X/Y/Z: raw %.0f/%.0f/%.0f, solver %.0f/%.0f/%.0f kg cm^2, mod's %.0f/%.0f/%.0f -> solver/mod %.2f/%.2f/%.2f, raw/mod %.2f/%.2f/%.2f; "
                      "%d constraints",
-                     side ? "left" : "right", weapon->GetName().c_str(), fresh ? " (picked up)" : "", M, mass, p.invi[0], p.invi[1], p.invi[2],
+                     side ? "right" : "left", weapon->GetName().c_str(), fresh ? " (picked up)" : "", M, mass, p.invi[0], p.invi[1], p.invi[2],
                      p.invi[0] > 0 ? 1.0 / p.invi[0] : 0.0, p.invi[1] > 0 ? 1.0 / p.invi[1] : 0.0, p.invi[2] > 0 ? 1.0 / p.invi[2] : 0.0,
                      p.s[0], p.s[1], p.s[2], ps[0], ps[1], ps[2], p.dirty, p.state, p.flags, p.com[0], p.com[1], p.com[2], q.x, q.y, q.z, q.w,
                      p.bounds[0], p.bounds[1], p.bounds[2], p.bounds[3], p.bounds[4], p.bounds[5], eb.x, eb.y, eb.z, e.x, e.y, e.z, R,
                      rx, ry, rz, cx, cy, cz, I_mod.x, I_mod.y, I_mod.z, cx / I_mod.x, cy / I_mod.y, cz / I_mod.z, rx / I_mod.x, ry / I_mod.y, rz / I_mod.z,
                      p.nconstraints);
-            for (const std::string& jl : joints) HSVR_LOG("InertiaProbe:   %s %ls constraint %s", side ? "left" : "right", weapon->GetName().c_str(), jl.c_str());
+            for (const std::string& jl : joints) HSVR_LOG("InertiaProbe:   %s %ls constraint %s", side ? "right" : "left", weapon->GetName().c_str(), jl.c_str());
         }
     }
 
