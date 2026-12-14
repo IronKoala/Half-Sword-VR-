@@ -563,9 +563,21 @@ namespace hsvr
         // How far his sidestep off your point's line goes (cm, sprinted, away from the side the point is on); 0 = only the
         // game's circle strafe, which in a close fight moves him ~5 cm in 0.8 s (Dec 13 playtest: no sidestep seen).
         double foe_point_side_cm = 80.0;
+        // His MaxAcceleration (cm/s2) while he steps off a blade's line; the game gives Willies 200, too little to turn a walk
+        // into a sideways step before the blade lands (rig Dec 14: 1-16 cm in the first 0.3 s). 0 = the game's own.
+        double foe_side_accel = 1500.0;
+        // How often his sidestep's spot is asked of his path following again (s; 0 = every tick, so his own path loop can't take it back).
+        double foe_side_reask_s = 0.0;
         // While he beats your point aside his weapon hand is raised (the AI's own Activate R/L Hand), so the sweep moves
         // his weapon; his AI lowers it whenever its own guard conditions lapse (Dec 13: hand down on 81% of beats).
         bool foe_point_beat_hands = true;
+        // Every blow that is not your point (a cut, a swing) is answered the same way (Matthew 2026-12-14: "the knights aren't
+        // sidestepping, leaning, and blocking / parrying. It seems like they're only doing one of those"): a foe on his feet
+        // does as many answers at once as his Weapon Skill gives (1 below foe_point_two_skill, 2 from it, all 3 from
+        // foe_point_three_skill) out of parry, step off the blade's line (the same sprint as for your point) and bob and weave
+        // (with a parry it is the body lean alone, so his hands stay up). 0 = the Dec 10 single roll: lean + parry, or a slip,
+        // or a parry, never a step.
+        bool foe_answers_cuts = true;
         // A tip pointed at a foe (within pose_vr_stance_deg) within this of his body line counts as a blade in his space
         // (a thrust ready to go); 0 = off.
         // Foe defence beyond flat (Matthew 2026-12-10 13:48Z chose "Both": parry + riposte, and slip up close).
