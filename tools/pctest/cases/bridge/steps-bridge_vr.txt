@@ -5,7 +5,7 @@
 0.5:hsvr.wait room_ready = 1 6 0 room revealed
 0.8:hsvr.player_immortal
 1.0:hsvr.fake_head_pose 1
-1.5:hsvr.spawn /Game/__BOARD_PATH__/BP_Structure_Board_Destructible_1X6M.BP_Structure_Board_Destructible_1X6M_C ahead 400
+1.5:hsvr.spawn /Game/Structures/Planks/BP_Structure_Board_Destructible_1X6M.BP_Structure_Board_Destructible_1X6M_C ahead 400
 4.5:hsvr.mark
 4.6:hsvr.expect plank_moved_max < 1 the board lies still before he walks (cm)
 4.7:hsvr.stick 0 1
