@@ -1,0 +1,33 @@
+v3-new3__med_axe1h_1h: swing log 134.111..148.097; Kind lag (pull stiffness) x0.64, trail (turn stiffness) x0.70, stopping x1.00, turn x0.91
+  Hold (28): turn k 17.1 N m/rad, cap 7.7 N m, carried 8.3 N m (max 58.3)
+  point held (28): 13.8 deg behind (p90 53.3), hand torque 8.2 N m (max 70.6)
+  HoldSpike (196 ticks over 1.5x cap & 20 N m; logs at most 20/s): joint 30 N m vs cap 7.9 (x3.4, max x15.2), 25 deg off, item 8.9 rad/s vs target 6.9, grip stretch 7.7 cm
+v3-new1__med_axe1h_1h: swing log 232.656..246.662; Kind lag (pull stiffness) x0.64, trail (turn stiffness) x0.70, stopping x1.00, turn x0.91
+  Hold (28): turn k 17.1 N m/rad, cap 7.6 N m, carried 8.8 N m (max 42.7)
+  point held (28): 13.8 deg behind (p90 47.3), hand torque 9.5 N m (max 59.8)
+  HoldSpike (208 ticks over 1.5x cap & 20 N m; logs at most 20/s): joint 28 N m vs cap 7.8 (x3.4, max x13.0), 22 deg off, item 8.2 rad/s vs target 6.5, grip stretch 7.4 cm
+v3-new2__med_axe1h_1h: swing log 168.544..182.547; Kind lag (pull stiffness) x0.64, trail (turn stiffness) x0.70, stopping x1.00, turn x0.91
+  Hold (28): turn k 17.1 N m/rad, cap 7.7 N m, carried 9.9 N m (max 62.0)
+  point held (28): 13.6 deg behind (p90 44.4), hand torque 9.8 N m (max 58.7)
+  HoldSpike (192 ticks over 1.5x cap & 20 N m; logs at most 20/s): joint 28 N m vs cap 7.8 (x3.4, max x15.5), 23 deg off, item 8.5 rad/s vs target 6.5, grip stretch 7.0 cm
+v3-new2__med_mace2h_1h: swing log 36.157..50.167; Kind lag (pull stiffness) x0.43, trail (turn stiffness) x0.25, stopping x0.86, turn x0.91
+  Hold (28): turn k 6.3 N m/rad, cap 7.3 N m, carried 10.6 N m (max 106.6)
+  point held (28): 22.9 deg behind (p90 62.2), hand torque 13.7 N m (max 135.5)
+  HoldSpike (217 ticks over 1.5x cap & 20 N m; logs at most 20/s): joint 29 N m vs cap 7.7 (x3.7, max x17.1), 23 deg off, item 6.6 rad/s vs target 6.5, grip stretch 10.4 cm
+v3-new3__med_mace2h_1h: swing log 265.864..279.866; Kind lag (pull stiffness) x0.43, trail (turn stiffness) x0.25, stopping x0.86, turn x0.91
+  Hold (27): turn k 6.3 N m/rad, cap 7.3 N m, carried 10.1 N m (max 32.6)
+  point held (28): 26.1 deg behind (p90 66.9), hand torque 10.1 N m (max 136.8)
+  HoldSpike (225 ticks over 1.5x cap & 20 N m; logs at most 20/s): joint 30 N m vs cap 7.9 (x3.8, max x14.9), 25 deg off, item 6.0 rad/s vs target 5.9, grip stretch 11.2 cm
+v3-new1__med_mace2h_1h: swing log 133.525..147.526; Kind lag (pull stiffness) x0.43, trail (turn stiffness) x0.25, stopping x0.86, turn x0.91
+  Hold (28): turn k 6.3 N m/rad, cap 7.5 N m, carried 10.6 N m (max 49.1)
+  point held (28): 21.2 deg behind (p90 67.1), hand torque 11.2 N m (max 49.1)
+  HoldSpike (202 ticks over 1.5x cap & 20 N m; logs at most 20/s): joint 30 N m vs cap 7.8 (x3.8, max x16.2), 22 deg off, item 7.3 rad/s vs target 7.8, grip stretch 9.9 cm
+v3-new2__min_axe2h_2h: swing log 139.166..149.169; Kind [  135.683] [t36932] Kind: right hand, ModularWeaponBP_Axe2H_C_2147477786 (two hands): lag (pull stiffness) x0.55, trail (turn stiffness) x0.61, stopping x1.00, turn x0.86
+  point held (20): 49.7 deg behind (p90 115.7), hand torque 10.7 N m (max 32.6)
+  HoldSpike: none
+v3-new3__min_axe2h_2h: swing log 141.356..151.361; Kind [  137.873] [t53640] Kind: right hand, ModularWeaponBP_Axe2H_C_2147477869 (two hands): lag (pull stiffness) x0.55, trail (turn stiffness) x0.61, stopping x1.00, turn x0.86
+  point held (20): 48.6 deg behind (p90 121.8), hand torque 12.1 N m (max 35.3)
+  HoldSpike: none
+v3-new1__min_axe2h_2h: swing log 237.227..247.228; Kind [  233.744] [t44812] Kind: right hand, ModularWeaponBP_Axe2H_C_2147474229 (two hands): lag (pull stiffness) x0.55, trail (turn stiffness) x0.61, stopping x1.00, turn x0.86
+  point held (20): 51.7 deg behind (p90 124.6), hand torque 11.6 N m (max 34.7)
+  HoldSpike: none

@@ -18,7 +18,7 @@ if len(sys.argv) > 1 and sys.argv[1] == "table":
                 slow = {l.split()[0] for l in open(os.path.join(dp, "run.txt"), encoding="ascii", errors="replace") if " SLOW " in l}
             for d in dn:
                 lg = os.path.join(dp, d, "HalfSwordVR.log")
-                if "__" not in d or not os.path.isfile(lg) or d in slow: continue
+                if not d.startswith("droop") or "__" not in d or not os.path.isfile(lg) or d in slow: continue
                 e = {}
                 for l in open(lg, encoding="utf-8", errors="replace"):
                     m = re.search(r"EXPECT \w+: (\w+) .*?\(is ([-\d.e+]+)\)", l)
