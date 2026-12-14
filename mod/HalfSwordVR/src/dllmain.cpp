@@ -2160,6 +2160,7 @@ namespace
     FootState g_feet[2];
     UObject* g_foot_floor[2] = {nullptr, nullptr}; // what the floor trace under each foot hit this frame (a component)
     double g_foot_floor_z[2] = {0.0, 0.0};
+    double g_foot_floor_t[2] = {-100.0, -100.0}; // when that trace last found something (now_seconds)
 
     // Matthew 2026-12-10 (marker m15, "traps rarely fire"): a trap's pressure plate (BP_Trap_Trigger_PressurePanel) is a
     // 10 kg physics panel on a 5 cm spring; the trap fires only when the panel itself sinks ~2.2 cm under its resting
@@ -5729,6 +5730,7 @@ namespace
             if (ground_below(pawn, at.x, at.y, actor.z + 20.0, z, &g_foot_floor[side]))
             {
                 g_foot_floor_z[side] = z;
+                g_foot_floor_t[side] = now_seconds();
                 // A foot in the air (stepping, or the swing of the walk/run) takes the floor under it at once: it lands
                 // on the stair that is there, as the game's own foot traces put its feet (R/L Foot On Ground Loc, UG
                 // ). Only a planted foot's floor moves at most body_floor_cms (a trace under it catching a ledge
@@ -5749,6 +5751,16 @@ namespace
                 B.have_floor[side] = true;
             }
             else if (!B.have_floor[side]) B.floor_z[side] = actor.z - capsule_half_height(pawn);
+            // In the air (a fall or a jump, the capsule's own height says so) his feet stand on nothing: they go with his
+            // capsule's bottom, so his body hangs from your head as it does standing. Held on the floor he left, the hips
+            // were kept over those feet (never lower than the knees fold) while your head fell with the capsule: Dec 13
+            // evening marker 9, through the arena pit bridge, the drawn pelvis stayed at the bridge and then ~-1017 on the
+            // pit floor while his head fell to -17,480 ("hips held up 3814.7 cm", "torso stretching comical levels").
+            if (g_own_in_air && cfg.pose_capsule_own_height)
+            {
+                B.floor_z[side] = actor.z - capsule_half_height(pawn);
+                B.have_floor[side] = true;
+            }
             in.floor_z[side] = B.floor_z[side];
         }
         // Dec 8 (crouched still, rhythmic footsteps): the solver stood the ankle at the reference pose's foot bone height
@@ -6221,7 +6233,11 @@ namespace
             // Stairs: the capsule steps a whole stair at once (pose_capsule_own_height); the view and his body ease over it.
             g_actor_z_smooth_max = (std::max)(1.0, cfg.pose_actor_z_smooth_max_cm);
             double before = g_actor_z_smooth;
-            if (!g_actor_z_smooth_on || g_actor_z_smooth < -1e8 || std::fabs(actor.z - g_actor_z_smooth) > g_actor_z_smooth_max || !(dt > 0.0 && dt < 0.2))
+            // In the air (a fall or a jump) nothing is smoothed: the easing is for stair steps, and on a fall it trailed the
+            // capsule by its speed x pose_actor_z_smooth_s (up to 120 cm) and snapped every pose_actor_z_smooth_max_cm.
+            const bool in_air = cfg.pose_capsule_own_height && g_own_in_air;
+            if (!g_actor_z_smooth_on || in_air || g_actor_z_smooth < -1e8 || std::fabs(actor.z - g_actor_z_smooth) > g_actor_z_smooth_max ||
+                !(dt > 0.0 && dt < 0.2))
                 g_actor_z_smooth = actor.z;
             else
                 g_actor_z_smooth += (actor.z - g_actor_z_smooth) * (1.0 - std::exp(-dt / tau));
@@ -14542,6 +14558,62 @@ namespace
         mount_pose(side, m, p, q);
         return hsvr::length(component_location(m.base) - p);
     }
+    // The strap's socket (shield_<s>_socket) on THIS frame's posed arm. With the flat game's order (pose_post_physics 0 +
+    // pose_visible_post_physics 1) his skeleton (DriverSkeleton) is posed before the physics step and his visible body
+    // (CharacterMesh0, the pawn's Mesh) only after it, so the visible body's socket before the step is LAST frame's arm: the
+    // shield's drive aimed a frame behind your forearm (Dec 13 evening marker 4: 4-6 cm / 5-6 deg behind it for seconds while
+    // turning), and with the visible forearm drawn on the shield (mount_arm_drawn) it aimed at the shield itself and drifted
+    // (rig drawn_l, 51eb422c: 8 cm at rest). The held weapons' hold aims at the skeleton's hands the same way (pose-post-physics).
+    // The socket rides its bone rigidly: its bone and offset are read off the visible mesh, then put on the skeleton's bone.
+    struct MountSocketBone
+    {
+        UObject* mesh = nullptr;
+        FName bone;
+        bool ok = false;
+        hsvr::Vec3 rel_p{0.0, 0.0, 0.0};
+        hsvr::Quat rel_q;
+    };
+    MountSocketBone g_mount_socket_bone[2];
+    void mount_socket_now(int arm, const Mount& m, hsvr::Vec3& sp, hsvr::Quat& sq)
+    {
+        using namespace hsvr;
+        static const FName sockets[2] = {bone_fname("shield_l_socket"), bone_fname("shield_r_socket")};
+        sp = socket_location(m.mesh, sockets[arm]);
+        sq = socket_rotation(m.mesh, sockets[arm]);
+        UObject* driver = g_pose.driver;
+        if (!hsvr::config().pose_mount_on_skeleton || !g_pose_active.load() || g_pose_post_physics.load() || !g_visible_post_physics.load() || !driver || driver == m.mesh ||
+            !object_alive(driver))
+            return;
+        MountSocketBone& b = g_mount_socket_bone[arm];
+        if (b.mesh != m.mesh)
+        {
+            b = MountSocketBone{};
+            b.mesh = m.mesh;
+            Call gb(m.mesh, STR("GetSocketBoneName"));
+            gb.name(STR("InSocketName"), sockets[arm]);
+            FProperty* rv = gb.param(STR("ReturnValue"));
+            if (gb.run() && rv)
+            {
+                b.bone = *reinterpret_cast<FName*>(gb.buffer.data() + rv->GetOffset_Internal());
+                b.ok = b.bone != FName();
+            }
+            if (b.ok)
+            {
+                // Rigid on its bone: read once, from any pose.
+                const Vec3 bp = socket_location(m.mesh, b.bone);
+                const Quat bq = socket_rotation(m.mesh, b.bone);
+                b.rel_p = bq.inverse().rotate(sp - bp);
+                b.rel_q = (bq.inverse() * sq).normalized();
+            }
+            HSVR_LOG("Pavise: the %s strap socket rides bone %ls (%.1f, %.1f, %.1f cm on it): placed on his skeleton's (this frame's arm)%s", arm == 0 ? "left" : "right",
+                     b.ok ? b.bone.ToString().c_str() : STR("?"), b.rel_p.x, b.rel_p.y, b.rel_p.z, b.ok ? "" : " - NOT found, the visible body's is used");
+        }
+        if (!b.ok) return;
+        const Vec3 bp = socket_location(driver, b.bone);
+        const Quat bq = socket_rotation(driver, b.bone);
+        sp = bp + bq.rotate(b.rel_p);
+        sq = (bq * b.rel_q).normalized();
+    }
     void mount_pose_on(int arm, const Mount& m, const hsvr::Vec3& sp, const hsvr::Quat& sq, hsvr::Vec3& p, hsvr::Quat& q);
     // cm off the strap's own place on his drawn forearm, no slide: the gap from his forearm you see (-1 = none).
     double mount_strap_off_cm(int side)
@@ -14553,7 +14625,10 @@ namespace
         bare.shift = bare.slide = hsvr::Vec3{0.0, 0.0, 0.0};
         hsvr::Vec3 p;
         hsvr::Quat q;
-        mount_pose_on(side, bare, socket_location(m.mesh, sockets[side]), socket_rotation(m.mesh, sockets[side]), p, q);
+        hsvr::Vec3 sp;
+        hsvr::Quat sq;
+        mount_socket_now(side, m, sp, sq);
+        mount_pose_on(side, bare, sp, sq, p, q);
         return hsvr::length(component_location(m.base) - p);
     }
     double mount_slide_cm(int side) { return g_mount[side].weapon ? hsvr::length(g_mount[side].shift + g_mount[side].slide) : -1.0; }
@@ -14776,7 +14851,10 @@ namespace
     void mount_pose(int arm, const Mount& m, hsvr::Vec3& p, hsvr::Quat& q)
     {
         static const FName sockets[2] = {bone_fname("shield_l_socket"), bone_fname("shield_r_socket")};
-        mount_pose_on(arm, m, socket_location(m.mesh, sockets[arm]), socket_rotation(m.mesh, sockets[arm]), p, q);
+        hsvr::Vec3 sp;
+        hsvr::Quat sq;
+        mount_socket_now(arm, m, sp, sq);
+        mount_pose_on(arm, m, sp, sq, p, q);
     }
 
     // pose_mount_arm_rides. Flat locks a strapped shield to his forearm BODY (Set Up Left Hand Weapon: lowerarm for grips 6/7,
@@ -14820,8 +14898,7 @@ namespace
             sp = r.tp, sq = r.tq;
             return;
         }
-        sp = socket_location(m.mesh, sockets[arm]);
-        sq = socket_rotation(m.mesh, sockets[arm]);
+        mount_socket_now(arm, m, sp, sq);
     }
     void mount_target_pose(int arm, const Mount& m, hsvr::Vec3& p, hsvr::Quat& q)
     {
@@ -14837,7 +14914,9 @@ namespace
         MountRide& r = g_mount_ride[side];
         const Mount& m = g_mount[side];
         r.ride_cm = 0.0;
-        if (!cfg.pose_mount_arm_rides || !m.weapon || !m.base || !m.mesh || !m.spec || !m.joint || !object_alive(m.weapon) || !posed || hand_taken || m.gripped)
+        // Replaced by mount_arm_drawn where it runs (his visible forearm drawn on the shield after the step, nothing fed back).
+        const bool drawn = cfg.pose_mount_drawn_on_shield && !g_pose_post_physics.load() && g_visible_post_physics.load();
+        if (!cfg.pose_mount_arm_rides || drawn || !m.weapon || !m.base || !m.mesh || !m.spec || !m.joint || !object_alive(m.weapon) || !posed || hand_taken || m.gripped)
         {
             r = MountRide{};
             return false;
@@ -14927,14 +15006,19 @@ namespace
         // Not to Mesh:lowerarm, as the game's hand joint is (Set Up Left Hand Weapon): his kinematic
         // forearm body is not where the arm is drawn. It is moved to the drawn place afresh every step
         // (120-360 cm/s standing still), and a shield on it hung 2.5-7 cm off (tests 2026-11-22 06:38Z).
-        m.anchor = mount_anchor(m.pawn, socket_location(m.mesh, sockets[arm]), socket_rotation(m.mesh, sockets[arm]));
+        Vec3 jsp;
+        Quat jsq;
+        mount_socket_now(arm, m, jsp, jsq);
+        m.anchor = mount_anchor(m.pawn, jsp, jsq);
         if (!m.anchor) return false;
         // Free, not locked: his arm's drive pulls it into place (mount_drive), as it pulls a shield held in his hand. Flat locks the
         // shield to his forearm BODY (Set Up Left Hand Weapon: lowerarm_l for grips 6/7), a simulated ~1.2 kg body his arm's
         // physical animation turns with finite strength, so a bash has his arm behind it and gives way. Locked to the mod's kinematic
         // anchor it had unlimited mass: it went through a foe's body at the controller's speed whatever stood in the way (playtest
         // 2026-12-10 5:50 AM m07/m08: contact impulses 48,000-172,000 in 40 ms bursts, foes thrown 7-17 m).
-        m.joint = pair_joint(m.pawn, m.base, m.anchor, FName(), 0, m.mesh, &sockets[arm]);
+        // The joint sits on the anchor, which is on the socket (on this frame's arm, mount_socket_now).
+        static const FName no_socket;
+        m.joint = pair_joint(m.pawn, m.base, m.anchor, FName(), 0, m.anchor, &no_socket);
         if (!m.joint)
         {
             destroy_joint(m.anchor);
@@ -14942,8 +15026,8 @@ namespace
         }
         {
             // The joint sits on the socket (pair_joint snaps it there); the shield was just placed at p, q.
-            m.drive_at = q.inverse().rotate(socket_location(m.mesh, sockets[arm]) - p);
-            m.drive_frame = (q.inverse() * socket_rotation(m.mesh, sockets[arm])).normalized();
+            m.drive_at = q.inverse().rotate(jsp - p);
+            m.drive_frame = (q.inverse() * jsq).normalized();
             Call pos(m.joint, STR("SetLinearPositionDrive"));
             pos.flag(STR("bEnableDriveX"), true);
             pos.flag(STR("bEnableDriveY"), true);
@@ -15493,9 +15577,12 @@ namespace
                 hsvr::Vec3 pnow;
                 hsvr::Quat qnow;
                 mount_pose(arm, m, pnow, qnow);
-                g_mount_step[arm] = (std::max)(g_mount_step[arm], hsvr::length(pnow - g_mount_prev_place[arm]) - hsvr::length(socket_location(m.mesh, sockets[arm]) - g_mount_prev_socket[arm]));
+                hsvr::Vec3 snow;
+                hsvr::Quat sqnow;
+                mount_socket_now(arm, m, snow, sqnow);
+                g_mount_step[arm] = (std::max)(g_mount_step[arm], hsvr::length(pnow - g_mount_prev_place[arm]) - hsvr::length(snow - g_mount_prev_socket[arm]));
                 g_mount_prev_place[arm] = pnow;
-                g_mount_prev_socket[arm] = socket_location(m.mesh, sockets[arm]);
+                g_mount_prev_socket[arm] = snow;
                 {
                     // Test measure: the drawn hand against the drawn forearm while the wrist is fully locked.
                     WristLock& wl = g_wrist_lock[arm];
@@ -15869,14 +15956,16 @@ namespace
         return since >= ease ? 0.0 : 1.0 - since / ease;
     }
 
-    // Test (dev_script "hsvr.weapon_push <me|foe> <side 0|1> <N> <cm from the grip> <seconds>"): a steady push of <N> newtons on
+    // Test (dev_script "hsvr.weapon_push <me|mec|sm|smc|foe> <side 0|1> <N> <cm from the grip> <seconds>"): a steady push of <N> newtons on
     // a held weapon, sideways to its holder (his right, square to the blade), at <cm> along it from his hand toward its centre of
     // mass, every tick for <seconds>. Blade-on-blade research (Matthew 2026-12-09: who wins when two blades meet): the same push on
     // the VR hold, on flat Half Sword's own hold (input_mode keyboard), and on a foe's (the game's), so how far each gives is
     // measured, not guessed. The pushed point is a fixed point of the weapon; its travel is taken against the holder's capsule.
+    // sm / smc: the shield strapped on that forearm by the mod (g_mount), smc also as touching a foe; flat's strapped shield is its Weapon <S> (me).
     struct WeaponPushTest
     {
-        bool on = false, foe = false, contact = false; // contact: "mec" = his weapon also counts as touching a foe (pose_contact_flat)
+        bool on = false, foe = false, contact = false; // contact: "mec" / "smc" = his weapon also counts as touching a foe (pose_contact_flat)
+        bool mount = false;                            // "sm" / "smc": the shield strapped on that forearm (the mod's mount), not Weapon <S>
         int side = 1;
         double n = 0.0, cm = 0.0, until = 0.0, started = 0.0;
         UObject* base = nullptr;
@@ -15908,7 +15997,8 @@ namespace
         using namespace hsvr;
         if (!g_push.on) return;
         UObject* holder = g_push.foe ? joint_torque_foe(pawn) : pawn;
-        UObject* weapon = holder ? object_property(holder, g_push.side == 0 ? STR("Weapon L") : STR("Weapon R")) : nullptr;
+        UObject* weapon = g_push.mount ? (holder == pawn ? g_mount[g_push.side].weapon : nullptr)
+                                       : holder ? object_property(holder, g_push.side == 0 ? STR("Weapon L") : STR("Weapon R")) : nullptr;
         UObject* base = weapon ? object_property(weapon, STR("BaseMesh")) : nullptr;
         UObject* mesh = holder ? object_property(holder, STR("Mesh")) : nullptr;
         double now = now_seconds();
@@ -21184,6 +21274,98 @@ namespace
         }
     }
 
+    // pose_mount_drawn_on_shield (with pose_visible_post_physics, the flat game's order): flat locks a strapped shield to his
+    // forearm BODY (Set Up Left Hand Weapon: lowerarm for grips 6/7, swing/twist locked, linear limited 0) and draws that forearm
+    // from the physics, so the shield and the drawn forearm are one piece whatever the step did to them. Here the forearm is drawn
+    // from your controller and the shield from the step, and every step the shield is behind where its drive sent it (a twist,
+    // a push, a slumped foe on it): Dec 13 evening marker 4, 4-6 cm / 5-6 deg off the drawn forearm for seconds while turning,
+    // 13 cm pressed on a foe. As a held item's grip is drawn in the hand (hand_on_item_drawn), the visible forearm is drawn
+    // where the step left the shield: only the visible body, after the step, so nothing feeds back into what the drive aims at
+    // (the skeleton-side rides 2aa1d5a/81de23f fed back and ran away).
+    double g_mount_drawn_gap[2] = {-1.0, -1.0};   // test: the visible forearm's socket off the shield this frame, before (cm)
+    double g_mount_drawn_after[2] = {-1.0, -1.0}; // test: the same after the arm was drawn onto it (cm)
+    void mount_arm_drawn(XForm96* B)
+    {
+        using namespace hsvr;
+        const Config& cfg = hsvr::config();
+        if (g_pose_post_physics.load() || !g_visible_post_physics.load() || !g_pose.driver || !g_pose.pawn) return;
+        FingerRig& R = g_frig;
+        static const FName sockets[2] = {bone_fname("shield_l_socket"), bone_fname("shield_r_socket")};
+        static const FName lowers[2] = {bone_fname("lowerarm_l"), bone_fname("lowerarm_r")}, hands[2] = {bone_fname("hand_l"), bone_fname("hand_r")};
+        double sc = component_scale_z(g_pose.driver);
+        if (!(sc > 1e-3)) sc = 1.0;
+        const Vec3 L = component_location(g_pose.driver);
+        const Quat Q = component_rotation(g_pose.driver), inv = Q.inverse();
+        for (int arm = 0; arm < 2; ++arm)
+        {
+            const Mount& m = g_mount[arm];
+            const int lo = R.arm[arm][1], h = R.hand[arm];
+            if (!m.weapon || !m.base || !m.mesh || !m.spec || !m.joint || gone(m.weapon) || !object_alive(m.weapon) || lo < 0 || h < 0)
+            {
+                g_mount_drawn_gap[arm] = g_mount_drawn_after[arm] = -1.0;
+                continue;
+            }
+            // A hand on another item of its own (hand_on_item_drawn draws that one).
+            const HoldState& hs = g_hold[arm];
+            if (hs.weapon && hs.weapon != m.weapon && hs.on_weapon >= 0.99) continue;
+            // The socket rides its bone rigidly (mount_socket_now found which and where): the forearm or the hand.
+            {
+                Vec3 sp0;
+                Quat sq0;
+                mount_socket_now(arm, m, sp0, sq0);
+            }
+            const MountSocketBone& sb = g_mount_socket_bone[arm];
+            if (!sb.ok || sb.mesh != m.mesh) continue;
+            const bool on_hand = sb.bone == hands[arm];
+            if (!on_hand && sb.bone != lowers[arm])
+            {
+                HSVR_LOG_EVERY(10.0, "Pose: %s strap socket rides %ls, neither forearm nor hand: the visible forearm is not drawn on the shield", arm == 0 ? "left" : "right",
+                               sb.bone.ToString().c_str());
+                continue;
+            }
+            const int sbi = on_hand ? h : lo;
+            const Vec3 rel_p = sb.rel_p;
+            const Quat rel_q = sb.rel_q;
+            // Where the step left the shield's socket (mount_pose_on turned round).
+            const Vec3 pa = component_location(m.base);
+            const Quat qa = component_rotation(m.base);
+            const auto& at = m.spec->at[arm];
+            const Quat sq = (qa * rot_to_quat(-at.pitch, -at.yaw, -at.roll).inverse()).normalized();
+            const Vec3 sp = pa + qa.rotate(Vec3{at.x, at.y, at.z} - (m.shift + m.slide));
+            // This frame's visible forearm and hand (component space -> world).
+            auto to_w = [&](const Vec3& c) { return L + Q.rotate(c * sc); };
+            const Vec3 lo_w = to_w(xf_pos(B[sbi]));
+            const Quat lo_q = (Q * xf_rot(B[sbi])).normalized();
+            const Vec3 sock_now = lo_w + lo_q.rotate(rel_p);
+            const double gap = length(sock_now - sp);
+            g_mount_drawn_gap[arm] = gap;
+            g_mount_drawn_after[arm] = gap;
+            if (!cfg.pose_mount_drawn_on_shield) continue;
+            if (gap > 40.0) // a teleport, a fresh mount or a recentre: left to the skeleton's own pose this frame
+            {
+                HSVR_LOG_EVERY(2.0, "Pose: %s drawn forearm not put on its strapped shield: %.1f cm off it", arm == 0 ? "left" : "right", gap);
+                continue;
+            }
+            // The socket's bone placed so the socket is on the shield's, and the hand kept as it is on that bone.
+            const Quat want_lq = (sq * rel_q.inverse()).normalized();
+            const Vec3 want_lw = sp - want_lq.rotate(rel_p);
+            const Vec3 hand_w = to_w(xf_pos(B[h]));
+            const Quat hand_q = (Q * xf_rot(B[h])).normalized();
+            const Vec3 h_rel = lo_q.inverse().rotate(hand_w - lo_w);
+            const Quat hq_rel = (lo_q.inverse() * hand_q).normalized();
+            const Vec3 T_w = want_lw + want_lq.rotate(h_rel);
+            const Quat T_q = (want_lq * hq_rel).normalized();
+            const Vec3 T = inv.rotate(T_w - L) * (1.0 / sc);
+            const Quat hq = (inv * T_q).normalized();
+            if (!arm_reach_cs(B, arm, T, hq)) continue;
+            const Vec3 lo_w2 = to_w(xf_pos(B[sbi]));
+            const Quat lo_q2 = (Q * xf_rot(B[sbi])).normalized();
+            g_mount_drawn_after[arm] = length(lo_w2 + lo_q2.rotate(rel_p) - sp);
+            HSVR_LOG_EVERY(2.0, "Pose: %s drawn forearm put on its strapped shield where the physics left it: the socket was %.2f cm off; now %.2f cm",
+                           arm == 0 ? "left" : "right", gap, g_mount_drawn_after[arm]);
+        }
+    }
+
     UFunction* g_copy_update_fn = nullptr;
     void fingers_after_copy_update(Hook::TCallbackIterationData<void>&, UObject* context, UFunction* function, void*)
     {
@@ -21223,6 +21405,7 @@ namespace
         bool log = g_finger_log_now.exchange(false) || (hsvr::config().log_fingers && now - last_log >= 1.0 && (g_fwant[0].on || g_fwant[1].on));
         if (log) last_log = now;
         arm_fresh_shoulder(a->data);
+        mount_arm_drawn(a->data);
         hand_on_item_drawn(a->data);
         for (int side = 0; side < 2; ++side)
         {
@@ -26518,6 +26701,19 @@ namespace
             pk = Vec3{mix(pk.x, kl), mix(pk.y, kl), mix(pk.z, kl)};
             pc = Vec3{mix(pc.x, cl), mix(pc.y, cl), mix(pc.z, cl)};
             rot_k = mix(rot_k, rkl), rot_c = mix(rot_c, rcl);
+        }
+        // In contact: flat's own give for a strapped shield (pose_mount_contact_pull / _turn). The arm's spring above is the hold's
+        // for an item in his HAND, with pose_contact_gain fitted to flat's give of a hand-held blade (blade-push round 3). Flat locks
+        // a strapped shield to his forearm body (no wrist in it), and it gives far less: rig strap-push 51eb422c, 100 N 10 cm out,
+        // settled give flat 9.0 / 6.2 / 3.5 cm (small / medium / big Willie), here 25.7 / 17.7 / 16.1 cm; 100 N 30 cm out the
+        // turn flat 12.8 / 8.4 / 1.9 deg, here 22.1 / 8.8 / 6.4. Stiffness and damping alike (the damping ratio kept), caps unchanged.
+        // Round 2 (ce822519, pull x4 / turn x2.5): give 0.3-0.5x flat's at 10 cm, turn 0.6-2.2x flat's at 30 cm -> pull x2.
+        if (fa.contact > 0.0)
+        {
+            const double gp = std::exp(std::log((std::max)(0.01, cfg.pose_mount_contact_pull)) * fa.contact);
+            const double gt = std::exp(std::log((std::max)(0.01, cfg.pose_mount_contact_turn)) * fa.contact);
+            pk = pk * gp, pc = pc * std::sqrt(gp);
+            rot_k *= gt, rot_c *= std::sqrt(gt);
         }
         bs_drive_joint(j, mass, I, com_l, m.drive_at, m.drive_frame, (pk.x + pk.y + pk.z) / 3.0, (pc.x + pc.y + pc.z) / 3.0, pos_max, rot_k, rot_c, rot_max, -1.0,
                        err_l, &pk, &pc);
@@ -38768,7 +38964,7 @@ namespace
         const bool own_height = hsvr::config().pose_capsule_own_height && g_pose.mesh;
         if (own_height)
         {
-            static double own_floor = 0.0, own_floor_t = -100.0, own_fall_v = 0.0, own_t = 0.0;
+            static double own_floor = 0.0, own_fall_v = 0.0, own_t = 0.0;
             static bool own_have = false, own_air = false;
             static UObject* own_pawn = nullptr;
             static double said = 0.0, stepped_up = 0.0, stepped_down = 0.0, fell = 0.0;
@@ -38790,17 +38986,28 @@ namespace
             }
             const bool forced_miss = t_now < g_floor_miss_until;
             double floor_z = 0.0;
-            // From a stair's height over his floor; in the air from over his feet (a jump onto a box lands on it).
-            const double trace_from = (own_air ? (std::max)(own_floor, prev - half) : own_floor) + step + 2.0;
+            // Standing, from a stair's height over his floor; in the air from a stair's height over where his feet are now
+            // (a jump onto a box lands on it, and a fall lands on whatever is under him). Dec 13 evening marker 9: the air
+            // trace started from max(his last floor, his feet), so once he fell below the floor he left (the arena pit
+            // bridge, -124) every trace began there and looked only 2 m down: the pit floor 11 m below was never found and
+            // he fell through the world while the game's own capsule stood on it (-1090).
+            const double trace_from = (own_air ? prev - half : own_floor) + step + 2.0;
             bool floor = !forced_miss && ground_below(context, keep.x, keep.y, trace_from, floor_z);
             if (floor)
-                own_floor_t = t_now, g_own_floor_seen = t_now;
-            else if (t_now - own_floor_t < 1.0)
+                g_own_floor_seen = t_now;
+            else if (!own_air)
             {
-                // Nothing under him for under a second (a kick lifts his feet; the trace can miss among loose items): the
-                // floor he stood on still holds him. Off a real ledge he falls after that.
-                floor_z = own_floor;
-                floor = true;
+                // Nothing under his middle, standing: he stays up only while a foot still stands on something (the body's own
+                // foot traces this frame, within a stair of the floor he stood on: the edge of a ledge, a gap between
+                // planks). With no foot on anything he falls at once, as a body does. (It used to hold him on the floor he
+                // left for a second whatever was there: Dec 13 marker 9 "it took a second before I actually started
+                // falling" as the bridge planks dropped away under him.)
+                for (int side = 0; side < 2; ++side)
+                {
+                    if (!g_foot_floor[side] || t_now - g_foot_floor_t[side] > 0.1 || std::fabs(g_foot_floor_z[side] - own_floor) > step) continue;
+                    if (!floor || g_foot_floor_z[side] > floor_z) floor_z = g_foot_floor_z[side];
+                    floor = true;
+                }
             }
             const double standing = floor_z + half;
             // The game's climb (Climbing In Air) is not followed: it lifts the capsule over what is in front of him while its
@@ -38831,6 +39038,11 @@ namespace
             else
             {
                 // Off a ledge, or coming down from a jump: gravity from where he was.
+                if (!own_air)
+                    HSVR_LOG("Capsule height (own): off his floor %.1f: middle trace from %.1f %s %.1f%s; feet: left %ls %.2f s ago at %.1f, right %ls %.2f s ago at %.1f",
+                             own_floor, trace_from, floor ? "found" : "found nothing", floor ? floor_z : 0.0, forced_miss ? " (test: forced miss)" : "",
+                             object_alive(g_foot_floor[0]) ? g_foot_floor[0]->GetName().c_str() : STR("nothing"), t_now - g_foot_floor_t[0], g_foot_floor_z[0],
+                             object_alive(g_foot_floor[1]) ? g_foot_floor[1]->GetName().c_str() : STR("nothing"), t_now - g_foot_floor_t[1], g_foot_floor_z[1]);
                 own_air = true; g_own_in_air = own_air;
                 own_fall_v = (std::min)(1500.0, own_fall_v + 980.0 * dt);
                 keep.z = prev - own_fall_v * dt;
@@ -44864,6 +45076,52 @@ namespace
         find_pawn_mesh(&pawn);
         value = 0.0;
         if (dec07_value(w, value)) return true;
+        // Breakable planks and boards (Dec 13 marker 9, the arena pit bridge): the game's own break rule (the plank master's tick)
+        // is Part 2 more than 10 cm from where it was built, in Part 1's frame. boards_moved_max = the most any is out of place (cm),
+        // boards_broken = how many are past 10 cm. Every plank is logged with where its parts are (the first read lists the layout).
+        if (w == "boards_moved_max" || w == "boards_broken")
+        {
+            std::vector<UObject*> planks;
+            for (const TCHAR* cls : {STR("BP_Structure_Plank_Destructible_Master_C"), STR("BP_Structure_Board_Destructible_1X6M_C"), STR("BP_Structure_Board_Destructible_1X4M_C"),
+                                     STR("BP_Structure_Board_Destructible_1X3M_C"), STR("BP_Structure_Plank_Destructible_2M_C"), STR("BP_Structure_Plank_Destructible_3M_C"),
+                                     STR("BP_Structure_Plank_Destructible_4M_C")})
+            {
+                std::vector<UObject*> found;
+                find_all_of(cls, found);
+                for (UObject* o : found)
+                {
+                    // Only boards placed in a level: FindAllOf also returns templates (a trap's child-actor template,
+                    // ..._1X6M_C_0, its parts never placed, read at (0,0,0) as 300 cm "broken").
+                    if (o->GetFullName().find(STR(":PersistentLevel.")) == std::wstring::npos) continue;
+                    if (std::find(planks.begin(), planks.end(), o) == planks.end()) planks.push_back(o);
+                }
+            }
+            double most = 0.0;
+            int broken = 0;
+            for (UObject* pl : planks)
+            {
+                UObject* p1 = object_property(pl, STR("Plank Part 1"));
+                UObject* p2 = object_property(pl, STR("Plank Part 2"));
+                if (!p1 || !p2) continue;
+                const hsvr::Vec3 a1 = component_location(p1), a2 = component_location(p2);
+                // A board never built (round 4: ..._1X6M_C_0 in PersistentLevel, both parts at (0,0,0), never broken by the game's
+                // own tick although 300 cm "out of place"): its parts sit at one point. A built board's parts are its plank
+                // length apart, so these are left out.
+                if (!object_alive(pl) || hsvr::length(a2 - a1) < 1.0)
+                {
+                    HSVR_LOG_EVERY(5.0, "Boards: %ls left out (not built: both parts at (%.0f, %.0f, %.0f))", pl->GetName().c_str(), a1.x, a1.y, a1.z);
+                    continue;
+                }
+                const hsvr::Vec3 rel = component_rotation(p1).inverse().rotate(a2 - a1);
+                const double d = hsvr::length(rel - vec_property(pl, STR("Default Planks Dislocation")));
+                most = (std::max)(most, d);
+                if (d > 10.0) ++broken;
+                HSVR_LOG_EVERY(0.0, "Boards: %ls part 1 at (%.0f, %.0f, %.0f), part 2 at (%.0f, %.0f, %.0f): %.1f cm out of place%s", pl->GetName().c_str(), a1.x, a1.y,
+                               a1.z, a2.x, a2.y, a2.z, d, d > 10.0 ? " (broken by the game's rule)" : "");
+            }
+            value = w == "boards_broken" ? broken : most;
+            return true;
+        }
         // Injuries: the mod's arm mode (0 driven, 1 dislocated flop, 2 limp), and the game's own arm health and tonus.
         if (w == "inj_arm_l" || w == "inj_arm_r") { value = g_inj.pawn == pawn ? g_inj.arm[w.back() == 'l' ? 0 : 1] : -1.0; return true; }
         if (w == "arm_health_l" || w == "arm_health_r") { value = pawn ? read_number_variable(pawn, w.back() == 'l' ? STR("Arm_L Health") : STR("Arm_R Health")) : -1.0; return true; }
@@ -45493,6 +45751,8 @@ namespace
         else if (w == "mount_pick_cm_l" || w == "mount_pick_cm_r") value = g_mount_pick[w.back() == 'l' ? 0 : 1].cm; // palm to the chosen handle at the take, -1 = none
         else if (w == "mount_handle_l" || w == "mount_handle_r") value = mount_on_handle(w.back() == 'l' ? 0 : 1) ? 1.0 : 0.0; // fist on its handle, strapped on
         else if (w == "mount_off_l" || w == "mount_off_r") value = mount_off_cm(w.back() == 'l' ? 0 : 1); // cm off its place on the forearm, -1 = none
+        else if (w == "mount_drawn_gap_l" || w == "mount_drawn_gap_r") value = g_mount_drawn_gap[w.back() == 'l' ? 0 : 1]; // visible forearm's socket off the shield, before drawing it on (cm)
+        else if (w == "mount_drawn_after_l" || w == "mount_drawn_after_r") value = g_mount_drawn_after[w.back() == 'l' ? 0 : 1]; // the same after (cm)
         else if (w == "mount_strap_off_l" || w == "mount_strap_off_r") value = mount_strap_off_cm(w.back() == 'l' ? 0 : 1); // cm off the strap's own place (no slide), -1 = none
         else if (w == "mount_slide_l" || w == "mount_slide_r") value = mount_slide_cm(w.back() == 'l' ? 0 : 1); // cm its place slid from the strap's own, -1 = none
         else if (w == "mount_lag_l" || w == "mount_lag_r") value = mount_lag_cm(w.back() == 'l' ? 0 : 1); // cm off where your forearm puts it, -1 = none
@@ -46427,7 +46687,8 @@ namespace
                 {
                     g_push = WeaponPushTest{};
                     g_push.foe = who[0] == 'f';
-                    g_push.contact = std::string(who) == "mec";
+                    g_push.contact = std::string(who) == "mec" || std::string(who) == "smc";
+                    g_push.mount = who[0] == 's';
                     g_push.side = side == 0 ? 0 : 1;
                     g_push.n = n;
                     g_push.cm = cm;
@@ -46436,7 +46697,7 @@ namespace
                     g_push_peak_cm = -1.0, g_push_end_cm = -1.0, g_push_peak_deg = -1.0, g_push_end_deg = -1.0, g_push_grip_cm = -1.0;
                 }
                 else
-                    HSVR_LOG("Script: hsvr.weapon_push: needs <me|foe> <side> <N> <cm> <seconds>");
+                    HSVR_LOG("Script: hsvr.weapon_push: needs <me|mec|sm|smc|foe> <side> <N> <cm> <seconds>");
                 continue;
             }
             if (entry.command.rfind("hsvr.joint_torque ", 0) == 0)

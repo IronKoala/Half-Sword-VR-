@@ -1,0 +1,9 @@
+# Dec 13 evening marker 9: fell through the arena pit bridge, then through the pit floor 11 m down while the drawn pelvis
+# stayed behind (hips held over the feet's old floor). Each case puts him in the air over the pit floor, as after the bridge.
+# Does standing and walking on the pit bridge break its boards (the game's rule: a board's part 2 >10 cm out of place)? VR vs
+# flat, same spot (where he stood before falling through, on Board_Destructible_1X6M), same walk.
+bridge_walk_vr|steps-bridge_walk_vr.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Pit
+bridge_walk_flat|steps-bridge_walk_flat.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Pit
+# Last: landing in the pit loses the fight (UI_Lose, then UI_NextFight, no test room for a next case). A bridge case that
+# breaks the bridge does the same, so run this list with -Fresh.
+pit_fall_land|steps-pit_fall_land.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Pit
