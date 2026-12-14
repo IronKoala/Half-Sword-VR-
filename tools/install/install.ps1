@@ -7,7 +7,7 @@
 #   -AdoptCurrent -Sha <sha> [-Branch b]   records what is live NOW as an installed build (no copy, no checks but the game being
 #                                           closed): the starting point for rollback/last-good when this tool is first used.
 #
-# Refuses: while his Half Sword (or B&S) runs; while another install/rollback holds the lock; without a gate.md that says PASS
+# Refuses: while his Half Sword runs; while another install/rollback holds the lock; without a gate.md that says PASS
 # or CHANGED; without a review whose first line says OK; without a change list. -SkipGate "<reason>" is for an emergency fix only
 # and the reason goes into the ledger.
 # Writes HSVR-Private\installs\<UTC>-<sha8>\{before\, installed\, changes.md, gate.md, review.md} and a ledger.csv row.

@@ -15,10 +15,10 @@ $LockFile = "$Installs\install.lock"
 function Get-Sha1([string]$f) { if (Test-Path $f) { (Get-FileHash $f -Algorithm SHA1).Hash.ToUpper() } else { "" } }
 function UtcStamp { (Get-Date).ToUniversalTime().ToString("yyyyMMddTHHmmssZ") }
 
-# His own Half Sword (not a test copy under C:\HSTest) or B&S open = hands off his files.
+# His own Half Sword (not a test copy under C:\HSTest) open = hands off his files.
 function Assert-HisGameClosed {
   $his = @(Get-CimInstance Win32_Process | Where-Object {
-      ($_.Name -like "HalfswordUE5*" -and -not ($_.ExecutablePath -and $_.ExecutablePath -like "C:\HSTest\*")) -or $_.Name -like "BladeAndSorcery*" })
+      ($_.Name -like "HalfswordUE5*" -and -not ($_.ExecutablePath -and $_.ExecutablePath -like "C:\HSTest\*")) })
   if ($his) { throw "his game is running (pid $(($his | ForEach-Object ProcessId) -join ',')): nothing touched. Never install while he plays." }
 }
 
