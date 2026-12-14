@@ -6,7 +6,7 @@
 --ue4ss-dir is a Win64 folder holding the pinned UE4SS (dwmapi.dll, ue4ss\\UE4SS.dll,
 ue4ss\\UE4SS-settings.ini, ue4ss\\LICENSE); only those four files are taken from it.
 The ini is mod/HalfSwordVR/HalfSwordVR.default.ini with tools/release/release-overrides.ini applied
-(never a player's own ini). Refuses a dll, ini or README that names another game. README.txt here goes in the zip root. Prints every file, its size and
+(never a player's own ini). Refuses a dll, ini or README that names another game, and anything beyond the\neight allowed files or that looks like a game package or the game's logic. README.txt here goes in the zip root. Prints every file, its size and
 SHA1, and the zip's size.
 """
 import argparse
@@ -21,6 +21,14 @@ DEFAULT_INI = REPO / "mod" / "HalfSwordVR" / "HalfSwordVR.default.ini"
 WIN64 = "HalfswordUE5/Binaries/Win64/"
 MOD = WIN64 + "ue4ss/Mods/HalfSwordVR/"
 UE4SS_FILES = ["dwmapi.dll", "ue4ss/UE4SS.dll", "ue4ss/UE4SS-settings.ini", "ue4ss/LICENSE"]
+# Matthew 2026-12-12: zero game code or game files ship. The zip holds exactly the files below,
+# nothing else, and no file may be (or contain) an Unreal package, pak, mappings file or a the game's logic path.
+ALLOWED = {"Half Sword VR - README.txt", WIN64 + "dwmapi.dll", WIN64 + "ue4ss/UE4SS.dll", WIN64 + "ue4ss/UE4SS-settings.ini",
+           WIN64 + "ue4ss/LICENSE", MOD + "dlls/main.dll", MOD + "enabled.txt", MOD + "HalfSwordVR.ini"}
+GAME_FILE_EXT = (".uasset", ".uexp", ".ubulk", ".umap", ".pak", ".utoc", ".ucas", ".usmap", ".sav", ".csv", ".json", ".txt.bak")
+UE_PACKAGE_MAGIC = bytes.fromhex("C1832A9E")  # FPackageFileSummary tag, little-endian
+PAK_MAGIC = bytes.fromhex("E1126F5A")
+PRIVATE_MARKERS = re.compile(rb"HSVR-Private|\\private\\|/private/", re.I)
 OTHER_GAMES = re.compile(r"blade\s*(&|and)\s*sorcery|\bB&S\b", re.I)
 
 
@@ -48,6 +56,20 @@ def release_ini():
     if OTHER_GAMES.search(text):
         raise SystemExit("the default ini names another game: " + OTHER_GAMES.search(text).group(0))
     return text.encode("utf-8"), over
+
+
+def check_no_game_files(entries):
+    names = [n for n, _ in entries]
+    if set(names) != ALLOWED or len(names) != len(ALLOWED):
+        raise SystemExit("zip contents differ from the allowed list: %s" % sorted(set(names) ^ ALLOWED))
+    for name, data in entries:
+        if name.lower().endswith(GAME_FILE_EXT):
+            raise SystemExit("%s: a game file type" % name)
+        if data[:4] == UE_PACKAGE_MAGIC or PAK_MAGIC in data[-256:]:
+            raise SystemExit("%s: an Unreal package or pak" % name)
+        hit = PRIVATE_MARKERS.search(data)
+        if hit:
+            raise SystemExit("%s: names the game's logic (%s)" % (name, hit.group(0).decode("latin-1")))
 
 
 def main():
@@ -82,6 +104,8 @@ def main():
         (MOD + "enabled.txt", b""),
         (MOD + "HalfSwordVR.ini", ini),
     ]
+
+    check_no_game_files(entries)
 
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
