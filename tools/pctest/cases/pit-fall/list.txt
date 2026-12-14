@@ -1,0 +1,3 @@
+# Dec 13 evening marker 9: fell through the arena pit bridge, then through the pit floor 11 m down while the drawn pelvis
+# stayed behind (hips held over the feet's old floor). Each case puts him in the air over the pit floor, as after the bridge.
+pit_fall_land|steps-pit_fall_land.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Pit
