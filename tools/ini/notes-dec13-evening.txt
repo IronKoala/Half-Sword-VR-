@@ -1,0 +1,35 @@
+# Matthew's Dec 13 6:24 PM playtest notes (rec times; dec13-evening-playtest/transcript-full.md). Apply to his LIVE ini (already
+# whole-cap turn; never re-run migrate_turn_whole_cap.py on it) with:
+#   apply_kind_notes.py <live> <out> notes-dec13-evening.txt --gain lag=2.5,trail=3 --turn-kinds mace1h,mace2h,axe1h,axe2h,sword2h,polearm
+# "turn +X%" = a weaker wrist (the whole turn cap / (1 + X)): his droop asks. Log: on 2H axe/mace/polearm the cap is about all
+# the weapon's weight about the grip (C = full), so the wrist holds it level; the cap has to go under that weight to droop.
+# Asks without a number: "a little" 10%, "way too" 15%.
+# --- min Willie (he grew x1.05 -> x1.76 arm gain over the min tests; these are on the min end)
+mace2h min turn +10%       # 05:39-05:52 one hand arm out: doesn't droop, wrist a little weaker
+mace2h min lag_two +10%    # 06:15-06:32 two hands too wieldable: 10% more lag
+mace2h min trail_two +10%  # 06:32 10% more trailing
+axe1h min lag +20%         # 11:31 one-handed hammer: 20% more lag
+axe2h min turn +20%        # 12:18-12:24 one hand arm out: should droop lower
+axe2h min trail +10%       # 12:57 not enough trailing (no number)
+axe2h min cap -20%         # 13:04 lower the maximum speed by about 20
+axe2h min lag +20%         # 13:04 increase the lag by like 20
+axe2h min cap_two -15%     # 14:09 two hands way too wieldable (no number)
+axe2h min lag_two +15%     # 14:09 (no number)
+axe2h min trail_two +15%   # 14:09 (no number)
+# --- medium Willie (70 kg)
+sword2h med lag +15%       # 20:30 longsword one hand: max speed fine, 15% more lag
+sword2h med stop +10%      # 20:53-21:04 a little "bounce" past a mid-swing stop (less stopping)
+mace2h med trail +25%      # 22:01 one hand: 25% more trailing
+mace2h med lag +20%        # 22:03 20% more lag
+mace2h med stop +10%       # 22:15 a little bounce too
+mace2h med turn +10%       # 22:34 arm out: a little drooping
+mace2h med cap -15%        # 21:54 as easy as the 1H mace (no number)
+axe1h med trail +15%       # 22:54 15% more trailing
+axe1h med lag +10%         # 23:01 10% more lag
+axe2h med turn +25%        # 23:32-24:06 arm out: no droop at all, droop way more, wrist weaker
+axe2h med lag +15%         # 24:41 not enough lag (no number)
+axe2h med trail +15%       # 24:41 not enough trailing (no number)
+axe2h med cap -15%         # 23:46-24:47 way too easy, easier than the 1H axe (no number)
+polearm med turn +10%      # 24:55-25:04 droops a little, needs a bit more
+polearm med cap -15%       # 25:16-25:31 too wieldable, every metric (no number)
+polearm med lag +15%       # 25:31 (no number)
