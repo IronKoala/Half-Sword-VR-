@@ -645,6 +645,13 @@ namespace hsvr
         bool hit_assist = true;
         double hit_arm_mass_kg = 3.0;
         double hit_assist_min_cms = 150.0;
+        // A held weapon's contact on a person, as flat: flat welds the weapon to his simulated hand, so the contact stops
+        // his hand and forearm with it and the game reads that bigger impulse (its stick check is cutting rate x impulse);
+        // the VR hold leaves only the weapon's own mass in the contact. Each new contact on a body part gets
+        // hit_weapon_arm_mass_kg x the weapon's own speed into the surface just before it (the game's "Weapon Velocity") added
+        // to the impulse the game reads. Kg = measured: flat's impulse/speed per thrust contact minus VR's (tools/pctest/cases/stab-mass).
+        bool hit_weapon_arm = true;
+        double hit_weapon_arm_mass_kg = 2.0;
         // 0 = fists get no assist: the game's own 0.01 kg fist ball (impulse ~21, under its consciousness gate of 50) as in flat,
         // knockouts from the arm's body contact (player_body_contact_arm, the game's limb rule, clamp 1500). Matthew 2026-12-09
         // 13:37Z: "for punching, nerf it and bring it back down to flat screen values" (the assist made 1100-1930 per punch,
