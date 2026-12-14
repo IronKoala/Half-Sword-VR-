@@ -1,0 +1,4 @@
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+door_pat,shared,1,1,2,1,FAIL,19,1010 708,replay-2026-12-14_00-44-15.csv,71.9
+door_pat_away,shared,2,1,2,0,pass,15,1010 708,,71.8
+door_pat_old,shared,3,1,2,0,pass,15,722 1001,,71.5
