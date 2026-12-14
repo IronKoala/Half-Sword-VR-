@@ -1,0 +1,27 @@
+mace2h min droop +30% as trail (applied 30%): pose_kind_mace2h_trail_small 1.000 -> 0.769
+mace2h min lag_two +10% (applied 25%): pose_kind_mace2h_lag_two_small 0.640 -> 0.512
+mace2h min trail_two +10% as turn_two (applied 10%): pose_kind_mace2h_turn_two_small 0.909 -> 0.826
+axe1h min lag +20% (applied 50%): pose_kind_axe1h_lag_small 0.800 -> 0.533
+axe2h min droop +50% as trail (applied 50%): pose_kind_axe2h_trail_small 0.870 -> 0.580
+axe2h min trail +10% as turn (applied 10%): pose_kind_axe2h_turn_small 0.870 -> 0.791
+axe2h min cap -20% (applied 20%): pose_kind_axe2h_cap_small 1.000 -> 0.800
+axe2h min lag +20% (applied 50%): pose_kind_axe2h_lag_small 1.000 -> 0.667
+axe2h min cap_two -15% (applied 15%): pose_kind_axe2h_cap_two_small 1.000 -> 0.850
+axe2h min lag_two +15% (applied 38%): pose_kind_axe2h_lag_two_small 0.800 -> 0.582
+axe2h min trail_two +15% as turn_two (applied 15%): pose_kind_axe2h_turn_two_small 0.833 -> 0.725
+sword2h med lag +15% (applied 38%): pose_kind_sword2h_lag_med 0.981 -> 0.713
+sword2h med stop +10% (applied 10%): pose_kind_sword2h_stop_med 0.791 -> 0.719
+mace2h med trail +25% as turn (applied 25%): pose_kind_mace2h_turn_med 0.909 -> 0.727
+mace2h med lag +20% (applied 50%): pose_kind_mace2h_lag_med 0.633 -> 0.422
+mace2h med stop +10% (applied 10%): pose_kind_mace2h_stop_med 0.952 -> 0.865
+mace2h med droop +130% as trail (applied 130%): pose_kind_mace2h_trail_med 1.000 -> 0.435
+mace2h med cap -15% (applied 15%): pose_kind_mace2h_cap_med 1.000 -> 0.850
+axe1h med trail +15% as turn (applied 15%): pose_kind_axe1h_turn_med 0.909 -> 0.791
+axe1h med lag +10% (applied 25%): pose_kind_axe1h_lag_med 0.800 -> 0.640
+axe2h med droop +150% as trail (applied 150%): pose_kind_axe2h_trail_med 0.849 -> 0.340
+axe2h med lag +15% (applied 38%): pose_kind_axe2h_lag_med 0.537 -> 0.390
+axe2h med trail +15% as turn (applied 15%): pose_kind_axe2h_turn_med 0.893 -> 0.777
+axe2h med cap -15% (applied 15%): pose_kind_axe2h_cap_med 1.000 -> 0.850
+polearm med droop +30% as trail (applied 30%): pose_kind_polearm_trail_med 1.000 -> 0.769
+polearm med cap -15% (applied 15%): pose_kind_polearm_cap_med 1.000 -> 0.850
+polearm med lag +15% (applied 38%): pose_kind_polearm_lag_med 1.000 -> 0.727
