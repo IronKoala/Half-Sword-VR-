@@ -36971,6 +36971,14 @@ namespace
                 out.push_back(s);
                 if ((g_mark_door == 0 || s.door == g_mark_door) && s.spin > peak) peak = s.spin, peak_t = s.t, peak_door = s.door;
             }
+            // A marker with no door moving at all: name the door recorded nearest the marker instead of "door 0".
+            if (peak_door == 0 && !out.empty())
+            {
+                double best = 1e9;
+                for (const Sample& s : out)
+                    if (std::fabs(s.t - g_mark_t) < best) best = std::fabs(s.t - g_mark_t), peak_door = s.door;
+                peak_t = g_mark_t;
+            }
             std::vector<Hit> hits;
             for (int i = 0; i < g_hit_count; ++i)
             {
