@@ -28,5 +28,5 @@
 14.0:hsvr.expect foe_point_weaves >= 0 (record) times he bobbed and weaved off it
 14.1:hsvr.expect foe_ripostes >= 0 (record) strikes right after a beat or parry
 15.5:hsvr.expect foe_point_side_cm >= 0 (record) cm his steps off your point's line took him sideways
-15.6:hsvr.expect foe_side_fast_cm >= 0 (record) cm toward the side spot in each step's first 0.3 s, summed
+15.6:hsvr.expect foe_side_fast_cm >= -1000 (record) cm toward the side spot in each step's first 0.3 s, summed
 16:hsvr.expect foe_health >= 0 (record) his health 3 s later

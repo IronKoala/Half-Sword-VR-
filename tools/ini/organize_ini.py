@@ -541,6 +541,7 @@ LAYOUT = [
         ('foe_point_side_s', 'How long his step off your point\'s line lasts (s); he then circles the game\'s own way.'),
         ('foe_point_side_cm', 'How far he sprints sideways off your point\'s line (cm; 0 = only the game\'s slow circle strafe).'),
         ('foe_point_beat_hands', '1 = his weapon hand is raised while he beats your point aside, so his sweep moves his weapon.'),
+        ('foe_side_accel', 'How hard a foe can turn into his sidestep (MaxAcceleration, cm/s2) while stepping off a blade\'s line; the game\'s own is 200 (0 = keep it).'),
         ('foe_answers_cuts', '1 = cuts and swings are answered like your point: several at once by his skill out of parry, step off the blade\'s line, bob and weave (a knight does all three); 0 = one roll: lean + parry, a slip, or a parry.'),
         ('pose_vr_blade_space_cm', 'Your blade held this near a foe\'s body (cm) is a threat to him even when still: he backs off and guards (0 = off).'),
         ('pose_stamina_force_cap_n', "Hold force counted for stamina is capped here (N; snags don't drain you)."),

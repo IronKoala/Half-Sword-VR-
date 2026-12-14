@@ -563,6 +563,9 @@ namespace hsvr
         // How far his sidestep off your point's line goes (cm, sprinted, away from the side the point is on); 0 = only the
         // game's circle strafe, which in a close fight moves him ~5 cm in 0.8 s (Dec 13 playtest: no sidestep seen).
         double foe_point_side_cm = 80.0;
+        // His MaxAcceleration (cm/s2) while he steps off a blade's line; the game gives Willies 200, too little to turn a walk
+        // into a sideways step before the blade lands (rig Dec 14: 1-16 cm in the first 0.3 s). 0 = the game's own.
+        double foe_side_accel = 1500.0;
         // While he beats your point aside his weapon hand is raised (the AI's own Activate R/L Hand), so the sweep moves
         // his weapon; his AI lowers it whenever its own guard conditions lapse (Dec 13: hand down on 81% of beats).
         bool foe_point_beat_hands = true;

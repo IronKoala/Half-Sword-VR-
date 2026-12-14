@@ -37148,7 +37148,7 @@ namespace
         // Stepping off your point's line (act 4, point_mask 2): where he sprints to, when to ask his path again, his own
         // sprint before it (so it is left as it was), and where he stood.
         bool side_on = false, side_was_sprinting = false, side_was_dodging = false, side_fast_done = false;
-        double side_next = 0.0, side_log_t = 0.0;
+        double side_next = 0.0, side_log_t = 0.0, side_acc0 = -1.0; // side_acc0: his MaxAcceleration before the step (-1 = not taken)
         hsvr::Vec3 side_to, side_from;
         // What the blow did (foe_blow_touch/_bone): when your blade first met his weapon or his hands/forearms behind it, and
         // first touched the rest of his body (s after the blow was seen coming, -1 = not), that bone, and his health then.
@@ -37351,6 +37351,7 @@ namespace
                             {
                                 g.side_was_sprinting = bool_property(ai, STR("Sprinting"));
                                 g.side_was_dodging = bool_property(foe, STR("Dodging"));
+                                g.side_acc0 = -1.0;
                             }
                             g.side_on = true, g.side_next = 0.0, g.side_from = f, g.side_fast_done = false, g.side_log_t = 0.0;
                             g.side_to = {f.x + px * sgn * cfg.foe_point_side_cm, f.y + py * sgn * cfg.foe_point_side_cm, f.z};
@@ -37439,6 +37440,17 @@ namespace
                 {
                     set_bool_property(ai, STR("Sprinting"), true);
                     set_bool_property(foe, STR("Dodging"), true);
+                    // His feet's grip on the turn: the game gives Willies MaxAcceleration 200 cm/s2, so a foe walking in at
+                    // ~220 cm/s needs over a second to turn that into a sideways step (rig r1: 1-16 cm in the first 0.3 s,
+                    // speed 220 -> 80 while the sideways part crept up). For the step only he gets foe_side_accel
+                    // (0 = the game's own), put back when it ends.
+                    if (cfg.foe_side_accel > 0.0)
+                        if (UObject* mv = object_property(foe, STR("CharacterMovement")))
+                        {
+                            double a = read_number_variable(mv, STR("MaxAcceleration"));
+                            if (g.side_acc0 < 0.0 && a >= 0.0) g.side_acc0 = a;
+                            if (a >= 0.0 && a < cfg.foe_side_accel) set_named_number(mv, STR("MaxAcceleration"), cfg.foe_side_accel);
+                        }
                     if (now >= g.side_next) // asked again now and then: his own path loop may have asked for another spot
                     {
                         int r = ai_move_to(ai, g.side_to, 10.0);
@@ -37456,12 +37468,14 @@ namespace
                         hsvr::Vec3 f = actor_location(foe);
                         double sx = g.side_to.x - g.side_from.x, sy = g.side_to.y - g.side_from.y, sl = std::hypot(sx, sy);
                         double moved = sl > 1.0 ? ((f.x - g.side_from.x) * sx + (f.y - g.side_from.y) * sy) / sl : 0.0;
-                        double v[3] = {0.0, 0.0, 0.0}, mws = -1.0, acc = -1.0;
+                        double v[3] = {0.0, 0.0, 0.0}, mws = -1.0, acc = -1.0, fric = -1.0, brake = -1.0;
                         if (UObject* mv = object_property(foe, STR("CharacterMovement")))
                         {
                             if (FProperty* vp = prop_chain(mv, STR("Velocity"))) read_three(reinterpret_cast<uint8_t*>(mv) + vp->GetOffset_Internal(), vp, v);
                             mws = read_number_variable(mv, STR("MaxWalkSpeed"));
                             acc = read_number_variable(mv, STR("MaxAcceleration"));
+                            fric = read_number_variable(mv, STR("GroundFriction"));
+                            brake = read_number_variable(mv, STR("BrakingDecelerationWalking"));
                         }
                         int status = -1;
                         {
@@ -37471,10 +37485,11 @@ namespace
                         }
                         double side_v = sl > 1.0 ? (v[0] * sx + v[1] * sy) / sl : 0.0;
                         uint8_t* mode = value_ptr<uint8_t>(ai, STR("Combat Behavior"));
-                        HSVR_LOG("Guard: %ls's step +%.2f s: %.0f of %.0f cm, speed %.0f cm/s (%.0f toward the spot), MaxWalkSpeed %.0f, MaxAcceleration %.0f, "
+                        HSVR_LOG("Guard: %ls's step +%.2f s: %.0f of %.0f cm, speed %.0f cm/s (%.0f toward the spot), MaxWalkSpeed %.0f, MaxAcceleration %.0f (game's %.0f), "
+                                 "GroundFriction %.1f, BrakingDecelerationWalking %.0f, "
                                  "move status %d, Sprinting %d Dodging %d, mode %d, attack step %.0f, Stamina %.0f, Aim Swing Speed %.0f, Walk Speed Rate Run %.2f, "
                                  "Running Speed Rate %.2f, Equipment Weight To Strength %.2f",
-                                 foe->GetName().c_str(), now - g.start, moved, sl, std::hypot(v[0], v[1]), side_v, mws, acc, status,
+                                 foe->GetName().c_str(), now - g.start, moved, sl, std::hypot(v[0], v[1]), side_v, mws, acc, g.side_acc0, fric, brake, status,
                                  bool_property(ai, STR("Sprinting")) ? 1 : 0, bool_property(foe, STR("Dodging")) ? 1 : 0, mode ? (int)*mode : -1,
                                  read_number_variable(ai, STR("Attack Sequence")), read_number_variable(foe, STR("Stamina")),
                                  read_number_variable(foe, STR("Aim Swing Speed")), read_number_variable(foe, STR("Walk Speed Rate Run")),
@@ -37491,6 +37506,9 @@ namespace
                 else
                 {
                     g.side_on = false;
+                    if (g.side_acc0 >= 0.0)
+                        if (UObject* mv = object_property(foe, STR("CharacterMovement"))) set_named_number(mv, STR("MaxAcceleration"), g.side_acc0);
+                    g.side_acc0 = -1.0;
                     if (ai)
                     {
                         if (!g.side_was_sprinting) set_bool_property(ai, STR("Sprinting"), false);

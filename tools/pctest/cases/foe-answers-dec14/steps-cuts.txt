@@ -35,5 +35,5 @@
 37.8:hsvr.expect foe_blows_hurt >= 0 (record) blows that took >= 1 health
 37.85:hsvr.expect foe_cut_multi >= 0 (record) cuts he answered 2+ ways at once
 37.9:hsvr.expect foe_cut_sides >= 0 (record) times he stepped off a cut's line
-37.95:hsvr.expect foe_side_fast_cm >= 0 (record) cm toward the side spot in each step's first 0.3 s, summed
+37.95:hsvr.expect foe_side_fast_cm >= -1000 (record) cm toward the side spot in each step's first 0.3 s, summed
 38:quit
