@@ -81,3 +81,16 @@ Round 3: the kicking-leg rule runs but closing speed is 6-650 cm/s, impulses cut
    game's impulse before the mod's cap. A read-only hook/log step is fine (add, push). Table per kick: path, inputs, health
    lost. Which input is different in VR, and what value would flat's simulated leg have given?
 3. Report; keep polling.
+
+ROUND 6: KICKING LEG KEEPS THE GAME'S IMPULSE + COMPARE BY KNOCKBACK. Round 5: a kick's harm is the game's own rule (clamp 1500,
+limb gate, x3 rigidity) and mostly the push/fall it causes; health is the wrong yardstick. Tip now returns early for a
+kicking leg's contact ("impulse N kept [kicking leg: the game's kick]"), no speed cap; the drawn-foot speed code is gone.
+1. Build the tip (-m:4). Run kick list-r1 (flat AND VR, 55/70/90) TWICE each (flat varies: round 1 vs round 5 at 55 cm).
+   Per kick: did it touch him (contact lines), impulse the game scored (log_dcd on), foe_dist before -> after (push, cm),
+   foe_fallen, his consciousness. Table flat vs VR: touch rate, mean push, falls.
+2. From the Dec 13 playtest log: of the 25 kicks, how many touched a foe at all (any contact line by the kicking leg within
+   0.6 s) and, for those that didn't, how far the nearest foe's pelvis was from his hips at the kick (reach 78-85 cm).
+   That answers "most of my kicks are missing".
+3. INSTALL if VR touch rate, push and falls are within ~2x of flat at 55/70 cm (both directions) and the knee meter work has
+   not changed the build: rules as round 2 step 5 (merge the latest installed branch first if newer than zmojs0 843c2e4).
+   Report; keep polling (knee fix next).

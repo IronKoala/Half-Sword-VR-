@@ -1824,9 +1824,8 @@ namespace hsvr
         // under the game's limb-hit gate of 100). 0 = the bare posed part (Nov 21 to Dec 8 behaviour).
         bool player_body_contact_arm = true;
         bool player_body_contact_held_free = true; // his body pressing into the Willie he holds does him no damage
-        // 1 = in that cap, a contact of your leg while the game's kick has it counts at the drawn foot's speed with your
-        // thigh + calf + foot mass behind it (Dec 9: the posed foot read 34-338 cm/s while kicking at 1500-1800, so kicks
-        // were cut under the game's limb-hit gate). 0 = the bare posed part.
+        // 1 = a contact of your leg while the game's kick has it keeps the game's own impulse (the man kicked scores it by his
+        // own rule, as a flat kick; the speed cap cut every kick to nothing, Dec 13 evening). 0 = the cap applies (posed part).
         bool player_body_contact_kick = true;
         // 1 = your thigh, calf, foot or ball touching another Willie carries no impulse (his hit event and
         // yours) unless a kick is running (yours or his): walking over a downed Willie, or into one, never

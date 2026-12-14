@@ -2148,9 +2148,6 @@ namespace
         double ground_t = -100.0; // when a trace last found the floor under this foot
         int steps = 0;
         bool kicking = false;   // the game's kick has this leg (Kicking L/R): no planting, no flat foot
-        hsvr::Vec3 drawn_v;     // the drawn foot bone's world velocity (cm/s), last tick: what a kick brings (its posed body reads ~0)
-        hsvr::Vec3 drawn_prev;
-        double drawn_t = -1.0;
     };
     FootState g_feet[2];
     UObject* g_foot_floor[2] = {nullptr, nullptr}; // what the floor trace under each foot hit this frame (a component)
@@ -5557,14 +5554,14 @@ namespace
         (void)driver;
     }
 
-    // The game's kick has a leg: the leg is left to it, and that leg's contacts count at the drawn foot's speed
+    // The game's kick has a leg: the leg is left to it, and that leg's contacts keep the game's impulse
     // (player_body_contact_kick). Read every tick on its own, not inside the body solver: the kick and its hits are the
     // game's whether or not the solver poses his legs this tick (round 2 rig: with the solver idle the leg was never marked
     // kicking and every kick contact was cut to the posed foot's 0 cm/s).
-    void feet_kick_tick(const hsvr::Config& cfg, UObject* pawn, UObject* driver)
+    void feet_kick_tick(const hsvr::Config& cfg, UObject* pawn)
     {
         using namespace hsvr;
-        if (!pawn || !driver) return;
+        if (!pawn) return;
         const double now = now_seconds();
         for (int side = 0; side < 2; ++side)
         {
@@ -5573,14 +5570,6 @@ namespace
             if (kicking != g_feet[side].kicking)
                 HSVR_LOG("Kick: %s leg %s", side == 0 ? "left" : "right", kicking ? "left to the game's kick" : "back on the mod's pose");
             g_feet[side].kicking = kicking;
-            // The drawn foot's speed (the game's kick animation moves it while the leg is released): body contacts of a
-            // kicking leg count at this speed, as a hand's count at the tracked hand's (player_body_contact_speed).
-            const Vec3 fp = socket_location(driver, bone_fname(side == 0 ? "foot_l" : "foot_r"));
-            FootState& F = g_feet[side];
-            if (F.drawn_t > 0.0 && now - F.drawn_t > 1e-4 && now - F.drawn_t < 0.2) F.drawn_v = (fp - F.drawn_prev) * (1.0 / (now - F.drawn_t));
-            else F.drawn_v = Vec3{};
-            F.drawn_prev = fp;
-            F.drawn_t = now;
         }
     }
 
@@ -5959,7 +5948,7 @@ namespace
         }
         // Dead, or both legs out: he falls (physics on) and nothing below poses him.
         if (g_pose.calibrated && injury_down_tick(cfg, pawn, mesh)) return;
-        feet_kick_tick(cfg, pawn, driver); // the game's kick on his legs, whatever below poses him this tick
+        feet_kick_tick(cfg, pawn); // the game's kick on his legs, whatever below poses him this tick
         HSVR_SUB_BEGIN(start_sub, "pose:start_to_room");
         // Keep his posed bodies posed, every frame. The game turns his physics on again after a spawn and when it rescales the
         // body, and that the game-side flag shows. But the bodies also end up simulating in the physics scene while the
@@ -28706,26 +28695,23 @@ namespace
             v_mine = stab_ctrl_velocity(arm_side);
             arm_note = " [tracked hand + arm]";
         }
-        // Your leg in a kick (the game's kick animation has it): the posed foot's physics body reads 34-338 cm/s while the
-        // drawn foot moves 1500-1800 (playtest 2026-12-09 06:08, 14 kicks cut e.g. 1522 -> 206, no damage). Counted at the
-        // drawn foot's speed with the leg's mass behind it (thigh + calf + foot of his own skeleton), as the flat game's
-        // simulated leg brings it; the game's own limb-hit rule then scores it. In either mesh's event: a kick landing is
-        // mostly reported in HIS (playtest 2026-12-13 evening: all 25 kicks' contacts came in his event, where this rule did
-        // not run, and were cut to the posed foot's 0 cm/s, e.g. "your foot_r into ...'s pelvis: impulse 7029 -> 200").
+        // Your leg in a kick (the game's kick animation has it): the game's own contact impulse stands, as flat's. The speed
+        // cap above exists because a posed (kinematic) part's push-out follows penetration, not speed; but a kicking leg IS
+        // moved by the game's kick, and the man kicked scores the blow by his own rule (impulse clamped to 1500 standing,
+        // limb gate, the kick's x3 rigidity), which is all a flat kick gets too. Any cap measured from speeds lost it: the
+        // posed foot reads 0 cm/s (playtest 2026-12-13 evening, every kick cut e.g. 7029 -> 200), and even the drawn foot's
+        // speed gave closing speeds of 6-650 cm/s once his part was already moving off (rig round 3: 9723 -> 50).
+        // In either mesh's event: a kick landing is mostly reported in HIS.
         if (arm_side < 0 && cfg.player_body_contact_kick)
         {
             const std::wstring mb = my_bone.ToString();
             const int leg = is_leg_bone_name(mb) ? (mb.find(STR("_l")) != std::wstring::npos ? 0 : mb.find(STR("_r")) != std::wstring::npos ? 1 : -1) : -1;
             if (leg >= 0 && g_feet[leg].kicking)
             {
-                UObject* mm = object_property(pawn, STR("Mesh"));
-                const char* L = leg == 0 ? "_l" : "_r";
-                double legm = 0.0;
-                for (const char* b : {"thigh", "calf", "foot"})
-                    legm += body_part_mass(mm, bone_fname((std::string(b) + L).c_str()));
-                if (legm > m_mine) m_mine = legm * (std::max)(0.0, cfg.player_body_contact_mass_scale);
-                v_mine = g_feet[leg].drawn_v;
-                arm_note = " [kicking leg: drawn foot + leg]";
+                if (cfg.player_body_contact_log && raw >= 100.0)
+                    HSVR_LOG_EVERY(0.2, "Body contact: your %ls %s %ls's %ls: impulse %.0f kept [kicking leg: the game's kick]", mb.c_str(),
+                                   mine_self ? "hit by" : "into", (mine_self ? other : self)->GetName().c_str(), his_bone.ToString().c_str(), raw);
+                return;
             }
         }
         double mu = m_mine * m_his / (m_mine + m_his);
