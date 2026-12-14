@@ -38,3 +38,5 @@ claude/project-thread-ppsaag 873eafba (installed A9B804C0, coordinator 06:34Z), 
    standing authorization cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf. Report the dll SHA1 + CRC and commit, then stop polling.
 
 RESUMED 06:55Z: Matthew wants this fix ("Both of those fixes are good"). Run ROUND 1 now, then report "passes, ready" and wait for INSTALL GO.
+
+INSTALL GO (coordinator 07:08Z, slot is ours): latest installed = 847DF933 (CRC 859667B0) = claude/project-thread-cg7trt a7243a8d, merged into the tip. Install ONLY if ROUND 1 passed (see INSTALL step 1); then INSTALL steps 2-3 with 847DF933 as the expected installed dll. If round 1 is still running, finish it first. Report "installed <SHA1> <CRC> <commit>" or why not.
