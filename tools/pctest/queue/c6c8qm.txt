@@ -36,3 +36,5 @@ claude/project-thread-ppsaag 873eafba (installed A9B804C0, coordinator 06:34Z), 
 3. Build the tip (-m:4). Quick check: new_cut_1 once on the final build. Half Sword (his) closed; back up dll + save to
    HSVR-Private\backup-<UTC>-install-c6c8qm-<commit8>, copy main.dll, ini untouched (pose_stuck_rearm_cm_s has a code default);
    standing authorization cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf. Report the dll SHA1 + CRC and commit, then stop polling.
+
+STOP (06:54Z: Matthew dropped all door work; paused, no tests, no install).
