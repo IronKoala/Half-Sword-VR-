@@ -57,3 +57,5 @@ lodged in no body (world): ... stays on"); body lodges as before (stop off, re-a
    stretch) the tick before, during and 0.1/0.5 s after. If no world lodge happens in the rig after a few tries, say so.
 4. Write docs/research/c6c8qm/round2.md, push, report. Pass = foe lodges unchanged + no world lodge ever reads > ~45 cm.
    Then report "passes, ready" and WAIT for an "INSTALL GO 2" line (coordinator gives the slot).
+
+INSTALL GO 2 (coordinator 07:56Z, slot is ours): install the tip (round 2, 0edbfaa6 or this commit) on top of the installed 522994a9 = c6c8qm d79aaf18 (no other branch to merge; if the installed dll is NOT 522994a9, stop and report). Build, quick check new_cut_1 once, back up dll+save to HSVR-Private\backup-<UTC>-install-c6c8qm-<commit8>, copy main.dll, ini untouched. Standing authorization cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf. Report SHA1 + CRC + commit, then stop polling.
