@@ -2149,6 +2149,7 @@ namespace
         double ground_t = -100.0; // when a trace last found the floor under this foot
         int steps = 0;
         bool kicking = false;   // the game's kick has this leg (Kicking L/R): no planting, no flat foot
+        bool kick_leg = false;  // this is the leg the game's kick swings (its Kicking flag or Kick Rate): it simulates, its contacts are the kick's
     };
     FootState g_feet[2];
     UObject* g_foot_floor[2] = {nullptr, nullptr}; // what the floor trace under each foot hit this frame (a component)
@@ -5568,6 +5569,10 @@ namespace
         {
             bool flag = kicking_flag(pawn, side);
             bool kicking = cfg.pose_feet_free_on_kick && (flag || now - g_kick_fired_at < cfg.pose_feet_kick_free_s);
+            // Only the leg the kick swings: the press window above frees both legs from the mod's pose, but the standing leg
+            // simulating went limp (rig round 8: its foot 11-37 cm off its pose). The game keeps that leg's Kick Rate up while
+            // it is out, past the flag (the same read as a foe's late kick contact).
+            g_feet[side].kick_leg = flag || read_number_variable(pawn, side == 0 ? STR("Kick Rate L") : STR("Kick Rate R")) > 0.01;
             if (kicking != g_feet[side].kicking)
                 HSVR_LOG("Kick: %s leg %s", side == 0 ? "left" : "right", kicking ? "left to the game's kick" : "back on the mod's pose");
             // Read-only measure of each kick (thread mo5qop round 8): how far ahead of his hips the foot's body reached
@@ -6004,7 +6009,7 @@ namespace
         // A leg the game's kick has (feet_kick_tick) simulates from the thigh down, as every flat leg does: the game's own leg
         // physics pulls it to the kick pose, so it lands as a jointed leg of its own mass, not a kinematic ram.
         bool kick_sim[2] = {false, false};
-        for (int side = 0; side < 2; ++side) kick_sim[side] = cfg.pose_kick_leg_physics && g_feet[side].kicking;
+        for (int side = 0; side < 2; ++side) kick_sim[side] = cfg.pose_kick_leg_physics && g_feet[side].kick_leg;
         if (game_on) set_simulate(mesh, false), g_arm_hanging[0] = g_arm_hanging[1] = false, g_leg_kick_sim[0] = g_leg_kick_sim[1] = false;
         else if (g_posed_lock && !hang[0] && !hang[1] && !kick_sim[0] && !kick_sim[1])
         {
@@ -28941,7 +28946,7 @@ namespace
         {
             const std::wstring mb = my_bone.ToString();
             const int leg = is_leg_bone_name(mb) ? (mb.find(STR("_l")) != std::wstring::npos ? 0 : mb.find(STR("_r")) != std::wstring::npos ? 1 : -1) : -1;
-            if (leg >= 0 && g_feet[leg].kicking)
+            if (leg >= 0 && g_feet[leg].kick_leg)
             {
                 if (cfg.player_body_contact_log && raw >= 100.0)
                     HSVR_LOG_EVERY(0.2, "Body contact: your %ls %s %ls's %ls: impulse %.0f kept [kicking leg: the game's kick]", mb.c_str(),

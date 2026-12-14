@@ -127,3 +127,13 @@ after ("... is posed again"), like the broken-arm hang. Contacts of a kicking le
 INSTALL SLOT (coordinator 03:36Z): an install queue is in force (weight thread, foe AI 459c1d, strapped pavise 3vx4g3 before us).
 Do NOT install on your own: when round 8 passes, report "passes, ready" and wait; this file will get an INSTALL line naming
 the branch to merge first. One test game at a time.
+
+ROUND 9: ONLY THE KICKING LEG SIMULATES + FLAT REACH YARDSTICK. Tip: g_feet[side].kick_leg = that leg's "Kicking  L/R" flag
+or its Kick Rate L/R > 0.01; only that leg simulates and only its contacts keep the game's impulse. The standing leg stays posed.
+1. FLAT reach: the 65 cm bar was a guess from the posed foot. Measure flat's own foot peak with the same yardstick (foot BODY
+   ahead of the hips along the heading at peak, and drawn foot then), kick_flat_55/70 (6 kicks): add the measure for flat mode
+   (read-only, pose_body returns early in keyboard mode) and push it. The bar becomes flat's median minus ~5 cm.
+2. Build the tip (-m:4). VR 55/70/90 x2: per kick which leg simulated (exactly one), Kick Rate L/R timeline (does it outlast
+   the flag, when does it drop), foot peak vs flat's, push, touch, falls, standing leg's foot vs its pose during the kick.
+3. If VR reach >= flat's median - 5 cm and push/touch/stability still pass: report "passes, ready" (no install: wait for an
+   INSTALL line). If reach still falls short of flat's, report the lag numbers; do not change physical animation strengths.
