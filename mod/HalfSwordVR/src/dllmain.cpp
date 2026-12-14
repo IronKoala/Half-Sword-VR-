@@ -16472,11 +16472,105 @@ namespace
                            weapon->GetName().c_str(), victim->GetName().c_str(), path, cfg.weapon_windup_window_s, k, length(v), length(j), g_hand_rel_v[side] * 100.0);
     }
 
+    // ---- Damage-call log (hsvr.log_dcd 1; read-only, tests only) -------------------------------
+    // Logs every Willie 'Deal Complex Damage' call with all its parameters, and his health and
+    // consciousness before and after it (a kick's damage path, flat vs VR: thread mo5qop round 5).
+    std::string narrow(const std::wstring& w);
+    std::atomic<bool> g_dcd_log{false};
+    struct DcdFrame
+    {
+        UObject* who;
+        double h, c;
+        int serial;
+    };
+    std::vector<DcdFrame> g_dcd_stack;
+    int g_dcd_serial = 0;
+
+    void dcd_log_pre(Unreal::UnrealScriptFunctionCallableContext& context, UFunction* fn)
+    {
+        UObject* who = context.Context;
+        uint8_t* locals = context.TheStack.Locals();
+        if (!fn || !who || !locals) return;
+        const int parms = (int)fn->GetParmsSize();
+        std::string s;
+        for (FProperty* p : fn->ForEachProperty())
+        {
+            if (p->GetOffset_Internal() >= parms) continue;
+            auto kind = p->GetClass().GetName();
+            uint8_t* at = locals + p->GetOffset_Internal();
+            char buf[160];
+            buf[0] = 0;
+            if (kind == STR("DoubleProperty") || kind == STR("FloatProperty") || kind == STR("IntProperty") || kind == STR("ByteProperty"))
+                snprintf(buf, sizeof buf, "%g", read_param_number(locals, p));
+            else if (kind == STR("BoolProperty"))
+                snprintf(buf, sizeof buf, "%d", (int)read_param_bool(locals, p));
+            else if (kind == STR("NameProperty"))
+                snprintf(buf, sizeof buf, "%s", narrow(reinterpret_cast<FName*>(at)->ToString()).c_str());
+            else if (kind == STR("ObjectProperty"))
+            {
+                UObject* o = *reinterpret_cast<UObject**>(at);
+                std::string on = o ? narrow(o->GetName()) : std::string("none");
+                if (o)
+                {
+                    Call oc(o, STR("GetOwner"));
+                    if (oc.run() && oc.object_result()) on += " of " + narrow(oc.object_result()->GetName());
+                }
+                snprintf(buf, sizeof buf, "%s", on.c_str());
+            }
+            else if (kind == STR("StructProperty"))
+            {
+                hsvr::Vec3 v = read_param_vec(locals, p);
+                snprintf(buf, sizeof buf, "(%.0f %.0f %.0f |%.0f|)", v.x, v.y, v.z, hsvr::length(v));
+            }
+            else
+                continue;
+            s += (s.empty() ? "" : ", ") + narrow(p->GetName()) + " " + buf;
+        }
+        DcdFrame f{who, read_number_variable(who, STR("Health")), read_number_variable(who, STR("Consciousness")), ++g_dcd_serial};
+        g_dcd_stack.push_back(f);
+        HSVR_LOG("DCD #%d: %ls's Deal Complex Damage (depth %d; health %.2f, consciousness %.2f, Last Complex Damage Impulse %.0f, Last Damage Taken %.1f, "
+                 "Kicking  L %g, Kicking  R %g): %s",
+                 f.serial, who->GetName().c_str(), (int)g_dcd_stack.size(), f.h, f.c, read_number_variable(who, STR("Last Complex Damage Impulse")),
+                 read_number_variable(who, STR("Last Damage Taken")), read_number_variable(who, STR("Kicking  L")), read_number_variable(who, STR("Kicking  R")), s.c_str());
+    }
+
+    void dcd_log_post(Unreal::UnrealScriptFunctionCallableContext& context, UFunction* fn)
+    {
+        if (g_dcd_stack.empty()) return;
+        DcdFrame f = g_dcd_stack.back();
+        g_dcd_stack.pop_back();
+        UObject* who = context.Context;
+        if (!who || who != f.who) return;
+        std::string outs;
+        uint8_t* locals = context.TheStack.Locals();
+        if (fn && locals)
+        {
+            const int parms = (int)fn->GetParmsSize();
+            for (FProperty* p : fn->ForEachProperty())
+            {
+                if (p->GetOffset_Internal() >= parms) continue;
+                std::wstring n = p->GetName();
+                if (n.find(STR("Out")) == std::wstring::npos && n.find(STR("Hit Rigidity")) == std::wstring::npos && n.find(STR("Lower Threshold Hit")) == std::wstring::npos)
+                    continue;
+                auto kind = p->GetClass().GetName();
+                char buf[64];
+                if (kind == STR("BoolProperty")) snprintf(buf, sizeof buf, "%d", (int)read_param_bool(locals, p));
+                else if (kind == STR("DoubleProperty") || kind == STR("FloatProperty")) snprintf(buf, sizeof buf, "%g", read_param_number(locals, p));
+                else continue;
+                outs += (outs.empty() ? "" : ", ") + narrow(n) + " " + buf;
+            }
+        }
+        double h = read_number_variable(who, STR("Health")), c = read_number_variable(who, STR("Consciousness"));
+        HSVR_LOG("DCD #%d: -> %ls health %.2f -> %.2f, consciousness %.2f -> %.2f, Last Damage Taken %.1f, Sustained Damage %.1f%s%s", f.serial, who->GetName().c_str(), f.h, h,
+                 f.c, c, read_number_variable(who, STR("Last Damage Taken")), read_number_variable(who, STR("Sustained Damage")), outs.empty() ? "" : "; out: ", outs.c_str());
+    }
+
     // Watches every 'Deal Complex Damage' a Willie gets: the player's fist hits are learnt (and logged).
     void punch_watch_hook(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
     {
         gc_sync();
         HSVR_PROF(PerfPunchPre);
+        if (g_dcd_log.load()) dcd_log_pre(context, static_cast<UFunction*>(custom_data));
         if (g_elbow_calling.load()) return;
         UFunction* fn = static_cast<UFunction*>(custom_data);
         if (g_kbm.load())
@@ -16636,10 +16730,11 @@ namespace
     }
 
     // After his Deal Complex Damage: what the blow (or touch) did to him.
-    void punch_watch_post(Unreal::UnrealScriptFunctionCallableContext& context, void*)
+    void punch_watch_post(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
     {
         gc_sync();
         HSVR_PROF(PerfPunchPost);
+        if (g_dcd_log.load()) dcd_log_post(context, static_cast<UFunction*>(custom_data));
         if (!g_punch_victim || context.Context != g_punch_victim) return;
         UObject* w = g_punch_victim;
         g_punch_victim = nullptr;
@@ -45639,6 +45734,14 @@ namespace
                     start = end + 1;
                 }
                 HSVR_LOG("Watch: %d words", (int)g_watch_words.size());
+                continue;
+            }
+            if (entry.command.rfind("hsvr.log_dcd ", 0) == 0)
+            {
+                // hsvr.log_dcd 1|0: every Willie Deal Complex Damage call with its parameters and what it did (read-only)
+                g_dcd_log.store(atoi(entry.command.c_str() + 13) != 0);
+                g_dcd_stack.clear();
+                HSVR_LOG("Script: hsvr.log_dcd %d", (int)g_dcd_log.load());
                 continue;
             }
             if (entry.command.rfind("hsvr.joint_trace ", 0) == 0)
