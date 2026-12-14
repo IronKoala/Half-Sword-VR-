@@ -646,6 +646,11 @@ LAYOUT = [
         ('grip_flip_s', 'How long the flip takes (s).'),
         ('grip_flip_open_hand', 'The hand opens as the flip starts and closes again by its end (0 = off, 1 = fully open mid-turn).'),
         ('grip_flip_tap_s', 'A press shorter than this is a flip tap (s).'),
+        ('grip_flip_finger_turn', '1 = the flip is turned by his fingers, not his arm: a blade that meets a foe mid-flip stops instead of being driven at the arm\'s full turn.'),
+        ('grip_flip_turn_margin', "The flip's turn: what spinning the item over grip_flip_s takes in free air x this, plus its weight about the grip."),
+        ('grip_flip_turn_floor', "...never less than this share of the arm's own turn cap."),
+        ('grip_flip_done_deg', 'The flip is done once the item is this close to the new grip (deg).'),
+        ('grip_flip_give_up_s', 'Still not there this long after the flip time (s): the hand closes on the nearer grip, old or new.'),
     ]),
     ('Punches, elbows, grabbing bodies', '', [
         ('pose_fists', '1 = squeezing an empty hand with nothing in reach makes a fist.'),
