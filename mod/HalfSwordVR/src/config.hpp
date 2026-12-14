@@ -689,6 +689,14 @@ namespace hsvr
         // arm; OFF (0, B&S's own default) = it ignores his whole body but the feet and the free hand. With 1, a two-handed polearm pushed
         // into his own body rests on it, as in B&S (PC run 2026-11-24 bshold-t2blk: pulled 40-58 cm off both hands against calf/spine).
         bool pose_hold_self_collision = true;
+        // 1: the mod's collision-only joints (held item vs his arm, capsule, armour) are made at the item's centre of mass, not
+        // at his root. Chaos's inertia conditioning counts every joint point on a body, and at his root they made a held weapon
+        // turn as if 7-11x heavier across its handle (Dec 14 probe), so the hold drive was 5-10x stronger than set. 0 = old.
+        bool pose_free_joint_at_com = true;
+        // 1: the hold's drives are converted with the held item's inertia as the physics solver has it (its particle's
+        // conditioned inverse inertia, read each 0.5 s), not the mod's estimate (largest principal value taken as across: 2-4x
+        // the real cross inertia on these weapons). Falls back to the estimate when it can't be read. 0 = the estimate.
+        bool pose_hold_solver_inertia = true;
         // While held, his visible hand sits on the weapon (1): when the weapon is stopped by something,
         // the hand stays on it instead of going on with your controller. It eases from following the
         // controller to sitting on the weapon as the weapon falls 1 to pose_hold_blocked_from_cm behind.

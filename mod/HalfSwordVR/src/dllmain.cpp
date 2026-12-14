@@ -8436,6 +8436,25 @@ namespace
         HSVR_LOG("Drop: %ls: %d no-collide pair(s) with your capsule and armour proxies until it is clear of you", item->GetName().c_str(), n);
     }
 
+    // A collision-only joint (free, no drives) is made at his root; SetConstrainedComponents then stores that spot as each body's
+    // joint point. Chaos's inertia conditioning reads every joint point on a body (its extents = the farthest of its bounds and its
+    // joints' points from the centre of mass) and raises the body's inertia to mass x extent^2 / 2: these joints sat 96-128 cm off
+    // a held weapon's centre, 6-12 of them per weapon, so the solver turned it with ~7-11x its real inertia across the handle
+    // (probe dev_inertia_probe, Dec 14: read conditioning = the engine's formula exactly; 1H axe 6.9k vs 0.8k kg cm^2). The hold
+    // drive is an acceleration drive, so his turn, cap and droop came out 5-10x stronger than set and no weight value reached it.
+    // The joint is put at the first body's centre of mass before it joins, so it adds no extent to the item. Holds nothing either way.
+    void free_joint_at_com(UObject* j, UObject* a)
+    {
+        if (!j || !a) return;
+        Call cm(a, STR("GetCenterOfMass"));
+        cm.name(STR("BoneName"), FName());
+        if (!cm.run()) return;
+        hsvr::Vec3 c = cm.vec();
+        Call move(j, STR("K2_SetWorldLocation"));
+        move.three(STR("NewLocation"), c.x, c.y, c.z);
+        move.run();
+    }
+
     // A new constraint component of his, at his root, joining nothing yet.
     UObject* new_constraint(UObject* pawn, UClass* cls)
     {
@@ -8530,6 +8549,7 @@ namespace
             Call dc(j, STR("SetDisableCollision"));
             dc.first_flag(true);
             dc.run();
+            if (hsvr::config().pose_free_joint_at_com) free_joint_at_com(j, base);
             Call join(j, STR("SetConstrainedComponents"));
             join.object(STR("Component1"), base);
             join.name(STR("BoneName1"), FName());
@@ -25299,8 +25319,12 @@ namespace
     // weapon: both axes across it the same. So: across = the largest principal value, along = the smallest (at least a fifth of
     // the largest, as Chaos conditions joints). Acceleration-mode drives scaled by these give the item B&S's motion whatever
     // the engine's own tensor is.
+    // The item whose inertia the hold reads this tick (set by bs_joint_inertia, which every hold calls on its item before its
+    // drive math): item_inertia_about / bs_point_inv_mass then use that item's inertia as the solver has it (pose_hold_solver_inertia).
+    UObject* g_ii_base = nullptr;
     hsvr::Vec3 bs_joint_inertia(UObject* base)
     {
+        g_ii_base = base;
         Call it(base, STR("GetInertiaTensor"));
         it.run();
         hsvr::Vec3 I = it.vec();
@@ -25448,6 +25472,75 @@ namespace
         }
         return 0;
     }
+
+    // pose_hold_solver_inertia: the held item's inverse inertia as the solver turns it (1/(kg cm^2), item frame = its BaseMesh
+    // body's, about its centre of mass): the particle's InvI x InvIConditioning (Chaos inertia conditioning) in its mass frame,
+    // rotated by RotationOfMass. The hold's drives are acceleration drives that the solver multiplies by this inertia about each
+    // of its axes (bs_drive_joint), so converting with it makes turn, cap and pull exactly what flat_drive asks. Read at most
+    // each 0.5 s per item (it changes only when joints or shapes on the item change); nullptr when it can't be read.
+    struct SolverInertia
+    {
+        UObject* base = nullptr;
+        double at = -10.0;
+        bool ok = false;
+        double m[3][3]{};
+    };
+    SolverInertia g_solver_ii[4];
+    const SolverInertia* solver_inertia(UObject* base)
+    {
+        if (!base || !hsvr::config().pose_hold_solver_inertia) return nullptr;
+        double now = hsvr::now_seconds();
+        SolverInertia* e = nullptr;
+        for (SolverInertia& c : g_solver_ii)
+            if (c.base == base) e = &c;
+        if (!e)
+        {
+            e = &g_solver_ii[0];
+            for (SolverInertia& c : g_solver_ii)
+                if (c.at < e->at) e = &c;
+            *e = SolverInertia{};
+            e->base = base;
+        }
+        if (now - e->at < 0.5) return e->ok ? e : nullptr;
+        e->at = now;
+        bool was = e->ok;
+        e->ok = false;
+        Call gm(base, STR("GetMass"));
+        double mass = gm.run() ? gm.number() : 0.0;
+        uint64_t h = ip_handle_of(base, mass);
+        IpParticle p;
+        if (!h || !ip_read_raw(h, p, 0) || !(p.invm > 0.0) || (mass > 0.0 && std::abs(p.invm * mass - 1.0) > 0.05)) return nullptr;
+        double d[3];
+        for (int k = 0; k < 3; ++k)
+        {
+            d[k] = double(p.invi[k]) * double(p.s[k]);
+            if (!(d[k] > 0.0) || !std::isfinite(d[k])) return nullptr;
+        }
+        // RotationOfMass (x, y, z, w): mass frame -> body frame. inv = R diag(d) R^T.
+        hsvr::Quat q{p.rom[0], p.rom[1], p.rom[2], p.rom[3]};
+        q = q.normalized();
+        hsvr::Vec3 ax[3] = {q.rotate(hsvr::Vec3{1, 0, 0}), q.rotate(hsvr::Vec3{0, 1, 0}), q.rotate(hsvr::Vec3{0, 0, 1})};
+        auto c = [](const hsvr::Vec3& v, int i) { return i == 0 ? v.x : i == 1 ? v.y : v.z; };
+        for (int i = 0; i < 3; ++i)
+            for (int j = 0; j < 3; ++j)
+                e->m[i][j] = d[0] * c(ax[0], i) * c(ax[0], j) + d[1] * c(ax[1], i) * c(ax[1], j) + d[2] * c(ax[2], i) * c(ax[2], j);
+        e->ok = true;
+        if (!was)
+            HSVR_LOG("Hold: %ls turns with the solver's inertia: principal %.0f / %.0f / %.0f kg cm^2 (conditioning x%.2f / x%.2f / x%.2f)",
+                     base->GetName().c_str(), 1.0 / d[0], 1.0 / d[1], 1.0 / d[2], 1.0 / (std::max)(1e-9, double(p.s[0])),
+                     1.0 / (std::max)(1e-9, double(p.s[1])), 1.0 / (std::max)(1e-9, double(p.s[2])));
+        return e;
+    }
+    // u^T inv u for the current hold's item (g_ii_base), or -1 when the solver's inertia isn't known.
+    double solver_ii_along(const hsvr::Vec3& u)
+    {
+        const SolverInertia* e = solver_inertia(g_ii_base);
+        if (!e) return -1.0;
+        double v[3] = {u.x, u.y, u.z}, r = 0.0;
+        for (int i = 0; i < 3; ++i)
+            for (int j = 0; j < 3; ++j) r += v[i] * e->m[i][j] * v[j];
+        return r;
+    }
     void inertia_probe_tick()
     {
         using namespace hsvr;
@@ -25566,6 +25659,9 @@ namespace
     double bs_point_inv_mass(double mass, const hsvr::Vec3& I, const hsvr::Vec3& r, const hsvr::Vec3& n)
     {
         hsvr::Vec3 c = hsvr::cross(r, n);
+        double l2 = hsvr::dot(c, c);
+        double si = l2 > 1e-12 ? solver_ii_along(c * (1.0 / std::sqrt(l2))) : -1.0;
+        if (si > 0.0) return 1.0 / (std::max)(0.01, mass) + si * l2;
         return 1.0 / (std::max)(0.01, mass) + c.x * c.x / I.x + c.y * c.y / I.y + c.z * c.z / I.z;
     }
 
@@ -26443,7 +26539,10 @@ namespace
     double item_inertia_about(const hsvr::Vec3& I, const hsvr::Vec3& err_l, const hsvr::Quat* jii)
     {
         using namespace hsvr;
-        auto inv = [&](const Vec3& e) { return e.x * e.x / I.x + e.y * e.y / I.y + e.z * e.z / I.z; };
+        auto inv = [&](const Vec3& e) {
+            double si = solver_ii_along(e); // the solver's own inertia when known (pose_hold_solver_inertia)
+            return si > 0.0 ? si : e.x * e.x / I.x + e.y * e.y / I.y + e.z * e.z / I.z;
+        };
         double ii;
         if (jii)
         {
@@ -40356,6 +40455,7 @@ namespace
         Call dc(j, STR("SetDisableCollision"));
         dc.first_flag(true);
         dc.run();
+        if (hsvr::config().pose_free_joint_at_com) free_joint_at_com(j, a);
         Call join(j, STR("SetConstrainedComponents"));
         join.object(STR("Component1"), a);
         join.name(STR("BoneName1"), FName());
