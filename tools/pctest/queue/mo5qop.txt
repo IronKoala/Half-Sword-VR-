@@ -59,3 +59,13 @@ its contacts count at the drawn foot's speed even when the solver is idle. Keep 
    If the 70 cm case's tracked arm hits him at the kick again, note its share separately (arm vs leg contacts).
 2. INSTALL per round 2 step 5 rules if VR kicks now hurt within ~2x of flat at 55/70 cm. Otherwise report the contact lines.
 3. Knee curves (round 2 step 3) when a slot frees. Report, then keep polling for ROUND 4 (the knee fix).
+
+ROUND 4: WHY THE KNEE METER CLIMBS IN VR (evidence, no install). Round 2 knee rig: VR Leg R/L Dislocation State +0.001/s from
+spawn, standing or walking, never healed; flat stays 0. Find the game rule, then the VR input that feeds it.
+1. Private game-file notes: EVERY place that writes Leg R / Leg L Dislocation State (raise and lower), with the exact inputs
+   each reads (joint angles/swing/twist of which constraint, constraint force/strain, bone/body distance, Rest Rate, tonus,
+   Fallen, stance, physical-animation strength, anything) and its thresholds/rates. Plain words in the report.
+2. Rig: log those exact inputs every 0.5 s for 30 s standing, VR vs flat (new steps under tools/pctest/cases/kick/; add a
+   read-only hsvr measure or watch if needed, push it). Which input differs and by how much? E.g. if it reads the knee
+   joint's angle or the calf body vs the drawn calf bone distance, give both numbers.
+3. Report; keep polling for ROUND 5 (the fix).
