@@ -109,7 +109,7 @@ for raw in open(notes, encoding="utf-8"):
         new = now[size] * (1 - x if neg else 1 + x)
     else:
         new = now[size] / (1 - min(0.95, x) if neg else 1 + x)
-    if capped:
+    if param.startswith("turn"):  # the turn is a share of his arm's whole turn: never above 1 (the swing cap may go above)
         new = min(1.0, new)
     want = dict(now)
     want[size] = new
@@ -120,7 +120,7 @@ for raw in open(notes, encoding="utf-8"):
         return math.exp(math.log(m_) + (math.log(max(0.01, v)) - math.log(m_)) / t)
     t_min, t_giga = (am - pos["min"]) / am, (pos["giga"] - am) / (1 - am)
     lo_n, hi_n = end(want["min"], t_min), end(want["giga"], t_giga)
-    if capped:
+    if param.startswith("turn"):
         lo_n, hi_n, m_ = min(1.0, lo_n), min(1.0, hi_n), min(1.0, m_)
     lo_n, hi_n = max(0.01, lo_n), max(0.01, hi_n)
     if pos["min"] == 0.0 and pos["giga"] == 1.0:   # old behaviour exactly: only the asked key (and the _med pin) are written
