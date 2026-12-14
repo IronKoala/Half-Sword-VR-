@@ -1,0 +1,6 @@
+# Round 4 (75b7bdf0+): cut back-step allowed while he holds mid-strike; test placements wait out a step (and no step
+# right after one); step rows log his pelvis next to the capsule. Two cut and two thrust cases, new keys on.
+cut_new_r4a|steps-cuts.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=7
+cut_new_r4b|steps-cuts.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=7
+thrust_new_r4a|steps-thrusts.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=7
+thrust_new_r4b|steps-thrusts.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=7

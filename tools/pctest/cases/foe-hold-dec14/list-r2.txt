@@ -1,0 +1,4 @@
+# Round 2: thrusts (back-step now also for any blade driven along its length).
+thrust_new_1|steps-thrusts.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=7
+thrust_new_2|steps-thrusts.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=7
+thrust_new_3|steps-thrusts.txt|dev_ai_threat_log=10;test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=7
