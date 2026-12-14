@@ -58,3 +58,11 @@ drives with the solver's inertia, so the drive's real cap = written). Only the c
    per case: flurry tip speed, the "Stamina:" lines' N m against the turn cap, how many ticks were "bounded by his arm's caps",
    and HoldSpike count. Write docs/research/pghcej/round2.md on claude/project-thread-pghcej (not the test branch), push, report.
    Wait for other test games to close first (one test game at a time). Then keep polling this file.
+
+ROUND 3 (10:05Z): step 3 of Matthew's approved plan, drop the compensations tuned to the inflated flat (x3 scale, gate 0, give-back).
+Same combo dll 01E136AB (test branch 0229fa10), same copy, his ini as -BaseIni (overrides are on the case lines; his ini stays
+untouched). NO INSTALL. Run in this order: stamina-cost\list-r3a.txt (cap off, scale 1, gate 10), list-r3b.txt (+ no give-back,
+pose_stamina_cap_power=0), list-r3c.txt (cap on, scale 1, gate 10). The weight thread holds the slot for us; one game at a time.
+Same table as round 2 (stamina left after the flurry vs flat: min arming ~98, med arming 83, giga 100, med mace 0-15; also hold and
+single-cut burn, which must stay near free), plus the Stamina: lines' share of force vs torque per case. docs/research/pghcej/round3.md,
+push, report. Then keep polling.
