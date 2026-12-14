@@ -24,3 +24,26 @@ Replays: any replay CSV whose window covers log t 2490-2525 (Mods\HalfSwordVR\re
 3. Send the thread a short message: commit id, file list with line counts, and nothing else.
 4. Then keep polling this file on the branch (git fetch origin claude/project-thread-30kwe8 every ~3 min, up to 4 hours)
    for ROUND 2 and run it when it appears.
+
+ROUND 2: BUILD + RIG TEST THE FIX (install if it passes).
+Tip adds pose_fist_clear_moving (default 1): make_fist waits while the fist's 13 cm ball would be inside anything that
+simulates physics (door leaf, loose prop), found by a short sphere sweep on the Visibility channel that looks through
+walls/floors, him, creatures and weapons. New test aid: hsvr.hand_to_scenery <side> <cm> class:<class>:<component>.
+1. Find the door's class path (the class of BP_Door_Gate_A_001_C, e.g. /Game/.../BP_Door_Gate_A_001.BP_Door_Gate_A_001_C)
+   from your private game-file notes, put it in place of DOORCLASS in tools/pctest/cases/door-fist/steps-*.txt, commit, push.
+   Also from the notes, in plain words in the report: which collision channels the door leaf ("Door" component) blocks
+   (Visibility?), and what the fist's Sphere collision responds to.
+2. Build the tip (existing build folder, msbuild -m:4).
+3. run-suite.ps1 -List tools\pctest\cases\door-fist\list.txt (Half Sword closed, one test game at a time).
+   Per case report: pass/fail per expect, and verbatim from the case log every "Fist:" line, every "Blocker: hit other
+   BP_Door" line (impulses), the hand_to_scenery Script lines, and the spawn line.
+   If no "slaps: open-hand fist" line appears in door_pat_old or door_pat_away (the shake too slow), change fake_jitter 12 to
+   20 in all three steps files, push, and run again. If the door can't be placed (spawn/hand_to_scenery says none/no
+   surface), report the lines and stop there.
+4. INSTALL only if door_pat passes (fists_made 0, fist_waits_moving > 0) and door_pat_away makes fists: Half Sword closed;
+   first merge the LATEST INSTALLED branch at that moment (memory/announcements; at queue time claude/project-thread-mo5qop
+   087be8e8 or newer) into the tip if not already in it, rebuild; back up dll + save to
+   HSVR-Private\backup-<UTC>-install-30kwe8-<commit8>; copy main.dll; his ini untouched (the new key defaults on in code).
+   Standing authorization: cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf. Report the dll SHA1 + CRC and commit.
+   Otherwise do not install; report why.
+5. Commit per-case extracts under tools/pctest/evidence/30kwe8/r2/ (check_private.py must pass), push, report.
