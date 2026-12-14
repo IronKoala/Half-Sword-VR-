@@ -1,0 +1,4 @@
+
+ROUND 16 (housekeeping, no build, no run): history was rewritten on origin. In C:\dev\hsvr-0m92i2: git fetch origin; git branch pre-rewrite-backup;
+git reset --hard origin/claude/project-thread-0m92i2; git config core.hooksPath tools/hooks. Private files now live in Codex\HSVR-Private.
+Then stop polling this queue (the thread's work is done). No evidence file needed.
