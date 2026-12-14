@@ -66,3 +66,6 @@ pose_stamina_cap_power=0), list-r3c.txt (cap on, scale 1, gate 10). The weight t
 Same table as round 2 (stamina left after the flurry vs flat: min arming ~98, med arming 83, giga 100, med mace 0-15; also hold and
 single-cut burn, which must stay near free), plus the Stamina: lines' share of force vs torque per case. docs/research/pghcej/round3.md,
 push, report. Then keep polling.
+
+INSTALL CANCELLED (10:16Z, Matthew's new install rules): do NOT install anything from this queue, even if a round passes. Installs
+now go in batches through a candidate branch the coordinator sets up. Finish ROUND 3 (test-only), report, keep polling.
