@@ -1,0 +1,10 @@
+# strap-push: name|steps. flat_* set input_mode keyboard inside.
+flat_small|steps-flat_small.txt
+flat_med|steps-flat_med.txt
+flat_big|steps-flat_big.txt
+vr_small|steps-vr_small.txt
+vr_med|steps-vr_med.txt
+vr_big|steps-vr_big.txt
+vrc_small|steps-vrc_small.txt
+vrc_med|steps-vrc_med.txt
+vrc_big|steps-vrc_big.txt

@@ -15594,14 +15594,16 @@ namespace
         return since >= ease ? 0.0 : 1.0 - since / ease;
     }
 
-    // Test (dev_script "hsvr.weapon_push <me|foe> <side 0|1> <N> <cm from the grip> <seconds>"): a steady push of <N> newtons on
+    // Test (dev_script "hsvr.weapon_push <me|mec|sm|smc|foe> <side 0|1> <N> <cm from the grip> <seconds>"): a steady push of <N> newtons on
     // a held weapon, sideways to its holder (his right, square to the blade), at <cm> along it from his hand toward its centre of
     // mass, every tick for <seconds>. Blade-on-blade research (Matthew 2026-12-09: who wins when two blades meet): the same push on
     // the VR hold, on flat Half Sword's own hold (input_mode keyboard), and on a foe's (the game's), so how far each gives is
     // measured, not guessed. The pushed point is a fixed point of the weapon; its travel is taken against the holder's capsule.
+    // sm / smc: the shield strapped on that forearm by the mod (g_mount), smc also as touching a foe; flat's strapped shield is its Weapon <S> (me).
     struct WeaponPushTest
     {
-        bool on = false, foe = false, contact = false; // contact: "mec" = his weapon also counts as touching a foe (pose_contact_flat)
+        bool on = false, foe = false, contact = false; // contact: "mec" / "smc" = his weapon also counts as touching a foe (pose_contact_flat)
+        bool mount = false;                            // "sm" / "smc": the shield strapped on that forearm (the mod's mount), not Weapon <S>
         int side = 1;
         double n = 0.0, cm = 0.0, until = 0.0, started = 0.0;
         UObject* base = nullptr;
@@ -15633,7 +15635,8 @@ namespace
         using namespace hsvr;
         if (!g_push.on) return;
         UObject* holder = g_push.foe ? joint_torque_foe(pawn) : pawn;
-        UObject* weapon = holder ? object_property(holder, g_push.side == 0 ? STR("Weapon L") : STR("Weapon R")) : nullptr;
+        UObject* weapon = g_push.mount ? (holder == pawn ? g_mount[g_push.side].weapon : nullptr)
+                                       : holder ? object_property(holder, g_push.side == 0 ? STR("Weapon L") : STR("Weapon R")) : nullptr;
         UObject* base = weapon ? object_property(weapon, STR("BaseMesh")) : nullptr;
         UObject* mesh = holder ? object_property(holder, STR("Mesh")) : nullptr;
         double now = now_seconds();
@@ -45625,7 +45628,8 @@ namespace
                 {
                     g_push = WeaponPushTest{};
                     g_push.foe = who[0] == 'f';
-                    g_push.contact = std::string(who) == "mec";
+                    g_push.contact = std::string(who) == "mec" || std::string(who) == "smc";
+                    g_push.mount = who[0] == 's';
                     g_push.side = side == 0 ? 0 : 1;
                     g_push.n = n;
                     g_push.cm = cm;
@@ -45634,7 +45638,7 @@ namespace
                     g_push_peak_cm = -1.0, g_push_end_cm = -1.0, g_push_peak_deg = -1.0, g_push_end_deg = -1.0, g_push_grip_cm = -1.0;
                 }
                 else
-                    HSVR_LOG("Script: hsvr.weapon_push: needs <me|foe> <side> <N> <cm> <seconds>");
+                    HSVR_LOG("Script: hsvr.weapon_push: needs <me|mec|sm|smc|foe> <side> <N> <cm> <seconds>");
                 continue;
             }
             if (entry.command.rfind("hsvr.joint_torque ", 0) == 0)
