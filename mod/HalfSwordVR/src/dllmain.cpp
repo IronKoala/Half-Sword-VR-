@@ -40635,7 +40635,7 @@ namespace
                     // body nearest any of those spots
                     const std::vector<hsvr::Vec3>& ats = found_at[fi];
                     wchar_t w[64];
-                    std::swprintf(w, 64, L" @%.0f-%.0f cm", hsvr::length(ats.front() - a), hsvr::length(ats.back() - a));
+                    std::swprintf(w, 64, L" at %.0f-%.0f cm", hsvr::length(ats.front() - a), hsvr::length(ats.back() - a));
                     text += w;
                     if (class_name_starts(o, STR("SkeletalMeshComponent")) || class_name_starts(o, STR("PoseableMeshComponent")))
                     {
