@@ -38233,6 +38233,11 @@ namespace
             else
             {
                 // Off a ledge, or coming down from a jump: gravity from where he was.
+                if (!own_air)
+                    HSVR_LOG("Capsule height (own): off his floor %.1f: middle trace from %.1f %s %.1f%s; feet: left %ls %.2f s ago at %.1f, right %ls %.2f s ago at %.1f",
+                             own_floor, trace_from, floor ? "found" : "found nothing", floor ? floor_z : 0.0, forced_miss ? " (test: forced miss)" : "",
+                             object_alive(g_foot_floor[0]) ? g_foot_floor[0]->GetName().c_str() : STR("nothing"), t_now - g_foot_floor_t[0], g_foot_floor_z[0],
+                             object_alive(g_foot_floor[1]) ? g_foot_floor[1]->GetName().c_str() : STR("nothing"), t_now - g_foot_floor_t[1], g_foot_floor_z[1]);
                 own_air = true; g_own_in_air = own_air;
                 own_fall_v = (std::min)(1500.0, own_fall_v + 980.0 * dt);
                 keep.z = prev - own_fall_v * dt;
