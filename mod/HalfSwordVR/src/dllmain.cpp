@@ -10177,6 +10177,8 @@ namespace
             willies.erase(std::remove_if(willies.begin(), willies.end(), [](UObject* o) { return gone(o); }), willies.end());
         });
         (void)list_tracked;
+        std::vector<UObject*> gear;
+        own_gear(pawn, gear);
         static double listed = -10.0;
         weapons_from_parts(pawn, weapons);
         if (now - listed > 1.0)
@@ -10185,16 +10187,66 @@ namespace
             willies.clear();
             find_all_of(STR("Willie_BP_C"), willies);
         }
+        // Every other loose physics thing near his legs, too (Dec 13 evening marker M8, the Arena Pit bridge: "when I try to step on
+        // it, I just push the bridge away"; a still posed foot_l threw a plank 62 cm at 3 m/s, impulse 22628, in the rig): his posed
+        // legs are kinematic, so whatever they touch is shoved as by a wall, where his flat legs push with their own weight. His feet
+        // still stand on it (the floor trace) and press it with his weight (feet_press_floor). Matthew 2026-11-24: "I dont want
+        // willies feet kicking stuff around".
+        std::vector<UObject*> things;
+        {
+            static UObject* cdo = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__KismetSystemLibrary"));
+            Call ov(cdo, STR("SphereOverlapComponents"));
+            FProperty* ot = cdo ? ov.param(STR("ObjectTypes")) : nullptr;
+            FProperty* out = cdo ? ov.param(STR("OutComponents")) : nullptr;
+            if (ot && out)
+            {
+                static uint8_t types[32];
+                for (int i = 0; i < 32; ++i) types[i] = (uint8_t)i;
+                ov.object(STR("WorldContextObject"), pawn);
+                ov.three(STR("SpherePos"), mid.x, mid.y, mid.z);
+                ov.number(STR("SphereRadius"), 80.0 + cfg.pose_legs_pass_loose_cm);
+                RawArray* list = reinterpret_cast<RawArray*>(ov.buffer.data() + ot->GetOffset_Internal());
+                list->Data = reinterpret_cast<void**>(types);
+                list->Num = list->Max = 32;
+                ov.run();
+                RawArray* found = reinterpret_cast<RawArray*>(ov.buffer.data() + out->GetOffset_Internal());
+                std::vector<UObject*> comps;
+                for (int32_t i = 0; i < found->Num && found->Data; ++i) comps.push_back(reinterpret_cast<UObject*>(found->Data[i]));
+                found->Data = nullptr;
+                found->Num = found->Max = 0;
+                list->Data = nullptr;
+                list->Num = list->Max = 0;
+                static const FName none_bone = FName(STR("None"), FNAME_Add);
+                for (UObject* c : comps)
+                {
+                    if (!c || !is_a(c, STR("StaticMeshComponent"))) continue;
+                    Call owner_call(c, STR("GetOwner"));
+                    owner_call.run();
+                    UObject* owner = owner_call.object_result();
+                    if (!owner || owner == pawn || is_a(owner, STR("ModularWeaponBP_C")) || is_a(owner, STR("Pawn"))) continue;
+                    if (std::find(things.begin(), things.end(), owner) != things.end() || std::find(gear.begin(), gear.end(), owner) != gear.end()) continue;
+                    Call sim(c, STR("IsSimulatingPhysics"));
+                    sim.name(STR("BoneName"), none_bone);
+                    FProperty* sp = sim.run() ? sim.param(STR("ReturnValue")) : nullptr;
+                    if (!(sp && *(sim.buffer.data() + sp->GetOffset_Internal()))) continue; // the floor, walls, static props
+                    things.push_back(owner);
+                }
+            }
+        }
         bool kicking = g_feet[0].kicking || g_feet[1].kicking;
         double within = cfg.pose_legs_pass_loose_cm;
         UClass* cls = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, STR("/Script/Engine.PhysicsConstraintComponent"));
-        std::vector<UObject*> gear;
-        own_gear(pawn, gear);
         std::unordered_set<UObject*> seen;
-        for (UObject* w : weapons)
+        std::vector<UObject*> candidates = weapons;
+        for (UObject* t : things) candidates.push_back(t);
+        for (UObject* w : candidates)
         {
             if (!w || gone(w) || w->GetName().rfind(STR("Default__"), 0) == 0) continue;
-            UObject* base = object_property(w, STR("BaseMesh"));
+            const bool weapon = std::find(weapons.begin(), weapons.end(), w) != weapons.end();
+            UObject* base = weapon ? object_property(w, STR("BaseMesh")) : nullptr;
+            if (!weapon)
+                for (UObject* c : static_parts_of(w))
+                    if (physics_collides(c)) { base = c; break; }
             if (!base) continue;
             Vec3 bp = component_location(base);
             // Far off (a weapon is at most ~2 m long): not looked at closely.
