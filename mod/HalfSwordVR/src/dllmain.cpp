@@ -26376,6 +26376,14 @@ namespace
     // pose_grab_load_flat: a loose object's weight on his hand (N, world), eased over pose_grab_load_force_s. (A held body hangs on the
     // game's joint as flat's arm spring instead, body_flat_spring: reading that joint's force back on a posed hand swung the hand,
     // lift rounds 4-5.)
+    // The physics step a joint's GetConstraintForce is per: the frame's world delta split into substeps of at most 5 ms, at most 16
+    // (3 at 72 fps, 4 at 60, 7 at 30). The joint gives the LAST substep's impulse, so N = force / 100 / this step, not / the frame
+    // (lift round 3; weight ladder Dec 14: still holds read 1/N of the weight when divided by the frame).
+    double physics_substep_s(double fdt)
+    {
+        if (!(fdt > 1e-4)) fdt = 1.0 / 72.0;
+        return fdt / (std::min)(16, (std::max)(1, (int)std::ceil(fdt / 0.005 - 1e-6)));
+    }
     hsvr::Vec3 g_grab_force_lp[2];
     double g_grab_force_t[2] = {-1.0, -1.0}, g_grab_substep[2] = {0.005, 0.005};
     double g_grab_flat_sag_cm[2] = {0.0, 0.0}, g_grab_force_n[2] = {0.0, 0.0}; // test measures
@@ -26384,10 +26392,8 @@ namespace
         using namespace hsvr;
         UObject* pawn = g_pose.pawn;
         double now = now_seconds();
-        double fdt = pawn ? world_delta_seconds(pawn) : -1.0;
-        if (!(fdt > 1e-4)) fdt = 1.0 / 72.0;
-        // The physics step the game's joint forces are per (substeps of at most 5 ms; lift round 3: N = force / (substep x 100)).
-        g_grab_substep[side] = fdt / (std::min)(16, (std::max)(1, (int)std::ceil(fdt / 0.005 - 1e-6)));
+        // The physics step the game's joint forces are per (lift round 3: N = force / (substep x 100)).
+        g_grab_substep[side] = physics_substep_s(pawn ? world_delta_seconds(pawn) : -1.0);
         Vec3 F{0.0, 0.0, -kg * 9.81};
         double dt = now - g_grab_force_t[side];
         if (g_grab_force_t[side] < 0.0 || !(dt > 0.0) || dt > 0.5) g_grab_force_lp[side] = F;
@@ -26790,15 +26796,17 @@ namespace
                          whole * 9.81 / (std::max)(1.0, k) * 100.0, length(g.ctl_p - hp), g.ctl_p.z - hp.z, past, length(x1 - held));
         }
     }
-    // What one of the hold's joints carries, as GetConstraintForce gives it (the game's own unit: an impulse per physics step,
-    // kg cm/s and kg cm^2/s; stamina_calibration.md 1.2), and in N / N m over this frame's step for the log.
+    // What one of the hold's joints carries, as GetConstraintForce gives it (the game's own unit: an impulse per physics substep,
+    // kg cm/s and kg cm^2/s; stamina_calibration.md 1.2), and in N / N m over that substep (physics_substep_s). Until Dec 14 this
+    // divided by the whole frame, so N and N m read 1/3 (72 fps) to 1/7 (30 fps) of the real load: the arm cap (arm_part) almost
+    // never bit, and the HoldSpike gate and every logged N / N m were low by that much and changed with frame rate.
     struct JointLoad
     {
         double lin = 0.0, ang = 0.0; // game units
         double force_n = 0.0, torque_nm = 0.0;
         bool ok = false;
     };
-    JointLoad joint_load(UObject* con, double dt)
+    JointLoad joint_load(UObject* con)
     {
         JointLoad l;
         if (!con) return l;
@@ -26807,7 +26815,7 @@ namespace
         l.ok = true;
         l.lin = hsvr::length(f.vec(STR("OutLinearForce")));
         l.ang = hsvr::length(f.vec(STR("OutAngularForce")));
-        double step = (std::max)(1.0 / 240.0, dt);
+        const double step = physics_substep_s(g_pose.pawn ? world_delta_seconds(g_pose.pawn) : -1.0);
         l.force_n = l.lin / 100.0 / step;
         l.torque_nm = l.ang / 1e4 / step;
         return l;
@@ -27346,7 +27354,7 @@ namespace
             g_turn_cap[side] = fd.rot_max, g_turn_full[side] = fd.rot_full, g_turn_need[side] = fa.hold_need;
             m.stretch_cm = length(stretch);
             bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, slide_c, err_l, &pk, &pc);
-            JointLoad jl = joint_load(m.con, h.dt);
+            JointLoad jl = joint_load(m.con);
             {
                 // HoldSpike (Dec 10 5:50 AM playtest, giga "drains fastest"): the joint has read up to 10-27x the turn its drive may
                 // make (rot_max), one tick at a time, and the game's stamina rule charges it x100. Each such tick, with what moved.
@@ -27666,7 +27674,7 @@ namespace
         out.turns = true;
         if (flat)
         {
-            JointLoad l1 = joint_load(m.con, h.dt), l2 = joint_load(o.con, h.dt);
+            JointLoad l1 = joint_load(m.con), l2 = joint_load(o.con);
             g_hold_load[side] = arm_part(l1, fd1.pos_max, fd1.rot_max);
             g_hold_load[s2] = arm_part(l2, fd2.pos_max, fd2.rot_max);
             g_hold_arm_caps[side][0] = fd1.pos_max, g_hold_arm_caps[side][1] = fd1.rot_max;
