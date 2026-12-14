@@ -37,4 +37,4 @@ claude/project-thread-ppsaag 873eafba (installed A9B804C0, coordinator 06:34Z), 
    HSVR-Private\backup-<UTC>-install-c6c8qm-<commit8>, copy main.dll, ini untouched (pose_stuck_rearm_cm_s has a code default);
    standing authorization cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf. Report the dll SHA1 + CRC and commit, then stop polling.
 
-STOP (06:54Z: Matthew dropped all door work; paused, no tests, no install).
+RESUMED 06:55Z: Matthew wants this fix ("Both of those fixes are good"). Run ROUND 1 now, then report "passes, ready" and wait for INSTALL GO.
