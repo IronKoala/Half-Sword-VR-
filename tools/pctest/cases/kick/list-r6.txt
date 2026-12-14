@@ -1,0 +1,13 @@
+# Thread mo5qop round 6: kicks flat vs VR at 55/70/90 cm, twice each, every Deal Complex Damage call logged
+kick6_flat_55_a|steps-kick6_flat_55.txt
+kick6_vr_55_a|steps-kick6_vr_55.txt
+kick6_flat_70_a|steps-kick6_flat_70.txt
+kick6_vr_70_a|steps-kick6_vr_70.txt
+kick6_flat_90_a|steps-kick6_flat_90.txt
+kick6_vr_90_a|steps-kick6_vr_90.txt
+kick6_flat_55_b|steps-kick6_flat_55.txt
+kick6_vr_55_b|steps-kick6_vr_55.txt
+kick6_flat_70_b|steps-kick6_flat_70.txt
+kick6_vr_70_b|steps-kick6_vr_70.txt
+kick6_flat_90_b|steps-kick6_flat_90.txt
+kick6_vr_90_b|steps-kick6_vr_90.txt

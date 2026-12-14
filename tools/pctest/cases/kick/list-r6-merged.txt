@@ -1,0 +1,4 @@
+# Thread mo5qop round 6 install check: VR kicks at 55/70 cm on the build merged with the installed branch
+kick6_vr_55_m|steps-kick6_vr_55.txt
+kick6_vr_70_m|steps-kick6_vr_70.txt
+kick6_flat_70_m|steps-kick6_flat_70.txt

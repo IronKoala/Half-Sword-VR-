@@ -1,0 +1,3 @@
+# Thread mo5qop round 4: knee meter inputs, 30 s standing, VR vs flat
+kneein_vr|steps-kneein_vr.txt
+kneein_flat|steps-kneein_flat.txt

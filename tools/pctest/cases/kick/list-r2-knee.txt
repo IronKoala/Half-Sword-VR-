@@ -1,0 +1,3 @@
+# Thread mo5qop round 2: knee strain, standing 120 s then walking 60 s, VR vs flat
+knee_vr|steps-knee_vr.txt
+knee_flat|steps-knee_flat.txt

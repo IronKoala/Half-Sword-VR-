@@ -1081,6 +1081,7 @@ namespace hsvr
         num("pose_swivel_smooth_s", c.pose_swivel_smooth_s);
         num("pose_forearm_twist_share", c.pose_forearm_twist_share);
         flag("pose_feet_free_on_kick", c.pose_feet_free_on_kick);
+        flag("pose_kick_leg_physics", c.pose_kick_leg_physics);
         num("pose_feet_kick_free_s", c.pose_feet_kick_free_s);
         num("pose_foot_sole_clear_cm", c.pose_foot_sole_clear_cm);
         num("pose_foot_press_weight", c.pose_foot_press_weight);
