@@ -74,14 +74,19 @@ for raw in open(notes, encoding="utf-8"):
         continue
     kind, size, param, change = raw.split()
     asked = param
-    if kind in turn_kinds and param in ("trail", "trail_two"):
+    if param == "droop":  # Dec 13 droop test: a still hold sags by its weight / the turn STIFFNESS (the cap never binds there),
+        param = "trail"   # so "+X% droop" = trail stiffness / (1 + X), as asked (no --gain, never routed to turn)
+        x_raw_droop = True
+    else:
+        x_raw_droop = False
+    if not x_raw_droop and kind in turn_kinds and param in ("trail", "trail_two"):
         param = "turn" if param == "trail" else "turn_two"
     ks, kb, km = keys(kind, param)
     lo, hi, mid = get(ks, 1.0), get(kb, 1.0), get(km, -1.0)
     now = {"min": effective(lo, hi, mid, 0.0), "med": effective(lo, hi, mid, am), "giga": effective(lo, hi, mid, 1.0)}
     x = float(change.strip("+-%")) / 100.0
     capped = param.startswith("cap") or param.startswith("turn")
-    if not capped:
+    if not capped and not x_raw_droop:
         x *= gain.get(param[:-4] if param.endswith("_two") else param, 1.0)
     new = now[size] * (1 - x) if param.startswith("cap") else now[size] / (1 + x)
     if capped:
