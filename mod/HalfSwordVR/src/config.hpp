@@ -565,9 +565,47 @@ namespace hsvr
         // How far his sidestep off your point's line goes (cm, sprinted, away from the side the point is on); 0 = only the
         // game's circle strafe, which in a close fight moves him ~5 cm in 0.8 s (Dec 13 playtest: no sidestep seen).
         double foe_point_side_cm = 80.0;
+        // His MaxAcceleration (cm/s2) while he steps off a blade's line; the game gives Willies 200, too little to turn a walk
+        // into a sideways step before the blade lands (rig Dec 14: 1-16 cm in the first 0.3 s). 0 = the game's own.
+        double foe_side_accel = 1500.0;
+        // How often his sidestep's spot is asked of his path following again (s; 0 = every tick, so his own path loop can't take it back).
+        double foe_side_reask_s = 0.0;
         // While he beats your point aside his weapon hand is raised (the AI's own Activate R/L Hand), so the sweep moves
         // his weapon; his AI lowers it whenever its own guard conditions lapse (Dec 13: hand down on 81% of beats).
         bool foe_point_beat_hands = true;
+        // Every blow that is not your point (a cut, a swing) is answered the same way (Matthew 2026-12-14: "the knights aren't
+        // sidestepping, leaning, and blocking / parrying. It seems like they're only doing one of those"): a foe on his feet
+        // does as many answers at once as his Weapon Skill gives (1 below foe_point_two_skill, 2 from it, all 3 from
+        // foe_point_three_skill) out of parry, step off the blade's line (the same sprint as for your point) and bob and weave
+        // (with a parry it is the body lean alone, so his hands stay up). 0 = the Dec 10 single roll: lean + parry, or a slip,
+        // or a parry, never a step.
+        bool foe_answers_cuts = true;
+        // Blade & Sorcery's close-range defence for Willies (Matthew 2026-12-14 02:24Z: "I like A, but we need to make sure that they
+        // can still attack. They need to be able to pick whether to sidestep, lean, parry, block, riposte, or just outright attack,
+        // all on the fly"). Inside his own reach the game locks a Willie into attack mode (Attack Intent floored at 1); B&S's
+        // NPC instead weighs each incoming blow (BrainModuleMelee/Defense, Medium brain):
+        // foe_hold_attack 1 = every blow coming at him (cut or thrust) is a choice: he HOLDS (guards it, plus his other answers
+        // by skill: step off its line, lean, back-step from a thrust) with chance = danger, else he ATTACKS into it (his swing
+        // starts now). Danger = InverseLerp(foe_hold_speed_min, foe_hold_speed_max, the blade's speed at him) x 2 (B&S doubles it
+        // for a blow on course; one-hand stance 2.5-6 m/s). For foe_hold_hurt_s after he lost health he never holds (B&S 0.75 s).
+        // 0 = the previous rule (every cut answered, never an attack choice).
+        bool foe_hold_attack = true;
+        double foe_hold_speed_min = 250.0;
+        double foe_hold_speed_max = 600.0;
+        double foe_hold_hurt_s = 0.75;
+        // Back-step from a thrust on course (B&S TryToDodge, backward only): chance per physics step 0.5 at full health to 1 at
+        // 60% health lost, rolled every step while the thrust is <= 0.56 s away, so near-certain; here one roll of
+        // 1 - (1 - p)^foe_back_step_rolls. He sprints foe_back_step_cm straight away from you (the sidestep's machinery). 0 = off.
+        double foe_back_step_cm = 80.0;
+        double foe_back_step_rolls = 25.0;
+        // A blow of yours that met his weapon or hands and never his body: he counter-attacks with this chance (B&S Medium ~0.85,
+        // "riposte from guard"). 0 = only the old parry riposte (Parry Rate >= 0.25 x skill).
+        double foe_riposte_block_chance = 0.85;
+        // His own swing meets your weapon while he strikes (B&S Medium, first block): recoil (his attack dropped and he guards for
+        // foe_recoil_s) / abort (attack dropped) / else chain straight into a new swing. 0/0 = always chain.
+        double foe_blocked_recoil = 0.15;
+        double foe_blocked_abort = 0.12;
+        double foe_recoil_s = 0.6;
         // A tip pointed at a foe (within pose_vr_stance_deg) within this of his body line counts as a blade in his space
         // (a thrust ready to go); 0 = off.
         // Foe defence beyond flat (Matthew 2026-12-10 13:48Z chose "Both": parry + riposte, and slip up close).
@@ -1385,6 +1423,10 @@ namespace hsvr
         double joint_break_min_s = 0.5;
         // Every other Willie's body hits (impulse, health, consciousness, what hit him), when they change.
         bool log_body_hits = true;
+        // Every Get Damage on another Willie that changes his Health/Consciousness/Neck or Head Health, or has raw >= 100:
+        // the game's own inputs (raw, cutting power, part, bone, what hit him) and what it did ('FoeDamage:' lines). Read only,
+        // flat and VR alike (the flat reference for how much a blow does).
+        bool log_foe_damage = true;
         // 1 = the game's grab joint is made soft (a capped spring, B&S-like) 0.25 s after it latches, so
         // the tracked hand no longer pulls on it without limit (the game lets go when the pull beats
         // his grip strength). 0 = the game's own joint.
