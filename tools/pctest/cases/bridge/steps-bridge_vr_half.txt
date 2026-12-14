@@ -10,4 +10,4 @@
 10.4:hsvr.expect player_moved >= 0 (record) how far he walked (cm)
 10.4:hsvr.expect foot_hits >= 0 (record) foot hits
 10.4:hsvr.expect plank_speed_max >= 0 (record) fastest plank, m/s
-10.4:hsvr.expect plank_moved_max >= 0 (record) planks pushed from where they lay, cm
+10.4:hsvr.expect plank_moved_max < 10 planks pushed from where they lay, cm (flat walking over it: 1-7; before the fix VR shoved the board 139 cm)

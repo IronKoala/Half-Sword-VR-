@@ -1,0 +1,6 @@
+# The fix (legs pass through loose physics things): VR half-stick walk onto the board (before: board shoved 139 cm ahead of him,
+# 94 foot hits), full-stick, and the flat half-speed reference.
+bridge_flat_half|steps-bridge_flat_half.txt
+bridge_vr_half|steps-bridge_vr_half.txt
+bridge_vr_half_b|steps-bridge_vr_half.txt
+bridge_vr|steps-bridge_vr.txt
