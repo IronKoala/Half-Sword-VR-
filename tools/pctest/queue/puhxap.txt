@@ -65,3 +65,5 @@ ROUND r5: two_hand_head_70 REGRESSION (coordinator 2026-12-14 06:14Z): passed 4/
    6351f9f2 (459c1d merge), 5a5f12b0 (mo5qop merge), 968ce3b7 (6c5lju merge). Binary search: start with 6351f9f2; if it passes >= 3/4
    try 5a5f12b0, else df286c7e; continue until the first failing commit. Report each commit's pass count and dll SHA1.
 3. Evidence to evidence/puhxap/r5/ (README with the table + per failing run the lines from step 1). Push, report, poll for r6.
+
+ROUND r6: STOP. (r5: not a code regression; the test copy save differs.) End the session.
