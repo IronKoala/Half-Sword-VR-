@@ -7,7 +7,8 @@ param(
   [int]$Chunk = 8,                                 # cases per launch
   [int]$QuietSeconds = 60,                         # no compiler for this long before a chunk starts
   [int]$OtherGames = 1,                            # this many other Half Swords may run (one other game left cases at ~70 fps; three fell to 5-60)
-  [string]$Mine = ""                               # wildcard of own test copies whose games are not "busy" (two own drivers side by side), e.g. C:\HSTest\WL*
+  [string]$Mine = "",                              # wildcard of own test copies whose games are not "busy" (two own drivers side by side), e.g. C:\HSTest\WL*
+  [string]$GameArgs = ""                           # run-suite.ps1 -GameArgs: more arguments on the game's command line (experiments)
 )
 # Runs a ladder on a busy PC (Dec 13: other sessions' builds pushed most cases below 65 fps = SLOW, not counted).
 # Before each chunk it waits until no cl.exe / link.exe has run for QuietSeconds, then runs the cases that have no
@@ -48,7 +49,8 @@ while ($true) {
   $cl = Join-Path $listDir "chunk-$tag-$n.txt"   # git-ignored scratch (removed at the end)
   Set-Content $cl (@($header) + $part) -Encoding ascii
   Write-Host ("chunk {0}: {1}" -f $n, (($part | ForEach-Object { ($_ -split '\|')[0] }) -join ", "))
-  & powershell -NoProfile -File "$here\run-suite.ps1" -List $cl -Dll $Dll -Copy $Copy -BaseIni $BaseIni -Out "$Root\chunk$n" -NoConfirm *>&1 |
+  $extra = @(); if ($GameArgs) { $extra = @("-GameArgs", $GameArgs) }   # (an empty value would be dropped by -File)
+  & powershell -NoProfile -File "$here\run-suite.ps1" -List $cl -Dll $Dll -Copy $Copy -BaseIni $BaseIni -Out "$Root\chunk$n" -NoConfirm @extra *>&1 |
     Where-Object { "$_" -match '__|ERROR|PENDING|done' } | ForEach-Object { Write-Host "  $_" }
   Copy-Item $cl "$Root\chunk$n\list.txt" -Force -ErrorAction SilentlyContinue; Remove-Item $cl -ErrorAction SilentlyContinue
   if (Test-Path "$Root\STOP") { Write-Host "STOP file: ending"; break }
