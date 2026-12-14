@@ -2472,6 +2472,7 @@ namespace
     bool hand_on_weapon(int side, const hsvr::Config& cfg, hsvr::Vec3& target, hsvr::Quat& hand_rot);
     bool mount_arm_ride(int side, const hsvr::Config& cfg, bool posed, bool hand_taken, hsvr::Vec3& target, hsvr::Quat& hand_rot);
     bool hand_on_grab(int side, const hsvr::Config& cfg, hsvr::Vec3& target, hsvr::Quat& hand_rot);
+    bool hand_on_flat_spring_body(int side); // a hand holding a body or object on flat's arm spring
     bool hand_rides_grab(int side);
     bool hand_on_scenery(int side); // the hand is pinned on fixed scenery (a world grab)
     bool hand_has_weapon(int side); // the game's hold has a weapon in this hand (his fist doesn't count)
@@ -4399,6 +4400,7 @@ namespace
             // (It used to stop at his straight arm's end, on the idea that the spring's reach term holds the load there; it doesn't:
             // past his reach the spring only pulls as hard as his arm, so a heavy or retreating Willie hung 10-47 cm past his reach
             // while the drawn hand stopped short of him, "like a foot away from his body", Dec 13 evening log 1794-1835.)
+            if (cfg.dev_grab_flat_no_stretch && hand_on_flat_spring_body(side)) stretch_max = 1.0; // test A/B: the old stop at his arm's length
             stretch = d > hi ? (std::min)(d, hi * stretch_max) / hi : 1.0;
             D = (std::min)((std::max)(d, lo), hi * stretch);
         }
@@ -20330,6 +20332,7 @@ namespace
         return (quat_axis_angle(sa * (1.0 / ang), ang * u) * a).normalized();
     }
     bool disarm_active(int side); // a hand on another Willie's held weapon (the tug)
+    bool hand_on_flat_spring_body(int side) { return (g_wrap[side].on && g_wrap[side].body && body_flat_spring_on(side)) || obj_flat_spring_on(side); }
     bool hand_rides_grab(int side)
     {
         const WrapGrab& g = g_wrap[side];

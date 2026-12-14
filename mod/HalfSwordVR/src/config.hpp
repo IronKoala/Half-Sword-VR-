@@ -254,6 +254,8 @@ namespace hsvr
         // Test A/B only (thread 885n32): 1 = the right hand waits on the game's reel before holding an item the mod's grip took (the
         // old way, which charged the game's hand burn for the joint fighting the item's keep-where-it-lay teleports).
         bool dev_grab_wait_reel = false;
+        // Test: a hand on a body/object on flat's arm spring stops at his arm's length again (the arm doesn't stretch after it).
+        bool dev_grab_flat_no_stretch = false;
         // The pretend headset holds still, looking dev_fake_yaw degrees to the left and
         // dev_fake_pitch degrees up of where it looked when the game started.
         bool dev_fake_still = false;
