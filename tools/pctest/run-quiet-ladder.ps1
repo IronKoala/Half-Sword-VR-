@@ -49,7 +49,7 @@ while ($true) {
   $cl = Join-Path $listDir "chunk-$tag-$n.txt"   # git-ignored scratch (removed at the end)
   Set-Content $cl (@($header) + $part) -Encoding ascii
   Write-Host ("chunk {0}: {1}" -f $n, (($part | ForEach-Object { ($_ -split '\|')[0] }) -join ", "))
-  $extra = @(); if ($GameArgs) { $extra = @("-GameArgs", $GameArgs) }   # (an empty value would be dropped by -File)
+  $extra = @(); if ($GameArgs) { $extra = @("-GameArgs:$GameArgs") }   # one token: -File drops an empty value and reads a value starting with - as a parameter
   & powershell -NoProfile -File "$here\run-suite.ps1" -List $cl -Dll $Dll -Copy $Copy -BaseIni $BaseIni -Out "$Root\chunk$n" -NoConfirm @extra *>&1 |
     Where-Object { "$_" -match '__|ERROR|PENDING|done' } | ForEach-Object { Write-Host "  $_" }
   Copy-Item $cl "$Root\chunk$n\list.txt" -Force -ErrorAction SilentlyContinue; Remove-Item $cl -ErrorAction SilentlyContinue

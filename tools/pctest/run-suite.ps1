@@ -275,12 +275,13 @@ function Run-Launch($group, [string]$run) {
   # The game itself, not the bootstrap (HalfswordUE5.exe drops the show mode), never activated, so it does not take
   # the screen or the keyboard from whatever he is doing (bg.ps1).
   $exe = "$game\HalfswordUE5\Binaries\Win64\HalfSwordUE5-Win64-Shipping.exe"
-  $gameArgs = @("HalfswordUE5")
-  if ($Copy) { $gameArgs += "-UserDir=`"$userDir`"" }
-  if ($Window -eq "offscreen") { $gameArgs += "-RenderOffScreen" }
-  if ($GameArgs) { $gameArgs += $GameArgs }
+  # (not $gameArgs: PowerShell names ignore case, so that was the -GameArgs parameter itself, overwritten and then added twice)
+  $cmdArgs = @("HalfswordUE5")
+  if ($Copy) { $cmdArgs += "-UserDir=`"$userDir`"" }
+  if ($Window -eq "offscreen") { $cmdArgs += "-RenderOffScreen" }
+  if ($GameArgs) { $cmdArgs += $GameArgs }
   $show = $(if ($Window -eq "shown") { [HsvrPc.Bg]::SW_SHOWNOACTIVATE } else { [HsvrPc.Bg]::SW_SHOWMINNOACTIVE })
-  $gamePid = [HsvrPc.Bg]::Start($exe, "`"$exe`" " + ($gameArgs -join " "), (Split-Path $exe -Parent), $show, $false)
+  $gamePid = [HsvrPc.Bg]::Start($exe, "`"$exe`" " + ($cmdArgs -join " "), (Split-Path $exe -Parent), $show, $false)
   [HsvrPc.Bg]::Watch($gamePid)
   $script:mine[$gamePid] = $t0.AddSeconds(-2)
   $left = @()
