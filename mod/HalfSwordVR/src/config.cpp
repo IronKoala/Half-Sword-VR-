@@ -432,6 +432,7 @@ namespace hsvr
         flag("dev_build_forget_builtin", c.dev_build_forget_builtin);
         text("dev_build_game_root", c.dev_build_game_root);
         flag("dev_overswing", c.dev_overswing);
+        flag("dev_inertia_probe", c.dev_inertia_probe);
         num("dev_fake_yaw", c.dev_fake_yaw);
         num("dev_fake_pitch", c.dev_fake_pitch);
         num("dev_fake_scale", c.dev_fake_scale);

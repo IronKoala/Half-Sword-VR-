@@ -265,6 +265,9 @@ namespace hsvr
         // Tests of the unknown-build note: ignore the built-in tested-build list / read the Steam manifest as if the game lived here.
         bool dev_build_forget_builtin = false;
         std::string dev_build_game_root = "";
+        // dev_inertia_probe (tests, logs only): each held weapon's Chaos particle as the solver has it (InvI, the engine's
+        // inertia conditioning, bounds, every joint on it) on pickup and once a second ("InertiaProbe:"). Changes nothing.
+        bool dev_inertia_probe = false;
         bool dev_overswing = false; // tests: measure the weapon's overswing past the hand after the hand stops sharply (hsvr.expect over_*); changes nothing
         double dev_fake_yaw = 0.0;
         double dev_fake_pitch = 0.0;
