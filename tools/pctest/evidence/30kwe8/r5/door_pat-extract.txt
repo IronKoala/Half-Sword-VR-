@@ -1,0 +1,113 @@
+[    7.756] [t27544] Script: first menu on screen at 0.0 s; M+ steps count from here
+[   14.233] [t27544] Script: M+2 s: hsvr.test_room_boot (06:57:11.710 UTC)
+[   14.258] [t27544] Script: game instance Current Play Mode (ByteProperty) was 0, now 1
+[   14.258] [t27544] Script: game instance Free Mode Activated (yes/no) was 0, now 1
+[   14.258] [t27544] Script: game instance Current Game Mode Enum (ByteProperty) was 0, now 1
+[   14.258] [t27544] Script: game instance Current Combat Mode (ByteProperty) was 0, now 1
+[   14.258] [t27544] Script: game instance Current Lose Condition (ByteProperty) was 0, now 0
+[   14.258] [t27544] Script: game instance Free Mode Foes Amount (IntProperty) was 1, now 1
+[   14.258] [t27544] Script: game instance FreeMode Foes Amount Random (yes/no) was 0, now 0
+[   14.258] [t27544] Script: game instance Free Mode Tier (ByteProperty) was 0, now 0
+[   14.258] [t27544] Script: game instance FreeMode Tier Random (yes/no) was 0, now 1
+[   14.258] [t27544] Script: game instance Free Mode Carnage (yes/no) was 0, now 0
+[   14.258] [t27544] Script: game instance Free Mode Brawling (yes/no) was 0, now 0
+[   14.258] [t27544] Script: game instance Free Mode Blossfechten (yes/no) was 0, now 0
+[   14.258] [t27544] Script: game instance FreeMode Multiplayer (yes/no) was 0, now 0
+[   14.267] [t27544] Script: M+4 s: hsvr.test_room_open (06:57:11.745 UTC)
+[   14.663] [t27544] Script: game instance Current Play Mode (ByteProperty) was 1, now 1
+[   14.663] [t27544] Script: game instance Free Mode Activated (yes/no) was 1, now 1
+[   14.663] [t27544] Script: game instance Current Game Mode Enum (ByteProperty) was 0, now 1
+[   14.664] [t27544] Script: game instance Current Combat Mode (ByteProperty) was 1, now 1
+[   14.664] [t27544] Script: game instance Current Lose Condition (ByteProperty) was 0, now 0
+[   14.664] [t27544] Script: game instance Free Mode Foes Amount (IntProperty) was 1, now 1
+[   14.664] [t27544] Script: game instance FreeMode Foes Amount Random (yes/no) was 0, now 0
+[   14.664] [t27544] Script: game instance Free Mode Tier (ByteProperty) was 0, now 0
+[   14.664] [t27544] Script: game instance FreeMode Tier Random (yes/no) was 1, now 1
+[   14.664] [t27544] Script: game instance Free Mode Carnage (yes/no) was 0, now 0
+[   14.664] [t27544] Script: game instance Free Mode Brawling (yes/no) was 0, now 0
+[   14.664] [t27544] Script: game instance Free Mode Blossfechten (yes/no) was 0, now 0
+[   14.664] [t27544] Script: game instance FreeMode Multiplayer (yes/no) was 0, now 0
+[   17.391] [t27544] Script: the asset registry has no /Game/Blueprints/DataAssets/Equipment/Weapons/Modules/Tiers/DA_Equipment_Weapons_Modules_Tier_Lord.DA_Equipment_Weapons_Modules_Tier_Lord
+[   24.422] [t27544] Script: 18 live step(s) from HalfSwordVR_commands.txt, counted from 16.7 s
+[   24.422] [t27544] Script: 17 s: hsvr.case_here door_pat (06:57:21.900 UTC)
+[   24.921] [t27544] Script: 17 s: hsvr.wait room_ready = 1 6 0 room revealed (06:57:22.399 UTC)
+[   25.241] [t27544] Script: 17 s: hsvr.player_immortal (06:57:22.719 UTC)
+[   25.241] [t27544] Script: hsvr.player_immortal: on
+[   25.422] [t27544] Script: 18 s: hsvr.squeeze 0 1 (06:57:22.899 UTC)
+[   25.422] [t27544] Script: hsvr.squeeze 0 1.00
+[   25.422] [t27544] Script: 18 s: hsvr.squeeze 1 1 (06:57:22.899 UTC)
+[   25.422] [t27544] Script: hsvr.squeeze 1 1.00
+[   25.838] [t27544] Script: 18 s: hsvr.squeeze 0 0 (06:57:23.316 UTC)
+[   25.838] [t27544] Script: hsvr.squeeze 0 0.00
+[   25.838] [t27544] Script: 18 s: hsvr.squeeze 1 0 (06:57:23.316 UTC)
+[   25.838] [t27544] Script: hsvr.squeeze 1 0.00
+[   26.338] [t27544] Script: 19 s: hsvr.expect held_r = 0 right hand empty (the test room starts him with a crossbow) (06:57:23.816 UTC)
+[   26.338] [t27544] EXPECT PASS: held_r = 0 (is 0) - right hand empty (the test room starts him with a crossbow)
+[   26.422] [t27544] Script: 19 s: hsvr.spawn /Game/Assets/Environments/Modules/Doors/Blueprint/BP_Door_Gate_A_001.BP_Door_Gate_A_001_C ahead 90 (06:57:23.900 UTC)
+[   26.423] [t27544] Script: hsvr.spawn: BP_Door_Gate_A_001_C /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.BP_Door_Gate_A_001_C_2147481444 at the floor ahead of him (921, 695, 0)
+[   26.423] [t27544] Script: hsvr.spawn:   turned to -172 deg (where he walks: the still head's yaw with the pretend headset, else the control yaw); his actor faces 180 deg
+[   26.424] [t27544] Script: hsvr.spawn:   part Door at (921, 695, 0)
+[   26.424] [t27544] Script: hsvr.spawn:   part KeyPlaque at (919, 695, 154)
+[   26.424] [t27544] Script: hsvr.spawn:   part SM_Env_Modules_Cellar_Door_Handle_A_001 at (913, 729, 85)
+[   26.424] [t27544] Script: hsvr.spawn:   part SM_Env_Modules_Cellar_Door_Lock_A_001 at (915, 746, 91)
+[   26.424] [t27544] Script: hsvr.spawn:   part Door1 at (937, 581, -0)
+[   26.921] [t27544] Script: 19 s: hsvr.actor_call BP_Door_Gate_A_001_C Event Unlock Door (06:57:24.399 UTC)
+[   26.922] [t27544] Script: hsvr.actor_call BP_Door_Gate_A_001_C Event Unlock Door: called on 1 of 1
+[   27.422] [t27544] Script: 20 s: hsvr.arm_move 1 (06:57:24.900 UTC)
+[   27.922] [t27544] Script: 20 s: hsvr.hand_to_scenery 1 -3 class:BP_Door_Gate_A_001_C:Door (06:57:25.400 UTC)
+[   27.923] [t27544] Script: hsvr.hand_to_scenery BP_Door_Gate_A_001_C:Door: 1 found, picked BP_Door_Gate_A_001_C_2147481444 (147 cm)
+[   27.923] [t27544] Script: hsvr.hand_to_scenery: from 3 cm inside (927 664 134) the grab measures 0.0 cm (spot 927 664 134); triangles seen only from outside: -1.0 cm
+[   27.923] [t27544] Script: hsvr.hand_to_scenery 1 -3 class:BP_Door_Gate_A_001_C:Door: was 47.9 cm from it (point 930 664 134, hand 977 671 134), player moved by (-50, -7)
+[   28.424] [t27544] Script: 21 s: hsvr.mark (06:57:25.902 UTC)
+[   28.424] [t27544] Script: hsvr.mark: test counters cleared
+[   28.424] [t27544] Script: 21 s: hsvr.fake_jitter 12 (06:57:25.902 UTC)
+[   28.424] [t27544] Script: hsvr.fake_jitter 12.00 cm
+[   28.465] [t27544] Fist: left hand slaps: open-hand fist (hand swing speed 32)
+[   28.465] [t27544] Fist: class BlueprintGeneratedClass /Game/Assets/Weapons/Blueprints/Built_Weapons/Weapon_Fists.Weapon_Fists_C
+[   28.466] [t27544] Sweep (moving only): met BP_Door_Gate_A_001_C_2147481444.Door, simulating 0, mobility 2: counts
+[   28.466] [t27544] Fist: left hand waits: its 13 cm ball would be inside BP_Door_Gate_A_001_C_2147481444, which moves (needs 15 cm clear)
+[   28.562] [t27544] Fist: right hand slaps: open-hand fist (hand swing speed 31)
+[   28.980] [t27544] Sweep (moving only): met BP_Door_Gate_A_001_C_2147481444.Door, simulating 0, mobility 2: counts
+[   28.980] [t27544] Fist: right hand waits: its 13 cm ball would be inside BP_Door_Gate_A_001_C_2147481444, which moves (needs 15 cm clear)
+[   29.510] [t27544] Sweep (moving only): met BP_Door_Gate_A_001_C_2147481444.Door, simulating 0, mobility 2: counts
+[   29.510] [t27544] Fist: left hand waits: its 13 cm ball would be inside BP_Door_Gate_A_001_C_2147481444, which moves (needs 15 cm clear)
+[   30.050] [t27544] Sweep (moving only): met BP_Door_Gate_A_001_C_2147481444.Door, simulating 0, mobility 2: counts
+[   30.050] [t27544] Fist: left hand waits: its 13 cm ball would be inside BP_Door_Gate_A_001_C_2147481444, which moves (needs 15 cm clear)
+[   30.551] [t27544] Sweep (moving only): met BP_Door_Gate_A_001_C_2147481444.Door, simulating 0, mobility 2: counts
+[   30.551] [t27544] Fist: right hand waits: its 13 cm ball would be inside BP_Door_Gate_A_001_C_2147481444, which moves (needs 15 cm clear)
+[   31.092] [t27544] Sweep (moving only): met BP_Door_Gate_A_001_C_2147481444.Door, simulating 0, mobility 2: counts
+[   31.092] [t27544] Fist: left hand waits: its 13 cm ball would be inside BP_Door_Gate_A_001_C_2147481444, which moves (needs 15 cm clear)
+[   31.508] [t27544] Fist: right hand's ball is clear of anything that moves (15 cm round 944 672 128)
+[   31.508] [t27544] Fist: Set Up Right Hand Weapon takes a 5044-byte parameter block
+[   31.509] [t27544] Fist: its Sphere ball has radius 13.0 cm, collision 2 (0 none, 1 query, 2 physics, 3 both)
+[   31.509] [t27544] Fist: its SearchBeacon ball has radius 32.0 cm, collision 0 (0 none, 1 query, 2 physics, 3 both)
+[   31.509] [t27544] Fist: clearance ball 13.0 cm
+[   31.509] [t27544] Fist: right hand is a fist
+[   31.608] [t27544] Blocker: hit other BP_Door_Gate_A_001_C_2147481444.? (hit shape Door, bone None) by Weapon_Fists_C_2147481436, impulse 8
+[   31.633] [t27544] Sweep (moving only): met BP_Door_Gate_A_001_C_2147481444.Door, simulating 0, mobility 2: counts
+[   31.633] [t27544] Fist: left hand waits: its 13 cm ball would be inside BP_Door_Gate_A_001_C_2147481444, which moves (needs 15 cm clear)
+[   31.831] [t27544] Blocker: hit other BP_Door_Gate_A_001_C_2147481444.? (hit shape Door, bone None) by Weapon_Fists_C_2147481436, impulse 37
+[   32.039] [t27544] Blocker: hit other BP_Door_Gate_A_001_C_2147481444.? (hit shape Door, bone None) by Weapon_Fists_C_2147481436, impulse 26
+[   32.133] [t27544] Sweep (moving only): met BP_Door_Gate_A_001_C_2147481444.Door, simulating 0, mobility 2: counts
+[   32.133] [t27544] Fist: left hand waits: its 13 cm ball would be inside BP_Door_Gate_A_001_C_2147481444, which moves (needs 15 cm clear)
+[   32.359] [t27544] Blocker: hit other BP_Door_Gate_A_001_C_2147481444.? (hit shape Door, bone None) by Weapon_Fists_C_2147481436, impulse 8
+[   32.567] [t27544] Blocker: hit other BP_Door_Gate_A_001_C_2147481444.? (hit shape Door, bone None) by Weapon_Fists_C_2147481436, impulse 8
+[   32.633] [t27544] Sweep (moving only): met BP_Door_Gate_A_001_C_2147481444.Door, simulating 0, mobility 2: counts
+[   32.674] [t27544] Fist: left hand waits: its 13 cm ball would be inside BP_Door_Gate_A_001_C_2147481444, which moves (needs 15 cm clear)
+[   32.790] [t27544] Blocker: hit other BP_Door_Gate_A_001_C_2147481444.? (hit shape Door, bone None) by Weapon_Fists_C_2147481436, impulse 37
+[   32.999] [t27544] Blocker: hit other BP_Door_Gate_A_001_C_2147481444.? (hit shape Door, bone None) by Weapon_Fists_C_2147481436, impulse 22
+[   33.134] [t27544] Sweep (moving only): met BP_Door_Gate_A_001_C_2147481444.Door, simulating 0, mobility 2: counts
+[   33.175] [t27544] Fist: left hand waits: its 13 cm ball would be inside BP_Door_Gate_A_001_C_2147481444, which moves (needs 15 cm clear)
+[   33.318] [t27544] Blocker: hit other BP_Door_Gate_A_001_C_2147481444.? (hit shape Door, bone None) by Weapon_Fists_C_2147481436, impulse 10
+[   33.426] [t27544] Script: 26 s: hsvr.fake_jitter 0 (06:57:30.904 UTC)
+[   33.426] [t27544] Script: hsvr.fake_jitter 0.00 cm
+[   33.596] [t27544] Blocker: hit other BP_Door_Gate_A_001_C_2147481444.? (hit shape Door, bone None) by Weapon_Fists_C_2147481436, impulse 3
+[   33.633] [t27544] Script: 26 s: hsvr.expect fist_hit_max < 1000 no fist thrown out of the door (made inside it: 61k-77k on Dec 13 (06:57:31.111 UTC)
+[   33.633] [t27544] EXPECT PASS: fist_hit_max < 1000 (is 65.4302) - no fist thrown out of the door (made inside it: 61k-77k on Dec 13
+[   33.633] [t27544] Script: 26 s: hsvr.expect fist_waits_moving > 0 the fist waited for the door (the slap was asked for) (06:57:31.111 UTC)
+[   33.633] [t27544] EXPECT PASS: fist_waits_moving > 0 (is 196) - the fist waited for the door (the slap was asked for)
+[   33.675] [t27544] Sweep (moving only): met BP_Door_Gate_A_001_C_2147481444.Door, simulating 0, mobility 2: counts
+[   33.717] [t27544] Fist: left hand waits: its 13 cm ball would be inside BP_Door_Gate_A_001_C_2147481444, which moves (needs 15 cm clear)
+[   33.758] [t27544] Fist: right hand slap over (slowed down) (hand swing speed 0)
+[   33.758] [t27544] Fist: right hand opens (hand opened); hand now holds nothing
+[   34.132] [t27544] Script: 26 s: hsvr.case_end (06:57:31.610 UTC)

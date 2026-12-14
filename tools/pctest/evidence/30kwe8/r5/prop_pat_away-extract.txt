@@ -1,0 +1,99 @@
+[    9.106] [t40052] Script: first menu on screen at 0.0 s; M+ steps count from here
+[   15.808] [t40052] Script: M+2 s: hsvr.test_room_boot (07:00:42.574 UTC)
+[   15.849] [t40052] Script: game instance Current Play Mode (ByteProperty) was 0, now 1
+[   15.849] [t40052] Script: game instance Free Mode Activated (yes/no) was 0, now 1
+[   15.849] [t40052] Script: game instance Current Game Mode Enum (ByteProperty) was 0, now 1
+[   15.849] [t40052] Script: game instance Current Combat Mode (ByteProperty) was 0, now 1
+[   15.849] [t40052] Script: game instance Current Lose Condition (ByteProperty) was 0, now 0
+[   15.849] [t40052] Script: game instance Free Mode Foes Amount (IntProperty) was 1, now 1
+[   15.849] [t40052] Script: game instance FreeMode Foes Amount Random (yes/no) was 0, now 0
+[   15.849] [t40052] Script: game instance Free Mode Tier (ByteProperty) was 0, now 0
+[   15.849] [t40052] Script: game instance FreeMode Tier Random (yes/no) was 0, now 1
+[   15.849] [t40052] Script: game instance Free Mode Carnage (yes/no) was 0, now 0
+[   15.849] [t40052] Script: game instance Free Mode Brawling (yes/no) was 0, now 0
+[   15.849] [t40052] Script: game instance Free Mode Blossfechten (yes/no) was 0, now 0
+[   15.849] [t40052] Script: game instance FreeMode Multiplayer (yes/no) was 0, now 0
+[   15.859] [t40052] Script: M+4 s: hsvr.test_room_open (07:00:42.625 UTC)
+[   16.280] [t40052] Script: game instance Current Play Mode (ByteProperty) was 1, now 1
+[   16.280] [t40052] Script: game instance Free Mode Activated (yes/no) was 1, now 1
+[   16.280] [t40052] Script: game instance Current Game Mode Enum (ByteProperty) was 0, now 1
+[   16.280] [t40052] Script: game instance Current Combat Mode (ByteProperty) was 1, now 1
+[   16.280] [t40052] Script: game instance Current Lose Condition (ByteProperty) was 0, now 0
+[   16.280] [t40052] Script: game instance Free Mode Foes Amount (IntProperty) was 1, now 1
+[   16.280] [t40052] Script: game instance FreeMode Foes Amount Random (yes/no) was 0, now 0
+[   16.280] [t40052] Script: game instance Free Mode Tier (ByteProperty) was 0, now 0
+[   16.280] [t40052] Script: game instance FreeMode Tier Random (yes/no) was 1, now 1
+[   16.280] [t40052] Script: game instance Free Mode Carnage (yes/no) was 0, now 0
+[   16.280] [t40052] Script: game instance Free Mode Brawling (yes/no) was 0, now 0
+[   16.280] [t40052] Script: game instance Free Mode Blossfechten (yes/no) was 0, now 0
+[   16.280] [t40052] Script: game instance FreeMode Multiplayer (yes/no) was 0, now 0
+[   19.148] [t40052] Script: the asset registry has no /Game/Blueprints/DataAssets/Equipment/Weapons/Modules/Tiers/DA_Equipment_Weapons_Modules_Tier_Lord.DA_Equipment_Weapons_Modules_Tier_Lord
+[   25.856] [t40052] Script: 16 live step(s) from HalfSwordVR_commands.txt, counted from 16.8 s
+[   25.856] [t40052] Script: 17 s: hsvr.case_here prop_pat_away (07:00:52.622 UTC)
+[   26.356] [t40052] Script: 17 s: hsvr.wait room_ready = 1 6 0 room revealed (07:00:53.122 UTC)
+[   26.689] [t40052] Script: 18 s: hsvr.player_immortal (07:00:53.456 UTC)
+[   26.689] [t40052] Script: hsvr.player_immortal: on
+[   26.870] [t40052] Script: 18 s: hsvr.squeeze 0 1 (07:00:53.636 UTC)
+[   26.870] [t40052] Script: hsvr.squeeze 0 1.00
+[   26.870] [t40052] Script: 18 s: hsvr.squeeze 1 1 (07:00:53.636 UTC)
+[   26.870] [t40052] Script: hsvr.squeeze 1 1.00
+[   27.272] [t40052] Script: 18 s: hsvr.squeeze 0 0 (07:00:54.039 UTC)
+[   27.272] [t40052] Script: hsvr.squeeze 0 0.00
+[   27.272] [t40052] Script: 18 s: hsvr.squeeze 1 0 (07:00:54.039 UTC)
+[   27.272] [t40052] Script: hsvr.squeeze 1 0.00
+[   27.772] [t40052] Script: 19 s: hsvr.expect held_r = 0 right hand empty (the test room starts him with a crossbow) (07:00:54.539 UTC)
+[   27.773] [t40052] EXPECT PASS: held_r = 0 (is 0) - right hand empty (the test room starts him with a crossbow)
+[   27.870] [t40052] Script: 19 s: hsvr.spawn /Game/Blueprints/Procedural/Clutter/BP_Physical_Clutter_Spawner.BP_Physical_Clutter_Spawner_C mesh /Game/Assets/Environments/Natural/Purgatory/Rocks/Meshes/SM_Environment_Purgatory_Rock_Small_C_001.SM_Environment_Purgatory_Rock_Small_C_001 scale 0.336 ahead 70 (07:00:54.636 UTC)
+[   27.870] [t40052] Script: hsvr.spawn: DESTROYED_BP_Physical_Clutter_Spawner_C_CHILDACTOR_2147481930 from an earlier case taken away
+[   27.870] [t40052] Script: hsvr.spawn: DESTROYED_BP_Physical_Clutter_Spawner_C_CHILDACTOR_2147481929 from an earlier case taken away
+[   27.870] [t40052] Script: hsvr.spawn: DESTROYED_BP_Physical_Clutter_Spawner_C_CHILDACTOR_2147482007 from an earlier case taken away
+[   27.870] [t40052] Script: hsvr.spawn: DESTROYED_BP_Physical_Clutter_Spawner_C_CHILDACTOR_2147481999 from an earlier case taken away
+[   27.870] [t40052] Script: hsvr.spawn: DESTROYED_BP_Physical_Clutter_Spawner_C_CHILDACTOR_2147481936 from an earlier case taken away
+[   27.870] [t40052] Script: hsvr.spawn: DESTROYED_BP_Physical_Clutter_Spawner_C_CHILDACTOR_2147481998 from an earlier case taken away
+[   27.870] [t40052] Script: hsvr.spawn: DESTROYED_BP_Physical_Clutter_Spawner_C_CHILDACTOR_2147481935 from an earlier case taken away
+[   27.870] [t40052] Script: hsvr.spawn: DESTROYED_BP_Physical_Clutter_Spawner_C_CHILDACTOR_2147481997 from an earlier case taken away
+[   27.870] [t40052] Script: hsvr.spawn: DESTROYED_BP_Physical_Clutter_Spawner_C_CHILDACTOR_2147481934 from an earlier case taken away
+[   27.870] [t40052] Script: hsvr.spawn: DESTROYED_BP_Physical_Clutter_Spawner_C_CHILDACTOR_2147481989 from an earlier case taken away
+[   27.870] [t40052] Script: hsvr.spawn: DESTROYED_BP_Physical_Clutter_Spawner_C_CHILDACTOR_2147481933 from an earlier case taken away
+[   27.870] [t40052] Script: hsvr.spawn: DESTROYED_BP_Physical_Clutter_Spawner_C_CHILDACTOR_2147481988 from an earlier case taken away
+[   27.870] [t40052] Script: hsvr.spawn: DESTROYED_BP_Physical_Clutter_Spawner_C_CHILDACTOR_2147481932 from an earlier case taken away
+[   27.870] [t40052] Script: hsvr.spawn: DESTROYED_BP_Physical_Clutter_Spawner_C_CHILDACTOR_2147481987 from an earlier case taken away
+[   27.870] [t40052] Script: hsvr.spawn: DESTROYED_BP_Physical_Clutter_Spawner_C_CHILDACTOR_2147481931 from an earlier case taken away
+[   27.878] [t40052] Script: hsvr.spawn: mesh SM_Environment_Purgatory_Rock_Small_C_001 set (22.2 kg)
+[   27.878] [t40052] Script: hsvr.spawn: BP_Physical_Clutter_Spawner_C /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.BP_Physical_Clutter_Spawner_C_2147481434 at the floor ahead of him (729, 931, 0)
+[   27.878] [t40052] Script: hsvr.spawn:   turned to -84 deg (where he walks: the still head's yaw with the pretend headset, else the control yaw); his actor faces -86 deg
+[   27.879] [t40052] Script: hsvr.spawn:   part Mesh at (729, 931, 0)
+[   28.873] [t40052] Script: 20 s: hsvr.arm_floor 45 0 15 (07:00:55.640 UTC)
+[   28.874] [t40052] Script: hsvr.arm_floor 45 ahead, 0 to the side, 15 cm above the floor (right hand)
+[   29.373] [t40052] Script: 20 s: hsvr.hand_to_scenery 1 40 class:BP_Physical_Clutter_Spawner_C:Mesh (07:00:56.140 UTC)
+[   29.374] [t40052] Script: hsvr.hand_to_scenery BP_Physical_Clutter_Spawner_C:Mesh: 16 found, picked BP_Physical_Clutter_Spawner_C_2147481434 (85 cm)
+[   29.374] [t40052] Script: hsvr.hand_to_scenery: from 3 cm inside (731 937 15) the grab measures 0.0 cm (spot 731 937 15); triangles seen only from outside: 2.8 cm
+[   29.374] [t40052] Script: hsvr.hand_to_scenery 1 40 class:BP_Physical_Clutter_Spawner_C:Mesh: was 75.2 cm from it (point 732 940 15, hand 743 962 86), player moved by (7, 14)
+[   29.874] [t40052] Script: 21 s: hsvr.mark (07:00:56.640 UTC)
+[   29.874] [t40052] Script: hsvr.mark: test counters cleared
+[   29.874] [t40052] Script: 21 s: hsvr.fake_jitter 12 (07:00:56.640 UTC)
+[   29.874] [t40052] Script: hsvr.fake_jitter 12.00 cm
+[   29.998] [t40052] Fist: left hand slaps: open-hand fist (hand swing speed 54)
+[   29.998] [t40052] Fist: class BlueprintGeneratedClass /Game/Assets/Weapons/Blueprints/Built_Weapons/Weapon_Fists.Weapon_Fists_C
+[   29.999] [t40052] Fist: left hand's ball is clear of anything that moves (15 cm round 700 947 139)
+[   29.999] [t40052] Fist: Set Up Left Hand Weapon takes a 4956-byte parameter block
+[   30.000] [t40052] Fist: its Sphere ball has radius 13.0 cm, collision 2 (0 none, 1 query, 2 physics, 3 both)
+[   30.000] [t40052] Fist: its SearchBeacon ball has radius 32.0 cm, collision 0 (0 none, 1 query, 2 physics, 3 both)
+[   30.000] [t40052] Fist: clearance ball 13.0 cm
+[   30.000] [t40052] Fist: left hand is a fist
+[   30.124] [t40052] Fist: right hand slaps: open-hand fist (hand swing speed 40)
+[   30.125] [t40052] Fist: right hand is a fist
+[   30.610] [t40052] Fist: right hand slap over (slowed down) (hand swing speed 3)
+[   30.610] [t40052] Fist: right hand opens (hand opened); hand now holds nothing
+[   30.832] [t40052] Fist: right hand slaps: open-hand fist (hand swing speed 69)
+[   30.832] [t40052] Fist: right hand's ball is clear of anything that moves (15 cm round 743 962 37)
+[   30.834] [t40052] Fist: right hand is a fist
+[   34.874] [t40052] Script: 26 s: hsvr.fake_jitter 0 (07:01:01.640 UTC)
+[   34.874] [t40052] Script: hsvr.fake_jitter 0.00 cm
+[   35.082] [t40052] Script: 26 s: hsvr.expect fists_made > 0 slap fists made away from the rock (07:01:01.848 UTC)
+[   35.082] [t40052] EXPECT PASS: fists_made > 0 (is 3) - slap fists made away from the rock
+[   35.193] [t40052] Fist: left hand slap over (slowed down) (hand swing speed 0)
+[   35.193] [t40052] Fist: left hand opens (hand opened); hand now holds nothing
+[   35.207] [t40052] Fist: right hand slap over (slowed down) (hand swing speed 0)
+[   35.207] [t40052] Fist: right hand opens (hand opened); hand now holds nothing
+[   35.582] [t40052] Script: 26 s: hsvr.case_end (07:01:02.349 UTC)
