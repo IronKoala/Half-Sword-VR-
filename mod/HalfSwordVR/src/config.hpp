@@ -1638,6 +1638,10 @@ namespace hsvr
         // 1 = while the game's kick has a leg (Kicking L/R), the body solver leaves that leg to the game's
         // kick (playtest 2026-11-21: a planted foot turned backwards mid-kick).
         bool pose_feet_free_on_kick = true;
+        // 1 = while the game's kick has a leg, that leg (thigh down) simulates as in flat, driven by the game's own leg physics
+        // toward its kick pose, instead of being posed (kinematic). Posed, the leg shoved with no mass limit: rig round 6
+        // pushed foes 2.4-2.8x as far as flat's kick (median 126 vs 45 cm), raw impulses up to 13309. 0 = posed (old).
+        bool pose_kick_leg_physics = true;
         // Each planted foot presses whatever physics part it stands on (a trap's pressure plate) with its share of his
         // weight: his body mass x this, split over the planted feet (flat: his simulated legs stand on it). 0 = off.
         double pose_foot_press_weight = 1.0;

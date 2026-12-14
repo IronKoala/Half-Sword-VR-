@@ -1557,6 +1557,7 @@ namespace
     void frame_probe(const char* tag); // round 27 test trace
     bool g_arm_hang_physics = true;     // hsvr.arm_hang_physics 0: test, a broken/cut arm hangs as the mod's posed pendulum (old)
     bool g_arm_hanging[2] = {false, false};
+    bool g_leg_kick_sim[2] = {false, false}; // the kicking leg simulates (pose_kick_leg_physics)
     bool g_mount_slide_placed = true;   // hsvr.mount_slide_live 1: test, the strapped shield's handle slide measured on the live shield (old, winds up)
     bool g_posed_lock = true;           // hsvr.posed_lock 0: test, his bodies not told every frame (fyu1tc round 31)
 
@@ -5972,8 +5973,12 @@ namespace
         // 15 of 20 VR runs, flat 4 of 4 held). Test: hsvr.arm_hang_physics 0 = the old posed pendulum.
         bool hang[2] = {false, false};
         for (int side = 0; side < 2; ++side) hang[side] = g_arm_hang_physics && g_inj.pawn == pawn && g_inj.arm[side] == 2;
-        if (game_on) set_simulate(mesh, false), g_arm_hanging[0] = g_arm_hanging[1] = false;
-        else if (g_posed_lock && !hang[0] && !hang[1])
+        // A leg the game's kick has (feet_kick_tick) simulates from the thigh down, as every flat leg does: the game's own leg
+        // physics pulls it to the kick pose, so it lands as a jointed leg of its own mass, not a kinematic ram.
+        bool kick_sim[2] = {false, false};
+        for (int side = 0; side < 2; ++side) kick_sim[side] = cfg.pose_kick_leg_physics && g_feet[side].kicking;
+        if (game_on) set_simulate(mesh, false), g_arm_hanging[0] = g_arm_hanging[1] = false, g_leg_kick_sim[0] = g_leg_kick_sim[1] = false;
+        else if (g_posed_lock && !hang[0] && !hang[1] && !kick_sim[0] && !kick_sim[1])
         {
             Call k(mesh, STR("SetAllBodiesSimulatePhysics"));
             k.flag(STR("bNewSimulate"), false);
@@ -5998,8 +6003,8 @@ namespace
             };
             for (const char* b : {"pelvis", "spine_01", "spine_02", "spine_03", "spine_04", "spine_05", "clavicle_l", "clavicle_r"}) body_off(b);
             below_off("neck_01");
-            below_off("thigh_l");
-            below_off("thigh_r");
+            if (!kick_sim[0]) below_off("thigh_l");
+            if (!kick_sim[1]) below_off("thigh_r");
             if (!hang[0]) below_off("upperarm_l");
             if (!hang[1]) below_off("upperarm_r");
         }
@@ -6019,6 +6024,23 @@ namespace
             else if (!hang[side] && g_arm_hanging[side])
                 HSVR_LOG("Injury: your %s arm is yours again (posed)", side == 0 ? "left" : "right");
             g_arm_hanging[side] = hang[side];
+        }
+        for (int side = 0; side < 2; ++side)
+        {
+            const char* thigh = side == 0 ? "thigh_l" : "thigh_r";
+            if (kick_sim[side] && (!g_leg_kick_sim[side] || is_simulating(mesh, thigh) != 1))
+            {
+                Call k(mesh, STR("SetAllBodiesBelowSimulatePhysics"));
+                k.name(STR("InBoneName"), bone_fname(thigh));
+                k.flag(STR("bNewSimulate"), true);
+                k.flag(STR("bIncludeSelf"), true);
+                k.run();
+                injury_keep_cut_bodies_off(mesh);
+                if (!g_leg_kick_sim[side]) HSVR_LOG("Kick: your %s leg simulates (the game's kick drives it, as in flat)", side == 0 ? "left" : "right");
+            }
+            else if (!kick_sim[side] && g_leg_kick_sim[side])
+                HSVR_LOG("Kick: your %s leg is posed again", side == 0 ? "left" : "right");
+            g_leg_kick_sim[side] = kick_sim[side];
         }
         if (now - g_pose.last_check >= 0.5)
         {

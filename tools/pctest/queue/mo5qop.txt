@@ -108,3 +108,18 @@ foot-floor hit path almost never runs: no footstep sound, no Restore Bone).
    (fake stick walk) for comparison: how many floor hits/heals per step in each.
 3. Report: per flat step, the impulse and heal; which function to call per VR step, with what parameters, to get the same.
    Keep polling.
+
+ROUND 8: THE KICKING LEG SIMULATES LIKE FLAT. Round 6: touch/scoring equal, but the posed (kinematic) leg pushes 2.4-2.8x flat.
+No knee change (round 7: flat has the same knee meter and crunch; the knee stays vanilla).
+Tip: pose_kick_leg_physics=1 (code default; ini key, 0 = old posed leg). While a leg is kicking, the per-frame posed lock leaves
+it and SetAllBodiesBelowSimulatePhysics(thigh, true) makes it simulate (log "Kick: your X leg simulates ..."), back to posed
+after ("... is posed again"), like the broken-arm hang. Contacts of a kicking leg keep the game's impulse (as before).
+1. Build the tip (-m:4), merged with the latest installed branch at that time (now d331hu; you merged df2ba727 already).
+2. Run kick list-r1 VR cases twice (55/70/90) and, as control, the same with pose_kick_leg_physics=0 once; flat numbers from
+   round 6. Per kick: does the simulated foot reach the kick pose (foot body vs drawn foot distance at the kick's peak, and
+   forward reach from the hips: flat/posed reached 78-85 cm), touch, scored impulse, push (cm), falls, his own leg health
+   and any "Leg ... Dislocation" jump, any pelvis_abs_z / body error spike or flail when the leg goes back to posed
+   (body_err_worst, steps after), and whether he stays standing (actor_z, player_fallen_ticks).
+3. INSTALL if push is within ~2x of flat both ways at 55/70 cm, touch rate within ~2x, the foot reaches >= 65 cm, he never
+   falls or flails from his own kick: rules as round 2 step 5 (merge latest installed first). Otherwise report which part
+   fails with lines. Report; keep polling.
