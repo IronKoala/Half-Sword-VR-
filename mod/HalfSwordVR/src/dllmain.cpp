@@ -16487,6 +16487,88 @@ namespace
                            weapon->GetName().c_str(), victim->GetName().c_str(), path, cfg.weapon_windup_window_s, k, length(v), length(j), g_hand_rel_v[side] * 100.0);
     }
 
+    // Your held weapon's blows on a Willie, flat and VR alike (log_body_hits): which part of it struck (blade head,
+    // grip, pommel, guard), where, and the numbers the game's Deal Complex Damage was given, then what it did to him.
+    // The same line in both modes lets a blow be set against the flat game's for the same part at the same speed.
+    struct WeaponBlow
+    {
+        UObject* victim = nullptr;
+        double c0 = 0.0, h0 = 0.0;
+        std::wstring part, bone, weapon;
+        double v = 0.0, ni = 0.0, rig = 0.0, cut = 0.0, stab = 0.0, kick = 0.0, blunt = 0.0;
+        int side = -1;
+        bool flat = false;
+    };
+    WeaponBlow g_blow;
+    std::atomic<int> g_count_blows{0};
+    double g_blow_last_impulse = -1.0, g_blow_last_dcons = -1.0, g_blow_last_v = -1.0, g_blow_max_dcons = 0.0;
+    int g_blow_batch_max = 0; // most contacts of one frame on one Willie that each took something
+    int g_blow_last_grip = -1; // 1 = the last blow was by a grip/pommel/guard part, 0 = by the head (blade), -1 none
+    std::atomic<int> g_count_grip_blows{0};
+
+    void weapon_blow_pre(UFunction* fn, uint8_t* locals, UObject* victim, UObject* weapon, UObject* comp, int side, bool flat)
+    {
+        if (!hsvr::config().log_body_hits || !fn || !locals || !victim || !weapon || !comp) return;
+        WeaponBlow b;
+        b.victim = victim;
+        b.side = side;
+        b.flat = flat;
+        b.part = comp->GetName();
+        b.weapon = weapon->GetName();
+        for (FProperty* p : fn->ForEachProperty())
+        {
+            std::wstring n = p->GetName();
+            if (n == STR("Hit Velocity")) b.v = hsvr::length(read_param_vec(locals, p));
+            else if (n == STR("Hit Impulse")) b.ni = hsvr::length(read_param_vec(locals, p));
+            else if (n == STR("Rigidity")) b.rig = read_param_number(locals, p);
+            else if (n == STR("Cutting Power")) b.cut = read_param_number(locals, p);
+            else if (n == STR("Stab Rate")) b.stab = read_param_number(locals, p);
+            else if (n == STR("Kick Power")) b.kick = read_param_number(locals, p);
+            else if (n == STR("Blunt Destruction Int")) b.blunt = read_param_number(locals, p);
+            else if (n == STR("Hit Bone")) b.bone = reinterpret_cast<FName*>(locals + p->GetOffset_Internal())->ToString();
+        }
+        b.c0 = read_number_variable(victim, STR("Consciousness"));
+        b.h0 = read_number_variable(victim, STR("Health"));
+        g_blow = b;
+    }
+
+    void weapon_blow_post(UObject* victim)
+    {
+        if (!g_blow.victim || victim != g_blow.victim) return;
+        WeaponBlow b = g_blow;
+        g_blow.victim = nullptr;
+        double h1 = read_number_variable(victim, STR("Health")), c1 = read_number_variable(victim, STR("Consciousness"));
+        // Only blows worth reading: something moved fast, or he lost something.
+        if (b.v < 100.0 && b.ni < 100.0 && b.c0 - c1 < 0.5 && b.h0 - h1 < 0.05) return;
+        bool grip = false;
+        for (const TCHAR* k : {STR("Grip"), STR("Pommel"), STR("Guard"), STR("Handle")})
+            if (b.part.find(k) != std::wstring::npos) grip = true;
+        // Contacts of one frame reach the game together (one per body pair and physics substep), so blows less than 4 ms
+        // apart on the same Willie are one frame's batch: k counts them, and only those that took something.
+        static UObject* batch_victim = nullptr;
+        static double batch_t = -10.0;
+        static int batch_k = 0, batch_hurt = 0;
+        double now = hsvr::now_seconds();
+        if (victim != batch_victim || now - batch_t > 0.004) batch_k = 0, batch_hurt = 0;
+        batch_victim = victim;
+        batch_t = now;
+        ++batch_k;
+        bool hurt = b.c0 - c1 >= 0.5 || b.h0 - h1 >= 0.05;
+        if (hurt) ++batch_hurt;
+        if (batch_hurt > g_blow_batch_max) g_blow_batch_max = batch_hurt;
+        g_count_blows.fetch_add(1);
+        if (grip) g_count_grip_blows.fetch_add(1);
+        g_blow_last_impulse = b.ni;
+        g_blow_last_v = b.v;
+        g_blow_last_dcons = b.c0 - c1;
+        g_blow_last_grip = grip ? 1 : 0;
+        if (b.c0 - c1 > g_blow_max_dcons) g_blow_max_dcons = b.c0 - c1;
+        HSVR_LOG("Weapon blow (%s): your %s %ls part %ls hit %ls bone %ls: velocity %.0f cm/s, impulse %.0f, rigidity %.2f, cut %.2f, stab %.2f, kick %.2f, blunt %.1f "
+                 "-> health %.1f -> %.1f, consciousness %.1f -> %.1f (contact %d of this frame, %d of them counted)",
+                 b.flat ? "flat" : "VR", b.side == 0 ? "left" : "right", b.weapon.c_str(), b.part.c_str(), victim->GetName().c_str(), b.bone.c_str(), b.v, b.ni, b.rig, b.cut,
+                 b.stab, b.kick, b.blunt, b.h0, h1, b.c0, c1, batch_k, batch_hurt);
+    }
+
     // Watches every 'Deal Complex Damage' a Willie gets: the player's fist hits are learnt (and logged).
     void punch_watch_hook(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
     {
@@ -16517,6 +16599,7 @@ namespace
             foc.run();
             UObject* fowner = foc.object_result();
             int fside = fowner && fowner == object_property(fpawn, STR("Weapon R")) ? 1 : fowner && fowner == object_property(fpawn, STR("Weapon L")) ? 0 : -1;
+            if (fside >= 0 && fowner && !is_fist(fowner)) weapon_blow_pre(fn, fl, fvictim, fowner, fcomp, fside, true);
             if (fside < 0 || !is_fist(fowner)) return;
             double fspeed = hsvr::length(read_param_vec(fl, fvel));
             static UObject* flast_v[2] = {nullptr, nullptr};
@@ -16568,6 +16651,7 @@ namespace
         if (side >= 0 && owner && !is_fist(owner))
         {
             weapon_windup_hit(locals, vel, imp, side, owner, victim);
+            weapon_blow_pre(fn, locals, victim, owner, comp, side, false);
             return;
         }
         if (side < 0 || !is_fist(owner)) return;
@@ -16655,6 +16739,7 @@ namespace
     {
         gc_sync();
         HSVR_PROF(PerfPunchPost);
+        weapon_blow_post(context.Context);
         if (!g_punch_victim || context.Context != g_punch_victim) return;
         UObject* w = g_punch_victim;
         g_punch_victim = nullptr;
@@ -44588,6 +44673,14 @@ namespace
         else if (w == "whooshes") value = g_count_whooshes.load();             // swing whooshes of your weapons
         else if (w == "windup_hits") value = g_count_windup_hits.load();     // your weapon's hits on Willies (weapon_windup)
         else if (w == "windup_k") value = g_windup_last_k;                     // the last one's wind-up factor (-1 none)
+        else if (w == "blows") value = g_count_blows.load();                    // your held weapon's blows on Willies (Weapon blow lines)
+        else if (w == "grip_blows") value = g_count_grip_blows.load();          // of those, by a grip/pommel/guard part
+        else if (w == "blow_impulse") value = g_blow_last_impulse;              // the last blow's impulse given to the game
+        else if (w == "blow_v") value = g_blow_last_v;                          // the last blow's hit velocity, cm/s
+        else if (w == "blow_dcons") value = g_blow_last_dcons;                  // consciousness the last blow took
+        else if (w == "blow_max_dcons") value = g_blow_max_dcons;               // most consciousness one blow took
+        else if (w == "blow_grip") value = g_blow_last_grip;                    // 1 the last blow was by a grip part, 0 blade head
+        else if (w == "blow_batch_max") value = g_blow_batch_max;               // most counted blows on one Willie in one frame
         else if (w == "hand_path_l" || w == "hand_path_r") value = g_hand_path[w.back() == 'l' ? 0 : 1].sum(hsvr::now_seconds(), hsvr::config().weapon_windup_window_s); // cm
         else if (w == "punches") value = g_count_punches.load();               // punches with a blow in them
         else if (w == "punches_counted") value = g_count_punches_counted.load(); // of them, ones that took consciousness or health
