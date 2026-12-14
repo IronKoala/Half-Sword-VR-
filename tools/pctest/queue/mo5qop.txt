@@ -123,3 +123,7 @@ after ("... is posed again"), like the broken-arm hang. Contacts of a kicking le
 3. INSTALL if push is within ~2x of flat both ways at 55/70 cm, touch rate within ~2x, the foot reaches >= 65 cm, he never
    falls or flails from his own kick: rules as round 2 step 5 (merge latest installed first). Otherwise report which part
    fails with lines. Report; keep polling.
+
+INSTALL SLOT (coordinator 03:36Z): an install queue is in force (weight thread, foe AI 459c1d, strapped pavise 3vx4g3 before us).
+Do NOT install on your own: when round 8 passes, report "passes, ready" and wait; this file will get an INSTALL line naming
+the branch to merge first. One test game at a time.
