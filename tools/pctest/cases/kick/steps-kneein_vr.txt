@@ -1,0 +1,9 @@
+# Knee meter inputs, 30 s standing (vr). Thread mo5qop round 4: every input of the game's knee meter rule, read-only watch.
+# No hsvr.player_immortal (an immortal Willie is healed every tick).
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.7:hsvr.fake_look 0
+1.5:hsvr.watch_vars legrdislocationstate,legldislocationstate,legrtonus,legltonus,rootheight,fallenrate,fallen,restrate,smhenergy,tiltupright,handstaminaburnrate,equipmentweighttostrengthupper,invulnerable,dressup,legrdislocated,legldislocated,backbroken
+2:hsvr.mark
+32:hsvr.expect stamina >= -1000 (record) end stamina
+33:quit
