@@ -9,5 +9,5 @@ vrc_small|steps-vrc_small.txt
 vrc_med|steps-vrc_med.txt
 vrc_big|steps-vrc_big.txt
 # Visible forearm drawn on the strapped shield (pose_mount_drawn_on_shield), on and off (steps-drawn_l.txt is hand-written).
-drawn_l|steps-drawn_l.txt
-drawn_l_off|steps-drawn_l.txt|pose_mount_drawn_on_shield=0
+drawn_l|steps-drawn_l.txt|pose_post_physics=0;pose_visible_post_physics=1;pose_mount_drawn_on_shield=1
+drawn_l_off|steps-drawn_l.txt|pose_post_physics=0;pose_visible_post_physics=1;pose_mount_drawn_on_shield=0
