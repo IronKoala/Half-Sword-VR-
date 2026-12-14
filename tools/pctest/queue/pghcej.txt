@@ -85,3 +85,13 @@ the weight thread runs flat reference games first; wait for no Half Sword runnin
    script prints; run weapon_to_ctl.py on the VR log into a scratch file to get it) against the flat case's.
 4. Table per cell x pattern: flat (stage A) vs VR 'his' vs VR 'r3a': stamina left, burn_int, burn_max, tip speed, weapon turn deg/s
    mean/p90, fps. Plus per VR case 3 "Stamina:" lines (joint N, N m). docs/research/pghcej/round4.md, push, report. Keep polling.
+
+ROUND 5 (11:25Z): per tick, does the VR hold joint carry what the flat hand joint carries on the same weapon path? NO INSTALL.
+One game at a time (the safe-install gate proof on copy F may be running: wait for it).
+1. LOCAL test branch: git checkout test-pghcej-cg7trt; git merge --no-edit origin/claude/project-thread-pghcej (>= the commit adding
+   compare_replay.py) and origin/claude/project-thread-cg7trt (latest). Build (-m:4). Record SHA1, stage as before.
+2. Run stamina-cost\list-replay-r5.txt (16 VR cases, 1 run) with that dll, his ini as -BaseIni. Each log's StaminaTrace lines
+   must have "holdR lin=... ang=... capped=...".
+3. Per cell x pattern: py -I tools\replay\compare_replay.py <r4a flat log of that cell> <r5his log> <r5r3a log> --from 0.5 --to 4.5
+   Paste every output (one table per cell) into docs/research/pghcej/round5.md, plus for each cell 10 consecutive ticks around the
+   flat log's biggest jointR ang and the VR log's ticks at the same t (lin, ang, turn, hand_burn). Push, report. Keep polling.

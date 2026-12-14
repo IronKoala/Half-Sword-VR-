@@ -3426,6 +3426,9 @@ namespace
     hsvr::Vec3 g_trace_grip_p[2];
     hsvr::Quat g_trace_grip_q[2];
     bool g_trace_grip_ok[2] = {false, false};
+    // Each hand's hold joint as read this tick (game units, like the flat hand joint's GetConstraintForce), before and after the
+    // arm cap (arm_part), and when; for the stamina trace's per-tick flat vs VR comparison.
+    double g_trace_hold_raw[2][2] = {}, g_trace_hold_cap[2][2] = {}, g_trace_hold_t[2] = {-1.0, -1.0};
     // Test aid hsvr.ctl_replay <track file> [blend s] / off: both pretend controllers play back Matthew's own recorded motion,
     // in his body's frame (position from the actor, yaw only), looped. A track is a replay capture cut down by
     // tools/replay/ctl_track.py (t, actor x y z yaw, then each hand's controller x y z qx qy qz qw, world). Made for two-hand
@@ -7668,6 +7671,13 @@ namespace
                      hsvr::length(f.vec(STR("OutAngularForce"))));
             line += buf;
         }
+        for (int sd = 0; sd < 2; ++sd)
+            if (now - g_trace_hold_t[sd] < 0.1)
+            {
+                snprintf(buf, sizeof(buf), "hold%s lin=%.1f ang=%.1f capped=%.1f,%.1f; ", sd == 0 ? "L" : "R", g_trace_hold_raw[sd][0],
+                         g_trace_hold_raw[sd][1], g_trace_hold_cap[sd][0], g_trace_hold_cap[sd][1]);
+                line += buf;
+            }
         snprintf(buf, sizeof(buf), "R Down=%d; R_Thrusting=%d; ", bool_property(pawn, STR("R Down")) ? 1 : 0, bool_property(pawn, STR("R_Thrusting")) ? 1 : 0);
         line += buf;
         UObject* wr = object_property(pawn, STR("Weapon R"));
@@ -26927,6 +26937,12 @@ namespace
 
     // What each hand's hold joint(s) carried last physics step, for that hand's stamina (flat-arm hold).
     JointLoad g_hold_load[2];
+    void trace_hold_load(int side, const JointLoad& raw, const JointLoad& capped)
+    {
+        g_trace_hold_raw[side][0] = raw.lin, g_trace_hold_raw[side][1] = raw.ang;
+        g_trace_hold_cap[side][0] = capped.lin, g_trace_hold_cap[side][1] = capped.ang;
+        g_trace_hold_t[side] = hsvr::now_seconds();
+    }
     double g_hold_arm_caps[2][2] = {{0.0, 0.0}, {0.0, 0.0}}; // that hand's arm drive caps this tick: pull N, turn N m (0 = none)
     double g_flat_k[2] = {-1.0, -1.0}, g_flat_m[2] = {-1.0, -1.0}; // test measures: the last flat-arm K (1/s^2), arm mass at the hand (kg)
     double g_flat_pull[2] = {-1.0, -1.0}; // test measure: the whole-arm pull's softest axis (N/m)
@@ -27470,6 +27486,7 @@ namespace
                 last_t[side] = now, last_rot[side] = rot, last_target[side] = target_rot;
             }
             g_hold_load[side] = arm_part(jl, fd.pos_max, fd.rot_max);
+            trace_hold_load(side, jl, g_hold_load[side]);
             g_hold_arm_caps[side][0] = fd.pos_max, g_hold_arm_caps[side][1] = fd.rot_max;
             g_hold_load_two = false;
             out.turns = true;
@@ -27767,6 +27784,8 @@ namespace
             JointLoad l1 = joint_load(m.con), l2 = joint_load(o.con);
             g_hold_load[side] = arm_part(l1, fd1.pos_max, fd1.rot_max);
             g_hold_load[s2] = arm_part(l2, fd2.pos_max, fd2.rot_max);
+            trace_hold_load(side, l1, g_hold_load[side]);
+            trace_hold_load(s2, l2, g_hold_load[s2]);
             g_hold_arm_caps[side][0] = fd1.pos_max, g_hold_arm_caps[side][1] = fd1.rot_max;
             g_hold_arm_caps[s2][0] = fd2.pos_max, g_hold_arm_caps[s2][1] = fd2.rot_max;
             g_hold_load_two = true;
