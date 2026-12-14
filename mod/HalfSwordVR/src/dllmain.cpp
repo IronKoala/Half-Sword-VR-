@@ -47287,9 +47287,10 @@ namespace
                 }
                 else if (want == STR("auto_complex"))
                 {
-                    // The nearest StaticMeshActor within 4 m that has NO simple collision (triangles only, like the
+                    // The nearest StaticMeshActor within 15 m that has NO simple collision (triangles only, like the
                     // Yard fence and the Dec 13 evening marker 10 wall), its nearest face at least 30 cm above his feet.
-                    double best = 400.0;
+                    // Up to 15 m: the test room's spawn is random, and 4 m found none from four of six spawns.
+                    double best = 1500.0;
                     double feet = actor_location(player).z - 80.0;
                     for (UObject* a : actors)
                     {
