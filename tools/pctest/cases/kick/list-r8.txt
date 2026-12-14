@@ -1,0 +1,10 @@
+# Thread mo5qop round 8: VR kicks with the kicking leg simulating, twice, plus the posed-leg control (pose_kick_leg_physics=0) once
+kick8_vr_55_a|steps-kick8_vr_55.txt
+kick8_vr_70_a|steps-kick8_vr_70.txt
+kick8_vr_90_a|steps-kick8_vr_90.txt
+kick8_vr_55_b|steps-kick8_vr_55.txt
+kick8_vr_70_b|steps-kick8_vr_70.txt
+kick8_vr_90_b|steps-kick8_vr_90.txt
+kick8_vr_55_posed|steps-kick8_vr_55.txt|pose_kick_leg_physics=0
+kick8_vr_70_posed|steps-kick8_vr_70.txt|pose_kick_leg_physics=0
+kick8_vr_90_posed|steps-kick8_vr_90.txt|pose_kick_leg_physics=0

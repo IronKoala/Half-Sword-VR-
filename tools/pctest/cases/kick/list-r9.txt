@@ -1,0 +1,9 @@
+# Thread mo5qop round 9: flat foot-peak yardstick (55/70) and VR with only the kicking leg simulating (55/70/90 twice)
+kick9_flat_55|steps-kick6_flat_55.txt
+kick9_flat_70|steps-kick6_flat_70.txt
+kick9_vr_55_a|steps-kick8_vr_55.txt
+kick9_vr_70_a|steps-kick8_vr_70.txt
+kick9_vr_90_a|steps-kick8_vr_90.txt
+kick9_vr_55_b|steps-kick8_vr_55.txt
+kick9_vr_70_b|steps-kick8_vr_70.txt
+kick9_vr_90_b|steps-kick8_vr_90.txt

@@ -1,0 +1,53 @@
+# You kick a passive foe 55 cm in front, 3 times (flat). Thread mo5qop (Dec 13 evening: kicks miss, knees crack).
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.input_mode keyboard
+4:hsvr.foe_front 55
+5.5:hsvr.mark
+6:hsvr.pawn_call Kick Event
+8.80:hsvr.expect foe_dist >= -1000 (record) after kick 1 foe_dist
+8.81:hsvr.expect foe_health >= -1000 (record) after kick 1 foe_health
+8.82:hsvr.expect foe_cons >= -1000 (record) after kick 1 foe_cons
+8.83:hsvr.expect foe_fallen >= -1000 (record) after kick 1 foe_fallen
+8.84:hsvr.expect foe_pelvis_z >= -1000 (record) after kick 1 foe_pelvis_z
+8.85:hsvr.expect leg_contacts >= -1000 (record) after kick 1 leg_contacts
+8.86:hsvr.expect foot_hits >= -1000 (record) after kick 1 foot_hits
+8.87:hsvr.expect leg_health_l >= -1000 (record) after kick 1 leg_health_l
+8.88:hsvr.expect leg_health_r >= -1000 (record) after kick 1 leg_health_r
+8.89:hsvr.expect leg_broken_l >= -1000 (record) after kick 1 leg_broken_l
+8.90:hsvr.expect leg_broken_r >= -1000 (record) after kick 1 leg_broken_r
+8.91:hsvr.expect player_health >= -1000 (record) after kick 1 player_health
+8.92:hsvr.expect stamina >= -1000 (record) after kick 1 stamina
+9:hsvr.foe_front 55
+10.5:hsvr.mark
+11:hsvr.pawn_call Kick Event
+13.80:hsvr.expect foe_dist >= -1000 (record) after kick 2 foe_dist
+13.81:hsvr.expect foe_health >= -1000 (record) after kick 2 foe_health
+13.82:hsvr.expect foe_cons >= -1000 (record) after kick 2 foe_cons
+13.83:hsvr.expect foe_fallen >= -1000 (record) after kick 2 foe_fallen
+13.84:hsvr.expect foe_pelvis_z >= -1000 (record) after kick 2 foe_pelvis_z
+13.85:hsvr.expect leg_contacts >= -1000 (record) after kick 2 leg_contacts
+13.86:hsvr.expect foot_hits >= -1000 (record) after kick 2 foot_hits
+13.87:hsvr.expect leg_health_l >= -1000 (record) after kick 2 leg_health_l
+13.88:hsvr.expect leg_health_r >= -1000 (record) after kick 2 leg_health_r
+13.89:hsvr.expect leg_broken_l >= -1000 (record) after kick 2 leg_broken_l
+13.90:hsvr.expect leg_broken_r >= -1000 (record) after kick 2 leg_broken_r
+13.91:hsvr.expect player_health >= -1000 (record) after kick 2 player_health
+13.92:hsvr.expect stamina >= -1000 (record) after kick 2 stamina
+14:hsvr.foe_front 55
+15.5:hsvr.mark
+16:hsvr.pawn_call Kick Event
+18.80:hsvr.expect foe_dist >= -1000 (record) after kick 3 foe_dist
+18.81:hsvr.expect foe_health >= -1000 (record) after kick 3 foe_health
+18.82:hsvr.expect foe_cons >= -1000 (record) after kick 3 foe_cons
+18.83:hsvr.expect foe_fallen >= -1000 (record) after kick 3 foe_fallen
+18.84:hsvr.expect foe_pelvis_z >= -1000 (record) after kick 3 foe_pelvis_z
+18.85:hsvr.expect leg_contacts >= -1000 (record) after kick 3 leg_contacts
+18.86:hsvr.expect foot_hits >= -1000 (record) after kick 3 foot_hits
+18.87:hsvr.expect leg_health_l >= -1000 (record) after kick 3 leg_health_l
+18.88:hsvr.expect leg_health_r >= -1000 (record) after kick 3 leg_health_r
+18.89:hsvr.expect leg_broken_l >= -1000 (record) after kick 3 leg_broken_l
+18.90:hsvr.expect leg_broken_r >= -1000 (record) after kick 3 leg_broken_r
+18.91:hsvr.expect player_health >= -1000 (record) after kick 3 player_health
+18.92:hsvr.expect stamina >= -1000 (record) after kick 3 stamina
+19:quit

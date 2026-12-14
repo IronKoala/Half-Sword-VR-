@@ -1,0 +1,24 @@
+# Put 4 m under the bridge (where he fell; the pit floor there is at -1020, so standing on it the capsule centre is about -938, round 3): he must start
+# falling at once (no second held in the air), his drawn pelvis must stay with his capsule all the way down, and he must
+# land on the pit floor, not fall through it.
+# (The pretend head at his eyes, hsvr.fake_head_pose 1 + fake_look 0, so the body solver runs as with a headset: without it the
+# solver never ran in these cases and the feet had no floor traces, round 3.)
+0.5:hsvr.wait room_ready = 1 8 0 room revealed
+1.0:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+1.1:hsvr.fake_look 0
+2.0:hsvr.expect actor_z > -200 standing in the arena before
+2.0:hsvr.expect pelvis_z > -60 pelvis with the capsule before
+2.1:hsvr.player_to -28 -66 -400
+2.5:hsvr.expect cap_z < -430 falling at once
+2.5:hsvr.expect pelvis_z > -80 pelvis with the capsule while falling
+2.5:hsvr.expect pelvis_z < 10 pelvis not above the capsule while falling
+2.8:hsvr.expect pelvis_z > -80 pelvis with the capsule while falling (later)
+2.8:hsvr.expect pelvis_z < 10 pelvis not above the capsule while falling (later)
+3.0:hsvr.wait cap_z < -900 4 0 down to the pit floor's height
+3.0:hsvr.expect pelvis_z > -80 pelvis with the capsule at the pit floor's height
+6.5:hsvr.expect cap_z > -980 landed on the pit floor, not through it
+6.5:hsvr.expect cap_z < -900 down on the pit floor
+6.5:hsvr.expect pelvis_z > -60 pelvis with the capsule after landing
+8.5:hsvr.expect cap_z > -980 still on the pit floor 2 s later
+8.5:hsvr.expect pelvis_z > -60 pelvis still with the capsule

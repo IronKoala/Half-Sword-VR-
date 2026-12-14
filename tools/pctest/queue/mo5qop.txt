@@ -1,0 +1,147 @@
+Thread mo5qop: "Make kicks connect like flat" (Matthew's Dec 13 6:24-7:12 PM CT playtest, rec 29:30-29:56: "Why do my knees
+crack when I kick?", "Kicking is so unreliable ... most of my kicks are missing", "you can check the log").
+Write findings to HSVR-Private\mo5qop\ (private folder; game-file facts stay there). In the repo only plain-words results
+(docs/research/mo5qop/roundN.md, no game-code offsets or listing quotes; check_private.py must pass).
+
+PC RULES TONIGHT (coordinator 2026-12-14 01:40Z, apply to every round): (1) the weight ladder runs on WL1/WL2 until ~03:00Z and
+only ONE other test game may run at a time: check for other HalfSword test processes first and wait while one runs. (2) Never run
+tests or builds while Matthew's own Half Sword is open. (3) No from-scratch builds and no unbounded -m: reuse an existing build
+folder or cap msbuild with -m:4 (a full build froze his playtest). Latest installed: 66CA423D = claude/project-thread-zmojs0 843c2e4.
+
+ROUND 1: EVIDENCE (no install).
+1. Playtest log (Dec 13 18:24 session; rec s = log t - 71.67, so rec 28:30-30:30 = log t ~1782-1902; the playtest copy is in
+   private playtest-2026-12-13-1824 folder or the game's Mods\HalfSwordVR log of that session). Copy to
+   HSVR-Private\mo5qop\ and quote VERBATIM: every "Kick:" line of the whole session (count: fired / refused and why), and in
+   log t 1770-1910 every line with Kick, Body contact, foot, calf, thigh, knee, leg, Dislocat, Break, Fracture, bone, crack,
+   Pain, Injur, Stumble, Fallen. Also the replay CSV kicking_l/kicking_r columns for that window if a replay covers it.
+   Table: each kick press -> did the game's Kick Event fire, which leg, how long Kicking was set, any contact with a foe
+   (which bones, impulse kept/cut), and what happened to HIS OWN leg (health, tonus, broken/dislocated) right after.
+2. Game files (your private notes of the game build; read, don't guess): (a) Willie's Kick Event / kick timeline in
+   flat: what moves the leg (anim graph pose from Kicking L/R / Kick Rate, physical animation strength, any AddForce /
+   AddImpulse / velocity set on foot/calf/thigh/pelvis), which direction the kick aims (actor forward? aim? target?), how far
+   it reaches, cooldown; (b) what damage a kick deals and where (the body-hit-by-limbs block; Kick Power); (c) EVERY place
+   that plays a bone crack / crunch / snap sound (sound cue names) and the condition that fires it, especially any that
+   could fire on the KICKER's own knee/leg (joint over its limit, leg dislocation, leg damage from own kick, Kick Rate).
+3. Rig test with the CURRENTLY INSTALLED dll (66CA423D), copy C:\HSTest\A (or any free copy), Half Sword closed:
+   run-suite.ps1 -List tools\pctest\cases\kick\list-r1.txt. Also, if hsvr.body_trace / contact_log help, add them.
+   Per case: foe moved / health / consciousness / fallen after each kick, leg_contacts, foot_hits, his own leg health,
+   and from the case log every "Kick:" and "Body contact" line with [kicking leg] verbatim, plus any crack/dislocation line.
+   Flat vs VR side by side.
+4. Report back (message to the thread): findings in plain words with the quoted lines. Then keep polling this file on the
+   branch (git fetch origin claude/project-thread-mo5qop every ~3 min, up to 3 hours) for ROUND 2 and run it when it appears.
+
+ROUND 2: FIX THE KICK HIT + KNEE STRAIN EVIDENCE. Branch tip now has (a) the kicking-leg contact rule in BOTH meshes' events
+(your foot into him was cut to the posed foot's 0 cm/s), (b) kick flags read as "Kicking  L"/"Kicking  R" (two spaces) through
+kicking_flag(), which logs once "Kick: ... has no ... flag" if the name is wrong.
+1. Verify from the private game-file notes (only there): exact names of Kicking  L, Kicking  R, Kick Cooldown, Kick Rate L,
+   Kick Rate R. If any is wrong, say which and the real name.
+2. Why did "Body hit: ... last hit impulse 1157 ... hit by limbs 0" happen for "your foot_l into ...'s thigh_l" (rec ~29:4x)?
+   Which bone/component does the game's limb test read in that event, what threshold, and would a flat kick with the same
+   bones count? Plain words in the report.
+3. Knee strain: name the game variable(s) that build while standing and that the kick's heal reduces (the one that sets the
+   knee crush volume), every place that raises and lowers them, the footstep heal amount and condition. Rig, installed dll
+   vs flat: hsvr.watch_vars (or log) on those variables for 120 s standing still then 60 s walking, flat vs VR (write new
+   steps under tools/pctest/cases/kick/, push them). Count footsteps fired in each. Report the curves (value every 10 s).
+4. Build the tip (existing build folder, msbuild -m:4). Run kick list-r1 VR cases only (kick_vr_55/70/90) on the new build;
+   compare with round 1's flat numbers. Expect "Body contact ... [kicking leg: drawn foot + leg]" lines in his event too and
+   the foe's health/consciousness to drop like flat.
+5. INSTALL if the VR kicks now hurt a foe in the same range as flat (health or consciousness loss within ~2x of flat per kick
+   at 55/70 cm) and no "has no ... flag" line: Half Sword closed, back up dll + save to HSVR-Private\backup-<UTC>-install-
+   mo5qop-<commit8>, first merge the LATEST INSTALLED branch at that moment if it is newer than claude/project-thread-zmojs0
+   843c2e4 (rebuild then), copy main.dll, ini untouched; standing authorization cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf.
+   Otherwise do not install; report why. Report, then keep polling for ROUND 3 (the knee fix).
+
+ROUND 3: KICK STATE OUTSIDE THE BODY SOLVER. Tip now reads the kick flags and the drawn foot's speed every posed tick in
+feet_kick_tick() (right after the injury-down check in pose_body), not inside body_tick, so the leg is marked kicking and
+its contacts count at the drawn foot's speed even when the solver is idle. Keep the round 2 knee run going when a slot frees.
+1. Build the tip (same idle build folder, -m:4). Run kick list-r2-vr (VR kicks). Expect "Kick: right leg left to the game's
+   kick" lines and "[kicking leg: drawn foot + leg]" contact lines; report foe health/cons per kick vs round 1 flat.
+   If the 70 cm case's tracked arm hits him at the kick again, note its share separately (arm vs leg contacts).
+2. INSTALL per round 2 step 5 rules if VR kicks now hurt within ~2x of flat at 55/70 cm. Otherwise report the contact lines.
+3. Knee curves (round 2 step 3) when a slot frees. Report, then keep polling for ROUND 4 (the knee fix).
+
+ROUND 4: WHY THE KNEE METER CLIMBS IN VR (evidence, no install). Round 2 knee rig: VR Leg R/L Dislocation State +0.001/s from
+spawn, standing or walking, never healed; flat stays 0. Find the game rule, then the VR input that feeds it.
+1. Private game-file notes: EVERY place that writes Leg R / Leg L Dislocation State (raise and lower), with the exact inputs
+   each reads (joint angles/swing/twist of which constraint, constraint force/strain, bone/body distance, Rest Rate, tonus,
+   Fallen, stance, physical-animation strength, anything) and its thresholds/rates. Plain words in the report.
+2. Rig: log those exact inputs every 0.5 s for 30 s standing, VR vs flat (new steps under tools/pctest/cases/kick/; add a
+   read-only hsvr measure or watch if needed, push it). Which input differs and by how much? E.g. if it reads the knee
+   joint's angle or the calf body vs the drawn calf bone distance, give both numbers.
+3. Report; keep polling for ROUND 5 (the fix).
+
+ROUND 5: HOW A FLAT KICK DEALS ITS DAMAGE (evidence, no install; run alongside round 4, one test game at a time).
+Round 3: the kicking-leg rule runs but closing speed is 6-650 cm/s, impulses cut to 17-1477, foe health untouched; even a kept
+1477 did nothing. Flat round 1 took 26-37 health per kick at 55/70 cm. Before changing the cap, find the flat path.
+1. Private game-file notes: every path by which a Willie's kick takes the other man's Health/Consciousness (the mesh hit
+   event's limb block, Deal Complex Damage with which Hit Velocity / Impulse / Kick Power, any kick-only branch, Kick Rate),
+   and which numbers it uses (whose velocity: kicker's part, victim's part, relative; which impulse; any gate or clamp).
+2. Rig, flat vs VR, kick at 55 cm (kick_flat_55 / kick_vr_55 on the tip build 962ac1a0): log every call of the victim's and
+   the kicker's Deal Complex Damage (and whatever else step 1 names) during each kick with ALL its parameters, plus the
+   game's impulse before the mod's cap. A read-only hook/log step is fine (add, push). Table per kick: path, inputs, health
+   lost. Which input is different in VR, and what value would flat's simulated leg have given?
+3. Report; keep polling.
+
+ROUND 6: KICKING LEG KEEPS THE GAME'S IMPULSE + COMPARE BY KNOCKBACK. Round 5: a kick's harm is the game's own rule (clamp 1500,
+limb gate, x3 rigidity) and mostly the push/fall it causes; health is the wrong yardstick. Tip now returns early for a
+kicking leg's contact ("impulse N kept [kicking leg: the game's kick]"), no speed cap; the drawn-foot speed code is gone.
+1. Build the tip (-m:4). Run kick list-r1 (flat AND VR, 55/70/90) TWICE each (flat varies: round 1 vs round 5 at 55 cm).
+   Per kick: did it touch him (contact lines), impulse the game scored (log_dcd on), foe_dist before -> after (push, cm),
+   foe_fallen, his consciousness. Table flat vs VR: touch rate, mean push, falls.
+2. From the Dec 13 playtest log: of the 25 kicks, how many touched a foe at all (any contact line by the kicking leg within
+   0.6 s) and, for those that didn't, how far the nearest foe's pelvis was from his hips at the kick (reach 78-85 cm).
+   That answers "most of my kicks are missing".
+3. INSTALL if VR touch rate, push and falls are within ~2x of flat at 55/70 cm (both directions) and the knee meter work has
+   not changed the build: rules as round 2 step 5 (merge the latest installed branch first if newer than zmojs0 843c2e4).
+   Report; keep polling (knee fix next).
+
+ROUND 7: THE FLAT FOOTSTEP PATH (evidence for the knee fix, no install). Round 4: standing strain is identical flat vs VR; only
+footstep heals differ (VR posed feet are kept 1 cm off the floor since the Dec 8 crouch footstep fix, so the game's
+foot-floor hit path almost never runs: no footstep sound, no Restore Bone).
+1. Private game-file notes: the exact chain from a foot/ball floor hit to Foot Sound, the footstep sound and Restore Bone:
+   which event/function (name, parameters), its gates (impulse min/max, speed, which bones, crouch, fallen, cooldown),
+   the Foot Sound value it computes from what (impulse? velocity?), and whether it is a function/custom event the mod can
+   call on the pawn with those parameters (like Kick Event), or only inline in the mesh hit event.
+2. Rig FLAT walking: walk him with the keyboard input (hsvr.input W, or whatever drives flat movement in keyboard mode;
+   check he actually moves: actor position every 2 s) for 30 s after 60 s standing. Log every foot-floor hit (bone,
+   impulse), Foot Sound, each Restore Bone amount, knee meter every 2.5 s, step count and steps per second. Same in VR
+   (fake stick walk) for comparison: how many floor hits/heals per step in each.
+3. Report: per flat step, the impulse and heal; which function to call per VR step, with what parameters, to get the same.
+   Keep polling.
+
+ROUND 8: THE KICKING LEG SIMULATES LIKE FLAT. Round 6: touch/scoring equal, but the posed (kinematic) leg pushes 2.4-2.8x flat.
+No knee change (round 7: flat has the same knee meter and crunch; the knee stays vanilla).
+Tip: pose_kick_leg_physics=1 (code default; ini key, 0 = old posed leg). While a leg is kicking, the per-frame posed lock leaves
+it and SetAllBodiesBelowSimulatePhysics(thigh, true) makes it simulate (log "Kick: your X leg simulates ..."), back to posed
+after ("... is posed again"), like the broken-arm hang. Contacts of a kicking leg keep the game's impulse (as before).
+1. Build the tip (-m:4), merged with the latest installed branch at that time (now d331hu; you merged df2ba727 already).
+2. Run kick list-r1 VR cases twice (55/70/90) and, as control, the same with pose_kick_leg_physics=0 once; flat numbers from
+   round 6. Per kick: does the simulated foot reach the kick pose (foot body vs drawn foot distance at the kick's peak, and
+   forward reach from the hips: flat/posed reached 78-85 cm), touch, scored impulse, push (cm), falls, his own leg health
+   and any "Leg ... Dislocation" jump, any pelvis_abs_z / body error spike or flail when the leg goes back to posed
+   (body_err_worst, steps after), and whether he stays standing (actor_z, player_fallen_ticks).
+3. INSTALL if push is within ~2x of flat both ways at 55/70 cm, touch rate within ~2x, the foot reaches >= 65 cm, he never
+   falls or flails from his own kick: rules as round 2 step 5 (merge latest installed first). Otherwise report which part
+   fails with lines. Report; keep polling.
+
+INSTALL SLOT (coordinator 03:36Z): an install queue is in force (weight thread, foe AI 459c1d, strapped pavise 3vx4g3 before us).
+Do NOT install on your own: when round 8 passes, report "passes, ready" and wait; this file will get an INSTALL line naming
+the branch to merge first. One test game at a time.
+
+ROUND 9: ONLY THE KICKING LEG SIMULATES + FLAT REACH YARDSTICK. Tip: g_feet[side].kick_leg = that leg's "Kicking  L/R" flag
+or its Kick Rate L/R > 0.01; only that leg simulates and only its contacts keep the game's impulse. The standing leg stays posed.
+1. FLAT reach: the 65 cm bar was a guess from the posed foot. Measure flat's own foot peak with the same yardstick (foot BODY
+   ahead of the hips along the heading at peak, and drawn foot then), kick_flat_55/70 (6 kicks): add the measure for flat mode
+   (read-only, pose_body returns early in keyboard mode) and push it. The bar becomes flat's median minus ~5 cm.
+2. Build the tip (-m:4). VR 55/70/90 x2: per kick which leg simulated (exactly one), Kick Rate L/R timeline (does it outlast
+   the flag, when does it drop), foot peak vs flat's, push, touch, falls, standing leg's foot vs its pose during the kick.
+3. If VR reach >= flat's median - 5 cm and push/touch/stability still pass: report "passes, ready" (no install: wait for an
+   INSTALL line). If reach still falls short of flat's, report the lag numbers; do not change physical animation strengths.
+
+INSTALL (coordinator 04:23Z, slot is ours): the tip now merges claude/project-thread-459c1d cb0662d9 (installed 31861BDD).
+1. Check the installed dll. If it is NOT 31861BDD, the strapped-pavise thread (claude/project-thread-3vx4g3) installed meanwhile:
+   merge that branch into this branch too (push the merge), then build.
+2. Build the tip (-m:4). Quick check: kick_vr_55 and kick_vr_70 once (one leg simulates, contacts kept, no falls, no "has no ...
+   flag"). Half Sword (his) closed; back up dll + save to HSVR-Private\backup-<UTC>-install-mo5qop-<commit8>, copy main.dll,
+   ini untouched; standing authorization cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf. Report the dll SHA1 + CRC
+   and commit. Then stop polling.
