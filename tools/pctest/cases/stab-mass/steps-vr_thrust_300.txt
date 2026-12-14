@@ -1,0 +1,48 @@
+# stab-mass: VR thrusts into the same passive foe, medium Willie, Knight sword (as stuck-flat/steps-vr_thrust.txt): arm_move 10 at 300 cm/s
+# (in, hold 0.4 s, back over 0.8 s, every 2.5 s), the foe put 5 cm past the tip before each. Compare per-contact impulse/speed with flat.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+0.7:hsvr.pawn_set Muscle Rate 0.5
+0.9:hsvr.player_immortal
+1.1:hsvr.squeeze 0 1
+1.1:hsvr.squeeze 1 1
+1.6:hsvr.squeeze 0 0
+1.6:hsvr.squeeze 1 0
+2.5:hsvr.arm_move 1
+2.6:hsvr.pawn_call Event Clear Sheathed Weapon Slots
+3.0:hsvr.squeeze 1 1
+3.5:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+4.0:hsvr.wait held_r = 1 3 0 sword in the right hand
+4.5:hsvr.arm_move 10 0 0 -5
+4.6:hsvr.foe_set Health 100
+5.0:hsvr.foe_front tip 5
+5.5:hsvr.arm_move 10 300 0 -5
+7.60:hsvr.foe_set Health 100
+7.65:hsvr.foe_set Consciousness 100
+7.70:hsvr.foe_front tip 5
+10.10:hsvr.foe_set Health 100
+10.15:hsvr.foe_set Consciousness 100
+10.20:hsvr.foe_front tip 5
+12.60:hsvr.foe_set Health 100
+12.65:hsvr.foe_set Consciousness 100
+12.70:hsvr.foe_front tip 5
+15.10:hsvr.foe_set Health 100
+15.15:hsvr.foe_set Consciousness 100
+15.20:hsvr.foe_front tip 5
+17.60:hsvr.foe_set Health 100
+17.65:hsvr.foe_set Consciousness 100
+17.70:hsvr.foe_front tip 5
+20.10:hsvr.foe_set Health 100
+20.15:hsvr.foe_set Consciousness 100
+20.20:hsvr.foe_front tip 5
+22.60:hsvr.foe_set Health 100
+22.65:hsvr.foe_set Consciousness 100
+22.70:hsvr.foe_front tip 5
+25.10:hsvr.foe_set Health 100
+25.15:hsvr.foe_set Consciousness 100
+25.20:hsvr.foe_front tip 5
+27.60:hsvr.foe_set Health 100
+27.65:hsvr.foe_set Consciousness 100
+27.70:hsvr.foe_front tip 5
+30.10:hsvr.expect held_r = 1 (record) still holding the sword

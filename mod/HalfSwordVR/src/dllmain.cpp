@@ -7339,11 +7339,51 @@ namespace
     void install_item_loss_watch();
     void flat_stuck_log(UObject* pawn);
     void stuck_in_me_log(UObject* pawn);
+    // A held test input (seconds > 0) must also win the engine's own call of the same axis event: the input component calls
+    // every bound axis event every tick with the real key's value (0 on an unattended test game). Called between our calls,
+    // that 0 ran the game's release path and our 1 its press path again, so a held "Right Guard Axis" (the left mouse button)
+    // counted two presses inside 0.2 s every tick, the game's double-click thrust: every flat test cut also paid Stamina Burn
+    // Thrust R (stamina-cost trace, Dec 13: 22-37% of flat ticks, spikes of 300-1000). This pre-hook puts the held value into
+    // every call of the event while the test input lasts.
+    void test_input_axis_pre(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
+    {
+        if (g_test_inputs.empty() || !custom_data) return;
+        UFunction* fn = static_cast<UFunction*>(custom_data);
+        uint8_t* locals = context.TheStack.Locals();
+        if (!locals || context.TheStack.Node() != fn) return;
+        const std::wstring n = fn->GetName();
+        const double now = hsvr::now_seconds();
+        for (const TestInput& t : g_test_inputs)
+        {
+            if (t.once || now >= t.until || n.find(t.part) == std::wstring::npos) continue;
+            for (FProperty* p : fn->ForEachProperty())
+                if (p->GetName() == STR("AxisValue"))
+                {
+                    auto kind = p->GetClass().GetName();
+                    if (kind == STR("FloatProperty")) *reinterpret_cast<float*>(locals + p->GetOffset_Internal()) = (float)t.value;
+                    else if (kind == STR("DoubleProperty")) *reinterpret_cast<double*>(locals + p->GetOffset_Internal()) = t.value;
+                }
+            return;
+        }
+    }
+    void install_test_input_hooks(UObject* pawn)
+    {
+        static bool installed = false;
+        if (installed || !pawn) return;
+        installed = true;
+        int n = 0;
+        for (UStruct* level = static_cast<UStruct*>(pawn->GetClassPrivate()); level; level = level->GetSuperStruct())
+            for (UFunction* f : level->ForEachFunction())
+                if (std::wstring(f->GetName()).rfind(STR("InpAxisEvt_"), 0) == 0)
+                    UObjectGlobals::RegisterHook(f, &test_input_axis_pre, [](Unreal::UnrealScriptFunctionCallableContext&, void*) {}, f), ++n;
+        HSVR_LOG("Input: held test inputs also set the engine's own call of %d axis events", n);
+    }
     void input_before_tick(UObject* pawn)
     {
         if (!pawn) return;
         flat_stuck_log(pawn); // stab_log on the plain flat game (27ijkn round 2)
         install_punch_watch(); // flat mode has no posed tick to install it
+        if (!g_test_inputs.empty()) install_test_input_hooks(pawn); // only once a test has used hsvr.input
         if (g_input_list_now)
         {
             g_input_list_now = false;
@@ -7407,12 +7447,13 @@ namespace
                 for (FProperty* p : level->ForEachProperty())
                 {
                     auto kind = p->GetClass().GetName();
-                    if (kind != STR("DoubleProperty") && kind != STR("FloatProperty")) continue;
+                    if (kind != STR("DoubleProperty") && kind != STR("FloatProperty") && kind != STR("IntProperty")) continue;
                     std::wstring lower;
                     for (wchar_t ch : std::wstring(p->GetName())) lower += (wchar_t)towlower(ch);
                     if (lower.find(STR("stamina")) != std::wstring::npos || lower.find(STR("burn")) != std::wstring::npos ||
                         lower.find(STR("swing")) != std::wstring::npos || lower == STR("muscle rate") || lower == STR("fat rate") ||
-                        lower == STR("liver pain") || lower.find(STR("fisting rate")) != std::wstring::npos)
+                        lower == STR("liver pain") || lower.find(STR("fisting rate")) != std::wstring::npos || lower == STR("lawnmower rate") ||
+                        lower == STR("times pressed r") || lower == STR("r thrust alpha"))
                         g_stamina_trace_props.push_back(p);
                 }
             HSVR_LOG("StaminaTrace: %d variables", (int)g_stamina_trace_props.size());
@@ -7437,6 +7478,8 @@ namespace
                      hsvr::length(f.vec(STR("OutAngularForce"))));
             line += buf;
         }
+        snprintf(buf, sizeof(buf), "R Down=%d; R_Thrusting=%d; ", bool_property(pawn, STR("R Down")) ? 1 : 0, bool_property(pawn, STR("R_Thrusting")) ? 1 : 0);
+        line += buf;
         UObject* wr = object_property(pawn, STR("Weapon R"));
         HSVR_LOG("StaminaTrace: %.3f (%.2f s) weaponR %ls; %s", now, frame, wr ? wr->GetName().c_str() : STR("none"), line.c_str());
     }
@@ -28933,6 +28976,9 @@ namespace
         bool logged_next = true, logged_late = true;
     };
     StabWatch g_stab_watch[2];
+    // stab_log on the plain flat game: his pawn, so the hit log below also reads flat blows (set by flat_stuck_log each tick).
+    UObject* g_flat_stab_pawn = nullptr;
+    bool g_flat_stab_pawn_tracked = on_freed([] { if (gone(g_flat_stab_pawn)) g_flat_stab_pawn = nullptr; });
     hsvr::Vec3 g_stab_ctrl_last[2];
     hsvr::Vec3 g_stab_ctrl_vel[2];
     double g_stab_ctrl_time[2] = {-1.0, -1.0};
@@ -29025,7 +29071,7 @@ namespace
     void stab_log_state(const char* when, const StabWatch& w)
     {
         UObject* wp = w.weapon;
-        UObject* pawn = g_pose.pawn;
+        UObject* pawn = g_pose.pawn ? g_pose.pawn : g_flat_stab_pawn;
         UObject* jammed = object_property(wp, STR("Jammed Tip"));
         UObject* hit_comp = object_property(wp, STR("Hit Comp"));
         HSVR_LOG("Stab: #%d %s: cutting rate %.1f, tip align %.2f, edge align %.2f, stab %.0f, normal impulse %.0f, last hit power %.0f, "
@@ -29129,17 +29175,23 @@ namespace
         gc_sync();
         HSVR_PROF(PerfStabHit);
         watch_hit_log(context, static_cast<UFunction*>(custom_data));
+        // Flat (stab_log on, no VR pose): only the log below, for a weapon in his flat hands. Nothing is changed.
+        UObject* flat_pawn = nullptr;
+        if (!g_hitf.pawn && g_flat_stab_pawn && hsvr::config().stab_log && !live_posed_pawn() && context.Context &&
+            (context.Context == object_property(g_flat_stab_pawn, STR("Weapon R")) || context.Context == object_property(g_flat_stab_pawn, STR("Weapon L"))))
+            flat_pawn = g_flat_stab_pawn;
         // Only a weapon he holds, or something hitting one he holds (every weapon's hits come here).
-        if (!g_hitf.pawn || (!hit_is_his_item(context.Context) && !hit_is_his_item(hit_other_actor(context, static_cast<UFunction*>(custom_data))))) return;
-        if (hsvr::config().hold_blocker_log) hold_blocker_hit(context, static_cast<UFunction*>(custom_data));
+        if (!flat_pawn && (!g_hitf.pawn || (!hit_is_his_item(context.Context) && !hit_is_his_item(hit_other_actor(context, static_cast<UFunction*>(custom_data)))))) return;
+        if (!flat_pawn && hsvr::config().hold_blocker_log) hold_blocker_hit(context, static_cast<UFunction*>(custom_data));
         // Hit vibration first: it reads the game's own impulse before the stab assist may raise it.
-        hit_haptics_weapon(context, static_cast<UFunction*>(custom_data));
+        if (!flat_pawn) hit_haptics_weapon(context, static_cast<UFunction*>(custom_data));
+        if (!flat_pawn)
         {
             hsvr::Config c = hsvr::config();
             if (!c.stab_log && !(c.hit_assist && c.hit_assist_fists)) return;
         }
         UObject* weapon = context.Context;
-        UObject* pawn = live_posed_pawn();
+        UObject* pawn = flat_pawn ? flat_pawn : live_posed_pawn();
         if (!weapon || !pawn) return;
         int side = weapon == object_property(pawn, STR("Weapon R")) ? 1 : weapon == object_property(pawn, STR("Weapon L")) ? 0 : -1;
         // A shield strapped on a forearm hits for that arm (its blow is a punch with the shield on).
@@ -29270,7 +29322,7 @@ namespace
         // A shield strapped on the forearm gets none either: its blow is the shield's own with his arm's drive behind it (mount_drive),
         // as flat's shield locked to his forearm body. Boosting it every contact on top of the old locked joint's unlimited mass threw
         // foes 7-17 m (playtest 2026-12-10 5:50 AM m07/m08: 30+ boosts in 40 ms, no one-per-blow limit).
-        if (cfg.hit_assist && is_fist(weapon) && h.weapon == weapon && ni_prop && ni_len > 1.0 && !stuck)
+        if (!flat_pawn && cfg.hit_assist && is_fist(weapon) && h.weapon == weapon && ni_prop && ni_len > 1.0 && !stuck)
         {
             // Every other hit on a person (cuts, blunt blows, armour): the game reads the blow from
             // the contact impulse (its hit velocity is the larger of the weapon's speed and that
@@ -29359,11 +29411,20 @@ namespace
         w.id = ++g_stab_count;
         w.hit_at = now;
         w.logged_next = w.logged_late = false;
+        // The weapon's speed BEFORE this contact: the game's own "Weapon Velocity" (read each tick, before the physics step that
+        // made this hit), along the thrust and into the surface (against the contact impulse). Impulse / speed into the surface =
+        // the mass the contact stopped: the weapon's own if nothing is behind it, more with an arm jointed on (flat).
+        Vec3 wv_before = vec_property(weapon, STR("Weapon Velocity"));
+        double along_before = tip ? dot(wv_before, tip_fwd) : 0.0;
+        double into_before = ni_len > 1e-3 ? -dot(wv_before, Vec3{ni[0] / ni_len, ni[1] / ni_len, ni[2] / ni_len}) : 0.0;
+        double eff_mass = into_before > 20.0 ? ni_len / into_before : -1.0;
         HSVR_LOG("Stab: #%d %s %ls hit %ls %ls bone %ls (part %ls): impulse %.0f kg cm/s%s%.0f, weapon along thrust %.0f cm/s, controller along "
-                 "thrust %.0f cm/s (speed %.0f), mass %.2f kg; tip %.1f cm from impact, points into him %.2f, soft %d, piercing %d, stuck %d",
+                 "thrust %.0f cm/s (speed %.0f), mass %.2f kg; tip %.1f cm from impact, points into him %.2f, soft %d, piercing %d, stuck %d; "
+                 "before: %.0f cm/s along thrust, %.0f into the surface, impulse/speed %.2f kg%s",
                  w.id, side == 0 ? "left" : "right", weapon->GetName().c_str(), other->GetName().c_str(), victim_comp ? victim_comp->GetName().c_str() : STR("?"),
                  bone_s.c_str(), part ? part->GetName().c_str() : STR("?"), ni_len, boosted > ni_len ? " -> " : " ", boosted > ni_len ? boosted : 0.0, weapon_along,
-                 ctrl_along, ctrl_speed, mass, tip ? tip_d : -1.0, into, (int)soft, (int)piercing, (int)stuck);
+                 ctrl_along, ctrl_speed, mass, tip ? tip_d : -1.0, into, (int)soft, (int)piercing, (int)stuck, along_before, into_before, eff_mass,
+                 flat_pawn ? " (flat)" : "");
         stab_log_state("before", w);
     }
 
@@ -30135,10 +30196,37 @@ namespace
         }
     }
 
+    // The game's decision on a logged hit: its weapon variables the next tick and 0.15 s later.
+    void stab_watch_tick(UObject* pawn, int side, double now)
+    {
+        StabWatch& w = g_stab_watch[side];
+        if (!w.weapon || w.hit_at < 0.0) return;
+        if (w.weapon != object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R")))
+        {
+            w.weapon = nullptr;
+            return;
+        }
+        if (!w.logged_next && now > w.hit_at)
+        {
+            w.logged_next = true;
+            stab_log_state("next tick", w);
+        }
+        if (!w.logged_late && now - w.hit_at >= 0.15)
+        {
+            w.logged_late = true;
+            stab_log_state("0.15 s later", w);
+        }
+    }
+
     void flat_stuck_log(UObject* pawn)
     {
         using namespace hsvr;
-        if (!pawn || !config().stab_log || live_posed_pawn()) return;
+        if (!pawn || !config().stab_log || live_posed_pawn())
+        {
+            g_flat_stab_pawn = nullptr;
+            return;
+        }
+        g_flat_stab_pawn = pawn;
         install_stab_log();
         install_stab_release_watch();
         ug_install();
@@ -30152,6 +30240,7 @@ namespace
         static UObject* pcc = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.PhysicsConstraintComponent"));
         for (int side = 0; side < 2; ++side)
         {
+            stab_watch_tick(pawn, side, now);
             UObject* held = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
             RawArray* joints = held ? value_ptr<RawArray>(held, STR("Stuck Constraints Array")) : nullptr;
             int num = joints && joints->Data ? joints->Num : 0;
@@ -30342,23 +30431,7 @@ namespace
                              ang, 100000.0 * bm, bm, h.lag, h.force_n, h.torque_nm, bool_property(cs, STR("Thrust?")) ? 1 : 0, stuck_wound_text(cs).c_str());
                 }
             }
-            StabWatch& w = g_stab_watch[side];
-            if (!w.weapon || w.hit_at < 0.0) continue;
-            if (w.weapon != object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R")))
-            {
-                w.weapon = nullptr;
-                continue;
-            }
-            if (!w.logged_next && now > w.hit_at)
-            {
-                w.logged_next = true;
-                stab_log_state("next tick", w);
-            }
-            if (!w.logged_late && now - w.hit_at >= 0.15)
-            {
-                w.logged_late = true;
-                stab_log_state("0.15 s later", w);
-            }
+            stab_watch_tick(pawn, side, now);
         }
     }
 

@@ -1,0 +1,10 @@
+# stab-mass (thread 4qwg7c): the impulse the game gets per thrust contact, flat vs VR, and sticks per thrust. Read "Stab: #N ... hit" lines
+# (impulse, "before: X cm/s along thrust, Y into the surface, impulse/speed M kg", "(flat)"), the next-tick state (cutting rate, tip align,
+# stuck joints) and stick lines. Run with -BaseIni = his installed ini.
+flat_thrust_1|steps-flat_thrust.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+flat_thrust_2|steps-flat_thrust.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+flat_thrust_3|steps-flat_thrust.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_thrust_300_1|steps-vr_thrust_300.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_thrust_300_2|steps-vr_thrust_300.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_thrust_450_1|steps-vr_thrust_450.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_thrust_450_2|steps-vr_thrust_450.txt|stab_log=1;test_room_foes=1;test_room_tier=0
