@@ -2568,6 +2568,7 @@ namespace
     std::atomic<double> g_grab_close[2] = {0.0, 0.0}; // (test: most the held bone came closer to his hand bone than at the seat, cm: the snap to you)
     std::atomic<int> g_count_neck_snaps{0}, g_count_joint_breaks{0}; // joint_break_tick's snaps / all breaks (hsvr.expect neck_snaps, joint_breaks)
     std::atomic<int> g_count_sheathe_back{0}, g_count_sheathe_seated{0}; // test: hsvr.expect sheathe_backs / sheathes_seated
+    std::atomic<double> g_fist_hit_max{0.0};                              // test: hsvr.expect fist_hit_max (hardest fist hit on a non-creature)
     std::atomic<int> g_count_fist_waits_moving{0};                       // test: hsvr.expect fist_waits_moving (make_fist refused: ball in a moving thing)
     std::atomic<int> g_count_fists_made{0};                               // test: hsvr.expect fists_made
     std::atomic<int> g_count_draws_free{0}, g_draw_most_out_cm10{0};      // test: hsvr.expect draws_free / draw_most_out (cm, the last draw's furthest)
@@ -29908,6 +29909,12 @@ namespace
             else if (n == STR("Hit")) hit_prop = p;
         }
         if (!other && !other_comp) return;
+        // Test (hsvr.expect fist_hit_max): the hardest hit a fist of his gave anything that is not a creature since hsvr.mark.
+        if (is_fist(weapon) && !(other && is_a(other, STR("Pawn"))))
+        {
+            double imp = length(hsvr::Vec3{ni[0], ni[1], ni[2]});
+            if (imp > g_fist_hit_max.load()) g_fist_hit_max.store(imp);
+        }
         // Once per component per 0.2 s.
         static std::unordered_map<UObject*, double> last;
         double now = hsvr::now_seconds();
@@ -44853,6 +44860,7 @@ namespace
         g_count_sheathe_back.store(0);
         g_count_fists_made.store(0);
         g_count_fist_waits_moving.store(0);
+        g_fist_hit_max.store(0.0);
         g_count_draws_free.store(0);
         g_draw_most_out_cm10.store(0);
         g_count_sheathe_seated.store(0);
@@ -45728,6 +45736,7 @@ namespace
         else if (w == "wheel_shown") value = g_wheel.widget && object_alive(g_wheel.widget) ? 1.0 : 0.0; // the game's own wheel is up
         else if (w == "wheel_hover_l" || w == "wheel_hover_r") value = (double)g_wheel.hover[w.back() == 'l' ? 0 : 1];
         else if (w == "sheathe_backs") value = g_count_sheathe_back.load();     // sheathes pulled back out
+        else if (w == "fist_hit_max") value = g_fist_hit_max.load(); // hardest fist hit on a non-creature since the mark
         else if (w == "fist_waits_moving") value = g_count_fist_waits_moving.load(); // make_fist refusals: the ball would be inside a moving thing
         else if (w == "fists_made") value = g_count_fists_made.load();          // fists made since the case began
         else if (w == "draws_free") value = g_count_draws_free.load();          // draws the game freed
@@ -46550,6 +46559,7 @@ namespace
                 g_count_sheathe_seated.store(0);
                 g_count_fists_made.store(0);
                 g_count_fist_waits_moving.store(0);
+                g_fist_hit_max.store(0.0);
                 g_count_draws_free.store(0);
                 g_draw_most_out_cm10.store(0);
                 g_worst_lag[0].store(0.0);
@@ -49690,6 +49700,27 @@ namespace
                 std::vector<uint8_t> block = param_block(function);
                 foe->ProcessEvent(function, block.data());
                 HSVR_LOG("Script: hsvr.foe_call %ls on %ls (%.0f cm away)", wanted.c_str(), foe->GetName().c_str(), best);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.actor_call ", 0) == 0)
+            {
+                // hsvr.actor_call <class> <function name, spaces allowed>: that function, with no parameters, on every live actor
+                // of that class (thread 30kwe8: "Event Unlock Door" on a spawned BP_Door_Gate_A_001_C, so its leaf simulates as an
+                // unlocked door does).
+                std::string rest = entry.command.substr(16);
+                size_t sp = rest.find(' ');
+                if (sp == std::string::npos) continue;
+                std::wstring cls(rest.begin(), rest.begin() + sp), fn(rest.begin() + sp + 1, rest.end());
+                std::vector<UObject*> found;
+                find_all_of(cls.c_str(), found);
+                int called = 0;
+                for (UObject* a : found)
+                {
+                    if (!a || a->GetName().rfind(STR("Default__"), 0) == 0 || !object_alive(a)) continue;
+                    Call c(a, fn.c_str());
+                    if (c.fn && c.run()) ++called;
+                }
+                HSVR_LOG("Script: hsvr.actor_call %ls %ls: called on %d of %d", cls.c_str(), fn.c_str(), called, (int)found.size());
                 continue;
             }
             if (entry.command.rfind("hsvr.call ", 0) == 0)

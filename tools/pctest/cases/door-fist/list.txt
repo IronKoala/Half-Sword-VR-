@@ -1,4 +1,5 @@
 # Thread 30kwe8: slap fists inside a door (Dec 13 evening, door C_4)
 door_pat|steps-door_pat.txt
+door_pat_locked|steps-door_pat_locked.txt
 door_pat_away|steps-door_pat_away.txt
 door_pat_old|steps-door_pat_old.txt|pose_fist_clear_moving=0
