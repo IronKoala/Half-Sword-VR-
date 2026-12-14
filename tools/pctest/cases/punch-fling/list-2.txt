@@ -1,0 +1,8 @@
+# Round 2: fast cases now a real ~14 m/s uppercut (0.04 s from 50 cm below the rest; round 1's hand only reached 1.2-2.7 m/s:
+# the foe stood 27-40 cm away so the punch travelled ~16 cm). Hand speed recorded mid punch.
+fist_fast|steps-fist_fast.txt
+pavise_fast|steps-pavise_fast.txt
+fist_fast_2|steps-fist_fast.txt
+pavise_fast_2|steps-pavise_fast.txt
+fist_normal|steps-fist_normal.txt
+pavise_normal|steps-pavise_normal.txt

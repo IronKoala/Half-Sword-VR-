@@ -1,0 +1,7 @@
+# Dec 10 "punches fling foes": bare fist vs strapped heavy pavise, normal (~5-8 m/s) and fast uppercut (~15-19 m/s) punches.
+fist_normal|steps-fist_normal.txt
+fist_fast|steps-fist_fast.txt
+pavise_normal|steps-pavise_normal.txt
+pavise_fast|steps-pavise_fast.txt
+fist_fast_2|steps-fist_fast.txt
+pavise_fast_2|steps-pavise_fast.txt
