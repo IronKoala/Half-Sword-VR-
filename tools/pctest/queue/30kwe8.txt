@@ -43,3 +43,17 @@ walls/floors, him, creatures and weapons. New test aid: hsvr.hand_to_scenery <si
 4. DO NOT INSTALL in this round (coordinator 05:07Z: installs go one at a time through the coordinator). Report pass/fail;
    an install round (ROUND 3) will be added here with the slot and the base branch to merge.
 5. Commit per-case extracts under tools/pctest/evidence/30kwe8/r2/ (check_private.py must pass), push, report.
+
+ROUND 3: WHY THE DOOR CHECK MISSED IT (no install).
+Round 2: door_pat made both fists inside the leaf with fist_waits_moving 0, so the sweep never counted the door. The tip now
+counts a part that simulates OR is Movable, and logs every part the sweep meets ("Sweep (moving only): met <actor>.<part>,
+simulating x, mobility y: counts/looked through", every 0.5 s) and "Fist: ... ball is clear of anything that moves" when
+nothing counted.
+1. Build the tip (same build folder, -m:4). Run door-fist list.txt again (other tests may run beside it, up to 3 games
+   total, Matthew's Half Sword closed).
+2. Commit extracts to tools/pctest/evidence/30kwe8/r3/: per case every "Script:", "EXPECT", "Fist:", "Sweep (moving only)"
+   and "Blocker: hit other BP_Door" line, verbatim. Push and report: pass/fail, and the Sweep/clear lines of door_pat quoted.
+3. From your private game-file notes, in plain words in the report: (a) the door leaf ("Door" component) collision:
+   object type, which trace channels it blocks (Visibility? Camera?), simulate physics on/off at spawn, Mobility; (b) what
+   makes the leaf start simulating (an event, a hit, a timer), if it doesn't from the start.
+Then keep polling for ROUND 4.

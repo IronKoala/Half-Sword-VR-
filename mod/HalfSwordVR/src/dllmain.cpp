@@ -1952,8 +1952,10 @@ namespace
     // something (`normal`: the way out). `hit_name`: what it hit.
     // `walls_only`: a hit or start-inside whose surface faces mostly up or down (the floor, a slope, a
     // table top) doesn't count: that thing is looked through. `depth`: how far in it starts (result 2).
-    // `moving_only`: the other way round for what simulates physics: only a simulating thing (a door leaf, a loose prop) counts, and
-    // anything that doesn't simulate (walls, floors) is looked through; him, creatures and weapons are still looked through.
+    // `moving_only`: only a thing that can move counts (it simulates physics, or its part is Movable: a door leaf, even while its
+    // hinge holds it still, a loose prop), and walls and floors (Static/Stationary, not simulating) are looked through; him,
+    // creatures and weapons are still looked through. Each thing it meets is logged (Sweep: lines, at most every 0.5 s).
+    double read_number_variable(UObject* owner, const TCHAR* name);
     int world_sweep(const hsvr::Vec3& from, const hsvr::Vec3& to, double radius, double half, bool complex, hsvr::Vec3& stop, hsvr::Vec3* normal = nullptr,
                     std::wstring* hit_name = nullptr, bool walls_only = false, double* depth = nullptr, bool moving_only = false)
     {
@@ -1962,6 +1964,9 @@ namespace
         if (!cdo || !gs || !g_pose.pawn) return 0;
         UObject* ignore[16] = {};
         int ignored = 0;
+        static double moving_logged = -10.0;
+        const bool log_moving = moving_only && hsvr::now_seconds() - moving_logged >= 0.5; // every thing one sweep meets, every 0.5 s
+        if (log_moving) moving_logged = hsvr::now_seconds();
         for (int attempt = 0; attempt < 16; ++attempt)
         {
             Call trace(cdo, half > 0.0 ? STR("CapsuleTraceSingle") : STR("SphereTraceSingle"));
@@ -2009,7 +2014,17 @@ namespace
                             if (FProperty* r = sim.param(STR("ReturnValue")); r && *(sim.buffer.data() + r->GetOffset_Internal()) != 0) simulating = true;
                     }
                 }
-                look_through = moving_only ? !simulating : simulating;
+                if (moving_only)
+                {
+                    UObject* comp = b.object_result(STR("HitComponent"));
+                    const double mobility = comp ? read_number_variable(comp, STR("Mobility")) : -1.0; // 0 Static, 1 Stationary, 2 Movable
+                    look_through = !(simulating || mobility >= 2.0);
+                    if (log_moving)
+                        HSVR_LOG("Sweep (moving only): met %ls.%ls, simulating %d, mobility %.0f: %s", actor ? actor->GetName().c_str() : STR("?"),
+                                   comp ? comp->GetName().c_str() : STR("?"), (int)simulating, mobility, look_through ? "looked through" : "counts");
+                }
+                else
+                    look_through = simulating;
             }
             if (look_through)
             {
@@ -12705,6 +12720,8 @@ namespace
                                    g_fist_radius_cm, what.c_str(), need);
                     return false;
                 }
+                HSVR_LOG_EVERY(0.5, "Fist: %s hand's ball is clear of anything that moves (%.0f cm round %.0f %.0f %.0f)", side == 0 ? "left" : "right", need, at.x, at.y,
+                               at.z);
             }
         // Not inside what this hand just let go of (g_just_dropped): wait until the ball is clear of it.
         if (cfg.pose_fist_clear_dropped && g_just_dropped[side].item && worn_on_forearm(g_just_dropped[side].item))
