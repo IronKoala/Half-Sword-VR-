@@ -2154,6 +2154,7 @@ namespace
     FootState g_feet[2];
     UObject* g_foot_floor[2] = {nullptr, nullptr}; // what the floor trace under each foot hit this frame (a component)
     double g_foot_floor_z[2] = {0.0, 0.0};
+    double g_foot_floor_t[2] = {-100.0, -100.0}; // when that trace last found something (now_seconds)
 
     // Matthew 2026-12-10 (marker m15, "traps rarely fire"): a trap's pressure plate (BP_Trap_Trigger_PressurePanel) is a
     // 10 kg physics panel on a 5 cm spring; the trap fires only when the panel itself sinks ~2.2 cm under its resting
@@ -5722,6 +5723,7 @@ namespace
             if (ground_below(pawn, at.x, at.y, actor.z + 20.0, z, &g_foot_floor[side]))
             {
                 g_foot_floor_z[side] = z;
+                g_foot_floor_t[side] = now_seconds();
                 // A foot in the air (stepping, or the swing of the walk/run) takes the floor under it at once: it lands
                 // on the stair that is there, as the game's own foot traces put its feet (R/L Foot On Ground Loc, UG
                 // ). Only a planted foot's floor moves at most body_floor_cms (a trace under it catching a ledge
@@ -5742,6 +5744,16 @@ namespace
                 B.have_floor[side] = true;
             }
             else if (!B.have_floor[side]) B.floor_z[side] = actor.z - capsule_half_height(pawn);
+            // In the air (a fall or a jump, the capsule's own height says so) his feet stand on nothing: they go with his
+            // capsule's bottom, so his body hangs from your head as it does standing. Held on the floor he left, the hips
+            // were kept over those feet (never lower than the knees fold) while your head fell with the capsule: Dec 13
+            // evening marker 9, through the arena pit bridge, the drawn pelvis stayed at the bridge and then ~-1017 on the
+            // pit floor while his head fell to -17,480 ("hips held up 3814.7 cm", "torso stretching comical levels").
+            if (g_own_in_air && cfg.pose_capsule_own_height)
+            {
+                B.floor_z[side] = actor.z - capsule_half_height(pawn);
+                B.have_floor[side] = true;
+            }
             in.floor_z[side] = B.floor_z[side];
         }
         // Dec 8 (crouched still, rhythmic footsteps): the solver stood the ankle at the reference pose's foot bone height
@@ -6214,7 +6226,11 @@ namespace
             // Stairs: the capsule steps a whole stair at once (pose_capsule_own_height); the view and his body ease over it.
             g_actor_z_smooth_max = (std::max)(1.0, cfg.pose_actor_z_smooth_max_cm);
             double before = g_actor_z_smooth;
-            if (!g_actor_z_smooth_on || g_actor_z_smooth < -1e8 || std::fabs(actor.z - g_actor_z_smooth) > g_actor_z_smooth_max || !(dt > 0.0 && dt < 0.2))
+            // In the air (a fall or a jump) nothing is smoothed: the easing is for stair steps, and on a fall it trailed the
+            // capsule by its speed x pose_actor_z_smooth_s (up to 120 cm) and snapped every pose_actor_z_smooth_max_cm.
+            const bool in_air = cfg.pose_capsule_own_height && g_own_in_air;
+            if (!g_actor_z_smooth_on || in_air || g_actor_z_smooth < -1e8 || std::fabs(actor.z - g_actor_z_smooth) > g_actor_z_smooth_max ||
+                !(dt > 0.0 && dt < 0.2))
                 g_actor_z_smooth = actor.z;
             else
                 g_actor_z_smooth += (actor.z - g_actor_z_smooth) * (1.0 - std::exp(-dt / tau));
@@ -38921,7 +38937,7 @@ namespace
         const bool own_height = hsvr::config().pose_capsule_own_height && g_pose.mesh;
         if (own_height)
         {
-            static double own_floor = 0.0, own_floor_t = -100.0, own_fall_v = 0.0, own_t = 0.0;
+            static double own_floor = 0.0, own_fall_v = 0.0, own_t = 0.0;
             static bool own_have = false, own_air = false;
             static UObject* own_pawn = nullptr;
             static double said = 0.0, stepped_up = 0.0, stepped_down = 0.0, fell = 0.0;
@@ -38943,17 +38959,28 @@ namespace
             }
             const bool forced_miss = t_now < g_floor_miss_until;
             double floor_z = 0.0;
-            // From a stair's height over his floor; in the air from over his feet (a jump onto a box lands on it).
-            const double trace_from = (own_air ? (std::max)(own_floor, prev - half) : own_floor) + step + 2.0;
+            // Standing, from a stair's height over his floor; in the air from a stair's height over where his feet are now
+            // (a jump onto a box lands on it, and a fall lands on whatever is under him). Dec 13 evening marker 9: the air
+            // trace started from max(his last floor, his feet), so once he fell below the floor he left (the arena pit
+            // bridge, -124) every trace began there and looked only 2 m down: the pit floor 11 m below was never found and
+            // he fell through the world while the game's own capsule stood on it (-1090).
+            const double trace_from = (own_air ? prev - half : own_floor) + step + 2.0;
             bool floor = !forced_miss && ground_below(context, keep.x, keep.y, trace_from, floor_z);
             if (floor)
-                own_floor_t = t_now, g_own_floor_seen = t_now;
-            else if (t_now - own_floor_t < 1.0)
+                g_own_floor_seen = t_now;
+            else if (!own_air)
             {
-                // Nothing under him for under a second (a kick lifts his feet; the trace can miss among loose items): the
-                // floor he stood on still holds him. Off a real ledge he falls after that.
-                floor_z = own_floor;
-                floor = true;
+                // Nothing under his middle, standing: he stays up only while a foot still stands on something (the body's own
+                // foot traces this frame, within a stair of the floor he stood on: the edge of a ledge, a gap between
+                // planks). With no foot on anything he falls at once, as a body does. (It used to hold him on the floor he
+                // left for a second whatever was there: Dec 13 marker 9 "it took a second before I actually started
+                // falling" as the bridge planks dropped away under him.)
+                for (int side = 0; side < 2; ++side)
+                {
+                    if (!g_foot_floor[side] || t_now - g_foot_floor_t[side] > 0.1 || std::fabs(g_foot_floor_z[side] - own_floor) > step) continue;
+                    if (!floor || g_foot_floor_z[side] > floor_z) floor_z = g_foot_floor_z[side];
+                    floor = true;
+                }
             }
             const double standing = floor_z + half;
             // The game's climb (Climbing In Air) is not followed: it lifts the capsule over what is in front of him while its
@@ -38984,6 +39011,11 @@ namespace
             else
             {
                 // Off a ledge, or coming down from a jump: gravity from where he was.
+                if (!own_air)
+                    HSVR_LOG("Capsule height (own): off his floor %.1f: middle trace from %.1f %s %.1f%s; feet: left %ls %.2f s ago at %.1f, right %ls %.2f s ago at %.1f",
+                             own_floor, trace_from, floor ? "found" : "found nothing", floor ? floor_z : 0.0, forced_miss ? " (test: forced miss)" : "",
+                             object_alive(g_foot_floor[0]) ? g_foot_floor[0]->GetName().c_str() : STR("nothing"), t_now - g_foot_floor_t[0], g_foot_floor_z[0],
+                             object_alive(g_foot_floor[1]) ? g_foot_floor[1]->GetName().c_str() : STR("nothing"), t_now - g_foot_floor_t[1], g_foot_floor_z[1]);
                 own_air = true; g_own_in_air = own_air;
                 own_fall_v = (std::min)(1500.0, own_fall_v + 980.0 * dt);
                 keep.z = prev - own_fall_v * dt;
@@ -45016,6 +45048,52 @@ namespace
         find_pawn_mesh(&pawn);
         value = 0.0;
         if (dec07_value(w, value)) return true;
+        // Breakable planks and boards (Dec 13 marker 9, the arena pit bridge): the game's own break rule (the plank master's tick)
+        // is Part 2 more than 10 cm from where it was built, in Part 1's frame. boards_moved_max = the most any is out of place (cm),
+        // boards_broken = how many are past 10 cm. Every plank is logged with where its parts are (the first read lists the layout).
+        if (w == "boards_moved_max" || w == "boards_broken")
+        {
+            std::vector<UObject*> planks;
+            for (const TCHAR* cls : {STR("BP_Structure_Plank_Destructible_Master_C"), STR("BP_Structure_Board_Destructible_1X6M_C"), STR("BP_Structure_Board_Destructible_1X4M_C"),
+                                     STR("BP_Structure_Board_Destructible_1X3M_C"), STR("BP_Structure_Plank_Destructible_2M_C"), STR("BP_Structure_Plank_Destructible_3M_C"),
+                                     STR("BP_Structure_Plank_Destructible_4M_C")})
+            {
+                std::vector<UObject*> found;
+                find_all_of(cls, found);
+                for (UObject* o : found)
+                {
+                    // Only boards placed in a level: FindAllOf also returns templates (a trap's child-actor template,
+                    // ..._1X6M_C_0, its parts never placed, read at (0,0,0) as 300 cm "broken").
+                    if (o->GetFullName().find(STR(":PersistentLevel.")) == std::wstring::npos) continue;
+                    if (std::find(planks.begin(), planks.end(), o) == planks.end()) planks.push_back(o);
+                }
+            }
+            double most = 0.0;
+            int broken = 0;
+            for (UObject* pl : planks)
+            {
+                UObject* p1 = object_property(pl, STR("Plank Part 1"));
+                UObject* p2 = object_property(pl, STR("Plank Part 2"));
+                if (!p1 || !p2) continue;
+                const hsvr::Vec3 a1 = component_location(p1), a2 = component_location(p2);
+                // A board never built (round 4: ..._1X6M_C_0 in PersistentLevel, both parts at (0,0,0), never broken by the game's
+                // own tick although 300 cm "out of place"): its parts sit at one point. A built board's parts are its plank
+                // length apart, so these are left out.
+                if (!object_alive(pl) || hsvr::length(a2 - a1) < 1.0)
+                {
+                    HSVR_LOG_EVERY(5.0, "Boards: %ls left out (not built: both parts at (%.0f, %.0f, %.0f))", pl->GetName().c_str(), a1.x, a1.y, a1.z);
+                    continue;
+                }
+                const hsvr::Vec3 rel = component_rotation(p1).inverse().rotate(a2 - a1);
+                const double d = hsvr::length(rel - vec_property(pl, STR("Default Planks Dislocation")));
+                most = (std::max)(most, d);
+                if (d > 10.0) ++broken;
+                HSVR_LOG_EVERY(0.0, "Boards: %ls part 1 at (%.0f, %.0f, %.0f), part 2 at (%.0f, %.0f, %.0f): %.1f cm out of place%s", pl->GetName().c_str(), a1.x, a1.y,
+                               a1.z, a2.x, a2.y, a2.z, d, d > 10.0 ? " (broken by the game's rule)" : "");
+            }
+            value = w == "boards_broken" ? broken : most;
+            return true;
+        }
         // Injuries: the mod's arm mode (0 driven, 1 dislocated flop, 2 limp), and the game's own arm health and tonus.
         if (w == "inj_arm_l" || w == "inj_arm_r") { value = g_inj.pawn == pawn ? g_inj.arm[w.back() == 'l' ? 0 : 1] : -1.0; return true; }
         if (w == "arm_health_l" || w == "arm_health_r") { value = pawn ? read_number_variable(pawn, w.back() == 'l' ? STR("Arm_L Health") : STR("Arm_R Health")) : -1.0; return true; }
