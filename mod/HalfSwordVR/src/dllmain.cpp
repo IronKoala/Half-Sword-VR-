@@ -37142,12 +37142,13 @@ namespace
         double beat_side = 1.0, beat_s = 0.3; // the side his sweep starts from (+1 his right of the point), its length
         bool riposte_done = false;
         bool last_point = false; // the last roll was for your point
+        bool cut_answers = false; // the last roll was for a cut answered several ways at once (foe_answers_cuts): point_mask 1 parry, 2 step, 4 weave
         bool lean_only = false; // the slip on now is the body lean alone (act 3)
         bool slipping = false;
         // Stepping off your point's line (act 4, point_mask 2): where he sprints to, when to ask his path again, his own
         // sprint before it (so it is left as it was), and where he stood.
-        bool side_on = false, side_was_sprinting = false, side_was_dodging = false;
-        double side_next = 0.0;
+        bool side_on = false, side_was_sprinting = false, side_was_dodging = false, side_fast_done = false;
+        double side_next = 0.0, side_log_t = 0.0;
         hsvr::Vec3 side_to, side_from;
         // What the blow did (foe_blow_touch/_bone): when your blade first met his weapon or his hands/forearms behind it, and
         // first touched the rest of his body (s after the blow was seen coming, -1 = not), that bone, and his health then.
@@ -37159,6 +37160,8 @@ namespace
     double g_slips = 0.0, g_parries = 0.0, g_parried = 0.0, g_ripostes = 0.0; // tests: foe_slips, foe_parries, foe_parried, foe_ripostes
     double g_point_beats = 0.0, g_point_sides = 0.0, g_point_weaves = 0.0; // tests: foe_point_beats, foe_point_sides, foe_point_weaves
     double g_point_side_cm = 0.0; // test: foe_point_side_cm, total cm his steps off your point's line took him sideways
+    double g_cut_sides = 0.0, g_cut_multi = 0.0; // tests: foe_cut_sides (steps off a cut's line), foe_cut_multi (cuts answered 2+ ways at once)
+    double g_side_fast_cm = 0.0; // test: foe_side_fast_cm, cm toward the side spot in the step's first 0.3 s (summed)
     double g_blow_blocked = 0.0, g_blow_through = 0.0, g_blow_hurt = 0.0; // tests: foe_blows_blocked, foe_blows_through, foe_blows_hurt
 
     // Your held weapon touched something (hit hook): if a foe is facing a blow from you, note when it first met his weapon
@@ -37230,6 +37233,13 @@ namespace
                                    "he beats your point aside, steps off its line and weaves"};
         return k[mask & 7];
     }
+    const char* cut_answer_text(int mask)
+    {
+        static const char* k[8] = {"no answer this time", "he parries it", "he steps off its line", "he parries it and steps off its line",
+                                   "he slips it (bob and weave)", "he leans and parries it", "he steps off its line and slips it (bob and weave)",
+                                   "he leans, parries it and steps off its line"};
+        return k[mask & 7];
+    }
     // A blow coming at him (immediate cue) with its parry guard point (gx, gy).
     // threat_at: where the blade is (world), from: your body; used to pick the side he steps to off your point's line.
     void foe_guard_blow(UObject* foe, UObject* ai, bool high, double gx, double gy, bool point = false, const hsvr::Vec3* threat_at = nullptr,
@@ -37250,7 +37260,7 @@ namespace
             bool fallen = bool_property(foe, STR("Fallen")) || bool_property(foe, STR("Downed"));
             double seq = ai ? read_number_variable(ai, STR("Attack Sequence")) : 0.0;
             double r = roll01();
-            g.act = 0, g.rate_peak = 0.0, g.acc = 0.0, g.acc_t = 0.0;
+            g.act = 0, g.rate_peak = 0.0, g.acc = 0.0, g.acc_t = 0.0, g.point_mask = 0, g.cut_answers = false;
             bool can_lean = !fallen && high && seq != 3.0;
             g.riposte_done = false;
             g.last_point = point;
@@ -37270,6 +37280,27 @@ namespace
                 for (int i = 0; i < n; ++i) g.point_mask |= order[i];
                 g.beat_side = gx >= 0.0 ? 1.0 : -1.0;
                 g.beat_s = cfg.foe_point_beat_s / (0.5 + 0.5 * skill);
+            }
+            else if (cfg.foe_answers_cuts)
+            {
+                // Any other blow, the same way (Matthew 2026-12-14, Dec 13 evening playtest: knights did one of parry, lean,
+                // slip, never several, and never stepped off a cut). How many at once by his Weapon Skill as for your point;
+                // which ones random out of those open to him: the parry always, the step off the blade's line when it has a
+                // length, the bob and weave on a high blow when he is not mid-strike (the game's rule for bobbing). With the
+                // parry the weave is the body lean alone (act 3), since the AI's Dodge Bob drops his hands; alone it is the
+                // full slip (act 2).
+                if (!fallen)
+                {
+                    int avail[3] = {1, 0, 0}, na = 1;
+                    if (cfg.foe_point_side_cm > 0.0 && ai && threat_at && from) avail[na++] = 2;
+                    if (can_lean) avail[na++] = 4;
+                    int n = (std::min)(na, 1 + (skill >= cfg.foe_point_two_skill ? 1 : 0) + (skill >= cfg.foe_point_three_skill ? 1 : 0));
+                    for (int i = na - 1; i > 0; --i) std::swap(avail[i], avail[(std::min)(i, (int)(roll01() * (i + 1)))]);
+                    for (int i = 0; i < n; ++i) g.point_mask |= avail[i];
+                    g.cut_answers = true;
+                    g.act = (g.point_mask & 1) ? ((g.point_mask & 4) ? 3 : 1) : ((g.point_mask & 4) ? 2 : 0);
+                    if (n >= 2) g_cut_multi += 1.0;
+                }
             }
             else if (can_lean && roll01() < skill * cfg.pose_vr_lean_parry_chance) g.act = 3;
             else if (can_lean && r < skill * cfg.pose_vr_slip_chance) g.act = 2; // not mid-strike (the game's own rule for bobbing while attacking)
@@ -37294,9 +37325,10 @@ namespace
                 g_slips += 1.0, g_point_weaves += 1.0;
             }
             if (g.act == 4 && (g.point_mask & 1)) g_point_beats += 1.0;
-            if (g.act == 4 && (g.point_mask & 2))
+            if ((g.act == 4 || g.cut_answers) && (g.point_mask & 2))
             {
-                g_point_sides += 1.0;
+                if (g.act == 4) g_point_sides += 1.0;
+                else g_cut_sides += 1.0;
                 // Off the line: Strafing Intent 1 turns his walk into the game's circle strafe for afterwards. That alone is
                 // no step: his AI asks for a new path only when its goal moves 10-500 cm (500 while he faces you) or every
                 // 5-6 s, so in a close fight he moved a median 5 cm sideways in 0.8 s, the same as with no answer (Dec 13
@@ -37320,7 +37352,7 @@ namespace
                                 g.side_was_sprinting = bool_property(ai, STR("Sprinting"));
                                 g.side_was_dodging = bool_property(foe, STR("Dodging"));
                             }
-                            g.side_on = true, g.side_next = 0.0, g.side_from = f;
+                            g.side_on = true, g.side_next = 0.0, g.side_from = f, g.side_fast_done = false, g.side_log_t = 0.0;
                             g.side_to = {f.x + px * sgn * cfg.foe_point_side_cm, f.y + py * sgn * cfg.foe_point_side_cm, f.z};
                         }
                     }
@@ -37329,7 +37361,8 @@ namespace
             g.open = true, g.start = now, g.meet_t = -1.0, g.body_t = -1.0, g.body_bone.clear();
             g.health0 = read_number_variable(foe, STR("Health"));
             HSVR_LOG("Guard: blow at %ls (%s%s, skill %.2f, his attack step %.0f): %s", foe->GetName().c_str(), high ? "high" : "low", point ? ", your point" : "", skill, seq,
-                     g.act == 4 ? point_answer_text(g.point_mask) : g.act == 3 ? "he leans and parries it" : g.act == 2 ? "he slips it (bob and weave)" : g.act == 1 ? "he parries it" : "no answer this time");
+                     g.act == 4 ? point_answer_text(g.point_mask) : g.cut_answers ? cut_answer_text(g.point_mask)
+                     : g.act == 3 ? "he leans and parries it" : g.act == 2 ? "he slips it (bob and weave)" : g.act == 1 ? "he parries it" : "no answer this time");
         }
         g.last_blow = now;
         g.gx = gx, g.gy = gy;
@@ -37396,7 +37429,7 @@ namespace
                 }
             }
             // Stepping off your point's line: his circle strafe held for foe_point_side_s, and his sprint to the side spot.
-            if (g.act == 4 && (g.point_mask & 2) && now - g.start < cfg.foe_point_side_s)
+            if ((g.act == 4 || g.cut_answers) && (g.point_mask & 2) && now - g.start < cfg.foe_point_side_s)
                 if (UObject* ai = object_property(foe, STR("Controller"))) set_variable(ai, STR("Strafing Intent"), 1.0);
             if (g.side_on)
             {
@@ -37410,9 +37443,49 @@ namespace
                     {
                         int r = ai_move_to(ai, g.side_to, 10.0);
                         if (g.side_next == 0.0)
-                            HSVR_LOG("Guard: %ls steps off your point's line: sprints %.0f cm to the side (path request %d)", foe->GetName().c_str(),
-                                     cfg.foe_point_side_cm, r);
+                            HSVR_LOG("Guard: %ls steps off your %s line: sprints %.0f cm to the side (path request %d)", foe->GetName().c_str(),
+                                     g.act == 4 ? "point's" : "blade's", cfg.foe_point_side_cm, r);
                         g.side_next = now + 0.25;
+                    }
+                    // How the step goes, every 0.1 s (Dec 13 evening playtest: a median 11 of 80 cm in 0.8 s, 1-7 cm in the
+                    // 0.3 s a thrust took to land): his speed against the cap his tick set, the game's own speed terms, his
+                    // path following, and what his AI is doing.
+                    if (now >= g.side_log_t)
+                    {
+                        g.side_log_t = now + 0.1;
+                        hsvr::Vec3 f = actor_location(foe);
+                        double sx = g.side_to.x - g.side_from.x, sy = g.side_to.y - g.side_from.y, sl = std::hypot(sx, sy);
+                        double moved = sl > 1.0 ? ((f.x - g.side_from.x) * sx + (f.y - g.side_from.y) * sy) / sl : 0.0;
+                        double v[3] = {0.0, 0.0, 0.0}, mws = -1.0, acc = -1.0;
+                        if (UObject* mv = object_property(foe, STR("CharacterMovement")))
+                        {
+                            if (FProperty* vp = prop_chain(mv, STR("Velocity"))) read_three(reinterpret_cast<uint8_t*>(mv) + vp->GetOffset_Internal(), vp, v);
+                            mws = read_number_variable(mv, STR("MaxWalkSpeed"));
+                            acc = read_number_variable(mv, STR("MaxAcceleration"));
+                        }
+                        int status = -1;
+                        {
+                            Call st(ai, STR("GetMoveStatus"));
+                            if (st.fn && st.run())
+                                if (FProperty* rp = st.param(STR("ReturnValue"))) status = (int)*(st.buffer.data() + rp->GetOffset_Internal());
+                        }
+                        double side_v = sl > 1.0 ? (v[0] * sx + v[1] * sy) / sl : 0.0;
+                        uint8_t* mode = value_ptr<uint8_t>(ai, STR("Combat Behavior"));
+                        HSVR_LOG("Guard: %ls's step +%.2f s: %.0f of %.0f cm, speed %.0f cm/s (%.0f toward the spot), MaxWalkSpeed %.0f, MaxAcceleration %.0f, "
+                                 "move status %d, Sprinting %d Dodging %d, mode %d, attack step %.0f, Stamina %.0f, Aim Swing Speed %.0f, Walk Speed Rate Run %.2f, "
+                                 "Running Speed Rate %.2f, Equipment Weight To Strength %.2f",
+                                 foe->GetName().c_str(), now - g.start, moved, sl, std::hypot(v[0], v[1]), side_v, mws, acc, status,
+                                 bool_property(ai, STR("Sprinting")) ? 1 : 0, bool_property(foe, STR("Dodging")) ? 1 : 0, mode ? (int)*mode : -1,
+                                 read_number_variable(ai, STR("Attack Sequence")), read_number_variable(foe, STR("Stamina")),
+                                 read_number_variable(foe, STR("Aim Swing Speed")), read_number_variable(foe, STR("Walk Speed Rate Run")),
+                                 read_number_variable(foe, STR("Running Speed Rate")), read_number_variable(foe, STR("Equipment Weight To Strength")));
+                    }
+                    if (!g.side_fast_done && now - g.start >= 0.3)
+                    {
+                        g.side_fast_done = true;
+                        hsvr::Vec3 f = actor_location(foe);
+                        double sx = g.side_to.x - g.side_from.x, sy = g.side_to.y - g.side_from.y, sl = std::hypot(sx, sy);
+                        if (sl > 1.0) g_side_fast_cm += ((f.x - g.side_from.x) * sx + (f.y - g.side_from.y) * sy) / sl;
                     }
                 }
                 else
@@ -37431,7 +37504,8 @@ namespace
                     double sx = g.side_to.x - g.side_from.x, sy = g.side_to.y - g.side_from.y, sl = std::hypot(sx, sy);
                     double moved = sl > 1.0 ? ((f.x - g.side_from.x) * sx + (f.y - g.side_from.y) * sy) / sl : 0.0;
                     g_point_side_cm += moved;
-                    HSVR_LOG("Guard: %ls's step off your point's line done: %.0f cm toward the side spot (%.0f cm away)", foe->GetName().c_str(), moved, sl);
+                    HSVR_LOG("Guard: %ls's step off your %s line done: %.0f cm toward the side spot (%.0f cm away)", foe->GetName().c_str(),
+                             g.act == 4 ? "point's" : "blade's", moved, sl);
                 }
             }
             bool slip = now < g.slip_until;
@@ -37474,7 +37548,8 @@ namespace
                 if (g.meet_t >= 0.0) snprintf(mt, sizeof mt, "+%.2f s", g.meet_t);
                 if (g.body_t >= 0.0) snprintf(bt, sizeof bt, "+%.2f s", g.body_t);
                 HSVR_LOG("Guard: blow at %ls %s (%s): met his weapon/hands %s, his body %s%s%ls; health %.1f -> %.1f", foe->GetName().c_str(), what,
-                         g.act == 3 ? "lean + parry" : g.act == 2 ? "slip" : g.act == 1 ? "parry" : "no answer", mt, bt, g.body_bone.empty() ? "" : " at ",
+                         g.act == 4 ? point_answer_text(g.point_mask) : g.cut_answers ? cut_answer_text(g.point_mask)
+                         : g.act == 3 ? "lean + parry" : g.act == 2 ? "slip" : g.act == 1 ? "parry" : "no answer", mt, bt, g.body_bone.empty() ? "" : " at ",
                          g.body_bone.c_str(), g.health0, h);
             }
             if (g.act != 0 && now - g.last_blow > 0.4) // the blow has passed
@@ -43671,6 +43746,7 @@ namespace
         g_defend_free_ticks = 0.0;
         g_slips = g_parries = g_parried = g_ripostes = 0.0;
         g_point_beats = g_point_sides = g_point_weaves = g_point_side_cm = 0.0;
+        g_cut_sides = g_cut_multi = g_side_fast_cm = 0.0;
         g_back_off_count = g_back_off_ticks = 0.0;
         g_blow_blocked = g_blow_through = g_blow_hurt = 0.0;
         g_fake_tilt_pitch.store(0.0);
@@ -44200,6 +44276,9 @@ namespace
         if (w == "foe_parry_max") { value = g_parry_max; return true; } // pose_vr_parry: highest foe Parry Rate since the case began
         if (w == "foe_point_beats") { value = g_point_beats; return true; } // foe_point_answers
         if (w == "foe_point_sides") { value = g_point_sides; return true; } // foe_point_answers
+        if (w == "foe_cut_sides") { value = g_cut_sides; return true; } // foe_answers_cuts
+        if (w == "foe_cut_multi") { value = g_cut_multi; return true; } // foe_answers_cuts
+        if (w == "foe_side_fast_cm") { value = g_side_fast_cm; return true; } // sidestep distance in its first 0.3 s
         if (w == "foe_point_weaves") { value = g_point_weaves; return true; } // foe_point_answers
         if (w == "foe_point_side_cm") { value = g_point_side_cm; return true; } // foe_point_side_cm
         if (w == "foe_defend_free_ticks") { value = g_defend_free_ticks; return true; } // pose_vr_blade_defend_attack_free

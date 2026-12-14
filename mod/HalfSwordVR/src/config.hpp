@@ -566,6 +566,13 @@ namespace hsvr
         // While he beats your point aside his weapon hand is raised (the AI's own Activate R/L Hand), so the sweep moves
         // his weapon; his AI lowers it whenever its own guard conditions lapse (Dec 13: hand down on 81% of beats).
         bool foe_point_beat_hands = true;
+        // Every blow that is not your point (a cut, a swing) is answered the same way (Matthew 2026-12-14: "the knights aren't
+        // sidestepping, leaning, and blocking / parrying. It seems like they're only doing one of those"): a foe on his feet
+        // does as many answers at once as his Weapon Skill gives (1 below foe_point_two_skill, 2 from it, all 3 from
+        // foe_point_three_skill) out of parry, step off the blade's line (the same sprint as for your point) and bob and weave
+        // (with a parry it is the body lean alone, so his hands stay up). 0 = the Dec 10 single roll: lean + parry, or a slip,
+        // or a parry, never a step.
+        bool foe_answers_cuts = true;
         // A tip pointed at a foe (within pose_vr_stance_deg) within this of his body line counts as a blade in his space
         // (a thrust ready to go); 0 = off.
         // Foe defence beyond flat (Matthew 2026-12-10 13:48Z chose "Both": parry + riposte, and slip up close).
