@@ -623,6 +623,17 @@ namespace hsvr
         double grip_flip_open_hand = 1.0; // Matthew 2026-12-07: the hand opens as the flip starts, closed by its end (0 = off, 1 = fully open mid-turn)
         double grip_flip_s = 0.4; // Matthew 2026-11-21: 0.3 flipped too fast, 25% slower
         double grip_flip_tap_s = 0.4;
+        // The flip is his fingers turning the item in an opening hand, not his arm (Dec 13 evening playtest markers 5-6: a flip whose
+        // blade met a foe was driven at the arm's full turn cap, 54-72 N m, 100 deg behind for 0.3 s; the hand joint's load was charged
+        // as stamina, 95 -> 19 in 0.3 s, and the grip clubbed the foe). On: while the flip runs its turn may use only what spinning the
+        // item over grip_flip_s takes in free air x grip_flip_turn_margin, plus its weight about the grip (never under
+        // grip_flip_turn_floor of the arm's cap); the flip lasts until the item is within grip_flip_done_deg of the new grip, or
+        // gives up grip_flip_give_up_s after its time and closes the hand on whichever grip (old or new) the item is nearer.
+        bool grip_flip_finger_turn = true;
+        double grip_flip_turn_margin = 3.0;
+        double grip_flip_turn_floor = 0.15;
+        double grip_flip_done_deg = 30.0;
+        double grip_flip_give_up_s = 1.0;
         // A worn helmet's collision is not part of his body mesh: the game welds it onto CM_Helmet, which
         // pose_hold_ignore_body doesn't cover. On: the held weapon ignores that too (his own only).
         bool pose_hold_ignore_own_helmet = true;

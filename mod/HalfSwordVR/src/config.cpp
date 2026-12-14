@@ -761,6 +761,11 @@ namespace hsvr
         num("grip_flip_s", c.grip_flip_s);
         num("grip_flip_open_hand", c.grip_flip_open_hand);
         num("grip_flip_tap_s", c.grip_flip_tap_s);
+        flag("grip_flip_finger_turn", c.grip_flip_finger_turn);
+        num("grip_flip_turn_margin", c.grip_flip_turn_margin);
+        num("grip_flip_turn_floor", c.grip_flip_turn_floor);
+        num("grip_flip_done_deg", c.grip_flip_done_deg);
+        num("grip_flip_give_up_s", c.grip_flip_give_up_s);
         flag("pose_sheathe", c.pose_sheathe);
         num("pose_sheathe_mouth_cm", c.pose_sheathe_mouth_cm);
         num("pose_sheathe_angle_deg", c.pose_sheathe_angle_deg);
