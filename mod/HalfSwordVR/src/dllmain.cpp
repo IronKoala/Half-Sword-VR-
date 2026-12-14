@@ -37457,7 +37457,10 @@ namespace
                         if (g.side_next == 0.0)
                             HSVR_LOG("Guard: %ls steps off your %s line: sprints %.0f cm to the side (path request %d)", foe->GetName().c_str(),
                                      g.act == 4 ? "point's" : "blade's", cfg.foe_point_side_cm, r);
-                        g.side_next = now + 0.25;
+                        // Every tick (cfg.foe_side_reask_s, 0 = every tick): in a close fight his own path loop asks
+                        // for its own spot again and again (rig r1 cut steps: move status 0 = idle on many lines, speed
+                        // 0 in his mode 2), and the last request each tick is the one his feet follow.
+                        g.side_next = now + cfg.foe_side_reask_s;
                     }
                     // How the step goes, every 0.1 s (Dec 13 evening playtest: a median 11 of 80 cm in 0.8 s, 1-7 cm in the
                     // 0.3 s a thrust took to land): his speed against the cap his tick set, the game's own speed terms, his

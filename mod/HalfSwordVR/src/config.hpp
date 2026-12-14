@@ -566,6 +566,8 @@ namespace hsvr
         // His MaxAcceleration (cm/s2) while he steps off a blade's line; the game gives Willies 200, too little to turn a walk
         // into a sideways step before the blade lands (rig Dec 14: 1-16 cm in the first 0.3 s). 0 = the game's own.
         double foe_side_accel = 1500.0;
+        // How often his sidestep's spot is asked of his path following again (s; 0 = every tick, so his own path loop can't take it back).
+        double foe_side_reask_s = 0.0;
         // While he beats your point aside his weapon hand is raised (the AI's own Activate R/L Hand), so the sweep moves
         // his weapon; his AI lowers it whenever its own guard conditions lapse (Dec 13: hand down on 81% of beats).
         bool foe_point_beat_hands = true;
