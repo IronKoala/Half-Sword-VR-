@@ -5216,9 +5216,15 @@ namespace
         if (!cfg.pose_helmet_late || !g_head_used.valid || !g_pose_active.load()) return;
         UObject* pawn = live_posed_pawn();
         if (!pawn || pawn != g_head_used.pawn || pawn != g_helmet_pawn || g_head_pieces.empty()) return;
+        // The headset exactly as the views were just set up from it. The controllers' copy of the head is read
+        // at the start of the game frame (vr_game_frame_start); the eyes are located again at the latch with a
+        // fresher prediction of the same display time, so placing the helmet on the older read left it off the
+        // view by however much the prediction moved (degrees while turning, 50+ ms ahead under OFXR).
+        ControllerState state = controllers_state();
+        if (XrPoseRaw latched; state.head_valid && stereo_latched_head(latched)) state.head = latched;
         Vec3 w;
         Quat r;
-        if (!head_pose_world(cfg, controllers_state(), w, r)) return;
+        if (!head_pose_world(cfg, state, w, r)) return;
         // Where the head bone belongs on the view's headset pose (as the head lock puts it).
         Vec3 want = w - r.rotate(Vec3{cfg.eye_forward_cm, 0.0, cfg.eye_up_cm});
         Quat want_rot = (r * g_pose.head_offset).normalized();
