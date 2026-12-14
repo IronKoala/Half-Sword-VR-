@@ -1,0 +1,56 @@
+# RELEASE GATE (safe installs, Matthew 2026-12-14 "Might as well do all 6"): the core regression list every batch candidate
+# passes before it goes into his game. About 20 minutes on one test copy. See docs/safe-installs.md.
+#
+#   powershell -NoProfile -ExecutionPolicy Bypass -File tools\pctest\run-suite.ps1 -Copy C:\HSTest\<X> -List tools\pctest\cases\release-gate\list.txt `
+#     -Dll <candidate main.dll> -BaseIni "<his installed HalfSwordVR.ini>" -Out <HSVR-Private>\gate-<sha>
+#   py -I tools\pctest\cases\release-gate\gate.py <that Out folder>
+#
+# Every case here passed on the installed build (see baseline.md). A case is only added after it passed twice on the installed
+# build; a case that fails or turns flaky on the installed build moves to the EXCLUDED block with the reason.
+# Cases with the same extra keys sit together so they share launches. Names with "__" are weight-ladder cells (gate.py compares
+# them with the baseline ladder numbers instead of pass/fail only).
+
+# ---- grab / hold (test room) ------------------------------------------------------------------------------------------------
+fist_walk|../fist-walk/steps-fist_walk.txt
+punch_repeat|../punch/steps-punch_repeat.txt
+kick_vr_55|../kick/steps-kick8_vr_55.txt
+switch_longsword|../../lists/two-hand/steps-switch_longsword.txt
+reach_mace|../../lists/two-hand/steps-reach_mace.txt
+park_axe2h|../../lists/two-hand/steps-park_axe2h.txt
+wheel_take_r|../wheel/steps-wheel_take_r.txt
+wheel_holster_r|../wheel/steps-wheel_holster_r.txt
+sh_two_hand_r|../sheathe/steps-sh_two_hand_r.txt
+trail_walk|../walk-trail/steps-walk_trail.txt
+# ---- strapped pavise --------------------------------------------------------------------------------------------------------
+spawn_strapped_heavy|../dec07-pavise/steps-spawn_strapped_heavy.txt
+sm_grip_heavy_l|../shield-mount/steps-sm_grip_heavy_l.txt
+sm_two_hand_light_l|../shield-mount/steps-sm_two_hand_light_l.txt
+bash_heavy_r|../pavise-bash/steps-bash_heavy_r.txt
+# ---- weight-ladder slice (record-only numbers; gate.py compares with the baseline) -----------------------------------------
+gate__med_arming_1h|steps-wl-med_arming_1h.txt|dev_overswing=1
+gate__min_mace1h_1h|steps-wl-min_mace1h_1h.txt|dev_overswing=1
+gate__med_axe2h_2h|steps-wl-med_axe2h_2h.txt|dev_overswing=1
+gate__giga_pollaxe_2h|steps-wl-giga_pollaxe_2h.txt|dev_overswing=1
+# ---- body grabs (cellar) ----------------------------------------------------------------------------------------------------
+grab_chest10|../grab-flip/steps-grab_chest10.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+lift_chest_r|../lift-hands/steps-lift_chest_r.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+walk_game_speed|../move-speed/steps-walk_game_speed.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+jump_land|../move-speed/steps-jump_land.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+disarm_seat_pommel|../disarm-seat/steps-disarm_seat_pommel.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;test_room_tier=3;test_room_respawn=0
+# ---- stab / lodge into a passive foe ----------------------------------------------------------------------------------------
+stab_thrust|../stuck-flat/steps-vr_thrust.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+stab_cut|../stuck-flat/steps-vr_cut.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+stab_side_pull|../xy9eao/steps-stuck_pull.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+# ---- walking / stairs / ground (yard) ---------------------------------------------------------------------------------------
+stairs_run_down|../stairs/steps-stairs_run_down.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+# ---- foe fight basics (yard, armed foe) -------------------------------------------------------------------------------------
+foe_cuts|../foe-hold-dec14/steps-cuts.txt|test_room_foes=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;test_room_tier=7
+foe_vr_hits|../foe-blows/steps-foe-vr.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+# ---- needs a launch of its own (# fresh in the steps) -----------------------------------------------------------------------
+door_pat|../door-fist/steps-door_pat.txt
+
+# ---- EXCLUDED (known rig failures / flaky; do not add back without two clean runs on the installed build) --------------------
+# xbow_r|../../lists/crossbow/steps-xbow_r.txt|pose_hold_joint=1          flaky: spawn-dependent (memory, Dec 2026)
+# crossbow left-held                                                        known rig failure
+# pit_fall_land / bridge_walk_*                                             a loss or a broken bridge ends the run's test room: -Fresh only
+# min_pollaxe_2h ladder cell                                                the rig's second hand never takes the pollaxe
