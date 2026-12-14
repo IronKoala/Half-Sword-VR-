@@ -24771,6 +24771,7 @@ namespace
     }
 
     // B&S drive values for one hand's joint this tick, written as Chaos acceleration drives. pos_k/c/max in N/m, N s/m, N;
+    double item_inertia_about(const hsvr::Vec3& I, const hsvr::Vec3& err_l, const hsvr::Quat* jii = nullptr); // defined below
     // rot_k/c/max in N m/rad, N m s/rad, N m (rot_max 0 = no turn drive). slide_c >= 0: the joint's X axis (along the
     // handle) is sliding: spring 0, that damper (N s/m). com_l / anchor_l: item frame, cm. err_l: the turn still to make,
     // item frame (its axis picks the inertia).
@@ -25640,7 +25641,7 @@ namespace
     // The item's inertia (kg m^2) about its centre for a turn about err_l (item frame), from the joint's view of it (kg cm^2).
     // With the joint's frame (jii: its X along the handle): about the error's part ACROSS the handle, the axes the physics converts
     // the turn drive with (bs_drive_joint); with no such part (a pure roll, or no error) the mean of the two cross axes.
-    double item_inertia_about(const hsvr::Vec3& I, const hsvr::Vec3& err_l, const hsvr::Quat* jii = nullptr)
+    double item_inertia_about(const hsvr::Vec3& I, const hsvr::Vec3& err_l, const hsvr::Quat* jii)
     {
         using namespace hsvr;
         auto inv = [&](const Vec3& e) { return e.x * e.x / I.x + e.y * e.y / I.y + e.z * e.z / I.z; };
