@@ -1952,14 +1952,21 @@ namespace
     // something (`normal`: the way out). `hit_name`: what it hit.
     // `walls_only`: a hit or start-inside whose surface faces mostly up or down (the floor, a slope, a
     // table top) doesn't count: that thing is looked through. `depth`: how far in it starts (result 2).
+    // `moving_only`: only a thing that can move counts (it simulates physics, or its part is Movable: a door leaf, even while its
+    // hinge holds it still, a loose prop), and walls and floors (Static/Stationary, not simulating) are looked through; him,
+    // creatures and weapons are still looked through. Each thing it meets is logged (Sweep: lines, at most every 0.5 s).
+    double read_number_variable(UObject* owner, const TCHAR* name);
     int world_sweep(const hsvr::Vec3& from, const hsvr::Vec3& to, double radius, double half, bool complex, hsvr::Vec3& stop, hsvr::Vec3* normal = nullptr,
-                    std::wstring* hit_name = nullptr, bool walls_only = false, double* depth = nullptr)
+                    std::wstring* hit_name = nullptr, bool walls_only = false, double* depth = nullptr, bool moving_only = false)
     {
         static UObject* cdo = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__KismetSystemLibrary"));
         static UObject* gs = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__GameplayStatics"));
         if (!cdo || !gs || !g_pose.pawn) return 0;
         UObject* ignore[16] = {};
         int ignored = 0;
+        static double moving_logged = -10.0;
+        const bool log_moving = moving_only && hsvr::now_seconds() - moving_logged >= 0.5; // every thing one sweep meets, every 0.5 s
+        if (log_moving) moving_logged = hsvr::now_seconds();
         for (int attempt = 0; attempt < 16; ++attempt)
         {
             Call trace(cdo, half > 0.0 ? STR("CapsuleTraceSingle") : STR("SphereTraceSingle"));
@@ -1992,8 +1999,10 @@ namespace
             std::memcpy(b.buffer.data() + hp->GetOffset_Internal(), trace.buffer.data() + hit->GetOffset_Internal(), (std::min)(hp->GetSize(), hit->GetSize()));
             b.run();
             UObject* actor = b.object_result(STR("HitActor"));
-            bool look_through = actor && (actor == g_pose.pawn || is_a(actor, STR("ModularWeaponBP_C")) || is_a(actor, STR("Pawn")));
+            bool look_through = actor && (actor == g_pose.pawn || is_a(actor, STR("ModularWeaponBP_C")) || is_a(actor, STR("Weapon_Fists_C")) || is_a(actor, STR("Pawn")));
             if (!look_through)
+            {
+                bool simulating = false;
                 if (UObject* comp = b.object_result(STR("HitComponent")))
                 {
                     Call sim(comp, STR("IsSimulatingPhysics"));
@@ -2002,9 +2011,21 @@ namespace
                         static const FName none_name = FName(STR("None"), FNAME_Add);
                         sim.name(STR("BoneName"), none_name);
                         if (sim.run())
-                            if (FProperty* r = sim.param(STR("ReturnValue")); r && *(sim.buffer.data() + r->GetOffset_Internal()) != 0) look_through = true;
+                            if (FProperty* r = sim.param(STR("ReturnValue")); r && *(sim.buffer.data() + r->GetOffset_Internal()) != 0) simulating = true;
                     }
                 }
+                if (moving_only)
+                {
+                    UObject* comp = b.object_result(STR("HitComponent"));
+                    const double mobility = comp ? read_number_variable(comp, STR("Mobility")) : -1.0; // 0 Static, 1 Stationary, 2 Movable
+                    look_through = !(simulating || mobility >= 2.0);
+                    if (log_moving)
+                        HSVR_LOG("Sweep (moving only): met %ls.%ls, simulating %d, mobility %.0f: %s", actor ? actor->GetName().c_str() : STR("?"),
+                                   comp ? comp->GetName().c_str() : STR("?"), (int)simulating, mobility, look_through ? "looked through" : "counts");
+                }
+                else
+                    look_through = simulating;
+            }
             if (look_through)
             {
                 if (!actor || ignored >= 16) return 0;
@@ -2547,6 +2568,8 @@ namespace
     std::atomic<double> g_grab_close[2] = {0.0, 0.0}; // (test: most the held bone came closer to his hand bone than at the seat, cm: the snap to you)
     std::atomic<int> g_count_neck_snaps{0}, g_count_joint_breaks{0}; // joint_break_tick's snaps / all breaks (hsvr.expect neck_snaps, joint_breaks)
     std::atomic<int> g_count_sheathe_back{0}, g_count_sheathe_seated{0}; // test: hsvr.expect sheathe_backs / sheathes_seated
+    std::atomic<double> g_fist_hit_max{0.0};                              // test: hsvr.expect fist_hit_max (hardest fist hit on a non-creature)
+    std::atomic<int> g_count_fist_waits_moving{0};                       // test: hsvr.expect fist_waits_moving (make_fist refused: ball in a moving thing)
     std::atomic<int> g_count_fists_made{0};                               // test: hsvr.expect fists_made
     std::atomic<int> g_count_draws_free{0}, g_draw_most_out_cm10{0};      // test: hsvr.expect draws_free / draw_most_out (cm, the last draw's furthest)
     std::atomic<int> g_count_whooshes{0}; // test: hsvr.expect whooshes: swing whooshes of your weapons since hsvr.mark
@@ -12679,6 +12702,28 @@ namespace
                     }
                 }
             }
+        // Not inside anything else that moves (pose_fist_clear_moving): a door leaf, a loose prop. Dec 13 evening playtest, door C_4
+        // (log 2509.4-2515.4): patting the door with an open hand slap-fisted it 8 times in 6 s; the hand was drawn into the
+        // leaf (the world stop looks through what simulates), so each 13 cm ball was made inside the door and the physics threw
+        // them apart, the door at impulse 61k-77k (a real fist blow on it: 8-72), and it flapped. Walls and floors don't move and
+        // are left out; Willies and loose weapons have their own checks above.
+        if (cfg.pose_fist_clear_moving)
+            if (UObject* mesh = object_property(pawn, STR("Mesh")))
+            {
+                hsvr::Vec3 at = hand_grab_point(mesh, side), stop, nrm;
+                std::wstring what;
+                double need = g_fist_radius_cm + (std::max)(0.0, cfg.pose_fist_clear_margin_cm);
+                if (world_sweep(at + hsvr::Vec3{0.0, 0.0, 0.5}, at, need, 0.0, false, stop, &nrm, &what, false, nullptr, true) != 0)
+                {
+                    g_fist_blocked[side] = true;
+                    g_count_fist_waits_moving.fetch_add(1);
+                    HSVR_LOG_EVERY(0.5, "Fist: %s hand waits: its %.0f cm ball would be inside %ls, which moves (needs %.0f cm clear)", side == 0 ? "left" : "right",
+                                   g_fist_radius_cm, what.c_str(), need);
+                    return false;
+                }
+                HSVR_LOG_EVERY(0.5, "Fist: %s hand's ball is clear of anything that moves (%.0f cm round %.0f %.0f %.0f)", side == 0 ? "left" : "right", need, at.x, at.y,
+                               at.z);
+            }
         // Not inside what this hand just let go of (g_just_dropped): wait until the ball is clear of it.
         if (cfg.pose_fist_clear_dropped && g_just_dropped[side].item && worn_on_forearm(g_just_dropped[side].item))
             g_just_dropped[side] = JustDropped{}; // let go of onto a forearm (mounted): worn now, not dropped
@@ -21639,7 +21684,7 @@ namespace
             if (cfg.pose_fist_slap && hand_ass >= cfg.pose_fist_slap_ass && !by_own && !strapped) g_slap_until[side] = t + cfg.pose_fist_slap_keep_s;
             bool slap = !now && t < g_slap_until[side];
             if (slap != g_fist_open[side].load() && (slap || is_fist(mine)))
-                HSVR_LOG("Fist: %s hand %s (hand swing speed %.0f)", hand, slap ? "slaps: open-hand fist" : "closed over its slap fist", hand_ass);
+                HSVR_LOG("Fist: %s hand %s (hand swing speed %.0f)", hand, slap ? "slaps: open-hand fist" : now ? "closed over its slap fist" : "slap over (slowed down)", hand_ass);
             g_fist_open[side].store(slap);
             if (!now && !slap)
             {
@@ -29888,6 +29933,12 @@ namespace
             else if (n == STR("Hit")) hit_prop = p;
         }
         if (!other && !other_comp) return;
+        // Test (hsvr.expect fist_hit_max): the hardest hit a fist of his gave anything that is not a creature since hsvr.mark.
+        if (is_fist(weapon) && !(other && is_a(other, STR("Pawn"))))
+        {
+            double imp = length(hsvr::Vec3{ni[0], ni[1], ni[2]});
+            if (imp > g_fist_hit_max.load()) g_fist_hit_max.store(imp);
+        }
         // Once per component per 0.2 s.
         static std::unordered_map<UObject*, double> last;
         double now = hsvr::now_seconds();
@@ -44832,6 +44883,8 @@ namespace
         g_count_leg_bumps.store(0); g_count_leg_contacts.store(0); g_count_foot_hits.store(0); g_count_gear_hits.store(0); g_count_gear_foot_hits.store(0); g_count_arm_contacts.store(0); g_scab_reach_buzzes = g_scab_take_buzzes = 0; knock_marks_reset();
         g_count_sheathe_back.store(0);
         g_count_fists_made.store(0);
+        g_count_fist_waits_moving.store(0);
+        g_fist_hit_max.store(0.0);
         g_count_draws_free.store(0);
         g_draw_most_out_cm10.store(0);
         g_count_sheathe_seated.store(0);
@@ -45707,6 +45760,8 @@ namespace
         else if (w == "wheel_shown") value = g_wheel.widget && object_alive(g_wheel.widget) ? 1.0 : 0.0; // the game's own wheel is up
         else if (w == "wheel_hover_l" || w == "wheel_hover_r") value = (double)g_wheel.hover[w.back() == 'l' ? 0 : 1];
         else if (w == "sheathe_backs") value = g_count_sheathe_back.load();     // sheathes pulled back out
+        else if (w == "fist_hit_max") value = g_fist_hit_max.load(); // hardest fist hit on a non-creature since the mark
+        else if (w == "fist_waits_moving") value = g_count_fist_waits_moving.load(); // make_fist refusals: the ball would be inside a moving thing
         else if (w == "fists_made") value = g_count_fists_made.load();          // fists made since the case began
         else if (w == "draws_free") value = g_count_draws_free.load();          // draws the game freed
         else if (w == "draw_most_out") value = g_draw_most_out_cm10.load() / 10.0; // the last draw's furthest out (cm)
@@ -46527,6 +46582,8 @@ namespace
                 g_count_sheathe_back.store(0);
                 g_count_sheathe_seated.store(0);
                 g_count_fists_made.store(0);
+                g_count_fist_waits_moving.store(0);
+                g_fist_hit_max.store(0.0);
                 g_count_draws_free.store(0);
                 g_draw_most_out_cm10.store(0);
                 g_worst_lag[0].store(0.0);
@@ -47164,6 +47221,27 @@ namespace
                         want = a->GetName();
                     }
                     HSVR_LOG("Script: hsvr.hand_to_scenery auto_complex: picked %ls (%.0f cm)", comp ? want.c_str() : STR("none"), best);
+                }
+                else if (want.rfind(STR("class:"), 0) == 0)
+                {
+                    // "class:<class name>:<component>": the nearest actor of that class (e.g. class:BP_Door_Gate_A_001_C:Door, a
+                    // door's leaf; thread 30kwe8, the Dec 13 evening door C_4) and that component of it.
+                    std::wstring rest2 = want.substr(6);
+                    size_t colon = rest2.find(L':');
+                    std::wstring cls = colon == std::wstring::npos ? rest2 : rest2.substr(0, colon);
+                    std::wstring cn = colon == std::wstring::npos ? std::wstring(STR("StaticMeshComponent")) : rest2.substr(colon + 1);
+                    std::vector<UObject*> found;
+                    find_all_of(cls.c_str(), found);
+                    double best = 1e9;
+                    for (UObject* a : found)
+                    {
+                        if (!a || a->GetName().rfind(STR("Default__"), 0) == 0 || !object_alive(a)) continue;
+                        UObject* c = object_property(a, cn.c_str());
+                        if (!c) continue;
+                        double dd = hsvr::length(component_location(c) - hand0);
+                        if (dd < best) best = dd, comp = c, want = a->GetName();
+                    }
+                    HSVR_LOG("Script: hsvr.hand_to_scenery %ls: %d found, picked %ls (%.0f cm)", rest2.c_str(), (int)found.size(), comp ? want.c_str() : STR("none"), best);
                 }
                 else
                     for (UObject* a : actors)
@@ -49646,6 +49724,27 @@ namespace
                 std::vector<uint8_t> block = param_block(function);
                 foe->ProcessEvent(function, block.data());
                 HSVR_LOG("Script: hsvr.foe_call %ls on %ls (%.0f cm away)", wanted.c_str(), foe->GetName().c_str(), best);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.actor_call ", 0) == 0)
+            {
+                // hsvr.actor_call <class> <function name, spaces allowed>: that function, with no parameters, on every live actor
+                // of that class (thread 30kwe8: "Event Unlock Door" on a spawned BP_Door_Gate_A_001_C, so its leaf simulates as an
+                // unlocked door does).
+                std::string rest = entry.command.substr(16);
+                size_t sp = rest.find(' ');
+                if (sp == std::string::npos) continue;
+                std::wstring cls(rest.begin(), rest.begin() + sp), fn(rest.begin() + sp + 1, rest.end());
+                std::vector<UObject*> found;
+                find_all_of(cls.c_str(), found);
+                int called = 0;
+                for (UObject* a : found)
+                {
+                    if (!a || a->GetName().rfind(STR("Default__"), 0) == 0 || !object_alive(a)) continue;
+                    Call c(a, fn.c_str());
+                    if (c.fn && c.run()) ++called;
+                }
+                HSVR_LOG("Script: hsvr.actor_call %ls %ls: called on %d of %d", cls.c_str(), fn.c_str(), called, (int)found.size());
                 continue;
             }
             if (entry.command.rfind("hsvr.call ", 0) == 0)

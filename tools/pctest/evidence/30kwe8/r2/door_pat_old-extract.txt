@@ -1,0 +1,99 @@
+[    9.519] [t13704] Script: first menu on screen at 0.0 s; M+ steps count from here
+[   16.480] [t13704] Script: M+2 s: hsvr.test_room_boot (06:37:46.160 UTC)
+[   16.520] [t13704] Script: game instance Current Play Mode (ByteProperty) was 0, now 1
+[   16.520] [t13704] Script: game instance Free Mode Activated (yes/no) was 0, now 1
+[   16.520] [t13704] Script: game instance Current Game Mode Enum (ByteProperty) was 0, now 1
+[   16.520] [t13704] Script: game instance Current Combat Mode (ByteProperty) was 0, now 1
+[   16.520] [t13704] Script: game instance Current Lose Condition (ByteProperty) was 0, now 0
+[   16.520] [t13704] Script: game instance Free Mode Foes Amount (IntProperty) was 1, now 1
+[   16.520] [t13704] Script: game instance FreeMode Foes Amount Random (yes/no) was 0, now 0
+[   16.520] [t13704] Script: game instance Free Mode Tier (ByteProperty) was 0, now 0
+[   16.520] [t13704] Script: game instance FreeMode Tier Random (yes/no) was 0, now 1
+[   16.520] [t13704] Script: game instance Free Mode Carnage (yes/no) was 0, now 0
+[   16.521] [t13704] Script: game instance Free Mode Brawling (yes/no) was 0, now 0
+[   16.521] [t13704] Script: game instance Free Mode Blossfechten (yes/no) was 0, now 0
+[   16.521] [t13704] Script: game instance FreeMode Multiplayer (yes/no) was 0, now 0
+[   16.527] [t13704] Script: M+4 s: hsvr.test_room_open (06:37:46.207 UTC)
+[   16.966] [t13704] Script: game instance Current Play Mode (ByteProperty) was 1, now 1
+[   16.966] [t13704] Script: game instance Free Mode Activated (yes/no) was 1, now 1
+[   16.966] [t13704] Script: game instance Current Game Mode Enum (ByteProperty) was 0, now 1
+[   16.966] [t13704] Script: game instance Current Combat Mode (ByteProperty) was 1, now 1
+[   16.966] [t13704] Script: game instance Current Lose Condition (ByteProperty) was 0, now 0
+[   16.966] [t13704] Script: game instance Free Mode Foes Amount (IntProperty) was 1, now 1
+[   16.966] [t13704] Script: game instance FreeMode Foes Amount Random (yes/no) was 0, now 0
+[   16.966] [t13704] Script: game instance Free Mode Tier (ByteProperty) was 0, now 0
+[   16.966] [t13704] Script: game instance FreeMode Tier Random (yes/no) was 1, now 1
+[   16.966] [t13704] Script: game instance Free Mode Carnage (yes/no) was 0, now 0
+[   16.966] [t13704] Script: game instance Free Mode Brawling (yes/no) was 0, now 0
+[   16.966] [t13704] Script: game instance Free Mode Blossfechten (yes/no) was 0, now 0
+[   16.966] [t13704] Script: game instance FreeMode Multiplayer (yes/no) was 0, now 0
+[   20.015] [t13704] Script: the asset registry has no /Game/Blueprints/DataAssets/Equipment/Weapons/Modules/Tiers/DA_Equipment_Weapons_Modules_Tier_Lord.DA_Equipment_Weapons_Modules_Tier_Lord
+[   26.736] [t13704] Script: 16 live step(s) from HalfSwordVR_commands.txt, counted from 17.2 s
+[   26.736] [t13704] Script: 17 s: hsvr.case_here door_pat_old (06:37:56.415 UTC)
+[   27.236] [t13704] Script: 18 s: hsvr.wait room_ready = 1 6 0 room revealed (06:37:56.915 UTC)
+[   27.569] [t13704] Script: 18 s: hsvr.player_immortal (06:37:57.249 UTC)
+[   27.569] [t13704] Script: hsvr.player_immortal: on
+[   27.750] [t13704] Script: 18 s: hsvr.squeeze 0 1 (06:37:57.430 UTC)
+[   27.750] [t13704] Script: hsvr.squeeze 0 1.00
+[   27.750] [t13704] Script: 18 s: hsvr.squeeze 1 1 (06:37:57.430 UTC)
+[   27.750] [t13704] Script: hsvr.squeeze 1 1.00
+[   28.166] [t13704] Script: 19 s: hsvr.squeeze 0 0 (06:37:57.846 UTC)
+[   28.166] [t13704] Script: hsvr.squeeze 0 0.00
+[   28.166] [t13704] Script: 19 s: hsvr.squeeze 1 0 (06:37:57.846 UTC)
+[   28.166] [t13704] Script: hsvr.squeeze 1 0.00
+[   28.666] [t13704] Script: 19 s: hsvr.expect held_r = 0 right hand empty (the test room starts him with a crossbow) (06:37:58.347 UTC)
+[   28.667] [t13704] EXPECT PASS: held_r = 0 (is 0) - right hand empty (the test room starts him with a crossbow)
+[   28.750] [t13704] Script: 19 s: hsvr.spawn /Game/Assets/Environments/Modules/Doors/Blueprint/BP_Door_Gate_A_001.BP_Door_Gate_A_001_C ahead 90 (06:37:58.429 UTC)
+[   28.751] [t13704] Script: hsvr.spawn: BP_Door_Gate_A_001_C /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.BP_Door_Gate_A_001_C_2147481451 at the floor ahead of him (559, 911, 0)
+[   28.751] [t13704] Script: hsvr.spawn:   turned to -31 deg (where he walks: the still head's yaw with the pretend headset, else the control yaw); his actor faces -32 deg
+[   29.750] [t13704] Script: 20 s: hsvr.arm_move 1 (06:37:59.430 UTC)
+[   30.250] [t13704] Script: 21 s: hsvr.hand_to_scenery 1 -3 class:BP_Door_Gate_A_001_C:Door (06:37:59.930 UTC)
+[   30.251] [t13704] Script: hsvr.hand_to_scenery BP_Door_Gate_A_001_C:Door: 1 found, picked BP_Door_Gate_A_001_C_2147481451 (147 cm)
+[   30.251] [t13704] Script: hsvr.hand_to_scenery: from 3 cm inside (574 940 134) the grab measures 0.0 cm (spot 574 940 134); triangles seen only from outside: 9.7 cm
+[   30.251] [t13704] Script: hsvr.hand_to_scenery 1 -3 class:BP_Door_Gate_A_001_C:Door: was 48.4 cm from it (point 571 941 134, hand 530 966 134), player moved by (44, -27)
+[   30.750] [t13704] Script: 21 s: hsvr.mark (06:38:00.430 UTC)
+[   30.750] [t13704] Script: hsvr.mark: test counters cleared
+[   30.750] [t13704] Script: 21 s: hsvr.fake_jitter 12 (06:38:00.430 UTC)
+[   30.750] [t13704] Script: hsvr.fake_jitter 12.00 cm
+[   30.833] [t13704] Fist: left hand slaps: open-hand fist (hand swing speed 43)
+[   30.833] [t13704] Fist: class BlueprintGeneratedClass /Game/Assets/Weapons/Blueprints/Built_Weapons/Weapon_Fists.Weapon_Fists_C
+[   30.834] [t13704] Fist: Set Up Left Hand Weapon takes a 4956-byte parameter block
+[   30.835] [t13704] Fist: its Sphere ball has radius 13.0 cm, collision 2 (0 none, 1 query, 2 physics, 3 both)
+[   30.835] [t13704] Fist: its SearchBeacon ball has radius 32.0 cm, collision 0 (0 none, 1 query, 2 physics, 3 both)
+[   30.835] [t13704] Fist: clearance ball 13.0 cm
+[   30.835] [t13704] Fist: left hand is a fist
+[   30.835] [t13704] Fist: right hand slaps: open-hand fist (hand swing speed 36)
+[   30.838] [t13704] Fist: right hand is a fist
+[   30.897] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481447, impulse 11
+[   31.104] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481447, impulse 44
+[   31.315] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481444, impulse 10
+[   31.561] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481447, impulse 10
+[   31.812] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481444, impulse 6
+[   32.020] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481447, impulse 40
+[   32.229] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481447, impulse 6
+[   32.439] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481447, impulse 11
+[   32.660] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481447, impulse 26
+[   32.980] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481444, impulse 5
+[   33.180] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481447, impulse 15
+[   33.439] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481444, impulse 13
+[   33.646] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481447, impulse 19
+[   33.883] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481447, impulse 19
+[   34.091] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481444, impulse 41
+[   34.299] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481447, impulse 25
+[   34.508] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481444, impulse 11
+[   34.716] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481444, impulse 6
+[   34.952] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481444, impulse 36
+[   35.163] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481447, impulse 25
+[   35.369] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481447, impulse 0
+[   35.577] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481444, impulse 21
+[   35.754] [t13704] Script: 26 s: hsvr.fake_jitter 0 (06:38:05.433 UTC)
+[   35.754] [t13704] Script: hsvr.fake_jitter 0.00 cm
+[   35.855] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481444, impulse 3
+[   35.962] [t13704] Script: 26 s: hsvr.expect fists_made > 0 old rule: slap fists made inside the door (06:38:05.642 UTC)
+[   35.962] [t13704] EXPECT PASS: fists_made > 0 (is 2) - old rule: slap fists made inside the door
+[   36.063] [t13704] Blocker: hit other BP_Door_Gate_A_001_C_2147481451.? (hit shape Door, bone None) by Weapon_Fists_C_2147481447, impulse 3
+[   36.087] [t13704] Fist: left hand slap over (slowed down) (hand swing speed 0)
+[   36.087] [t13704] Fist: left hand opens (hand opened); hand now holds nothing
+[   36.101] [t13704] Fist: right hand slap over (slowed down) (hand swing speed 0)
+[   36.102] [t13704] Fist: right hand opens (hand opened); hand now holds nothing
+[   36.462] [t13704] Script: 27 s: hsvr.case_end (06:38:06.142 UTC)
