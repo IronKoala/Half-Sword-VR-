@@ -69,3 +69,15 @@ spawn, standing or walking, never healed; flat stays 0. Find the game rule, then
    read-only hsvr measure or watch if needed, push it). Which input differs and by how much? E.g. if it reads the knee
    joint's angle or the calf body vs the drawn calf bone distance, give both numbers.
 3. Report; keep polling for ROUND 5 (the fix).
+
+ROUND 5: HOW A FLAT KICK DEALS ITS DAMAGE (evidence, no install; run alongside round 4, one test game at a time).
+Round 3: the kicking-leg rule runs but closing speed is 6-650 cm/s, impulses cut to 17-1477, foe health untouched; even a kept
+1477 did nothing. Flat round 1 took 26-37 health per kick at 55/70 cm. Before changing the cap, find the flat path.
+1. Private game-file notes: every path by which a Willie's kick takes the other man's Health/Consciousness (the mesh hit
+   event's limb block, Deal Complex Damage with which Hit Velocity / Impulse / Kick Power, any kick-only branch, Kick Rate),
+   and which numbers it uses (whose velocity: kicker's part, victim's part, relative; which impulse; any gate or clamp).
+2. Rig, flat vs VR, kick at 55 cm (kick_flat_55 / kick_vr_55 on the tip build 962ac1a0): log every call of the victim's and
+   the kicker's Deal Complex Damage (and whatever else step 1 names) during each kick with ALL its parameters, plus the
+   game's impulse before the mod's cap. A read-only hook/log step is fine (add, push). Table per kick: path, inputs, health
+   lost. Which input is different in VR, and what value would flat's simulated leg have given?
+3. Report; keep polling.
