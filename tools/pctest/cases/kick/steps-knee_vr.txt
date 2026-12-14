@@ -1,0 +1,12 @@
+# Knee strain: 120 s standing still then 60 s walking (vr). Thread mo5qop round 2: leg dislocation meter + footstep heals.
+# No hsvr.player_immortal: the game heals every joint each tick on an immortal Willie, which would hide the meter.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.7:hsvr.fake_look 0
+1.5:hsvr.watch_vars legrdislocationstate,legldislocationstate,leftfootsound,rightfootsound,restrate
+2:hsvr.mark
+122:hsvr.stick 0 1
+152:hsvr.stick 0 -1
+182:hsvr.stick -9 0
+183:hsvr.expect stamina >= -1000 (record) end stamina
+184:quit

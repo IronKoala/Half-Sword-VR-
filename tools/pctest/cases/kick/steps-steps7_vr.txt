@@ -1,0 +1,28 @@
+# Round 7 (thread mo5qop): footstep heal of the knee meter, 60 s standing then 30 s walking (vr). Restore Bone calls logged (hsvr.log_call), read-only.
+# No hsvr.player_immortal (an immortal Willie is healed every tick).
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.7:hsvr.fake_look 0
+1.2:hsvr.log_call Restore Bone
+1.5:hsvr.watch_vars legrdislocationstate,legldislocationstate,leftfootsound,rightfootsound,foottouchground,lasthitimpulse,iscrouched
+2:hsvr.mark
+62:hsvr.stick 0 1
+62.5:hsvr.expect player_moved >= -1000 (record) at 62 s player_moved
+64.5:hsvr.expect player_moved >= -1000 (record) at 64 s player_moved
+66.5:hsvr.expect player_moved >= -1000 (record) at 66 s player_moved
+68.5:hsvr.expect player_moved >= -1000 (record) at 68 s player_moved
+70.5:hsvr.expect player_moved >= -1000 (record) at 70 s player_moved
+72.5:hsvr.expect player_moved >= -1000 (record) at 72 s player_moved
+74.5:hsvr.expect player_moved >= -1000 (record) at 74 s player_moved
+76.5:hsvr.expect player_moved >= -1000 (record) at 76 s player_moved
+78.5:hsvr.expect player_moved >= -1000 (record) at 78 s player_moved
+80.5:hsvr.expect player_moved >= -1000 (record) at 80 s player_moved
+82.5:hsvr.expect player_moved >= -1000 (record) at 82 s player_moved
+84.5:hsvr.expect player_moved >= -1000 (record) at 84 s player_moved
+86.5:hsvr.expect player_moved >= -1000 (record) at 86 s player_moved
+88.5:hsvr.expect player_moved >= -1000 (record) at 88 s player_moved
+90.5:hsvr.expect player_moved >= -1000 (record) at 90 s player_moved
+92.5:hsvr.expect player_moved >= -1000 (record) at 92 s player_moved
+92.6:hsvr.stick -9 0
+93:hsvr.expect stamina >= -1000 (record) end stamina
+94:quit
