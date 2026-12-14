@@ -1,0 +1,28 @@
+Thread c6c8qm: "Stop stuck swords hammering doors" (Matthew's Dec 13 6:24-7:12 PM CT playtest: the Abyss door flapped on every
+strike; "cost me my sword"). Findings to HSVR-Private\stuck-hammer\ (private). In the repo only plain-words results
+(docs/research/c6c8qm/roundN.md; check_private.py must pass).
+
+PC RULES (every round): never run tests or builds while Matthew's own Half Sword is open (check processes; SteamVR/B&S don't
+block). Only ONE test game at a time across all threads: check for other HalfSword test processes first and wait while one runs.
+No from-scratch builds, no unbounded -m: reuse an existing build folder (e.g. copy/hardlink an idle C:\dev\hsvr-* build tree to
+C:\dev\hsvr-c6c8qm) and cap msbuild at -m:4. Back up the current save before each test run and restore exactly that one.
+
+ROUND 1: EVIDENCE + RIG (no install).
+1. Playtest log of Dec 13 18:24 (HalfSwordDecomp\private\playtest-2026-12-13-1824; rec s = log t - 71.67; Abyss door notes in
+   HSVR-Private\abyss-doors). Copy windows log t 2420-2465 and 2670-2700 to HSVR-Private\stuck-hammer\. Read them fully and
+   quote VERBATIM in the report every line with Stuck, Stab, Hold, Contact, stretch, lodged, Jammed, Release, impulse, Door,
+   hinge, drop/dropped, for 2423.5-2428.0 and 2674.5-2696.5, plus the first and last such line of 2428-2465. Then a table per
+   stick: time, what it stuck in, when the game released it (Stuck Constraints Array empty / "out" line), the "Stuck: ... out:
+   ... item N cm off" line (or none), and how far the held item was from the controller/hand over the next seconds (any
+   logged hold lag / stretch / replay CSV column; name the source). Confirm or refute: the stop stayed off after release
+   because the item was > 40 cm out, and the sword then hung 0.8-2.2 m out hammering. Also say whether anything other than
+   the hold spring (e.g. a mod velocity set, the drawn-hand ride, a yank) moved the sword out that far right after release.
+2. Build the branch tip (claude/project-thread-c6c8qm). Run tools\pctest\cases\stuck-rearm\list.txt on a free copy
+   (run-suite.ps1 -Copy C:\HSTest\<X>). Then python tools\pctest\cases\stuck-rearm\sum_rearm.py <run folder>, and
+   tools\pctest\cases\stuck-wound\sum_wound.py <run folder> (stuck-joint force must not rise vs old: rearm only acts after release).
+   Quote every "Stuck:" line of one old and one new case.
+3. Write docs/research/c6c8qm/round1.md (plain words + tables), push to the branch, report to the thread. Keep polling this
+   file (git fetch origin claude/project-thread-c6c8qm every ~3 min, up to 3 hours) for the next ROUND / INSTALL line.
+
+INSTALL: not yet. This file will get an INSTALL line once the coordinator gives the slot (merge the latest installed branch
+first). Standing authorization for installs: cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf.
