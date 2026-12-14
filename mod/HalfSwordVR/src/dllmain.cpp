@@ -22547,6 +22547,25 @@ namespace
                 g_disarm_give_at[side] = -1.0;
                 UObject* won = g_disarm_won[side];
                 const TCHAR* mine = side == 0 ? STR("Weapon L") : STR("Weapon R");
+                // Where on it the hand holds it, while the grab still holds it: the spot the grab seated on the palm (on the part
+                // it took), else the hand's grab point. The hand-over below takes its handle from there.
+                UObject* hold_mesh = find_pawn_mesh();
+                bool have_spot = false;
+                hsvr::Vec3 spot;
+                if (object_alive(won) && hold_mesh && bool_property(pawn, side == 0 ? STR("Grabbed L") : STR("Grabbed R")))
+                {
+                    const WrapGrab& wg = g_wrap[side];
+                    UObject* owner = nullptr;
+                    if (wg.on && wg.seated && wg.comp && object_alive(wg.comp))
+                    {
+                        Call oc(wg.comp, STR("GetOwner"));
+                        oc.run();
+                        owner = oc.object_result();
+                    }
+                    spot = owner == won && !wg.boned ? component_location(wg.comp) + component_rotation(wg.comp).rotate(wg.spot_local) : hand_grab_point(hold_mesh, side);
+                    have_spot = true;
+                    release_object(side, pawn);
+                }
                 UObject* in_hand = object_property(pawn, mine);
                 bool free = object_alive(won) && !(in_hand && !is_fist(in_hand)) && !bool_property(pawn, side == 0 ? STR("Grabbed L") : STR("Grabbed R"));
                 if (free && is_fist(in_hand)) remove_fist(side, pawn, "taking the weapon you won");
@@ -22554,13 +22573,14 @@ namespace
                 // hand's grip line, in the game's seat nearest how it was, eased in by the grab's settle. The game's bare Set Up
                 // snapped its grip point onto the hand socket from wherever the hand held it: a sword taken from a dead foe by its
                 // pommel jumped 10.5 cm and turned 76 deg in the hand (playtest 2026-12-13 evening, marker 19, log 2832.93).
-                UObject* mesh = cfg.pose_grab_handles && free ? find_pawn_mesh() : nullptr;
+                UObject* mesh = cfg.pose_grab_handles && free ? hold_mesh : nullptr;
                 bool given = false;
                 if (mesh)
                 {
-                    hsvr::Vec3 at = hand_grab_point(mesh, side);
-                    double d = closest_on_weapon(won, at);
-                    given = take_loose_weapon(side, pawn, mesh, cfg, won, at, at, d < 0.0 ? 0.0 : d, cfg.pose_grab_handle_cm, true) && object_property(pawn, mine) == won;
+                    hsvr::Vec3 palm = hand_grab_point(mesh, side);
+                    hsvr::Vec3 at = have_spot ? spot : palm;
+                    double d = closest_on_weapon(won, palm);
+                    given = take_loose_weapon(side, pawn, mesh, cfg, won, at, palm, d < 0.0 ? 0.0 : d, cfg.pose_grab_handle_cm, true) && object_property(pawn, mine) == won;
                 }
                 else
                     given = free && give_hand_weapon(side, pawn, won) && object_property(pawn, mine) == won;
@@ -22599,9 +22619,10 @@ namespace
                 // Into your hand the game's way (Set Up Hand Weapon) a beat later, once his drop has run: a
                 // fresh search the next tick missed it (pctest 12-07: not simulating yet, the grip took his hand
                 // instead), and Set Up in the same tick as his drop crashed the game.
+                // The hand keeps hold of it (the grab's joint) until then: let go here, it fell or was flung 17-55 cm from the hand
+                // in that beat (pctest disarm-seat, dee22e90) and was then taken from where it landed. Let go at the hand-over.
                 g_disarm_won[side] = d.weapon;
                 g_disarm_give_at[side] = now + 0.1;
-                release_object(side, pawn);
                 d = Disarm{};
                 continue;
             }
