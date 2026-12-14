@@ -14267,6 +14267,62 @@ namespace
         mount_pose(side, m, p, q);
         return hsvr::length(component_location(m.base) - p);
     }
+    // The strap's socket (shield_<s>_socket) on THIS frame's posed arm. With the flat game's order (pose_post_physics 0 +
+    // pose_visible_post_physics 1) his skeleton (DriverSkeleton) is posed before the physics step and his visible body
+    // (CharacterMesh0, the pawn's Mesh) only after it, so the visible body's socket before the step is LAST frame's arm: the
+    // shield's drive aimed a frame behind your forearm (Dec 13 evening marker 4: 4-6 cm / 5-6 deg behind it for seconds while
+    // turning), and with the visible forearm drawn on the shield (mount_arm_drawn) it aimed at the shield itself and drifted
+    // (rig drawn_l, 51eb422c: 8 cm at rest). The held weapons' hold aims at the skeleton's hands the same way (pose-post-physics).
+    // The socket rides its bone rigidly: its bone and offset are read off the visible mesh, then put on the skeleton's bone.
+    struct MountSocketBone
+    {
+        UObject* mesh = nullptr;
+        FName bone;
+        bool ok = false;
+        hsvr::Vec3 rel_p{0.0, 0.0, 0.0};
+        hsvr::Quat rel_q;
+    };
+    MountSocketBone g_mount_socket_bone[2];
+    void mount_socket_now(int arm, const Mount& m, hsvr::Vec3& sp, hsvr::Quat& sq)
+    {
+        using namespace hsvr;
+        static const FName sockets[2] = {bone_fname("shield_l_socket"), bone_fname("shield_r_socket")};
+        sp = socket_location(m.mesh, sockets[arm]);
+        sq = socket_rotation(m.mesh, sockets[arm]);
+        UObject* driver = g_pose.driver;
+        if (!hsvr::config().pose_mount_on_skeleton || !g_pose_active.load() || g_pose_post_physics.load() || !g_visible_post_physics.load() || !driver || driver == m.mesh ||
+            !object_alive(driver))
+            return;
+        MountSocketBone& b = g_mount_socket_bone[arm];
+        if (b.mesh != m.mesh)
+        {
+            b = MountSocketBone{};
+            b.mesh = m.mesh;
+            Call gb(m.mesh, STR("GetSocketBoneName"));
+            gb.name(STR("InSocketName"), sockets[arm]);
+            FProperty* rv = gb.param(STR("ReturnValue"));
+            if (gb.run() && rv)
+            {
+                b.bone = *reinterpret_cast<FName*>(gb.buffer.data() + rv->GetOffset_Internal());
+                b.ok = b.bone != FName();
+            }
+            if (b.ok)
+            {
+                // Rigid on its bone: read once, from any pose.
+                const Vec3 bp = socket_location(m.mesh, b.bone);
+                const Quat bq = socket_rotation(m.mesh, b.bone);
+                b.rel_p = bq.inverse().rotate(sp - bp);
+                b.rel_q = (bq.inverse() * sq).normalized();
+            }
+            HSVR_LOG("Pavise: the %s strap socket rides bone %ls (%.1f, %.1f, %.1f cm on it): placed on his skeleton's (this frame's arm)%s", arm == 0 ? "left" : "right",
+                     b.ok ? b.bone.ToString().c_str() : STR("?"), b.rel_p.x, b.rel_p.y, b.rel_p.z, b.ok ? "" : " - NOT found, the visible body's is used");
+        }
+        if (!b.ok) return;
+        const Vec3 bp = socket_location(driver, b.bone);
+        const Quat bq = socket_rotation(driver, b.bone);
+        sp = bp + bq.rotate(b.rel_p);
+        sq = (bq * b.rel_q).normalized();
+    }
     void mount_pose_on(int arm, const Mount& m, const hsvr::Vec3& sp, const hsvr::Quat& sq, hsvr::Vec3& p, hsvr::Quat& q);
     // cm off the strap's own place on his drawn forearm, no slide: the gap from his forearm you see (-1 = none).
     double mount_strap_off_cm(int side)
@@ -14278,7 +14334,10 @@ namespace
         bare.shift = bare.slide = hsvr::Vec3{0.0, 0.0, 0.0};
         hsvr::Vec3 p;
         hsvr::Quat q;
-        mount_pose_on(side, bare, socket_location(m.mesh, sockets[side]), socket_rotation(m.mesh, sockets[side]), p, q);
+        hsvr::Vec3 sp;
+        hsvr::Quat sq;
+        mount_socket_now(side, m, sp, sq);
+        mount_pose_on(side, bare, sp, sq, p, q);
         return hsvr::length(component_location(m.base) - p);
     }
     double mount_slide_cm(int side) { return g_mount[side].weapon ? hsvr::length(g_mount[side].shift + g_mount[side].slide) : -1.0; }
@@ -14501,7 +14560,10 @@ namespace
     void mount_pose(int arm, const Mount& m, hsvr::Vec3& p, hsvr::Quat& q)
     {
         static const FName sockets[2] = {bone_fname("shield_l_socket"), bone_fname("shield_r_socket")};
-        mount_pose_on(arm, m, socket_location(m.mesh, sockets[arm]), socket_rotation(m.mesh, sockets[arm]), p, q);
+        hsvr::Vec3 sp;
+        hsvr::Quat sq;
+        mount_socket_now(arm, m, sp, sq);
+        mount_pose_on(arm, m, sp, sq, p, q);
     }
 
     // pose_mount_arm_rides. Flat locks a strapped shield to his forearm BODY (Set Up Left Hand Weapon: lowerarm for grips 6/7,
@@ -14545,8 +14607,7 @@ namespace
             sp = r.tp, sq = r.tq;
             return;
         }
-        sp = socket_location(m.mesh, sockets[arm]);
-        sq = socket_rotation(m.mesh, sockets[arm]);
+        mount_socket_now(arm, m, sp, sq);
     }
     void mount_target_pose(int arm, const Mount& m, hsvr::Vec3& p, hsvr::Quat& q)
     {
@@ -14562,7 +14623,9 @@ namespace
         MountRide& r = g_mount_ride[side];
         const Mount& m = g_mount[side];
         r.ride_cm = 0.0;
-        if (!cfg.pose_mount_arm_rides || !m.weapon || !m.base || !m.mesh || !m.spec || !m.joint || !object_alive(m.weapon) || !posed || hand_taken || m.gripped)
+        // Replaced by mount_arm_drawn where it runs (his visible forearm drawn on the shield after the step, nothing fed back).
+        const bool drawn = cfg.pose_mount_drawn_on_shield && !g_pose_post_physics.load() && g_visible_post_physics.load();
+        if (!cfg.pose_mount_arm_rides || drawn || !m.weapon || !m.base || !m.mesh || !m.spec || !m.joint || !object_alive(m.weapon) || !posed || hand_taken || m.gripped)
         {
             r = MountRide{};
             return false;
@@ -14652,14 +14715,19 @@ namespace
         // Not to Mesh:lowerarm, as the game's hand joint is (Set Up Left Hand Weapon): his kinematic
         // forearm body is not where the arm is drawn. It is moved to the drawn place afresh every step
         // (120-360 cm/s standing still), and a shield on it hung 2.5-7 cm off (tests 2026-11-22 06:38Z).
-        m.anchor = mount_anchor(m.pawn, socket_location(m.mesh, sockets[arm]), socket_rotation(m.mesh, sockets[arm]));
+        Vec3 jsp;
+        Quat jsq;
+        mount_socket_now(arm, m, jsp, jsq);
+        m.anchor = mount_anchor(m.pawn, jsp, jsq);
         if (!m.anchor) return false;
         // Free, not locked: his arm's drive pulls it into place (mount_drive), as it pulls a shield held in his hand. Flat locks the
         // shield to his forearm BODY (Set Up Left Hand Weapon: lowerarm_l for grips 6/7), a simulated ~1.2 kg body his arm's
         // physical animation turns with finite strength, so a bash has his arm behind it and gives way. Locked to the mod's kinematic
         // anchor it had unlimited mass: it went through a foe's body at the controller's speed whatever stood in the way (playtest
         // 2026-12-10 5:50 AM m07/m08: contact impulses 48,000-172,000 in 40 ms bursts, foes thrown 7-17 m).
-        m.joint = pair_joint(m.pawn, m.base, m.anchor, FName(), 0, m.mesh, &sockets[arm]);
+        // The joint sits on the anchor, which is on the socket (on this frame's arm, mount_socket_now).
+        static const FName no_socket;
+        m.joint = pair_joint(m.pawn, m.base, m.anchor, FName(), 0, m.anchor, &no_socket);
         if (!m.joint)
         {
             destroy_joint(m.anchor);
@@ -14667,8 +14735,8 @@ namespace
         }
         {
             // The joint sits on the socket (pair_joint snaps it there); the shield was just placed at p, q.
-            m.drive_at = q.inverse().rotate(socket_location(m.mesh, sockets[arm]) - p);
-            m.drive_frame = (q.inverse() * socket_rotation(m.mesh, sockets[arm])).normalized();
+            m.drive_at = q.inverse().rotate(jsp - p);
+            m.drive_frame = (q.inverse() * jsq).normalized();
             Call pos(m.joint, STR("SetLinearPositionDrive"));
             pos.flag(STR("bEnableDriveX"), true);
             pos.flag(STR("bEnableDriveY"), true);
@@ -15218,9 +15286,12 @@ namespace
                 hsvr::Vec3 pnow;
                 hsvr::Quat qnow;
                 mount_pose(arm, m, pnow, qnow);
-                g_mount_step[arm] = (std::max)(g_mount_step[arm], hsvr::length(pnow - g_mount_prev_place[arm]) - hsvr::length(socket_location(m.mesh, sockets[arm]) - g_mount_prev_socket[arm]));
+                hsvr::Vec3 snow;
+                hsvr::Quat sqnow;
+                mount_socket_now(arm, m, snow, sqnow);
+                g_mount_step[arm] = (std::max)(g_mount_step[arm], hsvr::length(pnow - g_mount_prev_place[arm]) - hsvr::length(snow - g_mount_prev_socket[arm]));
                 g_mount_prev_place[arm] = pnow;
-                g_mount_prev_socket[arm] = socket_location(m.mesh, sockets[arm]);
+                g_mount_prev_socket[arm] = snow;
                 {
                     // Test measure: the drawn hand against the drawn forearm while the wrist is fully locked.
                     WristLock& wl = g_wrist_lock[arm];
@@ -20704,7 +20775,7 @@ namespace
         if (g_pose_post_physics.load() || !g_visible_post_physics.load() || !g_pose.driver || !g_pose.pawn) return;
         FingerRig& R = g_frig;
         static const FName sockets[2] = {bone_fname("shield_l_socket"), bone_fname("shield_r_socket")};
-        static const FName lowers[2] = {bone_fname("lowerarm_l"), bone_fname("lowerarm_r")};
+        static const FName lowers[2] = {bone_fname("lowerarm_l"), bone_fname("lowerarm_r")}, hands[2] = {bone_fname("hand_l"), bone_fname("hand_r")};
         double sc = component_scale_z(g_pose.driver);
         if (!(sc > 1e-3)) sc = 1.0;
         const Vec3 L = component_location(g_pose.driver);
@@ -20721,11 +20792,24 @@ namespace
             // A hand on another item of its own (hand_on_item_drawn draws that one).
             const HoldState& hs = g_hold[arm];
             if (hs.weapon && hs.weapon != m.weapon && hs.on_weapon >= 0.99) continue;
-            // The socket in its forearm's frame (world cm), from the mesh as last drawn.
-            const Vec3 lw = socket_location(m.mesh, lowers[arm]);
-            const Quat lq = socket_rotation(m.mesh, lowers[arm]);
-            const Vec3 rel_p = lq.inverse().rotate(socket_location(m.mesh, sockets[arm]) - lw);
-            const Quat rel_q = (lq.inverse() * socket_rotation(m.mesh, sockets[arm])).normalized();
+            // The socket rides its bone rigidly (mount_socket_now found which and where): the forearm or the hand.
+            {
+                Vec3 sp0;
+                Quat sq0;
+                mount_socket_now(arm, m, sp0, sq0);
+            }
+            const MountSocketBone& sb = g_mount_socket_bone[arm];
+            if (!sb.ok || sb.mesh != m.mesh) continue;
+            const bool on_hand = sb.bone == hands[arm];
+            if (!on_hand && sb.bone != lowers[arm])
+            {
+                HSVR_LOG_EVERY(10.0, "Pose: %s strap socket rides %ls, neither forearm nor hand: the visible forearm is not drawn on the shield", arm == 0 ? "left" : "right",
+                               sb.bone.ToString().c_str());
+                continue;
+            }
+            const int sbi = on_hand ? h : lo;
+            const Vec3 rel_p = sb.rel_p;
+            const Quat rel_q = sb.rel_q;
             // Where the step left the shield's socket (mount_pose_on turned round).
             const Vec3 pa = component_location(m.base);
             const Quat qa = component_rotation(m.base);
@@ -20734,8 +20818,8 @@ namespace
             const Vec3 sp = pa + qa.rotate(Vec3{at.x, at.y, at.z} - (m.shift + m.slide));
             // This frame's visible forearm and hand (component space -> world).
             auto to_w = [&](const Vec3& c) { return L + Q.rotate(c * sc); };
-            const Vec3 lo_w = to_w(xf_pos(B[lo]));
-            const Quat lo_q = (Q * xf_rot(B[lo])).normalized();
+            const Vec3 lo_w = to_w(xf_pos(B[sbi]));
+            const Quat lo_q = (Q * xf_rot(B[sbi])).normalized();
             const Vec3 sock_now = lo_w + lo_q.rotate(rel_p);
             const double gap = length(sock_now - sp);
             g_mount_drawn_gap[arm] = gap;
@@ -20746,7 +20830,7 @@ namespace
                 HSVR_LOG_EVERY(2.0, "Pose: %s drawn forearm not put on its strapped shield: %.1f cm off it", arm == 0 ? "left" : "right", gap);
                 continue;
             }
-            // The forearm that puts the socket on the shield's, and the hand kept as it is on that forearm.
+            // The socket's bone placed so the socket is on the shield's, and the hand kept as it is on that bone.
             const Quat want_lq = (sq * rel_q.inverse()).normalized();
             const Vec3 want_lw = sp - want_lq.rotate(rel_p);
             const Vec3 hand_w = to_w(xf_pos(B[h]));
@@ -20758,8 +20842,8 @@ namespace
             const Vec3 T = inv.rotate(T_w - L) * (1.0 / sc);
             const Quat hq = (inv * T_q).normalized();
             if (!arm_reach_cs(B, arm, T, hq)) continue;
-            const Vec3 lo_w2 = to_w(xf_pos(B[lo]));
-            const Quat lo_q2 = (Q * xf_rot(B[lo])).normalized();
+            const Vec3 lo_w2 = to_w(xf_pos(B[sbi]));
+            const Quat lo_q2 = (Q * xf_rot(B[sbi])).normalized();
             g_mount_drawn_after[arm] = length(lo_w2 + lo_q2.rotate(rel_p) - sp);
             HSVR_LOG_EVERY(2.0, "Pose: %s drawn forearm put on its strapped shield where the physics left it: the socket was %.2f cm off; now %.2f cm",
                            arm == 0 ? "left" : "right", gap, g_mount_drawn_after[arm]);

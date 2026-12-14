@@ -891,6 +891,9 @@ namespace hsvr
         // With pose_visible_post_physics: his visible forearm is drawn where the physics step left the strapped shield (flat draws
         // the forearm the shield is locked to from the physics), so the shield never shows off the forearm. 0 = test switch.
         bool pose_mount_drawn_on_shield = true;
+        // With the flat game's order (pose_post_physics 0): the shield's drive aims at the strap socket on this frame's posed
+        // skeleton, not on the visible body (drawn after the step, so a frame behind). 0 = test switch (the old aim).
+        bool pose_mount_on_skeleton = true;
         // The shield slides along the forearm to put the handle in the palm over about this long (time constant), never
         // in one jump (Matthew 2026-12-07: "it snaps into place. I don't like that"). 0 = in one step.
         double pose_mount_slide_s = 0.08;

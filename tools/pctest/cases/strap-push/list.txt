@@ -8,6 +8,9 @@ vr_big|steps-vr_big.txt
 vrc_small|steps-vrc_small.txt
 vrc_med|steps-vrc_med.txt
 vrc_big|steps-vrc_big.txt
-# Visible forearm drawn on the strapped shield (pose_mount_drawn_on_shield), on and off (steps-drawn_l.txt is hand-written).
-drawn_l|steps-drawn_l.txt|pose_post_physics=0;pose_visible_post_physics=1;pose_mount_drawn_on_shield=1
-drawn_l_off|steps-drawn_l.txt|pose_post_physics=0;pose_visible_post_physics=1;pose_mount_drawn_on_shield=0
+# Strapped shield aim and look (steps-drawn_l.txt is hand-written): drive on this frame's skeleton (pose_mount_on_skeleton) and
+# visible forearm drawn on the shield (pose_mount_drawn_on_shield), each on/off, in his frame order.
+drawn_l|steps-drawn_l.txt|pose_post_physics=0;pose_visible_post_physics=1;pose_mount_on_skeleton=1;pose_mount_drawn_on_shield=1
+drawn_l_skel|steps-drawn_l.txt|pose_post_physics=0;pose_visible_post_physics=1;pose_mount_on_skeleton=1;pose_mount_drawn_on_shield=0
+drawn_l_noskel|steps-drawn_l.txt|pose_post_physics=0;pose_visible_post_physics=1;pose_mount_on_skeleton=0;pose_mount_drawn_on_shield=1
+drawn_l_old|steps-drawn_l.txt|pose_post_physics=0;pose_visible_post_physics=1;pose_mount_on_skeleton=0;pose_mount_drawn_on_shield=0

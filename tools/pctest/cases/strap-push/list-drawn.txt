@@ -1,0 +1,5 @@
+# Strapped shield aim/look round 2 (only the drawn cases).
+drawn_l|steps-drawn_l.txt|pose_post_physics=0;pose_visible_post_physics=1;pose_mount_on_skeleton=1;pose_mount_drawn_on_shield=1
+drawn_l_skel|steps-drawn_l.txt|pose_post_physics=0;pose_visible_post_physics=1;pose_mount_on_skeleton=1;pose_mount_drawn_on_shield=0
+drawn_l_noskel|steps-drawn_l.txt|pose_post_physics=0;pose_visible_post_physics=1;pose_mount_on_skeleton=0;pose_mount_drawn_on_shield=1
+drawn_l_old|steps-drawn_l.txt|pose_post_physics=0;pose_visible_post_physics=1;pose_mount_on_skeleton=0;pose_mount_drawn_on_shield=0
