@@ -37414,7 +37414,7 @@ namespace
     // A blow coming at him (immediate cue) with its parry guard point (gx, gy).
     // threat_at: where the blade is (world), from: your body; used to pick the side he steps to off your point's line.
     void foe_guard_blow(UObject* foe, UObject* ai, bool high, double gx, double gy, bool point = false, const hsvr::Vec3* threat_at = nullptr,
-                        const hsvr::Vec3* from = nullptr, double speed = -1.0)
+                        const hsvr::Vec3* from = nullptr, double speed = -1.0, bool thrust = false)
     {
         const hsvr::Config& cfg = hsvr::config();
         static bool tracked = on_freed([] { erase_gone_keys(g_guard); });
@@ -37434,6 +37434,16 @@ namespace
             g.act = 0, g.rate_peak = 0.0, g.acc = 0.0, g.acc_t = 0.0, g.point_mask = 0, g.cut_answers = false;
             g.back = false, g.block_riposte = false;
             bool can_lean = !fallen && high && seq != 3.0;
+            // B&S TryToDodge for a thrust on course (your point, or any blade driven along its own length at foe_hold_speed_min
+            // or faster): chance 0.5 at full health to 1 at 60% lost, per physics step while it is <= 0.56 s away (so near-certain),
+            // here one roll of 1 - (1 - p)^foe_back_step_rolls; not while he strikes (B&S: no dodge while attacking).
+            auto back_step_roll = [&]() {
+                if (!(cfg.foe_back_step_cm > 0.0) || speed < cfg.foe_hold_speed_min || !ai || !threat_at || !from || fallen || seq == 3.0) return false;
+                double h = read_number_variable(foe, STR("Health"));
+                double lost = h >= 0.0 ? std::clamp((100.0 - h) / 60.0, 0.0, 1.0) : 0.0;
+                double p = 0.5 + 0.5 * lost;
+                return roll01() < 1.0 - std::pow(1.0 - p, (std::max)(1.0, cfg.foe_back_step_rolls));
+            };
             g.riposte_done = false;
             g.last_point = point;
             // Your point held at him and coming in (a thrust, or the point walked into him; Matthew 2026-12-12: "strike
@@ -37453,14 +37463,7 @@ namespace
                 // A thrust on course (your point coming at foe_hold_speed_min or faster, not a point walked in): B&S's NPC steps
                 // straight back from it (TryToDodge: chance 0.5 at full health to 1 at 60% health lost, rolled again every
                 // physics step while it is <= 0.56 s away), even while he guards it. It takes the place of the step to the side.
-                if (cfg.foe_back_step_cm > 0.0 && speed >= cfg.foe_hold_speed_min && ai && threat_at && from)
-                {
-                    double h = read_number_variable(foe, STR("Health"));
-                    double lost = h >= 0.0 ? std::clamp((100.0 - h) / 60.0, 0.0, 1.0) : 0.0;
-                    double p = 0.5 + 0.5 * lost;
-                    double p_eff = 1.0 - std::pow(1.0 - p, (std::max)(1.0, cfg.foe_back_step_rolls));
-                    if (roll01() < p_eff) g.point_mask = (g.point_mask & ~2) | 8, g.back = true;
-                }
+                if (back_step_roll()) g.point_mask = (g.point_mask & ~2) | 8, g.back = true;
                 g.beat_side = gx >= 0.0 ? 1.0 : -1.0;
                 g.beat_s = cfg.foe_point_beat_s / (0.5 + 0.5 * skill);
             }
@@ -37503,6 +37506,7 @@ namespace
                     for (int i = na - 1; i > 0; --i) std::swap(avail[i], avail[(std::min)(i, (int)(roll01() * (i + 1)))]);
                     for (int i = 0; i < n; ++i) g.point_mask |= avail[i];
                     if (danger >= 0.0) g.point_mask |= 1; // holding: he guards it, whatever else he does
+                    if (thrust && back_step_roll()) g.point_mask = (g.point_mask & ~2) | 8, g.back = true; // a thrust: back, not aside
                     g.cut_answers = true;
                     g.act = (g.point_mask & 1) ? ((g.point_mask & 4) ? 3 : 1) : ((g.point_mask & 4) ? 2 : 0);
                     if (n >= 2) g_cut_multi += 1.0;
@@ -37665,8 +37669,8 @@ namespace
                     {
                         int r = ai_move_to(ai, g.side_to, 10.0);
                         if (g.side_next == 0.0)
-                            HSVR_LOG("Guard: %ls steps off your %s line: sprints %.0f cm to the side (path request %d)", foe->GetName().c_str(),
-                                     g.act == 4 ? "point's" : "blade's", cfg.foe_point_side_cm, r);
+                            HSVR_LOG("Guard: %ls %s your %s line: sprints %.0f cm %s (path request %d)", foe->GetName().c_str(), g.back ? "steps back from" : "steps off",
+                                     g.act == 4 ? "point's" : "blade's", g.back ? cfg.foe_back_step_cm : cfg.foe_point_side_cm, g.back ? "straight back" : "to the side", r);
                         // Every tick (cfg.foe_side_reask_s, 0 = every tick): in a close fight his own path loop asks
                         // for its own spot again and again (rig r1 cut steps: move status 0 = idle on many lines, speed
                         // 0 in his mode 2), and the last request each tick is the one his feet follow.
@@ -37735,8 +37739,8 @@ namespace
                     double sx = g.side_to.x - g.side_from.x, sy = g.side_to.y - g.side_from.y, sl = std::hypot(sx, sy);
                     double moved = sl > 1.0 ? ((f.x - g.side_from.x) * sx + (f.y - g.side_from.y) * sy) / sl : 0.0;
                     g_point_side_cm += moved;
-                    HSVR_LOG("Guard: %ls's step off your %s line done: %.0f cm toward the side spot (%.0f cm away)", foe->GetName().c_str(),
-                             g.act == 4 ? "point's" : "blade's", moved, sl);
+                    HSVR_LOG("Guard: %ls's %s your %s line done: %.0f cm toward the %s spot (%.0f cm away)", foe->GetName().c_str(), g.back ? "step back from" : "step off",
+                             g.act == 4 ? "point's" : "blade's", moved, g.back ? "back" : "side", sl);
                 }
             }
             bool slip = now < g.slip_until;
@@ -37907,6 +37911,7 @@ namespace
             Vec3 pelvis = socket_location(fm, pelvis_bone), head = socket_location(fm, head_bone);
             // The most threatening blade point: nearest his body line, moving at it.
             double best_t = 1e9, best_d = 0.0, best_c = 0.0, best_sp = 0.0;
+            bool best_thrust = false; // that blade is driven along its own length (a thrust), whether or not aimed at his body line
             bool best_point = false; // that blade is a point coming at him: aimed at his body line and its tip closing on it
             Vec3 best_at;
             // A point held at him (aimed at his body line within pose_vr_stance_deg, its tip within foe_point_reach_cm of
@@ -37960,6 +37965,11 @@ namespace
                 if (t >= best_t) continue;
                 best_t = t, best_d = d, best_c = c, best_sp = sp;
                 {
+                    double vt = hsvr::length(b.v_tip), bl = std::sqrt(l2);
+                    double ax = vt > 1.0 ? (b.v_tip.x * seg.x + b.v_tip.y * seg.y + b.v_tip.z * seg.z) / (vt * bl) : 0.0;
+                    best_thrust = ax >= 0.7 && vt >= cfg.foe_hold_speed_min;
+                }
+                {
                     // A point: the blade aimed at his body line (within pose_vr_stance_deg) from its tip, the tip closing on it.
                     double bl = std::sqrt(l2);
                     Vec3 along = seg * (1.0 / bl);
@@ -38005,7 +38015,7 @@ namespace
             if (immediate && cfg.pose_vr_blade_defend)
                 if (UObject* ai = object_property(foe, STR("Controller")))
                     if (auto df = g_defend.find(ai); df != g_defend.end()) df->second.gx = gx, df->second.gy = gy;
-            if (immediate) foe_guard_blow(foe, object_property(foe, STR("Controller")), best_at.z > chest.z, gx, gy, best_point, &best_at, &me, best_sp);
+            if (immediate) foe_guard_blow(foe, object_property(foe, STR("Controller")), best_at.z > chest.z, gx, gy, best_point, &best_at, &me, best_sp, best_thrust);
             if (immediate)
                 if (UObject* ai = object_property(foe, STR("Controller")))
                 {
