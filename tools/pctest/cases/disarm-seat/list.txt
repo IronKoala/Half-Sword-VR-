@@ -1,0 +1,3 @@
+# Dec 13 evening marker 19: weapon taken from a yielding/dead foe seats like a squeeze-taken loose weapon
+disarm_seat_pommel|steps-disarm_seat_pommel.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;test_room_tier=3;test_room_respawn=0
+disarm_seat_blade|steps-disarm_seat_blade.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;test_room_tier=3;test_room_respawn=0
