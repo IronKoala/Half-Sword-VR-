@@ -1,0 +1,41 @@
+# Thread "Make foes harder to fight in VR" (Dec 14): B&S close-range defence (foe_hold_attack, back-step, riposte off a block,
+# recoil/abort/chain when his swing meets your blade) vs before. VR cuts at a woken Knight-tier foe in the Yard (as foe-answers-dec14 cuts),
+# single cuts 250 ms then 170 ms, foe re-placed 110 cm every 4 s.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.7:hsvr.fake_look 0
+0.75:hsvr.fake_look_foe 1
+0.8:hsvr.player_immortal
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2.5:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+3:hsvr.squeeze 1 1
+3.5:hsvr.arm_move 1
+4.5:hsvr.expect held_r = 1 a sword in the right hand
+5:hsvr.foe_front 110
+5.2:hsvr.foe_wake
+5.3:hsvr.mark
+6:hsvr.arm_move 27 250
+21:hsvr.arm_move 27 170
+36:hsvr.arm_move 1
+9.05:hsvr.foe_front 110
+13.05:hsvr.foe_front 110
+17.05:hsvr.foe_front 110
+21.05:hsvr.foe_front 110
+25.05:hsvr.foe_front 110
+29.05:hsvr.foe_front 110
+33.05:hsvr.foe_front 110
+37.5:hsvr.expect foe_health >= -1000 (record) his health at the end
+37.55:hsvr.expect foe_blows_blocked >= 0 (record) blows that met his weapon and never his body
+37.6:hsvr.expect foe_blows_through >= 0 (record) blows that touched his body
+37.65:hsvr.expect foe_blows_hurt >= 0 (record) blows that took >= 1 health
+37.7:hsvr.expect foe_holds >= 0 (record) blows he held his attack and guarded
+37.75:hsvr.expect foe_attack_into >= 0 (record) blows he attacked into
+37.8:hsvr.expect foe_back_steps >= 0 (record) back-steps from a thrust
+37.85:hsvr.expect foe_block_ripostes >= 0 (record) counters off a blow on his guard
+37.9:hsvr.expect foe_ripostes >= 0 (record) all ripostes
+37.95:hsvr.expect foe_swing_recoil >= 0 (record) his swing met your blade: recoils
+38.0:hsvr.expect foe_swing_abort >= 0 (record) gives up
+38.05:hsvr.expect foe_swing_chain >= 0 (record) chains
+38.1:hsvr.expect foe_cut_sides >= 0 (record) steps off a cut's line
+38.2:quit
