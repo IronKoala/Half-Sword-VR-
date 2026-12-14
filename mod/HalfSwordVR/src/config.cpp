@@ -557,6 +557,16 @@ namespace hsvr
         num("foe_side_reask_s", c.foe_side_reask_s);
         flag("foe_point_beat_hands", c.foe_point_beat_hands);
         flag("foe_answers_cuts", c.foe_answers_cuts);
+        flag("foe_hold_attack", c.foe_hold_attack);
+        num("foe_hold_speed_min", c.foe_hold_speed_min);
+        num("foe_hold_speed_max", c.foe_hold_speed_max);
+        num("foe_hold_hurt_s", c.foe_hold_hurt_s);
+        num("foe_back_step_cm", c.foe_back_step_cm);
+        num("foe_back_step_rolls", c.foe_back_step_rolls);
+        num("foe_riposte_block_chance", c.foe_riposte_block_chance);
+        num("foe_blocked_recoil", c.foe_blocked_recoil);
+        num("foe_blocked_abort", c.foe_blocked_abort);
+        num("foe_recoil_s", c.foe_recoil_s);
         num("pose_vr_slip_chance", c.pose_vr_slip_chance);
         num("pose_vr_lean_parry_chance", c.pose_vr_lean_parry_chance);
         num("pose_vr_slip_s", c.pose_vr_slip_s);

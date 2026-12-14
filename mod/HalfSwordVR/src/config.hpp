@@ -578,6 +578,32 @@ namespace hsvr
         // (with a parry it is the body lean alone, so his hands stay up). 0 = the Dec 10 single roll: lean + parry, or a slip,
         // or a parry, never a step.
         bool foe_answers_cuts = true;
+        // Blade & Sorcery's close-range defence for Willies (Matthew 2026-12-14 02:24Z: "I like A, but we need to make sure that they
+        // can still attack. They need to be able to pick whether to sidestep, lean, parry, block, riposte, or just outright attack,
+        // all on the fly"). Inside his own reach the game locks a Willie into attack mode (Attack Intent floored at 1); B&S's
+        // NPC instead weighs each incoming blow (BrainModuleMelee/Defense, Medium brain):
+        // foe_hold_attack 1 = every blow coming at him (cut or thrust) is a choice: he HOLDS (guards it, plus his other answers
+        // by skill: step off its line, lean, back-step from a thrust) with chance = danger, else he ATTACKS into it (his swing
+        // starts now). Danger = InverseLerp(foe_hold_speed_min, foe_hold_speed_max, the blade's speed at him) x 2 (B&S doubles it
+        // for a blow on course; one-hand stance 2.5-6 m/s). For foe_hold_hurt_s after he lost health he never holds (B&S 0.75 s).
+        // 0 = the previous rule (every cut answered, never an attack choice).
+        bool foe_hold_attack = true;
+        double foe_hold_speed_min = 250.0;
+        double foe_hold_speed_max = 600.0;
+        double foe_hold_hurt_s = 0.75;
+        // Back-step from a thrust on course (B&S TryToDodge, backward only): chance per physics step 0.5 at full health to 1 at
+        // 60% health lost, rolled every step while the thrust is <= 0.56 s away, so near-certain; here one roll of
+        // 1 - (1 - p)^foe_back_step_rolls. He sprints foe_back_step_cm straight away from you (the sidestep's machinery). 0 = off.
+        double foe_back_step_cm = 80.0;
+        double foe_back_step_rolls = 25.0;
+        // A blow of yours that met his weapon or hands and never his body: he counter-attacks with this chance (B&S Medium ~0.85,
+        // "riposte from guard"). 0 = only the old parry riposte (Parry Rate >= 0.25 x skill).
+        double foe_riposte_block_chance = 0.85;
+        // His own swing meets your weapon while he strikes (B&S Medium, first block): recoil (his attack dropped and he guards for
+        // foe_recoil_s) / abort (attack dropped) / else chain straight into a new swing. 0/0 = always chain.
+        double foe_blocked_recoil = 0.15;
+        double foe_blocked_abort = 0.12;
+        double foe_recoil_s = 0.6;
         // A tip pointed at a foe (within pose_vr_stance_deg) within this of his body line counts as a blade in his space
         // (a thrust ready to go); 0 = off.
         // Foe defence beyond flat (Matthew 2026-12-10 13:48Z chose "Both": parry + riposte, and slip up close).
