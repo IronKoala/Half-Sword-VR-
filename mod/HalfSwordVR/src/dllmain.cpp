@@ -16475,11 +16475,8 @@ namespace
     std::vector<DcdFrame> g_dcd_stack;
     int g_dcd_serial = 0;
 
-    void dcd_log_pre(Unreal::UnrealScriptFunctionCallableContext& context, UFunction* fn)
+    std::string fn_params_string(UFunction* fn, uint8_t* locals)
     {
-        UObject* who = context.Context;
-        uint8_t* locals = context.TheStack.Locals();
-        if (!fn || !who || !locals) return;
         const int parms = (int)fn->GetParmsSize();
         std::string s;
         for (FProperty* p : fn->ForEachProperty())
@@ -16515,6 +16512,52 @@ namespace
                 continue;
             s += (s.empty() ? "" : ", ") + narrow(p->GetName()) + " " + buf;
         }
+        return s;
+    }
+
+    // hsvr.log_call <Willie_BP function name>: logs every call of it on any Willie with its parameters and the
+    // knee meters (read-only; e.g. "Restore Bone": which part, how much, from where). Hooked once per name.
+    std::vector<std::wstring> g_log_call_names;
+    void log_call_pre(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
+    {
+        UFunction* fn = static_cast<UFunction*>(custom_data);
+        UObject* who = context.Context;
+        uint8_t* locals = context.TheStack.Locals();
+        if (!fn || !who || !locals) return;
+        HSVR_LOG("Call: %ls %ls(%s) [Leg R Dislocation State %.5f, Leg L %.5f, Left Foot Sound %.1f, Right Foot Sound %.1f]", who->GetName().c_str(), fn->GetName().c_str(),
+                 fn_params_string(fn, locals).c_str(), read_number_variable(who, STR("Leg R Dislocation State")), read_number_variable(who, STR("Leg L Dislocation State")),
+                 read_number_variable(who, STR("Left Foot Sound")), read_number_variable(who, STR("Right Foot Sound")));
+    }
+    void log_call_post(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
+    {
+        UFunction* fn = static_cast<UFunction*>(custom_data);
+        UObject* who = context.Context;
+        if (!fn || !who) return;
+        HSVR_LOG("Call: %ls %ls done [Leg R Dislocation State %.5f, Leg L %.5f]", who->GetName().c_str(), fn->GetName().c_str(), read_number_variable(who, STR("Leg R Dislocation State")),
+                 read_number_variable(who, STR("Leg L Dislocation State")));
+    }
+    void log_call_install(const std::wstring& name)
+    {
+        for (auto& n : g_log_call_names)
+            if (n == name) return;
+        std::wstring path = STR("/Game/Character/Blueprints/Willie_BP.Willie_BP_C:") + name;
+        UFunction* fn = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, path.c_str());
+        if (!fn)
+        {
+            HSVR_LOG("Call: no Willie_BP function %ls", name.c_str());
+            return;
+        }
+        g_log_call_names.push_back(name);
+        UObjectGlobals::RegisterHook(fn, &log_call_pre, &log_call_post, fn);
+        HSVR_LOG("Call: logging every %ls", name.c_str());
+    }
+
+    void dcd_log_pre(Unreal::UnrealScriptFunctionCallableContext& context, UFunction* fn)
+    {
+        UObject* who = context.Context;
+        uint8_t* locals = context.TheStack.Locals();
+        if (!fn || !who || !locals) return;
+        std::string s = fn_params_string(fn, locals);
         DcdFrame f{who, read_number_variable(who, STR("Health")), read_number_variable(who, STR("Consciousness")), ++g_dcd_serial};
         g_dcd_stack.push_back(f);
         HSVR_LOG("DCD #%d: %ls's Deal Complex Damage (depth %d; health %.2f, consciousness %.2f, Last Complex Damage Impulse %.0f, Last Damage Taken %.1f, "
@@ -45722,6 +45765,13 @@ namespace
                     start = end + 1;
                 }
                 HSVR_LOG("Watch: %d words", (int)g_watch_words.size());
+                continue;
+            }
+            if (entry.command.rfind("hsvr.log_call ", 0) == 0)
+            {
+                // hsvr.log_call Restore Bone: every call of that Willie_BP function, with its parameters (read-only)
+                std::string n = entry.command.substr(14);
+                log_call_install(std::wstring(n.begin(), n.end()));
                 continue;
             }
             if (entry.command.rfind("hsvr.log_dcd ", 0) == 0)
