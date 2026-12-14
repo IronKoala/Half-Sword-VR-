@@ -896,7 +896,7 @@ namespace hsvr
         bool pose_mount_on_skeleton = true;
         // A strapped shield touching a foe or his weapon gives as flat's does (locked to his forearm body): x the hand-held contact
         // spring (pose_contact_gain) for the pull and for the turn. Fitted to rig strap-push (flat vs VR, 3 sizes). 1 = the hand's.
-        double pose_mount_contact_pull = 4.0;
+        double pose_mount_contact_pull = 2.0;
         double pose_mount_contact_turn = 2.5;
         // The shield slides along the forearm to put the handle in the palm over about this long (time constant), never
         // in one jump (Matthew 2026-12-07: "it snaps into place. I don't like that"). 0 = in one step.

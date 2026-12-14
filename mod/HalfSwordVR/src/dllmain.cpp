@@ -26191,6 +26191,7 @@ namespace
         // a strapped shield to his forearm body (no wrist in it), and it gives far less: rig strap-push 51eb422c, 100 N 10 cm out,
         // settled give flat 9.0 / 6.2 / 3.5 cm (small / medium / big Willie), here 25.7 / 17.7 / 16.1 cm; 100 N 30 cm out the
         // turn flat 12.8 / 8.4 / 1.9 deg, here 22.1 / 8.8 / 6.4. Stiffness and damping alike (the damping ratio kept), caps unchanged.
+        // Round 2 (ce822519, pull x4 / turn x2.5): give 0.3-0.5x flat's at 10 cm, turn 0.6-2.2x flat's at 30 cm -> pull x2.
         if (fa.contact > 0.0)
         {
             const double gp = std::exp(std::log((std::max)(0.01, cfg.pose_mount_contact_pull)) * fa.contact);
