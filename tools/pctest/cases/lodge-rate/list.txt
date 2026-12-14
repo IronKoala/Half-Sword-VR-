@@ -1,0 +1,22 @@
+# lodge-rate (thread vijbwl "Find why blades lodge more in VR", Dec 13): blade sticks per hit and foe health lost, flat vs VR,
+# same Knight-tier sword, passive tier-0 foe. Four mod rules bend the game's stick check: stab_assist (thrust impulse set to
+# stab_arm_mass_kg x speed; it also fires in flat, so flat_mod shows how much it inflated old flat references), stab_wound_hold
+# (a young thrust stick held open with Spikes (temp)), stab_no_rubber_band (Being Rubber Banded cleared, and Just Picked Up
+# cleared after stab_pickup_grace_s). "van" = all three off = the game's own rules.
+# Read per case: "Stab: #N ... hit" lines (assisted or not), the state lines' stuck/rubber banded/just picked up, "Stab - " sticks,
+# stuck ticks (game F, victim health), "held open" lines. Run with -BaseIni = his installed ini.
+flat_van_1|../stuck-flat/steps-flat_stuck.txt|stab_log=1;test_room_foes=1;test_room_tier=0;stab_assist=0;stab_wound_hold=0;stab_no_rubber_band=0
+flat_van_2|../stuck-flat/steps-flat_stuck.txt|stab_log=1;test_room_foes=1;test_room_tier=0;stab_assist=0;stab_wound_hold=0;stab_no_rubber_band=0
+flat_van_3|../stuck-flat/steps-flat_stuck.txt|stab_log=1;test_room_foes=1;test_room_tier=0;stab_assist=0;stab_wound_hold=0;stab_no_rubber_band=0
+flat_mod_1|../stuck-flat/steps-flat_stuck.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+flat_mod_2|../stuck-flat/steps-flat_stuck.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_now_cut_1|../stuck-flat/steps-vr_cut.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_now_cut_2|../stuck-flat/steps-vr_cut.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_now_thrust_1|../stuck-flat/steps-vr_thrust.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_now_thrust_2|../stuck-flat/steps-vr_thrust.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr_van_cut_1|../stuck-flat/steps-vr_cut.txt|stab_log=1;test_room_foes=1;test_room_tier=0;stab_assist=0;stab_wound_hold=0;stab_no_rubber_band=0
+vr_van_cut_2|../stuck-flat/steps-vr_cut.txt|stab_log=1;test_room_foes=1;test_room_tier=0;stab_assist=0;stab_wound_hold=0;stab_no_rubber_band=0
+vr_van_thrust_1|../stuck-flat/steps-vr_thrust.txt|stab_log=1;test_room_foes=1;test_room_tier=0;stab_assist=0;stab_wound_hold=0;stab_no_rubber_band=0
+vr_van_thrust_2|../stuck-flat/steps-vr_thrust.txt|stab_log=1;test_room_foes=1;test_room_tier=0;stab_assist=0;stab_wound_hold=0;stab_no_rubber_band=0
+vr_rb_cut|../stuck-flat/steps-vr_cut.txt|stab_log=1;test_room_foes=1;test_room_tier=0;stab_no_rubber_band=0
+vr_rb_thrust|../stuck-flat/steps-vr_thrust.txt|stab_log=1;test_room_foes=1;test_room_tier=0;stab_no_rubber_band=0

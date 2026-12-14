@@ -1,0 +1,11 @@
+spec checks: 28 pass, 10 fail
+  FAIL min_arming_1h (follow 1.08) should keep up less than min_knife_1h (follow 1.02): 1H sword > dagger
+  FAIL min_axe2h_2h (follow 1.08) should keep up less than min_bastard_2h (follow 0.95): 2H axe > longsword
+  FAIL min_mace1h_1h (follow 1.15) should keep up less than med_mace1h_1h (follow 1.09): a min Willie finds it heavier than a med one
+  FAIL min_bastard_1h (follow 1.12) should keep up less than med_bastard_1h (follow 1.04): a min Willie finds it heavier than a med one
+  FAIL min_axe2h_2h (follow 1.08) should keep up less than med_axe2h_2h (follow 0.95): a min Willie finds it heavier than a med one
+  FAIL med_mace2h_2h (follow 1.03) should keep up less than med_axe2h_2h (follow 0.95): 2H mace/hammer > 2H axe
+  FAIL med_arming_1h (follow 1.06) should keep up less than giga_arming_1h (follow 1.00): a med Willie finds it heavier than a giga one
+  FAIL med_axe1h_1h (follow 1.10) should keep up less than giga_axe1h_1h (follow 1.04): a med Willie finds it heavier than a giga one
+  FAIL med_mace1h_1h (follow 1.09) should keep up less than giga_mace1h_1h (follow 1.04): a med Willie finds it heavier than a giga one
+  FAIL giga_axe2h_2h (follow 1.09) should keep up less than giga_bastard_2h (follow 1.04): 2H axe > longsword

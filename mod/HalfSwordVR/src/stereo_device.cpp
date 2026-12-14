@@ -439,6 +439,22 @@ namespace hsvr
         return true;
     }
 
+    bool stereo_latched_head(XrPoseRaw& head)
+    {
+        if (!g_view.valid || !g_view.pose.valid) return false;
+        // The same head the frame-start read makes (vr_game_frame_start), from the eyes the views use.
+        const XrEyeRaw& a = g_view.pose.eye[0];
+        const XrEyeRaw& b = g_view.pose.eye[1];
+        head.px = (a.px + b.px) * 0.5f;
+        head.py = (a.py + b.py) * 0.5f;
+        head.pz = (a.pz + b.pz) * 0.5f;
+        head.qx = a.qx;
+        head.qy = a.qy;
+        head.qz = a.qz;
+        head.qw = a.qw;
+        return true;
+    }
+
     bool stereo_view_anchor(Vec3& anchor, double& base_yaw)
     {
         if (!g_view.valid) return false;

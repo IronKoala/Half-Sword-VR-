@@ -163,7 +163,7 @@ The grip settings in the ini (pose_grip_*) are re-read every second during a run
 | `hsvr.trigger <0/1> <value>` | Fakes the left (0) or right (1) trigger (0..1); -1 gives it back to the controller |
 | `hsvr.squeeze <0/1> <value>` | Fakes the left (0) or right (1) grip squeeze (0..1); -1 gives it back to the controller |
 | `hsvr.press_a 0/1` | 1 holds right A for the menu buttons (continue after a win) |
-| `hsvr.floor_miss <s>` | The capsule's floor traces (under his middle and his feet) find nothing for that long, as when a kick lifts both feet over loose items |
+| `hsvr.floor_miss <s>` | The capsule's floor trace under his middle finds nothing for that long (as among loose items). With the own capsule height (pose_capsule_own_height) the body's foot traces still run, and a foot on the floor holds him up; with pose_capsule_keep_on_floor the feet's floors miss too |
 | `hsvr.capsule_drop <cm>` | Puts his capsule that far straight down at once; the game then lifts it back (the climb undo must let that through below standing height) |
 | `hsvr.punch_sim <impulse>` | One right-fist blow on the nearest other Willie's head (800 cm/s, rigidity 0.6, cut 0.3), made as the fist's own Deal Complex Damage call, so the punch watch and the game's damage run as for a real punch. Needs a fist in the right hand |
 | `hsvr.ghost_show 0/1` | 1 shows the ghost hand at your hand all the time (for fitting it) |
@@ -185,7 +185,6 @@ The grip settings in the ini (pose_grip_*) are re-read every second during a run
 
 | Setting | Default | What it does |
 |---|---|---|
-| `pose_crouch_keep_leg_ik` | 1 | The animation's kneel and falling leg branches (every Kneel flag and Free Fall Rate in ABP_Willie's own copy) are kept off each frame, so the legs stay on the leg IK. The log line "Crouch: kept off in the animation" lists what was found; "the animation wanted canned legs" shows when the game tried. The pawn's own values are not touched. |
 | `pose_player_no_kneel` | 1 | No knockdowns for your player. His own R/L Kneel and R/L Kneel Falling are kept off and Legs Tonus Far Step kept at 1, just before and after his tick. The game read a bent, leaning VR pose as kneel-falling, fired its Kneel Event, and while kneeling it cut leg tonus (and the pelvis drive) to 0, so the body sank about 60 cm and stayed down. "Knees: kept off" is logged once; "Knees: the game wanted your player down" (at most once a second) shows each time it tried. Enemies are not touched; stamina and leg injuries work as before. |
 | `pose_capsule_floor_clamp` | 1 | When the game drops the capsule more than 20 cm in a tick (its foot-trace miss drop is ~77 cm), it is kept no more than 15 cm below its standing height over the floor under it. Only on such a drop, since the floor trace can land on a loose shield. Logged as "Capsule: the game put it ... into the floor". |
 | `pose_hold_wrist_free_deg` / `pose_hold_wrist_stop_deg` / `pose_hold_wrist_stop_torque` | 25 / 50 / 250 | The wrist's end stop: within 25° of the hand the item is turned only with the wrist's strength (`pose_hold_max_torque`), so a long weapon held at its end droops; from 25° to 50° the limit rises to 250 N m (times his strength), so a stopped swing doesn't carry a short sword on past the hand. |

@@ -1,0 +1,9 @@
+# Thread 518wq6: flip into a foe, finger-turned flip (new) vs the arm's whole turn (_old = grip_flip_finger_turn=0); free-air flips as before.
+flip_foe_tipm10|steps-flip_foe_tipm10.txt|test_room_foes=1;test_room_tier=0
+flip_foe_tipm10_old|steps-flip_foe_tipm10.txt|test_room_foes=1;test_room_tier=0;grip_flip_finger_turn=0
+flip_foe_tip0|steps-flip_foe_tip0.txt|test_room_foes=1;test_room_tier=0
+flip_foe_tip0_old|steps-flip_foe_tip0.txt|test_room_foes=1;test_room_tier=0;grip_flip_finger_turn=0
+flip_foe_tip10|steps-flip_foe_tip10.txt|test_room_foes=1;test_room_tier=0
+flip_foe_tip10_old|steps-flip_foe_tip10.txt|test_room_foes=1;test_room_tier=0;grip_flip_finger_turn=0
+flip_air|steps-flip_air.txt
+flip_air_old|steps-flip_air.txt|grip_flip_finger_turn=0

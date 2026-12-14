@@ -1,0 +1,9 @@
+# Thread c6c8qm "Stop stuck swords hammering doors": once the game lets a lodged blade go, does the hold's stretch stop come back
+# at once (new) or only once the blade is back inside 40 cm (old, pose_stuck_rearm_cm_s=0)? Cuts and thrusts into the passive foe
+# (stuck-flat steps). Sum: python tools/pctest/cases/stuck-rearm/sum_rearm.py <run folder>
+old_cut_1|C:/dev/hsvr-c6c8qm/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0;pose_stuck_rearm_cm_s=0
+old_cut_2|C:/dev/hsvr-c6c8qm/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0;pose_stuck_rearm_cm_s=0
+old_thrust|C:/dev/hsvr-c6c8qm/tools/pctest/cases/stuck-flat/steps-vr_thrust.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0;pose_stuck_rearm_cm_s=0
+new_cut_1|C:/dev/hsvr-c6c8qm/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0
+new_cut_2|C:/dev/hsvr-c6c8qm/tools/pctest/cases/stuck-flat/steps-vr_cut.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0
+new_thrust|C:/dev/hsvr-c6c8qm/tools/pctest/cases/stuck-flat/steps-vr_thrust.txt|stab_log=1;log_body_hits=1;test_room_foes=1;test_room_tier=0

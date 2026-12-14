@@ -1,0 +1,6 @@
+# skipped fix-v32__min_pollaxe_2h: second hand never took it
+# skipped fix-v33__min_pollaxe_2h: second hand never took it
+# skipped fix-v31__min_pollaxe_2h: second hand never took it
+# skipped v3-base2__min_pollaxe_2h: second hand never took it
+# skipped v3-base3__min_pollaxe_2h: second hand never took it
+# skipped v3-base1__min_pollaxe_2h: second hand never took it

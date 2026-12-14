@@ -1,0 +1,9 @@
+cell | droop deg (slow turn) | hand lag cm (slow) | slow ticks | n | droop vs base | base droop
+min_axe2h_1h | 32.9 | 9.8 | 1006 | 2 | +15% | 28.7
+med_axe2h_1h | 6.9 | 2.2 | 1006 | 2 | +17% | 5.8
+min_mace1h_1h | 11.4 | 3.9 | 1006 | 2 | +3% | 11.1
+med_mace1h_1h | 1.5 | 0.6 | 1003 | 2 | -13% | 1.7
+min_mace2h_1h | 7.8 | 4.1 | 1006 | 2 | +12% | 7.0
+med_mace2h_1h | 1.8 | 1.2 | 998 | 2 | +5% | 1.7
+min_pollaxe_1h | 42.4 | 18.3 | 1006 | 2 | -35% | 65.0
+med_pollaxe_1h | 15.7 | 2.5 | 1001 | 2 | +100% | 7.8

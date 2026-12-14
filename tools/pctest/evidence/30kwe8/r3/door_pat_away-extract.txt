@@ -1,0 +1,81 @@
+[    9.342] [t29844] Script: first menu on screen at 0.0 s; M+ steps count from here
+[   16.128] [t29844] Script: M+2 s: hsvr.test_room_boot (06:44:37.107 UTC)
+[   16.159] [t29844] Script: game instance Current Play Mode (ByteProperty) was 0, now 1
+[   16.159] [t29844] Script: game instance Free Mode Activated (yes/no) was 0, now 1
+[   16.159] [t29844] Script: game instance Current Game Mode Enum (ByteProperty) was 0, now 1
+[   16.159] [t29844] Script: game instance Current Combat Mode (ByteProperty) was 0, now 1
+[   16.159] [t29844] Script: game instance Current Lose Condition (ByteProperty) was 0, now 0
+[   16.159] [t29844] Script: game instance Free Mode Foes Amount (IntProperty) was 1, now 1
+[   16.159] [t29844] Script: game instance FreeMode Foes Amount Random (yes/no) was 0, now 0
+[   16.159] [t29844] Script: game instance Free Mode Tier (ByteProperty) was 0, now 0
+[   16.159] [t29844] Script: game instance FreeMode Tier Random (yes/no) was 0, now 1
+[   16.159] [t29844] Script: game instance Free Mode Carnage (yes/no) was 0, now 0
+[   16.159] [t29844] Script: game instance Free Mode Brawling (yes/no) was 0, now 0
+[   16.159] [t29844] Script: game instance Free Mode Blossfechten (yes/no) was 0, now 0
+[   16.159] [t29844] Script: game instance FreeMode Multiplayer (yes/no) was 0, now 0
+[   16.167] [t29844] Script: M+4 s: hsvr.test_room_open (06:44:37.146 UTC)
+[   16.598] [t29844] Script: game instance Current Play Mode (ByteProperty) was 1, now 1
+[   16.598] [t29844] Script: game instance Free Mode Activated (yes/no) was 1, now 1
+[   16.598] [t29844] Script: game instance Current Game Mode Enum (ByteProperty) was 0, now 1
+[   16.598] [t29844] Script: game instance Current Combat Mode (ByteProperty) was 1, now 1
+[   16.598] [t29844] Script: game instance Current Lose Condition (ByteProperty) was 0, now 0
+[   16.598] [t29844] Script: game instance Free Mode Foes Amount (IntProperty) was 1, now 1
+[   16.598] [t29844] Script: game instance FreeMode Foes Amount Random (yes/no) was 0, now 0
+[   16.598] [t29844] Script: game instance Free Mode Tier (ByteProperty) was 0, now 0
+[   16.598] [t29844] Script: game instance FreeMode Tier Random (yes/no) was 1, now 1
+[   16.598] [t29844] Script: game instance Free Mode Carnage (yes/no) was 0, now 0
+[   16.598] [t29844] Script: game instance Free Mode Brawling (yes/no) was 0, now 0
+[   16.598] [t29844] Script: game instance Free Mode Blossfechten (yes/no) was 0, now 0
+[   16.598] [t29844] Script: game instance FreeMode Multiplayer (yes/no) was 0, now 0
+[   19.409] [t29844] Script: the asset registry has no /Game/Blueprints/DataAssets/Equipment/Weapons/Modules/Tiers/DA_Equipment_Weapons_Modules_Tier_Lord.DA_Equipment_Weapons_Modules_Tier_Lord
+[   26.166] [t29844] Script: 16 live step(s) from HalfSwordVR_commands.txt, counted from 16.8 s
+[   26.166] [t29844] Script: 17 s: hsvr.case_here door_pat_away (06:44:47.145 UTC)
+[   26.666] [t29844] Script: 17 s: hsvr.wait room_ready = 1 6 0 room revealed (06:44:47.645 UTC)
+[   26.991] [t29844] Script: 18 s: hsvr.player_immortal (06:44:47.971 UTC)
+[   26.991] [t29844] Script: hsvr.player_immortal: on
+[   27.172] [t29844] Script: 18 s: hsvr.squeeze 0 1 (06:44:48.151 UTC)
+[   27.172] [t29844] Script: hsvr.squeeze 0 1.00
+[   27.172] [t29844] Script: 18 s: hsvr.squeeze 1 1 (06:44:48.151 UTC)
+[   27.172] [t29844] Script: hsvr.squeeze 1 1.00
+[   27.575] [t29844] Script: 18 s: hsvr.squeeze 0 0 (06:44:48.555 UTC)
+[   27.575] [t29844] Script: hsvr.squeeze 0 0.00
+[   27.575] [t29844] Script: 18 s: hsvr.squeeze 1 0 (06:44:48.555 UTC)
+[   27.575] [t29844] Script: hsvr.squeeze 1 0.00
+[   28.075] [t29844] Script: 19 s: hsvr.expect held_r = 0 right hand empty (the test room starts him with a crossbow) (06:44:49.054 UTC)
+[   28.075] [t29844] EXPECT PASS: held_r = 0 (is 0) - right hand empty (the test room starts him with a crossbow)
+[   28.172] [t29844] Script: 19 s: hsvr.spawn /Game/Assets/Environments/Modules/Doors/Blueprint/BP_Door_Gate_A_001.BP_Door_Gate_A_001_C ahead 90 (06:44:49.151 UTC)
+[   28.173] [t29844] Script: hsvr.spawn: BP_Door_Gate_A_001_C /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.BP_Door_Gate_A_001_C_2147481467 at the floor ahead of him (921, 697, 0)
+[   28.173] [t29844] Script: hsvr.spawn:   turned to -173 deg (where he walks: the still head's yaw with the pretend headset, else the control yaw); his actor faces -174 deg
+[   28.174] [t29844] Script: hsvr.spawn:   part Door at (921, 697, 0)
+[   28.174] [t29844] Script: hsvr.spawn:   part KeyPlaque at (919, 697, 154)
+[   28.174] [t29844] Script: hsvr.spawn:   part SM_Env_Modules_Cellar_Door_Handle_A_001 at (913, 731, 85)
+[   28.174] [t29844] Script: hsvr.spawn:   part SM_Env_Modules_Cellar_Door_Lock_A_001 at (916, 748, 91)
+[   28.174] [t29844] Script: hsvr.spawn:   part Door1 at (934, 582, -0)
+[   29.172] [t29844] Script: 20 s: hsvr.arm_move 1 (06:44:50.152 UTC)
+[   29.672] [t29844] Script: 20 s: hsvr.hand_to_scenery 1 40 class:BP_Door_Gate_A_001_C:Door (06:44:50.652 UTC)
+[   29.673] [t29844] Script: hsvr.hand_to_scenery BP_Door_Gate_A_001_C:Door: 1 found, picked BP_Door_Gate_A_001_C_2147481467 (147 cm)
+[   29.673] [t29844] Script: hsvr.hand_to_scenery: from 3 cm inside (926 666 134) the grab measures 0.0 cm (spot 926 666 134); triangles seen only from outside: 10.2 cm
+[   29.673] [t29844] Script: hsvr.hand_to_scenery 1 40 class:BP_Door_Gate_A_001_C:Door: was 48.4 cm from it (point 929 666 134, hand 977 672 134), player moved by (-8, -1)
+[   30.172] [t29844] Script: 21 s: hsvr.mark (06:44:51.152 UTC)
+[   30.172] [t29844] Script: hsvr.mark: test counters cleared
+[   30.172] [t29844] Script: 21 s: hsvr.fake_jitter 12 (06:44:51.152 UTC)
+[   30.172] [t29844] Script: hsvr.fake_jitter 12.00 cm
+[   30.228] [t29844] Fist: right hand slaps: open-hand fist (hand swing speed 33)
+[   30.228] [t29844] Fist: class BlueprintGeneratedClass /Game/Assets/Weapons/Blueprints/Built_Weapons/Weapon_Fists.Weapon_Fists_C
+[   30.228] [t29844] Fist: right hand's ball is clear of anything that moves (15 cm round 966 690 140)
+[   30.228] [t29844] Fist: Set Up Right Hand Weapon takes a 5044-byte parameter block
+[   30.229] [t29844] Fist: its Sphere ball has radius 13.0 cm, collision 2 (0 none, 1 query, 2 physics, 3 both)
+[   30.229] [t29844] Fist: its SearchBeacon ball has radius 32.0 cm, collision 0 (0 none, 1 query, 2 physics, 3 both)
+[   30.229] [t29844] Fist: clearance ball 13.0 cm
+[   30.229] [t29844] Fist: right hand is a fist
+[   30.256] [t29844] Fist: left hand slaps: open-hand fist (hand swing speed 72)
+[   30.257] [t29844] Fist: left hand is a fist
+[   35.173] [t29844] Script: 26 s: hsvr.fake_jitter 0 (06:44:56.152 UTC)
+[   35.173] [t29844] Script: hsvr.fake_jitter 0.00 cm
+[   35.381] [t29844] Script: 26 s: hsvr.expect fists_made > 0 slap fists made away from the door (06:44:56.360 UTC)
+[   35.381] [t29844] EXPECT PASS: fists_made > 0 (is 2) - slap fists made away from the door
+[   35.492] [t29844] Fist: right hand slap over (slowed down) (hand swing speed 0)
+[   35.492] [t29844] Fist: right hand opens (hand opened); hand now holds nothing
+[   35.506] [t29844] Fist: left hand slap over (slowed down) (hand swing speed 0)
+[   35.506] [t29844] Fist: left hand opens (hand opened); hand now holds nothing
+[   35.881] [t29844] Script: 27 s: hsvr.case_end (06:44:56.860 UTC)
