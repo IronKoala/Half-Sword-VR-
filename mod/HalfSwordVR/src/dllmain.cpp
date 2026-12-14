@@ -15965,6 +15965,25 @@ namespace
         RawArray* joints = weapon ? value_ptr<RawArray>(weapon, STR("Stuck Constraints Array")) : nullptr;
         return joints && joints->Data && joints->Num > 0 && joints->Data[0];
     }
+    double stab_var(UObject* owner, const TCHAR* name); // below (stab log)
+    // Is a lodged weapon held by a body (a Willie), not by the world? The game also lodges blades in things with no body (door lock or
+    // handle, the floor, walls: its stuck joint reads "Hitting Body" 0, distance 0) and frees those within ~25 ms. A joint missing the
+    // variable counts as a body (as before).
+    bool weapon_lodged_in_body(UObject* weapon)
+    {
+        if (!weapon) return false;
+        if (bool_property(weapon, STR("Stuck In Body"))) return true;
+        RawArray* joints = weapon ? value_ptr<RawArray>(weapon, STR("Stuck Constraints Array")) : nullptr;
+        if (!joints || !joints->Data) return false;
+        for (int32_t i = 0; i < joints->Num; ++i)
+        {
+            UObject* cs = static_cast<UObject*>(joints->Data[i]);
+            if (!cs || !object_alive(cs)) continue;
+            double hb = stab_var(cs, STR("Hitting Body"));
+            if (hb != 0.0) return true; // 1, or -999 = no such variable
+        }
+        return false;
+    }
     double stuck_weight(UObject* weapon, const hsvr::Config& cfg)
     {
         if (!cfg.pose_stuck_flat || !weapon) return 0.0;
@@ -24901,6 +24920,7 @@ namespace
         double let_go_t = -1.0;    // when the game last let it go (for the log: how long and how far out it was until back inside)
         double let_go_max = 0.0;
         bool let_go_logged = true;
+        bool world_logged = false; // "lodged in no body" said for this lodge
         hsvr::Quat joint_in_item;  // the joint's frame in the item's (its X along the handle)
         bool has_frame = false;
         int missed = 0;  // ticks in a row the hold skipped it while its weapon stayed in the hand
@@ -25384,8 +25404,20 @@ namespace
             // off his hand on the soft spring alone and kept hammering the door and walls, lodging again and again). Turning it on at
             // 40 cm with the item further out would snap it in, so it starts where the item is and closes in at pose_stuck_rearm_cm_s
             // (it also follows the item in when the spring brings it back faster). Flat's hand never lets a freed blade get away from it.
+            // Lodged in no body (door lock or handle, floor, wall: pose_stuck_world_stop): the stop stays on. There is no wound to feed,
+            // and with it off the sword was thrown 1.0-2.2 m (mostly down, twice through the floor) in the one physics step the game's
+            // world-pinned joint existed (Dec 13 evening log, 9 of 9 such lodges; round1.md of thread c6c8qm). Flat's arm holds it there.
             const double now_t = hsvr::now_seconds();
-            if (lc.pose_stuck_flat && weapon_lodged(j.weapon))
+            const bool lodged = lc.pose_stuck_flat && weapon_lodged(j.weapon);
+            const bool lodged_world = lodged && lc.pose_stuck_world_stop && !weapon_lodged_in_body(j.weapon);
+            if (lodged_world)
+            {
+                if (!j.world_logged)
+                    HSVR_LOG("Stuck: %ls lodged in no body (world): its hold's %.0f cm stretch stop stays on (item %.1f cm off)", j.weapon->GetName().c_str(), lim, j.stretch_cm);
+                j.world_logged = true;
+            }
+            else j.world_logged = false;
+            if (lodged && !lodged_world)
             {
                 if ((!j.stuck_free || !j.let_go_logged) && lim > 0.0)
                     HSVR_LOG("Stuck: %ls lodged: its hold's %.0f cm stretch stop is off while the game holds it (item %.1f cm off)", j.weapon->GetName().c_str(), lim, j.stretch_cm);
