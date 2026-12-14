@@ -1,0 +1,13 @@
+# stab-mass (thread 4qwg7c): the impulse the game gets per thrust contact, flat vs VR, and sticks per thrust. Read "Stab: #N ... hit" lines
+# (impulse, "before: X cm/s along thrust, Y into the surface, impulse/speed M kg", "(flat)", "hand and forearm added A"), the next-tick state
+# (cutting rate, tip align, stuck joints), stick lines, and "Stab: VR after/stuck foe" pelvis speeds (knockback). Run with -BaseIni = his ini.
+# Result Dec 14 (r1c): flat stick-making thrust contacts ~1.0 kg impulse/speed vs VR 1.75 kg: no mass missing behind the VR tip.
+flat_thrust_1|steps-flat_thrust.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+flat_thrust_2|steps-flat_thrust.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+flat_thrust_3|steps-flat_thrust.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+flat_cut_1|../stuck-flat/steps-flat_stuck.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr0_thrust_300_1|steps-vr_thrust_300.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr0_thrust_300_2|steps-vr_thrust_300.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr0_thrust_450_1|steps-vr_thrust_450.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr0_thrust_450_2|steps-vr_thrust_450.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+vr0_cut_1|../stuck-flat/steps-vr_cut.txt|stab_log=1;test_room_foes=1;test_room_tier=0
