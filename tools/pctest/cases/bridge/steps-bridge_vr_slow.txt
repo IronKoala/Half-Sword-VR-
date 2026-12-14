@@ -1,0 +1,19 @@
+# As bridge_vr, but in short slow pushes of the stick (how he crossed in the Pit: flicks with pauses), stepping onto the board's end.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+1.5:hsvr.spawn /Game/__BOARD_PATH__/BP_Structure_Board_Destructible_1X6M.BP_Structure_Board_Destructible_1X6M_C ahead 400
+4.5:hsvr.mark
+4.6:hsvr.expect plank_moved_max < 1 the board lies still before he walks (cm)
+4.7:hsvr.stick 0 0.5
+5.5:hsvr.stick -9 0
+6.0:hsvr.stick 0 0.5
+6.8:hsvr.stick -9 0
+7.3:hsvr.stick 0 0.5
+8.1:hsvr.stick -9 0
+8.6:hsvr.stick 0 0.5
+9.4:hsvr.stick -9 0
+10.4:hsvr.expect player_moved >= 0 (record) how far he walked (cm)
+10.4:hsvr.expect foot_hits >= 0 (record) foot hits
+10.4:hsvr.expect plank_speed_max >= 0 (record) fastest plank, m/s
+10.4:hsvr.expect plank_moved_max >= 0 (record) planks pushed from where they lay, cm

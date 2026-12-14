@@ -1,0 +1,16 @@
+# Dec 13 evening marker M8 ("when I try to step on it, I just push the bridge away"): the Arena Pit bridge is a
+# BP_Structure_Board_Destructible_1X6M (two simulating planks, a centre joint, two world anchors). Here one lies on the test room
+# floor 4 m ahead (its own X along his heading, so it spans ~1-7 m ahead) and he walks onto it and along it, VR (pretend headset).
+# plank_moved_max = how far its planks were pushed from where they lay (cm), plank_speed_max = fastest (m/s). Compare bridge_flat.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+1.5:hsvr.spawn /Game/__BOARD_PATH__/BP_Structure_Board_Destructible_1X6M.BP_Structure_Board_Destructible_1X6M_C ahead 400
+4.5:hsvr.mark
+4.6:hsvr.expect plank_moved_max < 1 the board lies still before he walks (cm)
+4.7:hsvr.stick 0 1
+7.2:hsvr.stick -9 0
+8.2:hsvr.expect player_moved >= 0 (record) how far he walked (cm)
+8.2:hsvr.expect foot_hits >= 0 (record) foot hits
+8.2:hsvr.expect plank_speed_max >= 0 (record) fastest plank, m/s
+8.2:hsvr.expect plank_moved_max >= 0 (record) planks pushed from where they lay, cm
