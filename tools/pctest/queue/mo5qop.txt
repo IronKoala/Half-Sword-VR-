@@ -1,6 +1,6 @@
 Thread mo5qop: "Make kicks connect like flat" (Matthew's Dec 13 6:24-7:12 PM CT playtest, rec 29:30-29:56: "Why do my knees
 crack when I kick?", "Kicking is so unreliable ... most of my kicks are missing", "you can check the log").
-Write findings to HSVR-Private\mo5qop\ (private folder; decompile facts stay there). In the repo only plain-words results
+Write findings to HSVR-Private\mo5qop\ (private folder; game-file facts stay there). In the repo only plain-words results
 (docs/research/mo5qop/roundN.md, no game-code offsets or listing quotes; check_private.py must pass).
 
 PC RULES TONIGHT (coordinator 2026-12-14 01:40Z, apply to every round): (1) the weight ladder runs on WL1/WL2 until ~03:00Z and
@@ -10,13 +10,13 @@ folder or cap msbuild with -m:4 (a full build froze his playtest). Latest instal
 
 ROUND 1: EVIDENCE (no install).
 1. Playtest log (Dec 13 18:24 session; rec s = log t - 71.67, so rec 28:30-30:30 = log t ~1782-1902; the playtest copy is in
-   HalfSwordDecomp\private\playtest-2026-12-13-1824\ or the game's Mods\HalfSwordVR log of that session). Copy to
+   private playtest-2026-12-13-1824 folder or the game's Mods\HalfSwordVR log of that session). Copy to
    HSVR-Private\mo5qop\ and quote VERBATIM: every "Kick:" line of the whole session (count: fired / refused and why), and in
    log t 1770-1910 every line with Kick, Body contact, foot, calf, thigh, knee, leg, Dislocat, Break, Fracture, bone, crack,
    Pain, Injur, Stumble, Fallen. Also the replay CSV kicking_l/kicking_r columns for that window if a replay covers it.
    Table: each kick press -> did the game's Kick Event fire, which leg, how long Kicking was set, any contact with a foe
    (which bones, impulse kept/cut), and what happened to HIS OWN leg (health, tonus, broken/dislocated) right after.
-2. Decompile (decompile-26820056\docs + listing/pseudocode; read, don't guess): (a) Willie's Kick Event / kick timeline in
+2. Game files (your private notes of the game build; read, don't guess): (a) Willie's Kick Event / kick timeline in
    flat: what moves the leg (anim graph pose from Kicking L/R / Kick Rate, physical animation strength, any AddForce /
    AddImpulse / velocity set on foot/calf/thigh/pelvis), which direction the kick aims (actor forward? aim? target?), how far
    it reaches, cooldown; (b) what damage a kick deals and where (the body-hit-by-limbs block; Kick Power); (c) EVERY place
@@ -33,7 +33,7 @@ ROUND 1: EVIDENCE (no install).
 ROUND 2: FIX THE KICK HIT + KNEE STRAIN EVIDENCE. Branch tip now has (a) the kicking-leg contact rule in BOTH meshes' events
 (your foot into him was cut to the posed foot's 0 cm/s), (b) kick flags read as "Kicking  L"/"Kicking  R" (two spaces) through
 kicking_flag(), which logs once "Kick: ... has no ... flag" if the name is wrong.
-1. Verify from the decompile/defaults (private notes only): exact names of Kicking  L, Kicking  R, Kick Cooldown, Kick Rate L,
+1. Verify from the private game-file notes (only there): exact names of Kicking  L, Kicking  R, Kick Cooldown, Kick Rate L,
    Kick Rate R. If any is wrong, say which and the real name.
 2. Why did "Body hit: ... last hit impulse 1157 ... hit by limbs 0" happen for "your foot_l into ...'s thigh_l" (rec ~29:4x)?
    Which bone/component does the game's limb test read in that event, what threshold, and would a flat kick with the same
