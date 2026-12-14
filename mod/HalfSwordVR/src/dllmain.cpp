@@ -5560,6 +5560,65 @@ namespace
     // (player_body_contact_kick). Read every tick on its own, not inside the body solver: the kick and its hits are the
     // game's whether or not the solver poses his legs this tick (round 2 rig: with the solver idle the leg was never marked
     // kicking and every kick contact was cut to the posed foot's 0 cm/s).
+    // Read-only measure of each kick (thread mo5qop rounds 8-9), VR and flat alike: how far ahead of his hips the foot's
+    // body reached (along his heading), where the drawn (animated) foot was then, and how far the two were apart. One line
+    // per leg when its kick window ends; "kick leg" marks the leg the game's kick swung (flag or Kick Rate).
+    void kick_peak_measure(UObject* pawn, UObject* mesh, UObject* driver, int side, bool active, bool kick_leg, const char* who, bool flag = false, double rate = 0.0)
+    {
+        using namespace hsvr;
+        struct Peak
+        {
+            bool on = false, swung = false;
+            double reach = -1e9, drawn = 0, gap_at = 0, gap_max = 0, h = 0, t0 = 0, flag_last = -1, rate_last = -1, rate_max = 0;
+        };
+        static Peak P[2];
+        Peak& k = P[side];
+        if (active && mesh && driver && pawn)
+        {
+            if (!k.on) k = Peak{}, k.on = true, k.t0 = now_seconds();
+            if (kick_leg) k.swung = true;
+            const double tn = now_seconds() - k.t0;
+            if (flag) k.flag_last = tn;
+            if (rate > 0.01) k.rate_last = tn;
+            if (rate > k.rate_max) k.rate_max = rate;
+            FName fb = bone_fname(side == 0 ? "foot_l" : "foot_r");
+            Vec3 body_foot = socket_location(mesh, fb), drawn_foot = socket_location(driver, fb);
+            Vec3 hips = socket_location(mesh, bone_fname("pelvis")), drawn_hips = socket_location(driver, bone_fname("pelvis"));
+            double hr = actor_heading(pawn) * 3.14159265358979 / 180.0;
+            Vec3 fwd{std::cos(hr), std::sin(hr), 0.0};
+            double reach = dot(body_foot - hips, fwd), gap = length(body_foot - drawn_foot);
+            if (gap > k.gap_max) k.gap_max = gap;
+            if (reach > k.reach)
+            {
+                k.reach = reach;
+                k.drawn = dot(drawn_foot - drawn_hips, fwd);
+                k.gap_at = gap;
+                k.h = body_foot.z - hips.z;
+            }
+            return;
+        }
+        if (k.on && k.reach > -1e8)
+            HSVR_LOG("Kick: %s %s foot's peak%s: body %.0f cm ahead of the hips (%.0f cm above/below them), drawn foot %.0f cm ahead; body vs drawn foot %.0f cm "
+                     "there, %.0f cm at most (%.2f s; flag until %.2f s, Kick Rate up to %.2f until %.2f s)",
+                     who, side == 0 ? "left" : "right", k.swung ? " (kick leg)" : " (standing leg)", k.reach, k.h, k.drawn, k.gap_at, k.gap_max, now_seconds() - k.t0,
+                     k.flag_last, k.rate_max, k.rate_last);
+        k.on = false;
+    }
+
+    // Flat (keyboard) mode: the same kick measure, the game's own kick on its own simulated leg.
+    void flat_kick_measure(UObject* pawn)
+    {
+        UObject* mesh = object_property(pawn, STR("Mesh"));
+        UObject* driver = object_property(pawn, STR("DriverSkeleton"));
+        for (int side = 0; side < 2; ++side)
+        {
+            bool flag = kicking_flag(pawn, side);
+            double rate = read_number_variable(pawn, side == 0 ? STR("Kick Rate L") : STR("Kick Rate R"));
+            bool leg = flag || rate > 0.01;
+            kick_peak_measure(pawn, mesh, driver, side, leg, leg, "flat", flag, rate);
+        }
+    }
+
     void feet_kick_tick(const hsvr::Config& cfg, UObject* pawn)
     {
         using namespace hsvr;
@@ -5575,34 +5634,8 @@ namespace
             g_feet[side].kick_leg = flag || read_number_variable(pawn, side == 0 ? STR("Kick Rate L") : STR("Kick Rate R")) > 0.01;
             if (kicking != g_feet[side].kicking)
                 HSVR_LOG("Kick: %s leg %s", side == 0 ? "left" : "right", kicking ? "left to the game's kick" : "back on the mod's pose");
-            // Read-only measure of each kick (thread mo5qop round 8): how far ahead of his hips the foot's body reached
-            // (along his heading) and how far it was from the drawn (animated) foot at that moment.
-            static double reach_max[2] = {-1e9, -1e9}, drawn_at_max[2] = {0, 0}, gap_at_max[2] = {0, 0}, gap_max[2] = {0, 0}, h_at_max[2] = {0, 0};
-            if (g_pose.mesh && g_pose.driver && (kicking || g_feet[side].kicking))
-            {
-                FName fb = bone_fname(side == 0 ? "foot_l" : "foot_r");
-                Vec3 body_foot = socket_location(g_pose.mesh, fb), drawn_foot = socket_location(g_pose.driver, fb);
-                Vec3 hips = socket_location(g_pose.mesh, bone_fname("pelvis")), drawn_hips = socket_location(g_pose.driver, bone_fname("pelvis"));
-                double hr = actor_heading(pawn) * 3.14159265358979 / 180.0;
-                Vec3 fwd{std::cos(hr), std::sin(hr), 0.0};
-                double reach = dot(body_foot - hips, fwd), gap = length(body_foot - drawn_foot);
-                if (gap > gap_max[side]) gap_max[side] = gap;
-                if (reach > reach_max[side])
-                {
-                    reach_max[side] = reach;
-                    drawn_at_max[side] = dot(drawn_foot - drawn_hips, fwd);
-                    gap_at_max[side] = gap;
-                    h_at_max[side] = body_foot.z - hips.z;
-                }
-            }
-            if (!kicking && g_feet[side].kicking && reach_max[side] > -1e8)
-            {
-                HSVR_LOG("Kick: your %s foot's peak: body %.0f cm ahead of the hips (%.0f cm above/below them), drawn foot %.0f cm ahead; body vs drawn foot %.0f cm "
-                         "there, %.0f cm at most",
-                         side == 0 ? "left" : "right", reach_max[side], h_at_max[side], drawn_at_max[side], gap_at_max[side], gap_max[side]);
-                reach_max[side] = -1e9;
-                gap_max[side] = 0.0;
-            }
+            kick_peak_measure(pawn, g_pose.mesh, g_pose.driver, side, kicking || g_feet[side].kicking || g_feet[side].kick_leg, g_feet[side].kick_leg, "your", flag,
+                              read_number_variable(pawn, side == 0 ? STR("Kick Rate L") : STR("Kick Rate R")));
             g_feet[side].kicking = kicking;
         }
     }
@@ -5966,6 +5999,7 @@ namespace
             // The chain probe also reads the plain flat game's own hand weapon (vanilla comparison, 2026-12-09); it
             // only measures (and pushes on hsvr.chain_kick), nothing else of the pose runs here.
             if (pawn && willie) chain_watch_tick(pawn);
+            if (pawn && willie && g_kbm.load()) flat_kick_measure(pawn); // read-only (kick rounds)
             return;
         }
         if (g_pose.pawn != pawn || g_pose.instance != instance)
