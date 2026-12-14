@@ -44,3 +44,17 @@ folder exists and the Mods main.dll changed) before installing ours.
 UPDATE 08:03Z (coordinator): c6c8qm install done. Latest installed = a92b5c31 (CRC 553932A3) = claude/project-thread-c6c8qm
 6bfa8542, merged into this tip. Expected installed dll at INSTALL time = a92b5c31 (if you already A/B'd against 522994A9, that
 A/B stands: c6c8qm's change is stuck swords, not stamina). Build THIS tip for install. Slot is ours.
+
+ROUND 2 (08:40Z): the mace drop is the arm cap (arm_part) clipping the now-correct torque to the hold's WRITTEN turn cap, while the
+installed hold drive is really 5-10x stronger than written (weight thread cg7trt found Chaos inertia conditioning from the mod's
+collision-only joints at his root; their fix d1885aaa/cdfeb627 puts those joints at the item's centre of mass and converts the
+drives with the solver's inertia, so the drive's real cap = written). Only the combination is meaningful. NO INSTALL this round.
+1. In C:\dev\hsvr-pghcej make a LOCAL test branch (do not push it): git checkout -B test-pghcej-cg7trt origin/claude/project-thread-pghcej;
+   git merge --no-edit origin/claude/project-thread-cg7trt (expect >= cdfeb627). If it conflicts, abort and report the files.
+   Build (-m:4). Stage HSVR-Private\main.dll.pghcej+cg7trt-<commit8>; record SHA1.
+2. On one free copy, his ini as -BaseIni, with that combo dll: run stamina-cost\list-fix.txt, then stamina-cost\list-fix-nocap.txt
+   (same cases, pose_stamina_arm_cap=0). Also list-fix-nocap.txt once on C19DA2FB (my fix alone, cap off).
+3. Same table as round 1 (hold/single/flurry, stamina left vs flat: min arming ~98, med arming 83, giga 100, med mace 0-15), plus
+   per case: flurry tip speed, the "Stamina:" lines' N m against the turn cap, how many ticks were "bounded by his arm's caps",
+   and HoldSpike count. Write docs/research/pghcej/round2.md on claude/project-thread-pghcej (not the test branch), push, report.
+   Wait for other test games to close first (one test game at a time). Then keep polling this file.

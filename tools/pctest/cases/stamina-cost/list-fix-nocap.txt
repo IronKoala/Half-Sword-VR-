@@ -1,0 +1,9 @@
+# stamina-cost joint-load fix, arm cap off (pose_stamina_arm_cap=0): VR only. 2 runs.
+r1__vr_min_arming|steps-vr_min_arming.txt|test_room_foes=0;pose_stamina_arm_cap=0
+r1__vr_med_arming|steps-vr_med_arming.txt|test_room_foes=0;pose_stamina_arm_cap=0
+r1__vr_med_mace1h|steps-vr_med_mace1h.txt|test_room_foes=0;pose_stamina_arm_cap=0
+r1__vr_giga_arming|steps-vr_giga_arming.txt|test_room_foes=0;pose_stamina_arm_cap=0
+r2__vr_min_arming|steps-vr_min_arming.txt|test_room_foes=0;pose_stamina_arm_cap=0
+r2__vr_med_arming|steps-vr_med_arming.txt|test_room_foes=0;pose_stamina_arm_cap=0
+r2__vr_med_mace1h|steps-vr_med_mace1h.txt|test_room_foes=0;pose_stamina_arm_cap=0
+r2__vr_giga_arming|steps-vr_giga_arming.txt|test_room_foes=0;pose_stamina_arm_cap=0
