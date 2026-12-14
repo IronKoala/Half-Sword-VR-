@@ -1,0 +1,29 @@
+Thread pghcej: "Rework the stamina system with me". Joint-load fix: the mod's hold joint force (GetConstraintForce) is now
+divided by the physics SUBSTEP (frame / ceil(frame/5 ms)), not the frame, so N and N m read the real load (they read 1/3 at
+72 fps, 1/7 at 30). This changes the stamina arm cap (arm_part) and so the hold burn. Findings to HSVR-Private\stamina-cost-dec14\
+(private). In the repo only plain-words results (docs/research/pghcej/; check_private.py must pass).
+
+PC RULES (every round): never run tests or builds while Matthew's own Half Sword is open (check processes; SteamVR/B&S don't
+block). Only ONE test game at a time across all threads: check for other HalfSword test processes first and wait while one runs.
+No from-scratch builds, no unbounded -m: reuse an existing build folder (copy/hardlink an idle C:\dev\hsvr-* tree, e.g.
+C:\dev\hsvr-c6c8qm, to C:\dev\hsvr-pghcej; if deps\RE-UE4SS is a junction remove it non-recursively) and cap msbuild at -m:4.
+Back up the current save before each test run and restore exactly that one. His ini read-only: every run uses -BaseIni <his ini>.
+
+ROUND 1: A/B, no install.
+1. Build the branch tip (claude/project-thread-pghcej; >= 92505710). Record dll SHA1. Stage HSVR-Private\main.dll.pghcej-<commit8>.
+2. Run tools\pctest\cases\stamina-cost\list-fix.txt on one free copy (run-suite.ps1 -Copy C:\HSTest\<X> -BaseIni <his ini>)
+   TWICE: -Dll = the installed dll (expect SHA1 522994A9, c6c8qm d79aaf18; if different, use what is installed and say so), then
+   -Dll = the new build. Then once tools\pctest\cases\stamina-cost\list-trace.txt VR cases only (trace_vr_*) on the new build.
+3. Table per case x dll: hold/single/flurry burn_int, burn_max, stamina, hold_n_r, Aim_Swing_Speed, tip speed, fps. Plus from
+   the logs per case: the "Stamina: ..." lines' joint N / N m and "bounded"/arm-cap figures (quote 3 lines per dll per case),
+   count of HoldSpike lines per dll. Still hold: hold_n_r against the weapon's weight (arming 1.56 kg = 15.3 N, mace 1.68 kg =
+   16.5 N): new should be ~1x weight, old ~1/3. Flat reference (true flat, flat2 round, 4 s nonstop waggle, bar at the end):
+   med mace 0-15, med arming 83, min arming ~98, giga 100; single cuts free; sweeps 88-100.
+4. Write docs/research/pghcej/round1.md (plain words + tables), push to the branch, report to the thread (send_message to the
+   session that started you). Keep polling this file (git fetch origin claude/project-thread-pghcej every ~3 min, up to 3 hours)
+   for a new ROUND / INSTALL GO line at the end.
+
+INSTALL: not yet. Wait for a line "INSTALL GO" at the end of this file (the thread asks the coordinator for the slot). Then:
+merge the latest installed branch named there, push, rebuild (-m:4), quick check stamina-cost vr_med_arming once, Half Sword
+(his) closed, back up dll + save to HSVR-Private\backup-<UTC>-install-pghcej-<commit8>, copy main.dll only, ini untouched.
+Standing authorization: cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf. Report "installed <SHA1> <CRC> <commit>".
