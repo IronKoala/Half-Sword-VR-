@@ -1,0 +1,10 @@
+# on1c8x round 2: split the two changes. _ns = the arm stops at his reach again (dev_grab_flat_no_stretch=1), hand still on the latch point.
+# Does the game drop a lifted body more often because the arm now stretches after it?
+lift_chest_r|steps-lift_chest_r.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+lift_chest_l|steps-lift_chest_l.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+lift_chest_r2|steps-lift_chest_r.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+lift_chest_l2|steps-lift_chest_l.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+lift_chest_r_ns|steps-lift_chest_r.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;dev_grab_flat_no_stretch=1
+lift_chest_l_ns|steps-lift_chest_l.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;dev_grab_flat_no_stretch=1
+lift_chest_r2_ns|steps-lift_chest_r.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;dev_grab_flat_no_stretch=1
+lift_chest_l2_ns|steps-lift_chest_l.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;dev_grab_flat_no_stretch=1
