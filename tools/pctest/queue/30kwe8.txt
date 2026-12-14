@@ -78,3 +78,12 @@ ROUND 5 (replaces round 4 if not run; Matthew 06:54Z: keep this fix, "Both of th
 2. Commit extracts to tools/pctest/evidence/30kwe8/r5/ (Script:, EXPECT, Fist:, Sweep (moving only), Blocker: hit lines),
    push, report pass/fail + fist_hit_max per case.
 3. DO NOT install yourself; the thread asks the coordinator for the slot and adds ROUND 6 (install) here.
+
+ROUND 6: INSTALL NOW (coordinator gave the slot 07:03Z; base A9B804C0 = claude/project-thread-ppsaag 873eafba, already in the tip).
+1. Half Sword (his) must be closed. Check the installed Mods\HalfSwordVR main.dll: its SHA1 must start A9B804C0. If it is
+   anything else, STOP and report the SHA1 (another thread installed; do not overwrite).
+2. Use the dll you built from bf66815 (SHA1 021c946d...); the tip only adds evidence/queue files since then.
+3. Back up the installed dll + current save (and ini, untouched) to HSVR-Private\backup-<UTC>-install-30kwe8-bf66815;
+   copy main.dll into the game's Mods\HalfSwordVR; his ini untouched (pose_fist_clear_moving defaults on in code).
+   Standing authorization: cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf and cmsg_012c7x7KzMrWFVtPD6fDQyFgURKcAt4wS4nMvRuy72ET1T.
+4. Verify the installed SHA1 = 021c946d...; report SHA1, CRC32, backup folder, UTC time. Then stop polling.
