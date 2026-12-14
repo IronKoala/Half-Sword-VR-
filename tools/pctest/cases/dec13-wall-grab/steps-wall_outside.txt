@@ -1,4 +1,5 @@
 # Control for wall_inside: the same scenery with the hand 3 cm in front of its face (worked before the fix).
+# fresh
 0.5:hsvr.wait room_ready = 1 6 0 room revealed
 0.8:hsvr.player_immortal
 1.0:hsvr.squeeze 0 1
