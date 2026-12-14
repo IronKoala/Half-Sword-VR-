@@ -1144,6 +1144,7 @@ namespace hsvr
         flag("player_item_contact_speed", c.player_item_contact_speed);
         flag("player_item_contact_weapon_velocity", c.player_item_contact_weapon_velocity);
         flag("dev_foe_blade_log", c.dev_foe_blade_log);
+        flag("dev_armour_probe", c.dev_armour_probe);
         flag("weapon_windup", c.weapon_windup);
         num("weapon_windup_window_s", c.weapon_windup_window_s);
         num("weapon_windup_min_cm", c.weapon_windup_min_cm);

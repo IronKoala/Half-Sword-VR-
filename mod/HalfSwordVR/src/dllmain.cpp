@@ -15518,6 +15518,110 @@ namespace
         return nullptr;
     }
 
+    // Test (dev_armour_probe, read only, flat or VR): where his held weapon is against a foe's armour hulls. Worn armour's
+    // collision is a hull welded onto one of the foe's CM_* proxies (a 1 cm sphere locked to a bone); a blade that gets through
+    // a hull to the flesh under it either went in through the hull, past its edge, or pushed the proxy off its bone. Each
+    // line gives, for the nearest hull: the tip's (and three blade points') distance to it (0 = inside), the flesh's distance,
+    // and how far that proxy has moved from where it sat on its bone when the probe first saw it.
+    struct ArmourProbeTotals { int near = 0, inside = 0, flesh_by_hull = 0; double drift_cm = 0.0, drift_deg = 0.0; };
+    ArmourProbeTotals g_aprobe[2];
+    void armour_probe_tick(UObject* pawn)
+    {
+        using namespace hsvr;
+        if (!config().dev_armour_probe || !pawn) return;
+        double t = now_seconds();
+        static double next = 0.0, look = 0.0, summary = 0.0;
+        if (t < next) return;
+        next = t + 0.02;
+        static UObject* foe = nullptr;
+        static bool foe_tracked = track_freed(&foe);
+        (void)foe_tracked;
+        if (t >= look || !foe || gone(foe)) foe = joint_torque_foe(pawn), look = t + 1.0;
+        UObject* mesh = foe ? object_property(foe, STR("Mesh")) : nullptr;
+        if (!mesh) return;
+        struct ProxyAt { Vec3 rel; Quat rot; };
+        static std::unordered_map<UObject*, ProxyAt> first;
+        static bool first_tracked = on_freed([] { erase_gone_keys(first); });
+        (void)first_tracked;
+        struct Hull { UObject* comp; const TCHAR* proxy; double drift_cm, drift_deg; };
+        std::vector<Hull> hulls;
+        static const struct { const TCHAR* cm; const TCHAR* bone; } k_proxy_bones[] = {
+            {STR("CM_Arm_L"), STR("upperarm_l")}, {STR("CM_Arm_R"), STR("upperarm_r")}, {STR("CM_Cuirass"), STR("spine_03")},
+            {STR("CM_Leg_L"), STR("thigh_l")}, {STR("CM_Leg_R"), STR("thigh_r")}, {STR("CM_Helmet"), STR("head")}};
+        for (const auto& pb : k_proxy_bones)
+        {
+            UObject* cm = object_property(foe, pb.cm);
+            if (!cm || gone(cm)) continue;
+            FName bone = bone_fname(pb.bone);
+            Quat bq = socket_rotation(mesh, bone);
+            Vec3 rel = bq.inverse().rotate(component_location(cm) - socket_location(mesh, bone));
+            Quat rq = bq.inverse() * component_rotation(cm);
+            auto it = first.find(cm);
+            if (it == first.end()) it = first.emplace(cm, ProxyAt{rel, rq}).first;
+            double dcm = length(rel - it->second.rel);
+            Quat dq = it->second.rot.inverse() * rq;
+            double ddeg = 2.0 * std::acos((std::min)(1.0, std::fabs(dq.w))) * 57.29578;
+            std::vector<UObject*> parts;
+            attached_meshes(cm, nullptr, parts, 0);
+            for (UObject* p : parts)
+                if (p != cm) hulls.push_back({p, pb.cm, dcm, ddeg});
+        }
+        if (hulls.empty()) return;
+        for (int side = 0; side < 2; ++side)
+        {
+            UObject* weapon = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R"));
+            if (!weapon || is_fist(weapon)) continue;
+            UObject* base = object_property(weapon, STR("BaseMesh"));
+            RawArray* tips = value_ptr<RawArray>(weapon, STR("Tips"));
+            if (!base || !tips || !tips->Data || tips->Num <= 0 || !tips->Data[0]) continue;
+            Vec3 tip = component_location(static_cast<UObject*>(tips->Data[0]));
+            Vec3 grip = component_location(base);
+            Vec3 pts[4] = {tip, tip + (grip - tip) * 0.25, tip + (grip - tip) * 0.5, tip + (grip - tip) * 0.75};
+            const Hull* best = nullptr;
+            double best_d = 1e9;
+            int inside = 0;
+            for (const Hull& h : hulls)
+            {
+                bool in_this = false;
+                for (const Vec3& p : pts)
+                {
+                    Vec3 o;
+                    double d = closest_point_any(h.comp, FName(), p, 15.0, &o);
+                    if (d < 0.0) continue;
+                    if (d < best_d) best_d = d, best = &h;
+                    if (d <= 0.0) in_this = true;
+                }
+                if (in_this) ++inside;
+            }
+            if (!best || best_d > 3.0) continue;
+            Vec3 o;
+            double flesh = closest_point_any(mesh, FName(), tip, 15.0, &o);
+            Call lv(base, STR("GetPhysicsLinearVelocity"));
+            lv.run();
+            double speed = length(lv.vec());
+            ArmourProbeTotals& a = g_aprobe[side];
+            ++a.near;
+            if (best_d <= 0.0) ++a.inside;
+            if (flesh >= 0.0 && flesh <= 0.5) ++a.flesh_by_hull;
+            a.drift_cm = (std::max)(a.drift_cm, best->drift_cm);
+            a.drift_deg = (std::max)(a.drift_deg, best->drift_deg);
+            HSVR_LOG("ArmourProbe: %s %ls on %ls: nearest hull %ls (%ls) %.1f cm%s, %d hull(s) with a blade point inside, tip to flesh %.1f cm, "
+                     "that proxy %.1f cm / %.0f deg off its bone since first seen, weapon %.0f cm/s",
+                     side == 0 ? "left" : "right", weapon->GetName().c_str(), foe->GetName().c_str(), best->comp->GetName().c_str(), best->proxy, best_d,
+                     best_d <= 0.0 ? " (blade inside it)" : "", inside, flesh, best->drift_cm, best->drift_deg, speed);
+        }
+        if (t >= summary)
+        {
+            summary = t + 2.0;
+            for (int side = 0; side < 2; ++side)
+                if (g_aprobe[side].near > 0)
+                    HSVR_LOG("ArmourProbe: %s totals: %d samples within 3 cm of a hull, %d with the blade inside a hull, %d with the tip on the flesh, "
+                             "proxy moved up to %.1f cm / %.0f deg",
+                             side == 0 ? "left" : "right", g_aprobe[side].near, g_aprobe[side].inside, g_aprobe[side].flesh_by_hull, g_aprobe[side].drift_cm,
+                             g_aprobe[side].drift_deg);
+        }
+    }
+
     void joint_torque_tick(UObject* pawn)
     {
         using namespace hsvr;
@@ -38346,7 +38450,7 @@ namespace
             // (Posing is off there, so his pawn is looked up once a second; the check order keeps other calls cheap.)
             // (hsvr.weapon_push runs here too: flat Half Sword's own hold is the blade-on-blade reference.)
             // (hsvr.player_dismember too: its Dismember Function Delayed call is 0.1 s after Initiate.)
-            if ((hsvr::config().dev_ai_threat_log > 0.0 || g_push.on || g_burn_watch || g_dismember_test.pending || hsvr::now_seconds() < g_cut_trace_until) && context && function &&
+            if ((hsvr::config().dev_ai_threat_log > 0.0 || g_push.on || hsvr::config().dev_armour_probe || g_burn_watch || g_dismember_test.pending || hsvr::now_seconds() < g_cut_trace_until) && context && function &&
                 (g_receive_tick ? function == g_receive_tick : function->GetName() == STR("ReceiveTick")))
             {
                 static UObject* me = nullptr;
@@ -38357,6 +38461,7 @@ namespace
                 {
                     if (hsvr::config().dev_ai_threat_log > 0.0) ai_threat_log(context);
                     weapon_push_tick(context);
+                    armour_probe_tick(context);
                     burn_watch_tick(context);
                     player_dismember_tick(context);
                     if (hsvr::now_seconds() < g_cut_trace_until) dismember_watch_tick(context); // read-only trace, flat reference
@@ -38416,7 +38521,7 @@ namespace
                 set_variable(context, STR("Shivers"), 0.0, nullptr, nullptr);
             }
             { HSVR_SUB("after:body_grab_after_tick"); body_grab_after_tick(context); }
-            { HSVR_SUB("after:joint_strain_log"); joint_torque_tick(context); weapon_push_tick(context); grab_shove_tick(); joint_break_tick(context); joint_strain_log(context); }
+            { HSVR_SUB("after:joint_strain_log"); joint_torque_tick(context); weapon_push_tick(context); armour_probe_tick(context); grab_shove_tick(); joint_break_tick(context); joint_strain_log(context); }
             { HSVR_SUB("after:body_hit_watch"); body_hit_watch(context); }
             { HSVR_SUB("after:elbow_tick"); elbow_tick(context); }
             { HSVR_SUB("after:stump_blood_tick"); stump_blood_tick(context); }

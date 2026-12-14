@@ -1847,6 +1847,9 @@ namespace hsvr
         // 1 = log every foe weapon touching you (flat or VR) as the game hands it over: "FoeBlade:" lines (part, edge/tip
         // alignment, cut, speed, impulse, the foe's distance). Read only.
         bool dev_foe_blade_log = true;
+        // 1 = log where your held weapon is against a foe's armour hulls (welded on his CM_* proxies): "ArmourProbe:" lines
+        // (blade inside a hull, tip to flesh, how far the proxy moved off its bone). Read only, test use.
+        bool dev_armour_probe = false;
         // Wind-up (Matthew 2026-12-07: "a wrist flick shouldn't be enough to one tap any enemy"): your weapon's blow
         // counts by how far your arm carried it. The game hurts by Rigidity x max(weapon speed, contact impulse),
         // and a VR hand drives the weapon so hard that a flick of the wrist hits like a swing. The hit's speed and
