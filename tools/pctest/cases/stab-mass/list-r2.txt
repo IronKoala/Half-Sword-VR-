@@ -1,9 +1,0 @@
-# stab-mass round 2: VR with the hand and forearm's mass added (hit_weapon_arm_mass_kg = M from round 1; edit the keys below to it and
-# to M x 0.7 / M x 1.4). Pass: VR impulse/speed and thrust sticks per thrust within flat's spread; foe pelvis after a hit not faster than flat's.
-vrM_thrust_300_1|steps-vr_thrust_300.txt|stab_log=1;test_room_foes=1;test_room_tier=0;hit_weapon_arm=1;hit_weapon_arm_mass_kg=2
-vrM_thrust_300_2|steps-vr_thrust_300.txt|stab_log=1;test_room_foes=1;test_room_tier=0;hit_weapon_arm=1;hit_weapon_arm_mass_kg=2
-vrM_thrust_450_1|steps-vr_thrust_450.txt|stab_log=1;test_room_foes=1;test_room_tier=0;hit_weapon_arm=1;hit_weapon_arm_mass_kg=2
-vrM_thrust_450_2|steps-vr_thrust_450.txt|stab_log=1;test_room_foes=1;test_room_tier=0;hit_weapon_arm=1;hit_weapon_arm_mass_kg=2
-vrM_cut_1|../stuck-flat/steps-vr_cut.txt|stab_log=1;test_room_foes=1;test_room_tier=0;hit_weapon_arm=1;hit_weapon_arm_mass_kg=2
-vrLo_thrust_450|steps-vr_thrust_450.txt|stab_log=1;test_room_foes=1;test_room_tier=0;hit_weapon_arm=1;hit_weapon_arm_mass_kg=1.4
-vrHi_thrust_450|steps-vr_thrust_450.txt|stab_log=1;test_room_foes=1;test_room_tier=0;hit_weapon_arm=1;hit_weapon_arm_mass_kg=2.8

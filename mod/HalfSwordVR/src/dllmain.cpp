@@ -30002,36 +30002,12 @@ namespace
         // The weapon's speed BEFORE this contact: the game's own "Weapon Velocity" (read each tick, before the physics step that
         // made this hit), along the thrust and into the surface (against the contact impulse). Impulse / speed into the surface =
         // the mass the contact stopped: the weapon's own if nothing is behind it, more with an arm jointed on (flat).
+        // (Measured Dec 14, stab-mass rig: flat's stick-making thrust contacts read ~1.0 kg, VR's 1.75 kg on the same sword, so the
+        // VR hold does not lose mass behind the tip; no hand mass is added.)
         Vec3 wv_before = vec_property(weapon, STR("Weapon Velocity"));
         double along_before = tip ? dot(wv_before, tip_fwd) : 0.0;
         double into_before = ni_len > 1e-3 ? -dot(wv_before, Vec3{ni[0] / ni_len, ni[1] / ni_len, ni[2] / ni_len}) : 0.0;
         double eff_mass = into_before > 20.0 ? ni_len / into_before : -1.0;
-        // His hand and forearm in the contact, as flat (hit_weapon_arm): flat's weapon is welded to his simulated hand, so a
-        // contact stops the hand with it and the game reads the bigger impulse; the VR hold's joint brings only the weapon's own
-        // mass. Once per new contact on a body part (a part touched again within pose_fist_new_punch_gap_s, or a second contact in
-        // the same physics step, already carried the hand: Weapon Velocity is the speed before the step).
-        double arm_added = 0.0;
-        if (!flat_pawn && cfg.hit_weapon_arm && cfg.hit_weapon_arm_mass_kg > 0.0 && !strapped && !is_fist(weapon) && ni_prop && ni_len > 1.0 && !stuck &&
-            into_before > 0.0)
-        {
-            static UObject* arm_comp[2] = {nullptr, nullptr};
-            static std::wstring arm_bone[2];
-            static double arm_t[2] = {-10.0, -10.0};
-            static bool arm_tracked = on_freed([] { for (UObject*& o : arm_comp) if (gone(o)) o = nullptr; });
-            (void)arm_tracked;
-            const bool same_part = victim_comp == arm_comp[side] && bone_s == arm_bone[side] && now - arm_t[side] <= cfg.pose_fist_new_punch_gap_s;
-            const bool same_step = now - arm_t[side] < 0.004;
-            if (!same_part && !same_step)
-            {
-                arm_added = cfg.hit_weapon_arm_mass_kg * into_before;
-                boosted = ni_len + arm_added;
-                const double k = boosted / ni_len;
-                write_three(locals + ni_prop->GetOffset_Internal(), ni_prop, ni[0] * k, ni[1] * k, ni[2] * k);
-                arm_comp[side] = victim_comp;
-                arm_bone[side] = bone_s;
-                arm_t[side] = now;
-            }
-        }
         if (!flat_pawn && cfg.hit_assist && is_fist(weapon) && h.weapon == weapon && ni_prop && ni_len > 1.0 && !stuck)
         {
             // Every other hit on a person (cuts, blunt blows, armour): the game reads the blow from
@@ -30123,11 +30099,11 @@ namespace
         w.logged_next = w.logged_late = false;
         HSVR_LOG("Stab: #%d %s %ls hit %ls %ls bone %ls (part %ls): impulse %.0f kg cm/s%s%.0f, weapon along thrust %.0f cm/s, controller along "
                  "thrust %.0f cm/s (speed %.0f), mass %.2f kg; tip %.1f cm from impact, points into him %.2f, soft %d, piercing %d, stuck %d; "
-                 "before: %.0f cm/s along thrust, %.0f into the surface, impulse/speed %.2f kg%s; hand and forearm added %.0f",
+                 "before: %.0f cm/s along thrust, %.0f into the surface, impulse/speed %.2f kg%s",
                  w.id, side == 0 ? "left" : "right", weapon->GetName().c_str(), other->GetName().c_str(), victim_comp ? victim_comp->GetName().c_str() : STR("?"),
                  bone_s.c_str(), part ? part->GetName().c_str() : STR("?"), ni_len, boosted > ni_len ? " -> " : " ", boosted > ni_len ? boosted : 0.0, weapon_along,
                  ctrl_along, ctrl_speed, mass, tip ? tip_d : -1.0, into, (int)soft, (int)piercing, (int)stuck, along_before, into_before, eff_mass,
-                 flat_pawn ? " (flat)" : "", arm_added);
+                 flat_pawn ? " (flat)" : "");
         stab_log_state("before", w);
     }
 

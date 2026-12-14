@@ -770,8 +770,6 @@ namespace hsvr
         flag("hit_assist", c.hit_assist);
         num("hit_arm_mass_kg", c.hit_arm_mass_kg);
         num("hit_assist_min_cms", c.hit_assist_min_cms);
-        flag("hit_weapon_arm", c.hit_weapon_arm);
-        num("hit_weapon_arm_mass_kg", c.hit_weapon_arm_mass_kg);
         flag("hit_assist_fists", c.hit_assist_fists);
         flag("grip_flip", c.grip_flip);
         flag("grip_flip_short_only", c.grip_flip_short_only);

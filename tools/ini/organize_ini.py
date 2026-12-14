@@ -638,8 +638,6 @@ LAYOUT = [
         ('hit_assist', "Your arm's mass behind every other hit."),
         ('hit_arm_mass_kg', 'Arm mass behind a hit (kg, x his strength).'),
         ('hit_assist_min_cms', 'Hit assist from this closing speed (cm/s).'),
-        ('hit_weapon_arm', "1 = a held weapon's hit carries your hand and forearm's mass, as flat (the sword is fixed to his hand there)."),
-        ('hit_weapon_arm_mass_kg', "That mass (kg), times the weapon's speed into him just before the hit."),
         ('cut_follow_through', '1 = a lodged cut is let go once your hand carries on past it.'),
         ('cut_release_cm', 'Hand this far past the lodged cut (cm)...'),
         ('cut_release_after_s', '...for this long (s).'),
