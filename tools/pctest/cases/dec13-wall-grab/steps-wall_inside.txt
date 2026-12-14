@@ -1,0 +1,17 @@
+# Dec 13 evening marker 10: "left hand can't grab the wall". Your controller was inside a wall that has only triangle
+# collision; the grab looked from inside, saw no face (a complex trace only hits a face from its front) and took nothing.
+# His right hand's grab point is put 5 cm INSIDE the nearest triangle-only scenery, then the grip squeezes: it must hold it.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+1.9:hsvr.expect held_r = 0 right hand empty (the test room starts him with a crossbow)
+2.0:hsvr.arm_move 1
+2.5:hsvr.hand_to_scenery 1 20 auto_complex
+3.5:hsvr.hand_to_scenery 1 -5 auto_complex
+4.5:hsvr.squeeze 1 1
+5.2:hsvr.expect scenery_r = 1 the wall is held with the hand inside it
+5.3:hsvr.squeeze 1 0
+5.6:hsvr.replay_mark

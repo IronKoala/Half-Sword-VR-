@@ -11086,7 +11086,25 @@ namespace
             double e = length(h - at);
             if (best < 0.0 || e < best) best = e, bp = h, bn = n;
         }
-        if (best < 0.0) return -1.0;
+        if (best < 0.0)
+        {
+            // Nothing faces `at`: it may be inside the mesh (your controller pushed into a wall while his hand stops at its face,
+            // Dec 13 evening marker 10: four squeezes gave -1 for the wall). A complex trace only hits faces from their front,
+            // so from inside the outward rays see nothing. Traced back toward `at` from `range` out, a face between is the
+            // surface it is behind: inside, distance 0 like GetClosestPointOnCollision, the spot the nearest such face.
+            double in = -1.0;
+            for (const Vec3& d : sphere_dirs(42))
+            {
+                Vec3 h, n;
+                if (!trace_component(c, at + d * range, at, h, n)) continue;
+                double e = length(h - at);
+                if (in < 0.0 || e < in) in = e, bp = h, bn = n;
+            }
+            if (in < 0.0) return -1.0;
+            if (out) *out = bp;
+            if (out_n) *out_n = bn;
+            return 0.0;
+        }
         // The foot of the perpendicular on that face, when it is nearer.
         Vec3 h, n;
         if (trace_component(c, at, at - bn * (best + 1.0), h, n) && length(h - at) < best) best = length(h - at), bp = h, bn = n;
@@ -45949,6 +45967,33 @@ namespace
                     }
                     HSVR_LOG("Script: hsvr.hand_to_scenery auto: %d static actors within 15 m, %d with no simple collision; picked %ls (%.0f cm)", checked, complex_only,
                              comp ? want.c_str() : STR("none"), best);
+                }
+                else if (want == STR("auto_complex"))
+                {
+                    // The nearest StaticMeshActor within 4 m that has NO simple collision (triangles only, like the
+                    // Yard fence and the Dec 13 evening marker 10 wall), its nearest face at least 30 cm above his feet.
+                    double best = 400.0;
+                    double feet = actor_location(player).z - 80.0;
+                    for (UObject* a : actors)
+                    {
+                        UObject* sc = a ? object_property(a, STR("StaticMeshComponent")) : nullptr;
+                        if (!sc || hsvr::length(component_location(sc) - hand0) > 1500.0) continue;
+                        Call q(sc, STR("GetClosestPointOnCollision"));
+                        q.three(STR("Point"), hand0.x, hand0.y, hand0.z);
+                        q.run();
+                        if (q.number() >= 0.0) continue;
+                        Call ce(sc, STR("GetCollisionEnabled"));
+                        ce.run();
+                        FProperty* cr = ce.param(STR("ReturnValue"));
+                        if (!cr || *(ce.buffer.data() + cr->GetOffset_Internal()) < 2) continue;
+                        Vec3 pt;
+                        double dd = closest_on_triangles(sc, hand0, best, &pt);
+                        if (dd <= 0.0 || pt.z < feet + 30.0 || dd > best) continue;
+                        best = dd;
+                        comp = sc;
+                        want = a->GetName();
+                    }
+                    HSVR_LOG("Script: hsvr.hand_to_scenery auto_complex: picked %ls (%.0f cm)", comp ? want.c_str() : STR("none"), best);
                 }
                 else
                     for (UObject* a : actors)
