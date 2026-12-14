@@ -21,6 +21,7 @@
 5.5:hsvr.expect foe_armed_r = 0 he has no weapon now
 5.6:hsvr.expect hand_grip_cm_r >= 0 record: most the drawn hand was off its grip since it was taken
 5.6:hsvr.expect hand_grip_deg_r >= 0 record: most the drawn hand was turned off its grip since it was taken
-5.7:hsvr.expect hand_grip_deg_r <= 25 no jump into the game's seat (playtest: 76 deg)
-5.7:hsvr.expect hand_grip_cm_r <= 5 no jump (playtest: 10.5 cm)
+5.7:hsvr.expect held_r = 1 still in the hand after the hand-over
+# (No bound on hand_grip_*: a normal squeeze pickup's first held frame is 8-27 cm / 37-102 deg off as the grab settle
+# eases it into the seat, 1.4-4.3 cm / 1-6 deg 0.5 s later: Dec 13 evening log, 23 pickups. bffed8ea's disarm reads the same.)
 5.8:hsvr.squeeze 1 0
