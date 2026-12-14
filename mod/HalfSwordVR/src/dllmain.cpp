@@ -44627,6 +44627,14 @@ namespace
                 UObject* p2 = object_property(pl, STR("Plank Part 2"));
                 if (!p1 || !p2) continue;
                 const hsvr::Vec3 a1 = component_location(p1), a2 = component_location(p2);
+                // A board never built (round 4: ..._1X6M_C_0 in PersistentLevel, both parts at (0,0,0), never broken by the game's
+                // own tick although 300 cm "out of place"): its parts sit at one point. A built board's parts are its plank
+                // length apart, so these are left out.
+                if (!object_alive(pl) || hsvr::length(a2 - a1) < 1.0)
+                {
+                    HSVR_LOG_EVERY(5.0, "Boards: %ls left out (not built: both parts at (%.0f, %.0f, %.0f))", pl->GetName().c_str(), a1.x, a1.y, a1.z);
+                    continue;
+                }
                 const hsvr::Vec3 rel = component_rotation(p1).inverse().rotate(a2 - a1);
                 const double d = hsvr::length(rel - vec_property(pl, STR("Default Planks Dislocation")));
                 most = (std::max)(most, d);
