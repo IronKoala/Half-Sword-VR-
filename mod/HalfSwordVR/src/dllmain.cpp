@@ -47268,7 +47268,24 @@ namespace
                 if (spawn_ahead)
                 {
                     ahead_yaw = actor_heading(pawn);
+                    // Pretend headset: his body turns to the still head's yaw (the view's anchor), and the stick walks where his
+                    // body faces, so that is where he will walk (rig round 3: control yaw 17-134, walks 99-106).
+                    hsvr::Vec3 anchor_at;
+                    double anchor_yaw = 0.0;
+                    if (g_fake_head_pose.load() && hsvr::stereo_view_anchor(anchor_at, anchor_yaw)) ahead_yaw = anchor_yaw;
                     spawn_rot = hsvr::quat_from_yaw_deg(ahead_yaw);
+                    // One at a time: the ones an earlier case laid are taken away first (rig round 3, a case run after another in
+                    // the same game: the new board spawned into the old one and flew 1.4 m).
+                    std::wstring short_name = path.substr(path.rfind(STR('.')) + 1);
+                    std::vector<UObject*> old_ones;
+                    find_all_of(short_name.c_str(), old_ones);
+                    for (UObject* o : old_ones)
+                        if (o && o->GetName().rfind(STR("Default__"), 0) != 0)
+                        {
+                            Call d(o, STR("K2_DestroyActor"));
+                            d.run();
+                            HSVR_LOG("Script: hsvr.spawn: %ls from an earlier case taken away", o->GetName().c_str());
+                        }
                 }
                 if (haft) at = hand_grab_point(mesh, spawn_side) - spawn_rot.rotate(hsvr::Vec3{0, 0, haft_cm}); // that point of its length at the hand
                 if (spawn_under)
@@ -47344,7 +47361,7 @@ namespace
                 {
                     Call ar(pawn, STR("K2_GetActorRotation"));
                     ar.run();
-                    HSVR_LOG("Script: hsvr.spawn:   turned to %.0f deg (control yaw); his actor faces %.0f deg", ahead_yaw, ar.vec().y);
+                    HSVR_LOG("Script: hsvr.spawn:   turned to %.0f deg (where he walks: the still head's yaw with the pretend headset, else the control yaw); his actor faces %.0f deg", ahead_yaw, ar.vec().y);
                 }
                 if (actor && spawn_ahead)
                     for (UObject* c : static_parts_of(actor))
