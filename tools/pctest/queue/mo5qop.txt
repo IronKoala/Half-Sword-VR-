@@ -29,3 +29,24 @@ ROUND 1: EVIDENCE (no install).
    Flat vs VR side by side.
 4. Report back (message to the thread): findings in plain words with the quoted lines. Then keep polling this file on the
    branch (git fetch origin claude/project-thread-mo5qop every ~3 min, up to 3 hours) for ROUND 2 and run it when it appears.
+
+ROUND 2: FIX THE KICK HIT + KNEE STRAIN EVIDENCE. Branch tip now has (a) the kicking-leg contact rule in BOTH meshes' events
+(your foot into him was cut to the posed foot's 0 cm/s), (b) kick flags read as "Kicking  L"/"Kicking  R" (two spaces) through
+kicking_flag(), which logs once "Kick: ... has no ... flag" if the name is wrong.
+1. Verify from the decompile/defaults (private notes only): exact names of Kicking  L, Kicking  R, Kick Cooldown, Kick Rate L,
+   Kick Rate R. If any is wrong, say which and the real name.
+2. Why did "Body hit: ... last hit impulse 1157 ... hit by limbs 0" happen for "your foot_l into ...'s thigh_l" (rec ~29:4x)?
+   Which bone/component does the game's limb test read in that event, what threshold, and would a flat kick with the same
+   bones count? Plain words in the report.
+3. Knee strain: name the game variable(s) that build while standing and that the kick's heal reduces (the one that sets the
+   knee crush volume), every place that raises and lowers them, the footstep heal amount and condition. Rig, installed dll
+   vs flat: hsvr.watch_vars (or log) on those variables for 120 s standing still then 60 s walking, flat vs VR (write new
+   steps under tools/pctest/cases/kick/, push them). Count footsteps fired in each. Report the curves (value every 10 s).
+4. Build the tip (existing build folder, msbuild -m:4). Run kick list-r1 VR cases only (kick_vr_55/70/90) on the new build;
+   compare with round 1's flat numbers. Expect "Body contact ... [kicking leg: drawn foot + leg]" lines in his event too and
+   the foe's health/consciousness to drop like flat.
+5. INSTALL if the VR kicks now hurt a foe in the same range as flat (health or consciousness loss within ~2x of flat per kick
+   at 55/70 cm) and no "has no ... flag" line: Half Sword closed, back up dll + save to HSVR-Private\backup-<UTC>-install-
+   mo5qop-<commit8>, first merge the LATEST INSTALLED branch at that moment if it is newer than claude/project-thread-zmojs0
+   843c2e4 (rebuild then), copy main.dll, ini untouched; standing authorization cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf.
+   Otherwise do not install; report why. Report, then keep polling for ROUND 3 (the knee fix).

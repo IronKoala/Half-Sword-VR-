@@ -224,6 +224,23 @@ namespace
         return (*byte & flag->GetFieldMask()) != 0;
     }
 
+    // The game's kick flags are named "Kicking  L" and "Kicking  R", with TWO spaces (Willie_BP). The mod read "Kicking L",
+    // which does not exist, so every read was false (playtest 2026-12-13 evening: every kick logged "kicking L 0 R 0"; his
+    // legs were freed only by the 1 s after-press window, and a foe's kick was never seen by its flag). Read by the real
+    // name; a build of the game without it says so once in the log.
+    bool kicking_flag(UObject* owner, int side)
+    {
+        if (!owner) return false;
+        const TCHAR* name = side == 0 ? STR("Kicking  L") : STR("Kicking  R");
+        if (!prop_chain(owner, name))
+        {
+            static bool told = false;
+            if (!told) told = true, HSVR_LOG("Kick: %ls has no \"%ls\" flag: kicks read as not running", owner->GetName().c_str(), name);
+            return false;
+        }
+        return bool_property(owner, name);
+    }
+
     // What a widget with a "Brush" (an Image) draws: a texture, a material or a render target.
     UObject* brush_resource(UObject* widget)
     {
@@ -5747,7 +5764,7 @@ namespace
         // The game's kick has a leg: the leg is left to it.
         for (int side = 0; side < 2; ++side)
         {
-            bool flag = bool_property(pawn, side == 0 ? STR("Kicking L") : STR("Kicking R"));
+            bool flag = kicking_flag(pawn, side);
             bool kicking = cfg.pose_feet_free_on_kick && (flag || now - g_kick_fired_at < cfg.pose_feet_kick_free_s);
             if (kicking != g_feet[side].kicking)
                 HSVR_LOG("Kick: %s leg %s", side == 0 ? "left" : "right", kicking ? "left to the game's kick" : "back on the body solver");
@@ -6450,7 +6467,7 @@ namespace
                 }
             }
         }
-        if (bool_property(pawn, STR("Kick Cooldown")) || bool_property(pawn, STR("Kicking L")) || bool_property(pawn, STR("Kicking R")))
+        if (bool_property(pawn, STR("Kick Cooldown")) || kicking_flag(pawn, 0) || kicking_flag(pawn, 1))
         {
             HSVR_LOG("Kick: %s, still kicking or cooling down, no kick", how);
             return;
@@ -6459,7 +6476,7 @@ namespace
         pawn->ProcessEvent(kick, block.data());
         g_kick_fired_at = now_seconds();
         g_count_kicks.fetch_add(1);
-        HSVR_LOG("Kick: %s: Kick Event (kicking L %d R %d)", how, (int)bool_property(pawn, STR("Kicking L")), (int)bool_property(pawn, STR("Kicking R")));
+        HSVR_LOG("Kick: %s: Kick Event (kicking L %d R %d)", how, (int)kicking_flag(pawn, 0), (int)kicking_flag(pawn, 1));
     }
 
     // Left stick click and right stick up/down, as Blade & Sorcery has them (Matthew 2026-12-07: "kicking and
@@ -28253,10 +28270,10 @@ namespace
         }
         std::wstring b = my_bone.ToString();
         if (!is_leg_bone_name(b)) return false;
-        if (g_feet[0].kicking || g_feet[1].kicking || bool_property(pawn, STR("Kicking L")) || bool_property(pawn, STR("Kicking R")) ||
+        if (g_feet[0].kicking || g_feet[1].kicking || kicking_flag(pawn, 0) || kicking_flag(pawn, 1) ||
             hsvr::now_seconds() - g_kick_fired_at < cfg.pose_feet_kick_free_s)
             return false;
-        if (him && (bool_property(him, STR("Kicking L")) || bool_property(him, STR("Kicking R")))) return false;
+        if (him && (kicking_flag(him, 0) || kicking_flag(him, 1))) return false;
         // His kick still landing as its timeline ends (Kicking already cleared): the game keeps Kick Cooldown set from the kick's
         // start until after it (Willie's event graph, cleared by the finish delay) and Kick Rate L/R up while the leg is out.
         // Test txot25 r1: three kick contacts (thigh 1049, calf 2730/2790) were zeroed here as walk-ons, so the flat game's blow,
@@ -28586,8 +28603,10 @@ namespace
         // Your leg in a kick (the game's kick animation has it): the posed foot's physics body reads 34-338 cm/s while the
         // drawn foot moves 1500-1800 (playtest 2026-12-09 06:08, 14 kicks cut e.g. 1522 -> 206, no damage). Counted at the
         // drawn foot's speed with the leg's mass behind it (thigh + calf + foot of his own skeleton), as the flat game's
-        // simulated leg brings it; the game's own limb-hit rule then scores it.
-        if (arm_side < 0 && mine_self && cfg.player_body_contact_kick)
+        // simulated leg brings it; the game's own limb-hit rule then scores it. In either mesh's event: a kick landing is
+        // mostly reported in HIS (playtest 2026-12-13 evening: all 25 kicks' contacts came in his event, where this rule did
+        // not run, and were cut to the posed foot's 0 cm/s, e.g. "your foot_r into ...'s pelvis: impulse 7029 -> 200").
+        if (arm_side < 0 && cfg.player_body_contact_kick)
         {
             const std::wstring mb = my_bone.ToString();
             const int leg = is_leg_bone_name(mb) ? (mb.find(STR("_l")) != std::wstring::npos ? 0 : mb.find(STR("_r")) != std::wstring::npos ? 1 : -1) : -1;
@@ -35823,7 +35842,7 @@ namespace
         snprintf(b, sizeof b, ",%d", g_two.active ? 1 : 0);
         row += b;
         num(read_number_variable(pawn, STR("Stamina"))), num(read_number_variable(pawn, STR("Aim Swing Speed")));
-        snprintf(b, sizeof b, ",%d,%d,%d", (int)bool_property(pawn, STR("Kicking L")), (int)bool_property(pawn, STR("Kicking R")), (int)bool_property(pawn, STR("Fallen")));
+        snprintf(b, sizeof b, ",%d,%d,%d", (int)kicking_flag(pawn, 0), (int)kicking_flag(pawn, 1), (int)bool_property(pawn, STR("Fallen")));
         row += b;
         num(read_number_variable(pawn, STR("R Sheath Slot Concrete"))), num(read_number_variable(pawn, STR("L Sheath Slot Concrete")));
         // Which skeleton moves: the driver (ABP_Willie, where the arm pose is written) and the visible
@@ -36274,8 +36293,8 @@ namespace
             if (g_two.active) fr.flags |= 2;
             if (bool_property(pawn, STR("Slomo Active"))) fr.flags |= 4;
             if (bool_property(pawn, STR("Fallen"))) fr.flags |= 8;
-            if (bool_property(pawn, STR("Kicking L"))) fr.flags |= 16;
-            if (bool_property(pawn, STR("Kicking R"))) fr.flags |= 32;
+            if (kicking_flag(pawn, 0)) fr.flags |= 16;
+            if (kicking_flag(pawn, 1)) fr.flags |= 32;
             if (g_button_crouch_on) fr.flags |= 64;
             if (st.active && !st.focused) fr.flags |= 128;
             static UObject* slot_ptr[2] = {nullptr, nullptr};
