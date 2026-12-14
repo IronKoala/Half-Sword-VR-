@@ -40420,6 +40420,8 @@ namespace
     {
         if (g_watch_words.empty()) return;
         UObject* pawn = g_pose.pawn;
+        // Flat (keyboard) mode: no posed pawn, so the player's own pawn (it had kept watching the last posed one, frozen).
+        if (g_kbm.load() || !pawn) find_pawn_mesh(&pawn);
         // The fourth: his animation blueprint (ABP_Willie on his DriverSkeleton), whose own variables pick the
         // poses the game blends in (playtest 2026-11-23 17:10: "a vomit-like animation" each time a pavise
         // went on or off, nothing of the mod's in the log at those times).
