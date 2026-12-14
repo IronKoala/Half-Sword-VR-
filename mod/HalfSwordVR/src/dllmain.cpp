@@ -9719,6 +9719,7 @@ namespace
         double since = -1.0;
     };
     WorldGrab g_world[2];
+    double g_test_inside_d = -2.0; // hsvr.hand_to_scenery test probe (scenery_inside_d)
     bool g_wrap_on_side(int side); // (defined with the wrap)
     // The hand holds an object, a body or scenery, or has just asked the game to (its fist must wait).
     bool mount_gripped(int side);
@@ -11074,7 +11075,7 @@ namespace
         return d;
     }
     // Nearest point of the component's triangles to `at` within `range` (cm), or -1.
-    double closest_on_triangles(UObject* c, const hsvr::Vec3& at, double range, hsvr::Vec3* out, hsvr::Vec3* out_n = nullptr)
+    double closest_on_triangles(UObject* c, const hsvr::Vec3& at, double range, hsvr::Vec3* out, hsvr::Vec3* out_n = nullptr, bool from_inside = true)
     {
         using namespace hsvr;
         double best = -1.0;
@@ -11086,7 +11087,26 @@ namespace
             double e = length(h - at);
             if (best < 0.0 || e < best) best = e, bp = h, bn = n;
         }
-        if (best < 0.0) return -1.0;
+        if (best < 0.0 && !from_inside) return -1.0; // (tests: the measure before Dec 13 marker 10)
+        if (best < 0.0)
+        {
+            // Nothing faces `at`: it may be inside the mesh (your controller pushed into a wall while his hand stops at its face,
+            // Dec 13 evening marker 10: four squeezes gave -1 for the wall). A complex trace only hits faces from their front,
+            // so from inside the outward rays see nothing. Traced back toward `at` from `range` out, a face between is the
+            // surface it is behind: inside, distance 0 like GetClosestPointOnCollision, the spot the nearest such face.
+            double in = -1.0;
+            for (const Vec3& d : sphere_dirs(42))
+            {
+                Vec3 h, n;
+                if (!trace_component(c, at + d * range, at, h, n)) continue;
+                double e = length(h - at);
+                if (in < 0.0 || e < in) in = e, bp = h, bn = n;
+            }
+            if (in < 0.0) return -1.0;
+            if (out) *out = bp;
+            if (out_n) *out_n = bn;
+            return 0.0;
+        }
         // The foot of the perpendicular on that face, when it is nearer.
         Vec3 h, n;
         if (trace_component(c, at, at - bn * (best + 1.0), h, n) && length(h - at) < best) best = length(h - at), bp = h, bn = n;
@@ -44801,6 +44821,7 @@ namespace
             else value = length(g_pose.reach_target[sd] - socket_location(g_pose.mesh, bone_fname(sd == 0 ? "hand_l" : "hand_r")));
         }
         else if (w == "scenery_l" || w == "scenery_r") value = g_world[w.back() == 'l' ? 0 : 1].on ? 1.0 : 0.0; // the hand holds fixed scenery
+        else if (w == "scenery_inside_d") value = g_test_inside_d; // hsvr.hand_to_scenery: distance measured from 3 cm inside the surface (-1 = not seen)
         else if (w == "crouch_drop") value = g_crouch_drop; // cm his body is down this frame (your crouch + button, past the lean)
         else if (w == "joint_breaks") value = g_count_joint_breaks.load();
         else if (w == "steps") value = g_count_steps.load();
@@ -46283,6 +46304,33 @@ namespace
                     HSVR_LOG("Script: hsvr.hand_to_scenery auto: %d static actors within 15 m, %d with no simple collision; picked %ls (%.0f cm)", checked, complex_only,
                              comp ? want.c_str() : STR("none"), best);
                 }
+                else if (want == STR("auto_complex"))
+                {
+                    // The nearest StaticMeshActor within 4 m that has NO simple collision (triangles only, like the
+                    // Yard fence and the Dec 13 evening marker 10 wall), its nearest face at least 30 cm above his feet.
+                    double best = 400.0;
+                    double feet = actor_location(player).z - 80.0;
+                    for (UObject* a : actors)
+                    {
+                        UObject* sc = a ? object_property(a, STR("StaticMeshComponent")) : nullptr;
+                        if (!sc || hsvr::length(component_location(sc) - hand0) > 1500.0) continue;
+                        Call q(sc, STR("GetClosestPointOnCollision"));
+                        q.three(STR("Point"), hand0.x, hand0.y, hand0.z);
+                        q.run();
+                        if (q.number() >= 0.0) continue;
+                        Call ce(sc, STR("GetCollisionEnabled"));
+                        ce.run();
+                        FProperty* cr = ce.param(STR("ReturnValue"));
+                        if (!cr || *(ce.buffer.data() + cr->GetOffset_Internal()) < 2) continue;
+                        Vec3 pt;
+                        double dd = closest_on_triangles(sc, hand0, best, &pt);
+                        if (dd <= 0.0 || pt.z < feet + 30.0 || dd > best) continue;
+                        best = dd;
+                        comp = sc;
+                        want = a->GetName();
+                    }
+                    HSVR_LOG("Script: hsvr.hand_to_scenery auto_complex: picked %ls (%.0f cm)", comp ? want.c_str() : STR("none"), best);
+                }
                 else
                     for (UObject* a : actors)
                         if (a && a->GetName() == want) { comp = object_property(a, STR("StaticMeshComponent")); break; }
@@ -46333,6 +46381,16 @@ namespace
                 mv.three(STR("NewLocation"), at.x, at.y, at.z);
                 mv.flag(STR("bTeleport"), true);
                 mv.run();
+                {
+                    // The grab's distance measured from 3 cm behind that surface (inside it), as from your controller pushed into a
+                    // wall (Dec 13 evening marker 10): 0 = seen from inside, -1 = nothing seen (the old miss).
+                    Vec3 sp2{0, 0, 0}, sp_old{0, 0, 0};
+                    Vec3 in_pt = on - n * 3.0;
+                    g_test_inside_d = closest_point_any(comp, FName(STR("None"), FNAME_Add), in_pt, 18.0, &sp2);
+                    double old_d = closest_on_triangles(comp, in_pt, 18.0, &sp_old, nullptr, false);
+                    HSVR_LOG("Script: hsvr.hand_to_scenery: from 3 cm inside (%.0f %.0f %.0f) the grab measures %.1f cm (spot %.0f %.0f %.0f); triangles seen only from outside: %.1f cm",
+                             in_pt.x, in_pt.y, in_pt.z, g_test_inside_d, sp2.x, sp2.y, sp2.z, old_d);
+                }
                 g_wall_ok = actor_location(player), g_wall_ok_have = true; // a test's placement, not a walk
                 HSVR_LOG("Script: hsvr.hand_to_scenery %d %.0f %s: was %.1f cm from it (point %.0f %.0f %.0f, hand %.0f %.0f %.0f), player moved by (%.0f, %.0f)",
                          side, cm, nm, d, on.x, on.y, on.z, hand.x, hand.y, hand.z, delta.x, delta.y);

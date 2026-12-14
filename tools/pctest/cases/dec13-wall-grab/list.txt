@@ -1,0 +1,4 @@
+# Dec 13 evening marker 10: wall grab with the hand inside the wall (thread "Fix grabbing walls with hand inside")
+wall_inside|steps-wall_inside.txt
+wall_outside|steps-wall_outside.txt
+floor_no_grab|../ground-neck/steps-floor_no_grab.txt
