@@ -8,7 +8,7 @@
 # Usage: python3 -I apply_kind_notes.py <ini in> <ini out> <notes file: one "kind size param change" a line, # comments>
 #        [--gain lag=2.5,trail=3,stop=3] [--turn-kinds mace1h,mace2h,axe1h,axe2h,sword2h,polearm]
 # --turn-kinds: for these kinds a trail note goes on turn (one hand) / turn_two (two hands), the turn's strength cap, as
-# "+X%" = value / (1 + X), never above 1. The Dec 13 ladder logs (saturation.md) showed their turn sits at that cap for most of
+# "+X%" = value / (1 + X), at most 4 (the mod reads 0.01-4; above 1 since Dec 14). The Dec 13 ladder logs (saturation.md) showed their turn sits at that cap for most of
 # a swing (maces/axes 50-86% one hand, medium/giga 2H 98-100%), where the trail stiffness barely moves anything. Since Dec 13
 # turn scales the whole cap (migrate_turn_whole_cap.py converts an older ini first).
 # --gain: the weapon ladder (Dec 13) showed a stiffness step moves the measured feel far less than the step itself (trail keys
@@ -109,8 +109,8 @@ for raw in open(notes, encoding="utf-8"):
         new = now[size] * (1 - x if neg else 1 + x)
     else:
         new = now[size] / (1 - min(0.95, x) if neg else 1 + x)
-    if param.startswith("turn"):  # the turn is a share of his arm's whole turn: never above 1 (the swing cap may go above)
-        new = min(1.0, new)
+    if param.startswith("turn"):  # x his arm's whole turn: the mod reads 0.01-4 (above 1 since Dec 14)
+        new = min(4.0, new)
     want = dict(now)
     want[size] = new
     # Solve the three stored values so each spot gets want[]: _med = medium; _small / _big from the min / giga spot on the log line
@@ -121,7 +121,7 @@ for raw in open(notes, encoding="utf-8"):
     t_min, t_giga = (am - pos["min"]) / am, (pos["giga"] - am) / (1 - am)
     lo_n, hi_n = end(want["min"], t_min), end(want["giga"], t_giga)
     if param.startswith("turn"):
-        lo_n, hi_n, m_ = min(1.0, lo_n), min(1.0, hi_n), min(1.0, m_)
+        lo_n, hi_n, m_ = min(4.0, lo_n), min(4.0, hi_n), min(4.0, m_)
     lo_n, hi_n = max(0.01, lo_n), max(0.01, hi_n)
     if pos["min"] == 0.0 and pos["giga"] == 1.0:   # old behaviour exactly: only the asked key (and the _med pin) are written
         if mid <= 0:

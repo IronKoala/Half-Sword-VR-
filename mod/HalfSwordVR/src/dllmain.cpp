@@ -26218,7 +26218,7 @@ namespace
         TierLoad tier; // the held weapon's tier against his strength
         int side = -1;
         double turn_strength = 1.0; // x the most turn the arm puts into its weapon (flat_item_weight)
-        double turn_kind = 1.0;     // his per-kind turn (pose_kind_*_turn_*, <= 1): x the hand's whole turn cap, the weight it holds up too
+        double turn_kind = 1.0;     // his per-kind turn (pose_kind_*_turn_*, 0.01-4): x the hand's whole turn cap, the weight it holds up too
         double turn_damp = 1.0;     // x the turn's damping alone (pose_kind_*_stop_*)
         // pose_kind_*_lag_* / _trail_*: x the pull's stiffness alone (his hand, drawn on the grip, behind your controller) and x the
         // turn's stiffness alone (the weapon's angle behind your controller's). Neither touches a damping or a cap.
@@ -26456,7 +26456,10 @@ namespace
         // turn x the WHOLE turn cap (flat_drive). Until Dec 13 it went on the heavy-weapon cut, which only scales what is left after
         // the weapon's weight about the grip: a medium Willie's 1H mace (ladder log) had a cap of 8.4 N m = 6.9 for its weight + 1.5
         // left x the cut, so turn x0.91 moved the cap 2% and every "weaker wrist / more trail / droop more" note did nearly nothing.
-        f.turn_kind = (std::min)(1.0, (std::max)(0.01, t));
+        // Above 1 allowed since Dec 14 (up to x4): with the hold drive honest (inertia-conditioning fix), a min Willie's arm turned
+        // 2-3x weaker than flat's (mace held out 62 deg below vs flat's 26, size-independent in flat); stiffness alone was stopped
+        // by this cap. A per-kind, per-size value above 1 is his arm being stronger than the model's for that weapon at that size.
+        f.turn_kind = (std::min)(4.0, (std::max)(0.01, t));
         static const void* logged[2] = {nullptr, nullptr};
         static double logged_v[2] = {0.0, 0.0};
         int side = f.side;
