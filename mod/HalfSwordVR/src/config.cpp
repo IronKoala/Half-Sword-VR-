@@ -426,6 +426,7 @@ namespace hsvr
         flag("cpu_no_throttle", c.cpu_no_throttle);
         flag("dev_fake_headset", c.dev_fake_headset);
         flag("dev_grab_wait_reel", c.dev_grab_wait_reel);
+        flag("dev_grab_flat_no_stretch", c.dev_grab_flat_no_stretch);
         flag("dev_fake_still", c.dev_fake_still);
         flag("dev_fake_depth", c.dev_fake_depth);
         flag("dev_build_forget_builtin", c.dev_build_forget_builtin);
