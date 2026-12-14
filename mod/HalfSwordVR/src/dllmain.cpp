@@ -16778,6 +16778,92 @@ namespace
     // tug swung the staff into his head while its owner was still the NPC, 100 -> 46 health, consciousness 100 -> 54). As in
     // flat, where a weapon in his hand never touches his own body (the game's NewFunction_0).
     // Logs what each Get Damage on him did to his Health and Consciousness (once per hit).
+    // ---- What the game's Get Damage does to other Willies (log_foe_damage, read only) ----------------
+    // "Foes die too easily" (Dec 13 evening playtest): one-tick 100 -> 0 kills right after a burst of 5-15 neck/head contacts.
+    // The log had only the health change, not the game's own inputs, and nothing at all in flat. This logs each Get Damage on
+    // another Willie, in flat and VR: every number, bool, byte and name parameter (raw, cutting power, body part, bone, ...),
+    // what hit him, and his Health / Consciousness / Head and Neck Health / Neck Snapped before and after.
+    struct FoeDamageCall
+    {
+        UObject* foe = nullptr;
+        double h0 = 0.0, c0 = 0.0, head0 = 0.0, neck0 = 0.0, raw = -1.0;
+        bool snapped0 = false;
+        std::wstring params;
+    };
+    std::vector<FoeDamageCall> g_foe_damage_stack; // game thread only (Get Damage can run inside another one's dismember)
+    void foe_damage_pre(Unreal::UnrealScriptFunctionCallableContext& context)
+    {
+        if (!hsvr::config().log_foe_damage || !g_get_damage_fn) return;
+        UObject* foe = context.Context;
+        FoeDamageCall c;
+        c.foe = foe;
+        c.h0 = read_number_variable(foe, STR("Health"));
+        c.c0 = read_number_variable(foe, STR("Consciousness"));
+        c.head0 = read_number_variable(foe, STR("Head Health"));
+        c.neck0 = read_number_variable(foe, STR("Neck Health"));
+        c.snapped0 = bool_property(foe, STR("Neck Snapped"));
+        if (uint8_t* locals = context.TheStack.Locals())
+        {
+            for (FProperty* p : g_get_damage_fn->ForEachProperty())
+            {
+                if (!p->HasAnyPropertyFlags(Unreal::EPropertyFlags::CPF_Parm) || p->HasAnyPropertyFlags(Unreal::EPropertyFlags::CPF_ReturnParm) ||
+                    p->HasAnyPropertyFlags(Unreal::EPropertyFlags::CPF_OutParm))
+                    continue;
+                std::wstring n = p->GetName(), k = p->GetClass().GetName();
+                uint8_t* at = locals + p->GetOffset_Internal();
+                wchar_t v[160] = L"";
+                if (k == STR("DoubleProperty"))
+                {
+                    double d = *reinterpret_cast<double*>(at);
+                    swprintf(v, 160, L"%.1f", d);
+                    if (n == STR("Raw Damage")) c.raw = d;
+                }
+                else if (k == STR("FloatProperty")) swprintf(v, 160, L"%.1f", (double)*reinterpret_cast<float*>(at));
+                else if (k == STR("IntProperty")) swprintf(v, 160, L"%d", *reinterpret_cast<int32_t*>(at));
+                else if (k == STR("ByteProperty") || k == STR("EnumProperty")) swprintf(v, 160, L"%u", (unsigned)*at);
+                else if (k == STR("BoolProperty"))
+                {
+                    auto* b = static_cast<FBoolProperty*>(p);
+                    swprintf(v, 160, L"%d", (int)((at[b->GetByteOffset()] & b->GetFieldMask()) != 0));
+                }
+                else if (k == STR("NameProperty")) swprintf(v, 160, L"%ls", reinterpret_cast<FName*>(at)->ToString().c_str());
+                else if (k == STR("ObjectProperty"))
+                {
+                    UObject* o = *reinterpret_cast<UObject**>(at);
+                    std::wstring os = STR("none");
+                    if (o)
+                    {
+                        UObject* owner = nullptr;
+                        Call oc(o, STR("GetOwner"));
+                        if (oc.run()) owner = oc.object_result();
+                        os = (owner ? owner->GetName() + STR(".") : std::wstring()) + o->GetName();
+                    }
+                    swprintf(v, 160, L"%ls", os.c_str());
+                }
+                else continue;
+                if (!c.params.empty()) c.params += STR(", ");
+                c.params += n + STR(" ") + v;
+            }
+        }
+        g_foe_damage_stack.push_back(std::move(c));
+    }
+    void foe_damage_post(Unreal::UnrealScriptFunctionCallableContext& context)
+    {
+        if (g_foe_damage_stack.empty() || g_foe_damage_stack.back().foe != context.Context) return;
+        FoeDamageCall c = std::move(g_foe_damage_stack.back());
+        g_foe_damage_stack.pop_back();
+        UObject* foe = c.foe;
+        double h = read_number_variable(foe, STR("Health")), con = read_number_variable(foe, STR("Consciousness"));
+        double head = read_number_variable(foe, STR("Head Health")), neck = read_number_variable(foe, STR("Neck Health"));
+        bool snapped = bool_property(foe, STR("Neck Snapped"));
+        bool changed = std::fabs(h - c.h0) > 0.01 || std::fabs(con - c.c0) > 0.01 || std::fabs(head - c.head0) > 0.01 ||
+                       std::fabs(neck - c.neck0) > 0.01 || snapped != c.snapped0;
+        if (!changed && c.raw < 100.0) return;
+        HSVR_LOG("FoeDamage: %ls health %.2f -> %.2f, consciousness %.1f -> %.1f, head health %.1f -> %.1f, neck health %.1f -> %.1f, "
+                 "neck snapped %d -> %d%s; %ls", foe->GetName().c_str(), c.h0, h, c.c0, con, c.head0, head, c.neck0, neck, (int)c.snapped0,
+                 (int)snapped, g_foe_damage_stack.empty() ? "" : " (inside another Get Damage)", c.params.c_str());
+    }
+
     UObject* g_player_hit_pawn = nullptr;
     double g_player_hit_h0 = 0.0, g_player_hit_c0 = 0.0;
     std::wstring g_player_hit_what;
@@ -16790,14 +16876,14 @@ namespace
         if (!pawn) return;
         if (g_pose_active.load())
         {
-            if (pawn != g_pose.pawn) return;
+            if (pawn != g_pose.pawn) { foe_damage_pre(context); return; }
         }
         else
         {
             // Unposed (pose_body=0, flat comparison runs): the player controller's pawn, logged only.
             UObject* player = nullptr;
             find_pawn_mesh(&player);
-            if (pawn != player) return;
+            if (pawn != player) { foe_damage_pre(context); return; }
         }
         g_pd_gd_player.fetch_add(1);
         g_pd_pawn = pawn;
@@ -16845,6 +16931,7 @@ namespace
     }
     void player_get_damage_post(Unreal::UnrealScriptFunctionCallableContext& context, void*)
     {
+        foe_damage_post(context);
         if (g_in_player_get_damage > 0 && context.Context && context.Context == g_pd_pawn) --g_in_player_get_damage;
         if (g_in_player_get_damage <= 0) g_pd_own_weapon = false;
         UObject* pawn = g_player_hit_pawn;

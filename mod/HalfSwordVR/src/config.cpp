@@ -932,6 +932,7 @@ namespace hsvr
         num("joint_break_neck_quick_health", c.joint_break_neck_quick_health);
         num("joint_break_min_s", c.joint_break_min_s);
         flag("log_body_hits", c.log_body_hits);
+        flag("log_foe_damage", c.log_foe_damage);
         integer("pose_grab_body_hold", c.pose_grab_body_hold);
         integer("pose_grab_object_hold", c.pose_grab_object_hold);
         num("pose_grab_flat_palm_cm", c.pose_grab_flat_palm_cm);

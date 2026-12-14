@@ -1373,6 +1373,10 @@ namespace hsvr
         double joint_break_min_s = 0.5;
         // Every other Willie's body hits (impulse, health, consciousness, what hit him), when they change.
         bool log_body_hits = true;
+        // Every Get Damage on another Willie that changes his Health/Consciousness/Neck or Head Health, or has raw >= 100:
+        // the game's own inputs (raw, cutting power, part, bone, what hit him) and what it did ('FoeDamage:' lines). Read only,
+        // flat and VR alike (the flat reference for how much a blow does).
+        bool log_foe_damage = true;
         // 1 = the game's grab joint is made soft (a capped spring, B&S-like) 0.25 s after it latches, so
         // the tracked hand no longer pulls on it without limit (the game lets go when the pull beats
         // his grip strength). 0 = the game's own joint.
