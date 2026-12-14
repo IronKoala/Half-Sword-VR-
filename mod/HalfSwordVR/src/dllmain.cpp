@@ -26186,6 +26186,18 @@ namespace
             pc = Vec3{mix(pc.x, cl), mix(pc.y, cl), mix(pc.z, cl)};
             rot_k = mix(rot_k, rkl), rot_c = mix(rot_c, rcl);
         }
+        // In contact: flat's own give for a strapped shield (pose_mount_contact_pull / _turn). The arm's spring above is the hold's
+        // for an item in his HAND, with pose_contact_gain fitted to flat's give of a hand-held blade (blade-push round 3). Flat locks
+        // a strapped shield to his forearm body (no wrist in it), and it gives far less: rig strap-push 51eb422c, 100 N 10 cm out,
+        // settled give flat 9.0 / 6.2 / 3.5 cm (small / medium / big Willie), here 25.7 / 17.7 / 16.1 cm; 100 N 30 cm out the
+        // turn flat 12.8 / 8.4 / 1.9 deg, here 22.1 / 8.8 / 6.4. Stiffness and damping alike (the damping ratio kept), caps unchanged.
+        if (fa.contact > 0.0)
+        {
+            const double gp = std::exp(std::log((std::max)(0.01, cfg.pose_mount_contact_pull)) * fa.contact);
+            const double gt = std::exp(std::log((std::max)(0.01, cfg.pose_mount_contact_turn)) * fa.contact);
+            pk = pk * gp, pc = pc * std::sqrt(gp);
+            rot_k *= gt, rot_c *= std::sqrt(gt);
+        }
         bs_drive_joint(j, mass, I, com_l, m.drive_at, m.drive_frame, (pk.x + pk.y + pk.z) / 3.0, (pc.x + pc.y + pc.z) / 3.0, pos_max, rot_k, rot_c, rot_max, -1.0,
                        err_l, &pk, &pc);
         HSVR_LOG_EVERY(1.0, "Pavise: %s forearm's %ls on his arm's drive: %.1f cm / %.0f deg off; pull %.0f/%.0f/%.0f N/m (cap %.0f N), turn %.1f N m/rad (cap %.1f N m); "
