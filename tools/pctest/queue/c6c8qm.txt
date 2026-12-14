@@ -8,7 +8,7 @@ No from-scratch builds, no unbounded -m: reuse an existing build folder (e.g. co
 C:\dev\hsvr-c6c8qm) and cap msbuild at -m:4. Back up the current save before each test run and restore exactly that one.
 
 ROUND 1: EVIDENCE + RIG (no install).
-1. Playtest log of Dec 13 18:24 (HalfSwordDecomp\private\playtest-2026-12-13-1824; rec s = log t - 71.67; Abyss door notes in
+1. Playtest log of Dec 13 18:24 (the private playtest-2026-12-13-1824 copy; rec s = log t - 71.67; Abyss door notes in
    HSVR-Private\abyss-doors). Copy windows log t 2420-2465 and 2670-2700 to HSVR-Private\stuck-hammer\. Read them fully and
    quote VERBATIM in the report every line with Stuck, Stab, Hold, Contact, stretch, lodged, Jammed, Release, impulse, Door,
    hinge, drop/dropped, for 2423.5-2428.0 and 2674.5-2696.5, plus the first and last such line of 2428-2465. Then a table per
