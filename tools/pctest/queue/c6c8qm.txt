@@ -28,10 +28,10 @@ INSTALL: not yet. This file will get an INSTALL line once the coordinator gives 
 first). Standing authorization for installs: cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf.
 
 INSTALL (coordinator 05:22Z: we are next in the install queue once the rig passes). The tip now merges
-claude/project-thread-3vx4g3 968ce3b7 (installed 5FF3ED57).
+claude/project-thread-518wq6 100be284 (installed A488245D, coordinator 05:48Z) and 3vx4g3 968ce3b7.
 1. Finish ROUND 1 first. Pass = in new_* cases every "let go" past 40 cm is back inside within ~1 s and no re-lodge while out,
    and sum_wound.py's stuck-joint force is not higher than old_*. If it does not pass, report and do NOT install.
-2. Check the installed dll. If it is NOT 5FF3ED57, another thread installed meanwhile: merge that thread's branch (see the
+2. Check the installed dll. If it is NOT A488245D, another thread installed meanwhile: merge that thread's branch (see the
    coordinator / memory LATEST INSTALLED) into this branch, push the merge, rebuild.
 3. Build the tip (-m:4). Quick check: new_cut_1 once on the final build. Half Sword (his) closed; back up dll + save to
    HSVR-Private\backup-<UTC>-install-c6c8qm-<commit8>, copy main.dll, ini untouched (pose_stuck_rearm_cm_s has a code default);
