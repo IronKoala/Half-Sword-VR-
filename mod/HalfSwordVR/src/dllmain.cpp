@@ -24870,9 +24870,18 @@ namespace
             d2.run();
         }
         if (!turns) return;
-        // The turn's inertia about the axis it turns on (about the centre of mass; the pull holds the grip).
-        Vec3 e = length(err_l) > 1e-4 ? normalized(err_l) : Vec3{1, 0, 0};
-        double ii = e.x * e.x / I.x + e.y * e.y / I.y + e.z * e.z / I.z; // 1/(kg cm^2)
+        // The turn's inertia, as the physics reads it. Chaos runs this SLERP drive as three acceleration drives, one about each of
+        // the joint's own axes in the item (joint_in_item: X along the handle, Y, Z across it), and turns each axis's stiffness,
+        // damping and limit into torque with the item's inertia about THAT axis (the target sphere is kinematic and adds none).
+        // So the values below must be per unit of inertia about the joint's axes, not about the error's own direction. Until Dec 14
+        // ii was taken about err_l: any roll in the error (about the handle, 10-30 kg cm^2 against 800-1300 across it) made ii up to
+        // 50x larger, and the physics then multiplied it back by the 800-1300 across: in a swing a medium Willie's 1H axe had x3-4
+        // its turn cap (median), x12-19 at peaks, and as much stiffness and damping (ladder Dec 14: the joint read ~27 N m whatever
+        // the ini cap, 6-8 N m), so his turn / cap / trail values hardly reached a heavy weapon. Now ii is about the error's part
+        // across the handle (the swing every flat_drive value is computed for, item_inertia_about with the joint frame): a turn
+        // across the handle gets exactly rot_k / rot_c / rot_max (up to x1.41 when both cross axes are at the limit: the physics
+        // clamps each axis on its own); a roll about the handle gets the same per-inertia drive, so it follows as fast as a swing.
+        double ii = 1e-4 / item_inertia_about(I, err_l, &joint_in_item); // 1/(kg cm^2)
         const double ang_scale = 1.5; // p.Chaos.JointConstraint.AngularDriveStiffnessScale / DampingScale (default 1.5), taken back off
         Call ang(j.con, STR("SetAngularDriveParams"));
         ang.number(STR("PositionStrength"), rot_k * 1e4 * ii / ang_scale); // N m/rad = kg m^2/s^2 -> kg cm^2/s^2
@@ -25629,11 +25638,25 @@ namespace
         return d;
     }
     // The item's inertia (kg m^2) about its centre for a turn about err_l (item frame), from the joint's view of it (kg cm^2).
-    double item_inertia_about(const hsvr::Vec3& I, const hsvr::Vec3& err_l)
+    // With the joint's frame (jii: its X along the handle): about the error's part ACROSS the handle, the axes the physics converts
+    // the turn drive with (bs_drive_joint); with no such part (a pure roll, or no error) the mean of the two cross axes.
+    double item_inertia_about(const hsvr::Vec3& I, const hsvr::Vec3& err_l, const hsvr::Quat* jii = nullptr)
     {
         using namespace hsvr;
-        Vec3 e = length(err_l) > 1e-4 ? normalized(err_l) : Vec3{1, 0, 0};
-        double ii = e.x * e.x / I.x + e.y * e.y / I.y + e.z * e.z / I.z;
+        auto inv = [&](const Vec3& e) { return e.x * e.x / I.x + e.y * e.y / I.y + e.z * e.z / I.z; };
+        double ii;
+        if (jii)
+        {
+            Vec3 ax = jii->rotate(Vec3{1, 0, 0});
+            Vec3 sw = err_l - ax * dot(err_l, ax);
+            ii = length(sw) > 1e-4 ? inv(normalized(sw))
+                                   : 0.5 * (inv(jii->rotate(Vec3{0, 1, 0})) + inv(jii->rotate(Vec3{0, 0, 1})));
+        }
+        else
+        {
+            Vec3 e = length(err_l) > 1e-4 ? normalized(err_l) : Vec3{1, 0, 0};
+            ii = inv(e);
+        }
         return 1.0 / (std::max)(1e-9, ii) * 1e-4;
     }
     // His forearm's axis (world), from the hand's pose: the hand bone's fingers direction, as the wrist's twist axis.
@@ -26213,7 +26236,7 @@ namespace
         const Vec3 I = bs_joint_inertia(m.base);
         const Vec3 com_l = rot.inverse().rotate(com - pos);
         FlatArm fa = flat_arm(m.pawn, arm, cfg, true, m.weapon);
-        const double mw = mass, Iw = (std::max)(1e-5, item_inertia_about(I, err_l));
+        const double mw = mass, Iw = (std::max)(1e-5, item_inertia_about(I, err_l, &m.drive_frame));
         const double mu_m = fa.m_arm * mw / (fa.m_arm + mw);
         const double pos_max = fa.a_max * fa.reach_m * mu_m;
         Vec3 pk, pc;
@@ -26622,7 +26645,7 @@ namespace
                 Vec3 r = (com - pivot_world) * 0.01;
                 fa.hold_need = mass * 9.81 * std::sqrt(r.x * r.x + r.y * r.y);
             }
-            FlatDrive fd = flat_drive(fa, mass, item_inertia_about(I, err_l), fa.m_arm, fa.I_hand, fa.I_fore, fa.I_fore_a + fa.I_up_a, rot.rotate(err_l), forearm_axis(side));
+            FlatDrive fd = flat_drive(fa, mass, item_inertia_about(I, err_l, &m.joint_in_item), fa.m_arm, fa.I_hand, fa.I_fore, fa.I_fore_a + fa.I_up_a, rot.rotate(err_l), forearm_axis(side));
             Vec3 pk, pc;
             // The arm's levers run from his shoulder to his HAND as posed, as flat's arm holds the item locked in its hand: the
             // lever ends where his posed hand_r holds (posed_grip). Measured from a hand left at the controller to the item's point,
@@ -26682,7 +26705,7 @@ namespace
                            pk.x, pk.y, pk.z, fa.bones ? "" : "; his bones not found: the cap", fa.K, fa.C,
                            fa.tonus, fa.upper, fa.extra, fa.dislocated ? " x dislocated" : "", fa.k, fa.M, fa.all, fa.stamina, fa.gain, fa.damp_gain, fa.contact * 100.0, fa.m_arm, "body shapes",
                            fa.I_hand * 1e4, fa.I_fore * 1e4, fa.I_fore_a * 1e4, fa.I_up_t * 1e4, fa.I_up_a * 1e4,
-                           g_body_dims.mass_scale, g_body_dims.scale, mass, item_inertia_about(I, err_l) * 1e4);
+                           g_body_dims.mass_scale, g_body_dims.scale, mass, item_inertia_about(I, err_l, &m.joint_in_item) * 1e4);
             return out;
         }
         if (!two)
@@ -26831,14 +26854,14 @@ namespace
                 err2_l = Vec3{0, 0, 0};
                 shaft_roll = true;
             }
-            fd1 = flat_drive(fa1, mass, item_inertia_about(I, err_l), sm, sh, sf, st, rot.rotate(err_l), forearm_axis(side));
-            fd2 = flat_drive(fa2, mass, item_inertia_about(I, err2_l), sm, sh, sf, st, rot.rotate(err2_l), forearm_axis(s2));
+            fd1 = flat_drive(fa1, mass, item_inertia_about(I, err_l, &m.joint_in_item), sm, sh, sf, st, rot.rotate(err_l), forearm_axis(side));
+            fd2 = flat_drive(fa2, mass, item_inertia_about(I, err2_l, &g_jh[s2][1].joint_in_item), sm, sh, sf, st, rot.rotate(err2_l), forearm_axis(s2));
             if (!xbow_line)
             {
                 // The turning hand's drive: its own arm's one-hand turn (as it would turn the item alone), x t_mult.
                 const FlatArm& ft = main_turns ? fa1 : fa2;
                 const Vec3& et = main_turns ? err_l : err2_l;
-                fdt = flat_drive(ft, mass, item_inertia_about(I, et), ft.m_arm, ft.I_hand, ft.I_fore, ft.I_fore_a + ft.I_up_a, rot.rotate(et), forearm_axis(turner));
+                fdt = flat_drive(ft, mass, item_inertia_about(I, et, main_turns ? &m.joint_in_item : &g_jh[s2][1].joint_in_item), ft.m_arm, ft.I_hand, ft.I_fore, ft.I_fore_a + ft.I_up_a, rot.rotate(et), forearm_axis(turner));
                 fdt.rot_k *= t_mult, fdt.rot_c *= t_mult, fdt.rot_max *= t_mult;
                 FlatDrive& fdm = main_turns ? fd1 : fd2;
                 FlatDrive& fdo = main_turns ? fd2 : fd1;
