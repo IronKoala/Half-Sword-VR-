@@ -1,4 +1,4 @@
-# Put 4 m under the bridge (where he fell, 7.7 m over the pit floor the game's capsule stood on at -1090): he must start
+# Put 4 m under the bridge (where he fell; the pit floor there is at -1020, so standing on it the capsule centre is about -938, round 3): he must start
 # falling at once (no second held in the air), his drawn pelvis must stay with his capsule all the way down, and he must
 # land on the pit floor, not fall through it.
 0.5:hsvr.wait room_ready = 1 8 0 room revealed
@@ -11,10 +11,10 @@
 2.5:hsvr.expect pelvis_z < 10 pelvis not above the capsule while falling
 2.8:hsvr.expect pelvis_z > -80 pelvis with the capsule while falling (later)
 2.8:hsvr.expect pelvis_z < 10 pelvis not above the capsule while falling (later)
-3.0:hsvr.wait cap_z < -1000 4 0 falling past the pit floor's height
+3.0:hsvr.wait cap_z < -900 4 0 down to the pit floor's height
 3.0:hsvr.expect pelvis_z > -80 pelvis with the capsule at the pit floor's height
-6.5:hsvr.expect cap_z > -1130 landed on the pit floor, not through it
-6.5:hsvr.expect cap_z < -1040 down on the pit floor
+6.5:hsvr.expect cap_z > -980 landed on the pit floor, not through it
+6.5:hsvr.expect cap_z < -900 down on the pit floor
 6.5:hsvr.expect pelvis_z > -60 pelvis with the capsule after landing
-8.5:hsvr.expect cap_z > -1130 still on the pit floor 2 s later
+8.5:hsvr.expect cap_z > -980 still on the pit floor 2 s later
 8.5:hsvr.expect pelvis_z > -60 pelvis still with the capsule

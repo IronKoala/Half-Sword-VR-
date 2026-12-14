@@ -44133,7 +44133,12 @@ namespace
                 std::vector<UObject*> found;
                 find_all_of(cls, found);
                 for (UObject* o : found)
+                {
+                    // Only boards placed in a level: FindAllOf also returns templates (a trap's child-actor template,
+                    // ..._1X6M_C_0, its parts never placed, read at (0,0,0) as 300 cm "broken").
+                    if (o->GetFullName().find(STR(":PersistentLevel.")) == std::wstring::npos) continue;
                     if (std::find(planks.begin(), planks.end(), o) == planks.end()) planks.push_back(o);
+                }
             }
             double most = 0.0;
             int broken = 0;
