@@ -1,0 +1,220 @@
+
+ROUND 23: WHERE THE POSED BODY'S FAKE SPEED COMES FROM (no install). Round 21/22: in VR his posed (kinematic) forearm reported 350-890 cm/s
+while moving ~50 cm/s and a standing foot 44-67 cm/s (flat 0-4); the cut-off copy, held to it by the game's joint, is dragged at that
+speed and the joint snaps once the game makes it breakable 0.2 s after the cut. New test step "hsvr.body_trace <s>": every tick for
+pelvis / lowerarm_l / hand_r / foot_r: bone, physics body centre (0.1 cm), reported velocity vector, and the speed from the body's own
+move since the last tick ("Body trace" lines); it also turns on the "Cut call" engine-call watch for the same time (every call on his
+components, ours included).
+1. Installed check (expect 617F3CC7; test only). Half Sword not running. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc -List tools\pctest\cases\leg-injury\list-r23.txt
+3. docs/research/fyu1tc/round23.md (plain words, no game-code offsets or listing quotes; check_private.py must pass): per case a table
+   of the first 30 ticks (dt, reported |v| vs moved cm/s per bone, sim flag); does the body jump back and forth inside a frame (moved
+   small, reported big) or move for real; every "Cut call" line on CharacterMesh0 / the capsule for ~10 ticks verbatim (who moves his
+   mesh or capsule each tick, with teleport or not?). Flat vs VR. Commit + push. Then STOP polling.
+
+ROUND 24: POSED BODIES START FROM REST + TEST + INSTALL. Round 23: his posed (kinematic) bodies report a steady speed they never move at
+(pelvis ~100, forearm ~650 cm/s, mostly down), flat's match their motion. Likely: a body keeps its ragdoll speed when the mod turns it
+kinematic, and the pose then places it without changing that speed. Fix: whenever the mod turns his physics off (posed), every body's
+linear and angular speed is set to 0. Test switch "hsvr.posed_rest 0" = old behaviour (control r24_vr_body_trace_old).
+1. Installed check: expect 0B4119A8 (57ijhu 55013898, merged into the tip); else test only. Half Sword not running. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc: tools\pctest\cases\leg-injury\list-r24.txt and tools\pctest\cases\arm-injury\list-r24.txt.
+3. docs/research/fyu1tc/round24.md (plain words; check_private.py passes): body trace reported vs moved per bone (new vs control); per cut
+   case: copy distance from his stump at 0 / 0.5 / 1.5 / 2 s, the hold force before and after the game makes it breakable (~0.22 s),
+   broken?; min pelvis_abs_z; compare with flat (round 19-21: forearm 21-23 cm, foot 32-35 cm).
+4. INSTALL if every case except the control passes, no pelvis_abs_z below -5, reported speed now matches real motion (within ~20 cm/s
+   standing), AND the cut-off forearm and foot stay within ~45 cm of the stump through 1.5 s: back up to the private folder
+   (backup-<UTC>-install-fyu1tc-<commit8>), copy main.dll, ini unchanged, standing authorization as before. If the speed is fixed but the
+   copies still drop, do NOT install; report. Commit + push. Then STOP polling.
+
+ROUND 25: WHO GIVES THE POSED BODY ITS FAKE SPEED (no install). Round 24: zeroing body speeds when physics goes off changed nothing
+(reverted), so the speed is re-made every tick. Suspect: each tick something moves his capsule (and the mesh with it) without teleport
+(posed bodies get a kinematic target = a speed) and something else puts it back with teleport (bodies placed, speed kept). New: "Body
+trace" lines add the capsule location + velocity and the mesh's world location + rotation each tick; "Cut call" lines now print each
+call's bool and vector arguments (e.g. K2_SetWorldLocation NewLocation, bSweep, bTeleport).
+1. Installed check (expect 0B4119A8; test only). Half Sword not running. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc -List tools\pctest\cases\leg-injury\list-r25.txt
+3. docs/research/fyu1tc/round25.md (plain words; check_private.py passes): for ~20 ticks in each case, in order: capsule/mesh location,
+   each K2_SetWorldLocation's NewLocation and bTeleport vs where the capsule was, and the bodies' reported vs real speed. Does the capsule
+   go down and come back each tick (how far, which call moves it back, teleport?), does the mesh pitch/roll change? Flat vs VR.
+   Commit + push. Then KEEP POLLING the queue (Matthew: one Allow per night) for ROUND 26 and later rounds.
+
+ROUND 26: THE GAME'S CAPSULE PLACEMENT READ, NOT APPLIED (test; install only if it fixes the drop). Round 25: each tick the game places
+his capsule 10 cm low without teleport and the mod teleports it back. New test switch "hsvr.capsule_take 1": the game's K2_SetWorldLocation
+on his capsule during his tick is rewritten to place it where it already is (asked location kept as data; the hold then places it once).
+Log lines "Capsule take: ..." show the asked vs actual location (the call must leave it where it is, 0.00 cm moved).
+1. Installed check (expect 0B4119A8; test only unless step 4). Half Sword not running. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc: tools\pctest\cases\leg-injury\list-r26.txt and tools\pctest\cases\arm-injury\list-r26.txt.
+3. docs/research/fyu1tc/round26.md (plain words; check_private.py passes): did the rewrite take (Capsule take lines: placed where it is,
+   after-call distance)? Body trace reported vs moved per bone, take vs control (r26_vr_body_trace_ctl), ~20 ticks. Per cut case (foot,
+   forearm, take vs control): copy distance from his stump at 0 / 0.5 / 1.5 / 2 s, hold force before/after ~0.22 s, broken? Thigh case:
+   min pelvis_abs_z, Fallen. Compare flat (forearm 21-23 cm, foot 32-35 cm).
+4. Do NOT install this round (the switch is off by default). Commit + push. KEEP POLLING for ROUND 27.
+
+ROUND 27: WHERE THE POSED BODY IS INSIDE A FRAME (no install). Round 26: stopping the capsule drop cut the fake speed only 15-20% and
+the copies still drop, so capsule_take is reverted. New: during hsvr.body_trace, "Frame probe <seq> <tag>" lines give his pelvis and left
+forearm bone + body position + reported speed at: "pose start" (the mod's pose, inside his animation update), "mesh placed (move or
+teleport)", "before his tick", "after his tick", "mod tick". "Cut call" now also logs every K2_SetWorldLocationAndRotation /
+SetRelative* / AddOffset / SetActorLocation / SetActorTransform / TeleportTo on his mesh, capsule or pawn, with arguments.
+1. Installed check (expect 0B4119A8; test only). Half Sword not running. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc -List tools\pctest\cases\leg-injury\list-r27.txt
+3. docs/research/fyu1tc/round27.md (plain words; check_private.py passes): for ~8 consecutive frames, every Frame probe and Cut call line in
+   order (verbatim, seq order). Between which two points does the forearm/pelvis BODY position change (and by how much) while the bone
+   stays put, or the reverse? Is the body ever away from its bone (how far, which direction)? Which calls move his mesh each frame, how
+   many times, teleport or not, and from where (mod = ProcessEvent)? Is "mesh placed" a move or a teleport, and does its location change
+   each frame? Commit + push. KEEP POLLING for ROUND 28.
+
+ROUND 28: DOES THE STUCK SPEED MOVE THE BODIES? (no install). Round 27: between his tick and the mod's pose (that is where the physics step
+runs) his posed bodies drift 2-15 cm, mostly down, with no call moving them, and are put back once a frame; their reported speed is the
+same all frame. Suspect: the physics engine moves a kinematic body by its own speed when it has no target, and that speed is stuck.
+New: test switch "hsvr.posed_zero_v 1" sets every posed body's speed to 0 each frame right after the mesh is placed (Frame probe
+"speeds zeroed" reads it back); "Body trace: his mesh ..." logs the mesh's kinematic update settings and tick group once. Variant
+cases with ini pose_move_bodies=0 place the mesh by teleport instead of a move.
+1. Installed check (expect 0B4119A8; test only). Half Sword not running. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc: tools\pctest\cases\leg-injury\list-r28.txt and tools\pctest\cases\arm-injury\list-r28.txt.
+3. docs/research/fyu1tc/round28.md (plain words; check_private.py passes): the "Body trace: his mesh" line verbatim. Per variant (ctl /
+   zero / tp): does "speeds zeroed" read 0, and is the speed back by the next frame's "pose start" (what value)? Per-frame drift between
+   "after his tick" and "pose start" for pelvis and forearm (cm, direction). Reported vs real speed table like round 26. Cut cases (foot,
+   forearm; zero and tp): copy distance from his stump at 0 / 0.5 / 1.5 / 2 s, hold force before/after ~0.22 s (flat forearm 21-23 cm,
+   foot 32-35 cm). Commit + push. KEEP POLLING for ROUND 29.
+
+ROUND 29: CAN THE STUCK SPEED BE MADE TO STAY GONE? (no install). Round 28: zeroing each frame stops the sink but a speed comes back every
+physics step (pelvis +100 up), with the game's 10 cm capsule move still on. Round 26's capsule_take never had the old speed cleared.
+New (all test switches): capsule_take is back; "hsvr.posed_zero_once" zeroes the posed bodies' speeds once; "hsvr.posed_teleport 1" puts
+his mesh 0.01 cm off and back by teleport each frame after it is placed (Frame probe "teleported in place").
+1. Installed check (expect 0B4119A8; test only). Half Sword not running. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc: tools\pctest\cases\leg-injury\list-r29.txt and tools\pctest\cases\arm-injury\list-r29.txt.
+3. docs/research/fyu1tc/round29.md (plain words; check_private.py passes): per case, reported vs real speed (pelvis, forearm, hand, foot)
+   and the per-frame drift between "after his tick" and "pose start" (pelvis, forearm), like rounds 26 and 28 (control there: pelvis
+   96-99 / forearm 590-637, drift 2.4 / 12 cm). Does take + zero-once keep the speed near flat's 2-4? Does teleport? Cut cases: copy
+   distance from his stump at 0 / 0.5 / 1.5 / 2 s, hold force before/after ~0.22 s, freeze yes/no (flat forearm 21-23 cm, foot 32-35 cm).
+   Commit + push. KEEP POLLING for ROUND 30.
+
+ROUND 30: IS IT THE BREAKABLE CALL ITSELF? + ENGINE SOURCE READING (no install). Round 29: neither zero-once (with the capsule move off)
+nor teleport-in-place each frame clears the posed bodies' stuck speed; the forearm/foot hold still freezes the tick after the game makes
+it breakable (round 21: even when the mod had made it unbreakable earlier). New test switch "hsvr.cut_hold_early_breakable <threshold>":
+the mod itself makes the hold linear-breakable at t+0.05 (before the game's t+0.22) with that threshold ("Cut hold t+...: ... made
+linear-breakable at ... by the mod (test)").
+1. Installed check (expect 0B4119A8; test only). Half Sword not running. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc: tools\pctest\cases\arm-injury\list-r30.txt and tools\pctest\cases\leg-injury\list-r30.txt.
+3. While it runs: if Unreal Engine 5.4 source is on this PC (the source used for round 14's research; never copy it into the repo), read
+   it and answer in plain words with file + function names only (no code quotes): (a) how Chaos moves a kinematic body in a physics
+   step and sets its velocity (kinematic target modes, what happens with no target, whether a teleport or SetGlobalPose clears the
+   target or the velocity); (b) when a skeletal mesh's kinematic bodies are given their anim pose (UpdateKinematicBonesToAnim callers:
+   after anim evaluation, on component move; teleport or target; skipped when unchanged?); (c) what GetPhysicsLinearVelocity returns
+   for a kinematic body; (d) what SetLinearBreakable does down to the Chaos joint (does it re-create, re-enable or re-solve the joint?),
+   how the break test uses the bodies' velocities when one body is kinematic, and when IsBroken becomes true on the game side. If there
+   is no engine source on the PC, say so and skip 3.
+4. docs/research/fyu1tc/round30.md (plain words; check_private.py passes): per case, when the hold force freezes (t+0.05 right after the
+   mod's call, or only at the game's t+0.22, or never), force before/after, broken, copy distance from the stump at 0 / 0.5 / 1.5 / 2 s;
+   flat with the early call too. Then the engine-source answers (a)-(d). Commit + push. KEEP POLLING for ROUND 31.
+
+ROUND 31: ARE HIS POSED BODIES SIMULATING ON THE PHYSICS SIDE? (no install). Round 30: the breakable call is harmless; the VR hold breaks
+from load. Engine source: a truly kinematic body can't drift or fall, so his "posed" bodies may be dynamic on the physics side while the
+game side says not. New test switches: "hsvr.posed_no_gravity" turns gravity off on his mesh's bodies once (a kinematic body ignores
+gravity; a dynamic one stops sinking); "hsvr.posed_reassert 1" tells every body it doesn't simulate (SetAllBodiesSimulatePhysics false)
+every frame after the mesh is placed (Frame probe "kinematic again").
+1. Installed check (expect 0B4119A8; test only). Half Sword not running. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc: tools\pctest\cases\leg-injury\list-r31.txt and tools\pctest\cases\arm-injury\list-r31.txt.
+3. Engine source (same copy; names only, no code quotes): which paths can leave a skeletal mesh body dynamic in the physics scene while
+   its game-side simulate flag reads false? E.g. physics asset body type Kinematic vs the component's simulate flag, RecreatePhysicsState
+   / InitBody, SetAllBodiesSimulatePhysics vs SetSimulatePhysics vs SetAllBodiesBelowSimulatePhysics (early-outs when the flag already
+   matches?), physics blend weight, physical animation component, constraint profiles, the "is kinematic" call down to Chaos. And is
+   there a game-side way (Blueprint-callable or a readable field) to see the physics-side object state of one body?
+4. docs/research/fyu1tc/round31.md (plain words; check_private.py passes): drift per frame (pelvis, forearm) and reported vs real speed,
+   no-gravity and reassert vs the control (rounds 26-29: pelvis 96-99 / forearm 590-637, drift 2.4 / 12 cm). Cut cases: hold force
+   before/after ~0.22 s, freeze yes/no, copy distance at 0 / 0.5 / 1.5 / 2 s (flat forearm 21-23, foot 32-35). Then the source answers.
+   Commit + push. KEEP POLLING for ROUND 32.
+
+ROUND 32: WHO TURNS HIS POSED BODIES SIMULATING, AND WHY THE FOREARM STILL BREAKS AT ~1 S (no install). Round 31: told kinematic every
+frame, the stuck speed and drift are gone and the cut-off foot hangs like flat; the forearm holds ~1 s then the hold jumps (lin 817) and
+breaks. New: "hsvr.posed_reassert_once" (told kinematic once, then left alone); "hsvr.force_watch 1" now also logs force/velocity/
+simulate calls made on his mesh through ProcessEvent (the mod or C++), besides script callers.
+1. Installed check (expect 0B4119A8; test only). Half Sword not running. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc: tools\pctest\cases\leg-injury\list-r32.txt and tools\pctest\cases\arm-injury\list-r32.txt.
+3. docs/research/fyu1tc/round32.md (plain words; check_private.py passes):
+   (a) told once: frame by frame after the reassert (Frame probe lines), does the pelvis/forearm speed stay 0 and the drift 0? If it comes
+       back, on which frame, and which log lines (Force:, Cut call, Injury, Pose, Hold, Grip, anything) sit on or just before that frame?
+   (b) every "Force:" line on his body (verbatim, counted per function and caller), and the 2-second "calls in the last 2 s" summaries.
+   (c) forearm with reassert every frame (2 runs): the Cut hold lines and Frame probe lines for the 0.2 s before the hold force jumps
+       (~1.0-1.5 s): does his lowerarm_l (stump) body or the copy jump, and what else happens then (the fake hand track wrapping,
+       a grab, a hit, the copy touching his body or the floor)?
+   Commit + push. KEEP POLLING for ROUND 33.
+
+ROUND 33: WHAT SWITCHES HIS POSED BODIES BACK TO SIMULATING EVERY FRAME? (research only, no build, no install). Round 32: told kinematic
+once, they simulate again by the next frame; no script or ProcessEvent call on his mesh does it (force watch: only the mod's mesh
+placement). So it is C++: the engine, or the game's own small C++ module (the one Craft Anything could open). Read, don't run anything:
+1. Engine source (5.4.4 copy; names only, no code quotes): every place that sets a physics body's object state to dynamic on the game
+   side or the physics side (the state setter's callers: add-force / add-torque / add-impulse helpers, wake-up, sleep, kinematic switch,
+   proxy push/pull, physics-thread force APIs used by sim callbacks / async physics tick). For each: does it run every frame for a
+   character's skeletal mesh (CharacterMovement incl. downward/repulsion/impact forces, physics handle tick, physical animation tick,
+   skeletal mesh tick / end-physics sync, constraint components, ragdoll-related ticks), and which settings gate it?
+2. The game's own C++ module (private only; never into the repo): which engine physics calls does it import/use (add force, impulse,
+   torque, set velocity, physics handle, async physics tick / sim callback, set simulate/kinematic, body instance access)? Any class that
+   ticks every frame and touches his mesh's bodies? Which Blueprint-callable functions does it expose (names), and does Willie's tick
+   call one each frame?
+3. docs/research/fyu1tc/round33.md (plain words; check_private.py passes): the list from 1 with "per frame for him?" yes/no/maybe and why;
+   the game-module findings in prose (no code, no offsets); the best 1-3 suspects, and a test that would tell them apart (e.g. a setting to
+   switch off, or a C++ read of one body's physics-side state at points in the frame). Commit + push. KEEP POLLING for ROUND 34.
+
+ROUND 34: THE FIX (posed bodies told every frame they don't simulate) - TEST + INSTALL. Rounds 31-33: his posed bodies simulate on the
+physics side and are switched back every frame by engine C++ we can't name; telling them every frame stops the fake speed and the
+cut-off foot hangs like flat. Now built in: every posed frame SetAllBodiesSimulatePhysics(false) on his mesh (the old half-second flag
+check and the strength-gain 1.5 s watch are folded into it). All round 26-32 test switches are removed except "hsvr.posed_lock 0"
+(control: the old behaviour) and the traces.
+1. Installed check: expect 0B4119A8 (57ijhu 55013898, merged here). Half Sword not running. Merge check: the tip must contain the latest
+   installed branch (claude/project-thread-57ijhu); if MEMORY says a newer install, merge that branch first. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc: tools\pctest\cases\leg-injury\list-r34.txt and tools\pctest\cases\arm-injury\list-r34.txt.
+3. docs/research/fyu1tc/round34.md (plain words; check_private.py passes): reported vs real speed and per-frame drift (lock vs nolock);
+   per cut case copy distance from the stump at 0 / 0.5 / 1.5 / 2 / 4 s and hold force (freeze yes/no, when, what his arm did just before);
+   thigh/calf/ko/legs-low/getup: pass, min pelvis_abs_z, Fallen and get-up times vs round 16; fps vs earlier rounds (CPU cost).
+4. INSTALL if every case passes its checks (r34_vr_body_trace_nolock is a control), no pelvis_abs_z below -5, the lock case's speeds read
+   under ~20 cm/s standing, the foot copies stay within ~45 cm of the stump through 2 s, and fps is not lower than round 31 by more than 1:
+   back up dll + ini + save to the private folder (backup-<UTC>-install-fyu1tc-<commit8>), copy main.dll, ini unchanged, Matthew's standing
+   authorization (cmsg_012c7x7KzMrWFVtPD6fDQyFgX9e5BQNoh24amiQxHUgJEh, cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf). The forearm
+   breaking on a fast arm move does NOT block the install (report it). Commit + push. KEEP POLLING for ROUND 35.
+
+ROUND 35: WHY THE CUT-OFF FOREARM STILL DROPS IN SOME RUNS (no install unless a fix lands later). Round 34: installed; forearm held in 2
+of 3 runs, broke at t+0.62-0.68 in one with no fast arm move. Now the per-tick "Cut hold" lines run for 2 s (were 0.5 s).
+1. Installed check (expect SHA1 104E216E = this branch 39065391). Half Sword not running. Build the tip (only the log window changed).
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc -List tools\pctest\cases\arm-injury\list-r35.txt (6 VR runs + 2 flat).
+3. docs/research/fyu1tc/round35.md (plain words; check_private.py passes): per run held/broke, when; for each break the Cut hold lines
+   from 0.15 s before to 0.05 s after (verbatim): force lin/ang tick by tick (a single-tick spike or a build-up?), the copy's speed and
+   distance, his stump body; what the copy's other bodies do just then (Injury copy lines: hand/forearm moving fast, swinging into his
+   leg or hip, touching the floor?), and what his posed arm/legs did (Frame probe, Pose/Hold lines). Same numbers from the runs that held
+   and from flat (peak force over the 2 s, does flat's copy swing as much?). Commit + push. KEEP POLLING for ROUND 36.
+
+ROUND 36: DOES THE CUT-OFF FOREARM TOUCH HIS POSED BODY WHEN THE HOLD BREAKS? (no install). Round 35: 6/6 VR forearm holds broke on a
+single tick (lin 696-921), flat 2/2 held; late breaks had the copy's hand 7-17 cm from his thigh. New: during a test cut, "Cut contact:
+his <bone> touches the cut-off copy's <bone>, impulse N at (x y z)" from his mesh's hit event (VR; flat only if the hit hook is on there).
+1. Installed check (expect SHA1 104E216E). Half Sword not running. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc -List tools\pctest\cases\arm-injury\list-r36.txt
+3. docs/research/fyu1tc/round36.md (plain words; check_private.py passes): per run, every Cut contact line (count per bone pair, impulses)
+   and, for each break, the Cut contact and Cut hold lines in the 0.1 s before it in time order: is there a contact on or right before the
+   breaking tick, which of his bones, how big? Runs/ticks with contact but no break? Flat contact lines if any. Commit + push. KEEP POLLING.
+
+ROUND 37: DOES THE FOREARM HOLD STOP BREAKING IF THE COPY CAN'T TOUCH HIS BODY? (no install). Round 36: no hit events seen at all, so
+contact couldn't be confirmed; 4/6 VR broke (rounds 35-36: 10/12), flat 4/4 held. New test switch "hsvr.cut_copy_no_self 1": at the cut,
+the copy ignores his mesh's collision object type ("Cut watch: the cut-off copy ignores his body's object type N (test)").
+1. Installed check (expect SHA1 104E216E). Half Sword not running; wait until at most one other test game is running. Build the tip.
+2. run-suite.ps1 -Copy C:\HSTest\fyu1tc -List tools\pctest\cases\arm-injury\list-r37.txt (8 runs).
+3. docs/research/fyu1tc/round37.md (plain words; check_private.py passes): the Cut watch "ignores" line (object type); per run held/broke,
+   when, spike sizes (incl. survived spikes), copy distance from the stump at 0.5 / 1 / 2 / 4 s, hand-to-thigh distance; compare with
+   rounds 35-36 (10/12 broke). If some still break, what his stump and the copy did in the 0.1 s before. Commit + push. KEEP POLLING.
+
+ROUND 38: A BROKEN OR CUT-OFF ARM HANGS BY THE GAME'S PHYSICS (test + install). Round 37: not contact; breaks cluster at t+0.55-0.64 and
+~1.33 = the swing of the mod's own posed pendulum for a hanging arm (it starts at the pose and swings down at up to ~300 cm/s, infinitely
+heavy to the physics). Flat's cut arm hangs by physics. Now (code default, test switch "hsvr.arm_hang_physics 0" = old): an arm that is
+broken or cut off simulates from the upper arm down (cut-off bones stay as the game left them); the every-frame posed lock then covers
+everything else part by part ("Injury: your left arm hangs by the game's physics (broken or cut off)"). Also removed: cut_copy_no_self test.
+1. Installed check: expect 72EDF4F2 (d8ibvz) or newer; the tip must contain the latest installed branch: merge it first if MEMORY's
+   LATEST INSTALLED names a branch this tip lacks (check with git merge-base). Half Sword not running; at most one other test game. Build.
+2. Engine source (names only): is SetBodySimulatePhysics Blueprint-callable (the mod calls it through reflection; a log line says if it is
+   missing)? Does a simulating body under a posed parent show its physics pose on the visible mesh (blend weight on simulate)?
+3. run-suite.ps1 -Copy C:\HSTest\fyu1tc: tools\pctest\cases\arm-injury\list-r38.txt and tools\pctest\cases\leg-injury\list-r38.txt.
+4. docs/research/fyu1tc/round38.md (plain words; check_private.py passes): the hang log lines + any "no SetBodySimulatePhysics" line; per
+   forearm run held/broke, peak hold force, copy distance from the stump at 0.5 / 1 / 2 / 4 s, his stump speed (Cut hold lines) vs rounds
+   35-37 and flat (stump peaks ~110 cm/s); does his upper arm hang down beside him (bone positions); body trace speeds still 0 for pelvis
+   and foot (forearm is the hanging arm: not 0); regression cases pass; fps.
+5. INSTALL if every case passes its checks, at most 1 of 8 forearm holds breaks, posed pelvis/foot speeds stay under ~20 cm/s, no
+   pelvis_abs_z below -5, fps within 1 of round 34: back up dll + ini + save (backup-<UTC>-install-fyu1tc-<commit8>), copy main.dll, ini
+   unchanged, standing authorization as before. Commit + push. KEEP POLLING.

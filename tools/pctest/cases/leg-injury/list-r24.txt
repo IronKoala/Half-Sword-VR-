@@ -1,0 +1,10 @@
+# Round 24 (fyu1tc): posed bodies start from rest (posed_bodies_at_rest)
+r24_vr_body_trace|steps-r23_vr_body_trace.txt
+r24_vr_body_trace_old|steps-r24_vr_body_trace_old.txt
+r24_vrcut_body_trace|steps-r23_vrcut_body_trace.txt
+r24_vr_foot_cut|steps-r21_vr_foot_cut.txt
+r24_vr_thigh_1|steps-r9_vr_thigh_capsule.txt
+r24_vr_thigh_2|steps-r9_vr_thigh_capsule.txt
+r6_vr_calf_cut_1|steps-r6_vr_calf_cut.txt
+r24_vr_ko_capsule|steps-r10_vr_ko_capsule.txt
+r3_vr_legs_low2|steps-r3_vr_legs_low2.txt

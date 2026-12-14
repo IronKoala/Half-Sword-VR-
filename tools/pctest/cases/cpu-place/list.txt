@@ -1,0 +1,12 @@
+# Dec 13 CPU thread placement A/B. Run on ONE copy with -MaxFps 0 and nothing else running on the PC (the CPU lines
+# show every logical CPU's load, so another game running spoils the numbers). Each setting twice, interleaved.
+p0_a|steps-fight9.txt|test_room_foes=9;perf_log_seconds=5;log_frames=0;cpu_place=0;cpu_no_throttle=0
+p1_a|steps-fight9.txt|test_room_foes=9;perf_log_seconds=5;log_frames=0;cpu_place=1;cpu_no_throttle=0
+p2_a|steps-fight9.txt|test_room_foes=9;perf_log_seconds=5;log_frames=0;cpu_place=2;cpu_no_throttle=0
+p2w_a|steps-fight9.txt|test_room_foes=9;perf_log_seconds=5;log_frames=0;cpu_place=2;cpu_place_workers_off=0;cpu_no_throttle=0
+nt_a|steps-fight9.txt|test_room_foes=9;perf_log_seconds=5;log_frames=0;cpu_place=0;cpu_no_throttle=1
+p0_b|steps-fight9.txt|test_room_foes=9;perf_log_seconds=5;log_frames=0;cpu_place=0;cpu_no_throttle=0
+p1_b|steps-fight9.txt|test_room_foes=9;perf_log_seconds=5;log_frames=0;cpu_place=1;cpu_no_throttle=0
+p2_b|steps-fight9.txt|test_room_foes=9;perf_log_seconds=5;log_frames=0;cpu_place=2;cpu_no_throttle=0
+p2w_b|steps-fight9.txt|test_room_foes=9;perf_log_seconds=5;log_frames=0;cpu_place=2;cpu_place_workers_off=0;cpu_no_throttle=0
+nt_b|steps-fight9.txt|test_room_foes=9;perf_log_seconds=5;log_frames=0;cpu_place=0;cpu_no_throttle=1

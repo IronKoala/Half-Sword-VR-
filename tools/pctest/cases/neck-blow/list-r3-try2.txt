@@ -1,0 +1,5 @@
+# r3 try 2: raise the aim harder
+flat_neck_hi35|steps-flat_neck_hi35.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1
+flat_neck_hi40|steps-flat_neck_hi40.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1
+flat_neck_hi30|steps-flat_neck_hi30.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1
+flat_neck_hieach35|steps-flat_neck_hieach35.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1

@@ -1,0 +1,6 @@
+# Thread puhxap: neck snap flat vs VR. Same blows as grip-blow (side cuts into a passive tier-0 foe at 70/45 cm, 72 fps), his Neck Health
+# reset with his health; every contact's Neck Health change logged per swing.
+flat_70|steps-flat_70_72.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1
+flat_45|steps-flat_45_72.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1
+vr_70|steps-vr_70_72.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1
+vr_45|steps-vr_45_72.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1

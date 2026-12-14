@@ -1,0 +1,3 @@
+# Round 7: recheck on the merged build (claude/project-thread-tkupy4 66973265 = installed 0A2F9D31 + the finger fix).
+heavy_look|steps-heavy_look.txt|test_room_foes=0;log_wrap=1
+sword_look|steps-sword_look.txt|test_room_foes=0;log_wrap=1

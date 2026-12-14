@@ -1,0 +1,7 @@
+# fresh
+# capsule_take on (round 26): vr: foot cut alone (hold trace)
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+0.9:hsvr.capsule_take 1
+2.0:hsvr.player_dismember custom foot_r 11 DM+Sphere+Foot_R+ 1 10
+6.0:hsvr.expect leg_health_r <= 0.5 cut foot: leg held at 0

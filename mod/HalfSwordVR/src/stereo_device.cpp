@@ -1,6 +1,7 @@
 #include "stereo_device.hpp"
 
 #include "config.hpp"
+#include "cpu_threads.hpp"
 #include "engine_texture.hpp"
 #include "log.hpp"
 #include "ue_abi.hpp"
@@ -59,12 +60,9 @@ namespace hsvr
             if (!g_view.valid) return;
             g_view.pose = pose;
             if (shared().recenter_requested.exchange(false)) vr_set_recenter_from(pose);
+            if (!vr_recenter().valid) vr_set_recenter_from(pose);
+            vr_recenter_follow_standing(pose, now_seconds());
             g_view.recenter = vr_recenter();
-            if (!g_view.recenter.valid)
-            {
-                vr_set_recenter_from(pose);
-                g_view.recenter = vr_recenter();
-            }
 
             g_view.base_yaw = camera_rotation.Yaw;
             g_view.base_pitch = 0.0;
@@ -197,7 +195,13 @@ namespace hsvr
             }
             uint8_t GetActualColorSwapchainFormat() const override { return 0; }
             int32_t AcquireColorTexture() override { return -1; }
-            bool AllocateDepthTexture(uint32_t, uint32_t, uint32_t, uint8_t, uint32_t, uint64_t, uint64_t, void*, void*, uint32_t) override { return false; }
+            bool AllocateDepthTexture(uint32_t, uint32_t SizeX, uint32_t SizeY, uint8_t Format, uint32_t, uint64_t, uint64_t, void* OutTargetable,
+                                      void* OutShaderResource, uint32_t NumSamples) override
+            {
+                // Asked every frame the engine draws the eyes. Handing back the mod's own texture means the engine
+                // draws its scene depth into it, and the presenter can send that depth to the headset (xr_depth).
+                return vr_render_thread_depth_texture(SizeX, SizeY, Format, NumSamples, OutTargetable, OutShaderResource);
+            }
             bool AllocateShadingRateTexture(uint32_t, uint32_t, uint32_t, uint8_t, uint32_t, uint64_t, uint64_t, void*, void*) override { return false; }
             bool HDRGetMetaDataForStereo(void*, void*, bool&) override { return false; }
             bool ReconfigureForShaderPlatform(uint32_t) override { return false; }
@@ -247,6 +251,7 @@ namespace hsvr
 
             void SetFinalViewRect(ue::FRHICommandListImmediate&, const int32_t ViewIndex, const ue::FIntRect& FinalViewRect) override
             {
+                hsvr::cpu::note_render_thread();
                 vr_render_thread_view_rect(ViewIndex, FinalViewRect.MinX, FinalViewRect.MinY, FinalViewRect.MaxX, FinalViewRect.MaxY);
             }
 
@@ -321,6 +326,7 @@ namespace hsvr
                 m.M[2][2] = 0.0;
                 m.M[2][3] = 1.0;
                 m.M[3][2] = z_near;
+                shared().depth_near_m.store(z_near / (g_view.cm_per_metre > 1.0 ? g_view.cm_per_metre : 100.0));
                 return m;
             }
 
@@ -387,7 +393,7 @@ namespace hsvr
 
         int override_mode = shared().separate_override.load();
         bool asked = override_mode < 0 ? config().separate_render_target : override_mode != 0;
-        if (config().dev_fake_headset) asked = false; // the pretend headset shows both eyes in the window
+        if (config().dev_fake_headset) asked = config().dev_fake_depth; // the pretend headset shows both eyes in the window
         bool want_separate = asked && shared().eye_width.load() > 0 && shared().eye_height.load() > 0 && !engine_texture_unavailable();
         if (want_separate != g_separate.load())
         {
@@ -430,6 +436,22 @@ namespace hsvr
         Quat base = rot_to_quat(g_view.base_pitch, base_yaw, 0.0); // the eyes' own tilt (mouse look on mouse and keyboard)
         location = anchor + base.rotate(relative);
         rotation = (base * relative_rotation).normalized();
+        return true;
+    }
+
+    bool stereo_latched_head(XrPoseRaw& head)
+    {
+        if (!g_view.valid || !g_view.pose.valid) return false;
+        // The same head the frame-start read makes (vr_game_frame_start), from the eyes the views use.
+        const XrEyeRaw& a = g_view.pose.eye[0];
+        const XrEyeRaw& b = g_view.pose.eye[1];
+        head.px = (a.px + b.px) * 0.5f;
+        head.py = (a.py + b.py) * 0.5f;
+        head.pz = (a.pz + b.pz) * 0.5f;
+        head.qx = a.qx;
+        head.qy = a.qy;
+        head.qz = a.qz;
+        head.qw = a.qw;
         return true;
     }
 

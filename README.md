@@ -13,7 +13,7 @@ A native VR mod for Half Sword (Unreal Engine 5.4), written from scratch as a UE
 **Body and movement**
 - Willie's body follows you: his spine bends and his body turns to stay under the headset, leaning, crouching, and feet that step and plant on the floor.
 - Stick walking through the game's own movement (weight, stamina and leg injuries still slow you), smooth or snap turning.
-- VR controls: arm-swing sprint (or left stick click), crouch toggle, kick, jump and slow motion.
+- VR controls: arm-swing sprint (or left stick click), crouch toggle, kick, jump, slow motion and surrender.
 
 **Hands and weapons**
 - Physics hold: one physics joint per hand, the weapon's own weight and your strength make it lag and sag, and a two-handed hold shares the weapon's weight between both hands.
@@ -55,6 +55,7 @@ Steam Frame names first; the Touch/Index button is in brackets where it differs.
 | Weapon wheel | Left D-pad Down (left X) |
 | Flip grip | Left D-pad Up (tap left Y) |
 | Bug marker | Hold left D-pad Left (hold left Y; left B on Index) |
+| Surrender / continue after a win (the game's G) | Hold right A |
 | Game menu | View (left menu) |
 
 Every control can be changed in the ini (section 8, "Crouch, kick, jump, slow motion").

@@ -1,0 +1,5 @@
+# puhxap r5 (2026-12-14): two_hand_head_70 alone, 4 times, each in its own launch (-Fresh)
+thh70_a|steps-two_hand_head_70.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+thh70_b|steps-two_hand_head_70.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+thh70_c|steps-two_hand_head_70.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+thh70_d|steps-two_hand_head_70.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar

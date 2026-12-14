@@ -1,0 +1,5 @@
+case,run,launch,case_in_launch,passed,failed,result,seconds,spawn,replays,min_fps
+flat_70,shared,1,1,12,0,pass,22,722 442,,66.8
+flat_45,shared,2,1,12,0,SLOW,22,945 490,,38.3
+vr_70,shared,3,1,11,0,pass,23,923 927,,69.7
+vr_45,shared,4,1,11,0,pass,22,433 708,,69.1

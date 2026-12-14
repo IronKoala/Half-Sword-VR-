@@ -1,0 +1,72 @@
+# Grip/handle blows flat vs VR (Dec 13 marker 5: a handle hit to the head took consciousness 95 -> 25, and one
+# frame often carried 10-30 contacts on neighbouring neck/head bones, each counted). FLAT: the plain game on mouse
+# and keyboard, Knight sword, attack held with side cuts (Left_Mouse +-8) into a passive tier-0 foe held at 45 cm,
+# frame rate capped at 36. Read every "Weapon blow (flat)" line: part, bone, velocity, impulse, what it took, and
+# how many contacts of one frame counted.
+# fresh
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:t.MaxFPS 36
+0.8:hsvr.player_immortal
+1.0:hsvr.input_mode keyboard
+1.1:hsvr.pawn_set Muscle Rate 0.5
+2.0:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 3
+3.0:hsvr.wait held_r = 1 3 0 the sword is in the right hand
+5:hsvr.foe_front 45
+5.3:hsvr.mark
+7.0:hsvr.expect input_kbm = 1 on mouse and keyboard
+8:hsvr.input Right_Guard_Axis 1 9
+8.30:hsvr.input Left_Mouse 8 0.3
+8.32:hsvr.foe_front 45
+8.33:hsvr.foe_set Health 100
+8.34:hsvr.foe_set Consciousness 100
+8.60:hsvr.input Left_Mouse -8 0.3
+8.90:hsvr.input Left_Mouse 8 0.3
+9.20:hsvr.input Left_Mouse -8 0.3
+9.22:hsvr.foe_front 45
+9.23:hsvr.foe_set Health 100
+9.24:hsvr.foe_set Consciousness 100
+9.50:hsvr.input Left_Mouse 8 0.3
+9.80:hsvr.input Left_Mouse -8 0.3
+10.10:hsvr.input Left_Mouse 8 0.3
+10.12:hsvr.foe_front 45
+10.13:hsvr.foe_set Health 100
+10.14:hsvr.foe_set Consciousness 100
+10.40:hsvr.input Left_Mouse -8 0.3
+10.70:hsvr.input Left_Mouse 8 0.3
+11.00:hsvr.input Left_Mouse -8 0.3
+11.02:hsvr.foe_front 45
+11.03:hsvr.foe_set Health 100
+11.04:hsvr.foe_set Consciousness 100
+11.30:hsvr.input Left_Mouse 8 0.3
+11.60:hsvr.input Left_Mouse -8 0.3
+11.90:hsvr.input Left_Mouse 8 0.3
+11.92:hsvr.foe_front 45
+11.93:hsvr.foe_set Health 100
+11.94:hsvr.foe_set Consciousness 100
+12.20:hsvr.input Left_Mouse -8 0.3
+12.50:hsvr.input Left_Mouse 8 0.3
+12.80:hsvr.input Left_Mouse -8 0.3
+12.82:hsvr.foe_front 45
+12.83:hsvr.foe_set Health 100
+12.84:hsvr.foe_set Consciousness 100
+13.10:hsvr.input Left_Mouse 8 0.3
+13.40:hsvr.input Left_Mouse -8 0.3
+13.70:hsvr.input Left_Mouse 8 0.3
+13.72:hsvr.foe_front 45
+13.73:hsvr.foe_set Health 100
+13.74:hsvr.foe_set Consciousness 100
+14.00:hsvr.input Left_Mouse -8 0.3
+14.30:hsvr.input Left_Mouse 8 0.3
+14.60:hsvr.input Left_Mouse -8 0.3
+14.62:hsvr.foe_front 45
+14.63:hsvr.foe_set Health 100
+14.64:hsvr.foe_set Consciousness 100
+14.90:hsvr.input Left_Mouse 8 0.3
+15.20:hsvr.input Left_Mouse -8 0.3
+16.00:hsvr.expect blows >= 0 (record) your weapon's blows on him
+16.00:hsvr.expect grip_blows >= 0 (record) of those by the grip, guard or pommel
+16.00:hsvr.expect blow_batch_max >= 0 (record) most blows of one frame that each took something
+16.00:hsvr.expect blow_max_dcons >= 0 (record) most consciousness one blow took
+16.00:hsvr.expect foe_cons >= 0 (record) his consciousness at the end
+16.00:hsvr.expect foe_health >= 0 (record) his health at the end
+16.50:quit

@@ -1,0 +1,13 @@
+# 5r52lg round 8 (2026-12-13): palm onto his skin on flat's arm spring (mod fix), lagging fake hand brought back (rig).
+quick_weak|steps-quick_weak.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+quick_strong|steps-quick_strong.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+two_hand_head_70|steps-two_hand_head_70.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+two_hand_head|steps-two_hand_head_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+quick_weak_b|steps-quick_weak.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+quick_strong_b|steps-quick_strong.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+two_hand_head_70_b|steps-two_hand_head_70.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+one_hand_wrench|steps-one_hand_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck_deep|steps-grab_neck_deep.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck10|../grab-flip/steps-grab_neck10.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+chest10|../grab-flip/steps-grab_chest10.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+neck_drag|../ground-neck/steps-neck_drag.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar

@@ -1,0 +1,6 @@
+# Round 34 (fyu1tc): posed lock fix: arm cases + cut-off forearm (3 runs)
+r34_vr_arm_cut_1|steps-r34_vr_arm_cut_trace.txt
+r34_vr_arm_cut_2|steps-r34_vr_arm_cut_trace.txt
+r34_vr_arm_cut_3|steps-r34_vr_arm_cut_trace.txt
+r34_arm_low_health|steps-arm_low_health.txt
+r34_arm_broken_swing|steps-arm_broken_swing.txt

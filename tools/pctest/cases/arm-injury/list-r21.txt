@@ -1,0 +1,6 @@
+# Round 21 (fyu1tc): does the VR forearm copy fall because the game's hold breaks under the kinematic stump? Per-tick hold trace.
+r21_flat_arm_cut|steps-r19_flat_arm_cut.txt
+r21_vr_arm_cut_1|steps-arm_cut.txt
+r21_vr_arm_cut_2|steps-arm_cut.txt
+r21_vr_arm_cut_unbreakable_1|steps-r21_vr_arm_cut_unbreakable.txt
+r21_vr_arm_cut_unbreakable_2|steps-r21_vr_arm_cut_unbreakable.txt

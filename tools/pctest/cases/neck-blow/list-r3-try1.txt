@@ -1,0 +1,5 @@
+# r3 try 1: which flat aim reaches his neck
+flat_neck_up45|steps-flat_neck_up45.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1
+flat_neck_up35|steps-flat_neck_up35.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1
+flat_neck_dn45|steps-flat_neck_dn45.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1
+flat_neck_vert45|steps-flat_neck_vert45.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1

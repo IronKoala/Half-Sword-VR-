@@ -1,0 +1,14 @@
+# fresh
+# Surrender (surrender_input 1): right A held past kick_tap_s presses the game's own G until let go. Held 3 s with the
+# fight still on, he gives up as with G held in flat (about 2 s at full health).
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.fake_head_pose 1
+2.0:hsvr.mark
+2.0:hsvr.expect var:Give_Up = 0 not given up before
+2.0:hsvr.expect var:Health >= 0 (record) his health (the hold's length follows it)
+2.2:hsvr.press_a 1
+5.55:hsvr.expect surrender_presses = 1 one G press sent
+5.55:hsvr.expect var:Give_Up = 1 A held 3.35 s: he gave up (the game's own surrender)
+5.55:hsvr.expect move_slomo = 0 a hold is no slow-motion tap
+5.6:hsvr.press_a 0

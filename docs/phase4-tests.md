@@ -118,13 +118,13 @@ The game's menus take only the mouse and keyboard (no focus or gamepad navigatio
 
 - **Pointer:** while a menu is up, point either controller at the floating panel. A dot shows where it lands and the Windows mouse pointer moves to that spot in the game window. The trigger is the left mouse button (held = drag, for sliders); the controller buzzes on each click. The right hand points unless only the left is on the panel. Log line: "Pointer: ... clicks the panel at".
 - **Pause:** the left menu button is Escape, held while you hold it: it opens the pause menu, and holding it closes the pause menu like holding Escape does. Log lines: "Menu: left menu button down/up".
-- **"Hold G to continue":** after a won fight, hold right A for 1 s. The mod calls the player's VO Deescalate, which is what the game's held Talk (G) calls after a win (UI_WIN, then the Next Fight menu, which you click with the pointer). It only does this while the GameMode's "Match Won" is set and his "Player Match End" is not, because G itself also surrenders (held when the fight is not won) and bites (double press). Holding A at any other time does nothing and logs why. Log line: "Menu: A held".
+- **Right A = the game's G (surrender / continue):** a short tap of right A is slow motion; held past `kick_tap_s` it presses the game's own G (its Talk input events, pressed and released as the key does) until you let go. The game then does what held G does: after a won fight it continues (UI_WIN, then the Next Fight menu, which you click with the pointer); during a fight, held about 2 s at full health (less when hurt, sooner when down) he gives up; pressed again after giving up takes it back. `surrender_input 2` puts G on Steam Frame left D-pad Right instead (taps insult, two quick presses bite). Log lines: "Surrender:".
 
 | Setting | Default | What it does |
 |---|---|---|
 | `ui_pointer` | 1 | The controller pointer and trigger click on the panel. |
-| `menu_buttons` | 1 | Left menu button = Escape; right A held = continue after a win. |
-| `menu_continue_hold_s` | 1.0 | How long right A is held to continue. |
+| `menu_buttons` | 1 | Left menu button = Escape. |
+| `surrender_input` | 1 | The game's G (surrender / continue): 1 = hold right A, 2 = left D-pad Right, 0 = off. |
 
 ## Unattended test tools (dev_script steps)
 
@@ -185,7 +185,6 @@ The grip settings in the ini (pose_grip_*) are re-read every second during a run
 
 | Setting | Default | What it does |
 |---|---|---|
-| `pose_crouch_keep_leg_ik` | 1 | The animation's kneel and falling leg branches (every Kneel flag and Free Fall Rate in ABP_Willie's own copy) are kept off each frame, so the legs stay on the leg IK. The log line "Crouch: kept off in the animation" lists what was found; "the animation wanted canned legs" shows when the game tried. The pawn's own values are not touched. |
 | `pose_player_no_kneel` | 1 | No knockdowns for your player. His own R/L Kneel and R/L Kneel Falling are kept off and Legs Tonus Far Step kept at 1, just before and after his tick. The game read a bent, leaning VR pose as kneel-falling, fired its Kneel Event, and while kneeling it cut leg tonus (and the pelvis drive) to 0, so the body sank about 60 cm and stayed down. "Knees: kept off" is logged once; "Knees: the game wanted your player down" (at most once a second) shows each time it tried. Enemies are not touched; stamina and leg injuries work as before. |
 | `pose_capsule_floor_clamp` | 1 | When the game drops the capsule more than 20 cm in a tick (its foot-trace miss drop is ~77 cm), it is kept no more than 15 cm below its standing height over the floor under it. Only on such a drop, since the floor trace can land on a loose shield. Logged as "Capsule: the game put it ... into the floor". |
 | `pose_hold_wrist_free_deg` / `pose_hold_wrist_stop_deg` / `pose_hold_wrist_stop_torque` | 25 / 50 / 250 | The wrist's end stop: within 25° of the hand the item is turned only with the wrist's strength (`pose_hold_max_torque`), so a long weapon held at its end droops; from 25° to 50° the limit rises to 250 N m (times his strength), so a stopped swing doesn't carry a short sword on past the hand. |

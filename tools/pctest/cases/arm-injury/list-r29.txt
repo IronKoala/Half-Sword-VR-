@@ -1,0 +1,4 @@
+# Round 29 (fyu1tc): cut-off forearm with capsule_take + speeds zeroed once / teleported in place each frame / both
+r29_vr_arm_take_once|steps-r29_vr_arm_take_once.txt
+r29_vr_arm_teleport|steps-r29_vr_arm_teleport.txt
+r29_vr_arm_take_teleport|steps-r29_vr_arm_take_teleport.txt

@@ -1,0 +1,3 @@
+# Round 31 (fyu1tc): cut-off forearm with his bodies told kinematic every frame / gravity off
+r31_vr_arm_reassert|steps-r31_vr_arm_reassert.txt
+r31_vr_arm_nograv|steps-r31_vr_arm_nograv.txt

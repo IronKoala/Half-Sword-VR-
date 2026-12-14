@@ -1,0 +1,45 @@
+# Heavy pavise strapped on the RIGHT forearm (start-loadout set-up), the right fist on its handle (squeeze + trigger), three real
+# punches (hsvr.arm_move 16) through the passive foe held in front, then still. mount_slide_r = how far the shield's place slid from
+# the strap's own; mount_strap_off_r = the shield off the strap's own place on the drawn forearm (the gap you see). Both must stay
+# near what the grip set (the palm-to-handle distance, a few cm) and not grow with the punches.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.6:hsvr.expect room_foes = 1 the one passive foe
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+1.9:hsvr.expect held_r = 0 right hand empty (the test room starts him with a crossbow)
+1.95:hsvr.pawn_set Muscle Rate 0
+1.95:hsvr.passport_set Weight 0
+1.95:hsvr.passport_set Height 0
+1.96:hsvr.player_event Set Character Height
+1.97:hsvr.pawn_call Event Gain Muscle
+2.0:hsvr.arm_move 1
+3.0:hsvr.give_weapon loadout right /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Heavy.Shield_Pavise_Heavy_C
+3.1:hsvr.wait mount_off_r >= 0 2 0 strapped on the right forearm
+3.2:hsvr.foe_front 80
+3.5:hsvr.trigger 1 1
+3.55:hsvr.squeeze 1 1
+4.4:hsvr.expect mount_handle_r = 1 the right fist is on a handle of the strapped shield
+4.5:hsvr.expect mount_slide_r >= 0 (record) slide set by the grip, cm
+4.5:hsvr.expect mount_strap_off_r >= 0 (record) shield off the strap's place after the grip, cm
+4.6:hsvr.foe_front 80
+4.9:hsvr.stick 0 1
+5.0:hsvr.wait foe_dist < 70 4 0 walked up to him
+5.1:hsvr.stick -9 0
+5.6:hsvr.expect foe_dist < 95 he stands within reach (actor to actor, cm)
+5.6:hsvr.arm_move 16
+7.15:hsvr.expect mount_slide_r >= 0 (record) in the first punch's contact: slide, cm
+7.15:hsvr.expect mount_strap_off_r >= 0 (record) in contact: shield off the strap's place, cm
+9.35:hsvr.expect mount_slide_r >= 0 (record) second punch: slide, cm
+11.55:hsvr.expect mount_slide_r >= 0 (record) third punch: slide, cm
+12.2:hsvr.arm_move 1
+12.6:hsvr.expect mount_handle_r = 1 still gripped
+13.6:hsvr.expect mount_slide_r < 10 after the punches, still: the place has not wound off the forearm, cm
+13.6:hsvr.expect mount_strap_off_r < 12 after the punches, still: the shield sits on the forearm (at most the grip's slide), cm
+13.7:hsvr.replay_mark
+13.8:hsvr.squeeze 1 0
+13.8:hsvr.trigger 1 0
+14.8:hsvr.expect mount_strap_off_r < 6 let go: back on the strap's place, cm
+15.2:quit

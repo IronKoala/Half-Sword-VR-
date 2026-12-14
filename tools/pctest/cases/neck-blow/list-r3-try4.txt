@@ -1,0 +1,5 @@
+# r3 try 4: three times the side cuts per launch
+flat_neck_long35|steps-flat_neck_long35.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1
+flat_neck_long37|steps-flat_neck_long37.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1
+flat_neck_long36|steps-flat_neck_long36.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1
+flat_neck_long34|steps-flat_neck_long34.txt|test_room_foes=1;test_room_tier=0;log_body_hits=1;stab_log=1

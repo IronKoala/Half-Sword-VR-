@@ -1,0 +1,270 @@
+[   26.816] [t34176] Script: 19 s: hsvr.foe_bone_at_hand 1 8 head (09:22:24.923 UTC)
+[   26.816] [t34176] Script: hsvr.foe_bone_at_hand 1 head : Willie_BP_C_2147481982 bone point now (692, 474, 135), hand at (692, 474, 135)
+[   26.822] [t34176] Hit buzz: right lowerarm_r hit Willie_BP_C_2147481982 (CharacterMesh0 bone neck_01), 5.4 m/s, intensity 0.48, volume 0.98
+[   26.822] [t34176] Hit buzz: right hand_r hit Willie_BP_C_2147481982 (CharacterMesh0 bone neck_02), 10.2 m/s, intensity 1.00, volume 0.60
+[   26.857] [t34176] Script: 19 s: hsvr.foe_freeze 1 (09:22:24.965 UTC)
+[   26.858] [t34176] Script: hsvr.foe_freeze 1: Willie_BP_C_2147481982, pelvis (692, 472, 82)
+[   26.885] [t34176] Script: hsvr.player_hold: player put back 7.2 cm
+[   26.913] [t34176] Script: 19 s: hsvr.foe_bone_at_hand 1 8 head (09:22:25.020 UTC)
+[   26.913] [t34176] Script: hsvr.foe_bone_at_hand 1 head : Willie_BP_C_2147481982 bone point now (691, 478, 136), hand at (691, 478, 136)
+[   27.010] [t34176] Script: 19 s: hsvr.hand_to_foe_bone 0 25 head 9 follow (09:22:25.118 UTC)
+[   27.010] [t34176] Script: hsvr.hand_to_foe_bone 0 25.0 head (follows until it holds): hand moved (-24.5, -5.9, 6.0) cm
+[   27.010] [t34176] Script: 19 s: hsvr.hand_to_foe_bone 1 25 head 9 follow (09:22:25.118 UTC)
+[   27.011] [t34176] Script: hsvr.hand_to_foe_bone 1 25.0 head (follows until it holds): hand moved (-11.4, -1.4, 14.5) cm
+[   27.011] [t34176] Pose: wrists: left twist 30 deg, bend 68 deg; right twist -54 deg, bend 40 deg (twist before the forearm's share)
+[   27.024] [t34176] Script: fake hand 0 to the foe's head: grab point 0.2 cm from where it should be, 15.4 cm from its collision, shift (-24, -6, 6) cm, player at (722, 442), foe bone at (715, 485, 148)
+[   27.024] [t34176] Script: fake hand 1 to the foe's head: grab point 0.9 cm from where it should be, 17.1 cm from its collision, shift (-11, -1, 14) cm, player at (722, 442), foe bone at (666, 477, 148)
+[   27.030] [t34176] Grip: holder Willie_BP_C_2147481957.PhysicsHandle LowerBody = PhysicsHandle LowerBody (PhysicsHandleComponent) X motion nan: grabs SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147481957.CharacterMesh0
+[   27.030] [t34176] Grip: holder Willie_BP_C_2147481957.PhysicsHandle UpperBody = PhysicsHandle UpperBody (PhysicsHandleComponent) X motion nan: grabs SkeletalMeshComponent /Game/Maps/Arenas/Map_Arena_Cellar.Map_Arena_Cellar:PersistentLevel.Willie_BP_C_2147481957.CharacterMesh0
+[   27.038] [t34176] Fist trace 0.011 s: right weapon Weapon_Fists_C_2147481410, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 88
+[   27.052] [t34176] Fist trace 0.025 s: right weapon Weapon_Fists_C_2147481410, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 88
+[   27.066] [t34176] Fist trace 0.039 s: right weapon Weapon_Fists_C_2147481410, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   27.080] [t34176] Fist trace 0.053 s: right weapon Weapon_Fists_C_2147481410, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 87
+[   27.094] [t34176] Fist trace 0.067 s: right weapon Weapon_Fists_C_2147481410, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 86
+[   27.108] [t34176] Fist trace 0.081 s: right weapon Weapon_Fists_C_2147481410, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 86
+[   27.121] [t34176] Fist trace 0.095 s: right weapon Weapon_Fists_C_2147481410, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 85
+[   27.135] [t34176] Fist trace 0.109 s: right weapon Weapon_Fists_C_2147481410, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 85
+[   27.135] [t34176] Script: fake hand 0 to the foe's head: grab point 2.6 cm from where it should be, 16.0 cm from its collision, shift (-23, -4, 4) cm, player at (722, 442), foe bone at (715, 485, 148)
+[   27.136] [t34176] Script: fake hand 1 to the foe's head: grab point 0.6 cm from where it should be, 17.2 cm from its collision, shift (-11, 0, 16) cm, player at (722, 442), foe bone at (666, 477, 148)
+[   27.149] [t34176] Fist trace 0.122 s: right weapon Weapon_Fists_C_2147481410, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 84
+[   27.163] [t34176] Fist trace 0.136 s: right weapon Weapon_Fists_C_2147481410, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 84
+[   27.177] [t34176] Fist trace 0.150 s: right weapon Weapon_Fists_C_2147481410, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 83
+[   27.191] [t34176] Fist trace 0.164 s: right weapon Weapon_Fists_C_2147481410, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 83
+[   27.205] [t34176] Fist trace 0.178 s: right weapon Weapon_Fists_C_2147481410, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 82
+[   27.219] [t34176] Fist trace 0.192 s: right weapon Weapon_Fists_C_2147481410, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 82
+[   27.232] [t34176] Fist trace 0.206 s: right weapon Weapon_Fists_C_2147481410, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 82
+[   27.246] [t34176] Fist trace 0.220 s: right weapon Weapon_Fists_C_2147481410, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 81
+[   27.246] [t34176] Script: fake hand 0 to the foe's head: grab point 0.9 cm from where it should be, 15.5 cm from its collision, shift (-23, -8, 6) cm, player at (722, 442), foe bone at (714, 485, 148)
+[   27.247] [t34176] Script: fake hand 1 to the foe's head: grab point 0.4 cm from where it should be, 17.1 cm from its collision, shift (-12, 0, 17) cm, player at (722, 442), foe bone at (666, 477, 148)
+[   27.260] [t34176] Fist trace 0.233 s: right weapon Weapon_Fists_C_2147481410, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 81
+[   27.274] [t34176] Fist trace 0.247 s: right weapon Weapon_Fists_C_2147481410, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 80
+[   27.275] [t34176] Pose: wrists: left twist 72 deg, bend 75 deg; right twist -64 deg, bend 35 deg (twist before the forearm's share)
+[   27.288] [t34176] Fist trace 0.261 s: right weapon Weapon_Fists_C_2147481410, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 80
+[   27.302] [t34176] Fist trace 0.275 s: right weapon Weapon_Fists_C_2147481410, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 80
+[   27.316] [t34176] Fist trace 0.289 s: right weapon Weapon_Fists_C_2147481410, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 79
+[   27.330] [t34176] Fist trace 0.303 s: right weapon Weapon_Fists_C_2147481410, Fist Spawned 1, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 79
+[   27.344] [t34176] Fist trace 0.317 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 79
+[   27.357] [t34176] Fist trace 0.331 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 78
+[   27.358] [t34176] Script: fake hand 0 to the foe's head: grab point 0.7 cm from where it should be, 15.7 cm from its collision, shift (-24, -10, 7) cm, player at (722, 442), foe bone at (714, 485, 148)
+[   27.358] [t34176] Script: fake hand 1 to the foe's head: grab point 0.3 cm from where it should be, 17.4 cm from its collision, shift (-13, 0, 17) cm, player at (722, 442), foe bone at (666, 476, 148)
+[   27.371] [t34176] Fist trace 0.345 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 78
+[   27.385] [t34176] Fist trace 0.359 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 78
+[   27.399] [t34176] Fist trace 0.372 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 78
+[   27.399] [t34176] Script: 20 s: hsvr.hand_to_foe_bone 0 25 head 9 follow (09:22:25.507 UTC)
+[   27.400] [t34176] Script: hsvr.hand_to_foe_bone 0 25.0 head (follows until it holds): hand moved (-0.3, -0.5, 0.3) cm
+[   27.400] [t34176] Script: 20 s: hsvr.hand_to_foe_bone 1 25 head 9 follow (09:22:25.507 UTC)
+[   27.400] [t34176] Script: hsvr.hand_to_foe_bone 1 25.0 head (follows until it holds): hand moved (-0.2, -0.2, -0.1) cm
+[   27.413] [t34176] Fist trace 0.386 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 78
+[   27.427] [t34176] Fist trace 0.400 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[   27.441] [t34176] Fist trace 0.414 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[   27.455] [t34176] Fist trace 0.428 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[   27.468] [t34176] Fist trace 0.442 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[   27.469] [t34176] Script: fake hand 0 to the foe's head: grab point 3.1 cm from where it should be, 16.1 cm from its collision, shift (-26, -12, 12) cm, player at (722, 442), foe bone at (714, 484, 148)
+[   27.469] [t34176] Script: fake hand 1 to the foe's head: grab point 0.3 cm from where it should be, 16.6 cm from its collision, shift (-14, -0, 16) cm, player at (722, 442), foe bone at (665, 476, 148)
+[   27.482] [t34176] Fist trace 0.456 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[   27.496] [t34176] Fist trace 0.470 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[   27.510] [t34176] Fist trace 0.484 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[   27.524] [t34176] Fist trace 0.497 s: right weapon none, Fist Spawned 0, Grabbed 0, Grab Target Found 0, Hand Active 0, GripType_Current 0, Free Fall Rate 0.00, Consciousness 77
+[   27.525] [t34176] Pose: wrists: left twist -34 deg, bend 72 deg; right twist -63 deg, bend 35 deg (twist before the forearm's share)
+[   27.580] [t34176] Script: fake hand 0 to the foe's head: grab point 1.2 cm from where it should be, 17.5 cm from its collision, shift (-26, -12, 10) cm, player at (722, 442), foe bone at (714, 484, 148)
+[   27.580] [t34176] Script: fake hand 1 to the foe's head: grab point 0.3 cm from where it should be, 17.1 cm from its collision, shift (-15, -1, 16) cm, player at (722, 442), foe bone at (665, 476, 148)
+[   27.608] [t34176] Script: 20 s: hsvr.hand_to_foe_bone 0 18 head 9 follow (09:22:25.716 UTC)
+[   27.608] [t34176] Script: hsvr.hand_to_foe_bone 0 18.0 head (follows until it holds): hand moved (-6.8, -2.4, -1.3) cm
+[   27.608] [t34176] Script: 20 s: hsvr.hand_to_foe_bone 1 18 head 9 follow (09:22:25.716 UTC)
+[   27.608] [t34176] Script: hsvr.hand_to_foe_bone 1 18.0 head (follows until it holds): hand moved (6.6, 0.1, -1.0) cm
+[   27.691] [t34176] Script: fake hand 0 to the foe's head: grab point 3.8 cm from where it should be, 13.4 cm from its collision, shift (-39, -17, 8) cm, player at (722, 442), foe bone at (707, 482, 147)
+[   27.691] [t34176] Script: fake hand 1 to the foe's head: grab point 0.3 cm from where it should be, 12.0 cm from its collision, shift (-9, -1, 15) cm, player at (722, 442), foe bone at (672, 476, 147)
+[   27.760] [t34176] Script: 20 s: hsvr.foe_bone_at_hand 1 8 head (09:22:25.868 UTC)
+[   27.761] [t34176] Script: hsvr.foe_bone_at_hand 1 head : Willie_BP_C_2147481982 bone point now (680, 476, 146), hand at (680, 476, 146)
+[   27.789] [t34176] Pose: wrists: left twist -54 deg, bend 56 deg; right twist -66 deg, bend 39 deg (twist before the forearm's share)
+[   27.802] [t34176] Script: fake hand 0 to the foe's head: grab point 10.4 cm from where it should be, 16.0 cm from its collision, shift (-53, -17, 14) cm, player at (722, 442), foe bone at (697, 481, 158)
+[   27.802] [t34176] Script: fake hand 1 to the foe's head: grab point 6.1 cm from where it should be, 5.3 cm from its collision, shift (-15, -1, 20) cm, player at (722, 442), foe bone at (662, 475, 158)
+[   27.816] [t34176] Script: 20 s: hsvr.hand_to_foe_bone 0 12 head 9 follow (09:22:25.924 UTC)
+[   27.816] [t34176] Script: hsvr.hand_to_foe_bone 0 12.0 head (follows until it holds): hand moved (-10.3, 1.4, 4.7) cm
+[   27.816] [t34176] Script: 20 s: hsvr.hand_to_foe_bone 1 12 head 9 follow (09:22:25.924 UTC)
+[   27.816] [t34176] Script: hsvr.hand_to_foe_bone 1 12.0 head (follows until it holds): hand moved (3.1, 0.0, 2.0) cm
+[   27.913] [t34176] Script: fake hand 0 to the foe's head: grab point 2.5 cm from where it should be, 5.3 cm from its collision, shift (-68, -22, 25) cm, player at (722, 442), foe bone at (691, 479, 157)
+[   27.913] [t34176] Script: fake hand 1 to the foe's head: grab point 0.2 cm from where it should be, 3.0 cm from its collision, shift (-14, -1, 24) cm, player at (722, 442), foe bone at (668, 475, 157)
+[   28.011] [t34176] Script: 20 s: hsvr.hand_to_foe_bone 0 9 head 9 follow (09:22:26.118 UTC)
+[   28.011] [t34176] Script: hsvr.hand_to_foe_bone 0 9.0 head (follows until it holds): hand moved (-3.0, -2.8, -0.2) cm
+[   28.011] [t34176] Script: 20 s: hsvr.hand_to_foe_bone 1 9 head 9 follow (09:22:26.118 UTC)
+[   28.011] [t34176] Script: hsvr.hand_to_foe_bone 1 9.0 head (follows until it holds): hand moved (2.8, 0.1, -0.5) cm
+[   28.024] [t34176] Script: fake hand 0 to the foe's head: grab point 0.1 cm from where it should be, 1.0 cm from its collision, shift (-71, -31, 27) cm, player at (722, 442), foe bone at (689, 478, 157)
+[   28.024] [t34176] Script: fake hand 1 to the foe's head: grab point 0.0 cm from where it should be, 0.2 cm from its collision, shift (-11, -1, 23) cm, player at (722, 442), foe bone at (671, 475, 156)
+[   28.052] [t34176] Pose: wrists: left twist -55 deg, bend 54 deg; right twist -73 deg, bend 39 deg (twist before the forearm's share)
+[   28.135] [t34176] Script: fake hand 0 to the foe's head: grab point 1.8 cm from where it should be, 1.2 cm from its collision, shift (-72, -35, 25) cm, player at (722, 442), foe bone at (689, 478, 156)
+[   28.135] [t34176] Script: fake hand 1 to the foe's head: grab point 0.1 cm from where it should be, 1.2 cm from its collision, shift (-11, -1, 23) cm, player at (722, 442), foe bone at (672, 475, 156)
+[   28.163] [t34176] Perf inside (ms a frame, calls a frame): tick:watch_input 0.06 (1.0), tick:grab_button 0.24 (1.0), tick:run_dev_script 0.03 (1.0), tick:test_room_tick 0.04 (1.0), pose:leg_guard 0.08 (1.0), pose:arms_and_log 0.11 (1.0), anim:pose_body 0.22 (1.0), after:capsule_hold 0.06 (1.0), after:weapon_spring_after_tick 0.14 (1.0), after:elbow_tick 0.03 (1.0)
+[   28.205] [t34176] Script: 20 s: hsvr.hand_to_foe_bone 0 9 head 9 regrip (09:22:26.313 UTC)
+[   28.205] [t34176] Script: hsvr.hand_to_foe_bone 0 9.0 head (follows until it holds): hand moved (-0.0, -1.1, -1.1) cm
+[   28.205] [t34176] Script: 20 s: hsvr.hand_to_foe_bone 1 9 head 9 regrip (09:22:26.313 UTC)
+[   28.205] [t34176] Script: hsvr.hand_to_foe_bone 1 9.0 head (follows until it holds): hand moved (0.1, 0.1, -0.1) cm
+[   28.247] [t34176] Script: fake hand 0 to the foe's head: grab point 0.9 cm from where it should be, 0.4 cm from its collision, shift (-72, -40, 21) cm, player at (722, 442), foe bone at (689, 478, 156)
+[   28.247] [t34176] Script: fake hand 1 to the foe's head: grab point 0.1 cm from where it should be, 0.9 cm from its collision, shift (-11, -1, 23) cm, player at (722, 442), foe bone at (672, 475, 156)
+[   28.302] [t34176] Pose: wrists: left twist -54 deg, bend 52 deg; right twist -73 deg, bend 39 deg (twist before the forearm's share)
+[   28.358] [t34176] Script: fake hand 0 to the foe's head: grab point 2.1 cm from where it should be, 0.0 cm from its collision, shift (-71, -39, 17) cm, player at (722, 442), foe bone at (690, 478, 156)
+[   28.358] [t34176] Script: fake hand 1 to the foe's head: grab point 0.2 cm from where it should be, 1.0 cm from its collision, shift (-11, -0, 23) cm, player at (722, 442), foe bone at (672, 475, 156)
+[   28.358] [t34176] Script: 20 s: hsvr.foe_freeze 2 (09:22:26.466 UTC)
+[   28.358] [t34176] Script: hsvr.foe_freeze 2: Willie_BP_C_2147481982, pelvis (680, 477, 82)
+[   28.399] [t34176] Script: 21 s: hsvr.squeeze 1 1 (09:22:26.507 UTC)
+[   28.399] [t34176] Script: hsvr.squeeze 1 1.00
+[   28.399] [t34176] Script: 21 s: hsvr.squeeze 0 1 (09:22:26.507 UTC)
+[   28.399] [t34176] Script: hsvr.squeeze 0 1.00
+[   28.413] [t34176] Grab: left hand is held 23.7 cm short of your hand by his reach: looking at your controller (672 459 158)
+[   28.414] [t34176] Grab: left grip on Willie_BP_C_2147481982.CharacterMesh0 bone Head (7.1 cm from the hand), a body: handed to the game's latch
+[   28.415] [t34176] Grab: right grip on Willie_BP_C_2147481982.CharacterMesh0 bone Head (0.9 cm from the hand), a body: handed to the game's latch
+[   28.418] [t34176] Grab: left hand: the game latched bone Head (the mod picked Head; neck only within the aimed-hand 10 cm)
+[   28.418] [t34176] Grab: right hand: the game latched bone Head (the mod picked Head; neck only within the aimed-hand 10 cm)
+[   28.427] [t34176] Grab hold: left hand pulls CharacterMesh0 bone Head: 0.0 cm off where you took it, 555 N (cap 600, grip T 605, bone 4.4 kg), speed 92 cm/s (top 92)
+[   28.427] [t34176] Grab hold: right hand pulls CharacterMesh0 bone Head: 0.0 cm off where you took it, 555 N (cap 600, grip T 605, bone 4.4 kg), speed 92 cm/s (top 92)
+[   28.427] [t34176] Script: fake hand 0 holds something: stops following the foe's head (after 0 regrip(s))
+[   28.427] [t34176] Script: fake hand 1 holds something: stops following the foe's head (after 0 regrip(s))
+[   28.427] [t34176] Body grab: left hand holds Willie_BP_C_2147481982 bone Head (19.3 cm from the hand bone)
+[   28.427] [t34176] Body grab: left 0.00 s: his grip T~560 (arm tonus 1.00, body tonus 100.00, consciousness 88, pain 3.0, muscle 0.53, arm health 100); gates: invulnerable 0, dress-up 0, block drop 1, two-handed 0, soft not attached 0, sheathing 0, unsheathing 0
+[   28.427] [t34176] Body grab: left 0.00 s: joint force 109 / torque 0, release rate 0.00, stretch 0.0 cm; victim strangle 0.00, choke 0.000, consciousness 96, throat force 0, being grabbed 1, moving 0 cm/s
+[   28.427] [t34176] Body grab: right hand holds Willie_BP_C_2147481982 bone Head (19.4 cm from the hand bone)
+[   28.427] [t34176] Body grab: right 0.00 s: his grip T~560 (arm tonus 1.00, body tonus 100.00, consciousness 88, pain 3.0, muscle 0.53, arm health 100); gates: invulnerable 0, dress-up 0, block drop 1, two-handed 0, soft not attached 1, sheathing 0, unsheathing 0
+[   28.427] [t34176] Body grab: right 0.00 s: joint force 0 / torque 2152, release rate 0.00, stretch 0.0 cm; victim strangle 0.00, choke 0.000, consciousness 96, throat force 0, being grabbed 1, moving 0 cm/s
+[   28.427] [t34176] Grab: left hand: the game grabbed CharacterMesh0 after 0.01 s
+[   28.427] [t34176] Grab: right hand: the game grabbed CharacterMesh0 after 0.01 s
+[   28.429] [t34176] Body grab: left hand's slip rule held off (his grip T 560)
+[   28.429] [t34176] Body grab: right hand's slip rule held off (his grip T 560)
+[   28.430] [t34176] Joints: neck_01's along-bone axis in its own frame (0.00, 0.12, 0.99) (twists are measured about it)
+[   28.430] [t34176] Joints: neck_02's along-bone axis in its own frame (0.01, -0.04, 1.00) (twists are measured about it)
+[   28.430] [t34176] Joints: head's along-bone axis in its own frame (0.01, -0.04, 1.00) (twists are measured about it)
+[   28.430] [t34176] Joints: upperarm_r's along-bone axis in its own frame (-1.00, -0.00, 0.00) (twists are measured about it)
+[   28.430] [t34176] Joints: upperarm_l's along-bone axis in its own frame (1.00, -0.00, 0.00) (twists are measured about it)
+[   28.430] [t34176] Joints: spine_03's along-bone axis in its own frame (0.00, 0.02, 1.00) (twists are measured about it)
+[   28.430] [t34176] Joints: spine_04's along-bone axis in its own frame (0.00, -0.15, 0.99) (twists are measured about it)
+[   28.430] [t34176] Joints: spine_05's along-bone axis in its own frame (-0.01, -0.15, 0.99) (twists are measured about it)
+[   28.511] [t34176] Script: 21 s: hsvr.wait grab_head_r = 1 5 0 his head is held (right) (09:22:26.618 UTC)
+[   28.525] [t34176] WAIT OK: grab_head_r = 1 (is 1) after 0.02 s - his head is held (right)
+[   28.525] [t34176] Script: 21 s: hsvr.wait grab_head_l = 1 5 0 his head is held (left) (09:22:26.632 UTC)
+[   28.539] [t34176] Body grab: left 0.11 s: his grip T~568 (arm tonus 1.00, body tonus 100.00, consciousness 90, pain 2.7, muscle 0.53, arm health 100); gates: invulnerable 0, dress-up 0, block drop 1, two-handed 0, soft not attached 1, sheathing 0, unsheathing 0
+[   28.539] [t34176] Body grab: left 0.11 s: joint force 78980 / torque 314443, release rate 0.00, stretch 2.0 cm; victim strangle 0.00, choke 0.000, consciousness 78, throat force 0, being grabbed 1, moving 0 cm/s
+[   28.539] [t34176] Body grab: right 0.11 s: his grip T~568 (arm tonus 1.00, body tonus 100.00, consciousness 90, pain 2.7, muscle 0.53, arm health 100); gates: invulnerable 0, dress-up 0, block drop 1, two-handed 0, soft not attached 1, sheathing 0, unsheathing 0
+[   28.539] [t34176] Body grab: right 0.11 s: joint force 77712 / torque 796632, release rate 0.00, stretch -2.1 cm; victim strangle 0.00, choke 0.000, consciousness 78, throat force 0, being grabbed 1, moving 0 cm/s
+[   28.539] [t34176] WAIT OK: grab_head_l = 1 (is 1) after 0.00 s - his head is held (left)
+[   28.539] [t34176] Script: 21 s: hsvr.expect grab_head_r = 1 the right hand is on his head, not a shoulder or arm (09:22:26.647 UTC)
+[   28.539] [t34176] EXPECT PASS: grab_head_r = 1 (is 1) - the right hand is on his head, not a shoulder or arm
+[   28.539] [t34176] Script: 21 s: hsvr.expect grab_head_l = 1 the left hand is on his head, not a shoulder or arm (09:22:26.647 UTC)
+[   28.539] [t34176] EXPECT PASS: grab_head_l = 1 (is 1) - the left hand is on his head, not a shoulder or arm
+[   28.554] [t34176] Pose: wrists: left twist -72 deg, bend 74 deg; right twist -68 deg, bend 42 deg (twist before the forearm's share)
+[   28.625] [t34176] Joints: Willie_BP_C_2147481982 (neck dislocated 0, snapped 0, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 1): neck_01(of spine_05): bend 16 deg (dot 0.96) twist -14 [strain 0.00 state 0.02 health 88] neck_02(of neck_01): bend 6 deg (dot 0.99) twist 12 Head(of neck_02): bend 8 deg (dot 0.99) twist -14 upperarm_r(of clavicle_r): bend 72 deg (dot 0.31) twist -11 [strain 0.02 state 0.00 health 100] upperarm_l(of clavicle_l): bend 72 deg (dot 0.31) twist 12 [strain 0.02 state 0.00 health 100] spine_03(of spine_02): bend 3 deg (dot 1.00) twist -1 [strain 0.00 state 0.01 health 100]
+[   28.627] [t34176] Stab: left forearm's strapped Shield_Pavise_Light_C_2147481897 hit Willie_BP_C_2147481982 neck_02: impulse 177 0
+[   28.628] [t34176] Stab: left forearm's strapped Shield_Pavise_Light_C_2147481897 hit Willie_BP_C_2147481982 neck_02: impulse 59 0
+[   28.628] [t34176] Stab: left forearm's strapped Shield_Pavise_Light_C_2147481897 hit Willie_BP_C_2147481982 neck_02: impulse 73 0
+[   28.636] [t34176] Script: 21 s: hsvr.foe_set Health 20 (09:22:26.743 UTC)
+[   28.636] [t34176] Script: hsvr.foe_set Health on Willie_BP_C_2147481982 = 20 (set)
+[   28.638] [t34176] Joints: Willie_BP_C_2147481982 upperarm_l strains: BD 0.005 (bend dot 0.28, twist 41 deg from rest, counted 41, your wrist 0, free 999 -> dot 1.00), strain 0.01, state 0.00; his resistance 0.08 (consciousness 75, pain 17.3)
+[   28.639] [t34176] Blocker: hit other Willie_BP_C_2147481982.? (hit shape CharacterMesh0, bone neck_02) by Shield_Pavise_Light_C_2147481897, impulse 29
+[   28.639] [t34176] Stab: left forearm's strapped Shield_Pavise_Light_C_2147481897 hit Willie_BP_C_2147481982 neck_02: impulse 29 0
+[   28.639] [t34176] Stab: left forearm's strapped Shield_Pavise_Light_C_2147481897 hit Willie_BP_C_2147481982 neck_02: impulse 55 0
+[   28.640] [t34176] Stab: left forearm's strapped Shield_Pavise_Light_C_2147481897 hit Willie_BP_C_2147481982 neck_02: impulse 83 0
+[   28.650] [t34176] Body grab: left 0.22 s: his grip T~572 (arm tonus 1.00, body tonus 100.00, consciousness 91, pain 2.4, muscle 0.53, arm health 100); gates: invulnerable 0, dress-up 0, block drop 1, two-handed 0, soft not attached 1, sheathing 0, unsheathing 0
+[   28.650] [t34176] Body grab: left 0.22 s: joint force 104534 / torque 655292, release rate 0.00, stretch 1.3 cm; victim strangle 0.00, choke 0.000, consciousness 75, throat force 0, being grabbed 1, moving 0 cm/s
+[   28.650] [t34176] Body grab: right 0.22 s: his grip T~572 (arm tonus 1.00, body tonus 100.00, consciousness 91, pain 2.4, muscle 0.53, arm health 100); gates: invulnerable 0, dress-up 0, block drop 1, two-handed 0, soft not attached 1, sheathing 0, unsheathing 0
+[   28.650] [t34176] Body grab: right 0.22 s: joint force 104553 / torque 800093, release rate 0.00, stretch -0.7 cm; victim strangle 0.00, choke 0.000, consciousness 75, throat force 0, being grabbed 1, moving 0 cm/s
+[   28.654] [t34176] Stab: left forearm's strapped Shield_Pavise_Light_C_2147481897 hit Willie_BP_C_2147481982 neck_02: impulse 17 0
+[   28.654] [t34176] Stab: left forearm's strapped Shield_Pavise_Light_C_2147481897 hit Willie_BP_C_2147481982 neck_02: impulse 65 0
+[   28.654] [t34176] Stab: left forearm's strapped Shield_Pavise_Light_C_2147481897 hit Willie_BP_C_2147481982 neck_02: impulse 112 0
+[   28.666] [t34176] Joints: Willie_BP_C_2147481982 upperarm_r strains: BD 0.005 (bend dot 0.30, twist -39 deg from rest, counted -39, your wrist 0, free 999 -> dot 1.00), strain 0.02, state 0.00; his resistance 0.07 (consciousness 74, pain 16.8)
+[   28.667] [t34176] Stab: left forearm's strapped Shield_Pavise_Light_C_2147481897 hit Willie_BP_C_2147481982 neck_02: impulse 30 0
+[   28.668] [t34176] Stab: left forearm's strapped Shield_Pavise_Light_C_2147481897 hit Willie_BP_C_2147481982 neck_02: impulse 101 0
+[   28.668] [t34176] Stab: left forearm's strapped Shield_Pavise_Light_C_2147481897 hit Willie_BP_C_2147481982 neck_02: impulse 106 0
+[   28.677] [t34176] Body grab: left hand's joint is flat's arm spring from now on (his grip T 573)
+[   28.677] [t34176] Body grab: right hand's joint is flat's arm spring from now on (his grip T 573)
+[   28.679] [t34176] Body grab: left hand's slip rule back to the game's (his grip T 573)
+[   28.679] [t34176] Body grab: right hand's slip rule back to the game's (his grip T 573)
+[   28.679] [t34176] Body grab: left hand on flat's arm spring: 446 N/m (x0.48 arm, size x1.08), damping 262 N s/m; held bone 4.42 kg, body 60.3 kg (weight 592 N -> 133 cm if he hung on this hand alone); his hand 0.6 cm (down 0.1) off your controller; held spot 10.7 cm past his reach
+[   28.679] [t34176] Body grab: right hand on flat's arm spring: 446 N/m (x0.48 arm, size x1.08), damping 262 N s/m; held bone 4.42 kg, body 60.3 kg (weight 592 N -> 133 cm if he hung on this hand alone); his hand 5.6 cm (down -2.7) off your controller; held spot -13.1 cm past his reach
+[   28.723] [t34176] Stab: left forearm's strapped Shield_Pavise_Light_C_2147481897 hit Willie_BP_C_2147481982 neck_02: impulse 204 0
+[   28.724] [t34176] Stab: left forearm's strapped Shield_Pavise_Light_C_2147481897 hit Willie_BP_C_2147481982 neck_02: impulse 74 0
+[   28.733] [t34176] Script: 21 s: hsvr.mark (09:22:26.841 UTC)
+[   28.733] [t34176] Script: hsvr.mark: test counters cleared
+[   28.737] [t34176] Stab: left forearm's strapped Shield_Pavise_Light_C_2147481897 hit Willie_BP_C_2147481982 neck_02: impulse 95 0
+[   28.737] [t34176] Stab: left forearm's strapped Shield_Pavise_Light_C_2147481897 hit Willie_BP_C_2147481982 neck_02: impulse 59 0
+[   28.737] [t34176] Stab: left forearm's strapped Shield_Pavise_Light_C_2147481897 hit Willie_BP_C_2147481982 neck_02: impulse 48 0
+[   28.751] [t34176] Stab: left forearm's strapped Shield_Pavise_Light_C_2147481897 hit Willie_BP_C_2147481982 neck_02: impulse 34 0
+[   28.761] [t34176] Body grab: left 0.33 s: his grip T~574 (arm tonus 0.99, body tonus 100.00, consciousness 92, pain 2.2, muscle 0.53, arm health 100); gates: invulnerable 0, dress-up 0, block drop 0, two-handed 0, soft not attached 1, sheathing 0, unsheathing 0
+[   28.761] [t34176] Body grab: left 0.33 s: joint force 81 / torque 41, release rate 0.00, stretch -2.1 cm; victim strangle 0.01, choke 0.000, consciousness 71, throat force 0, being grabbed 1, moving 0 cm/s
+[   28.761] [t34176] Body grab: right 0.33 s: his grip T~574 (arm tonus 0.99, body tonus 100.00, consciousness 92, pain 2.2, muscle 0.53, arm health 100); gates: invulnerable 0, dress-up 0, block drop 0, two-handed 0, soft not attached 1, sheathing 0, unsheathing 0
+[   28.761] [t34176] Body grab: right 0.33 s: joint force 102 / torque 41, release rate 0.00, stretch 0.6 cm; victim strangle 0.01, choke 0.000, consciousness 71, throat force 0, being grabbed 1, moving 0 cm/s
+[   28.765] [t34176] Stab: left forearm's strapped Shield_Pavise_Light_C_2147481897 hit Willie_BP_C_2147481982 neck_02: impulse 79 0
+[   28.766] [t34176] Stab: left forearm's strapped Shield_Pavise_Light_C_2147481897 hit Willie_BP_C_2147481982 neck_02: impulse 55 0
+[   28.778] [t34176] Stab: left forearm's strapped Shield_Pavise_Light_C_2147481897 hit Willie_BP_C_2147481982 neck_02: impulse 88 0
+[   28.778] [t34176] Stab: left forearm's strapped Shield_Pavise_Light_C_2147481897 hit Willie_BP_C_2147481982 neck_02: impulse 46 0
+[   28.817] [t34176] Pose: wrists: left twist -90 deg, bend 63 deg; right twist -58 deg, bend 37 deg (twist before the forearm's share)
+[   28.832] [t34176] Joints: Willie_BP_C_2147481982 (neck dislocated 0, snapped 0, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 1): neck_01(of spine_05): bend 25 deg (dot 0.91) twist -4 [strain 0.00 state 0.02 health 86] neck_02(of neck_01): bend 17 deg (dot 0.96) twist -6 Head(of neck_02): bend 11 deg (dot 0.98) twist -6 upperarm_r(of clavicle_r): bend 70 deg (dot 0.33) twist -23 [strain 0.02 state 0.00 health 100] upperarm_l(of clavicle_l): bend 92 deg (dot -0.03) twist 13 [strain 0.03 state 0.00 health 100] spine_03(of spine_02): bend 11 deg (dot 0.98) twist 4 [strain 0.00 state 0.01 health 100]
+[   28.844] [t34176] Script: 21 s: hsvr.hand_yaw 1 25 neck (09:22:26.952 UTC)
+[   28.844] [t34176] Script: 21 s: hsvr.hand_yaw 0 25 neck (09:22:26.952 UTC)
+[   28.847] [t34176] Joints: your wrist turns Willie_BP_C_2147481982's neck_01: wrist 25 deg, his -28 deg since you took hold (-28 from rest), 79 N m on head (cap 175)
+[   28.849] [t34176] Blocker: hit other Willie_BP_C_2147481982.? (hit shape CharacterMesh0, bone neck_02) by Shield_Pavise_Light_C_2147481897, impulse 111
+[   28.872] [t34176] Body grab: left 0.44 s: his grip T~695 (arm tonus 0.98, body tonus 100.00, consciousness 92, pain 6.1, muscle 0.53, arm health 100); gates: invulnerable 0, dress-up 0, block drop 0, two-handed 0, soft not attached 1, sheathing 0, unsheathing 0
+[   28.872] [t34176] Body grab: left 0.44 s: joint force 129 / torque 2288, release rate 0.00, stretch 3.3 cm; victim strangle 0.04, choke 0.000, consciousness 68, throat force 0, being grabbed 1, moving 0 cm/s
+[   28.872] [t34176] Body grab: right 0.44 s: his grip T~687 (arm tonus 0.97, body tonus 100.00, consciousness 92, pain 6.1, muscle 0.53, arm health 97); gates: invulnerable 0, dress-up 0, block drop 0, two-handed 0, soft not attached 1, sheathing 0, unsheathing 0
+[   28.872] [t34176] Body grab: right 0.44 s: joint force 153 / torque 2263, release rate 0.00, stretch 4.3 cm; victim strangle 0.04, choke 0.000, consciousness 68, throat force 0, being grabbed 1, moving 0 cm/s
+[   28.941] [t34176] Script: 21 s: hsvr.hand_yaw 1 50 neck (09:22:27.049 UTC)
+[   28.941] [t34176] Script: 21 s: hsvr.hand_yaw 0 50 neck (09:22:27.049 UTC)
+[   28.943] [t34176] Joints: Willie_BP_C_2147481982's neck snaps (quick twist: both wrists 50 deg in 0.51 s, his neck 4 deg from straight; health 20, Fallen 0 Downed 0 Give Up 0 Asleep 0 DED 0, consciousness 66)
+[   28.983] [t34176] Body grab: left 0.56 s: his grip T~622 (arm tonus 0.98, body tonus 100.00, consciousness 92, pain 5.5, muscle 0.53, arm health 100); gates: invulnerable 0, dress-up 0, block drop 0, two-handed 0, soft not attached 1, sheathing 0, unsheathing 0
+[   28.983] [t34176] Body grab: left 0.56 s: joint force 116 / torque 2017, release rate 0.00, stretch 6.4 cm; victim strangle 0.31, choke 0.000, consciousness 0, throat force 0, being grabbed 1, moving 0 cm/s
+[   28.983] [t34176] Body grab: right 0.56 s: his grip T~617 (arm tonus 0.97, body tonus 100.00, consciousness 92, pain 5.5, muscle 0.53, arm health 98); gates: invulnerable 0, dress-up 0, block drop 0, two-handed 0, soft not attached 1, sheathing 0, unsheathing 0
+[   28.983] [t34176] Body grab: right 0.56 s: joint force 238 / torque 1996, release rate 0.00, stretch 7.3 cm; victim strangle 0.31, choke 0.000, consciousness 0, throat force 0, being grabbed 1, moving 0 cm/s
+[   29.041] [t34176] Joints: Willie_BP_C_2147481982 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 0): neck_01(of spine_05): bend 26 deg (dot 0.90) twist 1 [strain 0.00 state 1.00 health 0] neck_02(of neck_01): bend 30 deg (dot 0.86) twist 3 Head(of neck_02): bend 10 deg (dot 0.99) twist 14 upperarm_r(of clavicle_r): bend 63 deg (dot 0.45) twist -21 [strain 0.02 state 0.00 health 100] upperarm_l(of clavicle_l): bend 99 deg (dot -0.16) twist 9 [strain 0.04 state 0.00 health 100] spine_03(of spine_02): bend 12 deg (dot 0.98) twist 4 [strain 0.00 state 0.01 health 100]
+[   29.080] [t34176] Pose: wrists: left twist -138 deg, bend 39 deg; right twist -86 deg, bend 39 deg (twist before the forearm's share)
+[   29.094] [t34176] Body grab: left 0.67 s: his grip T~575 (arm tonus 0.98, body tonus 100.00, consciousness 93, pain 4.9, muscle 0.53, arm health 100); gates: invulnerable 0, dress-up 0, block drop 0, two-handed 0, soft not attached 1, sheathing 0, unsheathing 0
+[   29.094] [t34176] Body grab: left 0.67 s: joint force 55 / torque 567, release rate 0.00, stretch 6.7 cm; victim strangle 1.05, choke 0.002, consciousness 0, throat force 0, being grabbed 1, moving 0 cm/s
+[   29.094] [t34176] Body grab: right 0.67 s: his grip T~570 (arm tonus 0.97, body tonus 100.00, consciousness 93, pain 4.9, muscle 0.53, arm health 99); gates: invulnerable 0, dress-up 0, block drop 0, two-handed 0, soft not attached 1, sheathing 0, unsheathing 0
+[   29.094] [t34176] Body grab: right 0.67 s: joint force 107 / torque 560, release rate 0.00, stretch 11.6 cm; victim strangle 1.05, choke 0.002, consciousness 0, throat force 0, being grabbed 1, moving 0 cm/s
+[   29.138] [t34176] Joints: Willie_BP_C_2147481982 upperarm_l strains: BD 0.011 (bend dot -0.18, twist 38 deg from rest, counted 38, your wrist 0, free 999 -> dot 1.00), strain 0.04, state 0.00; his resistance 0.00 (consciousness 0, pain 22.4)
+[   29.180] [t34176] Body grab: left hand on flat's arm spring: 456 N/m (x0.50 arm, size x1.08), damping 265 N s/m; held bone 4.42 kg, body 60.3 kg (weight 592 N -> 130 cm if he hung on this hand alone); his hand 23.2 cm (down 2.9) off your controller; held spot -0.8 cm past his reach
+[   29.180] [t34176] Body grab: right hand on flat's arm spring: 452 N/m (x0.49 arm, size x1.08), damping 264 N s/m; held bone 4.42 kg, body 60.3 kg (weight 592 N -> 131 cm if he hung on this hand alone); his hand 37.0 cm (down 20.2) off your controller; held spot -29.1 cm past his reach
+[   29.205] [t34176] Body grab: left 0.78 s: his grip T~1061 (arm tonus 0.98, body tonus 100.00, consciousness 93, pain 9.1, muscle 0.53, arm health 100); gates: invulnerable 0, dress-up 0, block drop 0, two-handed 0, soft not attached 1, sheathing 0, unsheathing 0
+[   29.205] [t34176] Body grab: left 0.78 s: joint force 53 / torque 533, release rate 0.00, stretch 7.5 cm; victim strangle 1.47, choke 0.006, consciousness 0, throat force 0, being grabbed 1, moving 0 cm/s
+[   29.205] [t34176] Body grab: right 0.78 s: his grip T~1037 (arm tonus 0.96, body tonus 100.00, consciousness 93, pain 9.1, muscle 0.53, arm health 100); gates: invulnerable 0, dress-up 0, block drop 0, two-handed 0, soft not attached 1, sheathing 0, unsheathing 0
+[   29.205] [t34176] Body grab: right 0.78 s: joint force 97 / torque 521, release rate 0.00, stretch 15.4 cm; victim strangle 1.47, choke 0.006, consciousness 0, throat force 0, being grabbed 1, moving 0 cm/s
+[   29.250] [t34176] Joints: Willie_BP_C_2147481982 (neck dislocated 0, snapped 1, arm R/L dislocated 0/0, invulnerable 0, dislocation blocked 1): neck_01(of spine_05): bend 26 deg (dot 0.90) twist 5 [strain 0.00 state 1.00 health 0] neck_02(of neck_01): bend 42 deg (dot 0.75) twist 3 Head(of neck_02): bend 15 deg (dot 0.96) twist 7 upperarm_r(of clavicle_r): bend 66 deg (dot 0.41) twist -23 [strain 0.02 state 0.00 health 100] upperarm_l(of clavicle_l): bend 101 deg (dot -0.19) twist 9 [strain 0.05 state 0.00 health 100] spine_03(of spine_02): bend 12 deg (dot 0.98) twist 3 [strain 0.00 state 0.01 health 100]
+[   29.261] [t34176] Body grab: left hand let go after 0.83 s (Grabbed 0); last: joint force 157 / torque 591, release rate 0.00, stretch 8.1 cm, strangle 1.64, choke 0.008, consciousness 0
+[   29.261] [t34176] Body grab: right hand let go after 0.83 s (Grabbed 0); last: joint force 57 / torque 61, release rate 0.00, stretch 18.2 cm, strangle 1.64, choke 0.008, consciousness 0
+[   29.344] [t34176] Pose: wrists: left twist -9 deg, bend 16 deg; right twist -72 deg, bend 62 deg (twist before the forearm's share)
+[   29.347] [t34176] Cut: IsSimulatingPhysics on his mesh from IsSimulatingPhysics, first op 0xff, bone neck_01
+[   29.347] [t34176] Cut: his mesh answers IsSimulatingPhysics(neck_01) = 1 as flat's simulating mesh would (Dismember Function Delayed)
+[   29.347] [t34176] Cut: IsSimulatingPhysics on his mesh from IsSimulatingPhysics, first op 0xff, bone neck_02
+[   29.347] [t34176] Cut: his mesh answers IsSimulatingPhysics(neck_02) = 1 as flat's simulating mesh would (Dismember Function Delayed)
+[   29.347] [t34176] Cut: IsSimulatingPhysics on his mesh from IsSimulatingPhysics, first op 0xff, bone neck_01
+[   29.347] [t34176] Cut: his mesh answers IsSimulatingPhysics(neck_01) = 1 as flat's simulating mesh would (Dismember Function Delayed)
+[   29.347] [t34176] Cut: IsSimulatingPhysics on his mesh from IsSimulatingPhysics, first op 0xff, bone neck_02
+[   29.347] [t34176] Cut: his mesh answers IsSimulatingPhysics(neck_02) = 1 as flat's simulating mesh would (Dismember Function Delayed)
+[   29.352] [t34176] Cut watch: his bones (hidden, world scale): upperarm_l 0.97, lowerarm_l 0.97, hand_l 0.97, thigh_r 1.03, calf_r 1.03, foot_r 0.97, ball_r 0.97, neck_01 1.00, neck_02 1.00, head 1.00, 
+[   29.600] [t34176] Pose: wrists: left twist 14 deg, bend 12 deg; right twist 91 deg, bend 76 deg (twist before the forearm's share)
+[   29.863] [t34176] Pose: wrists: left twist 15 deg, bend 13 deg; right twist 87 deg, bend 70 deg (twist before the forearm's share)
+[   29.865] [t34176] Cut watch: his bones (hidden, world scale): upperarm_l 0.97, lowerarm_l 0.97, hand_l 0.97, thigh_r 1.03, calf_r 1.03, foot_r 0.97, ball_r 0.97, neck_01 1.00, neck_02 1.00, head 1.00, 
+[   30.113] [t34176] Pose: wrists: left twist 11 deg, bend 5 deg; right twist -84 deg, bend 106 deg (twist before the forearm's share)
+[   30.168] [t34176] Perf inside (ms a frame, calls a frame): tick:watch_input 0.06 (1.0), tick:screen_widgets 0.02 (1.0), tick:grab_button 0.14 (1.0), tick:test_room_tick 0.12 (1.0), pose:leg_guard 0.09 (1.0), pose:arms_and_log 0.09 (1.0), anim:pose_body 0.22 (1.0), after:capsule_hold 0.07 (1.0), after:weapon_spring_after_tick 0.11 (1.0), after:body_grab_after_tick 0.03 (1.0), after:joint_strain_log 0.04 (1.0), after:elbow_tick 0.04 (1.0), after:dismember_watch_tick 0.04 (1.0), anim:wrap_fingers 0.16 (2.0), room:respawn 0.09 (1.0)
+[   30.367] [t34176] Cut watch: his bones (hidden, world scale): upperarm_l 0.97, lowerarm_l 0.97, hand_l 0.97, thigh_r 1.03, calf_r 1.03, foot_r 0.97, ball_r 0.97, neck_01 1.00, neck_02 1.00, head 1.00, 
+[   30.377] [t34176] Pose: wrists: left twist 13 deg, bend 8 deg; right twist 105 deg, bend 69 deg (twist before the forearm's share)
+[   30.641] [t34176] Pose: wrists: left twist 10 deg, bend 5 deg; right twist 91 deg, bend 73 deg (twist before the forearm's share)
+[   30.739] [t34176] Script: 23 s: hsvr.wait neck_snaps = 1 2 0 a quick two-handed twist snaps a badly hurt foe's neck (09:22:28.847 UTC)
+[   30.752] [t34176] WAIT OK: neck_snaps = 1 (is 1) after 0.02 s - a quick two-handed twist snaps a badly hurt foe's neck
+[   30.880] [t34176] Cut watch: his bones (hidden, world scale): upperarm_l 0.97, lowerarm_l 0.97, hand_l 0.97, thigh_r 1.03, calf_r 1.03, foot_r 0.97, ball_r 0.97, neck_01 1.00, neck_02 1.00, head 1.00, 
+[   30.892] [t34176] Pose: wrists: left twist 5 deg, bend 9 deg; right twist 46 deg, bend 85 deg (twist before the forearm's share)
+[   31.142] [t34176] Pose: wrists: left twist 6 deg, bend 10 deg; right twist 90 deg, bend 78 deg (twist before the forearm's share)
+[   31.394] [t34176] Cut watch: his bones (hidden, world scale): upperarm_l 0.97, lowerarm_l 0.97, hand_l 0.97, thigh_r 1.03, calf_r 1.03, foot_r 0.97, ball_r 0.97, neck_01 1.00, neck_02 1.00, head 1.00, 
+[   31.406] [t34176] Pose: wrists: left twist 5 deg, bend 13 deg; right twist 55 deg, bend 83 deg (twist before the forearm's share)
+[   31.656] [t34176] Pose: wrists: left twist 3 deg, bend 11 deg; right twist 27 deg, bend 89 deg (twist before the forearm's share)
+[   31.894] [t34176] Cut watch: his bones (hidden, world scale): upperarm_l 0.97, lowerarm_l 0.97, hand_l 0.97, thigh_r 1.03, calf_r 1.03, foot_r 0.97, ball_r 0.97, neck_01 1.00, neck_02 1.00, head 1.00, 
+[   31.920] [t34176] Pose: wrists: left twist 5 deg, bend 12 deg; right twist 24 deg, bend 90 deg (twist before the forearm's share)
+[   32.169] [t34176] Perf inside (ms a frame, calls a frame): tick:watch_input 0.06 (1.0), tick:grab_button 0.03 (1.0), tick:test_room_tick 0.05 (1.0), pose:start_to_room 0.02 (1.0), pose:leg_guard 0.12 (1.0), pose:arms_and_log 0.09 (1.0), anim:pose_body 0.29 (1.0), after:capsule_hold 0.04 (1.0), after:weapon_spring_after_tick 0.11 (1.0), after:elbow_tick 0.04 (1.0), after:dismember_watch_tick 0.05 (1.0)
+[   32.170] [t34176] Pose: wrists: left twist 7 deg, bend 13 deg; right twist 95 deg, bend 78 deg (twist before the forearm's share)
+[   32.408] [t34176] Cut watch: his bones (hidden, world scale): upperarm_l 0.97, lowerarm_l 0.97, hand_l 0.97, thigh_r 1.03, calf_r 1.03, foot_r 0.97, ball_r 0.97, neck_01 1.00, neck_02 1.00, head 1.00, 
+[   32.433] [t34176] Pose: wrists: left twist 6 deg, bend 13 deg; right twist 81 deg, bend 79 deg (twist before the forearm's share)
+[   32.684] [t34176] Pose: wrists: left twist 8 deg, bend 15 deg; right twist 36 deg, bend 87 deg (twist before the forearm's share)
+[   32.922] [t34176] Cut watch: his bones (hidden, world scale): upperarm_l 0.97, lowerarm_l 0.97, hand_l 0.97, thigh_r 1.03, calf_r 1.03, foot_r 0.97, ball_r 0.97, neck_01 1.00, neck_02 1.00, head 1.00, 
+[   32.947] [t34176] Pose: wrists: left twist 4 deg, bend 12 deg; right twist 41 deg, bend 86 deg (twist before the forearm's share)
+[   33.211] [t34176] Pose: wrists: left twist 7 deg, bend 17 deg; right twist 94 deg, bend 79 deg (twist before the forearm's share)
+[   33.435] [t34176] Cut watch: his bones (hidden, world scale): upperarm_l 0.97, lowerarm_l 0.97, hand_l 0.97, thigh_r 1.03, calf_r 1.03, foot_r 0.97, ball_r 0.97, neck_01 1.00, neck_02 1.00, head 1.00, 
+[   33.461] [t34176] Pose: wrists: left twist 7 deg, bend 15 deg; right twist 80 deg, bend 79 deg (twist before the forearm's share)
+[   33.711] [t34176] Pose: wrists: left twist 7 deg, bend 13 deg; right twist 11 deg, bend 93 deg (twist before the forearm's share)
+[   33.752] [t34176] Script: 26 s: hsvr.case_end (09:22:31.860 UTC)
+[   33.752] [t34176] Case: end quick_weak (#1): 5 check(s) passed, 0 failed

@@ -14,6 +14,9 @@ param(
   [ValidateSet("offscreen", "min", "shown")][string]$Window = "offscreen",  # the game's window: never shown (-RenderOffScreen; it still
                                                    # renders), minimized without the keyboard, or shown without the keyboard (docs/pctest.md, "Focus")
   [string]$GameArgs = ""                           # more arguments for the game (experiments, e.g. -nullrhi)
+  ,[string]$BaseIni = ""                           # every case's ini starts from this file (e.g. his installed HalfSwordVR.ini, read only) instead of
+                                                   # the copy's own: a copy's ini drifts (Dec 13: copies B/C/F had no kind tuning, B/F swing cap 1 vs
+                                                   # his 0.8), so a weight round measured a hold he doesn't play. A snapshot goes to <Out>\base.ini.
 )
 # Unattended Half Sword test cases, many to a launch (docs/pctest.md).
 # - Starts only if no game runs and the installed dll, ini, save and settings equal the master backup.
@@ -61,6 +64,15 @@ $vrGames = "HalfswordUE5*","SaintsAndSinners*","TWD*","Boneworks*","BONELAB*","V
 $bad = @()
 foreach ($b in ($BadSpawn -split ";")) { if ($b -match "^\s*(-?\d+)\s*,\s*(-?\d+)\s*$") { $bad += , @([int]$matches[1], [int]$matches[2]) } }
 
+# The ini every case starts from: the copy's / master's own, or -BaseIni's snapshot (taken once, so his later edits don't leak in).
+$baseIniFile = $files[1].bak
+if ($BaseIni) {
+  if (-not (Test-Path $BaseIni)) { throw "-BaseIni $BaseIni not found" }
+  New-Item -ItemType Directory -Force $Out | Out-Null
+  $baseIniFile = Join-Path $Out "base.ini"
+  Copy-Item $BaseIni $baseIniFile -Force
+  Write-Host ("base ini: " + $BaseIni + " sha1 " + (Get-Sha1 $baseIniFile))
+}
 # ---- the case list ------------------------------------------------------------------------------
 $cases = @()
 foreach ($line in Get-Content $List) {
@@ -237,7 +249,7 @@ function Run-Launch($group, [string]$run) {
   if ($Copy) {
     # Picture only (nothing the game simulates): small window, half resolution, the headset's frame rate,
     # and a frame-rate line every 2 s so a case run on a starved game is not counted.
-    $base = @(Get-Content $files[1].bak)
+    $base = @(Get-Content $baseIniFile)
     $had = (($base | Where-Object { $_ -like "extra_commands=*" } | Select-Object -First 1) -replace "^extra_commands=", "")
     $set["mirror_window_res"] = "1280x720"
     $set["screen_percentage"] = "50"
@@ -248,7 +260,7 @@ function Run-Launch($group, [string]$run) {
     $set["extra_commands"] = ($keep -join ";")
   }
   foreach ($kv in ($extra -split ";")) { if ($kv -match "^([^=]+)=(.*)$") { $set[$matches[1].Trim()] = $matches[2] } }
-  $ini = @(Get-Content $files[1].bak | Where-Object { $k = ($_ -split '=', 2)[0]; -not $set.ContainsKey($k) })
+  $ini = @(Get-Content $baseIniFile | Where-Object { $k = ($_ -split '=', 2)[0]; -not $set.ContainsKey($k) })
   foreach ($k in $set.Keys) { $ini += "$k=$($set[$k])" }
   Set-Content "$mod\HalfSwordVR.ini" $ini -Encoding ascii
   Copy-Item $Dll "$mod\dlls\main.dll" -Force

@@ -1,0 +1,8 @@
+# Foe blade contact, flat vs VR, same sword on the foe (thread "Make foes hit with the blade"). Steps files sit beside this list.
+flat_1|steps-flat.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;dev_foe_blade_log=1
+vr_1|steps-vr.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;dev_foe_blade_log=1
+flat_2|steps-flat.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;dev_foe_blade_log=1
+vr_2|steps-vr.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;dev_foe_blade_log=1
+flat_3|steps-flat.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;dev_foe_blade_log=1
+vr_3|steps-vr.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;dev_foe_blade_log=1
+vr_norewrite_1|steps-vr.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;dev_foe_blade_log=1;player_item_contact_speed=0

@@ -1,0 +1,45 @@
+THREAD 885n32 "Stop weapon grab draining stamina" (branch claude/project-thread-885n32, based on claude/project-thread-xtu749
+ab7eb45d = the installed dll D8EC1BB9).
+
+Dec 13 marker 4: right-hand grab of the 2H axe, bar 100 -> 28.7 in four ticks. Cause (log 665.0-665.15): the right hand waited
+for the game's reel (R Hand Soft Attach Distance > 0) before the mod's hold started, while keep_pending_in_hand teleported the item
+back to where it lay every tick; the game's hand joint read 39873 N and the game's hand burn (from that joint) made Stamina Burn
+607.87. Change: a grab the mod's own grip took no longer waits for the game's reel (the left hand never did); the hold starts and
+frees the game's joint on the first tick.
+
+ROUND r1 (done 2026-12-13 ~11:00Z): build fine; rig grabs were all ON the game's grip (0.0 cm, soft attach ~6 cm), so it never
+reproduced; installed dll had moved on to yoz9y7 8d4b9e4. Not installed.
+
+ROUND r2: BUILD TWO, BEFORE/AFTER RIG RUN, INSTALL
+Branch now merges claude/project-thread-yoz9y7 (installed 8d4b9e4 = C3864238 / CRC B11F67CA). Cases now spawn the item upright with a
+point 17-30 cm along its haft from the game's grip at the hand (hsvr.spawn ... haft <cm>, new in this branch), so the mod's grip takes
+it off the game's grip and the game reels, as in the playtest.
+0. Half Sword (his game) must not be running. If it is, he is playing: run nothing, wait until it has been closed for 10 minutes.
+   Prefer a time when no other thread's suite is running (r1 ran at 9-14 fps next to two suites; SLOW cases don't count).
+1. Build the tip = AFTER. Then BEFORE = the same tree with only the fix reverted, in a scratch worktree:
+   `git worktree add <tmp> <tip>`, in it `git revert --no-commit 4bea085c`, then `git checkout <tip> -- tools mod/HalfSwordVR/src/dllmain.cpp`
+   is WRONG (it would undo the revert); instead after the revert run `git checkout <tip> -- tools` only (keeps the case files), build.
+   Check: BEFORE's dllmain.cpp has NO "not waited for" string and HAS " haft "; AFTER has both. Report both SHA1s.
+2. On one free test copy, run tools\pctest\cases\grab-burn\list.txt with BEFORE, then with AFTER, -NoConfirm.
+   For every case quote: the expect lines (stamina before/after, burn_max, burn_int, held), the "Grab: ... took ... (x cm from the
+   hand)" and "Grab: ... seats it" lines, the "Hold: right hand: ... not waited for" line (AFTER), the first "Hold: ... trails" /
+   "HoldSpike" lines after each grab, the "Grip: right ... force" lines in that second.
+   Pass = BEFORE shows the drain on at least one right-hand case (burn_int > 10), AFTER right-hand burn_int under 10 on every case
+   and left-hand cases no worse than BEFORE; no crash; held = 1. If BEFORE does not reproduce, report and stop (no install).
+3. INSTALL if step 2 passes (standing rule, Matthew cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf). Checks before copying:
+   Half Sword closed; `git merge-base --is-ancestor <installed branch tip sha> HEAD` passes for whatever is installed now (8d4b9e4
+   if unchanged; else STOP and report the new SHA1). Back up installed dll + HalfSwordVR.ini + current save to a new
+   private\backup-<UTC>-install-885n32-<short sha> folder. Copy main.dll only. Leave xr_layers (OFXR) and his ini untouched.
+   Report new dll SHA1 + CRC32 (powershell: [System.IO.Hashing] is absent; use `certutil`-free CRC via the repo's tools or 7z h) and the backup path.
+
+ROUND r2 result: no repro (grabs landed at the hand, "not waited for" never logged, burn_int <= 6.4 everywhere). Not installed.
+
+ROUND r3: ONE BUILD, A/B BY INI KEY, NO INSTALL (the coordinator gives the install slot)
+Tip now merges zwpk9v ce96a40 (installed 5FC64812). New: dev_grab_wait_reel=1 puts the old wait back (A/B in one build); while the right
+hand waits on the reel it logs "Hold: right hand waits on the game's reel of ...: soft attach, its joint |lin|+|ang|, the game's R Hand
+Stamina Burn Rate, Stamina" every tick; hsvr.spawn takes "tilt <deg>" (about world X) before "haft <cm>".
+1. Build the tip; report SHA1 (+ CRC32 if any tool gives it: 7-Zip `7z h -scrcCRC32`, or PowerShell with a small CRC routine).
+2. Run tools\pctest\cases\grab-burn\list.txt (the _old cases carry dev_grab_wait_reel=1) on one free copy, in a quiet slot.
+   Quote per case: expect lines, "Grab: ... took/seats" lines, every "Hold: right hand waits on the game's reel" line, the
+   "not waited for" line, first "trails"/"HoldSpike" after the grab.
+3. Report and stop.

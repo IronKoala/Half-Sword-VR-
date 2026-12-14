@@ -1,0 +1,3 @@
+# Round 28 (fyu1tc): cut-off forearm with posed speeds zeroed every frame / mesh placed by teleport
+r28_vr_arm_cut_zero|steps-r28_vr_arm_cut_zero.txt
+r28_vr_arm_cut_tp|steps-arm_cut.txt|pose_move_bodies=0

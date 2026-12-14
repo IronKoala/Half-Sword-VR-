@@ -1,0 +1,26 @@
+== r2-run1 flat_70: contacts 180, on neck 0 (parts {}), parts {'Head': 28, 'Pommel': 47, 'Grip': 29, 'Guard': 76}, max contacts/frame 3
+   swing lines: 0 max contacts 0 max neck 0 neck drop max 0 snapped False
+   expects: {'blows': '180', 'grip_blows': '152', 'blow_batch_max': '2', 'blow_max_dcons': '3.99219', 'foe_cons': '36.1902', 'foe_health': '4.44937', 'swing_neck_drop_max': '0', 'swing_contacts_max': '46', 'swing_neck_contacts_max': '0', 'foe_neck_health': '100', 'foe_neck_snapped': '0'}
+== r2-run1 flat_45: contacts 85, on neck 0 (parts {}), parts {'Guard': 27, 'Head': 6, 'Pommel': 45, 'Grip': 7}, max contacts/frame 3
+   swing lines: 0 max contacts 0 max neck 0 neck drop max 0 snapped False
+   expects: {'blows': '85', 'grip_blows': '79', 'blow_batch_max': '2', 'blow_max_dcons': '4.9914', 'foe_cons': '53.702', 'foe_health': '67.6878', 'swing_neck_drop_max': '0', 'swing_contacts_max': '37', 'swing_neck_contacts_max': '0', 'foe_neck_health': '100', 'foe_neck_snapped': '0'}
+== r2-run1 vr_70: contacts 72, on neck 0 (parts {}), parts {'Guard': 50, 'Pommel': 4, 'Head': 10, 'Grip': 8}, max contacts/frame 2
+   swing lines: 0 max contacts 0 max neck 0 neck drop max 0 snapped False
+   expects: {'blows': '72', 'grip_blows': '62', 'blow_batch_max': '2', 'blow_max_dcons': '8.13556', 'foe_cons': '62.5789', 'foe_health': '99.9935', 'swing_neck_drop_max': '0', 'swing_contacts_max': '20', 'swing_neck_contacts_max': '0', 'foe_neck_health': '100', 'foe_neck_snapped': '0'}
+== r2-run1 vr_45: contacts 132, on neck 4 (parts {'Pommel': 2, 'Guard': 2}), parts {'Guard': 35, 'Pommel': 45, 'Grip': 9, 'Head': 43}, max contacts/frame 3
+   neck contacts vel/imp: [('neck_01', 304, 0), ('neck_01', 1083, 0), ('neck_01', 349, 0), ('neck_02', 431, 0)]
+   swing lines: 4 max contacts 28 max neck 2 neck drop max 0.0 snapped False
+   expects: {'blows': '132', 'grip_blows': '89', 'blow_batch_max': '3', 'blow_max_dcons': '41.0944', 'foe_cons': '40.9099', 'foe_health': '83.4268', 'swing_neck_drop_max': '0', 'swing_contacts_max': '34', 'swing_neck_contacts_max': '2', 'foe_neck_health': '100', 'foe_neck_snapped': '0'}
+== r2-run2 flat_70: contacts 65, on neck 0 (parts {}), parts {'Head': 19, 'Guard': 34, 'Pommel': 10, 'Grip': 2}, max contacts/frame 4
+   swing lines: 0 max contacts 0 max neck 0 neck drop max 0 snapped False
+   expects: {'blows': '65', 'grip_blows': '46', 'blow_batch_max': '1', 'blow_max_dcons': '1.15635', 'foe_cons': '49.9428', 'foe_health': '76.2777', 'swing_neck_drop_max': '0', 'swing_contacts_max': '37', 'swing_neck_contacts_max': '0', 'foe_neck_health': '100', 'foe_neck_snapped': '0'}
+== r2-run2 flat_45: contacts 1, on neck 0 (parts {}), parts {'Head': 1}, max contacts/frame 1
+   swing lines: 0 max contacts 0 max neck 0 neck drop max 0 snapped False
+   expects: {'blows': '1', 'grip_blows': '0', 'blow_batch_max': '0', 'blow_max_dcons': '0', 'foe_cons': '55.8077', 'foe_health': '74.8274', 'swing_neck_drop_max': '0', 'swing_contacts_max': '1', 'swing_neck_contacts_max': '0', 'foe_neck_health': '100', 'foe_neck_snapped': '0'}
+== r2-run2 vr_70: contacts 46, on neck 0 (parts {}), parts {'Head': 8, 'Guard': 36, 'Grip': 2}, max contacts/frame 2
+   swing lines: 0 max contacts 0 max neck 0 neck drop max 0 snapped False
+   expects: {'blows': '46', 'grip_blows': '38', 'blow_batch_max': '2', 'blow_max_dcons': '8.86263', 'foe_cons': '0.325295', 'foe_health': '72.6085', 'swing_neck_drop_max': '0', 'swing_contacts_max': '8', 'swing_neck_contacts_max': '0', 'foe_neck_health': '100', 'foe_neck_snapped': '0'}
+== r2-run2 vr_45: contacts 187, on neck 77 (parts {'Pommel': 50, 'Grip': 25, 'Guard': 2}), parts {'Guard': 45, 'Pommel': 109, 'Grip': 32, 'Head': 1}, max contacts/frame 3
+   neck contacts vel/imp: [('neck_01', 148, 0), ('neck_02', 148, 0), ('neck_01', 148, 0), ('neck_01', 348, 0), ('neck_02', 401, 0), ('neck_02', 277, 0), ('neck_01', 212, 0), ('neck_02', 465, 0), ('neck_02', 229, 0), ('neck_01', 249, 0), ('neck_02', 392, 0), ('neck_02', 210, 0)]
+   swing lines: 79 max contacts 69 max neck 40 neck drop max 13.269999999999996 snapped False
+   expects: {'blows': '187', 'grip_blows': '186', 'blow_batch_max': '7', 'blow_max_dcons': '35.9602', 'foe_cons': '0', 'foe_health': '63.6959', 'swing_neck_drop_max': '13.2653', 'swing_contacts_max': '70', 'swing_neck_contacts_max': '40', 'foe_neck_health': '100', 'foe_neck_snapped': '0'}

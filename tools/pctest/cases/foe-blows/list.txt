@@ -1,0 +1,9 @@
+# Foe blows on you (thread "Make foe hits hurt like flat"). Steps files sit beside this list.
+hit_new|steps-hit.txt|test_room_tier=3
+hit_old|steps-hit.txt|test_room_tier=3;player_item_contact_weapon_velocity=0
+foe_flat_1|steps-foe-flat.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+foe_vr_new_1|steps-foe-vr.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+foe_vr_old_1|steps-foe-vr.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;player_item_contact_weapon_velocity=0
+foe_flat_2|steps-foe-flat.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+foe_vr_new_2|steps-foe-vr.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard
+foe_vr_old_2|steps-foe-vr.txt|test_room_foes=1;test_room_tier=3;test_room_map=/Game/Maps/Arenas/Map_Arena_Yard;player_item_contact_weapon_velocity=0

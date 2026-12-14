@@ -12,6 +12,7 @@ param(
   [switch]$Away,                                 # he said he is away (e.g. at work): SteamVR left open and no idle wait; only his own Half Sword limits to one
   [ValidateSet("offscreen", "min", "shown")][string]$Window = "offscreen",   # run-suite.ps1 -Window
   [string]$GameArgs = ""                         # run-suite.ps1 -GameArgs
+  ,[string]$BaseIni = ""                         # run-suite.ps1 -BaseIni (snapshot taken once here, so every copy runs the same ini)
 )
 # Runs a case list on test copies (docs/pctest.md, "Test copies"). Matthew 2026-11-23:
 #   at the PC (keyboard or mouse used in the last -IdleMinutes, or his own Half Sword running): ONE test game,
@@ -26,6 +27,12 @@ $here = Split-Path $MyInvocation.MyCommand.Path -Parent
 $priv = "C:\Users\matth\Documents\Codex\HSVR-Private"
 if (-not $Out) { $Out = "$priv\parallel-" + [IO.Path]::GetFileNameWithoutExtension($List) + "-" + (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHHmmss") + "Z" }
 New-Item -ItemType Directory -Force $Out | Out-Null
+$baseSnap = ""
+if ($BaseIni) {
+  if (-not (Test-Path $BaseIni)) { throw "-BaseIni $BaseIni not found" }
+  $baseSnap = Join-Path $Out "base.ini"
+  Copy-Item $BaseIni $baseSnap -Force
+}
 & (Join-Path $here "prune-runs.ps1") -Private $priv -Skip $Out   # old results folders past their caps go
 function Say([string]$t) { $line = (Get-Date).ToUniversalTime().ToString("HH:mm:ss") + "Z " + $t; Add-Content "$Out\run.txt" $line -Encoding ascii; Write-Host $line }
 
@@ -119,6 +126,7 @@ try {
                    "-Copy", "`"$Root\$n`"", "-Out", "`"$co`"", "-MinFps", $MinFps, "-MaxFps", $MaxFps)
       $argList += @("-Window", $Window)
       if ($GameArgs) { $argList += @("-GameArgs", "`"$GameArgs`"") }
+      if ($baseSnap) { $argList += @("-BaseIni", "`"$baseSnap`"") }
       # No console window at all (a "Minimized" one is activated and took the keyboard from his game every chunk);
       # its progress is in <chunk folder>\run.txt.
       $ps = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"

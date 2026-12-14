@@ -1,0 +1,330 @@
+### chunk1
+out C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk1
+test dll 4397d337da228894eb5b0ea2cfa3dda005759875
+game window: offscreen
+launch 1 (shared): test room after 21 s
+base1__min_knife_1h                      shared  pass      pass 18 fail 0   27 s spawn 460 477 fps 72
+base1__min_arming_1h                     shared  pass      pass 18 fail 0   33 s spawn 923 927 fps 69.3
+base1__min_axe1h_1h                      shared  pass      pass 18 fail 0   33 s spawn 945 490 fps 72
+base1__min_mace1h_1h                     shared  pass      pass 18 fail 0   33 s spawn 722 442 fps 72
+base1__min_bastard_1h                    shared  pass      pass 18 fail 0   33 s spawn 945 490 fps 69.6
+base1__min_axe2h_1h                      shared  pass      pass 18 fail 0   33 s spawn 482 958 fps 71.9
+base1__min_mace2h_1h                     shared  pass      pass 18 fail 0   33 s spawn 433 708 fps 72
+base1__med_knife_1h                      shared  pass      pass 18 fail 0   33 s spawn 722 1001 fps 67.4
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 5 min; results C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk1\results.csv
+### chunk2
+out C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk2
+test dll 4397d337da228894eb5b0ea2cfa3dda005759875
+game window: offscreen
+launch 1 (shared): test room after 20 s
+base1__med_arming_1h                     shared  SLOW      pass 18 fail 0   28 s spawn 923 927 fps 50
+base1__med_axe1h_1h                      shared  pass      pass 18 fail 0   33 s spawn 433 708 fps 69.4
+base1__med_mace1h_1h                     shared  SLOW      pass 18 fail 0   33 s spawn 460 477 fps 61.6
+base1__med_bastard_1h                    shared  pass      pass 18 fail 0   33 s spawn 722 442 fps 69.8
+base1__med_axe2h_1h                      shared  pass      pass 18 fail 0   33 s spawn 923 927 fps 68.6
+base1__med_mace2h_1h                     shared  pass      pass 18 fail 0   33 s spawn 482 958 fps 70.6
+base1__giga_knife_1h                     shared  SLOW      pass 18 fail 0   33 s spawn 482 958 fps 57.6
+base1__giga_arming_1h                    shared  pass      pass 18 fail 0   33 s spawn 482 958 fps 68.2
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+SLOW (game below 65 fps, not counted): base1__med_arming_1h, base1__med_mace1h_1h, base1__giga_knife_1h
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 5 min; results C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk2\results.csv
+### chunk3
+out C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk3
+test dll 4397d337da228894eb5b0ea2cfa3dda005759875
+game window: offscreen
+launch 1 (shared): test room after 23 s
+base1__med_arming_1h                     shared  pass      pass 18 fail 0   27 s spawn 433 708 fps 68
+base1__med_mace1h_1h                     shared  SLOW      pass 18 fail 0   33 s spawn 945 490 fps 44
+base1__giga_knife_1h                     shared  SLOW      pass 18 fail 0   34 s spawn 1010 708 fps 43
+base1__giga_axe1h_1h                     shared  SLOW      pass 18 fail 0   34 s spawn 460 477 fps 43.6
+base1__giga_mace1h_1h                    shared  pass      pass 18 fail 0   33 s spawn 1010 708 fps 66.9
+base1__giga_bastard_1h                   shared  pass      pass 18 fail 0   33 s spawn 923 927 fps 67.6
+base1__giga_axe2h_1h                     shared  pass      pass 18 fail 0   33 s spawn 460 477 fps 72
+base1__giga_mace2h_1h                    shared  pass      pass 18 fail 0   34 s spawn 433 708 fps 70.2
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+SLOW (game below 65 fps, not counted): base1__med_mace1h_1h, base1__giga_knife_1h, base1__giga_axe1h_1h
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 5 min; results C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk3\results.csv
+### chunk4
+out C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk4
+test dll 4397d337da228894eb5b0ea2cfa3dda005759875
+game window: offscreen
+launch 1 (shared): test room after 21 s
+base1__med_mace1h_1h                     shared  pass      pass 18 fail 0   27 s spawn 482 958 fps 72
+base1__giga_knife_1h                     shared  SLOW      pass 18 fail 0   33 s spawn 482 958 fps 64.6
+base1__giga_axe1h_1h                     shared  SLOW      pass 18 fail 0   35 s spawn 722 1001 fps 48.4
+base1__med_pollaxe_1h                    shared  pass      pass 18 fail 0   33 s spawn 482 958 fps 71.9
+base1__giga_pollaxe_1h                   shared  pass      pass 18 fail 0   33 s spawn 923 927 fps 71.9
+base1__min_bastard_2h                    shared  pass      pass 18 fail 0   33 s spawn 482 958 fps 71.9
+base1__min_axe2h_2h                      shared  pass      pass 18 fail 0   33 s spawn 945 490 fps 72
+base1__min_mace2h_2h                     shared  pass      pass 18 fail 0   33 s spawn 1010 708 fps 69.4
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+SLOW (game below 65 fps, not counted): base1__giga_knife_1h, base1__giga_axe1h_1h
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 5 min; results C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk4\results.csv
+### chunk5
+out C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk5
+test dll 4397d337da228894eb5b0ea2cfa3dda005759875
+game window: offscreen
+launch 1 (shared): test room after 20 s
+base1__giga_knife_1h                     shared  pass      pass 18 fail 0   28 s spawn 722 1001 fps 72
+base1__giga_axe1h_1h                     shared  SLOW      pass 18 fail 0   33 s spawn 433 708 fps 60.5
+base1__min_pollaxe_2h                    shared  SLOW      pass 17 fail 1   34 s spawn 460 477 fps 39.8
+base1__med_bastard_2h                    shared  SLOW      pass 18 fail 0   33 s spawn 460 477 fps 40.8
+base1__med_axe2h_2h                      shared  SLOW      pass 18 fail 0   35 s spawn 433 708 fps 6.1
+base1__med_mace2h_2h                     shared  SLOW      pass 17 fail 1   41 s spawn 1010 708 fps 5.4
+base1__med_pollaxe_2h                    shared  SLOW      pass 18 fail 0   48 s spawn 482 958 fps 11
+base1__giga_bastard_2h                   shared  SLOW      pass 18 fail 0   37 s spawn 722 1001 fps 24.4
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+SLOW (game below 65 fps, not counted): base1__giga_axe1h_1h, base1__min_pollaxe_2h, base1__med_bastard_2h, base1__med_axe2h_2h, base1__med_mace2h_2h, base1__med_pollaxe_2h, base1__giga_bastard_2h
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 5 min; results C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk5\results.csv
+### chunk6
+out C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk6
+test dll 4397d337da228894eb5b0ea2cfa3dda005759875
+game window: offscreen
+launch 1 (shared): test room after 23 s
+base1__giga_axe1h_1h                     shared  SLOW      pass 18 fail 0   28 s spawn 460 477 fps 42.6
+base1__min_pollaxe_2h                    shared  SLOW      pass 17 fail 1   33 s spawn 945 490 fps 41.3
+base1__med_bastard_2h                    shared  SLOW      pass 18 fail 0   34 s spawn 433 708 fps 45.2
+base1__med_axe2h_2h                      shared  SLOW      pass 18 fail 0   36 s spawn 722 1001 fps 42.8
+base1__med_mace2h_2h                     shared  SLOW      pass 18 fail 0   34 s spawn 460 477 fps 44.3
+base1__med_pollaxe_2h                    shared  pass      pass 18 fail 0   33 s spawn 945 490 fps 72
+base1__giga_bastard_2h                   shared  pass      pass 18 fail 0   33 s spawn 433 708 fps 71.8
+base1__giga_axe2h_2h                     shared  pass      pass 18 fail 0   33 s spawn 482 958 fps 70.6
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+SLOW (game below 65 fps, not counted): base1__giga_axe1h_1h, base1__min_pollaxe_2h, base1__med_bastard_2h, base1__med_axe2h_2h, base1__med_mace2h_2h
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 5 min; results C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk6\results.csv
+### chunk7
+out C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk7
+test dll 4397d337da228894eb5b0ea2cfa3dda005759875
+game window: offscreen
+launch 1 (shared): test room after 29 s
+base1__giga_axe1h_1h                     shared  SLOW      pass 18 fail 0   27 s spawn 1010 708 fps 46.5
+base1__min_pollaxe_2h                    shared  FAIL      pass 17 fail 1   33 s spawn 1010 708 fps 69.7
+base1__med_bastard_2h                    shared  SLOW      pass 18 fail 0   34 s spawn 722 1001 fps 42.8
+base1__med_axe2h_2h                      shared  SLOW      pass 18 fail 0   33 s spawn 482 958 fps 43.4
+base1__med_mace2h_2h                     shared  pass      pass 18 fail 0   34 s spawn 456 488 fps 71.8
+base1__giga_mace2h_2h                    shared  SLOW      pass 18 fail 0   33 s spawn 722 442 fps 45.2
+base1__giga_pollaxe_2h                   shared  pass      pass 18 fail 0   33 s spawn 433 708 fps 68.7
+base2__min_knife_1h                      shared  SLOW      pass 18 fail 0   32 s spawn 945 490 fps 50.7
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+SLOW (game below 65 fps, not counted): base1__giga_axe1h_1h, base1__med_bastard_2h, base1__med_axe2h_2h, base1__giga_mace2h_2h, base2__min_knife_1h
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 5 min; results C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk7\results.csv
+### chunk8
+out C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk8
+test dll 4397d337da228894eb5b0ea2cfa3dda005759875
+game window: offscreen
+launch 1 (shared): test room after 26 s
+base1__giga_axe1h_1h                     shared  SLOW      pass 18 fail 0   27 s spawn 460 477 fps 44.8
+base1__med_bastard_2h                    shared  SLOW      pass 18 fail 0   32 s spawn 722 1001 fps 48.9
+base1__med_axe2h_2h                      shared  pass      pass 18 fail 0   33 s spawn 945 490 fps 71.5
+base1__giga_mace2h_2h                    shared  SLOW      pass 18 fail 0   33 s spawn 923 927 fps 44.3
+base2__min_knife_1h                      shared  SLOW      pass 18 fail 0   32 s spawn 722 1001 fps 49.4
+base2__min_arming_1h                     shared  pass      pass 18 fail 0   33 s spawn 722 1001 fps 72
+base2__min_axe1h_1h                      shared  SLOW      pass 18 fail 0   33 s spawn 945 490 fps 43.3
+base2__min_mace1h_1h                     shared  SLOW      pass 18 fail 0   33 s spawn 923 927 fps 45.5
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+SLOW (game below 65 fps, not counted): base1__giga_axe1h_1h, base1__med_bastard_2h, base1__giga_mace2h_2h, base2__min_knife_1h, base2__min_axe1h_1h, base2__min_mace1h_1h
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 5 min; results C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk8\results.csv
+### chunk9
+out C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk9
+test dll 4397d337da228894eb5b0ea2cfa3dda005759875
+game window: offscreen
+launch 1 (shared): test room after 19 s
+base1__giga_axe1h_1h                     shared  pass      pass 18 fail 0   27 s spawn 482 958 fps 72
+base1__med_bastard_2h                    shared  pass      pass 18 fail 0   33 s spawn 1010 708 fps 72
+base1__giga_mace2h_2h                    shared  pass      pass 18 fail 0   33 s spawn 722 442 fps 72
+base2__min_knife_1h                      shared  pass      pass 18 fail 0   33 s spawn 722 1001 fps 72
+base2__min_axe1h_1h                      shared  pass      pass 18 fail 0   32 s spawn 923 927 fps 72
+base2__min_mace1h_1h                     shared  pass      pass 18 fail 0   33 s spawn 1010 708 fps 72
+base2__min_bastard_1h                    shared  pass      pass 18 fail 0   33 s spawn 482 958 fps 72
+base2__min_axe2h_1h                      shared  pass      pass 18 fail 0   33 s spawn 1010 708 fps 72
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 5 min; results C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk9\results.csv
+### chunk10
+out C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk10
+test dll 4397d337da228894eb5b0ea2cfa3dda005759875
+game window: offscreen
+launch 1 (shared): test room after 19 s
+base2__min_mace2h_1h                     shared  pass      pass 18 fail 0   27 s spawn 722 442 fps 72
+base2__med_knife_1h                      shared  pass      pass 18 fail 0   33 s spawn 945 490 fps 72
+base2__med_arming_1h                     shared  pass      pass 18 fail 0   33 s spawn 722 442 fps 72
+base2__med_axe1h_1h                      shared  pass      pass 18 fail 0   33 s spawn 482 958 fps 72
+base2__med_mace1h_1h                     shared  pass      pass 18 fail 0   33 s spawn 482 958 fps 72
+base2__med_bastard_1h                    shared  pass      pass 18 fail 0   33 s spawn 1010 708 fps 72
+base2__med_axe2h_1h                      shared  pass      pass 18 fail 0   32 s spawn 1010 708 fps 72
+base2__med_mace2h_1h                     shared  pass      pass 18 fail 0   33 s spawn 482 958 fps 72
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 5 min; results C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk10\results.csv
+### chunk11
+out C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk11
+test dll 4397d337da228894eb5b0ea2cfa3dda005759875
+game window: offscreen
+launch 1 (shared): test room after 19 s
+base2__giga_knife_1h                     shared  pass      pass 18 fail 0   27 s spawn 460 477 fps 72
+base2__giga_arming_1h                    shared  pass      pass 18 fail 0   33 s spawn 722 1001 fps 72
+base2__giga_axe1h_1h                     shared  pass      pass 18 fail 0   33 s spawn 945 490 fps 72
+base2__giga_mace1h_1h                    shared  pass      pass 18 fail 0   33 s spawn 433 708 fps 72
+base2__giga_bastard_1h                   shared  pass      pass 18 fail 0   33 s spawn 722 1001 fps 72
+base2__giga_axe2h_1h                     shared  pass      pass 18 fail 0   33 s spawn 433 708 fps 72
+base2__giga_mace2h_1h                    shared  pass      pass 18 fail 0   33 s spawn 433 708 fps 72
+base2__med_pollaxe_1h                    shared  pass      pass 18 fail 0   33 s spawn 433 708 fps 71
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 5 min; results C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk11\results.csv
+### chunk12
+out C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk12
+test dll 4397d337da228894eb5b0ea2cfa3dda005759875
+game window: offscreen
+launch 1 (shared): test room after 19 s
+base2__giga_pollaxe_1h                   shared  pass      pass 18 fail 0   27 s spawn 460 477 fps 72
+base2__min_bastard_2h                    shared  pass      pass 18 fail 0   33 s spawn 1010 708 fps 72
+base2__min_axe2h_2h                      shared  pass      pass 18 fail 0   33 s spawn 923 927 fps 72
+base2__min_mace2h_2h                     shared  pass      pass 18 fail 0   33 s spawn 722 442 fps 72
+base2__min_pollaxe_2h                    shared  FAIL      pass 17 fail 1   32 s spawn 722 1001 fps 72
+base2__med_bastard_2h                    shared  pass      pass 18 fail 0   33 s spawn 923 927 fps 72
+base2__med_axe2h_2h                      shared  pass      pass 18 fail 0   33 s spawn 722 1001 fps 72
+base2__med_mace2h_2h                     shared  pass      pass 18 fail 0   33 s spawn 1010 708 fps 72
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 5 min; results C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk12\results.csv
+### chunk13
+out C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk13
+test dll 4397d337da228894eb5b0ea2cfa3dda005759875
+game window: offscreen
+launch 1 (shared): test room after 19 s
+base2__med_pollaxe_2h                    shared  pass      pass 18 fail 0   27 s spawn 945 490 fps 72
+base2__giga_bastard_2h                   shared  pass      pass 18 fail 0   34 s spawn 923 927 fps 72
+base2__giga_axe2h_2h                     shared  pass      pass 18 fail 0   33 s spawn 945 490 fps 72
+base2__giga_mace2h_2h                    shared  pass      pass 18 fail 0   34 s spawn 945 490 fps 72
+base2__giga_pollaxe_2h                   shared  pass      pass 18 fail 0   33 s spawn 923 927 fps 71.9
+base3__min_knife_1h                      shared  pass      pass 18 fail 0   33 s spawn 722 442 fps 72
+base3__min_arming_1h                     shared  pass      pass 18 fail 0   33 s spawn 482 958 fps 72
+base3__min_axe1h_1h                      shared  pass      pass 18 fail 0   33 s spawn 460 477 fps 72
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 5 min; results C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk13\results.csv
+### chunk14
+out C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk14
+test dll 4397d337da228894eb5b0ea2cfa3dda005759875
+game window: offscreen
+launch 1 (shared): test room after 19 s
+base3__min_mace1h_1h                     shared  pass      pass 18 fail 0   27 s spawn 722 442 fps 72
+base3__min_bastard_1h                    shared  pass      pass 18 fail 0   33 s spawn 1010 708 fps 72
+base3__min_axe2h_1h                      shared  pass      pass 18 fail 0   33 s spawn 923 927 fps 72
+base3__min_mace2h_1h                     shared  pass      pass 18 fail 0   32 s spawn 433 708 fps 72
+base3__med_knife_1h                      shared  pass      pass 18 fail 0   33 s spawn 482 958 fps 72
+base3__med_arming_1h                     shared  pass      pass 18 fail 0   33 s spawn 433 708 fps 72
+base3__med_axe1h_1h                      shared  pass      pass 18 fail 0   32 s spawn 923 927 fps 72
+base3__med_mace1h_1h                     shared  pass      pass 18 fail 0   33 s spawn 433 708 fps 72
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 5 min; results C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk14\results.csv
+### chunk15
+out C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk15
+test dll 4397d337da228894eb5b0ea2cfa3dda005759875
+game window: offscreen
+launch 1 (shared): test room after 19 s
+base3__med_bastard_1h                    shared  pass      pass 18 fail 0   27 s spawn 482 958 fps 72
+base3__med_axe2h_1h                      shared  pass      pass 18 fail 0   33 s spawn 482 958 fps 72
+base3__med_mace2h_1h                     shared  pass      pass 18 fail 0   33 s spawn 1010 708 fps 72
+base3__giga_knife_1h                     shared  pass      pass 18 fail 0   33 s spawn 482 958 fps 72
+base3__giga_arming_1h                    shared  pass      pass 18 fail 0   33 s spawn 722 1001 fps 72
+base3__giga_axe1h_1h                     shared  pass      pass 18 fail 0   33 s spawn 1010 708 fps 72
+base3__giga_mace1h_1h                    shared  pass      pass 18 fail 0   33 s spawn 433 708 fps 72
+base3__giga_bastard_1h                   shared  pass      pass 18 fail 0   33 s spawn 945 490 fps 72
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 5 min; results C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk15\results.csv
+### chunk16
+out C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk16
+test dll 4397d337da228894eb5b0ea2cfa3dda005759875
+game window: offscreen
+launch 1 (shared): test room after 19 s
+base3__giga_axe2h_1h                     shared  pass      pass 18 fail 0   27 s spawn 482 958 fps 72
+base3__giga_mace2h_1h                    shared  pass      pass 18 fail 0   33 s spawn 722 1001 fps 72
+base3__med_pollaxe_1h                    shared  pass      pass 18 fail 0   33 s spawn 722 1001 fps 72
+base3__giga_pollaxe_1h                   shared  pass      pass 18 fail 0   33 s spawn 923 927 fps 72
+base3__min_bastard_2h                    shared  pass      pass 18 fail 0   33 s spawn 1010 708 fps 72
+base3__min_axe2h_2h                      shared  pass      pass 18 fail 0   32 s spawn 460 477 fps 72
+base3__min_mace2h_2h                     shared  pass      pass 18 fail 0   33 s spawn 722 1001 fps 72
+base3__min_pollaxe_2h                    shared  FAIL      pass 17 fail 1   33 s spawn 482 958 fps 72
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 5 min; results C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk16\results.csv
+### chunk17
+out C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk17
+test dll 4397d337da228894eb5b0ea2cfa3dda005759875
+game window: offscreen
+launch 1 (shared): test room after 19 s
+base3__med_bastard_2h                    shared  pass      pass 18 fail 0   28 s spawn 722 442 fps 72
+base3__med_axe2h_2h                      shared  pass      pass 18 fail 0   34 s spawn 722 1001 fps 72
+base3__med_mace2h_2h                     shared  pass      pass 18 fail 0   33 s spawn 923 927 fps 72
+base3__med_pollaxe_2h                    shared  pass      pass 18 fail 0   32 s spawn 433 708 fps 72
+base3__giga_bastard_2h                   shared  pass      pass 18 fail 0   33 s spawn 460 477 fps 72
+base3__giga_axe2h_2h                     shared  pass      pass 18 fail 0   33 s spawn 945 490 fps 72
+base3__giga_mace2h_2h                    shared  pass      pass 18 fail 0   33 s spawn 722 442 fps 72
+base3__giga_pollaxe_2h                   shared  pass      pass 18 fail 0   33 s spawn 722 1001 fps 72
+  launch 1 focus: in front 0.0 s (0 time(s)), on screen 0.0 s
+restored main.dll: True
+restored HalfSwordVR.ini: True
+restored GameProgress.sav: True
+restored Settings.sav: True
+all done in 5 min; results C:\Users\matth\Documents\Codex\HSVR-Private\weight-ladder\tuned-dec13-t\chunk17\results.csv

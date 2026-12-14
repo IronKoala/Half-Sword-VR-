@@ -1,0 +1,38 @@
+# Heavy pavise strapped on the left forearm, left fist on its side bar (Dec 12 marker 6: "fingers all bunch to one point").
+# Pictures of the left hand from four sides with armour hidden, while the fist holds the bar (settled, fingers kept).
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.55:hsvr.finger_plane 1
+0.6:hsvr.fake_head_drop 0
+0.8:hsvr.player_immortal
+1:hsvr.squeeze 0 1
+1.5:hsvr.squeeze 0 0
+2.5:hsvr.clear_belt
+3:hsvr.give_weapon loadout left /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Heavy.Shield_Pavise_Heavy_C
+3.5:hsvr.arm_move 1
+4.5:hsvr.wait mount_off_l >= 0 2 0 strapped on the left forearm
+5.4:hsvr.fingers 0 0.8 0.67 1 1 1
+5.55:hsvr.trigger 0 1
+5.6:hsvr.squeeze 0 1
+6.5:hsvr.expect mount_handle_l = 1 the fist is on a handle of the strapped shield
+7.5:hsvr.expect item_wrap_l = 1 the fingers wrap the handle (measured)
+7.55:hsvr.expect item_wrap_in_hand_l >= 0 (record) 1 = the bar is held in the hand, fingers kept
+7.6:hsvr.expect item_wrap_touch_l >= 0 (record) fingers touching the handle
+7.7:hsvr.expect finger_tips_l >= 0 (record) fingertips from the hand, cm
+7.8:hsvr.expect finger_curls_l >= 0 (record) shown curls summed
+7.9:hsvr.finger_dump 0
+8:hsvr.hide armor 1
+8.2:hsvr.photo_cam 0 14 70 0
+9:hsvr.expect mount_handle_l = 1 SNAP close_inside
+9.2:hsvr.photo_cam 0 14 100 -8
+10:hsvr.expect mount_handle_l = 1 SNAP close_palm
+10.2:hsvr.photo_cam 0 14 40 12
+11:hsvr.expect mount_handle_l = 1 SNAP close_inside_high
+11.2:hsvr.photo_cam 0 14 70 -14
+12:hsvr.expect mount_handle_l = 1 SNAP close_below
+12.2:hsvr.photo_cam 0 16 180 5
+13:hsvr.expect mount_handle_l = 1 SNAP close_behind
+13.2:hsvr.photo_cam off
+13.3:hsvr.finger_dump 0
+13.5:hsvr.squeeze 0 0
+13.5:hsvr.trigger 0 0
+15:quit

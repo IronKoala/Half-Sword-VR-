@@ -1,0 +1,9 @@
+# 5r52lg round 2 (2026-12-13): the hands now close 0.05 s after the foe is unfrozen instead of in the same tick.
+quick_weak|steps-quick_weak.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+quick_strong|steps-quick_strong.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+two_hand_head_70|steps-two_hand_head_70.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+two_hand_head|steps-two_hand_head_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+quick_weak_b|steps-quick_weak.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+quick_strong_b|steps-quick_strong.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+two_hand_head_70_b|steps-two_hand_head_70.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+one_hand_wrench|steps-one_hand_wrench.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar

@@ -1,0 +1,4 @@
+# Round 22 (fyu1tc): every engine call on his mesh / the copy / the hold for 0.6 s after a cut
+r22_flat_arm_cut|steps-r19_flat_arm_cut.txt
+r22_vr_arm_cut_1|steps-arm_cut.txt
+r22_vr_arm_cut_2|steps-arm_cut.txt

@@ -1,0 +1,4 @@
+# Round 30 (fyu1tc): the mod makes the hold breakable at t+0.05 (huge / the game's threshold): does the call itself stop the hold?
+r30_vr_arm_early_huge|steps-r30_vr_arm_early_huge.txt
+r30_vr_arm_early_game|steps-r30_vr_arm_early_game.txt
+r30_flat_arm_early_huge|steps-r30_flat_arm_early_huge.txt

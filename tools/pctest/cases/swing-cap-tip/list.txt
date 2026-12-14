@@ -1,0 +1,14 @@
+# Swing cap tip rule (Matthew 2026-12-13 card "Keep cap, fix long weapons"). Same dll, ini switch pose_swing_cap_tip. Run with -BaseIni <his ini>.
+# Expect: polearm cells' cap turn and top tip speed rise (tip=1 vs 0); arming/mace cells about the same top tip speed (turn may rise a little with a slow grip).
+old__med_pollaxe_1h|steps-med_pollaxe_1h.txt|dev_overswing=1;pose_swing_cap_tip=0
+tip__med_pollaxe_1h|steps-med_pollaxe_1h.txt|dev_overswing=1;pose_swing_cap_tip=1
+old__med_pollaxe_2h|steps-med_pollaxe_2h.txt|dev_overswing=1;pose_swing_cap_tip=0
+tip__med_pollaxe_2h|steps-med_pollaxe_2h.txt|dev_overswing=1;pose_swing_cap_tip=1
+old__min_pollaxe_2h|steps-min_pollaxe_2h.txt|dev_overswing=1;pose_swing_cap_tip=0
+tip__min_pollaxe_2h|steps-min_pollaxe_2h.txt|dev_overswing=1;pose_swing_cap_tip=1
+old__min_pollaxe_butt|steps-min_pollaxe_butt.txt|dev_overswing=1;pose_swing_cap_tip=0
+tip__min_pollaxe_butt|steps-min_pollaxe_butt.txt|dev_overswing=1;pose_swing_cap_tip=1
+old__med_arming_1h|steps-med_arming_1h.txt|dev_overswing=1;pose_swing_cap_tip=0
+tip__med_arming_1h|steps-med_arming_1h.txt|dev_overswing=1;pose_swing_cap_tip=1
+old__med_mace1h_1h|steps-med_mace1h_1h.txt|dev_overswing=1;pose_swing_cap_tip=0
+tip__med_mace1h_1h|steps-med_mace1h_1h.txt|dev_overswing=1;pose_swing_cap_tip=1
