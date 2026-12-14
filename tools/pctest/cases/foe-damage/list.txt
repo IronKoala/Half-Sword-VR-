@@ -1,0 +1,7 @@
+# Thread "Find why foes die too easily" (Dec 14): Get Damage on a passive tier-0 foe, flat vs VR, same Knight sword. Read 'FoeDamage:' lines.
+flat_1|steps-flat.txt|test_room_foes=1;test_room_tier=0;stab_log=1;log_body_hits=1;log_foe_damage=1
+vr_w8_1|steps-vr_w8.txt|test_room_foes=1;test_room_tier=0;stab_log=1;log_body_hits=1;log_foe_damage=1
+flat_2|steps-flat.txt|test_room_foes=1;test_room_tier=0;stab_log=1;log_body_hits=1;log_foe_damage=1
+vr_w6_1|steps-vr_w6.txt|test_room_foes=1;test_room_tier=0;stab_log=1;log_body_hits=1;log_foe_damage=1
+vr_w10_1|steps-vr_w10.txt|test_room_foes=1;test_room_tier=0;stab_log=1;log_body_hits=1;log_foe_damage=1
+vr_w8_2|steps-vr_w8.txt|test_room_foes=1;test_room_tier=0;stab_log=1;log_body_hits=1;log_foe_damage=1
