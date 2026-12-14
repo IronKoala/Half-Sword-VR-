@@ -1,7 +1,8 @@
 # Apply playtest feel notes to the per-kind values of his ini, one cell at a time (thread "Stabilize weapon weight tuning").
 # A note is (kind, size, param, change): size min / med / giga; param lag, trail, stop, turn, lag_two, trail_two, stop_two
 # (x the matching pose_kind_<kind>_<param>_<small|med|big>) or cap, cap_two (pose_kind_<kind>_cap[_two]_<...>).
-# change: "+X%" more lag / trail / overshoot (value / (1 + X)), "-X%" for a cap (value x (1 - X)).
+# change: "+X%" more lag / trail / overshoot / droop (value / (1 + X)), "-X%" less (value / (1 - X)); a cap note is the cap's own
+# change (value x (1 +- X)).
 # Before a min or giga value changes, the medium value is pinned (_med set to what a medium Willie gets now), so a min note
 # never moves medium and a medium note never moves min or giga: each cell of the ladder moves alone.
 # Usage: python3 -I apply_kind_notes.py <ini in> <ini out> <notes file: one "kind size param change" a line, # comments>
@@ -101,7 +102,13 @@ for raw in open(notes, encoding="utf-8"):
     capped = param.startswith("cap") or param.startswith("turn")
     if not capped and not x_raw_droop:
         x *= gain.get(param[:-4] if param.endswith("_two") else param, 1.0)
-    new = now[size] * (1 - x) if param.startswith("cap") else now[size] / (1 + x)
+    # Sign: a cap note is the cap's own change ("-20%" = x0.8, "+20%" = x1.2). Any other note is more (+) or less (-) of what he
+    # feels: "+X%" = value / (1 + X), "-X%" = value / (1 - X) ("droop -50%" = twice as stiff, half the droop).
+    neg = change.strip().startswith("-")
+    if param.startswith("cap"):
+        new = now[size] * (1 - x if neg else 1 + x)
+    else:
+        new = now[size] / (1 - min(0.95, x) if neg else 1 + x)
     if capped:
         new = min(1.0, new)
     want = dict(now)
