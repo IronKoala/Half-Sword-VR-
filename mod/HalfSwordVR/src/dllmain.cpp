@@ -37648,7 +37648,16 @@ namespace
                     for (int i = na - 1; i > 0; --i) std::swap(avail[i], avail[(std::min)(i, (int)(roll01() * (i + 1)))]);
                     for (int i = 0; i < n; ++i) g.point_mask |= avail[i];
                     if (danger >= 0.0) g.point_mask |= 1; // holding: he guards it, whatever else he does
-                    if (thrust && back_step_roll()) g.point_mask = (g.point_mask & ~2) | 8, g.back = true; // a thrust: back, not aside
+                    // A thrust: back, not aside. A cut too when his weapon is not already in its way (B&S: a slash is dodged unless a
+                    // 3 cm cast along it finds his blade; here: his aim is outside the parry window of the guard point, 45 x skill).
+                    bool guard_in_way = false;
+                    if (!thrust)
+                    {
+                        double av[3] = {0.0, 0.0, 0.0};
+                        if (FProperty* ap = prop_chain(foe, STR("Aim Vector"))) read_three(reinterpret_cast<uint8_t*>(foe) + ap->GetOffset_Internal(), ap, av);
+                        guard_in_way = std::hypot(av[0] - gx, av[1] - gy) <= 45.0 * (std::max)(0.2, skill);
+                    }
+                    if (!guard_in_way && back_step_roll()) g.point_mask = (g.point_mask & ~2) | 8, g.back = true;
                     g.cut_answers = true;
                     g.act = (g.point_mask & 1) ? ((g.point_mask & 4) ? 3 : 1) : ((g.point_mask & 4) ? 2 : 0);
                     if (n >= 2) g_cut_multi += 1.0;
@@ -37957,7 +37966,7 @@ namespace
                         g_ripostes += 1.0;
                     }
                     HSVR_LOG("Guard: %ls's parry: Parry Rate peak %.2f (%s)%s", foe->GetName().c_str(), g.rate_peak, parried ? "parried" : "too late",
-                             riposte ? ", ripostes: his swing starts now" : !parried ? "" : rolled ? ", no riposte: his attack already under way" : ", no riposte (roll)");
+                             riposte ? ", ripostes: his swing starts now" : !parried ? "" : g.block_riposte ? ", riposte already made off the block" : rolled ? ", no riposte: his attack already under way" : ", no riposte (roll)");
                 }
                 g.act = 0;
             }
