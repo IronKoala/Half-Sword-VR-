@@ -17,7 +17,7 @@ def case_dirs(root):
         if "run.txt" in fn and fast_only:
             slow |= {l.split()[0] for l in open(os.path.join(dp, "run.txt"), encoding="ascii", errors="replace") if " SLOW " in l}
         for d in dn:
-            if "__" in d and os.path.isfile(os.path.join(dp, d, "HalfSwordVR.log")) and d not in slow:
+            if "__" in d and not d.startswith("droop") and os.path.isfile(os.path.join(dp, d, "HalfSwordVR.log")) and d not in slow:  # droop cells share cell names
                 yield d, os.path.join(dp, d, "HalfSwordVR.log")
 def load(root):
     R = collections.defaultdict(list)

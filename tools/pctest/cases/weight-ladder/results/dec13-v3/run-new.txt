@@ -1,0 +1,202 @@
+﻿03:56:20Z counted 0/121, left 121
+chunk 1: droop1__min_axe2h_1h, droop1__min_mace2h_1h, droop1__min_pollaxe_1h, droop1__min_mace1h_1h, droop1__med_axe2h_1h, droop1__med_mace2h_1h, droop1__med_pollaxe_1h, droop1__med_mace1h_1h
+  droop1__min_axe2h_1h                     shared  pass      pass 21 fail 0   27 s spawn 722 1001 fps 71.7
+  droop1__min_mace2h_1h                    shared  pass      pass 21 fail 0   33 s spawn 945 490 fps 69.4
+  droop1__min_pollaxe_1h                   shared  pass      pass 21 fail 0   33 s spawn 923 927 fps 67.8
+  droop1__min_mace1h_1h                    shared  pass      pass 21 fail 0   33 s spawn 945 490 fps 71.1
+  droop1__med_axe2h_1h                     shared  pass      pass 21 fail 0   34 s spawn 460 477 fps 70.3
+  droop1__med_mace2h_1h                    shared  SLOW      pass 21 fail 0   33 s spawn 1010 708 fps 44.7
+  droop1__med_pollaxe_1h                   shared  pass      pass 21 fail 0   34 s spawn 482 958 fps 69.4
+  droop1__med_mace1h_1h                    shared  pass      pass 21 fail 0   33 s spawn 923 927 fps 67.4
+  SLOW (game below 65 fps, not counted): droop1__med_mace2h_1h
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec13-v3\new\chunk1\results.csv
+04:01:18Z counted 7/121, left 114
+chunk 2: droop1__med_mace2h_1h, droop2__min_axe2h_1h, droop2__min_mace2h_1h, droop2__min_pollaxe_1h, droop2__min_mace1h_1h, droop2__med_axe2h_1h, droop2__med_mace2h_1h, droop2__med_pollaxe_1h
+  droop1__med_mace2h_1h                    shared  SLOW      pass 21 fail 0   27 s spawn 460 477 fps 61.6
+  droop2__min_axe2h_1h                     shared  pass      pass 21 fail 0   34 s spawn 945 490 fps 69.8
+  droop2__min_mace2h_1h                    shared  pass      pass 21 fail 0   33 s spawn 433 708 fps 71.2
+  droop2__min_pollaxe_1h                   shared  pass      pass 21 fail 0   33 s spawn 722 442 fps 71.5
+  droop2__min_mace1h_1h                    shared  pass      pass 21 fail 0   34 s spawn 482 958 fps 71.2
+  droop2__med_axe2h_1h                     shared  SLOW      pass 21 fail 0   33 s spawn 482 958 fps 56.7
+  droop2__med_mace2h_1h                    shared  pass      pass 21 fail 0   34 s spawn 945 490 fps 70.5
+  droop2__med_pollaxe_1h                   shared  pass      pass 21 fail 0   33 s spawn 923 927 fps 71.1
+  SLOW (game below 65 fps, not counted): droop1__med_mace2h_1h, droop2__med_axe2h_1h
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec13-v3\new\chunk2\results.csv
+04:06:23Z counted 13/121, left 108
+chunk 3: droop1__med_mace2h_1h, droop2__med_axe2h_1h, droop2__med_mace1h_1h, v3-new1__min_knife_1h, v3-new1__min_arming_1h, v3-new1__min_axe1h_1h, v3-new1__min_mace1h_1h, v3-new1__min_bastard_1h
+  droop1__med_mace2h_1h                    shared  SLOW      pass 21 fail 0   27 s spawn 945 490 fps 58.6
+  droop2__med_axe2h_1h                     shared  pass      pass 21 fail 0   34 s spawn 722 1001 fps 71.4
+  droop2__med_mace1h_1h                    shared  pass      pass 21 fail 0   33 s spawn 945 490 fps 68.1
+  v3-new1__min_knife_1h                    shared  SLOW      pass 19 fail 0   33 s spawn 433 708 fps 64.9
+  v3-new1__min_arming_1h                   shared  pass      pass 19 fail 0   33 s spawn 460 477 fps 70.3
+  v3-new1__min_axe1h_1h                    shared  pass      pass 19 fail 0   34 s spawn 923 927 fps 68.9
+  v3-new1__min_mace1h_1h                   shared  pass      pass 19 fail 0   33 s spawn 923 927 fps 71.8
+  v3-new1__min_bastard_1h                  shared  pass      pass 19 fail 0   33 s spawn 1010 708 fps 70.7
+  SLOW (game below 65 fps, not counted): droop1__med_mace2h_1h, v3-new1__min_knife_1h
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec13-v3\new\chunk3\results.csv
+04:11:24Z counted 19/121, left 102
+chunk 4: droop1__med_mace2h_1h, v3-new1__min_knife_1h, v3-new1__min_axe2h_1h, v3-new1__min_mace2h_1h, v3-new1__med_knife_1h, v3-new1__med_arming_1h, v3-new1__med_axe1h_1h, v3-new1__med_mace1h_1h
+  droop1__med_mace2h_1h                    shared  SLOW      pass 21 fail 0   27 s spawn 722 442 fps 62.2
+  v3-new1__min_knife_1h                    shared  pass      pass 19 fail 0   33 s spawn 1010 708 fps 68.2
+  v3-new1__min_axe2h_1h                    shared  pass      pass 19 fail 0   33 s spawn 482 958 fps 67.4
+  v3-new1__min_mace2h_1h                   shared  pass      pass 19 fail 0   33 s spawn 460 477 fps 71.1
+  v3-new1__med_knife_1h                    shared  pass      pass 19 fail 0   33 s spawn 945 490 fps 71.2
+  v3-new1__med_arming_1h                   shared  pass      pass 19 fail 0   34 s spawn 1010 708 fps 70.9
+  v3-new1__med_axe1h_1h                    shared  pass      pass 19 fail 0   32 s spawn 945 490 fps 65.7
+  v3-new1__med_mace1h_1h                   shared  pass      pass 19 fail 0   32 s spawn 433 708 fps 71.5
+  SLOW (game below 65 fps, not counted): droop1__med_mace2h_1h
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec13-v3\new\chunk4\results.csv
+04:16:20Z counted 26/121, left 95
+chunk 5: droop1__med_mace2h_1h, v3-new1__med_bastard_1h, v3-new1__med_axe2h_1h, v3-new1__med_mace2h_1h, v3-new1__giga_knife_1h, v3-new1__giga_arming_1h, v3-new1__giga_axe1h_1h, v3-new1__giga_mace1h_1h
+  droop1__med_mace2h_1h                    shared  pass      pass 21 fail 0   27 s spawn 945 490 fps 67.8
+  v3-new1__med_bastard_1h                  shared  pass      pass 19 fail 0   33 s spawn 945 490 fps 68.1
+  v3-new1__med_axe2h_1h                    shared  pass      pass 19 fail 0   34 s spawn 433 708 fps 68.2
+  v3-new1__med_mace2h_1h                   shared  pass      pass 19 fail 0   33 s spawn 722 1001 fps 71
+  v3-new1__giga_knife_1h                   shared  pass      pass 19 fail 0   33 s spawn 1010 708 fps 71.7
+  v3-new1__giga_arming_1h                  shared  pass      pass 19 fail 0   33 s spawn 1010 708 fps 70.1
+  v3-new1__giga_axe1h_1h                   shared  pass      pass 19 fail 0   33 s spawn 460 477 fps 71.6
+  v3-new1__giga_mace1h_1h                  shared  pass      pass 19 fail 0   33 s spawn 482 958 fps 71.7
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec13-v3\new\chunk5\results.csv
+04:21:17Z counted 34/121, left 87
+chunk 6: v3-new1__giga_bastard_1h, v3-new1__giga_axe2h_1h, v3-new1__giga_mace2h_1h, v3-new1__med_pollaxe_1h, v3-new1__giga_pollaxe_1h, v3-new1__min_bastard_2h, v3-new1__min_axe2h_2h, v3-new1__min_mace2h_2h
+  v3-new1__giga_bastard_1h                 shared  pass      pass 19 fail 0   27 s spawn 1010 708 fps 71.4
+  v3-new1__giga_axe2h_1h                   shared  pass      pass 19 fail 0   33 s spawn 722 442 fps 70.6
+  v3-new1__giga_mace2h_1h                  shared  pass      pass 19 fail 0   33 s spawn 433 708 fps 69.8
+  v3-new1__med_pollaxe_1h                  shared  pass      pass 19 fail 0   33 s spawn 482 958 fps 70.3
+  v3-new1__giga_pollaxe_1h                 shared  pass      pass 19 fail 0   33 s spawn 1010 708 fps 71
+  v3-new1__min_bastard_2h                  shared  pass      pass 19 fail 0   33 s spawn 482 958 fps 71.4
+  v3-new1__min_axe2h_2h                    shared  pass      pass 19 fail 0   33 s spawn 923 927 fps 72
+  v3-new1__min_mace2h_2h                   shared  SLOW      pass 19 fail 0   34 s spawn 945 490 fps 63.2
+  SLOW (game below 65 fps, not counted): v3-new1__min_mace2h_2h
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec13-v3\new\chunk6\results.csv
+04:26:16Z counted 41/121, left 80
+chunk 7: v3-new1__min_mace2h_2h, v3-new1__min_pollaxe_2h, v3-new1__med_bastard_2h, v3-new1__med_axe2h_2h, v3-new1__med_mace2h_2h, v3-new1__med_pollaxe_2h, v3-new1__giga_bastard_2h, v3-new1__giga_axe2h_2h
+  v3-new1__min_mace2h_2h                   shared  pass      pass 19 fail 0   27 s spawn 460 477 fps 71.3
+  v3-new1__min_pollaxe_2h                  shared  FAIL      pass 18 fail 1   33 s spawn 460 477 fps 71.5
+  v3-new1__med_bastard_2h                  shared  pass      pass 19 fail 0   33 s spawn 1010 708 fps 71.4
+  v3-new1__med_axe2h_2h                    shared  pass      pass 19 fail 0   33 s spawn 1010 708 fps 70.9
+  v3-new1__med_mace2h_2h                   shared  pass      pass 19 fail 0   34 s spawn 722 1001 fps 70.4
+  v3-new1__med_pollaxe_2h                  shared  pass      pass 19 fail 0   32 s spawn 482 958 fps 68.6
+  v3-new1__giga_bastard_2h                 shared  pass      pass 19 fail 0   33 s spawn 433 708 fps 71.1
+  v3-new1__giga_axe2h_2h                   shared  SLOW      pass 19 fail 0   34 s spawn 722 442 fps 59.4
+  SLOW (game below 65 fps, not counted): v3-new1__giga_axe2h_2h
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec13-v3\new\chunk7\results.csv
+04:32:15Z counted 48/121, left 73
+chunk 8: v3-new1__giga_axe2h_2h, v3-new1__giga_mace2h_2h, v3-new1__giga_pollaxe_2h, v3-new2__min_knife_1h, v3-new2__min_arming_1h, v3-new2__min_axe1h_1h, v3-new2__min_mace1h_1h, v3-new2__min_bastard_1h
+  v3-new1__giga_axe2h_2h                   shared  pass      pass 19 fail 0   28 s spawn 945 490 fps 71.1
+  v3-new1__giga_mace2h_2h                  shared  pass      pass 19 fail 0   33 s spawn 722 1001 fps 70.9
+  v3-new1__giga_pollaxe_2h                 shared  pass      pass 19 fail 0   33 s spawn 433 708 fps 71
+  v3-new2__min_knife_1h                    shared  pass      pass 19 fail 0   33 s spawn 722 1001 fps 71.8
+  v3-new2__min_arming_1h                   shared  pass      pass 19 fail 0   33 s spawn 460 477 fps 66.8
+  v3-new2__min_axe1h_1h                    shared  pass      pass 19 fail 0   33 s spawn 1010 708 fps 71
+  v3-new2__min_mace1h_1h                   shared  pass      pass 19 fail 0   34 s spawn 722 1001 fps 71.3
+  v3-new2__min_bastard_1h                  shared  pass      pass 19 fail 0   33 s spawn 722 1001 fps 71.9
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec13-v3\new\chunk8\results.csv
+04:37:36Z counted 56/121, left 65
+chunk 9: v3-new2__min_axe2h_1h, v3-new2__min_mace2h_1h, v3-new2__med_knife_1h, v3-new2__med_arming_1h, v3-new2__med_axe1h_1h, v3-new2__med_mace1h_1h, v3-new2__med_bastard_1h, v3-new2__med_axe2h_1h
+  v3-new2__min_axe2h_1h                    shared  pass      pass 19 fail 0   27 s spawn 433 708 fps 71.3
+  v3-new2__min_mace2h_1h                   shared  pass      pass 19 fail 0   33 s spawn 482 958 fps 68.4
+  v3-new2__med_knife_1h                    shared  pass      pass 19 fail 0   33 s spawn 722 442 fps 70.8
+  v3-new2__med_arming_1h                   shared  pass      pass 19 fail 0   33 s spawn 460 477 fps 71.5
+  v3-new2__med_axe1h_1h                    shared  pass      pass 19 fail 0   34 s spawn 722 1001 fps 71
+  v3-new2__med_mace1h_1h                   shared  pass      pass 19 fail 0   33 s spawn 945 490 fps 71.8
+  v3-new2__med_bastard_1h                  shared  pass      pass 19 fail 0   33 s spawn 722 1001 fps 71.3
+  v3-new2__med_axe2h_1h                    shared  pass      pass 19 fail 0   33 s spawn 722 442 fps 71.7
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec13-v3\new\chunk9\results.csv
+04:42:35Z counted 64/121, left 57
+chunk 10: v3-new2__med_mace2h_1h, v3-new2__giga_knife_1h, v3-new2__giga_arming_1h, v3-new2__giga_axe1h_1h, v3-new2__giga_mace1h_1h, v3-new2__giga_bastard_1h, v3-new2__giga_axe2h_1h, v3-new2__giga_mace2h_1h
+  v3-new2__med_mace2h_1h                   shared  pass      pass 19 fail 0   27 s spawn 433 708 fps 71.7
+  v3-new2__giga_knife_1h                   shared  pass      pass 19 fail 0   33 s spawn 460 477 fps 71.9
+  v3-new2__giga_arming_1h                  shared  pass      pass 19 fail 0   33 s spawn 945 490 fps 69.1
+  v3-new2__giga_axe1h_1h                   shared  pass      pass 19 fail 0   33 s spawn 722 442 fps 71.7
+  v3-new2__giga_mace1h_1h                  shared  pass      pass 19 fail 0   33 s spawn 460 477 fps 70.8
+  v3-new2__giga_bastard_1h                 shared  pass      pass 19 fail 0   33 s spawn 460 477 fps 70.7
+  v3-new2__giga_axe2h_1h                   shared  pass      pass 19 fail 0   33 s spawn 433 708 fps 66.3
+  v3-new2__giga_mace2h_1h                  shared  pass      pass 19 fail 0   33 s spawn 482 958 fps 71.3
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec13-v3\new\chunk10\results.csv
+04:47:33Z counted 72/121, left 49
+chunk 11: v3-new2__med_pollaxe_1h, v3-new2__giga_pollaxe_1h, v3-new2__min_bastard_2h, v3-new2__min_axe2h_2h, v3-new2__min_mace2h_2h, v3-new2__min_pollaxe_2h, v3-new2__med_bastard_2h, v3-new2__med_axe2h_2h
+  v3-new2__med_pollaxe_1h                  shared  pass      pass 19 fail 0   27 s spawn 433 708 fps 71.2
+  v3-new2__giga_pollaxe_1h                 shared  pass      pass 19 fail 0   33 s spawn 722 1001 fps 70.7
+  v3-new2__min_bastard_2h                  shared  pass      pass 19 fail 0   33 s spawn 1010 708 fps 71.8
+  v3-new2__min_axe2h_2h                    shared  pass      pass 19 fail 0   33 s spawn 482 958 fps 72
+  v3-new2__min_mace2h_2h                   shared  pass      pass 19 fail 0   33 s spawn 923 927 fps 68.7
+  v3-new2__min_pollaxe_2h                  shared  FAIL      pass 18 fail 1   34 s spawn 460 477 fps 70.7
+  v3-new2__med_bastard_2h                  shared  pass      pass 19 fail 0   33 s spawn 433 708 fps 68.4
+  v3-new2__med_axe2h_2h                    shared  pass      pass 19 fail 0   34 s spawn 923 927 fps 71.5
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec13-v3\new\chunk11\results.csv
+04:52:34Z counted 80/121, left 41
+chunk 12: v3-new2__med_mace2h_2h, v3-new2__med_pollaxe_2h, v3-new2__giga_bastard_2h, v3-new2__giga_axe2h_2h, v3-new2__giga_mace2h_2h, v3-new2__giga_pollaxe_2h, v3-new3__min_knife_1h, v3-new3__min_arming_1h
+  v3-new2__med_mace2h_2h                   shared  pass      pass 19 fail 0   28 s spawn 460 477 fps 71.1
+  v3-new2__med_pollaxe_2h                  shared  pass      pass 19 fail 0   34 s spawn 433 708 fps 71.4
+  v3-new2__giga_bastard_2h                 shared  pass      pass 19 fail 0   33 s spawn 923 927 fps 68.8
+  v3-new2__giga_axe2h_2h                   shared  pass      pass 19 fail 0   34 s spawn 460 477 fps 71.5
+  v3-new2__giga_mace2h_2h                  shared  pass      pass 19 fail 0   34 s spawn 923 927 fps 69.6
+  v3-new2__giga_pollaxe_2h                 shared  pass      pass 19 fail 0   33 s spawn 433 708 fps 71.8
+  v3-new3__min_knife_1h                    shared  pass      pass 19 fail 0   34 s spawn 923 927 fps 67.2
+  v3-new3__min_arming_1h                   shared  pass      pass 19 fail 0   33 s spawn 722 442 fps 71.3
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec13-v3\new\chunk12\results.csv
+04:57:33Z counted 88/121, left 33
+chunk 13: v3-new3__min_axe1h_1h, v3-new3__min_mace1h_1h, v3-new3__min_bastard_1h, v3-new3__min_axe2h_1h, v3-new3__min_mace2h_1h, v3-new3__med_knife_1h, v3-new3__med_arming_1h, v3-new3__med_axe1h_1h
+  v3-new3__min_axe1h_1h                    shared  pass      pass 19 fail 0   27 s spawn 1010 708 fps 66.3
+  v3-new3__min_mace1h_1h                   shared  pass      pass 19 fail 0   33 s spawn 923 927 fps 69
+  v3-new3__min_bastard_1h                  shared  pass      pass 19 fail 0   33 s spawn 945 490 fps 67.8
+  v3-new3__min_axe2h_1h                    shared  SLOW      pass 19 fail 0   33 s spawn 722 1001 fps 31.7
+  v3-new3__min_mace2h_1h                   shared  pass      pass 19 fail 0   33 s spawn 945 490 fps 66.5
+  v3-new3__med_knife_1h                    shared  SLOW      pass 19 fail 0   33 s spawn 460 477 fps 64.4
+  v3-new3__med_arming_1h                   shared  SLOW      pass 19 fail 0   33 s spawn 722 1001 fps 51.1
+  v3-new3__med_axe1h_1h                    shared  SLOW      pass 19 fail 0   33 s spawn 1010 708 fps 51.9
+  SLOW (game below 65 fps, not counted): v3-new3__min_axe2h_1h, v3-new3__med_knife_1h, v3-new3__med_arming_1h, v3-new3__med_axe1h_1h
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec13-v3\new\chunk13\results.csv
+05:02:29Z counted 92/121, left 29
+chunk 14: v3-new3__min_axe2h_1h, v3-new3__med_knife_1h, v3-new3__med_arming_1h, v3-new3__med_axe1h_1h, v3-new3__med_mace1h_1h, v3-new3__med_bastard_1h, v3-new3__med_axe2h_1h, v3-new3__med_mace2h_1h
+  v3-new3__min_axe2h_1h                    shared  pass      pass 19 fail 0   27 s spawn 945 490 fps 68.4
+  v3-new3__med_knife_1h                    shared  pass      pass 19 fail 0   33 s spawn 722 442 fps 68.6
+  v3-new3__med_arming_1h                   shared  pass      pass 19 fail 0   33 s spawn 460 477 fps 69.3
+  v3-new3__med_axe1h_1h                    shared  pass      pass 19 fail 0   33 s spawn 923 927 fps 69.9
+  v3-new3__med_mace1h_1h                   shared  pass      pass 19 fail 0   32 s spawn 433 708 fps 71.9
+  v3-new3__med_bastard_1h                  shared  pass      pass 19 fail 0   33 s spawn 460 477 fps 68.7
+  v3-new3__med_axe2h_1h                    shared  pass      pass 19 fail 0   33 s spawn 482 958 fps 66.6
+  v3-new3__med_mace2h_1h                   shared  pass      pass 19 fail 0   33 s spawn 433 708 fps 71.4
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec13-v3\new\chunk14\results.csv
+05:12:02Z counted 100/121, left 21
+chunk 15: v3-new3__giga_knife_1h, v3-new3__giga_arming_1h, v3-new3__giga_axe1h_1h, v3-new3__giga_mace1h_1h, v3-new3__giga_bastard_1h, v3-new3__giga_axe2h_1h, v3-new3__giga_mace2h_1h, v3-new3__med_pollaxe_1h
+  v3-new3__giga_knife_1h                   shared  pass      pass 19 fail 0   27 s spawn 482 958 fps 71.8
+  v3-new3__giga_arming_1h                  shared  pass      pass 19 fail 0   33 s spawn 923 927 fps 69.8
+  v3-new3__giga_axe1h_1h                   shared  pass      pass 19 fail 0   34 s spawn 722 1001 fps 71.9
+  v3-new3__giga_mace1h_1h                  shared  pass      pass 19 fail 0   33 s spawn 460 477 fps 71.4
+  v3-new3__giga_bastard_1h                 shared  pass      pass 19 fail 0   33 s spawn 460 477 fps 68.6
+  v3-new3__giga_axe2h_1h                   shared  SLOW      pass 19 fail 0   33 s spawn 1010 708 fps 23.4
+  v3-new3__giga_mace2h_1h                  shared  pass      pass 19 fail 0   33 s spawn 1010 708 fps 68.8
+  v3-new3__med_pollaxe_1h                  shared  pass      pass 19 fail 0   33 s spawn 722 1001 fps 68.5
+  SLOW (game below 65 fps, not counted): v3-new3__giga_axe2h_1h
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec13-v3\new\chunk15\results.csv
+05:17:02Z counted 107/121, left 14
+chunk 16: v3-new3__giga_axe2h_1h, v3-new3__giga_pollaxe_1h, v3-new3__min_bastard_2h, v3-new3__min_axe2h_2h, v3-new3__min_mace2h_2h, v3-new3__min_pollaxe_2h, v3-new3__med_bastard_2h, v3-new3__med_axe2h_2h
+  v3-new3__giga_axe2h_1h                   shared  SLOW      pass 19 fail 0   27 s spawn 482 958 fps 25.9
+  v3-new3__giga_pollaxe_1h                 shared  pass      pass 19 fail 0   33 s spawn 433 708 fps 70.5
+  v3-new3__min_bastard_2h                  shared  pass      pass 19 fail 0   34 s spawn 433 708 fps 69.3
+  v3-new3__min_axe2h_2h                    shared  pass      pass 19 fail 0   33 s spawn 923 927 fps 68.4
+  v3-new3__min_mace2h_2h                   shared  pass      pass 19 fail 0   33 s spawn 1010 708 fps 70.8
+  v3-new3__min_pollaxe_2h                  shared  FAIL      pass 18 fail 1   33 s spawn 433 708 fps 72
+  v3-new3__med_bastard_2h                  shared  pass      pass 19 fail 0   33 s spawn 945 490 fps 71.9
+  v3-new3__med_axe2h_2h                    shared  pass      pass 19 fail 0   33 s spawn 482 958 fps 70.9
+  SLOW (game below 65 fps, not counted): v3-new3__giga_axe2h_1h
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec13-v3\new\chunk16\results.csv
+05:22:03Z counted 114/121, left 7
+chunk 17: v3-new3__giga_axe2h_1h, v3-new3__med_mace2h_2h, v3-new3__med_pollaxe_2h, v3-new3__giga_bastard_2h, v3-new3__giga_axe2h_2h, v3-new3__giga_mace2h_2h, v3-new3__giga_pollaxe_2h
+  v3-new3__giga_axe2h_1h                   shared  pass      pass 19 fail 0   27 s spawn 460 477 fps 71.4
+  v3-new3__med_mace2h_2h                   shared  SLOW      pass 19 fail 0   33 s spawn 945 490 fps 62.4
+  v3-new3__med_pollaxe_2h                  shared  pass      pass 19 fail 0   34 s spawn 923 927 fps 69.7
+  v3-new3__giga_bastard_2h                 shared  pass      pass 19 fail 0   33 s spawn 433 708 fps 72
+  v3-new3__giga_axe2h_2h                   shared  pass      pass 19 fail 0   33 s spawn 460 477 fps 71.7
+  v3-new3__giga_mace2h_2h                  shared  pass      pass 19 fail 0   33 s spawn 482 958 fps 71.1
+  v3-new3__giga_pollaxe_2h                 shared  pass      pass 19 fail 0   33 s spawn 433 708 fps 71.6
+  SLOW (game below 65 fps, not counted): v3-new3__med_mace2h_2h
+  all done in 4 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec13-v3\new\chunk17\results.csv
+05:26:36Z counted 120/121, left 1
+chunk 18: v3-new3__med_mace2h_2h
+  v3-new3__med_mace2h_2h                   shared  pass      pass 19 fail 0   27 s spawn 722 1001 fps 69.1
+  all done in 1 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec13-v3\new\chunk18\results.csv
+05:27:39Z counted 121/121, left 0
+quiet ladder done

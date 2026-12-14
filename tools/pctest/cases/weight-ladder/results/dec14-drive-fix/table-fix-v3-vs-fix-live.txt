@@ -1,0 +1,46 @@
+cell | kg | lag cm | trail deg | trail fast deg | overswing deg | follow | n | lag vs base | trail vs base | follow vs base
+min_arming_1h | 1.56 | 9.2 | 22.5 | 46.7 | 15.8 | 1.11 | 3 | +2% | -1% | -0%
+min_axe1h_1h | 1.28 | 11.7 | 33.9 | 61.3 | 41.9 | 1.15 | 3 | +14% | -3% | +1%
+min_axe2h_1h | 3.31 | 24.3 | 58.1 | 92.5 | 0.0 | 0.81 | 3 | +17% | +19% | -13%  <-- moved
+min_bastard_1h | 1.87 | 12.1 | 34.4 | 61.5 | 29.6 | 1.10 | 3 | -2% | -6% | +0%
+min_knife_1h | 0.61 | 3.9 | 6.2 | 15.8 | 2.9 | 1.02 | 3 | -1% | -2% | -2%
+min_mace1h_1h | 1.68 | 19.1 | 43.0 | 104.4 | 54.4 | 1.12 | 3 | +3% | -0% | +0%
+min_mace2h_1h | 2.26 | 15.3 | 35.7 | 80.0 | 29.7 | 1.09 | 3 | -3% | +0% | -7%
+med_arming_1h | 1.56 | 3.2 | 9.2 | 19.4 | 3.0 | 1.01 | 3 | -0% | -2% | -2%
+med_axe1h_1h | 1.28 | 4.4 | 22.2 | 39.2 | 12.3 | 1.11 | 3 | +8% | +19% | -4%  <-- moved
+med_axe2h_1h | 3.31 | 8.7 | 35.8 | 60.5 | 0.0 | 0.92 | 3 | +3% | +38% | -12%  <-- moved
+med_bastard_1h | 1.87 | 4.2 | 18.1 | 31.8 | 10.7 | 1.15 | 3 | +15% | +1% | +0%  <-- moved
+med_knife_1h | 0.61 | 2.5 | 5.1 | 13.1 | 2.0 | 1.02 | 3 | -1% | +0% | -2%
+med_mace1h_1h | 1.68 | 4.6 | 22.1 | 48.6 | 20.5 | 1.22 | 3 | -3% | -7% | +2%
+med_mace2h_1h | 2.26 | 6.2 | 28.9 | 47.3 | 10.7 | 1.01 | 3 | +2% | +50% | -14%  <-- moved
+med_pollaxe_1h | 3.73 | 9.0 | 71.0 | 137.7 | 30.5 | 0.62 | 3 | +16% | +7% | -4%  <-- moved
+giga_arming_1h | 1.56 | 2.6 | 6.5 | 14.6 | 3.0 | 1.00 | 3 | -1% | -0% | -2%
+giga_axe1h_1h | 1.28 | 2.7 | 9.4 | 22.3 | 13.4 | 1.08 | 3 | +4% | -4% | +4%
+giga_axe2h_1h | 3.31 | 3.5 | 24.7 | 48.6 | 33.4 | 1.16 | 3 | -3% | +4% | -1%
+giga_bastard_1h | 1.87 | 2.6 | 9.5 | 19.5 | 5.9 | 1.03 | 3 | -1% | -2% | -1%
+giga_knife_1h | 0.61 | 2.4 | 4.7 | 12.7 | 2.5 | 1.01 | 3 | +1% | -0% | +1%
+giga_mace1h_1h | 1.68 | 2.7 | 10.7 | 28.6 | 15.1 | 1.14 | 3 | -4% | +2% | +3%
+giga_mace2h_1h | 2.26 | 3.2 | 15.0 | 36.5 | 10.1 | 1.12 | 3 | -3% | -11% | +3%
+giga_pollaxe_1h | 3.73 | 4.4 | 52.1 | 132.3 | 29.3 | 0.78 | 3 | +1% | -1% | +3%
+min_axe2h_2h | 3.31 | 20.0 | 58.0 | 40.7 | 3.6 | 0.95 | 3 | -3% | +5% | -11%
+min_bastard_2h | 1.87 | 14.6 | 20.4 | 18.1 | 16.0 | 0.97 | 3 | +2% | +0% | -0%
+min_mace2h_2h | 2.26 | 16.0 | 32.3 | 28.6 | 1.7 | 0.99 | 3 | +2% | +1% | -10%
+med_axe2h_2h | 3.31 | 14.3 | 42.8 | 37.4 | 13.9 | 0.96 | 3 | +5% | +10% | +1%
+med_bastard_2h | 1.87 | 12.8 | 11.7 | 10.7 | 5.9 | 0.95 | 3 | +0% | -0% | +1%
+med_mace2h_2h | 2.26 | 13.5 | 34.1 | 32.2 | 4.1 | 0.99 | 3 | +1% | -7% | -4%
+med_pollaxe_2h | 3.73 | 18.4 | 80.9 | 69.0 | 0.0 | 0.72 | 3 | -8% | +8% | -9%
+giga_axe2h_2h | 3.31 | 10.9 | 51.7 | 46.2 | 13.0 | 1.05 | 3 | +4% | -1% | -0%
+giga_bastard_2h | 1.87 | 12.9 | 17.3 | 15.4 | 1.9 | 1.03 | 3 | -0% | -0% | +2%
+giga_mace2h_2h | 2.26 | 10.7 | 41.4 | 40.6 | 13.7 | 0.99 | 3 | -1% | -1% | -2%
+giga_pollaxe_2h | 3.73 | 15.5 | 94.1 | 78.9 | 23.0 | 0.92 | 3 | -4% | +8% | -7%
+
+spec checks: 29 pass, 9 fail
+  FAIL min_arming_1h (follow 1.11) should keep up less than min_knife_1h (follow 1.02): 1H sword > dagger
+  FAIL min_arming_1h (follow 1.11) should keep up less than med_arming_1h (follow 1.01): a min Willie finds it heavier than a med one
+  FAIL med_axe1h_1h (follow 1.11) should keep up less than med_arming_1h (follow 1.01): 1H axe > 1H sword
+  FAIL med_mace1h_1h (follow 1.22) should keep up less than med_axe1h_1h (follow 1.11): 1H mace > 1H axe
+  FAIL med_mace1h_1h (follow 1.22) should keep up less than giga_mace1h_1h (follow 1.14): a med Willie finds it heavier than a giga one
+  FAIL med_bastard_1h (follow 1.15) should keep up less than giga_bastard_1h (follow 1.03): a med Willie finds it heavier than a giga one
+  FAIL giga_axe1h_1h (follow 1.08) should keep up less than giga_arming_1h (follow 1.00): 1H axe > 1H sword
+  FAIL giga_mace1h_1h (follow 1.14) should keep up less than giga_axe1h_1h (follow 1.08): 1H mace > 1H axe
+  FAIL giga_mace1h_1h should be about 1:1 (<=3 cm, <10 deg) but is 2.7 cm / 10.7 deg: giga: all 1H weapons 1:1

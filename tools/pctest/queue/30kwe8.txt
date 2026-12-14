@@ -1,0 +1,89 @@
+Thread 30kwe8: "Stop hand on a door spawning fists" (Matthew's Dec 13 6:24-7:12 PM CT playtest, door C_4,
+log t 2509.4-2515.4 = rec 40:09-40:42, he says "it does not like this"). Branch claude/project-thread-30kwe8.
+Private notes/game facts: HSVR-Private\30kwe8\ only. In the repo only mod log lines and plain words
+(tools/pctest/evidence/30kwe8/...); python tools/check_private.py must pass before every push.
+
+PC RULES (every round): one test game at a time (check for other HalfSword test processes, wait while one runs);
+never run tests or builds while Matthew's own Half Sword is open; no from-scratch builds and no unbounded -m
+(reuse an existing build folder, msbuild -m:4). Back up the current save before a test and restore exactly it.
+
+ROUND 1: EVIDENCE (no build, no install).
+Source: the Dec 13 18:24 session log (copy in the private playtest-2026-12-13-1824 folder
+or the game's Mods\HalfSwordVR\logs for that session; the Abyss door thread also copied evidence to HSVR-Private\abyss-doors\).
+Replays: any replay CSV whose window covers log t 2490-2525 (Mods\HalfSwordVR\replays, Dec 13 ~19:05-19:08 local).
+1. Commit to the branch, under tools/pctest/evidence/30kwe8/r1/:
+   a. log-2495-2525.txt = EVERY log line with t from 2495.0 to 2525.0, verbatim, unfiltered (if over ~3 MB, split in parts).
+   b. log-fist-session.txt = every line of the WHOLE session containing "Fist" or "fist" or "slap", verbatim.
+   c. log-hand-stop-session.txt = every line of the whole session with "stopped by the world" or "Blocker:", verbatim.
+   d. If a replay covers 2495-2525: the CSV itself (or, if over 5 MB, only the columns head_*, r_*, l_*, actor_*,
+      bone_hand_r_*, bone_lowerarm_r_*, bone_spine_03_* and the #log lines) as replay-<name>.csv.
+   e. README.md: which files you took them from (file names, sizes), session start time, and how t maps to rec time.
+   Run python tools/check_private.py before committing; if a mod log line trips it, replace only the tripping word with
+   [x] and say so in README.md.
+2. Push (git push origin HEAD:claude/project-thread-30kwe8; fetch + merge first if rejected).
+3. Send the thread a short message: commit id, file list with line counts, and nothing else.
+4. Then keep polling this file on the branch (git fetch origin claude/project-thread-30kwe8 every ~3 min, up to 4 hours)
+   for ROUND 2 and run it when it appears.
+
+ROUND 2: BUILD + RIG TEST THE FIX (install if it passes).
+Tip adds pose_fist_clear_moving (default 1): make_fist waits while the fist's 13 cm ball would be inside anything that
+simulates physics (door leaf, loose prop), found by a short sphere sweep on the Visibility channel that looks through
+walls/floors, him, creatures and weapons. New test aid: hsvr.hand_to_scenery <side> <cm> class:<class>:<component>.
+1. Find the door's class path (the class of BP_Door_Gate_A_001_C, e.g. /Game/.../BP_Door_Gate_A_001.BP_Door_Gate_A_001_C)
+   from your private game-file notes, put it in place of DOORCLASS in tools/pctest/cases/door-fist/steps-*.txt, commit, push.
+   Also from the notes, in plain words in the report: which collision channels the door leaf ("Door" component) blocks
+   (Visibility?), and what the fist's Sphere collision responds to.
+2. Build the tip (existing build folder, msbuild -m:4).
+3. run-suite.ps1 -List tools\pctest\cases\door-fist\list.txt (Half Sword closed, one test game at a time).
+   Per case report: pass/fail per expect, and verbatim from the case log every "Fist:" line, every "Blocker: hit other
+   BP_Door" line (impulses), the hand_to_scenery Script lines, and the spawn line.
+   If no "slaps: open-hand fist" line appears in door_pat_old or door_pat_away (the shake too slow), change fake_jitter 12 to
+   20 in all three steps files, push, and run again. If the door can't be placed (spawn/hand_to_scenery says none/no
+   surface), report the lines and stop there.
+4. DO NOT INSTALL in this round (coordinator 05:07Z: installs go one at a time through the coordinator). Report pass/fail;
+   an install round (ROUND 3) will be added here with the slot and the base branch to merge.
+5. Commit per-case extracts under tools/pctest/evidence/30kwe8/r2/ (check_private.py must pass), push, report.
+
+ROUND 3: WHY THE DOOR CHECK MISSED IT (no install).
+Round 2: door_pat made both fists inside the leaf with fist_waits_moving 0, so the sweep never counted the door. The tip now
+counts a part that simulates OR is Movable, and logs every part the sweep meets ("Sweep (moving only): met <actor>.<part>,
+simulating x, mobility y: counts/looked through", every 0.5 s) and "Fist: ... ball is clear of anything that moves" when
+nothing counted.
+1. Build the tip (same build folder, -m:4). Run door-fist list.txt again (other tests may run beside it, up to 3 games
+   total, Matthew's Half Sword closed).
+2. Commit extracts to tools/pctest/evidence/30kwe8/r3/: per case every "Script:", "EXPECT", "Fist:", "Sweep (moving only)"
+   and "Blocker: hit other BP_Door" line, verbatim. Push and report: pass/fail, and the Sweep/clear lines of door_pat quoted.
+3. From your private game-file notes, in plain words in the report: (a) the door leaf ("Door" component) collision:
+   object type, which trace channels it blocks (Visibility? Camera?), simulate physics on/off at spawn, Mobility; (b) what
+   makes the leaf start simulating (an event, a hit, a timer), if it doesn't from the start.
+Then keep polling for ROUND 4.
+
+ROUND 4: UNLOCKED DOOR (no install).
+Round 3 worked as written (fist waited 16x, fists made only once the shake carried the hand out), but the rig door was locked
+(leaf not simulating), so it never got thrown as door C_4 did. New: test aid hsvr.actor_call <class> <function> (here
+"Event Unlock Door" on the spawned door), test counter fist_hit_max (hardest fist hit on a non-creature since the mark).
+Cases now: door_pat (unlocked, new rule), door_pat_locked, door_pat_away (unlocked), door_pat_old (unlocked, old rule:
+must reproduce a hit > 1000).
+1. Build the tip (same build folder, -m:4); run door-fist list.txt (up to 3 games total, his Half Sword closed).
+2. Commit extracts to tools/pctest/evidence/30kwe8/r4/ (per case: Script:, EXPECT, Fist:, Sweep (moving only), every
+   "Blocker: hit other BP_Door" line), push, report pass/fail + fist_hit_max per case + the actor_call line.
+   If actor_call says "called on 0", find the unlock function's exact name in your notes, fix the steps, push, rerun.
+Then keep polling for ROUND 5.
+
+ROUND 5 (replaces round 4 if not run; Matthew 06:54Z: keep this fix, "Both of those fixes are good"): ANY LOOSE OBJECT + INSTALL WHEN SLOTTED.
+1. Build the tip (same build folder, -m:4). Run door-fist list.txt: door cases (unlocked door) + new prop_pat cases (the
+   Yard's 22 kg loose rock on the floor, right hand 15 cm above the floor, put 3 cm into the rock, shaken).
+   If hand_to_scenery says "none"/no surface for the rock (component not named Mesh), find its part name in the spawn line
+   and fix the steps, push, rerun.
+2. Commit extracts to tools/pctest/evidence/30kwe8/r5/ (Script:, EXPECT, Fist:, Sweep (moving only), Blocker: hit lines),
+   push, report pass/fail + fist_hit_max per case.
+3. DO NOT install yourself; the thread asks the coordinator for the slot and adds ROUND 6 (install) here.
+
+ROUND 6: INSTALL NOW (coordinator gave the slot 07:03Z; base A9B804C0 = claude/project-thread-ppsaag 873eafba, already in the tip).
+1. Half Sword (his) must be closed. Check the installed Mods\HalfSwordVR main.dll: its SHA1 must start A9B804C0. If it is
+   anything else, STOP and report the SHA1 (another thread installed; do not overwrite).
+2. Use the dll you built from bf66815 (SHA1 021c946d...); the tip only adds evidence/queue files since then.
+3. Back up the installed dll + current save (and ini, untouched) to HSVR-Private\backup-<UTC>-install-30kwe8-bf66815;
+   copy main.dll into the game's Mods\HalfSwordVR; his ini untouched (pose_fist_clear_moving defaults on in code).
+   Standing authorization: cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf and cmsg_012c7x7KzMrWFVtPD6fDQyFgURKcAt4wS4nMvRuy72ET1T.
+4. Verify the installed SHA1 = 021c946d...; report SHA1, CRC32, backup folder, UTC time. Then stop polling.

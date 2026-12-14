@@ -840,6 +840,7 @@ namespace hsvr
         num("pose_fist_clear_margin_cm", c.pose_fist_clear_margin_cm);
         num("pose_fist_clear_retry_s", c.pose_fist_clear_retry_s);
         flag("pose_fist_clear_dropped", c.pose_fist_clear_dropped);
+        flag("pose_fist_clear_moving", c.pose_fist_clear_moving);
         flag("pose_drop_keep_velocity", c.pose_drop_keep_velocity);
         flag("pose_drop_joint_first", c.pose_drop_joint_first);
         num("pose_drop_ignore_s", c.pose_drop_ignore_s);

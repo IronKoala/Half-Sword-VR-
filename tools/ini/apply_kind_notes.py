@@ -14,6 +14,12 @@
 # cut 9-12% moved the measured trail 0-7%; lag 10-15% moved the gap 4-7%): the hold's other limits (turn strength cap, swing
 # cap, the two hands' own spacing) carry most of it. So a note "+X%" is applied as +gain*X% to that param (and its _two), so
 # that what he feels moves by about X. Caps are a speed limit taken directly and are never scaled.
+# --at min=0.14,giga=0.77: where on the size line (a = (size - 0.58) / 1.17, the mod's flat_kind_tuning) the "min" and "giga"
+# Willies of the notes stand. Default 0 / 1 = the _small / _big ends (the old behaviour). The ladder's Willies (Dec 14 PC read of
+# the gain lines) stand at min 0.137, med 0.453, giga 0.770, his own min Willie at 0.00-0.16 and medium at 0.43-0.48. With the
+# ends at 0 / 1 a medium note moved the giga cell too (giga sits between _med and _big: eve2's med trail cuts showed up on giga
+# mace2h +34%, pollaxe +25%, mace1h +16%). With --at, each note sets the value at its own Willie's spot and holds the value at
+# the other two spots: _med is the medium value, _small / _big are solved so the min / giga spots keep theirs.
 import math, re, sys
 gain = {}
 for i, a in enumerate(sys.argv):
@@ -25,6 +31,12 @@ turn_kinds = set()
 for i, a in enumerate(sys.argv):
     if a == "--turn-kinds":
         turn_kinds = set(sys.argv[i + 1].split(","))
+at = {"min": 0.0, "giga": 1.0}
+for i, a in enumerate(sys.argv):
+    if a == "--at":
+        for kv in sys.argv[i + 1].split(","):
+            k_, v_ = kv.split("=")
+            at[k_.strip()] = float(v_)
 args = [a for a in sys.argv[1:] if not a.startswith("--") and "=" not in a and "," not in a]
 src, dst, notes = args[0:3]
 text = open(src, encoding="utf-8", errors="replace").read()
@@ -83,7 +95,8 @@ for raw in open(notes, encoding="utf-8"):
         param = "turn" if param == "trail" else "turn_two"
     ks, kb, km = keys(kind, param)
     lo, hi, mid = get(ks, 1.0), get(kb, 1.0), get(km, -1.0)
-    now = {"min": effective(lo, hi, mid, 0.0), "med": effective(lo, hi, mid, am), "giga": effective(lo, hi, mid, 1.0)}
+    pos = {"min": at["min"], "med": am, "giga": at["giga"]}
+    now = {k_: effective(lo, hi, mid, a_) for k_, a_ in pos.items()}
     x = float(change.strip("+-%")) / 100.0
     capped = param.startswith("cap") or param.startswith("turn")
     if not capped and not x_raw_droop:
@@ -91,9 +104,28 @@ for raw in open(notes, encoding="utf-8"):
     new = now[size] * (1 - x) if param.startswith("cap") else now[size] / (1 + x)
     if capped:
         new = min(1.0, new)
-    if mid <= 0:
-        put(km, now["med"])   # pin medium where it is before an end moves
-    put({"min": ks, "med": km, "giga": kb}[size], new)
-    log.append(f"{kind} {size} {asked} {change}{' as ' + param if param != asked else ''} (applied {x * 100:.0f}%): {({'min': ks, 'med': km, 'giga': kb}[size])} {now[size]:.3f} -> {new:.3f}")
+    want = dict(now)
+    want[size] = new
+    # Solve the three stored values so each spot gets want[]: _med = medium; _small / _big from the min / giga spot on the log line
+    # through _med (a spot at the end itself is the end value). Unchanged keys are written back unchanged.
+    m_ = want["med"]
+    def end(v, t):  # value at the end when the spot a fraction t of the way from _med to that end has v
+        return math.exp(math.log(m_) + (math.log(max(0.01, v)) - math.log(m_)) / t)
+    t_min, t_giga = (am - pos["min"]) / am, (pos["giga"] - am) / (1 - am)
+    lo_n, hi_n = end(want["min"], t_min), end(want["giga"], t_giga)
+    if capped:
+        lo_n, hi_n, m_ = min(1.0, lo_n), min(1.0, hi_n), min(1.0, m_)
+    lo_n, hi_n = max(0.01, lo_n), max(0.01, hi_n)
+    if pos["min"] == 0.0 and pos["giga"] == 1.0:   # old behaviour exactly: only the asked key (and the _med pin) are written
+        if mid <= 0:
+            put(km, now["med"])
+        put({"min": ks, "med": km, "giga": kb}[size], new)
+    else:
+        put(km, m_)
+        if abs(lo_n - lo) > 1e-4 * lo: put(ks, lo_n)
+        if abs(hi_n - hi) > 1e-4 * hi: put(kb, hi_n)
+    log.append(f"{kind} {size} {asked} {change}{' as ' + param if param != asked else ''} (applied {x * 100:.0f}%): {({'min': ks, 'med': km, 'giga': kb}[size])} {now[size]:.3f} -> {new:.3f}"
+               + (f" (small {lo:.3f}->{lo_n:.3f}, med {(mid if mid > 0 else now['med']):.3f}->{m_:.3f}, big {hi:.3f}->{hi_n:.3f})"
+                  if (pos["min"], pos["giga"]) != (0.0, 1.0) else ""))
 open(dst, "w", encoding="utf-8", newline="").write("\n".join(lines))
 print("\n".join(log))

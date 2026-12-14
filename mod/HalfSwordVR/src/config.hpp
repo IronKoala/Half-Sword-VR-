@@ -1181,6 +1181,7 @@ namespace hsvr
         // Nor inside what that hand just let go of (playtest 2026-11-23: a shield let go with the fingers
         // still curled was shoved out of the hand by the fist made inside it), until the ball is clear of it.
         bool pose_fist_clear_dropped = true;
+        bool pose_fist_clear_moving = true;
         // A let-go keeps the item's own velocity from the hand: for 0.15 s a velocity > 1 m/s off it is put
         // back (PC run f2e499f: shields let go from a still hand left at ~4 m/s).
         bool pose_drop_keep_velocity = true;
