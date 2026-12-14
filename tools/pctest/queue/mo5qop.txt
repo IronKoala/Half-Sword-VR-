@@ -3,6 +3,11 @@ crack when I kick?", "Kicking is so unreliable ... most of my kicks are missing"
 Write findings to HSVR-Private\mo5qop\ (private folder; decompile facts stay there). In the repo only plain-words results
 (docs/research/mo5qop/roundN.md, no game-code offsets or listing quotes; check_private.py must pass).
 
+PC RULES TONIGHT (coordinator 2026-12-14 01:40Z, apply to every round): (1) the weight ladder runs on WL1/WL2 until ~03:00Z and
+only ONE other test game may run at a time: check for other HalfSword test processes first and wait while one runs. (2) Never run
+tests or builds while Matthew's own Half Sword is open. (3) No from-scratch builds and no unbounded -m: reuse an existing build
+folder or cap msbuild with -m:4 (a full build froze his playtest). Latest installed: 66CA423D = claude/project-thread-zmojs0 843c2e4.
+
 ROUND 1: EVIDENCE (no install).
 1. Playtest log (Dec 13 18:24 session; rec s = log t - 71.67, so rec 28:30-30:30 = log t ~1782-1902; the playtest copy is in
    HalfSwordDecomp\private\playtest-2026-12-13-1824\ or the game's Mods\HalfSwordVR log of that session). Copy to
