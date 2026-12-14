@@ -229,6 +229,19 @@ namespace hsvr
         double jump_marker_guard_s = 0.15;
         double replay_before_s = 10.0;
         double replay_after_s = 5.0;
+        // Door log (Matthew 2026-12-13: Abyss doors flap open and shut when a sharp end touches them, flat or VR):
+        // the door leaves within door_log_radius_cm sampled every tick into memory, with every hit they report;
+        // door_log_key (F8), the bug marker, or a flap (a leaf over door_log_spin_dps, or door_log_flips turns
+        // back within door_log_flip_window_s) saves replay_before_s .. replay_after_s to replays\replay-<time>-doors.csv.
+        // door_log_flat: also when VR stays off this session (only its read-only hooks are installed then).
+        bool door_log = true;
+        bool door_log_flat = true;
+        double door_log_radius_cm = 500.0;
+        int door_log_key = 0x77; // F8
+        double door_log_spin_dps = 400.0;
+        int door_log_flips = 3;
+        double door_log_flip_window_s = 1.0;
+        std::string door_log_classes = "BP_Door_Gate_A_001_C";
         // How much of earlier runs the mod keeps (Dec 8 2026: logs\ had grown to 39 GB and filled C:).
         // Checked once at launch; the oldest go first. logs\ holds each earlier run's log and its deep
         // recording folder (up to ~2 GB a run with log_frames): at most keep_logs_gb in all and

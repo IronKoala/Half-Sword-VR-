@@ -35866,6 +35866,10 @@ namespace
     // the log lines of that window. Read one with tools/replay/replay.py.
     // Per tick: pointer compares, cached property reads and one engine call per bone (reused call
     // buffers, no allocation, no names; a weapon's name is read only when the slot's pointer changes).
+    namespace doorlog
+    {
+        void mark(const char* why, int door_id, bool from_replay);
+    }
     namespace replay
     {
         constexpr int kMaxBones = 40;
@@ -36167,11 +36171,12 @@ namespace
             g_until = -1.0;
         }
 
-        void mark(const char* why)
+        void mark(const char* why, bool buzz = true, bool from_door = false)
         {
             const hsvr::Config& cfg = hsvr::config();
             double now = hsvr::now_seconds();
-            pulse_both();
+            if (buzz) pulse_both();
+            if (!from_door && cfg.door_log) doorlog::mark(why, 0, true); // the doors near him at that moment too
             if (g_marks.empty()) g_mark_why = why;
             g_marks.push_back(now);
             g_until = now + (std::max)(0.0, cfg.replay_after_s);
@@ -36325,6 +36330,935 @@ namespace
             if (g_until > 0.0 && now >= g_until) save(pawn);
         }
     } // namespace replay
+
+    // ---- Door log (door_log): what an Abyss door does when it flaps ------------------------------
+    // Matthew 2026-12-13: an Abyss door (BP_Door_Gate_A_001) sometimes flaps open and shut when a blade
+    // or a sharp end touches it, flat or VR, and some doors do it every time while others never do.
+    // Read only: every frame each door leaf within door_log_radius_cm of him is sampled into a ring held
+    // in memory (leaf pose, hinge angle, speed, awake, drive, lock, grab; him, both weapons' tip and
+    // pommel, the nearest parts of his body to the leaf), and every hit the leaf reports (what hit it,
+    // which bone or weapon part, point, normal, impulse, penetration, the weapon's cutting and stab
+    // state). Nothing goes to disk until a marker: door_log_key (F8; the flat game binds no F key),
+    // the VR bug-marker button, or on its own when a leaf spins over door_log_spin_dps or turns back
+    // door_log_flips times within door_log_flip_window_s. Then replay_before_s before .. replay_after_s
+    // after go to replays\replay-<time>-doors.csv and replay-<time>-door-hits.csv (pruned with the
+    // replays), with a summary in the log; in VR the replay of the same moment is saved too.
+    // It runs in the flat game as well (door_log_flat): with no VR this session the mod installs only
+    // these read-only hooks. Away from doors: one pointer compare a tick and a distance check at 2 Hz.
+    namespace doorlog
+    {
+        void mark(const char* why, int door_id, bool from_replay);
+        void replay_mark_from_door(const char* why, bool buzz);
+        void on_hit(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data);
+        double perf_freq()
+        {
+            static double f = [] {
+                LARGE_INTEGER q;
+                QueryPerformanceFrequency(&q);
+                return (double)q.QuadPart;
+            }();
+            return f;
+        }
+        constexpr int kMaxDoors = 96;
+        constexpr int kRing = 12288;   // samples (one per watched door per tick): 15 s of two doors at 400 fps
+        constexpr int kHits = 4096;
+        constexpr int kNear = 5;
+        const char* const kBones[] = {"head", "neck_02", "spine_05", "spine_04", "spine_02", "pelvis", "upperarm_l", "lowerarm_l", "hand_l",
+                                      "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"};
+        constexpr int kBoneCount = (int)(sizeof(kBones) / sizeof(kBones[0]));
+
+        // A reflected call kept between ticks (no allocation per call); rebuilt when the target changes.
+        struct KCall
+        {
+            UObject* target = nullptr;
+            const TCHAR* fn = nullptr;
+            std::unique_ptr<Call> c;
+            FProperty* ret = nullptr;
+            FProperty* arg = nullptr;
+            Call* get(UObject* t, const TCHAR* f, const TCHAR* arg_name = nullptr)
+            {
+                if (!t) return nullptr;
+                if (t != target || f != fn || !c)
+                {
+                    target = t, fn = f;
+                    c = std::make_unique<Call>(t, f);
+                    ret = c->param(STR("ReturnValue"));
+                    arg = arg_name ? c->param(arg_name) : nullptr;
+                }
+                return c->fn ? c.get() : nullptr;
+            }
+            bool three(UObject* t, const TCHAR* f, double out[3])
+            {
+                if (!get(t, f) || !ret || !c->run()) return false;
+                read_three(c->buffer.data() + ret->GetOffset_Internal(), ret, out);
+                return true;
+            }
+            bool xform(UObject* t, XForm96& out)
+            {
+                if (!get(t, STR("K2_GetComponentToWorld")) || !ret || ret->GetSize() != (int)sizeof(XForm96) || !c->run()) return false;
+                out = *reinterpret_cast<const XForm96*>(c->buffer.data() + ret->GetOffset_Internal());
+                return true;
+            }
+            bool yes(UObject* t, const TCHAR* f)
+            {
+                if (!get(t, f) || !ret || !c->run()) return false;
+                return *(c->buffer.data() + ret->GetOffset_Internal()) != 0;
+            }
+            // GetClosestPointOnCollision: cm from p to the component's collision (0 inside, -1 no collision).
+            double gap(UObject* t, const double p[3])
+            {
+                if (!get(t, STR("GetClosestPointOnCollision"), STR("Point")) || !ret || !arg) return -1.0;
+                write_three(c->buffer.data() + arg->GetOffset_Internal(), arg, p[0], p[1], p[2]);
+                if (!c->run()) return -1.0;
+                return ret->GetSize() == 8 ? *reinterpret_cast<const double*>(c->buffer.data() + ret->GetOffset_Internal())
+                                           : *reinterpret_cast<const float*>(c->buffer.data() + ret->GetOffset_Internal());
+            }
+            void reset() { target = nullptr, c.reset(); }
+        };
+
+        struct Door
+        {
+            UObject* actor = nullptr;
+            UObject* leaf = nullptr;
+            UObject* hinge = nullptr;   // its PhysicsConstraint
+            int id = 0;
+            bool watched = false, entered = false;
+            double dist_cm = 1e9;
+            double actor_yaw = 0.0;
+            // 10 Hz reads, copied into each sample
+            double slow_at = -1.0, near_at = -1.0;
+            uint8_t slow_flags = 0;
+            float drive_s = 0.0f, drive_d = 0.0f;
+            uint8_t near_bone[kNear] = {};
+            float near_cm[kNear] = {};
+            uint8_t near_n = 0;
+            // flap watch
+            float last_wz = 0.0f;
+            double flips[8] = {};
+            int nflips = 0;
+            double peak_spin = 0.0;
+            KCall pose, where, lin, ang, awake, sim, broken, near_gap;
+        };
+        Door g_door[kMaxDoors];
+        int g_doors = 0, g_next_id = 1;
+
+        struct Sample
+        {
+            double t;
+            float dt;
+            int16_t door;   // id
+            uint8_t flags;  // 1 awake, 2 simulating, 4 locked, 8 hinge broken, 16 left hand holds it, 32 right hand holds it
+            uint8_t near_n;
+            float pos[3], q[4], scale[3];
+            float hinge_deg, lin[3], ang[3], spin;
+            float drive_s, drive_d;
+            float player[3], pvel[3];
+            float tip[2][3], tip_speed[2], pommel[2][3], tip_gap[2];
+            uint8_t near_bone[kNear];
+            float near_cm[kNear];
+        };
+        std::vector<Sample> g_ring;
+        int g_head = 0, g_count = 0;
+
+        struct Hit
+        {
+            double t;
+            int16_t door, other, comp, bone, my_bone;
+            uint8_t kind; // 1 his body, 2 his weapon, 3 another weapon, 4 another Willie, 0 anything else
+            float point[3], normal[3], impulse[3], impulse_len, pen;
+            float cut, pierce;
+            int8_t stab;
+        };
+        std::vector<Hit> g_hits;
+        int g_hit_head = 0, g_hit_count = 0;
+        std::vector<std::string> g_names{"-"};
+
+        // Player data of this tick (read once, copied into each watched door's sample).
+        struct Player
+        {
+            UObject* pawn = nullptr;
+            UObject* mesh = nullptr;
+            double at[3] = {}, vel[3] = {};
+            UObject* weapon[2] = {};
+            UObject* tip_comp[2] = {};
+            UObject* pommel_comp[2] = {};
+            double tip[2][3] = {}, last_tip[2][3] = {}, tip_speed[2] = {}, pommel[2][3] = {};
+            bool tip_ok[2] = {}, pommel_ok[2] = {};
+            UObject* grab[2] = {};
+            bool grabbed[2] = {};
+            KCall loc, vel_call, tip_call[2], pommel_call[2], bone_call;
+        } g_me;
+
+        // A marker: the window from mark - replay_before_s to `until` is written once `until` passes.
+        double g_mark_t = -1.0, g_until = -1.0, g_quiet_until = -1.0;
+        std::string g_why;
+        int g_mark_door = 0;
+        std::atomic<bool> g_fake_mark{false};
+        double g_last_scan = -100.0, g_last_watch = -100.0;
+        UObject* g_scan_pawn = nullptr;
+        uint64_t g_cost_ticks = 0, g_cost_calls = 0;
+        double g_cost_since = -1.0;
+        bool g_on_freed = on_freed([] {
+            for (int i = 0; i < g_doors;)
+            {
+                Door& d = g_door[i];
+                if (gone(d.actor) || gone(d.leaf) || gone(d.hinge))
+                {
+                    if (d.entered) HSVR_LOG("DoorLog: door %d is gone (level unloaded)", d.id);
+                    g_door[i] = Door{};
+                    std::swap(g_door[i], g_door[g_doors - 1]);
+                    --g_doors;
+                    continue;
+                }
+                ++i;
+            }
+            Player& p = g_me;
+            if (gone(p.pawn) || gone(p.mesh)) p.pawn = p.mesh = nullptr;
+            for (int s = 0; s < 2; ++s)
+            {
+                if (gone(p.weapon[s]) || gone(p.tip_comp[s]) || gone(p.pommel_comp[s])) p.weapon[s] = p.tip_comp[s] = p.pommel_comp[s] = nullptr;
+                if (gone(p.grab[s])) p.grab[s] = nullptr;
+            }
+            if (gone(g_scan_pawn)) g_scan_pawn = nullptr;
+        });
+
+        int16_t name_index(UObject* o)
+        {
+            static UObject* last_ptr[64] = {};
+            static int16_t last_idx[64] = {};
+            if (!o) return 0;
+            int slot = (int)(((uintptr_t)o >> 4) & 63);
+            if (last_ptr[slot] == o) return last_idx[slot];
+            std::string n = narrow(o->GetName());
+            if (UObject* owner = o->GetOuterPrivate(); owner && !is_a(o, STR("Actor"))) n = narrow(owner->GetName()) + "." + n;
+            for (char& ch : n)
+                if (ch == ',') ch = ';';
+            int16_t idx = 0;
+            for (size_t i = 0; i < g_names.size(); ++i)
+                if (g_names[i] == n) { idx = (int16_t)i; break; }
+            if (!idx && g_names.size() < 30000) g_names.push_back(n), idx = (int16_t)(g_names.size() - 1);
+            last_ptr[slot] = o, last_idx[slot] = idx;
+            return idx;
+        }
+        int16_t fname_index(FName n)
+        {
+            static std::unordered_map<uint64_t, int16_t> seen;
+            uint64_t key = *reinterpret_cast<const uint64_t*>(&n);
+            if (auto it = seen.find(key); it != seen.end()) return it->second;
+            std::string s = narrow(n.ToString());
+            int16_t idx = 0;
+            for (size_t i = 0; i < g_names.size(); ++i)
+                if (g_names[i] == s) { idx = (int16_t)i; break; }
+            if (!idx && g_names.size() < 30000) g_names.push_back(s), idx = (int16_t)(g_names.size() - 1);
+            seen[key] = idx;
+            return idx;
+        }
+        Door* door_by_actor(UObject* a)
+        {
+            for (int i = 0; i < g_doors; ++i)
+                if (g_door[i].actor == a) return &g_door[i];
+            return nullptr;
+        }
+        Door* door_by_leaf(UObject* leaf)
+        {
+            for (int i = 0; i < g_doors; ++i)
+                if (g_door[i].leaf == leaf) return &g_door[i];
+            return nullptr;
+        }
+
+        std::string fmt_num(double v) { char b[32]; snprintf(b, sizeof b, "%.2f", v); return b; }
+        std::string vec3(UObject* o, std::initializer_list<const TCHAR*> path)
+        {
+            std::vector<const TCHAR*> p(path);
+            std::string s;
+            for (const TCHAR* axis : {STR("X"), STR("Y"), STR("Z")})
+            {
+                p.push_back(axis);
+                double v = NAN;
+                switch (p.size())
+                {
+                case 2: v = nested_number(o, {p[0], p[1]}); break;
+                case 3: v = nested_number(o, {p[0], p[1], p[2]}); break;
+                case 4: v = nested_number(o, {p[0], p[1], p[2], p[3]}); break;
+                }
+                p.pop_back();
+                s += (s.empty() ? "" : ",") + fmt_num(v);
+            }
+            return s;
+        }
+        // The door's hinge as set up: leaf scale, mass, inertia, centre of mass, damping, constraint frames, limits, drive.
+        std::string hinge_setup(Door& d)
+        {
+            std::string s;
+            char b[512];
+            XForm96 x{};
+            KCall k;
+            k.xform(d.leaf, x);
+            double mass = -1.0, inertia[3] = {-1, -1, -1}, com[3] = {}, hinge_at[3] = {};
+            if (Call* c = k.get(d.leaf, STR("GetMass")); c && k.ret && c->run()) mass = c->number();
+            KCall ki;
+            ki.three(d.leaf, STR("GetInertiaTensor"), inertia);
+            KCall kc;
+            kc.three(d.leaf, STR("GetCenterOfMass"), com);
+            KCall kh;
+            kh.three(d.hinge, STR("K2_GetComponentLocation"), hinge_at);
+            snprintf(b, sizeof b,
+                     "leaf scale %.2f,%.2f,%.2f, mass %.2f kg, inertia %.0f,%.0f,%.0f, centre of mass %.1f,%.1f,%.1f, damping lin %.2f ang %.2f, simulating %d, locked %d; "
+                     "hinge at %.1f,%.1f,%.1f",
+                     x.sx, x.sy, x.sz, mass, inertia[0], inertia[1], inertia[2], com[0], com[1], com[2], nested_number(d.leaf, {STR("BodyInstance"), STR("LinearDamping")}),
+                     nested_number(d.leaf, {STR("BodyInstance"), STR("AngularDamping")}), (d.slow_flags & 2) ? 1 : 0, bool_property(d.actor, STR("Locked")) ? 1 : 0,
+                     hinge_at[0], hinge_at[1], hinge_at[2]);
+            s = b;
+            const TCHAR* ci = STR("ConstraintInstance");
+            s += ", Pos1 " + vec3(d.hinge, {ci, STR("Pos1")}) + ", PriAxis1 " + vec3(d.hinge, {ci, STR("PriAxis1")}) + ", SecAxis1 " + vec3(d.hinge, {ci, STR("SecAxis1")});
+            s += ", Pos2 " + vec3(d.hinge, {ci, STR("Pos2")}) + ", PriAxis2 " + vec3(d.hinge, {ci, STR("PriAxis2")}) + ", SecAxis2 " + vec3(d.hinge, {ci, STR("SecAxis2")});
+            const TCHAR* pi = STR("ProfileInstance");
+            snprintf(b, sizeof b,
+                     ", twist motion %.0f limit %.1f deg, swing motions %.0f/%.0f limits %.1f/%.1f deg, drive mode %.0f, twist drive %.1f/%.1f (pos %.0f vel %.0f), "
+                     "slerp drive %.1f/%.1f, projection %.0f, broken %d",
+                     nested_number(d.hinge, {ci, pi, STR("TwistLimit"), STR("TwistMotion")}), nested_number(d.hinge, {ci, pi, STR("TwistLimit"), STR("TwistLimitDegrees")}),
+                     nested_number(d.hinge, {ci, pi, STR("ConeLimit"), STR("Swing1Motion")}), nested_number(d.hinge, {ci, pi, STR("ConeLimit"), STR("Swing2Motion")}),
+                     nested_number(d.hinge, {ci, pi, STR("ConeLimit"), STR("Swing1LimitDegrees")}),
+                     nested_number(d.hinge, {ci, pi, STR("ConeLimit"), STR("Swing2LimitDegrees")}), nested_number(d.hinge, {ci, pi, STR("AngularDrive"), STR("AngularDriveMode")}),
+                     nested_number(d.hinge, {ci, pi, STR("AngularDrive"), STR("TwistDrive"), STR("Stiffness")}),
+                     nested_number(d.hinge, {ci, pi, STR("AngularDrive"), STR("TwistDrive"), STR("Damping")}),
+                     nested_number(d.hinge, {ci, pi, STR("AngularDrive"), STR("TwistDrive"), STR("bEnablePositionDrive")}),
+                     nested_number(d.hinge, {ci, pi, STR("AngularDrive"), STR("TwistDrive"), STR("bEnableVelocityDrive")}),
+                     nested_number(d.hinge, {ci, pi, STR("AngularDrive"), STR("SlerpDrive"), STR("Stiffness")}),
+                     nested_number(d.hinge, {ci, pi, STR("AngularDrive"), STR("SlerpDrive"), STR("Damping")}), nested_number(d.hinge, {ci, pi, STR("bEnableProjection")}),
+                     d.broken.yes(d.hinge, STR("IsBroken")) ? 1 : 0);
+            return s + b;
+        }
+        std::string room_of(UObject* actor)
+        {
+            UObject* level = actor ? actor->GetOuterPrivate() : nullptr;
+            UObject* world = level ? level->GetOuterPrivate() : nullptr;
+            return world ? narrow(world->GetName()) : "?";
+        }
+
+        void add_door(UObject* a)
+        {
+            if (!a || door_by_actor(a) || g_doors >= kMaxDoors) return;
+            UObject* leaf = object_property(a, STR("Door"));
+            UObject* hinge = object_property(a, STR("PhysicsConstraint"));
+            if (!leaf || !hinge || !object_alive(a) || !object_alive(leaf)) return;
+            Door& d = g_door[g_doors++];
+            d = Door{};
+            d.actor = a, d.leaf = leaf, d.hinge = hinge, d.id = g_next_id++;
+        }
+
+        // Every door of the listed classes (door_log_classes); at a new pawn (level) and every 10 s.
+        void scan(double now)
+        {
+            g_last_scan = now;
+            uint64_t a = perf_now();
+            int before = g_doors;
+            const std::string& list = hsvr::config().door_log_classes;
+            size_t from = 0;
+            while (from <= list.size())
+            {
+                size_t to = list.find(',', from);
+                if (to == std::string::npos) to = list.size();
+                std::string cls = list.substr(from, to - from);
+                while (!cls.empty() && cls.front() == ' ') cls.erase(cls.begin());
+                while (!cls.empty() && cls.back() == ' ') cls.pop_back();
+                if (!cls.empty())
+                {
+                    std::vector<UObject*> found;
+                    find_all_of(std::wstring(cls.begin(), cls.end()), found);
+                    for (UObject* o : found)
+                        if (o && o->GetName().rfind(STR("Default__"), 0) != 0) add_door(o);
+                }
+                from = to + 1;
+            }
+            double ms = (perf_now() - a) * 1000.0 / perf_freq();
+            static int said = 0;
+            if (g_doors != before || said < 3)
+                ++said, HSVR_LOG("DoorLog: door scan: %d door%s known (%d new), %.2f ms", g_doors, g_doors == 1 ? "" : "s", g_doors - before, ms);
+        }
+
+        void install_hit_hooks()
+        {
+            static std::vector<UStruct*> done;
+            for (int i = 0; i < g_doors; ++i)
+            {
+                UClass* cls = static_cast<UClass*>(g_door[i].actor->GetClassPrivate());
+                if (std::find(done.begin(), done.end(), cls) != done.end()) continue;
+                done.push_back(cls);
+                UFunction* fn = component_event(cls, STR("Door"), STR("OnComponentHit"));
+                if (!fn)
+                {
+                    HSVR_LOG("DoorLog: %ls has no hit event on its Door: its contacts are not logged", cls->GetName().c_str());
+                    continue;
+                }
+                UObjectGlobals::RegisterHook(fn, &on_hit, [](Unreal::UnrealScriptFunctionCallableContext&, void*) {}, fn);
+                HSVR_LOG("DoorLog: watching the hits of %ls (%ls)", cls->GetName().c_str(), fn->GetName().c_str());
+            }
+        }
+
+        void read_player(UObject* pawn, double now, double dt)
+        {
+            Player& p = g_me;
+            if (pawn != p.pawn) p = Player{}, p.pawn = pawn, p.mesh = object_property(pawn, STR("Mesh"));
+            p.loc.three(pawn, STR("K2_GetActorLocation"), p.at);
+            p.vel_call.three(pawn, STR("GetVelocity"), p.vel);
+            for (int s = 0; s < 2; ++s)
+            {
+                UObject* w = object_property(pawn, s == 0 ? STR("Weapon L") : STR("Weapon R"));
+                if (w != p.weapon[s])
+                {
+                    p.weapon[s] = w;
+                    p.tip_comp[s] = w ? object_property(w, STR("TippyTipScene")) : nullptr;
+                    if (w && !p.tip_comp[s])
+                        if (RawArray* tips = value_ptr<RawArray>(w, STR("Tips")); tips && tips->Data && tips->Num > 0) p.tip_comp[s] = static_cast<UObject*>(tips->Data[0]);
+                    p.pommel_comp[s] = w ? object_property(w, STR("Pommel")) : nullptr;
+                    p.tip_speed[s] = 0.0;
+                    p.tip_ok[s] = false;
+                }
+                bool had = p.tip_ok[s];
+                double last[3] = {p.tip[s][0], p.tip[s][1], p.tip[s][2]};
+                p.tip_ok[s] = p.tip_comp[s] && p.tip_call[s].three(p.tip_comp[s], STR("K2_GetComponentLocation"), p.tip[s]);
+                if (p.tip_ok[s] && had && dt > 1e-4)
+                    p.tip_speed[s] = std::sqrt((p.tip[s][0] - last[0]) * (p.tip[s][0] - last[0]) + (p.tip[s][1] - last[1]) * (p.tip[s][1] - last[1]) +
+                                               (p.tip[s][2] - last[2]) * (p.tip[s][2] - last[2])) / dt;
+                p.pommel_ok[s] = p.pommel_comp[s] && p.pommel_call[s].three(p.pommel_comp[s], STR("K2_GetComponentLocation"), p.pommel[s]);
+                p.grabbed[s] = bool_property(pawn, s == 0 ? STR("Grabbed L") : STR("Grabbed R"));
+                p.grab[s] = p.grabbed[s] ? object_property(pawn, s == 0 ? STR("Grab Component L") : STR("Grab Component R")) : nullptr;
+            }
+        }
+
+        void sample(Door& d, double now, float dt)
+        {
+            const hsvr::Config& cfg = hsvr::config();
+            Player& p = g_me;
+            if (g_ring.empty())
+            {
+                g_ring.resize(kRing);
+                g_hits.resize(kHits);
+                HSVR_LOG("DoorLog: recording doors near you into memory (%d samples, %.1f MB)", kRing, (kRing * sizeof(Sample) + kHits * sizeof(Hit)) / 1048576.0);
+            }
+            Sample& s = g_ring[g_head];
+            s.t = now, s.dt = dt, s.door = (int16_t)d.id;
+            XForm96 x{};
+            if (d.pose.xform(d.leaf, x))
+            {
+                s.pos[0] = (float)x.tx, s.pos[1] = (float)x.ty, s.pos[2] = (float)x.tz;
+                s.q[0] = (float)x.qx, s.q[1] = (float)x.qy, s.q[2] = (float)x.qz, s.q[3] = (float)x.qw;
+                s.scale[0] = (float)x.sx, s.scale[1] = (float)x.sy, s.scale[2] = (float)x.sz;
+                double yaw = hsvr::quat_to_rot(hsvr::Quat{x.qx, x.qy, x.qz, x.qw}).yaw;
+                double h = std::fmod(yaw - d.actor_yaw + 540.0, 360.0) - 180.0;
+                s.hinge_deg = (float)h;
+            }
+            double v[3] = {};
+            d.lin.three(d.leaf, STR("GetPhysicsLinearVelocity"), v);
+            for (int i = 0; i < 3; ++i) s.lin[i] = (float)v[i];
+            double w[3] = {};
+            d.ang.three(d.leaf, STR("GetPhysicsAngularVelocityInDegrees"), w);
+            for (int i = 0; i < 3; ++i) s.ang[i] = (float)w[i];
+            s.spin = (float)std::sqrt(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]);
+            // 10 Hz: awake, simulating, lock, drive, broken
+            if (now - d.slow_at >= 0.1)
+            {
+                d.slow_at = now;
+                d.slow_flags = 0;
+                if (d.awake.yes(d.leaf, STR("IsAnyRigidBodyAwake"))) d.slow_flags |= 1;
+                if (d.sim.yes(d.leaf, STR("IsSimulatingPhysics"))) d.slow_flags |= 2;
+                if (bool_property(d.actor, STR("Locked"))) d.slow_flags |= 4;
+                if (d.broken.yes(d.hinge, STR("IsBroken"))) d.slow_flags |= 8;
+                const TCHAR* ci = STR("ConstraintInstance");
+                const TCHAR* pi = STR("ProfileInstance");
+                d.drive_s = (float)nested_number(d.hinge, {ci, pi, STR("AngularDrive"), STR("TwistDrive"), STR("Stiffness")});
+                d.drive_d = (float)nested_number(d.hinge, {ci, pi, STR("AngularDrive"), STR("TwistDrive"), STR("Damping")});
+            }
+            s.flags = d.slow_flags;
+            for (int h = 0; h < 2; ++h)
+                if (p.grab[h] == d.leaf) s.flags |= (uint8_t)(16 << h);
+            s.drive_s = d.drive_s, s.drive_d = d.drive_d;
+            for (int i = 0; i < 3; ++i) s.player[i] = (float)p.at[i], s.pvel[i] = (float)p.vel[i];
+            for (int h = 0; h < 2; ++h)
+            {
+                for (int i = 0; i < 3; ++i) s.tip[h][i] = p.tip_ok[h] ? (float)p.tip[h][i] : NAN, s.pommel[h][i] = p.pommel_ok[h] ? (float)p.pommel[h][i] : NAN;
+                s.tip_speed[h] = p.tip_ok[h] ? (float)p.tip_speed[h] : NAN;
+                s.tip_gap[h] = p.tip_ok[h] ? (float)d.near_gap.gap(d.leaf, p.tip[h]) : NAN;
+            }
+            // 20 Hz: the parts of his body nearest the leaf (cm to its collision)
+            if (p.mesh && now - d.near_at >= 0.05)
+            {
+                d.near_at = now;
+                static FName names[kBoneCount];
+                static bool named = false;
+                if (!named)
+                {
+                    for (int i = 0; i < kBoneCount; ++i) names[i] = bone_fname(kBones[i]);
+                    named = true;
+                }
+                float best[kNear];
+                uint8_t which[kNear];
+                int n = 0;
+                Call* c = p.bone_call.get(p.mesh, STR("GetSocketLocation"), STR("InSocketName"));
+                for (int i = 0; c && p.bone_call.arg && p.bone_call.ret && i < kBoneCount; ++i)
+                {
+                    *reinterpret_cast<FName*>(c->buffer.data() + p.bone_call.arg->GetOffset_Internal()) = names[i];
+                    if (!c->run()) break;
+                    double at[3];
+                    read_three(c->buffer.data() + p.bone_call.ret->GetOffset_Internal(), p.bone_call.ret, at);
+                    double g = d.near_gap.gap(d.leaf, at);
+                    if (g < 0.0) continue;
+                    int k = n < kNear ? n++ : kNear;
+                    if (k == kNear)
+                    {
+                        if (g >= best[kNear - 1]) continue;
+                        k = kNear - 1;
+                    }
+                    while (k > 0 && best[k - 1] > g) best[k] = best[k - 1], which[k] = which[k - 1], --k;
+                    best[k] = (float)g, which[k] = (uint8_t)i;
+                }
+                d.near_n = (uint8_t)n;
+                for (int i = 0; i < n; ++i) d.near_bone[i] = which[i], d.near_cm[i] = best[i];
+            }
+            s.near_n = d.near_n;
+            for (int i = 0; i < kNear; ++i) s.near_bone[i] = d.near_bone[i], s.near_cm[i] = d.near_cm[i];
+            g_head = (g_head + 1) % kRing;
+            g_count = (std::min)(g_count + 1, kRing);
+
+            // A flap: faster than any push, or turning back and forth.
+            d.peak_spin = (std::max)(d.peak_spin, (double)s.spin);
+            float wz = s.ang[2];
+            if (std::fabs(wz) > 30.0f)
+            {
+                if (d.last_wz != 0.0f && (wz > 0.0f) != (d.last_wz > 0.0f))
+                {
+                    if (d.nflips < 8) d.flips[d.nflips++] = now;
+                    else
+                    {
+                        for (int i = 1; i < 8; ++i) d.flips[i - 1] = d.flips[i];
+                        d.flips[7] = now;
+                    }
+                }
+                d.last_wz = wz;
+            }
+            int recent = 0;
+            for (int i = 0; i < d.nflips; ++i)
+                if (now - d.flips[i] <= cfg.door_log_flip_window_s) ++recent;
+            if (now >= g_quiet_until && g_until < 0.0)
+            {
+                char why[160];
+                if (cfg.door_log_spin_dps > 0.0 && s.spin > cfg.door_log_spin_dps)
+                {
+                    snprintf(why, sizeof why, "door %d leaf spinning %.0f deg/s", d.id, s.spin);
+                    mark(why, d.id, false);
+                }
+                else if (cfg.door_log_flips > 0 && recent >= cfg.door_log_flips)
+                {
+                    snprintf(why, sizeof why, "door %d leaf turned back %d times in %.1f s", d.id, recent, cfg.door_log_flip_window_s);
+                    mark(why, d.id, false);
+                }
+            }
+        }
+
+        void write_files(std::vector<Sample> samples, std::vector<Hit> hits, std::vector<std::string> names, std::string meta, std::wstring base)
+        {
+            std::wstring path = base + L"-doors.csv";
+            FILE* f = _wfopen(path.c_str(), L"wb");
+            if (!f)
+            {
+                HSVR_LOG("DoorLog: could not write %ls", path.c_str());
+                return;
+            }
+            fputs("# Half Sword VR door log v1\n", f);
+            fputs(meta.c_str(), f);
+            fputs("# units: cm, cm/s, deg/s, Unreal world axes (X forward, Y right, Z up); q = leaf rotation quaternion x y z w; t = log seconds\n", f);
+            fputs("# flags: 1 awake, 2 simulating, 4 locked, 8 hinge broken, 16 left hand holds it, 32 right hand holds it\n", f);
+            fputs("# tip_gap = cm from that weapon's tip to the leaf's collision (0 = touching or inside); near = his nearest body parts, cm to the leaf\n", f);
+            fputs("t,dt,door,flags,leaf_x,leaf_y,leaf_z,leaf_qx,leaf_qy,leaf_qz,leaf_qw,leaf_sx,leaf_sy,leaf_sz,hinge_deg,lin_x,lin_y,lin_z,ang_x,ang_y,ang_z,spin,"
+                  "drive_stiffness,drive_damping,me_x,me_y,me_z,me_vx,me_vy,me_vz,l_tip_x,l_tip_y,l_tip_z,l_tip_speed,l_tip_gap,l_pommel_x,l_pommel_y,l_pommel_z,"
+                  "r_tip_x,r_tip_y,r_tip_z,r_tip_speed,r_tip_gap,r_pommel_x,r_pommel_y,r_pommel_z,near\n",
+                  f);
+            std::string row;
+            char b[512];
+            auto num = [&](float v, const char* fm) {
+                if (std::isnan(v)) row += ",";
+                else
+                {
+                    char t[32];
+                    snprintf(t, sizeof t, fm, v);
+                    row += ",";
+                    row += t;
+                }
+            };
+            for (const Sample& s : samples)
+            {
+                snprintf(b, sizeof b, "%.4f,%.4f,%d,%u", s.t, s.dt, (int)s.door, (unsigned)s.flags);
+                row = b;
+                for (float v : s.pos) num(v, "%.2f");
+                for (float v : s.q) num(v, "%.5f");
+                for (float v : s.scale) num(v, "%.2f");
+                num(s.hinge_deg, "%.2f");
+                for (float v : s.lin) num(v, "%.1f");
+                for (float v : s.ang) num(v, "%.1f");
+                num(s.spin, "%.1f");
+                num(s.drive_s, "%.2f");
+                num(s.drive_d, "%.2f");
+                for (float v : s.player) num(v, "%.1f");
+                for (float v : s.pvel) num(v, "%.1f");
+                for (int h = 0; h < 2; ++h)
+                {
+                    for (float v : s.tip[h]) num(v, "%.1f");
+                    num(s.tip_speed[h], "%.0f");
+                    num(s.tip_gap[h], "%.1f");
+                    for (float v : s.pommel[h]) num(v, "%.1f");
+                }
+                row += ",";
+                for (int i = 0; i < s.near_n && i < kNear; ++i)
+                {
+                    snprintf(b, sizeof b, "%s%s:%.0f", i ? " " : "", kBones[s.near_bone[i] % kBoneCount], s.near_cm[i]);
+                    row += b;
+                }
+                row += "\n";
+                fputs(row.c_str(), f);
+            }
+            fclose(f);
+            std::wstring hpath = base + L"-door-hits.csv";
+            if (FILE* g = _wfopen(hpath.c_str(), L"wb"))
+            {
+                fputs("# Half Sword VR door log v1: every hit the door leaves reported in the window\n", g);
+                fputs(meta.c_str(), g);
+                fputs("# kind: 1 his body, 2 a weapon he holds, 3 another weapon, 4 another Willie, 0 anything else; cut/pierce/stab = the weapon's Cutting Rate, "
+                      "Piercing, Stab? at the hit\n",
+                      g);
+                fputs("t,door,kind,other,other_part,other_bone,leaf_bone,point_x,point_y,point_z,normal_x,normal_y,normal_z,impulse_x,impulse_y,impulse_z,impulse,"
+                      "penetration_cm,cut,pierce,stab\n",
+                      g);
+                auto nm = [&](int16_t i) { return (i >= 0 && i < (int)names.size()) ? names[i].c_str() : "?"; };
+                for (const Hit& h : hits)
+                {
+                    snprintf(b, sizeof b, "%.4f,%d,%u,%s,%s,%s,%s,%.1f,%.1f,%.1f,%.3f,%.3f,%.3f,%.0f,%.0f,%.0f,%.0f,%.2f,", h.t, (int)h.door, (unsigned)h.kind, nm(h.other),
+                             nm(h.comp), nm(h.bone), nm(h.my_bone), h.point[0], h.point[1], h.point[2], h.normal[0], h.normal[1], h.normal[2], h.impulse[0], h.impulse[1],
+                             h.impulse[2], h.impulse_len, h.pen);
+                    row = b;
+                    if (h.kind == 2 || h.kind == 3)
+                    {
+                        snprintf(b, sizeof b, "%.2f,%.2f,%d", h.cut, h.pierce, (int)h.stab);
+                        row += b;
+                    }
+                    else row += ",,";
+                    row += "\n";
+                    fputs(row.c_str(), g);
+                }
+                fclose(g);
+            }
+            HSVR_LOG("DoorLog: saved %ls (%d samples) and -door-hits.csv (%d hits)", path.c_str(), (int)samples.size(), (int)hits.size());
+        }
+
+        void save(double now)
+        {
+            const hsvr::Config& cfg = hsvr::config();
+            double from = g_mark_t - (std::max)(0.0, cfg.replay_before_s), to = g_until;
+            std::vector<Sample> out;
+            out.reserve(g_count);
+            double peak = 0.0, peak_t = 0.0;
+            int peak_door = g_mark_door;
+            for (int i = 0; i < g_count; ++i)
+            {
+                const Sample& s = g_ring[(g_head - g_count + i + kRing) % kRing];
+                if (s.t < from || s.t > to) continue;
+                out.push_back(s);
+                if ((g_mark_door == 0 || s.door == g_mark_door) && s.spin > peak) peak = s.spin, peak_t = s.t, peak_door = s.door;
+            }
+            std::vector<Hit> hits;
+            for (int i = 0; i < g_hit_count; ++i)
+            {
+                const Hit& h = g_hits[(g_hit_head - g_hit_count + i + kHits) % kHits];
+                if (h.t >= from && h.t <= to) hits.push_back(h);
+            }
+            SYSTEMTIME st;
+            GetLocalTime(&st);
+            wchar_t name[96];
+            swprintf(name, 96, L"replay-%04u-%02u-%02u_%02u-%02u-%02u", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
+            std::wstring dir = hsvr::mod_dir() + L"replays";
+            CreateDirectoryW(dir.c_str(), nullptr);
+            // What touched the door near its fastest moment (the log's summary).
+            std::string near_peak;
+            int shown = 0;
+            for (const Hit& h : hits)
+                if (h.door == peak_door && std::fabs(h.t - peak_t) <= 0.25 && shown < 6)
+                {
+                    char b[256];
+                    snprintf(b, sizeof b, "%s%+.2f s %s/%s%s%s impulse %.0f pen %.2f", shown ? "; " : "", h.t - g_mark_t, g_names[h.other].c_str(), g_names[h.comp].c_str(),
+                             h.bone ? " bone " : "", h.bone ? g_names[h.bone].c_str() : "", h.impulse_len, h.pen);
+                    near_peak += b;
+                    ++shown;
+                }
+            Door* pd = nullptr;
+            for (int i = 0; i < g_doors; ++i)
+                if (g_door[i].id == peak_door) pd = &g_door[i];
+            char meta[2048];
+            snprintf(meta, sizeof meta, "# saved_local: %04u-%02u-%02u %02u:%02u:%02u\n# mod_built: %s %s\n# vr: %s\n# trigger: %s\n# mark_t: %.4f\n# door: %d %s, room %s\n",
+                     st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, __DATE__, __TIME__, g_vr_started ? "on" : "off (flat game)", g_why.c_str(), g_mark_t,
+                     peak_door, pd ? narrow(pd->actor->GetName()).c_str() : "?", pd ? room_of(pd->actor).c_str() : "?");
+            std::string m = meta;
+            if (pd) m += "# hinge: " + hinge_setup(*pd) + "\n";
+            snprintf(meta, sizeof meta, "# peak_spin: %.0f deg/s at %+.3f s\n# hits_near_peak: %s\n", peak, peak_t - g_mark_t, near_peak.empty() ? "none" : near_peak.c_str());
+            m += meta;
+            HSVR_LOG("DoorLog: window done (%.2f .. %.2f): door %d peak %.0f deg/s at %+.2f s; hits near the peak: %s; writing replays\\%ls-doors.csv", from, to, peak_door,
+                     peak, peak_t - g_mark_t, near_peak.empty() ? "none" : near_peak.c_str(), name);
+            std::thread(write_files, std::move(out), std::move(hits), g_names, m, dir + L"\\" + name).detach();
+            g_mark_t = g_until = -1.0;
+            g_quiet_until = now + 5.0;
+        }
+
+        void mark(const char* why, int door_id, bool from_replay)
+        {
+            const hsvr::Config& cfg = hsvr::config();
+            double now = hsvr::now_seconds();
+            if (g_until > 0.0)
+            {
+                g_until = (std::max)(g_until, now + (std::max)(0.0, cfg.replay_after_s));
+                HSVR_LOG("DoorLog: MARK again (%s): recording until %.2f", why, g_until);
+                return;
+            }
+            g_mark_t = now;
+            g_until = now + (std::max)(0.0, cfg.replay_after_s);
+            g_why = why;
+            g_mark_door = door_id;
+            HSVR_LOG("DoorLog: MARK at t %.3f (%s): saving %.0f s before and recording %.0f s more", now, why, cfg.replay_before_s, cfg.replay_after_s);
+            if (!from_replay) replay_mark_from_door(why, door_id == 0);
+        }
+
+        // After his tick (flat or VR): the per-tick work. Called only for his own Willie.
+        void tick(UObject* pawn)
+        {
+            const hsvr::Config& cfg = hsvr::config();
+            if (!cfg.door_log) return;
+            uint64_t a = perf_now();
+            double now = hsvr::now_seconds();
+            static double last = -1.0;
+            float dt = last > 0.0 ? (float)(now - last) : 0.0f;
+            last = now;
+            if (pawn != g_scan_pawn || now - g_last_scan >= 10.0)
+            {
+                g_scan_pawn = pawn;
+                scan(now);
+                install_hit_hooks();
+            }
+            // The marker key (only while the game's window is in front).
+            static bool key_was = false;
+            bool down = false;
+            if (cfg.door_log_key > 0)
+            {
+                DWORD pid = 0;
+                if (HWND fg = GetForegroundWindow()) GetWindowThreadProcessId(fg, &pid);
+                down = pid == GetCurrentProcessId() && (GetAsyncKeyState(cfg.door_log_key) & 0x8000) != 0;
+            }
+            if (down && !key_was) mark("marker key pressed", 0, false);
+            key_was = down;
+            if (g_fake_mark.exchange(false)) mark("test marker", 0, false);
+            // 2 Hz: which doors are near (and a test's marker file)
+            if (now - g_last_watch >= 0.5)
+            {
+                g_last_watch = now;
+                double me[3] = {};
+                KCall loc;
+                loc.three(pawn, STR("K2_GetActorLocation"), me);
+                for (int i = 0; i < g_doors; ++i)
+                {
+                    Door& d = g_door[i];
+                    double at[3] = {};
+                    if (!d.where.three(d.leaf, STR("K2_GetComponentLocation"), at)) continue;
+                    d.dist_cm = std::sqrt((at[0] - me[0]) * (at[0] - me[0]) + (at[1] - me[1]) * (at[1] - me[1]) + (at[2] - me[2]) * (at[2] - me[2]));
+                    bool w = d.dist_cm <= cfg.door_log_radius_cm;
+                    if (w && !d.watched)
+                    {
+                        double r[3] = {};
+                        KCall rot;
+                        if (rot.three(d.actor, STR("K2_GetActorRotation"), r)) d.actor_yaw = r[1];
+                        d.slow_at = -1.0;
+                        if (!d.entered)
+                        {
+                            d.entered = true;
+                            HSVR_LOG("DoorLog: door %d entered: %ls in %s, %.0f cm away; %s", d.id, d.actor->GetName().c_str(), room_of(d.actor).c_str(), d.dist_cm,
+                                     hinge_setup(d).c_str());
+                        }
+                    }
+                    d.watched = w;
+                }
+                std::wstring file = hsvr::mod_dir() + L"door-mark.txt";
+                if (GetFileAttributesW(file.c_str()) != INVALID_FILE_ATTRIBUTES)
+                {
+                    DeleteFileW(file.c_str());
+                    mark("test marker file", 0, false);
+                }
+            }
+            bool any = false;
+            for (int i = 0; i < g_doors; ++i)
+                if (g_door[i].watched)
+                {
+                    if (!any) read_player(pawn, now, dt), any = true;
+                    sample(g_door[i], now, dt);
+                }
+            if (g_until > 0.0 && now >= g_until) save(now);
+            uint64_t b = perf_now();
+            g_cost_ticks += b - a, ++g_cost_calls;
+            if (g_cost_since < 0.0) g_cost_since = now;
+            if (now - g_cost_since >= 60.0)
+            {
+                int watched = 0;
+                for (int i = 0; i < g_doors; ++i) watched += g_door[i].watched ? 1 : 0;
+                HSVR_LOG("DoorLog: cost %.3f ms a tick over the last minute (%llu ticks); %d doors known, %d watched", g_cost_calls ? g_cost_ticks * 1000.0 / perf_freq() / g_cost_calls : 0.0,
+                         (unsigned long long)g_cost_calls, g_doors, watched);
+                g_cost_ticks = g_cost_calls = 0, g_cost_since = now;
+            }
+        }
+
+        struct HitParams
+        {
+            int self_comp = -1, other_actor = -1, other_comp = -1, impulse = -1;
+            FProperty* impulse_p = nullptr;
+            FProperty* hit_p = nullptr;
+            FProperty *point = nullptr, *normal = nullptr, *pen = nullptr, *bone = nullptr, *my_bone = nullptr;
+        };
+        // A door leaf's hit event (before the door's own graph runs; read only).
+        void on_hit(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
+        {
+            if (!hsvr::config().door_log || g_ring.empty()) return;
+            UFunction* fn = static_cast<UFunction*>(custom_data);
+            uint8_t* locals = context.TheStack.Locals();
+            if (!fn || !locals) return;
+            Door* d = door_by_actor(context.Context);
+            if (!d || !d->watched) return;
+            static std::unordered_map<UFunction*, HitParams> cache;
+            auto it = cache.find(fn);
+            if (it == cache.end())
+            {
+                HitParams c;
+                for (FProperty* p : fn->ForEachProperty())
+                {
+                    std::wstring n = p->GetName();
+                    if (n == STR("HitComponent")) c.self_comp = p->GetOffset_Internal();
+                    else if (n == STR("OtherActor")) c.other_actor = p->GetOffset_Internal();
+                    else if (n == STR("OtherComp")) c.other_comp = p->GetOffset_Internal();
+                    else if (n == STR("NormalImpulse")) c.impulse = p->GetOffset_Internal(), c.impulse_p = p;
+                    else if (n == STR("Hit")) c.hit_p = p;
+                }
+                if (UScriptStruct* hs = c.hit_p ? struct_type(c.hit_p) : nullptr)
+                {
+                    c.point = struct_member(hs, STR("ImpactPoint"));
+                    c.normal = struct_member(hs, STR("ImpactNormal"));
+                    c.pen = struct_member(hs, STR("PenetrationDepth"));
+                    c.bone = struct_member(hs, STR("BoneName"));
+                    c.my_bone = struct_member(hs, STR("MyBoneName"));
+                }
+                it = cache.emplace(fn, c).first;
+            }
+            const HitParams& cp = it->second;
+            Hit& h = g_hits[g_hit_head];
+            h = Hit{};
+            h.t = hsvr::now_seconds();
+            h.door = (int16_t)d->id;
+            UObject* other = cp.other_actor >= 0 ? *reinterpret_cast<UObject**>(locals + cp.other_actor) : nullptr;
+            UObject* comp = cp.other_comp >= 0 ? *reinterpret_cast<UObject**>(locals + cp.other_comp) : nullptr;
+            h.other = name_index(other);
+            h.comp = name_index(comp);
+            if (cp.impulse_p)
+            {
+                double v[3];
+                read_three(locals + cp.impulse, cp.impulse_p, v);
+                for (int i = 0; i < 3; ++i) h.impulse[i] = (float)v[i];
+                h.impulse_len = (float)std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+            }
+            if (cp.hit_p)
+            {
+                const uint8_t* hit = locals + cp.hit_p->GetOffset_Internal();
+                double v[3];
+                if (cp.point) read_three(hit + cp.point->GetOffset_Internal(), cp.point, v), h.point[0] = (float)v[0], h.point[1] = (float)v[1], h.point[2] = (float)v[2];
+                if (cp.normal) read_three(hit + cp.normal->GetOffset_Internal(), cp.normal, v), h.normal[0] = (float)v[0], h.normal[1] = (float)v[1], h.normal[2] = (float)v[2];
+                if (cp.pen)
+                    h.pen = cp.pen->GetSize() == 8 ? (float)*reinterpret_cast<const double*>(hit + cp.pen->GetOffset_Internal())
+                                                   : *reinterpret_cast<const float*>(hit + cp.pen->GetOffset_Internal());
+                if (cp.bone) h.bone = fname_index(*reinterpret_cast<const FName*>(hit + cp.bone->GetOffset_Internal()));
+                if (cp.my_bone) h.my_bone = fname_index(*reinterpret_cast<const FName*>(hit + cp.my_bone->GetOffset_Internal()));
+            }
+            Player& p = g_me;
+            if (other && other == p.pawn) h.kind = 1;
+            else if (other && (other == p.weapon[0] || other == p.weapon[1])) h.kind = 2;
+            else if (other && is_a(other, STR("ModularWeaponBP_C"))) h.kind = 3;
+            else if (other && is_a(other, STR("Willie_BP_C"))) h.kind = 4;
+            if (h.kind == 2 || h.kind == 3)
+            {
+                static replay::NumVar cut, pierce;
+                h.cut = replay::number(other, STR("Cutting Rate"), cut);
+                h.pierce = replay::number(other, STR("Piercing"), pierce);
+                h.stab = bool_property(other, STR("Stab?")) ? 1 : 0;
+            }
+            g_hit_head = (g_hit_head + 1) % kHits;
+            g_hit_count = (std::min)(g_hit_count + 1, kHits);
+        }
+
+        // His Willie's tick, flat or VR (a hook on Willie_BP's ReceiveTick: other Willies leave at a pointer compare).
+        UObject* g_player = nullptr;
+        UObject* g_player_controller = nullptr;
+        bool g_player_tracked = track_freed(&g_player) && track_freed(&g_player_controller);
+        void after_willie_tick(Unreal::UnrealScriptFunctionCallableContext& context, void*)
+        {
+            gc_sync();
+            UObject* w = context.Context;
+            if (!w) return;
+            static double look_at = -1.0;
+            if (w != g_player)
+            {
+                // Who his Willie is: asked at most once a second (a foe's tick comes here first): the controller's Pawn,
+                // and the controller itself only while it is not known (a FindAllOf when the engine's pointer isn't kept).
+                double now = hsvr::now_seconds();
+                if (now < look_at) return;
+                look_at = now + 1.0;
+                UObject* pawn = g_player_controller ? object_property(g_player_controller, STR("Pawn")) : nullptr;
+                if (!pawn)
+                {
+                    UObject* pc = g_engine ? find_player_controller() : nullptr;
+                    if (!pc)
+                    {
+                        std::vector<UObject*> pcs;
+                        find_all_of(STR("PlayerController"), pcs);
+                        for (UObject* o : pcs)
+                            if (o && o->GetName().rfind(STR("Default__"), 0) != 0) { pc = o; break; }
+                    }
+                    g_player_controller = pc;
+                    pawn = object_property(pc, STR("Pawn"));
+                }
+                g_player = pawn;
+                if (w != g_player) return;
+                HSVR_LOG("DoorLog: your character is %ls", w->GetName().c_str());
+            }
+            HSVR_SUB("after:door_log");
+            tick(w);
+        }
+
+        void install()
+        {
+            static bool done = false;
+            static double next = 0.0;
+            if (done || !hsvr::config().door_log) return;
+            double now = hsvr::now_seconds();
+            if (now < next) return;
+            next = now + 1.0;
+            UFunction* fn = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, STR("/Game/Character/Blueprints/Willie_BP.Willie_BP_C:ReceiveTick"));
+            if (!fn) return;
+            done = true;
+            UObjectGlobals::RegisterHook(fn, [](Unreal::UnrealScriptFunctionCallableContext&, void*) {}, &after_willie_tick, nullptr);
+            const hsvr::Config& cfg = hsvr::config();
+            HSVR_LOG("DoorLog: on (%s): doors within %.0f cm sampled every tick; marker key %d, auto marker over %.0f deg/s or %d turns back in %.1f s", g_vr_started ? "VR" : "flat game",
+                     cfg.door_log_radius_cm, cfg.door_log_key, cfg.door_log_spin_dps, cfg.door_log_flips, cfg.door_log_flip_window_s);
+        }
+    } // namespace doorlog
+
+    // A door marker also saves the VR replay of the moment (when it is recording); quiet for the automatic one.
+    void doorlog::replay_mark_from_door(const char* why, bool buzz)
+    {
+        if (!g_vr_started || !hsvr::config().replay_capture || replay::g_count == 0) return;
+        char b[200];
+        snprintf(b, sizeof b, "door log: %s", why);
+        replay::mark(b, buzz, true);
+    }
 
     // Pointers kept to the old pawn's weapons, scabbards and thrown items are dropped when the pawn
     // changes (a map change frees them; the old pawn's holds end with it).
@@ -47513,6 +48447,12 @@ namespace
                 HSVR_LOG("Script: hsvr.stick %.2f %.2f%s", fx, fy, fx <= -5.0 ? " (off)" : "");
                 continue;
             }
+            if (entry.command.rfind("hsvr.door_mark", 0) == 0)
+            {
+                doorlog::g_fake_mark.store(true);
+                HSVR_LOG("Script: hsvr.door_mark");
+                continue;
+            }
             if (entry.command.rfind("hsvr.replay_mark", 0) == 0)
             {
                 replay::g_fake_mark.store(true);
@@ -50312,6 +51252,17 @@ class HalfSwordVR : public CppUserModBase
     {
         HSVR_LOG("Unreal initialised");
         g_vr_started = hsvr::vr_start();
+        // The door log (read only) runs flat as well: its hooks install once Willie's class is loaded.
+        const bool door_log = hsvr::config().door_log && (g_vr_started || hsvr::config().door_log_flat);
+        if (door_log)
+            Hook::RegisterEngineTickPreCallback([](auto&, UEngine*, float, bool) { doorlog::install(); }, {false, false, STR("HalfSwordVR"), STR("DoorLogInstall")});
+        if (!g_vr_started && door_log)
+        {
+            Unreal::FUObjectArray::AddUObjectDeleteListener(&g_freed_listener); // gc_sync: doors and pawns the game frees
+            HSVR_LOG("Mod off for this session (no VR): only the door log's read-only hooks are installed (door_log_flat=1), the game otherwise runs unmodified");
+            Output::send<LogLevel::Verbose>(STR("[HalfSwordVR] off this session (no VR); door log on, see HalfSwordVR.log\n"));
+            return;
+        }
         if (!g_vr_started)
         {
             // No VR this session (SteamVR closed at launch with vr_auto=1, enabled=0, or no headset):

@@ -723,6 +723,14 @@ namespace hsvr
         num("jump_marker_guard_s", c.jump_marker_guard_s);
         num("replay_before_s", c.replay_before_s);
         num("replay_after_s", c.replay_after_s);
+        flag("door_log", c.door_log);
+        flag("door_log_flat", c.door_log_flat);
+        num("door_log_radius_cm", c.door_log_radius_cm);
+        integer("door_log_key", c.door_log_key);
+        num("door_log_spin_dps", c.door_log_spin_dps);
+        integer("door_log_flips", c.door_log_flips);
+        num("door_log_flip_window_s", c.door_log_flip_window_s);
+        text("door_log_classes", c.door_log_classes);
         num("keep_logs_gb", c.keep_logs_gb);
         integer("keep_logs_count", c.keep_logs_count);
         num("keep_replays_gb", c.keep_replays_gb);
