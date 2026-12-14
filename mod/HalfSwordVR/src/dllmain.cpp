@@ -15523,7 +15523,7 @@ namespace
     // a hull to the flesh under it either went in through the hull, past its edge, or pushed the proxy off its bone. Each
     // line gives, for the nearest hull: the tip's (and three blade points') distance to it (0 = inside), the flesh's distance,
     // and how far that proxy has moved from where it sat on its bone when the probe first saw it.
-    struct ArmourProbeTotals { int near = 0, inside = 0, flesh_by_hull = 0; double drift_cm = 0.0, drift_deg = 0.0; };
+    struct ArmourProbeTotals { int nearby = 0, inside = 0, flesh_by_hull = 0; double drift_cm = 0.0, drift_deg = 0.0; };
     ArmourProbeTotals g_aprobe[2];
     void armour_probe_tick(UObject* pawn)
     {
@@ -15545,9 +15545,9 @@ namespace
         (void)first_tracked;
         struct Hull { UObject* comp; const TCHAR* proxy; double drift_cm, drift_deg; };
         std::vector<Hull> hulls;
-        static const struct { const TCHAR* cm; const TCHAR* bone; } k_proxy_bones[] = {
-            {STR("CM_Arm_L"), STR("upperarm_l")}, {STR("CM_Arm_R"), STR("upperarm_r")}, {STR("CM_Cuirass"), STR("spine_03")},
-            {STR("CM_Leg_L"), STR("thigh_l")}, {STR("CM_Leg_R"), STR("thigh_r")}, {STR("CM_Helmet"), STR("head")}};
+        static const struct { const TCHAR* cm; const char* bone; } k_proxy_bones[] = {
+            {STR("CM_Arm_L"), "upperarm_l"}, {STR("CM_Arm_R"), "upperarm_r"}, {STR("CM_Cuirass"), "spine_03"},
+            {STR("CM_Leg_L"), "thigh_l"}, {STR("CM_Leg_R"), "thigh_r"}, {STR("CM_Helmet"), "head"}};
         for (const auto& pb : k_proxy_bones)
         {
             UObject* cm = object_property(foe, pb.cm);
@@ -15600,7 +15600,7 @@ namespace
             lv.run();
             double speed = length(lv.vec());
             ArmourProbeTotals& a = g_aprobe[side];
-            ++a.near;
+            ++a.nearby;
             if (best_d <= 0.0) ++a.inside;
             if (flesh >= 0.0 && flesh <= 0.5) ++a.flesh_by_hull;
             a.drift_cm = (std::max)(a.drift_cm, best->drift_cm);
@@ -15614,10 +15614,10 @@ namespace
         {
             summary = t + 2.0;
             for (int side = 0; side < 2; ++side)
-                if (g_aprobe[side].near > 0)
+                if (g_aprobe[side].nearby > 0)
                     HSVR_LOG("ArmourProbe: %s totals: %d samples within 3 cm of a hull, %d with the blade inside a hull, %d with the tip on the flesh, "
                              "proxy moved up to %.1f cm / %.0f deg",
-                             side == 0 ? "left" : "right", g_aprobe[side].near, g_aprobe[side].inside, g_aprobe[side].flesh_by_hull, g_aprobe[side].drift_cm,
+                             side == 0 ? "left" : "right", g_aprobe[side].nearby, g_aprobe[side].inside, g_aprobe[side].flesh_by_hull, g_aprobe[side].drift_cm,
                              g_aprobe[side].drift_deg);
         }
     }
