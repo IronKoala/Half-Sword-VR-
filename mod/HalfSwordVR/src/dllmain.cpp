@@ -7550,6 +7550,75 @@ namespace
                  read_number_variable(pawn, STR("R_GripType_Current")), read_number_variable(pawn, STR("Aim Swing Speed")));
     }
 
+    // Test readers plank_moved_max / plank_speed_max (flat and VR alike, Dec 13 evening marker M8: "when I try to step on it, I just
+    // push the bridge away"): every destructible board's plank parts (BP_Structure_Plank_Destructible_Master and its boards) within
+    // 10 m of him, how far each has moved from where it was at hsvr.mark and how fast it went. Read-only.
+    std::vector<UObject*> static_parts_of(UObject* owner);
+    std::atomic<double> g_plank_moved_max{0.0}, g_plank_speed_max{0.0};
+    std::atomic<bool> g_plank_reset{false};
+    void plank_watch_tick(UObject* pawn)
+    {
+        using namespace hsvr;
+        static std::vector<UObject*> boards;
+        static std::map<UObject*, Vec3> at_mark;
+        static bool tracked = on_freed([] {
+            erase_gone(boards);
+            for (auto it = at_mark.begin(); it != at_mark.end();) it = gone(it->first) ? at_mark.erase(it) : std::next(it);
+        });
+        (void)tracked;
+        static double listed = -10.0;
+        const double now = now_seconds();
+        if (now - listed > 1.0)
+        {
+            listed = now;
+            boards.clear();
+            for (const TCHAR* cls : {STR("BP_Structure_Plank_Destructible_Master_C"), STR("BP_Structure_Board_Destructible_1X6M_C"),
+                                     STR("BP_Structure_Board_Destructible_1X4M_C")})
+            {
+                std::vector<UObject*> found;
+                find_all_of(cls, found);
+                for (UObject* b : found)
+                    if (b && b->GetName().rfind(STR("Default__"), 0) != 0 && std::find(boards.begin(), boards.end(), b) == boards.end()) boards.push_back(b);
+            }
+        }
+        if (g_plank_reset.exchange(false))
+        {
+            at_mark.clear();
+            g_plank_moved_max.store(0.0);
+            g_plank_speed_max.store(0.0);
+        }
+        if (boards.empty()) return;
+        const Vec3 me = actor_location(pawn);
+        static const FName none_bone = FName(STR("None"), FNAME_Add);
+        static double said = -10.0;
+        const bool say = now - said >= 0.25;
+        bool said_any = false;
+        for (UObject* b : boards)
+        {
+            if (gone(b) || !object_alive(b)) continue;
+            for (UObject* c : static_parts_of(b))
+            {
+                const Vec3 p = component_location(c);
+                if (length(p - me) > 1000.0) continue;
+                auto it = at_mark.find(c);
+                if (it == at_mark.end()) it = at_mark.emplace(c, p).first;
+                const double d = length(p - it->second);
+                if (d > g_plank_moved_max.load()) g_plank_moved_max.store(d);
+                Call lv(c, STR("GetPhysicsLinearVelocity"));
+                lv.name(STR("BoneName"), none_bone);
+                const double v = lv.run() ? length(lv.vec()) / 100.0 : 0.0;
+                if (v > g_plank_speed_max.load()) g_plank_speed_max.store(v);
+                if (say && (v > 0.3 || (d > 1.0 && g_knock_mark_t >= 0.0))) // displaced and still: only in tests (after hsvr.mark)
+                {
+                    said_any = true;
+                    HSVR_LOG("Plank: %ls.%ls at (%.0f, %.0f, %.0f) %.1f m/s, %.1f cm from where it was at the mark; he is at (%.0f, %.0f, %.0f), %.0f cm from it",
+                             b->GetName().c_str(), c->GetName().c_str(), p.x, p.y, p.z, v, d, me.x, me.y, me.z, length(Vec3{p.x - me.x, p.y - me.y, 0.0}));
+                }
+            }
+        }
+        if (said_any) said = now;
+    }
+
     void capsule_before_tick(Hook::TCallbackIterationData<void>&, UObject* context, UFunction* function, void*)
     {
         gc_sync();
@@ -7580,6 +7649,7 @@ namespace
             if (context == player)
             {
                 stuck_in_me_log(context);
+                plank_watch_tick(context);
                 hsvr::Vec3 at = actor_location(context);
                 if (!g_knock_mark_have) g_knock_mark = at, g_knock_mark_have = true;
                 hsvr::Vec3 d{at.x - g_knock_mark.x, at.y - g_knock_mark.y, 0.0};
@@ -9735,6 +9805,7 @@ namespace
         double since = -1.0;
     };
     WorldGrab g_world[2];
+    double g_test_inside_d = -2.0; // hsvr.hand_to_scenery test probe (scenery_inside_d)
     bool g_wrap_on_side(int side); // (defined with the wrap)
     // The hand holds an object, a body or scenery, or has just asked the game to (its fist must wait).
     bool mount_gripped(int side);
@@ -10123,6 +10194,8 @@ namespace
             willies.erase(std::remove_if(willies.begin(), willies.end(), [](UObject* o) { return gone(o); }), willies.end());
         });
         (void)list_tracked;
+        std::vector<UObject*> gear;
+        own_gear(pawn, gear);
         static double listed = -10.0;
         weapons_from_parts(pawn, weapons);
         if (now - listed > 1.0)
@@ -10131,16 +10204,66 @@ namespace
             willies.clear();
             find_all_of(STR("Willie_BP_C"), willies);
         }
+        // Every other loose physics thing near his legs, too (Dec 13 evening marker M8, the Arena Pit bridge: "when I try to step on
+        // it, I just push the bridge away"; a still posed foot_l threw a plank 62 cm at 3 m/s, impulse 22628, in the rig): his posed
+        // legs are kinematic, so whatever they touch is shoved as by a wall, where his flat legs push with their own weight. His feet
+        // still stand on it (the floor trace) and press it with his weight (feet_press_floor). Matthew 2026-11-24: "I dont want
+        // willies feet kicking stuff around".
+        std::vector<UObject*> things;
+        {
+            static UObject* cdo = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__KismetSystemLibrary"));
+            Call ov(cdo, STR("SphereOverlapComponents"));
+            FProperty* ot = cdo ? ov.param(STR("ObjectTypes")) : nullptr;
+            FProperty* out = cdo ? ov.param(STR("OutComponents")) : nullptr;
+            if (ot && out)
+            {
+                static uint8_t types[32];
+                for (int i = 0; i < 32; ++i) types[i] = (uint8_t)i;
+                ov.object(STR("WorldContextObject"), pawn);
+                ov.three(STR("SpherePos"), mid.x, mid.y, mid.z);
+                ov.number(STR("SphereRadius"), 80.0 + cfg.pose_legs_pass_loose_cm);
+                RawArray* list = reinterpret_cast<RawArray*>(ov.buffer.data() + ot->GetOffset_Internal());
+                list->Data = reinterpret_cast<void**>(types);
+                list->Num = list->Max = 32;
+                ov.run();
+                RawArray* found = reinterpret_cast<RawArray*>(ov.buffer.data() + out->GetOffset_Internal());
+                std::vector<UObject*> comps;
+                for (int32_t i = 0; i < found->Num && found->Data; ++i) comps.push_back(reinterpret_cast<UObject*>(found->Data[i]));
+                found->Data = nullptr;
+                found->Num = found->Max = 0;
+                list->Data = nullptr;
+                list->Num = list->Max = 0;
+                static const FName none_bone = FName(STR("None"), FNAME_Add);
+                for (UObject* c : comps)
+                {
+                    if (!c || !is_a(c, STR("StaticMeshComponent"))) continue;
+                    Call owner_call(c, STR("GetOwner"));
+                    owner_call.run();
+                    UObject* owner = owner_call.object_result();
+                    if (!owner || owner == pawn || is_a(owner, STR("ModularWeaponBP_C")) || is_a(owner, STR("Pawn"))) continue;
+                    if (std::find(things.begin(), things.end(), owner) != things.end() || std::find(gear.begin(), gear.end(), owner) != gear.end()) continue;
+                    Call sim(c, STR("IsSimulatingPhysics"));
+                    sim.name(STR("BoneName"), none_bone);
+                    FProperty* sp = sim.run() ? sim.param(STR("ReturnValue")) : nullptr;
+                    if (!(sp && *(sim.buffer.data() + sp->GetOffset_Internal()))) continue; // the floor, walls, static props
+                    things.push_back(owner);
+                }
+            }
+        }
         bool kicking = g_feet[0].kicking || g_feet[1].kicking;
         double within = cfg.pose_legs_pass_loose_cm;
         UClass* cls = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, STR("/Script/Engine.PhysicsConstraintComponent"));
-        std::vector<UObject*> gear;
-        own_gear(pawn, gear);
         std::unordered_set<UObject*> seen;
-        for (UObject* w : weapons)
+        std::vector<UObject*> candidates = weapons;
+        for (UObject* t : things) candidates.push_back(t);
+        for (UObject* w : candidates)
         {
             if (!w || gone(w) || w->GetName().rfind(STR("Default__"), 0) == 0) continue;
-            UObject* base = object_property(w, STR("BaseMesh"));
+            const bool weapon = std::find(weapons.begin(), weapons.end(), w) != weapons.end();
+            UObject* base = weapon ? object_property(w, STR("BaseMesh")) : nullptr;
+            if (!weapon)
+                for (UObject* c : static_parts_of(w))
+                    if (physics_collides(c)) { base = c; break; }
             if (!base) continue;
             Vec3 bp = component_location(base);
             // Far off (a weapon is at most ~2 m long): not looked at closely.
@@ -11090,7 +11213,7 @@ namespace
         return d;
     }
     // Nearest point of the component's triangles to `at` within `range` (cm), or -1.
-    double closest_on_triangles(UObject* c, const hsvr::Vec3& at, double range, hsvr::Vec3* out, hsvr::Vec3* out_n = nullptr)
+    double closest_on_triangles(UObject* c, const hsvr::Vec3& at, double range, hsvr::Vec3* out, hsvr::Vec3* out_n = nullptr, bool from_inside = true)
     {
         using namespace hsvr;
         double best = -1.0;
@@ -11102,7 +11225,26 @@ namespace
             double e = length(h - at);
             if (best < 0.0 || e < best) best = e, bp = h, bn = n;
         }
-        if (best < 0.0) return -1.0;
+        if (best < 0.0 && !from_inside) return -1.0; // (tests: the measure before Dec 13 marker 10)
+        if (best < 0.0)
+        {
+            // Nothing faces `at`: it may be inside the mesh (your controller pushed into a wall while his hand stops at its face,
+            // Dec 13 evening marker 10: four squeezes gave -1 for the wall). A complex trace only hits faces from their front,
+            // so from inside the outward rays see nothing. Traced back toward `at` from `range` out, a face between is the
+            // surface it is behind: inside, distance 0 like GetClosestPointOnCollision, the spot the nearest such face.
+            double in = -1.0;
+            for (const Vec3& d : sphere_dirs(42))
+            {
+                Vec3 h, n;
+                if (!trace_component(c, at + d * range, at, h, n)) continue;
+                double e = length(h - at);
+                if (in < 0.0 || e < in) in = e, bp = h, bn = n;
+            }
+            if (in < 0.0) return -1.0;
+            if (out) *out = bp;
+            if (out_n) *out_n = bn;
+            return 0.0;
+        }
         // The foot of the perpendicular on that face, when it is nearer.
         Vec3 h, n;
         if (trace_component(c, at, at - bn * (best + 1.0), h, n) && length(h - at) < best) best = length(h - at), bp = h, bn = n;
@@ -44210,6 +44352,8 @@ namespace
             return true;
         }
         if (w == "player_moved_max") { value = g_knock_moved_max; return true; }
+        if (w == "plank_moved_max") { value = g_plank_moved_max.load(); return true; } // cm, worst board plank part move since hsvr.mark
+        if (w == "plank_speed_max") { value = g_plank_speed_max.load(); return true; } // m/s, fastest board plank part since hsvr.mark
         if (w == "knock_pushes") { value = g_knock_pushes; return true; }
         if (w == "player_fallen_ticks") { value = g_knock_fallen_ticks; return true; }
         if (w == "player_speed_max") { value = g_knock_speed_max; return true; }
@@ -44533,6 +44677,7 @@ namespace
             else value = length(g_pose.reach_target[sd] - socket_location(g_pose.mesh, bone_fname(sd == 0 ? "hand_l" : "hand_r")));
         }
         else if (w == "scenery_l" || w == "scenery_r") value = g_world[w.back() == 'l' ? 0 : 1].on ? 1.0 : 0.0; // the hand holds fixed scenery
+        else if (w == "scenery_inside_d") value = g_test_inside_d; // hsvr.hand_to_scenery: distance measured from 3 cm inside the surface (-1 = not seen)
         else if (w == "crouch_drop") value = g_crouch_drop; // cm his body is down this frame (your crouch + button, past the lean)
         else if (w == "joint_breaks") value = g_count_joint_breaks.load();
         else if (w == "steps") value = g_count_steps.load();
@@ -45426,6 +45571,7 @@ namespace
                 g_worst_lag[0].store(0.0);
                 g_kick_speed.store(0.0);
                 g_watch_reset.store(true);
+                g_plank_reset.store(true);
                 g_slot_reset.store(true);
                 g_lamp_reset.store(true);
                 g_chain_max_reset.store(true);
@@ -46015,6 +46161,33 @@ namespace
                     HSVR_LOG("Script: hsvr.hand_to_scenery auto: %d static actors within 15 m, %d with no simple collision; picked %ls (%.0f cm)", checked, complex_only,
                              comp ? want.c_str() : STR("none"), best);
                 }
+                else if (want == STR("auto_complex"))
+                {
+                    // The nearest StaticMeshActor within 4 m that has NO simple collision (triangles only, like the
+                    // Yard fence and the Dec 13 evening marker 10 wall), its nearest face at least 30 cm above his feet.
+                    double best = 400.0;
+                    double feet = actor_location(player).z - 80.0;
+                    for (UObject* a : actors)
+                    {
+                        UObject* sc = a ? object_property(a, STR("StaticMeshComponent")) : nullptr;
+                        if (!sc || hsvr::length(component_location(sc) - hand0) > 1500.0) continue;
+                        Call q(sc, STR("GetClosestPointOnCollision"));
+                        q.three(STR("Point"), hand0.x, hand0.y, hand0.z);
+                        q.run();
+                        if (q.number() >= 0.0) continue;
+                        Call ce(sc, STR("GetCollisionEnabled"));
+                        ce.run();
+                        FProperty* cr = ce.param(STR("ReturnValue"));
+                        if (!cr || *(ce.buffer.data() + cr->GetOffset_Internal()) < 2) continue;
+                        Vec3 pt;
+                        double dd = closest_on_triangles(sc, hand0, best, &pt);
+                        if (dd <= 0.0 || pt.z < feet + 30.0 || dd > best) continue;
+                        best = dd;
+                        comp = sc;
+                        want = a->GetName();
+                    }
+                    HSVR_LOG("Script: hsvr.hand_to_scenery auto_complex: picked %ls (%.0f cm)", comp ? want.c_str() : STR("none"), best);
+                }
                 else
                     for (UObject* a : actors)
                         if (a && a->GetName() == want) { comp = object_property(a, STR("StaticMeshComponent")); break; }
@@ -46065,6 +46238,16 @@ namespace
                 mv.three(STR("NewLocation"), at.x, at.y, at.z);
                 mv.flag(STR("bTeleport"), true);
                 mv.run();
+                {
+                    // The grab's distance measured from 3 cm behind that surface (inside it), as from your controller pushed into a
+                    // wall (Dec 13 evening marker 10): 0 = seen from inside, -1 = nothing seen (the old miss).
+                    Vec3 sp2{0, 0, 0}, sp_old{0, 0, 0};
+                    Vec3 in_pt = on - n * 3.0;
+                    g_test_inside_d = closest_point_any(comp, FName(STR("None"), FNAME_Add), in_pt, 18.0, &sp2);
+                    double old_d = closest_on_triangles(comp, in_pt, 18.0, &sp_old, nullptr, false);
+                    HSVR_LOG("Script: hsvr.hand_to_scenery: from 3 cm inside (%.0f %.0f %.0f) the grab measures %.1f cm (spot %.0f %.0f %.0f); triangles seen only from outside: %.1f cm",
+                             in_pt.x, in_pt.y, in_pt.z, g_test_inside_d, sp2.x, sp2.y, sp2.z, old_d);
+                }
                 g_wall_ok = actor_location(player), g_wall_ok_have = true; // a test's placement, not a walk
                 HSVR_LOG("Script: hsvr.hand_to_scenery %d %.0f %s: was %.1f cm from it (point %.0f %.0f %.0f, hand %.0f %.0f %.0f), player moved by (%.0f, %.0f)",
                          side, cm, nm, d, on.x, on.y, on.z, hand.x, hand.y, hand.z, delta.x, delta.y);
@@ -47119,6 +47302,20 @@ namespace
                     spawn_under = true;
                     rest.resize(rest.size() - 6);
                 }
+                // "... ahead <cm>": on the floor that far in front of him, turned to his heading (its own X forward): a board to
+                // walk onto (Dec 13 evening marker M8, the Arena Pit bridge).
+                double ahead_cm = 0.0;
+                bool spawn_ahead = false;
+                {
+                    size_t ap = rest.find(" ahead ");
+                    if (ap != std::string::npos)
+                    {
+                        ahead_cm = atof(rest.c_str() + ap + 7);
+                        spawn_ahead = true;
+                        spawn_under = true;
+                        rest.resize(ap);
+                    }
+                }
                 // "... mesh <static mesh asset path>": the spawned actor's "Mesh" component gets that
                 // mesh (BP_Physical_Clutter_Spawner picks a random one in its construction script;
                 // e.g. /Game/Assets/Props/Cooking_Utencils/Meshes/SM_Prop_Cooking_Kettle_001.SM_Prop_Cooking_Kettle_001).
@@ -47189,11 +47386,35 @@ namespace
                 }
                 hsvr::Vec3 at = hand_grab_point(mesh, spawn_side) + hsvr::Vec3{0, 0, 6.0};
                 const double tilt_h = tilt_deg * 0.5 / 57.2957795;
-                const hsvr::Quat spawn_rot{std::sin(tilt_h), 0.0, 0.0, std::cos(tilt_h)};
+                hsvr::Quat spawn_rot{std::sin(tilt_h), 0.0, 0.0, std::cos(tilt_h)};
+                double ahead_yaw = 0.0;
+                if (spawn_ahead)
+                {
+                    ahead_yaw = actor_heading(pawn);
+                    // Pretend headset: his body turns to the still head's yaw (the view's anchor), and the stick walks where his
+                    // body faces, so that is where he will walk (rig round 3: control yaw 17-134, walks 99-106).
+                    hsvr::Vec3 anchor_at;
+                    double anchor_yaw = 0.0;
+                    if (g_fake_head_pose.load() && hsvr::stereo_view_anchor(anchor_at, anchor_yaw)) ahead_yaw = anchor_yaw;
+                    spawn_rot = hsvr::quat_from_yaw_deg(ahead_yaw);
+                    // One at a time: the ones an earlier case laid are taken away first (rig round 3, a case run after another in
+                    // the same game: the new board spawned into the old one and flew 1.4 m).
+                    std::wstring short_name = path.substr(path.rfind(STR('.')) + 1);
+                    std::vector<UObject*> old_ones;
+                    find_all_of(short_name.c_str(), old_ones);
+                    for (UObject* o : old_ones)
+                        if (o && o->GetName().rfind(STR("Default__"), 0) != 0)
+                        {
+                            Call d(o, STR("K2_DestroyActor"));
+                            d.run();
+                            HSVR_LOG("Script: hsvr.spawn: %ls from an earlier case taken away", o->GetName().c_str());
+                        }
+                }
                 if (haft) at = hand_grab_point(mesh, spawn_side) - spawn_rot.rotate(hsvr::Vec3{0, 0, haft_cm}); // that point of its length at the hand
                 if (spawn_under)
                 {
-                    const hsvr::Vec3 me = actor_location(pawn);
+                    hsvr::Vec3 me = actor_location(pawn);
+                    if (spawn_ahead) me = me + hsvr::quat_from_yaw_deg(ahead_yaw).rotate(hsvr::Vec3{ahead_cm, 0.0, 0.0});
                     double gz = 0.0;
                     at = {me.x, me.y, ground_below(pawn, me.x, me.y, me.z + 20.0, gz) ? gz : me.z - 90.0};
                 }
@@ -47208,12 +47429,15 @@ namespace
                             uint8_t* wat = tat + r->GetOffset_Internal() + w->GetOffset_Internal();
                             if (w->GetClass().GetName() == STR("DoubleProperty")) *reinterpret_cast<double*>(wat) = spawn_rot.w;
                             else *reinterpret_cast<float*>(wat) = (float)spawn_rot.w;
-                            if (FProperty* x = struct_member(struct_type(r), STR("X")))
-                            {
-                                uint8_t* xat = tat + r->GetOffset_Internal() + x->GetOffset_Internal();
-                                if (x->GetClass().GetName() == STR("DoubleProperty")) *reinterpret_cast<double*>(xat) = spawn_rot.x;
-                                else *reinterpret_cast<float*>(xat) = (float)spawn_rot.x;
-                            }
+                            const double comps[3] = {spawn_rot.x, spawn_rot.y, spawn_rot.z};
+                            const TCHAR* comp_names[3] = {STR("X"), STR("Y"), STR("Z")};
+                            for (int ci = 0; ci < 3; ++ci)
+                                if (FProperty* x = struct_member(struct_type(r), comp_names[ci]))
+                                {
+                                    uint8_t* xat = tat + r->GetOffset_Internal() + x->GetOffset_Internal();
+                                    if (x->GetClass().GetName() == STR("DoubleProperty")) *reinterpret_cast<double*>(xat) = comps[ci];
+                                    else *reinterpret_cast<float*>(xat) = (float)comps[ci];
+                                }
                         }
                     if (FProperty* t = struct_member(type, STR("Translation"))) write_three(tat + t->GetOffset_Internal(), t, at.x, at.y, at.z);
                     if (FProperty* sc = struct_member(type, STR("Scale3D"))) write_three(tat + sc->GetOffset_Internal(), sc, 1.0, 1.0, 1.0);
@@ -47255,7 +47479,19 @@ namespace
                     }
                 }
                 HSVR_LOG("Script: hsvr.spawn: %ls at the %s (%.0f, %.0f, %.0f)", actor ? actor->GetFullName().c_str() : STR("NOTHING spawned"),
-                         spawn_under ? "floor under him" : spawn_side == 0 ? "left hand" : "right hand", at.x, at.y, at.z);
+                         spawn_ahead ? "floor ahead of him" : spawn_under ? "floor under him" : spawn_side == 0 ? "left hand" : "right hand", at.x, at.y, at.z);
+                if (actor && spawn_ahead)
+                {
+                    Call ar(pawn, STR("K2_GetActorRotation"));
+                    ar.run();
+                    HSVR_LOG("Script: hsvr.spawn:   turned to %.0f deg (where he walks: the still head's yaw with the pretend headset, else the control yaw); his actor faces %.0f deg", ahead_yaw, ar.vec().y);
+                }
+                if (actor && spawn_ahead)
+                    for (UObject* c : static_parts_of(actor))
+                    {
+                        hsvr::Vec3 cl = component_location(c);
+                        HSVR_LOG("Script: hsvr.spawn:   part %ls at (%.0f, %.0f, %.0f)", c->GetName().c_str(), cl.x, cl.y, cl.z);
+                    }
                 continue;
             }
             if (entry.command.rfind("hsvr.bring_object", 0) == 0)

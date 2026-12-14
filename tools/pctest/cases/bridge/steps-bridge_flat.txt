@@ -1,0 +1,13 @@
+# bridge_vr in the flat game (mouse and keyboard, his ragdoll legs): the vanilla answer to "how far does walking onto the board push it".
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.input_mode keyboard
+1.5:hsvr.spawn /Game/Structures/Planks/BP_Structure_Board_Destructible_1X6M.BP_Structure_Board_Destructible_1X6M_C ahead 400
+4.0:hsvr.expect input_kbm = 1 on mouse and keyboard
+4.5:hsvr.mark
+4.6:hsvr.expect plank_moved_max < 1 the board lies still before he walks (cm)
+4.7:hsvr.input Move_Forward 1 2.5
+8.2:hsvr.expect player_moved >= 0 (record) how far he walked (cm)
+8.2:hsvr.expect foot_hits >= 0 (record) foot hits
+8.2:hsvr.expect plank_speed_max >= 0 (record) fastest plank, m/s
+8.2:hsvr.expect plank_moved_max >= 0 (record) planks pushed from where they lay, cm

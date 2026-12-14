@@ -1,0 +1,7 @@
+# Dec 13 evening marker M8 (Arena Pit bridge pushed away by his feet). Flat = the vanilla reference; VR full, half and slow steps.
+bridge_flat|steps-bridge_flat.txt
+bridge_flat_b|steps-bridge_flat.txt
+bridge_vr|steps-bridge_vr.txt
+bridge_vr_half|steps-bridge_vr_half.txt
+bridge_vr_slow|steps-bridge_vr_slow.txt
+bridge_vr_slow_b|steps-bridge_vr_slow.txt
