@@ -69,3 +69,12 @@ must reproduce a hit > 1000).
    "Blocker: hit other BP_Door" line), push, report pass/fail + fist_hit_max per case + the actor_call line.
    If actor_call says "called on 0", find the unlock function's exact name in your notes, fix the steps, push, rerun.
 Then keep polling for ROUND 5.
+
+ROUND 5 (replaces round 4 if not run; Matthew 06:54Z: keep this fix, "Both of those fixes are good"): ANY LOOSE OBJECT + INSTALL WHEN SLOTTED.
+1. Build the tip (same build folder, -m:4). Run door-fist list.txt: door cases (unlocked door) + new prop_pat cases (the
+   Yard's 22 kg loose rock on the floor, right hand 15 cm above the floor, put 3 cm into the rock, shaken).
+   If hand_to_scenery says "none"/no surface for the rock (component not named Mesh), find its part name in the spawn line
+   and fix the steps, push, rerun.
+2. Commit extracts to tools/pctest/evidence/30kwe8/r5/ (Script:, EXPECT, Fist:, Sweep (moving only), Blocker: hit lines),
+   push, report pass/fail + fist_hit_max per case.
+3. DO NOT install yourself; the thread asks the coordinator for the slot and adds ROUND 6 (install) here.

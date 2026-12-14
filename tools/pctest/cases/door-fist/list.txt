@@ -3,3 +3,6 @@ door_pat|steps-door_pat.txt
 door_pat_locked|steps-door_pat_locked.txt
 door_pat_away|steps-door_pat_away.txt
 door_pat_old|steps-door_pat_old.txt|pose_fist_clear_moving=0
+prop_pat|steps-prop_pat.txt
+prop_pat_away|steps-prop_pat_away.txt
+prop_pat_old|steps-prop_pat_old.txt|pose_fist_clear_moving=0
