@@ -27,7 +27,7 @@ ROUND 1: EVIDENCE + RIG (no install).
 INSTALL: not yet. This file will get an INSTALL line once the coordinator gives the slot (merge the latest installed branch
 first). Standing authorization for installs: cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf.
 
-INSTALL (coordinator 05:22Z: we are next in the install queue once the rig passes). The tip now merges
+INSTALL (WAIT FOR THE GO LINE: coordinator 06:19Z wants the slot asked for first. When round 1 passes, report "passes, ready" and keep polling; do steps 2-3 only after a line "INSTALL GO" appears at the end of this file). The tip now merges
 claude/project-thread-518wq6 100be284 (installed A488245D, coordinator 05:48Z) and 3vx4g3 968ce3b7.
 1. Finish ROUND 1 first. Pass = in new_* cases every "let go" past 40 cm is back inside within ~1 s and no re-lodge while out,
    and sum_wound.py's stuck-joint force is not higher than old_*. If it does not pass, report and do NOT install.
