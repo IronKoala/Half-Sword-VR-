@@ -797,6 +797,13 @@ namespace hsvr
         bool pose_stuck_flat = true;
         double pose_stuck_gain = 1.0;
         double pose_stuck_ease_s = 0.3;
+        // Once the game lets a lodged blade go, the hold's stretch stop (pose_hold_stretch_max_cm) comes back at once, starting where
+        // the item is and closing in at this many cm/s (Dec 13 evening doors: off until back inside, the freed sword hung 1-2 m out
+        // and hammered the door). 0 = before (off until the item is back inside it).
+        double pose_stuck_rearm_cm_s = 300.0;
+        // A blade lodged in no body (door lock/handle, floor, wall) keeps the hold's stretch stop on (there is no wound to feed; with it off
+        // the game's world-pinned joint threw the sword 1-2 m in one step, Dec 13 evening). 0 = off for any lodge (before).
+        bool pose_stuck_world_stop = true;
         // A heavy weapon is hard to turn (flat_item_weight): its share of the arm + weapon swing against the arming sword's, w;
         // past _from his turn strength is (w / from) ^ _power, at least _floor. Tuned on his own 12-06 swings: a medium Willie's
         // knight swords (w 0.84-0.98) keep x0.9-1, a 2.8 kg short sword or 100 cm longsword (0.65) x0.35, the 3.75 kg 110 cm

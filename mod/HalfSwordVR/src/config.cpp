@@ -630,6 +630,8 @@ namespace hsvr
         flag("pose_stuck_flat", c.pose_stuck_flat);
         num("pose_stuck_gain", c.pose_stuck_gain);
         num("pose_stuck_ease_s", c.pose_stuck_ease_s);
+        num("pose_stuck_rearm_cm_s", c.pose_stuck_rearm_cm_s);
+        flag("pose_stuck_world_stop", c.pose_stuck_world_stop);
         num("pose_hold_stretch_max_cm", c.pose_hold_stretch_max_cm);
         num("pose_hold_flat_weight_max_power", c.pose_hold_flat_weight_max_power);
         num("pose_hold_flat_weight_max_from", c.pose_hold_flat_weight_max_from);

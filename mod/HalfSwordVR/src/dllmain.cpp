@@ -15987,6 +15987,25 @@ namespace
         RawArray* joints = weapon ? value_ptr<RawArray>(weapon, STR("Stuck Constraints Array")) : nullptr;
         return joints && joints->Data && joints->Num > 0 && joints->Data[0];
     }
+    double stab_var(UObject* owner, const TCHAR* name); // below (stab log)
+    // Is a lodged weapon held by a body (a Willie), not by the world? The game also lodges blades in things with no body (door lock or
+    // handle, the floor, walls: its stuck joint reads "Hitting Body" 0, distance 0) and frees those within ~25 ms. A joint missing the
+    // variable counts as a body (as before).
+    bool weapon_lodged_in_body(UObject* weapon)
+    {
+        if (!weapon) return false;
+        if (bool_property(weapon, STR("Stuck In Body"))) return true;
+        RawArray* joints = weapon ? value_ptr<RawArray>(weapon, STR("Stuck Constraints Array")) : nullptr;
+        if (!joints || !joints->Data) return false;
+        for (int32_t i = 0; i < joints->Num; ++i)
+        {
+            UObject* cs = static_cast<UObject*>(joints->Data[i]);
+            if (!cs || !object_alive(cs)) continue;
+            double hb = stab_var(cs, STR("Hitting Body"));
+            if (hb != 0.0) return true; // 1, or -999 = no such variable
+        }
+        return false;
+    }
     double stuck_weight(UObject* weapon, const hsvr::Config& cfg)
     {
         if (!cfg.pose_stuck_flat || !weapon) return 0.0;
@@ -24917,7 +24936,13 @@ namespace
         int limit = -1;  // its stretch limit as set: -1 not yet, 0 none, 1 all three axes, 2 across only (X sliding)
         double limit_cm = -1.0;
         double stretch_cm = -1.0;  // the point held off its target now (cm), set by the caller before bs_drive_joint (-1 = not known)
-        bool stuck_free = false;   // its stretch limit is off because the item is lodged in a body (pose_stuck_flat), until back inside it
+        bool stuck_free = false;   // its stretch limit is off because the item is lodged (pose_stuck_flat)
+        double rearm_cm = -1.0;    // after a lodge: the stretch limit as it closes back in from where the game let the item go (-1 = none)
+        double rearm_t = -1.0;     // when rearm_cm was last moved
+        double let_go_t = -1.0;    // when the game last let it go (for the log: how long and how far out it was until back inside)
+        double let_go_max = 0.0;
+        bool let_go_logged = true;
+        bool world_logged = false; // "lodged in no body" said for this lodge
         hsvr::Quat joint_in_item;  // the joint's frame in the item's (its X along the handle)
         bool has_frame = false;
         int missed = 0;  // ticks in a row the hold skipped it while its weapon stayed in the hand
@@ -25724,18 +25749,83 @@ namespace
             // through the foe, so past it the joint became a rigid rod from a point that never yields: rig r1 at flat spring x1, the
             // hold read 333-764 N with the item 43-50 cm off (joint at its 40 cm stop) and the game's stuck joint 540-1271, where flat's
             // stays 23-38 (median). Flat's hard stops are his arm's own joints, about his shoulder, never about where his hand is sent.
-            // The blade is held by the foe's joint meanwhile, so it can't run off; the limit comes back only once the item is inside it
-            // again (turning it on past its end would snap the item in).
-            if (lc.pose_stuck_flat && weapon_lodged(j.weapon))
+            // The blade is held by the game's stuck joint meanwhile, so it can't run off.
+            // Once the game lets it go the stop comes back at once (Dec 13 evening, Abyss doors C_4/C_6: the game freed the lock-stuck
+            // sword within 25 ms, but the stop stayed off until the item was back inside 40 cm, so for 0.2-11 s the sword hung 0.8-2.2 m
+            // off his hand on the soft spring alone and kept hammering the door and walls, lodging again and again). Turning it on at
+            // 40 cm with the item further out would snap it in, so it starts where the item is and closes in at pose_stuck_rearm_cm_s
+            // (it also follows the item in when the spring brings it back faster). Flat's hand never lets a freed blade get away from it.
+            // Lodged in no body (door lock or handle, floor, wall: pose_stuck_world_stop): the stop stays on. There is no wound to feed,
+            // and with it off the sword was thrown 1.0-2.2 m (mostly down, twice through the floor) in the one physics step the game's
+            // world-pinned joint existed (Dec 13 evening log, 9 of 9 such lodges; round1.md of thread c6c8qm). Flat's arm holds it there.
+            const double now_t = hsvr::now_seconds();
+            const bool lodged = lc.pose_stuck_flat && weapon_lodged(j.weapon);
+            const bool lodged_world = lodged && lc.pose_stuck_world_stop && !weapon_lodged_in_body(j.weapon);
+            if (lodged_world)
             {
-                if (!j.stuck_free && lim > 0.0)
-                    HSVR_LOG("Stuck: %ls lodged: its hold's %.0f cm stretch stop is off until it is out and back inside it", j.weapon->GetName().c_str(), lim);
-                j.stuck_free = true;
+                if (!j.world_logged)
+                    HSVR_LOG("Stuck: %ls lodged in no body (world): its hold's %.0f cm stretch stop stays on (item %.1f cm off)", j.weapon->GetName().c_str(), lim, j.stretch_cm);
+                j.world_logged = true;
             }
-            else if (j.stuck_free && (j.stretch_cm < 0.0 || j.stretch_cm <= lim))
+            else j.world_logged = false;
+            if (lodged && !lodged_world)
+            {
+                if ((!j.stuck_free || !j.let_go_logged) && lim > 0.0)
+                    HSVR_LOG("Stuck: %ls lodged: its hold's %.0f cm stretch stop is off while the game holds it (item %.1f cm off)", j.weapon->GetName().c_str(), lim, j.stretch_cm);
+                j.stuck_free = true, j.let_go_logged = true;
+                j.rearm_cm = -1.0;
+            }
+            else if (j.stuck_free && lc.pose_stuck_rearm_cm_s <= 0.0)
+            {
+                // (before: off until the item is back inside it)
+                if (j.let_go_logged)
+                {
+                    j.let_go_logged = false, j.let_go_t = now_t, j.let_go_max = j.stretch_cm;
+                    HSVR_LOG("Stuck: %ls let go: its hold's stretch stop stays off until it is back inside %.0f cm (item %.1f cm off)",
+                             j.weapon ? j.weapon->GetName().c_str() : STR("?"), lim, j.stretch_cm);
+                }
+                j.let_go_max = (std::max)(j.let_go_max, j.stretch_cm);
+                if (j.stretch_cm < 0.0 || j.stretch_cm <= lim)
+                {
+                    j.stuck_free = false, j.let_go_logged = true;
+                    HSVR_LOG("Stuck: %ls out: its hold's stretch stop is back (item %.1f cm off; %.2f s after the game let it go, at most %.1f cm off meanwhile)",
+                             j.weapon ? j.weapon->GetName().c_str() : STR("?"), j.stretch_cm, now_t - j.let_go_t, j.let_go_max);
+                }
+            }
+            else if (j.stuck_free)
             {
                 j.stuck_free = false;
-                HSVR_LOG("Stuck: %ls out: its hold's stretch stop is back (item %.1f cm off)", j.weapon ? j.weapon->GetName().c_str() : STR("?"), j.stretch_cm);
+                if (lim > 0.0 && lc.pose_stuck_rearm_cm_s > 0.0 && j.stretch_cm > lim)
+                {
+                    j.rearm_cm = j.stretch_cm + 1.0, j.rearm_t = now_t, j.let_go_t = now_t, j.let_go_max = j.stretch_cm;
+                    HSVR_LOG("Stuck: %ls let go: its hold's stretch stop is back at %.1f cm (item %.1f cm off), closing to %.0f cm at %.0f cm/s",
+                             j.weapon ? j.weapon->GetName().c_str() : STR("?"), j.rearm_cm, j.stretch_cm, lim, lc.pose_stuck_rearm_cm_s);
+                }
+                else
+                {
+                    j.rearm_cm = -1.0;
+                    HSVR_LOG("Stuck: %ls let go: its hold's stretch stop is back (item %.1f cm off)", j.weapon ? j.weapon->GetName().c_str() : STR("?"), j.stretch_cm);
+                }
+            }
+            if (!j.stuck_free && j.rearm_cm > 0.0)
+            {
+                if (lim <= 0.0 || lc.pose_stuck_rearm_cm_s <= 0.0) j.rearm_cm = -1.0;
+                else
+                {
+                    double dt = (std::min)(0.1, (std::max)(0.0, now_t - j.rearm_t));
+                    j.rearm_t = now_t;
+                    j.let_go_max = (std::max)(j.let_go_max, j.stretch_cm);
+                    double r = j.rearm_cm - lc.pose_stuck_rearm_cm_s * dt;
+                    if (j.stretch_cm >= 0.0) r = (std::min)(r, j.stretch_cm + 1.0); // never looser than where the item already is
+                    if (r <= lim)
+                    {
+                        j.rearm_cm = -1.0;
+                        HSVR_LOG("Stuck: %ls out: back inside its hold's %.0f cm stretch stop (item %.1f cm off; %.2f s after the game let it go, at most %.1f cm off meanwhile)",
+                                 j.weapon ? j.weapon->GetName().c_str() : STR("?"), lim, j.stretch_cm, now_t - j.let_go_t, j.let_go_max);
+                    }
+                    else
+                        j.rearm_cm = r, lim = r;
+                }
             }
             if (j.stuck_free) lim = 0.0;
             int lw = lim > 0.0 ? (slide_c >= 0.0 ? 2 : 1) : 0;
