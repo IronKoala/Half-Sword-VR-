@@ -389,6 +389,8 @@ namespace hsvr
         // 1 = loose weapons near his legs pass through them (thighs, calves, feet, hips, capsule, leg/cuirass proxies, worn gear):
         // his posed legs never kick what lies at his feet (Matthew 2026-11-24: "I dont want willies feet kicking stuff
         // around"; PC run 10 d82b641: a crouch to 85 cm pushed a lantern 50 cm at 2.5 m/s). The game's own kick still hits.
+        // Since Dec 14 also every other loose physics thing near his legs (the Arena Pit bridge's planks: a still posed foot threw one
+        // 62 cm), found by an overlap round his legs; his feet still stand on it and press it with his weight.
         bool pose_legs_pass_loose = true;
         bool pose_slot_anchor = true; // what hangs on his back slot is held by a kinematic sphere put on his drawn chest/bone every frame, not his kinematic skeletal body (that made it buzz 25-55 rad/s standing still; rounds 19-21 2026-12-09)
         bool pose_slot_anchor_belt = true; // the same anchors for his belt slots and the scabbard pins on him (they hang on his kinematic pelvis body; round 27 belt seen 9x flat)
