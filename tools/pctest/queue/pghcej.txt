@@ -27,3 +27,10 @@ INSTALL: not yet. Wait for a line "INSTALL GO" at the end of this file (the thre
 merge the latest installed branch named there, push, rebuild (-m:4), quick check stamina-cost vr_med_arming once, Half Sword
 (his) closed, back up dll + save to HSVR-Private\backup-<UTC>-install-pghcej-<commit8>, copy main.dll only, ini untouched.
 Standing authorization: cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf. Report "installed <SHA1> <CRC> <commit>".
+
+INSTALL GO (coordinator 07:47Z, slot is ours once the A/B passes): latest installed = 522994A9 (CRC 6E84A959) = claude/project-thread-c6c8qm
+d79aaf18, already merged into this tip (verify: git merge-base --is-ancestor d79aaf18 HEAD). Install ONLY if ROUND 1 passes:
+(a) the new build crashed no case; (b) still-hold hold_n_r on the new build is 0.7-1.5x the weapon's weight; (c) for every case,
+the stamina left after the flurry on the new build is no FURTHER from the flat reference than the installed build's (or within 10
+points of it). If it fails, report the numbers and do NOT install. If the installed dll is no longer 522994A9, merge that thread's
+branch, push, rebuild, then install. Then the INSTALL steps above. Report "installed <SHA1> <CRC> <commit>".
