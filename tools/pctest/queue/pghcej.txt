@@ -69,3 +69,19 @@ push, report. Then keep polling.
 
 INSTALL CANCELLED (10:16Z, Matthew's new install rules): do NOT install anything from this queue, even if a round passes. Installs
 now go in batches through a candidate branch the coordinator sets up. Finish ROUND 3 (test-only), report, keep polling.
+
+ROUND 4 (10:45Z): same weapon motion in flat and VR. Rounds 1-3 compared a flat mouse waggle (weapon turning 700-900 deg/s) with
+the VR rig's arm_move 28 flurry (weapon turning 13-151 deg/s), so they are not the same motion. NO INSTALL. One game at a time:
+the weight thread runs flat reference games first; wait for no Half Sword running.
+1. Rebuild the LOCAL test branch: git checkout test-pghcej-cg7trt; git merge --no-edit origin/claude/project-thread-pghcej
+   (>= 66d9901d) and origin/claude/project-thread-cg7trt (latest). Build (-m:4). Record SHA1; stage
+   HSVR-Private\main.dll.pghcej+cg7trt-<commit8>.
+2. Stage A: run stamina-cost\list-replay-a.txt (8 flat cases) with that dll, his ini as -BaseIni. Each case's log must have
+   StaminaTrace lines with "pose actor=...; weapon=...;". For each case run
+   py -I tools\replay\weapon_to_ctl.py <case log> HSVR-Private\stamina-cost-dec14\tracks\<size>_<weapon>_<pattern>.csv --lead 0.5 --tail 1
+   (e.g. a__flat2_med_mace1h_waggle -> med_mace1h_waggle.csv). Quote each script's one-line output (ticks, weapon turn deg/s).
+3. Stage B: run stamina-cost\list-replay-b.txt (32 VR cases) with the same dll. Check each log has "hsvr.weapon_replay: weapon ...
+   sits ..." and the weapon really followed: from its StaminaTrace weapon poses, weapon turn deg/s mean/p90 per case (same as the
+   script prints; run weapon_to_ctl.py on the VR log into a scratch file to get it) against the flat case's.
+4. Table per cell x pattern: flat (stage A) vs VR 'his' vs VR 'r3a': stamina left, burn_int, burn_max, tip speed, weapon turn deg/s
+   mean/p90, fps. Plus per VR case 3 "Stamina:" lines (joint N, N m). docs/research/pghcej/round4.md, push, report. Keep polling.
