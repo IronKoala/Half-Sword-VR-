@@ -1,0 +1,67 @@
+10:28:35Z counted 0/36, left 36
+chunk 1: flat1__min_arming, flat1__min_mace1h, flat1__min_axe2h, flat1__min_pollaxe, flat1__med_arming, flat1__med_mace1h, flat1__med_axe2h, flat1__med_pollaxe
+  flat1__min_arming                        shared  pass      pass 7 fail 0   31 s spawn 1010 708 fps 68.6
+  flat1__min_mace1h                        shared  SLOW      pass 7 fail 0   37 s spawn 945 490 fps 7.2
+  flat1__min_axe2h                         shared  SLOW      pass 7 fail 0   38 s spawn 923 927 fps 55.9
+  flat1__min_pollaxe                       shared  pass      pass 7 fail 0   36 s spawn 433 708 fps 71.5
+  flat1__med_arming                        shared  SLOW      pass 7 fail 0   37 s spawn 1010 708 fps 59
+  flat1__med_mace1h                        shared  SLOW      pass 7 fail 0   37 s spawn 460 477 fps 33.3
+  flat1__med_axe2h                         shared  SLOW      pass 7 fail 0   37 s spawn 1010 708 fps 62.7
+  flat1__med_pollaxe                       shared  pass      pass 7 fail 0   38 s spawn 722 1001 fps 65
+  SLOW (game below 65 fps, not counted): flat1__min_mace1h, flat1__min_axe2h, flat1__med_arming, flat1__med_mace1h, flat1__med_axe2h
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\flat-ref\results\wl2\chunk1\results.csv
+10:34:04Z counted 3/36, left 33
+chunk 2: flat1__min_mace1h, flat1__min_axe2h, flat1__med_arming, flat1__med_mace1h, flat1__med_axe2h, flat1__giga_arming, flat1__giga_mace1h, flat1__giga_axe2h
+  flat1__min_mace1h                        shared  pass      pass 7 fail 0   30 s spawn 923 927 fps 71.3
+  flat1__min_axe2h                         shared  pass      pass 7 fail 0   36 s spawn 433 708 fps 72
+  flat1__med_arming                        shared  pass      pass 7 fail 0   36 s spawn 460 477 fps 71.7
+  flat1__med_mace1h                        shared  pass      pass 7 fail 0   37 s spawn 460 477 fps 71.6
+  flat1__med_axe2h                         shared  pass      pass 7 fail 0   37 s spawn 722 1001 fps 71.3
+  flat1__giga_arming                       shared  pass      pass 7 fail 0   35 s spawn 923 927 fps 72
+  flat1__giga_mace1h                       shared  pass      pass 7 fail 0   37 s spawn 923 927 fps 72
+  flat1__giga_axe2h                        shared  pass      pass 7 fail 0   37 s spawn 722 442 fps 69.8
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\flat-ref\results\wl2\chunk2\results.csv
+10:39:27Z counted 11/36, left 25
+chunk 3: flat1__giga_pollaxe, flat2__min_arming, flat2__min_mace1h, flat2__min_axe2h, flat2__min_pollaxe, flat2__med_arming, flat2__med_mace1h, flat2__med_axe2h
+  flat1__giga_pollaxe                      shared  pass      pass 7 fail 0   31 s spawn 482 958 fps 72
+  flat2__min_arming                        shared  pass      pass 7 fail 0   37 s spawn 482 958 fps 71.9
+  flat2__min_mace1h                        shared  pass      pass 7 fail 0   36 s spawn 433 708 fps 72
+  flat2__min_axe2h                         shared  pass      pass 7 fail 0   36 s spawn 923 927 fps 71.9
+  flat2__min_pollaxe                       shared  pass      pass 7 fail 0   37 s spawn 433 708 fps 72
+  flat2__med_arming                        shared  pass      pass 7 fail 0   36 s spawn 722 442 fps 72
+  flat2__med_mace1h                        shared  pass      pass 7 fail 0   37 s spawn 460 477 fps 72
+  flat2__med_axe2h                         shared  pass      pass 7 fail 0   37 s spawn 460 477 fps 68.9
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\flat-ref\results\wl2\chunk3\results.csv
+10:44:48Z counted 19/36, left 17
+chunk 4: flat2__med_pollaxe, flat2__giga_arming, flat2__giga_mace1h, flat2__giga_axe2h, flat2__giga_pollaxe, flat3__min_arming, flat3__min_mace1h, flat3__min_axe2h
+  flat2__med_pollaxe                       shared  pass      pass 7 fail 0   31 s spawn 1010 708 fps 72
+  flat2__giga_arming                       shared  pass      pass 7 fail 0   37 s spawn 722 442 fps 71.7
+  flat2__giga_mace1h                       shared  pass      pass 7 fail 0   36 s spawn 1010 708 fps 72
+  flat2__giga_axe2h                        shared  pass      pass 7 fail 0   37 s spawn 460 477 fps 72
+  flat2__giga_pollaxe                      shared  pass      pass 7 fail 0   37 s spawn 460 477 fps 72
+  flat3__min_arming                        shared  SLOW      pass 7 fail 0   36 s spawn 945 490 fps 60.5
+  flat3__min_mace1h                        shared  pass      pass 7 fail 0   37 s spawn 722 1001 fps 71.2
+  flat3__min_axe2h                         shared  SLOW      pass 7 fail 0   36 s spawn 923 927 fps 44.3
+  SLOW (game below 65 fps, not counted): flat3__min_arming, flat3__min_axe2h
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\flat-ref\results\wl2\chunk4\results.csv
+10:50:12Z counted 25/36, left 11
+chunk 5: flat3__min_arming, flat3__min_axe2h, flat3__min_pollaxe, flat3__med_arming, flat3__med_mace1h, flat3__med_axe2h, flat3__med_pollaxe, flat3__giga_arming
+  flat3__min_arming                        shared  SLOW      pass 7 fail 0   31 s spawn 460 477 fps 58.9
+  flat3__min_axe2h                         shared  pass      pass 7 fail 0   37 s spawn 1010 708 fps 71.8
+  flat3__min_pollaxe                       shared  pass      pass 7 fail 0   36 s spawn 460 477 fps 72
+  flat3__med_arming                        shared  pass      pass 7 fail 0   36 s spawn 722 1001 fps 69.4
+  flat3__med_mace1h                        shared  pass      pass 7 fail 0   36 s spawn 722 442 fps 72
+  flat3__med_axe2h                         shared  pass      pass 7 fail 0   36 s spawn 482 958 fps 68.5
+  flat3__med_pollaxe                       shared  pass      pass 7 fail 0   36 s spawn 482 958 fps 71.9
+  flat3__giga_arming                       shared  pass      pass 7 fail 0   37 s spawn 722 442 fps 68.2
+  SLOW (game below 65 fps, not counted): flat3__min_arming
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\flat-ref\results\wl2\chunk5\results.csv
+10:55:37Z counted 32/36, left 4
+chunk 6: flat3__min_arming, flat3__giga_mace1h, flat3__giga_axe2h, flat3__giga_pollaxe
+  flat3__min_arming                        shared  pass      pass 7 fail 0   31 s spawn 722 442 fps 71.8
+  flat3__giga_mace1h                       shared  pass      pass 7 fail 0   36 s spawn 433 708 fps 72
+  flat3__giga_axe2h                        shared  pass      pass 7 fail 0   35 s spawn 482 958 fps 71.9
+  flat3__giga_pollaxe                      shared  pass      pass 7 fail 0   35 s spawn 923 927 fps 69.2
+  all done in 3 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\flat-ref\results\wl2\chunk6\results.csv
+10:58:29Z counted 36/36, left 0
+quiet ladder done

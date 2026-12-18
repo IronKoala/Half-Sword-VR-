@@ -626,6 +626,7 @@ namespace
     void leg_guard_tick(UObject* pawn, UObject* mesh, const hsvr::Config& cfg);
     void shoulder_slot_tick(UObject* pawn, UObject* mesh, const hsvr::Config& cfg);
     void lamp_probe_tick(UObject* pawn);
+    void inertia_probe_tick();
     void chain_watch_tick(UObject* pawn);
     bool hold_joint_state(int side, UObject* weapon, hsvr::Vec3& sphere_p, hsvr::Quat& sphere_r, hsvr::Vec3& held_l);
     double g_slot_moved = 0.0, g_slot_speed = 0.0; // test: the back-slot item's move (cm) and speed (m/s) against his chest since hsvr.mark
@@ -6285,6 +6286,7 @@ namespace
         { HSVR_SUB("pose:leg_guard"); leg_guard_tick(pawn, object_property(pawn, STR("Mesh")), cfg); }
         { HSVR_SUB("pose:shoulder_slot"); shoulder_slot_tick(pawn, object_property(pawn, STR("Mesh")), cfg); }
         { HSVR_SUB("pose:lamp_probe"); lamp_probe_tick(pawn); }
+        if (hsvr::config().dev_inertia_probe) { HSVR_SUB("pose:inertia_probe"); inertia_probe_tick(); }
         { HSVR_SUB("pose:chain_watch"); chain_watch_tick(pawn); }
         {
             // pose_capsule_no_push: the engine's character physics interaction off (touch impulses and repulsion on loose
@@ -8434,6 +8436,25 @@ namespace
         HSVR_LOG("Drop: %ls: %d no-collide pair(s) with your capsule and armour proxies until it is clear of you", item->GetName().c_str(), n);
     }
 
+    // A collision-only joint (free, no drives) is made at his root; SetConstrainedComponents then stores that spot as each body's
+    // joint point. Chaos's inertia conditioning reads every joint point on a body (its extents = the farthest of its bounds and its
+    // joints' points from the centre of mass) and raises the body's inertia to mass x extent^2 / 2: these joints sat 96-128 cm off
+    // a held weapon's centre, 6-12 of them per weapon, so the solver turned it with ~7-11x its real inertia across the handle
+    // (probe dev_inertia_probe, Dec 14: read conditioning = the engine's formula exactly; 1H axe 6.9k vs 0.8k kg cm^2). The hold
+    // drive is an acceleration drive, so his turn, cap and droop came out 5-10x stronger than set and no weight value reached it.
+    // The joint is put at the first body's centre of mass before it joins, so it adds no extent to the item. Holds nothing either way.
+    void free_joint_at_com(UObject* j, UObject* a)
+    {
+        if (!j || !a) return;
+        Call cm(a, STR("GetCenterOfMass"));
+        cm.name(STR("BoneName"), FName());
+        if (!cm.run()) return;
+        hsvr::Vec3 c = cm.vec();
+        Call move(j, STR("K2_SetWorldLocation"));
+        move.three(STR("NewLocation"), c.x, c.y, c.z);
+        move.run();
+    }
+
     // A new constraint component of his, at his root, joining nothing yet.
     UObject* new_constraint(UObject* pawn, UClass* cls)
     {
@@ -8528,6 +8549,7 @@ namespace
             Call dc(j, STR("SetDisableCollision"));
             dc.first_flag(true);
             dc.run();
+            if (hsvr::config().pose_free_joint_at_com) free_joint_at_com(j, base);
             Call join(j, STR("SetConstrainedComponents"));
             join.object(STR("Component1"), base);
             join.name(STR("BoneName1"), FName());
@@ -25322,8 +25344,12 @@ namespace
     // weapon: both axes across it the same. So: across = the largest principal value, along = the smallest (at least a fifth of
     // the largest, as Chaos conditions joints). Acceleration-mode drives scaled by these give the item B&S's motion whatever
     // the engine's own tensor is.
+    // The item whose inertia the hold reads this tick (set by bs_joint_inertia, which every hold calls on its item before its
+    // drive math): item_inertia_about / bs_point_inv_mass then use that item's inertia as the solver has it (pose_hold_solver_inertia).
+    UObject* g_ii_base = nullptr;
     hsvr::Vec3 bs_joint_inertia(UObject* base)
     {
+        g_ii_base = base;
         Call it(base, STR("GetInertiaTensor"));
         it.run();
         hsvr::Vec3 I = it.vec();
@@ -25332,10 +25358,335 @@ namespace
         return hsvr::Vec3{most, most, least};
     }
 
+    // dev_inertia_probe (test, logs only): the held weapon's Chaos particle as the solver has it. The turn drive is an
+    // acceleration drive, so its real stiffness / damping / limit are what the mod writes x the item's inertia AS THE SOLVER
+    // HAS IT about the drive axis, and Chaos 5.4 raises that inertia ("inertia conditioning", on by default) to
+    // I'_a >= M * Eperp_a^2 / R (R = 2 for anything 20 cm or more across; E = per mass-frame axis, the larger of half the
+    // particle's bounds and every joint connector's distance from its centre of mass). Dec 14 tests: 5-10x what the mod
+    // assumes. The layout below is the shipped 5.4 exe's (particle SOA arrays; FPBDJointConstraints' particle pairs and
+    // settings); every read is checked and guarded, and the probe writes nothing.
+    struct IpJoint
+    {
+        uint64_t handle = 0, container = 0, other = 0;
+        int index = -1, side = -1;
+        bool joint = false;
+        double conn[3]{};
+    };
+    struct IpParticle
+    {
+        uint64_t handle = 0, soa = 0;
+        int idx = -1;
+        double invm = 0, com[3]{}, rom[4]{0, 0, 0, 1}, bounds[6]{};
+        float invi[3]{}, s[3]{};
+        uint16_t flags = 0;
+        uint8_t dirty = 0, state = 0;
+        int nconstraints = 0, njoints = 0;
+        IpJoint j[12];
+        bool ok = false;
+    };
+    // SOA offsets (shipped exe, CalculateParticleInertiaConditioning and UpdateInertiaConditioning): array data pointers.
+    constexpr size_t kIpInvM = 0x3c8, kIpInvI = 0x380, kIpCond = 0x398, kIpCom = 0x3e0, kIpRom = 0x3f8, kIpBounds = 0x110,
+                     kIpFlags = 0x2c0, kIpConstraints = 0x1b8;
+    constexpr size_t kIpJointTypeName = 0x8c313d0; // static FName of the joint container's handle type (exe RVA)
+    bool ip_read_raw(uint64_t h, IpParticle& p, uint64_t joint_type)
+    {
+        __try
+        {
+            p.handle = h;
+            p.soa = *reinterpret_cast<uint64_t*>(h);
+            p.idx = *reinterpret_cast<int*>(h + 8);
+            if (!p.soa || p.idx < 0 || p.idx > (1 << 22)) return false;
+            auto arr = [&](size_t off) { return *reinterpret_cast<uint8_t**>(p.soa + off); };
+            p.invm = reinterpret_cast<double*>(arr(kIpInvM))[p.idx];
+            const float* ii = reinterpret_cast<float*>(arr(kIpInvI) + p.idx * 12);
+            const float* sc = reinterpret_cast<float*>(arr(kIpCond) + p.idx * 12);
+            const double* cm = reinterpret_cast<double*>(arr(kIpCom)) + p.idx * 3;
+            const double* rm = reinterpret_cast<double*>(arr(kIpRom)) + p.idx * 4;
+            const double* bd = reinterpret_cast<double*>(arr(kIpBounds)) + p.idx * 6;
+            for (int k = 0; k < 3; ++k) p.invi[k] = ii[k], p.s[k] = sc[k], p.com[k] = cm[k];
+            for (int k = 0; k < 4; ++k) p.rom[k] = rm[k];
+            for (int k = 0; k < 6; ++k) p.bounds[k] = bd[k];
+            const uint8_t* fl = arr(kIpFlags) + p.idx * 16;
+            p.flags = *reinterpret_cast<const uint16_t*>(fl + 8);
+            p.dirty = fl[10];
+            p.state = fl[11];
+            const uint8_t* cl = arr(kIpConstraints) + p.idx * 16;
+            const uint64_t* cons = *reinterpret_cast<uint64_t* const*>(cl);
+            p.nconstraints = *reinterpret_cast<const int*>(cl + 8);
+            for (int k = 0; k < p.nconstraints && p.njoints < 12; ++k)
+            {
+                IpJoint& j = p.j[p.njoints++];
+                j.handle = cons[k];
+                j.container = *reinterpret_cast<uint64_t*>(j.handle + 8);
+                j.joint = joint_type && *reinterpret_cast<uint64_t*>(j.container + 8) == joint_type;
+                if (!j.joint) continue;
+                j.index = *reinterpret_cast<int*>(j.handle + 0x18);
+                const uint64_t* pair = reinterpret_cast<uint64_t*>(*reinterpret_cast<uint64_t*>(j.container + 0xf8) + size_t(j.index) * 16);
+                j.side = pair[0] == h ? 0 : 1;
+                j.other = pair[1 - j.side];
+                const double* t = reinterpret_cast<double*>(*reinterpret_cast<uint64_t*>(j.container + 0xe8) + size_t(j.index) * 0x300 + 0x20 + j.side * 0x60);
+                for (int c = 0; c < 3; ++c) j.conn[c] = t[c];
+            }
+            p.ok = true;
+            return true;
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            return false;
+        }
+    }
+    // FBodyInstance -> its physics proxy -> the particle handle {SOA*, index}: two pointer hops whose offsets the probe
+    // finds once, from a weapon whose mass it knows (the handle's InvM must be 1 / GetMass).
+    int g_ip_off_bi = -1, g_ip_off_proxy = -1;
+    uint64_t ip_try_hops(uint64_t bi, int a, int b)
+    {
+        __try
+        {
+            uint64_t proxy = *reinterpret_cast<uint64_t*>(bi + a);
+            if (proxy < 0x10000 || (proxy & 7)) return 0;
+            uint64_t h = *reinterpret_cast<uint64_t*>(proxy + b);
+            if (h < 0x10000 || (h & 7)) return 0;
+            uint64_t soa = *reinterpret_cast<uint64_t*>(h);
+            int idx = *reinterpret_cast<int*>(h + 8);
+            if (soa < 0x10000 || (soa & 7) || idx < 0 || idx > (1 << 22)) return 0;
+            return h;
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            return 0;
+        }
+    }
+    double ip_try_invm(uint64_t h)
+    {
+        __try
+        {
+            uint64_t soa = *reinterpret_cast<uint64_t*>(h);
+            int idx = *reinterpret_cast<int*>(h + 8);
+            return reinterpret_cast<double*>(*reinterpret_cast<uint64_t*>(soa + kIpInvM))[idx];
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            return -1.0;
+        }
+    }
+    uint64_t ip_handle_of(UObject* comp, double mass_check)
+    {
+        if (!comp) return 0;
+        uint8_t* bi = value_ptr<uint8_t>(comp, STR("BodyInstance"));
+        if (!bi) return 0;
+        const uint64_t b = reinterpret_cast<uint64_t>(bi);
+        if (g_ip_off_bi >= 0) return ip_try_hops(b, g_ip_off_bi, g_ip_off_proxy);
+        if (mass_check <= 0.0) return 0;
+        for (int a = 0; a < 0x400; a += 8)
+        {
+            if (!readable(bi + a, 8)) break;
+            uint64_t proxy = *reinterpret_cast<uint64_t*>(bi + a);
+            if (!readable(reinterpret_cast<void*>(proxy), 0x200)) continue;
+            for (int o = 0; o < 0x200; o += 8)
+            {
+                uint64_t h = ip_try_hops(b, a, o);
+                if (!h) continue;
+                double invm = ip_try_invm(h);
+                if (invm > 0.0 && std::abs(invm * mass_check - 1.0) < 0.02)
+                {
+                    g_ip_off_bi = a, g_ip_off_proxy = o;
+                    HSVR_LOG("InertiaProbe: particle handle found at BodyInstance+0x%x -> proxy+0x%x (InvM %.4f, mass %.3f kg)", a, o, invm, mass_check);
+                    return h;
+                }
+            }
+        }
+        return 0;
+    }
+
+    // pose_hold_solver_inertia: the held item's inverse inertia as the solver turns it (1/(kg cm^2), item frame = its BaseMesh
+    // body's, about its centre of mass): the particle's InvI x InvIConditioning (Chaos inertia conditioning) in its mass frame,
+    // rotated by RotationOfMass. The hold's drives are acceleration drives that the solver multiplies by this inertia about each
+    // of its axes (bs_drive_joint), so converting with it makes turn, cap and pull exactly what flat_drive asks. Read at most
+    // each 0.5 s per item (it changes only when joints or shapes on the item change); nullptr when it can't be read.
+    struct SolverInertia
+    {
+        UObject* base = nullptr;
+        double at = -10.0;
+        bool ok = false;
+        double m[3][3]{};
+    };
+    SolverInertia g_solver_ii[4];
+    const SolverInertia* solver_inertia(UObject* base)
+    {
+        if (!base || !hsvr::config().pose_hold_solver_inertia) return nullptr;
+        double now = hsvr::now_seconds();
+        SolverInertia* e = nullptr;
+        for (SolverInertia& c : g_solver_ii)
+            if (c.base == base) e = &c;
+        if (!e)
+        {
+            e = &g_solver_ii[0];
+            for (SolverInertia& c : g_solver_ii)
+                if (c.at < e->at) e = &c;
+            *e = SolverInertia{};
+            e->base = base;
+        }
+        if (now - e->at < 0.5) return e->ok ? e : nullptr;
+        e->at = now;
+        bool was = e->ok;
+        e->ok = false;
+        Call gm(base, STR("GetMass"));
+        double mass = gm.run() ? gm.number() : 0.0;
+        uint64_t h = ip_handle_of(base, mass);
+        IpParticle p;
+        if (!h || !ip_read_raw(h, p, 0) || !(p.invm > 0.0) || (mass > 0.0 && std::abs(p.invm * mass - 1.0) > 0.05)) return nullptr;
+        double d[3];
+        for (int k = 0; k < 3; ++k)
+        {
+            d[k] = double(p.invi[k]) * double(p.s[k]);
+            if (!(d[k] > 0.0) || !std::isfinite(d[k])) return nullptr;
+        }
+        // RotationOfMass (x, y, z, w): mass frame -> body frame. inv = R diag(d) R^T.
+        hsvr::Quat q{p.rom[0], p.rom[1], p.rom[2], p.rom[3]};
+        q = q.normalized();
+        hsvr::Vec3 ax[3] = {q.rotate(hsvr::Vec3{1, 0, 0}), q.rotate(hsvr::Vec3{0, 1, 0}), q.rotate(hsvr::Vec3{0, 0, 1})};
+        auto c = [](const hsvr::Vec3& v, int i) { return i == 0 ? v.x : i == 1 ? v.y : v.z; };
+        for (int i = 0; i < 3; ++i)
+            for (int j = 0; j < 3; ++j)
+                e->m[i][j] = d[0] * c(ax[0], i) * c(ax[0], j) + d[1] * c(ax[1], i) * c(ax[1], j) + d[2] * c(ax[2], i) * c(ax[2], j);
+        e->ok = true;
+        if (!was)
+            HSVR_LOG("Hold: %ls turns with the solver's inertia: principal %.0f / %.0f / %.0f kg cm^2 (conditioning x%.2f / x%.2f / x%.2f)",
+                     base->GetName().c_str(), 1.0 / d[0], 1.0 / d[1], 1.0 / d[2], 1.0 / (std::max)(1e-9, double(p.s[0])),
+                     1.0 / (std::max)(1e-9, double(p.s[1])), 1.0 / (std::max)(1e-9, double(p.s[2])));
+        return e;
+    }
+    // u^T inv u for the current hold's item (g_ii_base), or -1 when the solver's inertia isn't known.
+    double solver_ii_along(const hsvr::Vec3& u)
+    {
+        const SolverInertia* e = solver_inertia(g_ii_base);
+        if (!e) return -1.0;
+        double v[3] = {u.x, u.y, u.z}, r = 0.0;
+        for (int i = 0; i < 3; ++i)
+            for (int j = 0; j < 3; ++j) r += v[i] * e->m[i][j] * v[j];
+        return r;
+    }
+    void inertia_probe_tick()
+    {
+        using namespace hsvr;
+        static UObject* last_weapon[2]{};
+        static double last_t[2]{-1.0, -1.0};
+        static bool told_missing = false;
+        const double t = now_seconds();
+        const uint64_t exe = reinterpret_cast<uint64_t>(GetModuleHandleW(nullptr));
+        uint64_t joint_type = 0;
+        if (readable(reinterpret_cast<void*>(exe + kIpJointTypeName), 8)) joint_type = *reinterpret_cast<uint64_t*>(exe + kIpJointTypeName);
+        for (int side = 0; side < 2; ++side)
+        {
+            const JointHand& jh = g_jh[side][0];
+            UObject* weapon = (jh.con && !gone(jh.weapon)) ? jh.weapon : nullptr;
+            if (!weapon) { last_weapon[side] = nullptr; continue; }
+            if (weapon == last_weapon[side] && t - last_t[side] < 1.0) continue;
+            const bool fresh = weapon != last_weapon[side];
+            last_weapon[side] = weapon, last_t[side] = t;
+            UObject* base = object_property(weapon, STR("BaseMesh"));
+            if (!base) continue;
+            double mass = 0.0;
+            {
+                Call gm(base, STR("GetMass"));
+                if (gm.run()) mass = gm.number();
+            }
+            uint64_t h = ip_handle_of(base, mass);
+            if (!h)
+            {
+                if (!told_missing) told_missing = true, HSVR_LOG("InertiaProbe: no particle handle found for %ls (mass %.3f kg)", weapon->GetName().c_str(), mass);
+                continue;
+            }
+            IpParticle p;
+            if (!ip_read_raw(h, p, joint_type))
+            {
+                HSVR_LOG("InertiaProbe: %s %ls: reading its particle failed", side ? "right" : "left", weapon->GetName().c_str());
+                continue;
+            }
+            // Known joints' other ends: the hold spheres (this and the other hand, own and second-hand joints).
+            uint64_t known[2][2]{};
+            for (int s2 = 0; s2 < 2; ++s2)
+                for (int k = 0; k < 2; ++k)
+                    if (g_jh[s2][k].sphere && !gone(g_jh[s2][k].sphere)) known[s2][k] = ip_handle_of(g_jh[s2][k].sphere, 0.0);
+            const Quat q = Quat{p.rom[0], p.rom[1], p.rom[2], p.rom[3]}.normalized();
+            const Quat qi = q.inverse();
+            const Vec3 com{p.com[0], p.com[1], p.com[2]};
+            // E from the bounds: the local box re-boxed in the mass frame (inverse) and, for comparison, unrotated.
+            Vec3 lo{1e30, 1e30, 1e30}, hi{-1e30, -1e30, -1e30};
+            for (int c = 0; c < 8; ++c)
+            {
+                Vec3 v{p.bounds[(c & 1) ? 3 : 0], p.bounds[(c & 2) ? 4 : 1], p.bounds[(c & 4) ? 5 : 2]};
+                Vec3 m = qi.rotate(v - com);
+                lo = Vec3{(std::min)(lo.x, m.x), (std::min)(lo.y, m.y), (std::min)(lo.z, m.z)};
+                hi = Vec3{(std::max)(hi.x, m.x), (std::max)(hi.y, m.y), (std::max)(hi.z, m.z)};
+            }
+            Vec3 eb = (hi - lo) * 0.5;
+            Vec3 e = eb;
+            std::vector<std::string> joints;
+            char buf[512];
+            for (int k = 0; k < p.njoints; ++k)
+            {
+                const IpJoint& j = p.j[k];
+                if (!j.joint)
+                {
+                    snprintf(buf, sizeof(buf), "%d: not a joint", k);
+                    joints.push_back(buf);
+                    continue;
+                }
+                Vec3 m = qi.rotate(Vec3{j.conn[0], j.conn[1], j.conn[2]} - com);
+                e = Vec3{(std::max)(e.x, std::abs(m.x)), (std::max)(e.y, std::abs(m.y)), (std::max)(e.z, std::abs(m.z))};
+                const char* who = "?";
+                if (j.other && j.other == known[side][0]) who = "this hand's hold sphere";
+                else if (j.other && j.other == known[1 - side][0]) who = "other hand's hold sphere";
+                else if (j.other && (j.other == known[side][1] || j.other == known[1 - side][1])) who = "a second-hand hold sphere";
+                else if (!j.other) who = "nothing (world)";
+                const double oinvm = j.other ? ip_try_invm(j.other) : 0.0;
+                snprintf(buf, sizeof(buf), "%d: joint #%d side %d, other %s (InvM %.4g), connector (%.1f, %.1f, %.1f) item, (%.1f, %.1f, %.1f) from CoM in the mass frame",
+                         k, j.index, j.side, who, oinvm, j.conn[0], j.conn[1], j.conn[2], m.x, m.y, m.z);
+                joints.push_back(buf);
+            }
+            // The engine's formula (CalculateInertiaConditioning, exe 1ca4170) on those extents.
+            const double M = p.invm > 0 ? 1.0 / p.invm : 0.0;
+            const double maxe = (std::max)(e.x, (std::max)(e.y, e.z));
+            const double R = 2.0 * (std::min)(maxe / 20.0, 1.0);
+            auto pred = [&](double invi, double a, double b) {
+                double ep = (std::max)(a, b);
+                double v = M * invi * ep * ep;
+                return v > 0 ? (std::min)(1.0, R / v) : 1.0;
+            };
+            const double ps[3] = {pred(p.invi[0], e.y, e.z), pred(p.invi[1], e.x, e.z), pred(p.invi[2], e.x, e.y)};
+            // Inertia about the item's own axes (X/Y across, Z along): raw and as the solver has it (conditioned).
+            auto about = [&](const Vec3& a, bool cond) {
+                Vec3 m = qi.rotate(a);
+                double inv = m.x * m.x * p.invi[0] * (cond ? p.s[0] : 1.0f) + m.y * m.y * p.invi[1] * (cond ? p.s[1] : 1.0f) +
+                             m.z * m.z * p.invi[2] * (cond ? p.s[2] : 1.0f);
+                return inv > 0 ? 1.0 / inv : 0.0;
+            };
+            const Vec3 I_mod = bs_joint_inertia(base);
+            const double rx = about(Vec3{1, 0, 0}, false), ry = about(Vec3{0, 1, 0}, false), rz = about(Vec3{0, 0, 1}, false);
+            const double cx = about(Vec3{1, 0, 0}, true), cy = about(Vec3{0, 1, 0}, true), cz = about(Vec3{0, 0, 1}, true);
+            HSVR_LOG("InertiaProbe: %s %ls%s: M %.3f kg (GetMass %.3f), InvI %.4g/%.4g/%.4g (I %.0f/%.0f/%.0f kg cm^2), s read %.4f/%.4f/%.4f, "
+                     "s by formula %.4f/%.4f/%.4f; dirty %u, state %u, flags 0x%x; CoM (%.1f, %.1f, %.1f), RotOfMass (%.3f, %.3f, %.3f, %.3f); "
+                     "bounds (%.1f, %.1f, %.1f)-(%.1f, %.1f, %.1f), half in the mass frame %.1f/%.1f/%.1f; E %.1f/%.1f/%.1f (R %.2f); "
+                     "about item X/Y/Z: raw %.0f/%.0f/%.0f, solver %.0f/%.0f/%.0f kg cm^2, mod's %.0f/%.0f/%.0f -> solver/mod %.2f/%.2f/%.2f, raw/mod %.2f/%.2f/%.2f; "
+                     "%d constraints",
+                     side ? "right" : "left", weapon->GetName().c_str(), fresh ? " (picked up)" : "", M, mass, p.invi[0], p.invi[1], p.invi[2],
+                     p.invi[0] > 0 ? 1.0 / p.invi[0] : 0.0, p.invi[1] > 0 ? 1.0 / p.invi[1] : 0.0, p.invi[2] > 0 ? 1.0 / p.invi[2] : 0.0,
+                     p.s[0], p.s[1], p.s[2], ps[0], ps[1], ps[2], p.dirty, p.state, p.flags, p.com[0], p.com[1], p.com[2], q.x, q.y, q.z, q.w,
+                     p.bounds[0], p.bounds[1], p.bounds[2], p.bounds[3], p.bounds[4], p.bounds[5], eb.x, eb.y, eb.z, e.x, e.y, e.z, R,
+                     rx, ry, rz, cx, cy, cz, I_mod.x, I_mod.y, I_mod.z, cx / I_mod.x, cy / I_mod.y, cz / I_mod.z, rx / I_mod.x, ry / I_mod.y, rz / I_mod.z,
+                     p.nconstraints);
+            for (const std::string& jl : joints) HSVR_LOG("InertiaProbe:   %s %ls constraint %s", side ? "right" : "left", weapon->GetName().c_str(), jl.c_str());
+        }
+    }
+
     // 1 / effective mass (1/kg) of a point r (cm, item frame, from its centre of mass) along n (item frame, unit).
     double bs_point_inv_mass(double mass, const hsvr::Vec3& I, const hsvr::Vec3& r, const hsvr::Vec3& n)
     {
         hsvr::Vec3 c = hsvr::cross(r, n);
+        double l2 = hsvr::dot(c, c);
+        double si = l2 > 1e-12 ? solver_ii_along(c * (1.0 / std::sqrt(l2))) : -1.0;
+        if (si > 0.0) return 1.0 / (std::max)(0.01, mass) + si * l2;
         return 1.0 / (std::max)(0.01, mass) + c.x * c.x / I.x + c.y * c.y / I.y + c.z * c.z / I.z;
     }
 
@@ -25867,7 +26218,7 @@ namespace
         TierLoad tier; // the held weapon's tier against his strength
         int side = -1;
         double turn_strength = 1.0; // x the most turn the arm puts into its weapon (flat_item_weight)
-        double turn_kind = 1.0;     // his per-kind turn (pose_kind_*_turn_*, <= 1): x the hand's whole turn cap, the weight it holds up too
+        double turn_kind = 1.0;     // his per-kind turn (pose_kind_*_turn_*, 0.01-4): x the hand's whole turn cap, the weight it holds up too
         double turn_damp = 1.0;     // x the turn's damping alone (pose_kind_*_stop_*)
         // pose_kind_*_lag_* / _trail_*: x the pull's stiffness alone (his hand, drawn on the grip, behind your controller) and x the
         // turn's stiffness alone (the weapon's angle behind your controller's). Neither touches a damping or a cap.
@@ -26105,7 +26456,10 @@ namespace
         // turn x the WHOLE turn cap (flat_drive). Until Dec 13 it went on the heavy-weapon cut, which only scales what is left after
         // the weapon's weight about the grip: a medium Willie's 1H mace (ladder log) had a cap of 8.4 N m = 6.9 for its weight + 1.5
         // left x the cut, so turn x0.91 moved the cap 2% and every "weaker wrist / more trail / droop more" note did nearly nothing.
-        f.turn_kind = (std::min)(1.0, (std::max)(0.01, t));
+        // Above 1 allowed since Dec 14 (up to x4): with the hold drive honest (inertia-conditioning fix), a min Willie's arm turned
+        // 2-3x weaker than flat's (mace held out 62 deg below vs flat's 26, size-independent in flat); stiffness alone was stopped
+        // by this cap. A per-kind, per-size value above 1 is his arm being stronger than the model's for that weapon at that size.
+        f.turn_kind = (std::min)(4.0, (std::max)(0.01, t));
         static const void* logged[2] = {nullptr, nullptr};
         static double logged_v[2] = {0.0, 0.0};
         int side = f.side;
@@ -26278,7 +26632,10 @@ namespace
     double item_inertia_about(const hsvr::Vec3& I, const hsvr::Vec3& err_l, const hsvr::Quat* jii)
     {
         using namespace hsvr;
-        auto inv = [&](const Vec3& e) { return e.x * e.x / I.x + e.y * e.y / I.y + e.z * e.z / I.z; };
+        auto inv = [&](const Vec3& e) {
+            double si = solver_ii_along(e); // the solver's own inertia when known (pose_hold_solver_inertia)
+            return si > 0.0 ? si : e.x * e.x / I.x + e.y * e.y / I.y + e.z * e.z / I.z;
+        };
         double ii;
         if (jii)
         {
@@ -40191,6 +40548,7 @@ namespace
         Call dc(j, STR("SetDisableCollision"));
         dc.first_flag(true);
         dc.run();
+        if (hsvr::config().pose_free_joint_at_com) free_joint_at_com(j, a);
         Call join(j, STR("SetConstrainedComponents"));
         join.object(STR("Component1"), a);
         join.name(STR("BoneName1"), FName());
@@ -40370,7 +40728,7 @@ namespace
                     // body nearest any of those spots
                     const std::vector<hsvr::Vec3>& ats = found_at[fi];
                     wchar_t w[64];
-                    std::swprintf(w, 64, L" @%.0f-%.0f cm", hsvr::length(ats.front() - a), hsvr::length(ats.back() - a));
+                    std::swprintf(w, 64, L" at %.0f-%.0f cm", hsvr::length(ats.front() - a), hsvr::length(ats.back() - a));
                     text += w;
                     if (class_name_starts(o, STR("SkeletalMeshComponent")) || class_name_starts(o, STR("PoseableMeshComponent")))
                     {

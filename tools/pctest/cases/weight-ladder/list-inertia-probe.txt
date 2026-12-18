@@ -1,0 +1,5 @@
+# inertia probe (dev_inertia_probe=1, logs only): 3 swing cells + 1 droop cell; run with -BaseIni <his ini>
+probe__med_axe1h_1h|steps-med_axe1h_1h.txt|dev_overswing=1;dev_inertia_probe=1
+probe__med_mace2h_1h|steps-med_mace2h_1h.txt|dev_overswing=1;dev_inertia_probe=1
+probe__med_pollaxe_1h|steps-med_pollaxe_1h.txt|dev_overswing=1;dev_inertia_probe=1
+probedroop__med_mace1h_1h|steps-droop-med_mace1h_1h.txt|dev_overswing=1;dev_inertia_probe=1

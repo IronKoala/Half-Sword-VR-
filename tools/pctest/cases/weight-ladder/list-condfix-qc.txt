@@ -1,0 +1,2 @@
+# cond-fix quick check
+qc__med_axe1h_1h|steps-med_axe1h_1h.txt|dev_overswing=1;dev_inertia_probe=1

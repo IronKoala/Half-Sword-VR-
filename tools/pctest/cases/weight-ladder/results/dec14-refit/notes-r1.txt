@@ -1,0 +1,7 @@
+# refit r1 (min only; med and giga held with --at min=0.14,giga=0.77). Still-hold model k*th = T0*cos(th), T0 = its weight
+# about the grip at the B droop / cos(B droop); target droop = B droop x 36/62 (min mace1h to flat's 26 x1.4).
+mace1h min droop -66%    # B 62.0 deg -> 36: stiffness x2.97
+axe1h min droop -66%     # no droop cell; same as mace1h for the swing (B tip 10.7 vs flat 18.9)
+axe2h min droop -69%     # B 64.8 -> 37.6: x3.2
+mace2h min droop -60%    # B 54.3 -> 31.5: x2.5
+polearm min droop -71%   # B 80.1 -> 46.5: model unstable near 80 deg, x3.5 taken

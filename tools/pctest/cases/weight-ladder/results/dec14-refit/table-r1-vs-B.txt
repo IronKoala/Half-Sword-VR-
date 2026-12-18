@@ -1,0 +1,14 @@
+# skipped fix-live1__min_axe2h_2h: second hand never took it
+# skipped fix-live2__min_axe2h_2h: second hand never took it
+# skipped fix-live2__min_mace2h_2h: second hand never took it
+# skipped fix-live3__min_axe2h_2h: second hand never took it
+# skipped fix-live3__min_mace2h_2h: second hand never took it
+# skipped fix-live1__min_axe2h_2h: second hand never took it
+# skipped fix-live1__min_mace2h_2h: second hand never took it
+cell | kg | lag cm | trail deg | trail fast deg | overswing deg | follow | n | lag vs base | trail vs base | follow vs base
+min_axe1h_1h | 1.28 | 15.4 | 55.9 | 114.0 | 9.9 | 1.11 | 1 | +18% | -9% | +14%  <-- moved
+min_mace1h_1h | 1.68 | 17.1 | 97.4 | 133.8 | 44.6 | 1.29 | 1 | +12% | +3% | +51%  <-- moved
+min_mace2h_2h | 2.26 | 17.2 | 75.5 | 63.4 | 8.3 | 1.10 | 1
+
+spec checks: 0 pass, 1 fail
+  FAIL min_mace1h_1h (follow 1.29) should keep up less than min_axe1h_1h (follow 1.11): 1H mace > 1H axe

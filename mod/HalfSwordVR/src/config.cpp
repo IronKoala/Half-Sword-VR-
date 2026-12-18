@@ -433,6 +433,7 @@ namespace hsvr
         flag("dev_build_forget_builtin", c.dev_build_forget_builtin);
         text("dev_build_game_root", c.dev_build_game_root);
         flag("dev_overswing", c.dev_overswing);
+        flag("dev_inertia_probe", c.dev_inertia_probe);
         num("dev_fake_yaw", c.dev_fake_yaw);
         num("dev_fake_pitch", c.dev_fake_pitch);
         num("dev_fake_scale", c.dev_fake_scale);
@@ -589,6 +590,8 @@ namespace hsvr
         num("pose_stamina_torque_cap_nm", c.pose_stamina_torque_cap_nm);
         flag("pose_hold_ignore_body", c.pose_hold_ignore_body);
         flag("pose_hold_self_collision", c.pose_hold_self_collision);
+        flag("pose_free_joint_at_com", c.pose_free_joint_at_com);
+        flag("pose_hold_solver_inertia", c.pose_hold_solver_inertia);
         flag("pose_hold_ignore_own_helmet", c.pose_hold_ignore_own_helmet);
         flag("hold_blocker_log", c.hold_blocker_log);
         flag("pose_hold_hand_on_weapon", c.pose_hold_hand_on_weapon);

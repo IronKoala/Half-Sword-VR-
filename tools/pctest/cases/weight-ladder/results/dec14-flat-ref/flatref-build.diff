@@ -1,0 +1,132 @@
+diff --git a/mod/HalfSwordVR/src/dllmain.cpp b/mod/HalfSwordVR/src/dllmain.cpp
+index d2baea52..6ae9636a 100644
+--- a/mod/HalfSwordVR/src/dllmain.cpp
++++ b/mod/HalfSwordVR/src/dllmain.cpp
+@@ -7498,11 +7498,51 @@ namespace
+     void install_item_loss_watch();
+     void flat_stuck_log(UObject* pawn);
+     void stuck_in_me_log(UObject* pawn);
++    // A held test input (seconds > 0) must also win the engine's own call of the same axis event: the input component calls
++    // every bound axis event every tick with the real key's value (0 on an unattended test game). Called between our calls,
++    // that 0 ran the game's release path and our 1 its press path again, so a held "Right Guard Axis" (the left mouse button)
++    // counted two presses inside 0.2 s every tick, the game's double-click thrust: every flat test cut also paid Stamina Burn
++    // Thrust R (stamina-cost trace, Dec 13: 22-37% of flat ticks, spikes of 300-1000). This pre-hook puts the held value into
++    // every call of the event while the test input lasts.
++    void test_input_axis_pre(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
++    {
++        if (g_test_inputs.empty() || !custom_data) return;
++        UFunction* fn = static_cast<UFunction*>(custom_data);
++        uint8_t* locals = context.TheStack.Locals();
++        if (!locals || context.TheStack.Node() != fn) return;
++        const std::wstring n = fn->GetName();
++        const double now = hsvr::now_seconds();
++        for (const TestInput& t : g_test_inputs)
++        {
++            if (t.once || now >= t.until || n.find(t.part) == std::wstring::npos) continue;
++            for (FProperty* p : fn->ForEachProperty())
++                if (p->GetName() == STR("AxisValue"))
++                {
++                    auto kind = p->GetClass().GetName();
++                    if (kind == STR("FloatProperty")) *reinterpret_cast<float*>(locals + p->GetOffset_Internal()) = (float)t.value;
++                    else if (kind == STR("DoubleProperty")) *reinterpret_cast<double*>(locals + p->GetOffset_Internal()) = t.value;
++                }
++            return;
++        }
++    }
++    void install_test_input_hooks(UObject* pawn)
++    {
++        static bool installed = false;
++        if (installed || !pawn) return;
++        installed = true;
++        int n = 0;
++        for (UStruct* level = static_cast<UStruct*>(pawn->GetClassPrivate()); level; level = level->GetSuperStruct())
++            for (UFunction* f : level->ForEachFunction())
++                if (std::wstring(f->GetName()).rfind(STR("InpAxisEvt_"), 0) == 0)
++                    UObjectGlobals::RegisterHook(f, &test_input_axis_pre, [](Unreal::UnrealScriptFunctionCallableContext&, void*) {}, f), ++n;
++        HSVR_LOG("Input: held test inputs also set the engine's own call of %d axis events", n);
++    }
+     void input_before_tick(UObject* pawn)
+     {
+         if (!pawn) return;
+         flat_stuck_log(pawn); // stab_log on the plain flat game (27ijkn round 2)
+         install_punch_watch(); // flat mode has no posed tick to install it
++        if (!g_test_inputs.empty()) install_test_input_hooks(pawn); // only once a test has used hsvr.input
+         if (g_input_list_now)
+         {
+             g_input_list_now = false;
+@@ -7566,12 +7606,13 @@ namespace
+                 for (FProperty* p : level->ForEachProperty())
+                 {
+                     auto kind = p->GetClass().GetName();
+-                    if (kind != STR("DoubleProperty") && kind != STR("FloatProperty")) continue;
++                    if (kind != STR("DoubleProperty") && kind != STR("FloatProperty") && kind != STR("IntProperty")) continue;
+                     std::wstring lower;
+                     for (wchar_t ch : std::wstring(p->GetName())) lower += (wchar_t)towlower(ch);
+                     if (lower.find(STR("stamina")) != std::wstring::npos || lower.find(STR("burn")) != std::wstring::npos ||
+                         lower.find(STR("swing")) != std::wstring::npos || lower == STR("muscle rate") || lower == STR("fat rate") ||
+-                        lower == STR("liver pain") || lower.find(STR("fisting rate")) != std::wstring::npos)
++                        lower == STR("liver pain") || lower.find(STR("fisting rate")) != std::wstring::npos || lower == STR("lawnmower rate") ||
++                        lower == STR("times pressed r") || lower == STR("r thrust alpha"))
+                         g_stamina_trace_props.push_back(p);
+                 }
+             HSVR_LOG("StaminaTrace: %d variables", (int)g_stamina_trace_props.size());
+@@ -7596,6 +7637,8 @@ namespace
+                      hsvr::length(f.vec(STR("OutAngularForce"))));
+             line += buf;
+         }
++        snprintf(buf, sizeof(buf), "R Down=%d; R_Thrusting=%d; ", bool_property(pawn, STR("R Down")) ? 1 : 0, bool_property(pawn, STR("R_Thrusting")) ? 1 : 0);
++        line += buf;
+         UObject* wr = object_property(pawn, STR("Weapon R"));
+         HSVR_LOG("StaminaTrace: %.3f (%.2f s) weaponR %ls; %s", now, frame, wr ? wr->GetName().c_str() : STR("none"), line.c_str());
+     }
+@@ -7650,10 +7693,12 @@ namespace
+         if (!mesh || !drv) return;
+         const char* bones[3] = {"hand_r", "lowerarm_r", "upperarm_r"};
+         double deg[3], cm[3];
++        Quat q_hand_anim;
+         for (int i = 0; i < 3; ++i)
+         {
+             FName b = bone_fname(bones[i]);
+             Quat qm = socket_rotation(mesh, b), qd = socket_rotation(drv, b);
++            if (i == 0) q_hand_anim = qd;
+             deg[i] = length(scaled_axis((qm * qd.inverse()).normalized())) * 57.2958;
+             cm[i] = length(socket_location(mesh, b) - socket_location(drv, b));
+             g_arm_trace_max[i] = (std::max)(g_arm_trace_max[i], deg[i]);
+@@ -7661,7 +7706,8 @@ namespace
+         g_arm_trace_hand_cm = (std::max)(g_arm_trace_hand_cm, cm[0]);
+         UObject* w = object_property(pawn, STR("Weapon R"));
+         UObject* base = w ? object_property(w, STR("BaseMesh")) : nullptr;
+-        double w_hand = -1.0, spin = -1.0, mass = -1.0;
++        double w_hand = -1.0, spin = -1.0, mass = -1.0, aim_off = -1.0, aim_below = 0.0, off_cm = -1.0;
++        int off_att = -1, two_grip = -1;
+         if (base)
+         {
+             static UObject* seat_w = nullptr;
+@@ -7671,6 +7717,17 @@ namespace
+             if (seat_w != w) seat_w = w, seat = rel;
+             w_hand = length(scaled_axis((rel * seat.inverse()).normalized())) * 57.2958;
+             g_arm_trace_weapon = (std::max)(g_arm_trace_weapon, w_hand);
++            // Flat reference (dec14-flat-ref): the weapon's long axis against where it would point were the hand on its
++            // animated target (same grip), and how far the end that the animation holds higher sits below it (deg).
++            Quat qw_anim = (q_hand_anim * rel).normalized();
++            Vec3 za = qw_anim.rotate(Vec3{0.0, 0.0, 1.0}), zw = qw.rotate(Vec3{0.0, 0.0, 1.0});
++            aim_off = std::acos(std::clamp(dot(za, zw), -1.0, 1.0)) * 57.2958;
++            double sg = za.z >= 0.0 ? 1.0 : -1.0;
++            aim_below = (std::asin(std::clamp(sg * za.z, -1.0, 1.0)) - std::asin(std::clamp(sg * zw.z, -1.0, 1.0))) * 57.2958;
++            if (UObject* oh = object_property(w, STR("Grip L Hand Off Hand")))
++                off_cm = length(component_location(oh) - socket_location(mesh, bone_fname("weapon_lSocket")));
++            off_att = bool_property(pawn, STR("L Hand In Offhand Attached")) ? 1 : 0;
++            two_grip = bool_property(pawn, STR("R Two Handed Grip")) ? 1 : 0;
+             Call av(base, STR("GetPhysicsAngularVelocityInRadians"));
+             av.run();
+             spin = length(av.vec()) * 57.2958;
+@@ -7685,6 +7742,9 @@ namespace
+                  read_number_variable(pawn, STR("Arm R Tonus")), read_number_variable(pawn, STR("Upper Body Tonus")), read_number_variable(pawn, STR("R Arm Extra Tonus")),
+                  read_number_variable(pawn, STR("All Body Tonus")), read_number_variable(pawn, STR("Stamina")), read_number_variable(pawn, STR("PA Base Strength Multiplier")),
+                  read_number_variable(pawn, STR("R_GripType_Current")), read_number_variable(pawn, STR("Aim Swing Speed")));
++        if (base)
++            HSVR_LOG("ArmTrace aim: weapon %.1f deg off its animated aim, raised end %.1f deg below it | off hand: grip %.1f cm from weapon_lSocket, attached %d, two-handed %d",
++                     aim_off, aim_below, off_cm, off_att, two_grip);
+     }
+ 
+     // Test readers plank_moved_max / plank_speed_max (flat and VR alike, Dec 13 evening marker M8: "when I try to step on it, I just

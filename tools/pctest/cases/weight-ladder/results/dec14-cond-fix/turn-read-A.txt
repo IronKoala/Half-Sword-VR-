@@ -1,0 +1,36 @@
+fix-live3__min_axe2h_1h: swing log 200.868..214.87; Kind lag (pull stiffness) x0.83, trail (turn stiffness) x0.86, stopping x1.00, turn x0.88
+  Hold (27): turn k 8.3 N m/rad, cap 10.3 N m, carried 5.7 N m (max 13.7)
+  point held (28): 59.6 deg behind (p90 113.4), hand torque 6.0 N m (max 13.8)
+  HoldSpike: none
+fix-live3__med_axe1h_1h: swing log 34.258..48.267; Kind lag (pull stiffness) x0.80, trail (turn stiffness) x1.00, stopping x1.00, turn x0.91
+  Hold (27): turn k 24.7 N m/rad, cap 8.1 N m, carried 3.5 N m (max 15.7)
+  point held (27): 26.2 deg behind (p90 108.6), hand torque 3.5 N m (max 15.7)
+  HoldSpike: none
+fix-live3__med_mace2h_1h: swing log 166.874..180.867; Kind lag (pull stiffness) x0.64, trail (turn stiffness) x1.00, stopping x0.95, turn x0.91
+  Hold (27): turn k 24.9 N m/rad, cap 8.1 N m, carried 4.5 N m (max 9.8)
+  point held (27): 56.8 deg behind (p90 138.5), hand torque 4.5 N m (max 9.8)
+  HoldSpike: none
+fix-live1__min_axe2h_1h: swing log 263.748..277.752; Kind lag (pull stiffness) x0.83, trail (turn stiffness) x0.86, stopping x1.00, turn x0.88
+  Hold (28): turn k 6.3 N m/rad, cap 10.7 N m, carried 6.2 N m (max 13.7)
+  point held (28): 63.0 deg behind (p90 112.3), hand torque 6.2 N m (max 13.7)
+  HoldSpike: none
+fix-live1__med_axe1h_1h: swing log 131.354..145.355; Kind lag (pull stiffness) x0.80, trail (turn stiffness) x1.00, stopping x1.00, turn x0.91
+  Hold (27): turn k 24.8 N m/rad, cap 8.1 N m, carried 3.9 N m (max 16.1)
+  point held (28): 23.8 deg behind (p90 95.0), hand torque 3.8 N m (max 15.0)
+  HoldSpike: none
+fix-live1__med_mace2h_1h: swing log 263.524..277.525; Kind lag (pull stiffness) x0.64, trail (turn stiffness) x1.00, stopping x0.95, turn x0.91
+  Hold (28): turn k 24.9 N m/rad, cap 8.1 N m, carried 4.2 N m (max 10.8)
+  point held (28): 41.1 deg behind (p90 129.6), hand torque 3.8 N m (max 10.9)
+  HoldSpike: none
+fix-live2__med_axe1h_1h: swing log 228.562..242.563; Kind lag (pull stiffness) x0.80, trail (turn stiffness) x1.00, stopping x1.00, turn x0.91
+  Hold (27): turn k 24.7 N m/rad, cap 8.1 N m, carried 4.0 N m (max 17.2)
+  point held (28): 32.9 deg behind (p90 119.4), hand torque 4.2 N m (max 17.8)
+  HoldSpike: none
+fix-live2__min_axe2h_1h: swing log 98.336..112.337; Kind lag (pull stiffness) x0.83, trail (turn stiffness) x0.86, stopping x1.00, turn x0.88
+  Hold (28): turn k 8.7 N m/rad, cap 10.7 N m, carried 6.6 N m (max 17.1)
+  point held (28): 65.1 deg behind (p90 128.6), hand torque 6.6 N m (max 21.1)
+  HoldSpike: none
+fix-live2__med_mace2h_1h: swing log 98.314..112.316; Kind lag (pull stiffness) x0.64, trail (turn stiffness) x1.00, stopping x0.95, turn x0.91
+  Hold (27): turn k 25.4 N m/rad, cap 8.9 N m, carried 5.0 N m (max 10.7)
+  point held (28): 47.5 deg behind (p90 134.2), hand torque 4.5 N m (max 10.9)
+  HoldSpike: none

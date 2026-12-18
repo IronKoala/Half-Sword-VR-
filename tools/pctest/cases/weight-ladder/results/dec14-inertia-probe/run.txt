@@ -1,0 +1,9 @@
+07:57:07Z counted 0/4, left 4
+chunk 1: probe__med_axe1h_1h, probe__med_mace2h_1h, probe__med_pollaxe_1h, probedroop__med_mace1h_1h
+  probe__med_axe1h_1h                      shared  pass      pass 19 fail 0   28 s spawn 1010 708 fps 68.7
+  probe__med_mace2h_1h                     shared  pass      pass 19 fail 0   33 s spawn 722 1001 fps 72
+  probe__med_pollaxe_1h                    shared  pass      pass 19 fail 0   33 s spawn 722 1001 fps 71.9
+  probedroop__med_mace1h_1h                shared  pass      pass 21 fail 0   33 s spawn 433 708 fps 72
+  all done in 2 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec14-inertia-probe\chunk1\results.csv
+07:59:48Z counted 4/4, left 0
+quiet ladder done
