@@ -129,3 +129,14 @@ is on claude/project-thread-pghcej. NO INSTALL (batch install rules). One game a
    VR case (copy steps-vr_med_arming.txt's set-up, then hsvr.ctl_replay <track> 0.5 for 8 s with hsvr.stamina_trace 0.001) on the
    r7 dll with pose_stamina_rigid=1 and once with =0. Report burn while still vs while swinging (noise must not make holding cost).
 5. docs/research/pghcej/round7.md, push, report. Keep polling.
+
+ROUND 8 (Dec 18 ~14:00Z): hitch fix for the rigid rule. NO INSTALL. Same rules (one game at a time, his ini as -BaseIni).
+1. test-pghcej-r7 branch: git merge --no-edit origin/claude/project-thread-pghcej (>= the "two frames' mean span" commit) and
+   origin/candidate (latest). Build (-m:4), record SHA1, stage HSVR-Private\main.dll.pghcej-r8-<commit8>.
+2. Run stamina-cost\list-r7.txt again (24 cases). Same tables as round 7 sections 1 and 4. For every case: the 5 biggest rigidR ang
+   ticks with that tick's and the previous tick's frame time (StaminaTrace's "(x.xx s)"); say whether any spike > 20,000 follows
+   an uneven frame pair (it should not any more).
+3. From the r4a FLAT logs (no new games): per arming and mace cell, mean of Stamina Burn Swing R vs Stamina Burn Swing L and of
+   jointL lin/ang (the empty left hand). How much of flat's med/min arming cost is the empty left hand (round 6 found it was all of
+   giga's)?
+4. docs/research/pghcej/round8.md, push, report. Keep polling.
