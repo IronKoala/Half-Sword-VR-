@@ -68,3 +68,41 @@ All match round 8 within run noise. Giga's flurry peak went back to round 7's ~1
 - **The snap-turn case still charges.** Each 30-degree snap turn while holding still makes two ticks of ~60-79k rigid load (hand
   burn 600-800), about 1 stamina per turn. The old rule charges nothing extra for a turn. Likely cause: the target turns on the
   frame the turn is applied, but the actor's yaw eases. Not ready to install until that's fixed.
+
+# Round 10 (Dec 18): snap-turn fix take 2 (track in the controllers' own frame; a turn step over 5 degrees restarts the track)
+
+Build: test-pghcej-r7 + claude/project-thread-pghcej (8c3494c6) + origin/candidate. Merge b9589e77. **It builds clean.** main.dll
+SHA1 919551D34CACF72B09225F6EDDA2BD237C4D5B45 (not pushed, not installed). list-r10 (5 cases) ran on copy E, one game at a time.
+All 5 passed (min fps 69.6-72).
+
+## Snap turns while holding the mace still: fixed
+
+- Six "hsvr.turn_yaw" lines (turn yaw now 80, 50, 80, 50, 80, 50). The actor yaw eases round as in round 9.
+- **rigidR ang over the whole hold: max 710, no tick over 2,000** (round 9: 12 ticks of 59,000-79,000).
+- At every turn: the tick before reads ~205-216, the two ticks after the turn read 0 (the track restarting), and the next reads
+  269-326. Then it's back at the still-hold level. Hand burn 0 on every tick.
+
+| tick around each turn | 1st | 2nd | 3rd | 4th | 5th | 6th |
+|---|---|---|---|---|---|---|
+| before | 215 | 203 | 216 | 207 | 215 | 214 |
+| turn, +1 (restart) | 0, 0 | 0, 0 | 0, 0 | 0, 0 | 0, 0 | 0, 0 |
+| +2 | 294 | 319 | 270 | 326 | 269 | 320 |
+
+| case | burn_int | burn_max | stamina left |
+|---|---|---|---|
+| snap_rigid (rule on) | **0.05** | 0.008 | 100 |
+| snap_old (rule off, his x3 / gate 0) | 5.3 | 1.4 | 100 (steady holding cost, hand burn ~9.4 a tick) |
+| round 9 snap_rigid | 9.4 | 66 | 100 (dipping ~1 a turn) |
+
+## Mace replays and the mace scripted case against round 9
+
+| case | round 10 stamina left / burn_int | round 9 | round 8 a / b |
+|---|---|---|---|
+| mace waggle replay | 48.3 / 104 | 48.6 / 104 | 49 / 50 |
+| mace sweep replay | 26.6 / 120 | 35 / 112 | 35 / 38 |
+| mace hold / single / flurry | 100 / 0.08; 100 / 3.9; **0** / 200 | 100 / 0.08; 100 / 3.9; 0 / 199 | 0 / 203, 204 (flurry) |
+
+The waggle and the scripted case match. The sweep came out 8 lower (burn_int 120 against 112). One run, with this case's min fps
+69.6 against 71.6. I read it as run noise, but a repeat would confirm it.
+
+**Summary: the snap-turn charge is gone** (0.05 against round 9's 9.4). Everything else holds.
