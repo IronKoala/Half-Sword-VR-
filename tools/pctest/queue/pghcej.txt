@@ -142,3 +142,19 @@ ROUND 8 (Dec 18 ~14:00Z): hitch fix for the rigid rule. NO INSTALL. Same rules (
 4. docs/research/pghcej/round8.md, push, report. Keep polling.
 ROUND 8 note (13:50Z): origin/candidate is now >= c2a28fba (includes cg7trt's inertia fix); make sure the r8 build has it. Also report
 the hold joint's own torque (compare_replay ang_nm of holdR) on the mace waggle replay: expected back near ~18 N m (round 7 read 65-76).
+
+ROUND 9 (Dec 18 ~14:30Z): review fixes (rigid load in the body's frame; jump restart; scale<=0). NO INSTALL.
+1. test-pghcej-r7 branch: merge origin/claude/project-thread-pghcej (>= "Rigid-grip stamina in the body's frame") and origin/candidate.
+   Build (-m:4). If the build FAILS, report the compiler errors at once (send_message) and stop.
+2. Run stamina-cost\list-r9.txt (15 cases). Snap cases: confirm the log has "hsvr.turn_yaw" lines and the traced actor yaw really
+   changes by 30 deg; burn_int / stamina left for snap_rigid vs snap_old; any rigidR ang tick > 2,000 during snap_rigid (there
+   should be none: the weapon is held still). Replays + fix cases: stamina left vs round 8 (should match within run noise).
+3. docs/research/pghcej/round9.md, push, report. Keep polling.
+
+ROUND 10 (Dec 18 ~14:50Z): snap-turn fix take 2 (controller frame + restart on a turn step). NO INSTALL. Keep it short (the batch
+gate runs on copy F; use copy E, one game at a time).
+1. test-pghcej-r7: merge origin/claude/project-thread-pghcej (>= "track in the controllers' own frame") and origin/candidate. Build (-m:4).
+   If the build fails, report the errors at once.
+2. Run stamina-cost\list-r10.txt (5 cases). snap_rigid: max rigidR ang over the whole hold, and the ticks around each turn (should
+   stay near the still-hold level, ~200); burn_int vs snap_old. Mace replays + fix case: stamina left vs round 9.
+3. Append to docs/research/pghcej/round9.md as "Round 10", push, report. Keep polling.
