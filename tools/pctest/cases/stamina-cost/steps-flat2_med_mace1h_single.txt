@@ -1,0 +1,31 @@
+# stamina-cost flat round 2: med, mace1h, single; see gen_flat2.py
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.input_mode keyboard
+1.1:hsvr.pawn_set Muscle Rate 0
+1.1:hsvr.passport_set Weight 0
+1.1:hsvr.passport_set Height 0
+1.2:hsvr.player_event Set Character Height
+1.3:hsvr.pawn_call Event Gain Muscle
+1.5:hsvr.pawn_call Event Clear Sheathed Weapon Slots
+2.2:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 4
+3.5:hsvr.wait held_r = 1 3 0 weapon in the right hand
+3.6:hsvr.input Right_Guard_Axis 1 40
+3.8:hsvr.pawn_set Temperature 0
+3.9:hsvr.burn_watch
+5.8:hsvr.pawn_set Stamina 100
+5.85:hsvr.mark
+5.9:hsvr.arm_trace 0.05
+5.95:hsvr.stamina_trace 0.001
+6.00:hsvr.input Left_Mouse 10 0.25
+8.20:hsvr.input Left_Mouse -10 0.25
+10.00:hsvr.expect burn_int >= -1000000 (record) single burn_int
+10.00:hsvr.expect burn_max >= -1000000 (record) single burn_max
+10.00:hsvr.expect stamina >= -1000000 (record) single stamina
+10.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) single var:Aim_Swing_Speed
+10.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) single var:Muscle_Rate
+10.00:hsvr.expect arm_trace_tip_speed >= -1000000 (record) single arm_trace_tip_speed
+10.00:hsvr.expect arm_trace_hand_speed >= -1000000 (record) single arm_trace_hand_speed
+10.05:hsvr.stamina_trace 0
+10.2:hsvr.expect held_r = 1 still holding
+10.5:quit

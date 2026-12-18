@@ -1,0 +1,11 @@
+# dec18 review-fix: armour cases only (old dll side), per the coordinator 15:50Z
+armor__armor_own_off_on|C:\dev\hsvr-cg7trt\tools\pctest\cases\armor\steps-armor_own_off_on.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+armor__armor_strip_standing|C:\dev\hsvr-cg7trt\tools\pctest\cases\armor\steps-armor_strip_standing.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+armor__armor_strip_down|C:\dev\hsvr-cg7trt\tools\pctest\cases\armor\steps-armor_strip_down.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;pose_grab_body_let_go_cm=300
+armor__armor_shirt_off_on|C:\dev\hsvr-cg7trt\tools\pctest\cases\armor\steps-armor_shirt_off_on.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+armor__disarm_standing|C:\dev\hsvr-cg7trt\tools\pctest\cases\armor\steps-disarm_standing.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;test_room_tier=3
+armor__disarm_yield|C:\dev\hsvr-cg7trt\tools\pctest\cases\armor\steps-disarm_yield.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;test_room_tier=3;test_room_respawn=0
+armor__disarm_palm|C:\dev\hsvr-cg7trt\tools\pctest\cases\armor\steps-disarm_palm.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;test_room_tier=3
+armor__helmet_on_over|C:\dev\hsvr-cg7trt\tools\pctest\cases\armor\steps-helmet_on_over.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+armor__helmet_on_over_off|C:\dev\hsvr-cg7trt\tools\pctest\cases\armor\steps-helmet_on_over.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar;pose_hold_ignore_own_helmet=0
+armor__armet_one_hold|C:\dev\hsvr-cg7trt\tools\pctest\cases\armor\steps-armet_one_hold.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar

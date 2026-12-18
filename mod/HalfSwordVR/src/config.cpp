@@ -347,6 +347,7 @@ namespace hsvr
         flag("xr_depth", c.xr_depth);
         flag("xr_frame_synthesis", c.xr_frame_synthesis);
         flag("xr_frame_synthesis_relaxed", c.xr_frame_synthesis_relaxed);
+        flag("xr_pace_hold_late", c.xr_pace_hold_late);
         {
             // Older name: only read when it is in the file, never added.
             auto it = kv.find("require_steamvr_running");
@@ -432,6 +433,7 @@ namespace hsvr
         flag("dev_build_forget_builtin", c.dev_build_forget_builtin);
         text("dev_build_game_root", c.dev_build_game_root);
         flag("dev_overswing", c.dev_overswing);
+        flag("dev_inertia_probe", c.dev_inertia_probe);
         num("dev_fake_yaw", c.dev_fake_yaw);
         num("dev_fake_pitch", c.dev_fake_pitch);
         num("dev_fake_scale", c.dev_fake_scale);
@@ -526,6 +528,7 @@ namespace hsvr
         num("pose_stamina_scale", c.pose_stamina_scale);
         flag("pose_stamina_game_rule", c.pose_stamina_game_rule);
         flag("pose_stamina_arm_cap", c.pose_stamina_arm_cap);
+        flag("pose_stamina_rigid", c.pose_stamina_rigid);
         num("pose_stamina_cap_power", c.pose_stamina_cap_power);
         num("pose_stamina_gate", c.pose_stamina_gate);
         num("pose_stamina_fist_scale", c.pose_stamina_fist_scale);
@@ -588,6 +591,8 @@ namespace hsvr
         num("pose_stamina_torque_cap_nm", c.pose_stamina_torque_cap_nm);
         flag("pose_hold_ignore_body", c.pose_hold_ignore_body);
         flag("pose_hold_self_collision", c.pose_hold_self_collision);
+        flag("pose_free_joint_at_com", c.pose_free_joint_at_com);
+        flag("pose_hold_solver_inertia", c.pose_hold_solver_inertia);
         flag("pose_hold_ignore_own_helmet", c.pose_hold_ignore_own_helmet);
         flag("hold_blocker_log", c.hold_blocker_log);
         flag("pose_hold_hand_on_weapon", c.pose_hold_hand_on_weapon);

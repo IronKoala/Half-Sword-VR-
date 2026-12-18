@@ -1,0 +1,16 @@
+# dec18 refit med/giga r3: ini-r3 (notes r1-r3), new dll 6eb2a3f2; 1 run each (part a)
+fix-live1__med_knife_1h|steps-med_knife_1h.txt|dev_overswing=1
+fix-live1__med_axe1h_1h|steps-med_axe1h_1h.txt|dev_overswing=1
+fix-live1__med_bastard_1h|steps-med_bastard_1h.txt|dev_overswing=1
+fix-live1__med_mace2h_1h|steps-med_mace2h_1h.txt|dev_overswing=1
+fix-live1__giga_arming_1h|steps-giga_arming_1h.txt|dev_overswing=1
+fix-live1__giga_mace1h_1h|steps-giga_mace1h_1h.txt|dev_overswing=1
+fix-live1__giga_axe2h_1h|steps-giga_axe2h_1h.txt|dev_overswing=1
+fix-live1__med_pollaxe_1h|steps-med_pollaxe_1h.txt|dev_overswing=1
+fix-live1__med_bastard_2h|steps-med_bastard_2h.txt|dev_overswing=1
+fix-live1__med_mace2h_2h|steps-med_mace2h_2h.txt|dev_overswing=1
+fix-live1__giga_bastard_2h|steps-giga_bastard_2h.txt|dev_overswing=1
+fix-live1__giga_mace2h_2h|steps-giga_mace2h_2h.txt|dev_overswing=1
+fix-live1__min_axe1h_1h|steps-min_axe1h_1h.txt|dev_overswing=1
+droop1__med_axe2h_1h|steps-droop-med_axe2h_1h.txt|dev_overswing=1
+droop1__med_pollaxe_1h|steps-droop-med_pollaxe_1h.txt|dev_overswing=1

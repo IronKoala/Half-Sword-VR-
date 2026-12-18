@@ -1,0 +1,160 @@
+Thread pghcej: "Rework the stamina system with me". Joint-load fix: the mod's hold joint force (GetConstraintForce) is now
+divided by the physics SUBSTEP (frame / ceil(frame/5 ms)), not the frame, so N and N m read the real load (they read 1/3 at
+72 fps, 1/7 at 30). This changes the stamina arm cap (arm_part) and so the hold burn. Findings to HSVR-Private\stamina-cost-dec14\
+(private). In the repo only plain-words results (docs/research/pghcej/; check_private.py must pass).
+
+PC RULES (every round): never run tests or builds while Matthew's own Half Sword is open (check processes; SteamVR/B&S don't
+block). Only ONE test game at a time across all threads: check for other HalfSword test processes first and wait while one runs.
+No from-scratch builds, no unbounded -m: reuse an existing build folder (copy/hardlink an idle C:\dev\hsvr-* tree, e.g.
+C:\dev\hsvr-c6c8qm, to C:\dev\hsvr-pghcej; if deps\RE-UE4SS is a junction remove it non-recursively) and cap msbuild at -m:4.
+Back up the current save before each test run and restore exactly that one. His ini read-only: every run uses -BaseIni <his ini>.
+
+ROUND 1: A/B, no install.
+1. Build the branch tip (claude/project-thread-pghcej; >= 92505710). Record dll SHA1. Stage HSVR-Private\main.dll.pghcej-<commit8>.
+2. Run tools\pctest\cases\stamina-cost\list-fix.txt on one free copy (run-suite.ps1 -Copy C:\HSTest\<X> -BaseIni <his ini>)
+   TWICE: -Dll = the installed dll (expect SHA1 522994A9, c6c8qm d79aaf18; if different, use what is installed and say so), then
+   -Dll = the new build. Then once tools\pctest\cases\stamina-cost\list-trace.txt VR cases only (trace_vr_*) on the new build.
+3. Table per case x dll: hold/single/flurry burn_int, burn_max, stamina, hold_n_r, Aim_Swing_Speed, tip speed, fps. Plus from
+   the logs per case: the "Stamina: ..." lines' joint N / N m and "bounded"/arm-cap figures (quote 3 lines per dll per case),
+   count of HoldSpike lines per dll. Still hold: hold_n_r against the weapon's weight (arming 1.56 kg = 15.3 N, mace 1.68 kg =
+   16.5 N): new should be ~1x weight, old ~1/3. Flat reference (true flat, flat2 round, 4 s nonstop waggle, bar at the end):
+   med mace 0-15, med arming 83, min arming ~98, giga 100; single cuts free; sweeps 88-100.
+4. Write docs/research/pghcej/round1.md (plain words + tables), push to the branch, report to the thread (send_message to the
+   session that started you). Keep polling this file (git fetch origin claude/project-thread-pghcej every ~3 min, up to 3 hours)
+   for a new ROUND / INSTALL GO line at the end.
+
+INSTALL: not yet. Wait for a line "INSTALL GO" at the end of this file (the thread asks the coordinator for the slot). Then:
+merge the latest installed branch named there, push, rebuild (-m:4), quick check stamina-cost vr_med_arming once, Half Sword
+(his) closed, back up dll + save to HSVR-Private\backup-<UTC>-install-pghcej-<commit8>, copy main.dll only, ini untouched.
+Standing authorization: cmsg_012c7x7KzMrWFVtPD6fDQyFg196K2TmCWCAexke7QbSFrf. Report "installed <SHA1> <CRC> <commit>".
+
+INSTALL GO (coordinator 07:47Z, slot is ours once the A/B passes): latest installed = 522994A9 (CRC 6E84A959) = claude/project-thread-c6c8qm
+d79aaf18, already merged into this tip (verify: git merge-base --is-ancestor d79aaf18 HEAD). Install ONLY if ROUND 1 passes:
+(a) the new build crashed no case; (b) still-hold hold_n_r on the new build is 0.7-1.5x the weapon's weight; (c) for every case,
+the stamina left after the flurry on the new build is no FURTHER from the flat reference than the installed build's (or within 10
+points of it). If it fails, report the numbers and do NOT install. If the installed dll is no longer 522994A9, merge that thread's
+branch, push, rebuild, then install. Then the INSTALL steps above. Report "installed <SHA1> <CRC> <commit>".
+
+UPDATE 07:57Z: stuck-sword round 2 (claude/project-thread-c6c8qm 0edbfaa6) is being installed by its thread now; this tip
+already merges 0edbfaa6. Build/A-B from this tip (if round 1 built an older tip, rebuild before installing; the A/B result
+stands). For INSTALL: the expected installed dll is then c6c8qm 0edbfaa6's (whatever SHA1 its thread reports; check the
+newest HSVR-Private\backup-*-install-c6c8qm-0edbfaa* folder), not 522994A9. Wait until that install has finished (its backup
+folder exists and the Mods main.dll changed) before installing ours.
+
+UPDATE 08:03Z (coordinator): c6c8qm install done. Latest installed = a92b5c31 (CRC 553932A3) = claude/project-thread-c6c8qm
+6bfa8542, merged into this tip. Expected installed dll at INSTALL time = a92b5c31 (if you already A/B'd against 522994A9, that
+A/B stands: c6c8qm's change is stuck swords, not stamina). Build THIS tip for install. Slot is ours.
+
+ROUND 2 (08:40Z): the mace drop is the arm cap (arm_part) clipping the now-correct torque to the hold's WRITTEN turn cap, while the
+installed hold drive is really 5-10x stronger than written (weight thread cg7trt found Chaos inertia conditioning from the mod's
+collision-only joints at his root; their fix d1885aaa/cdfeb627 puts those joints at the item's centre of mass and converts the
+drives with the solver's inertia, so the drive's real cap = written). Only the combination is meaningful. NO INSTALL this round.
+1. In C:\dev\hsvr-pghcej make a LOCAL test branch (do not push it): git checkout -B test-pghcej-cg7trt origin/claude/project-thread-pghcej;
+   git merge --no-edit origin/claude/project-thread-cg7trt (expect >= cdfeb627). If it conflicts, abort and report the files.
+   Build (-m:4). Stage HSVR-Private\main.dll.pghcej+cg7trt-<commit8>; record SHA1.
+2. On one free copy, his ini as -BaseIni, with that combo dll: run stamina-cost\list-fix.txt, then stamina-cost\list-fix-nocap.txt
+   (same cases, pose_stamina_arm_cap=0). Also list-fix-nocap.txt once on C19DA2FB (my fix alone, cap off).
+3. Same table as round 1 (hold/single/flurry, stamina left vs flat: min arming ~98, med arming 83, giga 100, med mace 0-15), plus
+   per case: flurry tip speed, the "Stamina:" lines' N m against the turn cap, how many ticks were "bounded by his arm's caps",
+   and HoldSpike count. Write docs/research/pghcej/round2.md on claude/project-thread-pghcej (not the test branch), push, report.
+   Wait for other test games to close first (one test game at a time). Then keep polling this file.
+
+ROUND 3 (10:05Z): step 3 of Matthew's approved plan, drop the compensations tuned to the inflated flat (x3 scale, gate 0, give-back).
+Same combo dll 01E136AB (test branch 0229fa10), same copy, his ini as -BaseIni (overrides are on the case lines; his ini stays
+untouched). NO INSTALL. Run in this order: stamina-cost\list-r3a.txt (cap off, scale 1, gate 10), list-r3b.txt (+ no give-back,
+pose_stamina_cap_power=0), list-r3c.txt (cap on, scale 1, gate 10). The weight thread holds the slot for us; one game at a time.
+Same table as round 2 (stamina left after the flurry vs flat: min arming ~98, med arming 83, giga 100, med mace 0-15; also hold and
+single-cut burn, which must stay near free), plus the Stamina: lines' share of force vs torque per case. docs/research/pghcej/round3.md,
+push, report. Then keep polling.
+
+INSTALL CANCELLED (10:16Z, Matthew's new install rules): do NOT install anything from this queue, even if a round passes. Installs
+now go in batches through a candidate branch the coordinator sets up. Finish ROUND 3 (test-only), report, keep polling.
+
+ROUND 4 (10:45Z): same weapon motion in flat and VR. Rounds 1-3 compared a flat mouse waggle (weapon turning 700-900 deg/s) with
+the VR rig's arm_move 28 flurry (weapon turning 13-151 deg/s), so they are not the same motion. NO INSTALL. One game at a time:
+the weight thread runs flat reference games first; wait for no Half Sword running.
+1. Rebuild the LOCAL test branch: git checkout test-pghcej-cg7trt; git merge --no-edit origin/claude/project-thread-pghcej
+   (>= 66d9901d) and origin/claude/project-thread-cg7trt (latest). Build (-m:4). Record SHA1; stage
+   HSVR-Private\main.dll.pghcej+cg7trt-<commit8>.
+2. Stage A: run stamina-cost\list-replay-a.txt (8 flat cases) with that dll, his ini as -BaseIni. Each case's log must have
+   StaminaTrace lines with "pose actor=...; weapon=...;". For each case run
+   py -I tools\replay\weapon_to_ctl.py <case log> HSVR-Private\stamina-cost-dec14\tracks\<size>_<weapon>_<pattern>.csv --lead 0.5 --tail 1
+   (e.g. a__flat2_med_mace1h_waggle -> med_mace1h_waggle.csv). Quote each script's one-line output (ticks, weapon turn deg/s).
+3. Stage B: run stamina-cost\list-replay-b.txt (32 VR cases) with the same dll. Check each log has "hsvr.weapon_replay: weapon ...
+   sits ..." and the weapon really followed: from its StaminaTrace weapon poses, weapon turn deg/s mean/p90 per case (same as the
+   script prints; run weapon_to_ctl.py on the VR log into a scratch file to get it) against the flat case's.
+4. Table per cell x pattern: flat (stage A) vs VR 'his' vs VR 'r3a': stamina left, burn_int, burn_max, tip speed, weapon turn deg/s
+   mean/p90, fps. Plus per VR case 3 "Stamina:" lines (joint N, N m). docs/research/pghcej/round4.md, push, report. Keep polling.
+
+ROUND 5 (11:25Z): per tick, does the VR hold joint carry what the flat hand joint carries on the same weapon path? NO INSTALL.
+One game at a time (the safe-install gate proof on copy F may be running: wait for it).
+1. LOCAL test branch: git checkout test-pghcej-cg7trt; git merge --no-edit origin/claude/project-thread-pghcej (>= the commit adding
+   compare_replay.py) and origin/claude/project-thread-cg7trt (latest). Build (-m:4). Record SHA1, stage as before.
+2. Run stamina-cost\list-replay-r5.txt (16 VR cases, 1 run) with that dll, his ini as -BaseIni. Each log's StaminaTrace lines
+   must have "holdR lin=... ang=... capped=...".
+3. Per cell x pattern: py -I tools\replay\compare_replay.py <r4a flat log of that cell> <r5his log> <r5r3a log> --from 0.5 --to 4.5
+   Paste every output (one table per cell) into docs/research/pghcej/round5.md, plus for each cell 10 consecutive ticks around the
+   flat log's biggest jointR ang and the VR log's ticks at the same t (lin, ang, turn, hand_burn). Push, report. Keep polling.
+
+ROUND 6 (11:50Z): analysis + game listing reading only, NO test games, NO install. Findings in HSVR-Private\stamina-cost-dec14\r6\
+(listing quotes stay private); plain words + numbers in docs/research/pghcej/round6.md.
+1. Flat giga's non-hand cost: in the r4a flat logs (all 8, giga first), mean and p90 over the traced stretch of EVERY variable the
+   StaminaTrace line carries (all stamina/burn/swing vars, Lawnmower Rate etc.). Say which term makes flat giga's Stamina Burn 86/41
+   when its hand burn is 2-4 (e.g. Stamina Burn Lower Body, Stamina Burn Dodge, Control Rotation Z Additional's term, or the swing
+   term's armour part). If the term's source isn't in the trace, find in the game listing what feeds it.
+2. Physics check: rerun compare_replay.py (pghcej tip: now has --inertia, vector alpha, ang_nm, ia_nm) per cell on the r4a flat
+   log + r5his + r5r3a logs, --from 0.5 --to 4.5, with --inertia = arming 0.0445, mace1h 0.1018 (kg m^2 about the game grip).
+   Table per cell: flat ang_nm vs ia_nm, VR ang_nm vs ia_nm (ratios). Question: which side's joint torque matches what the
+   weapon's own motion needs (I x alpha, plus the weapon's weight about the grip: arming ~1.56 kg x 9.81 x COM offset 0.093 m,
+   mace 1.68 x 9.81 x 0.428 m)?
+3. Game listing: how the flat game holds a weapon on PhysicsConstraint R Hand (the BP that attaches a picked-up weapon: which bodies,
+   bone names, constraint frames / where the pivot sits on the weapon and on the hand, linear/angular motion locked or limited,
+   drives, projection, any SetConstraintReferenceFrame / SetConstraintReferencePosition). Then the mod's hold joint set-up (bs_drive_joint
+   and where it is made: made_at / joint_in_item). Say whether both joints report GetConstraintForce about the same point on the
+   weapon. Quote listing lines privately; in the repo only plain words.
+Push round6.md, report. Keep polling.
+
+ROUND 7 (Dec 18 13:10Z): Matthew chose "Charge like flat's rigid grip" (card 2026-12-18 12:43Z). pose_stamina_rigid (code default 1)
+is on claude/project-thread-pghcej. NO INSTALL (batch install rules). One game at a time; never while his Half Sword is open.
+1. LOCAL test branch: git checkout -B test-pghcej-r7 origin/candidate; git merge --no-edit origin/claude/project-thread-pghcej
+   (>= the "charge a held weapon what flat's rigid grip would carry" commit). Build (-m:4). Record SHA1; stage
+   HSVR-Private\main.dll.pghcej-r7-<commit8>.
+2. Run stamina-cost\list-r7.txt (24 cases) with that dll, his ini as -BaseIni (no overrides: the rigid rule ignores his x3/gate 0).
+   Check the Stamina: lines say "rigid grip load" and the trace has "rigidR lin=... ang=...".
+3. Per replay cell: py -I tools\replay\compare_replay.py <r4a flat log> <r7a log> <r7b log> --from 0.5 --to 4.5 --inertia <arming
+   0.0445 / mace1h 0.1018>. Table: stamina left flat (r4a) vs r7a/r7b vs round 4 'his'; burn_int; rig_ang vs flat ang (mean, p90, peak);
+   hand_burn VR vs flat. Plus the list-fix cases: hold / single / flurry stamina left and burn (hold and single must stay ~free).
+4. Real controller noise: from his newest playtest replay capture that has a one-hand sword or mace held (HSVR-Private playtest
+   folders), cut ~8 s where he holds still then swings (tools\replay\ctl_track.py <replay.csv> <out.csv> --from S --to S) and run one
+   VR case (copy steps-vr_med_arming.txt's set-up, then hsvr.ctl_replay <track> 0.5 for 8 s with hsvr.stamina_trace 0.001) on the
+   r7 dll with pose_stamina_rigid=1 and once with =0. Report burn while still vs while swinging (noise must not make holding cost).
+5. docs/research/pghcej/round7.md, push, report. Keep polling.
+
+ROUND 8 (Dec 18 ~14:00Z): hitch fix for the rigid rule. NO INSTALL. Same rules (one game at a time, his ini as -BaseIni).
+1. test-pghcej-r7 branch: git merge --no-edit origin/claude/project-thread-pghcej (>= the "two frames' mean span" commit) and
+   origin/candidate (latest). Build (-m:4), record SHA1, stage HSVR-Private\main.dll.pghcej-r8-<commit8>.
+2. Run stamina-cost\list-r7.txt again (24 cases). Same tables as round 7 sections 1 and 4. For every case: the 5 biggest rigidR ang
+   ticks with that tick's and the previous tick's frame time (StaminaTrace's "(x.xx s)"); say whether any spike > 20,000 follows
+   an uneven frame pair (it should not any more).
+3. From the r4a FLAT logs (no new games): per arming and mace cell, mean of Stamina Burn Swing R vs Stamina Burn Swing L and of
+   jointL lin/ang (the empty left hand). How much of flat's med/min arming cost is the empty left hand (round 6 found it was all of
+   giga's)?
+4. docs/research/pghcej/round8.md, push, report. Keep polling.
+ROUND 8 note (13:50Z): origin/candidate is now >= c2a28fba (includes cg7trt's inertia fix); make sure the r8 build has it. Also report
+the hold joint's own torque (compare_replay ang_nm of holdR) on the mace waggle replay: expected back near ~18 N m (round 7 read 65-76).
+
+ROUND 9 (Dec 18 ~14:30Z): review fixes (rigid load in the body's frame; jump restart; scale<=0). NO INSTALL.
+1. test-pghcej-r7 branch: merge origin/claude/project-thread-pghcej (>= "Rigid-grip stamina in the body's frame") and origin/candidate.
+   Build (-m:4). If the build FAILS, report the compiler errors at once (send_message) and stop.
+2. Run stamina-cost\list-r9.txt (15 cases). Snap cases: confirm the log has "hsvr.turn_yaw" lines and the traced actor yaw really
+   changes by 30 deg; burn_int / stamina left for snap_rigid vs snap_old; any rigidR ang tick > 2,000 during snap_rigid (there
+   should be none: the weapon is held still). Replays + fix cases: stamina left vs round 8 (should match within run noise).
+3. docs/research/pghcej/round9.md, push, report. Keep polling.
+
+ROUND 10 (Dec 18 ~14:50Z): snap-turn fix take 2 (controller frame + restart on a turn step). NO INSTALL. Keep it short (the batch
+gate runs on copy F; use copy E, one game at a time).
+1. test-pghcej-r7: merge origin/claude/project-thread-pghcej (>= "track in the controllers' own frame") and origin/candidate. Build (-m:4).
+   If the build fails, report the errors at once.
+2. Run stamina-cost\list-r10.txt (5 cases). snap_rigid: max rigidR ang over the whole hold, and the ticks around each turn (should
+   stay near the still-hold level, ~200); burn_int vs snap_old. Mace replays + fix case: stamina left vs round 9.
+3. Append to docs/research/pghcej/round9.md as "Round 10", push, report. Keep polling.

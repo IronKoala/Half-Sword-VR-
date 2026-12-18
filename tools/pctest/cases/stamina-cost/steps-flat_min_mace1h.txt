@@ -1,0 +1,69 @@
+# stamina-cost: flat, min Willie (sliders -1), mace1h; see gen.py
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.input_mode keyboard
+1.1:hsvr.pawn_set Muscle Rate -1
+1.1:hsvr.passport_set Weight -1
+1.1:hsvr.passport_set Height -1
+1.2:hsvr.player_event Set Character Height
+1.3:hsvr.pawn_call Event Gain Muscle
+1.5:hsvr.pawn_call Event Clear Sheathed Weapon Slots
+2.2:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 4
+3.5:hsvr.wait held_r = 1 3 0 weapon in the right hand
+3.6:hsvr.input Right_Guard_Axis 1 40
+3.8:hsvr.pawn_set Temperature 0
+3.9:hsvr.burn_watch
+4.00:hsvr.pawn_set Stamina 100
+4.02:hsvr.mark
+4.04:hsvr.arm_trace 0.05
+14.00:hsvr.expect burn_int >= -1000000 (record) hold burn_int
+14.00:hsvr.expect burn_max >= -1000000 (record) hold burn_max
+14.00:hsvr.expect stamina >= -1000000 (record) hold stamina
+14.00:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) hold var:Aim_Swing_Speed
+14.00:hsvr.expect var:Muscle_Rate >= -1000000 (record) hold var:Muscle_Rate
+14.00:hsvr.expect arm_trace_tip_speed >= -1000000 (record) hold arm_trace_tip_speed
+14.00:hsvr.expect arm_trace_hand_speed >= -1000000 (record) hold arm_trace_hand_speed
+14.00:hsvr.expect hold_n_r >= -1000000 (record) hold hold_n_r
+14.20:hsvr.pawn_set Stamina 100
+14.22:hsvr.mark
+14.24:hsvr.arm_trace 0.05
+14.30:hsvr.input Left_Mouse 10 0.25
+16.50:hsvr.input Left_Mouse -10 0.25
+18.70:hsvr.input Left_Mouse 10 0.25
+20.90:hsvr.input Left_Mouse -10 0.25
+23.10:hsvr.input Left_Mouse 10 0.25
+25.30:hsvr.expect burn_int >= -1000000 (record) single burn_int
+25.30:hsvr.expect burn_max >= -1000000 (record) single burn_max
+25.30:hsvr.expect stamina >= -1000000 (record) single stamina
+25.30:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) single var:Aim_Swing_Speed
+25.30:hsvr.expect var:Muscle_Rate >= -1000000 (record) single var:Muscle_Rate
+25.30:hsvr.expect arm_trace_tip_speed >= -1000000 (record) single arm_trace_tip_speed
+25.30:hsvr.expect arm_trace_hand_speed >= -1000000 (record) single arm_trace_hand_speed
+25.30:hsvr.expect hold_n_r >= -1000000 (record) single hold_n_r
+27.30:hsvr.pawn_set Stamina 100
+27.32:hsvr.mark
+27.34:hsvr.arm_trace 0.05
+27.40:hsvr.input Left_Mouse 10 0.25
+27.70:hsvr.input Left_Mouse -10 0.25
+28.00:hsvr.input Left_Mouse 10 0.25
+28.30:hsvr.input Left_Mouse -10 0.25
+28.60:hsvr.input Left_Mouse 10 0.25
+28.90:hsvr.input Left_Mouse -10 0.25
+29.20:hsvr.input Left_Mouse 10 0.25
+29.50:hsvr.input Left_Mouse -10 0.25
+29.80:hsvr.input Left_Mouse 10 0.25
+30.10:hsvr.input Left_Mouse -10 0.25
+30.40:hsvr.input Left_Mouse 10 0.25
+30.70:hsvr.input Left_Mouse -10 0.25
+31.00:hsvr.input Left_Mouse 10 0.25
+31.30:hsvr.input Left_Mouse -10 0.25
+31.40:hsvr.expect burn_int >= -1000000 (record) flurry burn_int
+31.40:hsvr.expect burn_max >= -1000000 (record) flurry burn_max
+31.40:hsvr.expect stamina >= -1000000 (record) flurry stamina
+31.40:hsvr.expect var:Aim_Swing_Speed >= -1000000 (record) flurry var:Aim_Swing_Speed
+31.40:hsvr.expect var:Muscle_Rate >= -1000000 (record) flurry var:Muscle_Rate
+31.40:hsvr.expect arm_trace_tip_speed >= -1000000 (record) flurry arm_trace_tip_speed
+31.40:hsvr.expect arm_trace_hand_speed >= -1000000 (record) flurry arm_trace_hand_speed
+31.40:hsvr.expect hold_n_r >= -1000000 (record) flurry hold_n_r
+31.6:hsvr.expect held_r = 1 still holding
+32.0:quit

@@ -1,0 +1,18 @@
+11:04:01Z counted 0/8, left 8
+chunk 1: droop1__min_axe2h_1h, droop1__min_mace2h_1h, droop1__min_pollaxe_1h, droop1__min_mace1h_1h, fix-live1__min_axe1h_1h, fix-live1__min_mace1h_1h, fix-live1__min_axe2h_2h, fix-live1__min_mace2h_2h
+  droop1__min_axe2h_1h                     shared  pass      pass 21 fail 0   27 s spawn 722 1001 fps 72
+  droop1__min_mace2h_1h                    shared  pass      pass 21 fail 0   32 s spawn 722 442 fps 72
+  droop1__min_pollaxe_1h                   shared  SLOW      pass 21 fail 0   37 s spawn 482 958 fps 34.4
+  droop1__min_mace1h_1h                    shared  pass      pass 21 fail 0   33 s spawn 923 927 fps 72
+  fix-live1__min_axe1h_1h                  shared  pass      pass 19 fail 0   33 s spawn 433 708 fps 72
+  fix-live1__min_mace1h_1h                 shared  pass      pass 19 fail 0   33 s spawn 945 490 fps 72
+  fix-live1__min_axe2h_2h                  shared  FAIL      pass 18 fail 1   33 s spawn 722 1001 fps 72
+  fix-live1__min_mace2h_2h                 shared  pass      pass 19 fail 0   33 s spawn 1010 708 fps 70.3
+  SLOW (game below 65 fps, not counted): droop1__min_pollaxe_1h
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec14-refit\r1\chunk1\results.csv
+11:19:25Z counted 7/8, left 1
+chunk 2: droop1__min_pollaxe_1h
+  droop1__min_pollaxe_1h                   shared  pass      pass 21 fail 0   27 s spawn 433 708 fps 71.9
+  all done in 1 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec14-refit\r1\chunk2\results.csv
+11:20:29Z counted 8/8, left 0
+quiet ladder done

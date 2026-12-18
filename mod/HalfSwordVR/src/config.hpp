@@ -34,6 +34,10 @@ namespace hsvr
         // 1 = also ask SteamVR to let the game run at a lower rate while frame synthesis fills in (more time per frame,
         // like a locked half-rate spacewarp). 0 = SteamVR decides.
         bool xr_frame_synthesis_relaxed = false;
+        // 1 = a new picture whose own headset frame was already used up (one frame ended without its picture, e.g. after
+        // a long hitch) is held back once so the next picture goes out on its own frame again. Without it pictures can
+        // stay one frame late until a level load (Dec 14). 0 = off (counted in the log's Pacing lines only).
+        bool xr_pace_hold_late = false;
         // Older name of the same switch: require_steamvr_running=0 is the same as vr_auto=0.
         bool require_steamvr_running = true;
         // Unknown game build warning (game_build.cpp): 1 = check which Half Sword build runs (Steam build id, else the exe's
@@ -265,6 +269,9 @@ namespace hsvr
         // Tests of the unknown-build note: ignore the built-in tested-build list / read the Steam manifest as if the game lived here.
         bool dev_build_forget_builtin = false;
         std::string dev_build_game_root = "";
+        // dev_inertia_probe (tests, logs only): each held weapon's Chaos particle as the solver has it (InvI, the engine's
+        // inertia conditioning, bounds, every joint on it) on pickup and once a second ("InertiaProbe:"). Changes nothing.
+        bool dev_inertia_probe = false;
         bool dev_overswing = false; // tests: measure the weapon's overswing past the hand after the hand stops sharply (hsvr.expect over_*); changes nothing
         double dev_fake_yaw = 0.0;
         double dev_fake_pitch = 0.0;
@@ -490,6 +497,11 @@ namespace hsvr
         // speed, fat, temperature and armour factors and regenerates as usual.
         bool pose_stamina_game_rule = true; // hold burn = the game's own factors x pose_stamina_scale (no size-gain discount, no tier x)
         bool pose_stamina_arm_cap = true; // hold burn reads at most what the arm's drive may apply (its pull / turn caps)
+        // Matthew 2026-12-18 "Charge like flat's rigid grip": a held weapon's hand burn is read off the load a rigid hand-to-weapon
+        // lock (flat's hand joint) would carry to move it as your controller asks (mass x acceleration against gravity, inertia x turn
+        // change, about the grip), then the game's own rule: x0.01 x Muscle Rate x twist, gate 10, no scale, no give-back, no arm cap.
+        // 0 = the hold joint's own load with pose_stamina_scale / gate / cap give-back / arm cap (before Dec 18). Fists unchanged.
+        bool pose_stamina_rigid = true;
         double pose_stamina_cap_power = 3.0; // while the swing cap holds a weaker Willie: hold burn x (1 / pose_swing_cap_scale)^this (0 = off)
         double pose_stamina_scale = 4.0; // Matthew 2026-11-21: 12 was far too much in play (one swing emptied the bar), back to 4
         // The game keeps a hand burn only from 10 up. Its hand joint is spiky (flat runs 2026-11-21: 30%
@@ -686,6 +698,16 @@ namespace hsvr
         // arm; OFF (0, B&S's own default) = it ignores his whole body but the feet and the free hand. With 1, a two-handed polearm pushed
         // into his own body rests on it, as in B&S (PC run 2026-11-24 bshold-t2blk: pulled 40-58 cm off both hands against calf/spine).
         bool pose_hold_self_collision = true;
+        // 1: the mod's collision-only joints (held item vs his arm, capsule, armour) are made at the item's centre of mass, not
+        // at his root. Chaos's inertia conditioning counts every joint point on a body, and at his root they made a held weapon
+        // turn as if 7-11x heavier across its handle (Dec 14 probe), so the hold drive was 5-10x stronger than set. The joint's
+        // other end goes on that body's own centre of mass too (his bone, a foe's piece), so the pair adds nothing to either
+        // body's inertia; both are one fix and share this key. 0 = old (both ends at his root).
+        bool pose_free_joint_at_com = true;
+        // 1: the hold's drives are converted with the held item's inertia as the physics solver has it (its particle's
+        // conditioned inverse inertia, read each 0.5 s), not the mod's estimate (largest principal value taken as across: 2-4x
+        // the real cross inertia on these weapons). Falls back to the estimate when it can't be read. 0 = the estimate.
+        bool pose_hold_solver_inertia = true;
         // While held, his visible hand sits on the weapon (1): when the weapon is stopped by something,
         // the hand stays on it instead of going on with your controller. It eases from following the
         // controller to sitting on the weapon as the weapon falls 1 to pose_hold_blocked_from_cm behind.

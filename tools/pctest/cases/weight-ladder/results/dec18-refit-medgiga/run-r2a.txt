@@ -1,0 +1,23 @@
+16:10:08Z counted 0/15, left 15
+chunk 1: fix-live1__med_knife_1h, fix-live1__med_axe1h_1h, fix-live1__med_bastard_1h, fix-live1__med_mace2h_1h, fix-live1__giga_arming_1h, fix-live1__giga_mace1h_1h, fix-live1__giga_axe2h_1h, fix-live1__med_pollaxe_1h
+  fix-live1__med_knife_1h                  shared  pass      pass 19 fail 0   27 s spawn 1010 708 fps 72
+  fix-live1__med_axe1h_1h                  shared  pass      pass 19 fail 0   33 s spawn 945 490 fps 72
+  fix-live1__med_bastard_1h                shared  pass      pass 19 fail 0   33 s spawn 722 1001 fps 72
+  fix-live1__med_mace2h_1h                 shared  pass      pass 19 fail 0   33 s spawn 923 927 fps 72
+  fix-live1__giga_arming_1h                shared  pass      pass 19 fail 0   33 s spawn 433 708 fps 71.8
+  fix-live1__giga_mace1h_1h                shared  pass      pass 19 fail 0   33 s spawn 460 477 fps 72
+  fix-live1__giga_axe2h_1h                 shared  pass      pass 19 fail 0   33 s spawn 1010 708 fps 72
+  fix-live1__med_pollaxe_1h                shared  pass      pass 19 fail 0   32 s spawn 460 477 fps 71.5
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec18-refit-medgiga\r2a\chunk1\results.csv
+16:15:00Z counted 8/15, left 7
+chunk 2: fix-live1__med_bastard_2h, fix-live1__med_mace2h_2h, fix-live1__giga_bastard_2h, fix-live1__giga_mace2h_2h, fix-live1__min_axe1h_1h, droop1__med_axe2h_1h, droop1__med_pollaxe_1h
+  fix-live1__med_bastard_2h                shared  pass      pass 19 fail 0   28 s spawn 1010 708 fps 72
+  fix-live1__med_mace2h_2h                 shared  pass      pass 19 fail 0   34 s spawn 482 958 fps 72
+  fix-live1__giga_bastard_2h               shared  pass      pass 19 fail 0   34 s spawn 722 442 fps 71.5
+  fix-live1__giga_mace2h_2h                shared  pass      pass 19 fail 0   33 s spawn 460 477 fps 72
+  fix-live1__min_axe1h_1h                  shared  pass      pass 19 fail 0   33 s spawn 722 442 fps 72
+  droop1__med_axe2h_1h                     shared  pass      pass 21 fail 0   33 s spawn 722 1001 fps 72
+  droop1__med_pollaxe_1h                   shared  pass      pass 21 fail 0   33 s spawn 722 1001 fps 72
+  all done in 4 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec18-refit-medgiga\r2a\chunk2\results.csv
+16:19:23Z counted 15/15, left 0
+quiet ladder done

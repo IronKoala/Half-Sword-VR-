@@ -1,0 +1,6 @@
+# dec18 refit med/giga r5: ini-r5, dll 76b4b966; 5 cells, run 2
+fix-live2__med_mace1h_1h|steps-med_mace1h_1h.txt|dev_overswing=1
+fix-live2__med_mace2h_1h|steps-med_mace2h_1h.txt|dev_overswing=1
+fix-live2__giga_axe2h_1h|steps-giga_axe2h_1h.txt|dev_overswing=1
+fix-live2__giga_mace2h_1h|steps-giga_mace2h_1h.txt|dev_overswing=1
+fix-live2__giga_pollaxe_1h|steps-giga_pollaxe_1h.txt|dev_overswing=1

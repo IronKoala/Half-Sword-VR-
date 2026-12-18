@@ -626,6 +626,7 @@ namespace
     void leg_guard_tick(UObject* pawn, UObject* mesh, const hsvr::Config& cfg);
     void shoulder_slot_tick(UObject* pawn, UObject* mesh, const hsvr::Config& cfg);
     void lamp_probe_tick(UObject* pawn);
+    void inertia_probe_tick();
     void chain_watch_tick(UObject* pawn);
     bool hold_joint_state(int side, UObject* weapon, hsvr::Vec3& sphere_p, hsvr::Quat& sphere_r, hsvr::Vec3& held_l);
     double g_slot_moved = 0.0, g_slot_speed = 0.0; // test: the back-slot item's move (cm) and speed (m/s) against his chest since hsvr.mark
@@ -3421,14 +3422,30 @@ namespace
     }
 
     bool xbow_test_grip(int side, hsvr::Vec3& grip, hsvr::Quat& grip_rot);
+    // Each controller's grip pose as the hold got it this tick (world), for the stamina trace's pose line (tools/replay/
+    // weapon_to_ctl.py turns the flat game's weapon path into a controller track for hsvr.ctl_replay).
+    hsvr::Vec3 g_trace_grip_p[2];
+    hsvr::Quat g_trace_grip_q[2];
+    bool g_trace_grip_ok[2] = {false, false};
+    // Each hand's hold joint as read this tick (game units, like the flat hand joint's GetConstraintForce), before and after the
+    // arm cap (arm_part), and when; for the stamina trace's per-tick flat vs VR comparison.
+    double g_trace_hold_raw[2][2] = {}, g_trace_hold_cap[2][2] = {}, g_trace_hold_t[2] = {-1.0, -1.0};
+    double g_trace_rigid[2][2] = {}, g_trace_rigid_t[2] = {-1.0, -1.0}; // pose_stamina_rigid's load (game units), lin / ang
     // Test aid hsvr.ctl_replay <track file> [blend s] / off: both pretend controllers play back Matthew's own recorded motion,
     // in his body's frame (position from the actor, yaw only), looped. A track is a replay capture cut down by
     // tools/replay/ctl_track.py (t, actor x y z yaw, then each hand's controller x y z qx qy qz qw, world). Made for two-hand
     // jitter (playtest 2026-11-23 19:00Z), which the rig's smooth made-up paths never showed.
+    // hsvr.weapon_replay <track file> [blend s] / off: the same track format, but its right columns are a held WEAPON's pose
+    // (its BaseMesh, as the stamina trace logs it in the flat game; tools/replay/weapon_to_ctl.py). On start the right controller's
+    // grip is put where it must be for the hold to carry that weapon along the recorded path (the weapon's pose in the grip's frame,
+    // measured that tick); the left hand stays on the rig's path. For comparing flat and VR cost on the same weapon motion.
     struct CtlTrack
     {
         std::vector<std::array<double, 19>> rows; // t, ax, ay, az, yaw, l(7), r(7)
         bool on = false;
+        bool weapon = false, rel_set = false; // weapon_replay: right columns are the weapon; its pose in the grip's frame
+        hsvr::Vec3 rel_p;
+        hsvr::Quat rel_q;
         double start = -1.0, blend = 0.5;
         hsvr::Vec3 from_p[2];
         hsvr::Quat from_q[2];
@@ -3550,11 +3567,26 @@ namespace
         g_ctl_track = t;
         return true;
     }
+    UObject* held_weapon_of(int side);
     void ctl_track_grip(int side, hsvr::Vec3& grip, hsvr::Quat& grip_rot)
     {
         using namespace hsvr;
         CtlTrack& t = g_ctl_track;
         if (!t.on || !g_pose.pawn) return;
+        if (t.weapon && side == 0) return;
+        if (t.weapon && !t.rel_set)
+        {
+            UObject* w = held_weapon_of(1);
+            UObject* wb = w ? object_property(w, STR("BaseMesh")) : nullptr;
+            if (!wb) return; // nothing held yet: the rig keeps the hand
+            Quat gi = grip_rot.inverse();
+            t.rel_p = gi.rotate(component_location(wb) - grip);
+            t.rel_q = (gi * component_rotation(wb)).normalized();
+            t.rel_set = true;
+            t.start = now_seconds();
+            HSVR_LOG("Script: hsvr.weapon_replay: weapon %ls sits %.1f, %.1f, %.1f cm in the grip's frame", w->GetName().c_str(), t.rel_p.x, t.rel_p.y,
+                     t.rel_p.z);
+        }
         double now = now_seconds();
         double t0 = t.rows.front()[0], len = t.rows.back()[0] - t0;
         if (len <= 0.0) return;
@@ -3582,6 +3614,11 @@ namespace
         Quat yaw_now = quat_from_yaw_deg(rc.vec().y);
         Vec3 p = actor_location(g_pose.pawn) + yaw_now.rotate(lp);
         Quat q = (yaw_now * lq).normalized();
+        if (t.weapon) // p, q are where the weapon goes: the grip that carries it there
+        {
+            q = (q * t.rel_q.inverse()).normalized();
+            p = p - q.rotate(t.rel_p);
+        }
         // Eased in from wherever the rig had the hand over the first blend seconds.
         if (!t.from_set[side]) t.from_p[side] = grip, t.from_q[side] = grip_rot, t.from_set[side] = true;
         double e = t.blend > 0.0 ? (std::min)(1.0, (now - t.start) / t.blend) : 1.0;
@@ -4206,6 +4243,7 @@ namespace
             cur[side] = cur[side] + (next[side] - cur[side]) * 0.5;
             grip = grip + cur[side];
         }
+        g_trace_grip_p[side] = grip, g_trace_grip_q[side] = grip_rot, g_trace_grip_ok[side] = true;
         // A badly hurt arm: the controller no longer places it (it hangs, or flops when dislocated).
         bool limp = false;
         g_inj.ctrl[side] = grip + grip_rot.rotate({cfg.pose_wrist_forward_cm, cfg.pose_wrist_right_cm * out, cfg.pose_wrist_up_cm});
@@ -6285,6 +6323,7 @@ namespace
         { HSVR_SUB("pose:leg_guard"); leg_guard_tick(pawn, object_property(pawn, STR("Mesh")), cfg); }
         { HSVR_SUB("pose:shoulder_slot"); shoulder_slot_tick(pawn, object_property(pawn, STR("Mesh")), cfg); }
         { HSVR_SUB("pose:lamp_probe"); lamp_probe_tick(pawn); }
+        if (hsvr::config().dev_inertia_probe) { HSVR_SUB("pose:inertia_probe"); inertia_probe_tick(); }
         { HSVR_SUB("pose:chain_watch"); chain_watch_tick(pawn); }
         {
             // pose_capsule_no_push: the engine's character physics interaction off (touch impulses and repulsion on loose
@@ -7496,11 +7535,51 @@ namespace
     void install_item_loss_watch();
     void flat_stuck_log(UObject* pawn);
     void stuck_in_me_log(UObject* pawn);
+    // A held test input (seconds > 0) must also win the engine's own call of the same axis event: the input component calls
+    // every bound axis event every tick with the real key's value (0 on an unattended test game). Called between our calls,
+    // that 0 ran the game's release path and our 1 its press path again, so a held "Right Guard Axis" (the left mouse button)
+    // counted two presses inside 0.2 s every tick, the game's double-click thrust: every flat test cut also paid Stamina Burn
+    // Thrust R (stamina-cost trace, Dec 13: 22-37% of flat ticks, spikes of 300-1000). This pre-hook puts the held value into
+    // every call of the event while the test input lasts.
+    void test_input_axis_pre(Unreal::UnrealScriptFunctionCallableContext& context, void* custom_data)
+    {
+        if (g_test_inputs.empty() || !custom_data) return;
+        UFunction* fn = static_cast<UFunction*>(custom_data);
+        uint8_t* locals = context.TheStack.Locals();
+        if (!locals || context.TheStack.Node() != fn) return;
+        const std::wstring n = fn->GetName();
+        const double now = hsvr::now_seconds();
+        for (const TestInput& t : g_test_inputs)
+        {
+            if (t.once || now >= t.until || n.find(t.part) == std::wstring::npos) continue;
+            for (FProperty* p : fn->ForEachProperty())
+                if (p->GetName() == STR("AxisValue"))
+                {
+                    auto kind = p->GetClass().GetName();
+                    if (kind == STR("FloatProperty")) *reinterpret_cast<float*>(locals + p->GetOffset_Internal()) = (float)t.value;
+                    else if (kind == STR("DoubleProperty")) *reinterpret_cast<double*>(locals + p->GetOffset_Internal()) = t.value;
+                }
+            return;
+        }
+    }
+    void install_test_input_hooks(UObject* pawn)
+    {
+        static bool installed = false;
+        if (installed || !pawn) return;
+        installed = true;
+        int n = 0;
+        for (UStruct* level = static_cast<UStruct*>(pawn->GetClassPrivate()); level; level = level->GetSuperStruct())
+            for (UFunction* f : level->ForEachFunction())
+                if (std::wstring(f->GetName()).rfind(STR("InpAxisEvt_"), 0) == 0)
+                    UObjectGlobals::RegisterHook(f, &test_input_axis_pre, [](Unreal::UnrealScriptFunctionCallableContext&, void*) {}, f), ++n;
+        HSVR_LOG("Input: held test inputs also set the engine's own call of %d axis events", n);
+    }
     void input_before_tick(UObject* pawn)
     {
         if (!pawn) return;
         flat_stuck_log(pawn); // stab_log on the plain flat game (27ijkn round 2)
         install_punch_watch(); // flat mode has no posed tick to install it
+        if (!g_test_inputs.empty()) install_test_input_hooks(pawn); // only once a test has used hsvr.input
         if (g_input_list_now)
         {
             g_input_list_now = false;
@@ -7564,12 +7643,13 @@ namespace
                 for (FProperty* p : level->ForEachProperty())
                 {
                     auto kind = p->GetClass().GetName();
-                    if (kind != STR("DoubleProperty") && kind != STR("FloatProperty")) continue;
+                    if (kind != STR("DoubleProperty") && kind != STR("FloatProperty") && kind != STR("IntProperty")) continue;
                     std::wstring lower;
                     for (wchar_t ch : std::wstring(p->GetName())) lower += (wchar_t)towlower(ch);
                     if (lower.find(STR("stamina")) != std::wstring::npos || lower.find(STR("burn")) != std::wstring::npos ||
                         lower.find(STR("swing")) != std::wstring::npos || lower == STR("muscle rate") || lower == STR("fat rate") ||
-                        lower == STR("liver pain") || lower.find(STR("fisting rate")) != std::wstring::npos)
+                        lower == STR("liver pain") || lower.find(STR("fisting rate")) != std::wstring::npos || lower == STR("lawnmower rate") ||
+                        lower == STR("times pressed r") || lower == STR("r thrust alpha"))
                         g_stamina_trace_props.push_back(p);
                 }
             HSVR_LOG("StaminaTrace: %d variables", (int)g_stamina_trace_props.size());
@@ -7594,7 +7674,47 @@ namespace
                      hsvr::length(f.vec(STR("OutAngularForce"))));
             line += buf;
         }
+        for (int sd = 0; sd < 2; ++sd)
+            if (now - g_trace_hold_t[sd] < 0.1)
+            {
+                snprintf(buf, sizeof(buf), "hold%s lin=%.1f ang=%.1f capped=%.1f,%.1f; ", sd == 0 ? "L" : "R", g_trace_hold_raw[sd][0],
+                         g_trace_hold_raw[sd][1], g_trace_hold_cap[sd][0], g_trace_hold_cap[sd][1]);
+                line += buf;
+            }
+        for (int sd = 0; sd < 2; ++sd)
+            if (now - g_trace_rigid_t[sd] < 0.1)
+            {
+                snprintf(buf, sizeof(buf), "rigid%s lin=%.1f ang=%.1f; ", sd == 0 ? "L" : "R", g_trace_rigid[sd][0], g_trace_rigid[sd][1]);
+                line += buf;
+            }
+        snprintf(buf, sizeof(buf), "R Down=%d; R_Thrusting=%d; ", bool_property(pawn, STR("R Down")) ? 1 : 0, bool_property(pawn, STR("R_Thrusting")) ? 1 : 0);
+        line += buf;
         UObject* wr = object_property(pawn, STR("Weapon R"));
+        // Poses (world, cm): his actor (yaw deg), the right weapon's BaseMesh, the right controller's grip (VR only), so a flat
+        // swing's weapon path can be played back through the VR hold (tools/replay/weapon_to_ctl.py).
+        {
+            using hsvr::Vec3;
+            Call rc(pawn, STR("K2_GetActorRotation"));
+            rc.run();
+            Vec3 a = actor_location(pawn);
+            snprintf(buf, sizeof(buf), "pose actor=%.2f,%.2f,%.2f,%.3f; ", a.x, a.y, a.z, rc.vec().y);
+            line += buf;
+            if (UObject* wb = wr ? object_property(wr, STR("BaseMesh")) : nullptr)
+            {
+                Vec3 w = component_location(wb);
+                hsvr::Quat q = component_rotation(wb);
+                snprintf(buf, sizeof(buf), "weapon=%.3f,%.3f,%.3f,%.6f,%.6f,%.6f,%.6f; ", w.x, w.y, w.z, q.x, q.y, q.z, q.w);
+                line += buf;
+            }
+            for (int sd = 0; sd < 2; ++sd)
+                if (g_trace_grip_ok[sd])
+                {
+                    const Vec3& g = g_trace_grip_p[sd];
+                    const hsvr::Quat& q = g_trace_grip_q[sd];
+                    snprintf(buf, sizeof(buf), "grip%s=%.3f,%.3f,%.3f,%.6f,%.6f,%.6f,%.6f; ", sd == 0 ? "L" : "R", g.x, g.y, g.z, q.x, q.y, q.z, q.w);
+                    line += buf;
+                }
+        }
         HSVR_LOG("StaminaTrace: %.3f (%.2f s) weaponR %ls; %s", now, frame, wr ? wr->GetName().c_str() : STR("none"), line.c_str());
     }
 
@@ -8434,6 +8554,45 @@ namespace
         HSVR_LOG("Drop: %ls: %d no-collide pair(s) with your capsule and armour proxies until it is clear of you", item->GetName().c_str(), n);
     }
 
+    // A collision-only joint (free, no drives) is made at his root; SetConstrainedComponents then stores that spot as each body's
+    // joint point. Chaos's inertia conditioning reads every joint point on a body (its extents = the farthest of its bounds and its
+    // joints' points from the centre of mass) and raises the body's inertia to mass x extent^2 / 2: these joints sat 96-128 cm off
+    // a held weapon's centre, 6-12 of them per weapon, so the solver turned it with ~7-11x its real inertia across the handle
+    // (probe dev_inertia_probe, Dec 14: read conditioning = the engine's formula exactly; 1H axe 6.9k vs 0.8k kg cm^2). The hold
+    // drive is an acceleration drive, so his turn, cap and droop came out 5-10x stronger than set and no weight value reached it.
+    // The joint is put at the first body's centre of mass before it joins, so it adds no extent to the item. Holds nothing either way.
+    void free_joint_at_com(UObject* j, UObject* a)
+    {
+        if (!j || !a) return;
+        Call cm(a, STR("GetCenterOfMass"));
+        cm.name(STR("BoneName"), FName());
+        if (!cm.run()) return;
+        hsvr::Vec3 c = cm.vec();
+        Call move(j, STR("K2_SetWorldLocation"));
+        move.three(STR("NewLocation"), c.x, c.y, c.z);
+        move.run();
+    }
+    // After the join: the joint's other end (Frame2) on b's own centre of mass too. The joint is free and only switches off the
+    // pair's collision, but the physics' inertia conditioning counts every joint end's distance from its body's centre of mass, so
+    // an end left at a's centre would raise b's (his bone's, a foe's piece's) inertia instead. With both ends at their own centres
+    // the pair adds no conditioning to either body: each turns as it would with no such joint (as the game has it).
+    void free_joint_frame2_at_com(UObject* j, UObject* b, FName bone_b)
+    {
+        if (!j || !b) return;
+        Call cm(b, STR("GetCenterOfMass"));
+        cm.name(STR("BoneName"), bone_b);
+        if (!cm.run()) return;
+        const hsvr::Vec3 c = cm.vec();
+        const bool bone = !(bone_b == FName()) && bone_b.ToString() != STR("None");
+        const hsvr::Vec3 o = bone ? socket_location(b, bone_b) : component_location(b);
+        const hsvr::Quat q = bone ? socket_rotation(b, bone_b) : component_rotation(b);
+        const hsvr::Vec3 local = q.inverse().rotate(c - o);
+        Call rp(j, STR("SetConstraintReferencePosition"));
+        rp.byte_any({STR("Frame"), STR("frame")}, 1); // EConstraintFrame::Frame2
+        rp.three_any({STR("RefPosition"), STR("RefPos")}, local.x, local.y, local.z);
+        rp.run();
+    }
+
     // A new constraint component of his, at his root, joining nothing yet.
     UObject* new_constraint(UObject* pawn, UClass* cls)
     {
@@ -8528,12 +8687,14 @@ namespace
             Call dc(j, STR("SetDisableCollision"));
             dc.first_flag(true);
             dc.run();
+            if (hsvr::config().pose_free_joint_at_com) free_joint_at_com(j, base);
             Call join(j, STR("SetConstrainedComponents"));
             join.object(STR("Component1"), base);
             join.name(STR("BoneName1"), FName());
             join.object(STR("Component2"), mesh);
             join.name(STR("BoneName2"), bone);
             join.run();
+            if (hsvr::config().pose_free_joint_at_com) free_joint_frame2_at_com(j, mesh, bone);
             g_arm_ignore[side].joints.push_back(j);
             g_arm_ignore[side].bones.push_back(bone);
             names += bone.ToString() + STR(" ");
@@ -25322,8 +25483,12 @@ namespace
     // weapon: both axes across it the same. So: across = the largest principal value, along = the smallest (at least a fifth of
     // the largest, as Chaos conditions joints). Acceleration-mode drives scaled by these give the item B&S's motion whatever
     // the engine's own tensor is.
+    // The item whose inertia the hold reads this tick (set by bs_joint_inertia, which every hold calls on its item before its
+    // drive math): item_inertia_about / bs_point_inv_mass then use that item's inertia as the solver has it (pose_hold_solver_inertia).
+    UObject* g_ii_base = nullptr;
     hsvr::Vec3 bs_joint_inertia(UObject* base)
     {
+        g_ii_base = base;
         Call it(base, STR("GetInertiaTensor"));
         it.run();
         hsvr::Vec3 I = it.vec();
@@ -25332,10 +25497,367 @@ namespace
         return hsvr::Vec3{most, most, least};
     }
 
+    // dev_inertia_probe (test, logs only): the held weapon's Chaos particle as the solver has it. The turn drive is an
+    // acceleration drive, so its real stiffness / damping / limit are what the mod writes x the item's inertia AS THE SOLVER
+    // HAS IT about the drive axis, and Chaos 5.4 raises that inertia ("inertia conditioning", on by default) to
+    // I'_a >= M * Eperp_a^2 / R (R = 2 for anything 20 cm or more across; E = per mass-frame axis, the larger of half the
+    // particle's bounds and every joint connector's distance from its centre of mass). Dec 14 tests: 5-10x what the mod
+    // assumes. The layout below is the shipped 5.4 exe's (particle SOA arrays; FPBDJointConstraints' particle pairs and
+    // settings); every read is checked and guarded, and the probe writes nothing.
+    struct IpJoint
+    {
+        uint64_t handle = 0, container = 0, other = 0;
+        int index = -1, side = -1;
+        bool joint = false;
+        double conn[3]{};
+    };
+    struct IpParticle
+    {
+        uint64_t handle = 0, soa = 0;
+        int idx = -1;
+        double invm = 0, com[3]{}, rom[4]{0, 0, 0, 1}, bounds[6]{};
+        float invi[3]{}, s[3]{};
+        uint16_t flags = 0;
+        uint8_t dirty = 0, state = 0;
+        int nconstraints = 0, njoints = 0;
+        IpJoint j[12];
+        bool ok = false;
+    };
+    // SOA offsets (shipped exe, CalculateParticleInertiaConditioning and UpdateInertiaConditioning): array data pointers.
+    constexpr size_t kIpInvM = 0x3c8, kIpInvI = 0x380, kIpCond = 0x398, kIpCom = 0x3e0, kIpRom = 0x3f8, kIpBounds = 0x110,
+                     kIpFlags = 0x2c0, kIpConstraints = 0x1b8;
+    constexpr size_t kIpJointTypeName = 0x8c313d0; // static FName of the joint container's handle type (exe RVA)
+    bool ip_read_raw(uint64_t h, IpParticle& p, uint64_t joint_type)
+    {
+        __try
+        {
+            p.handle = h;
+            p.soa = *reinterpret_cast<uint64_t*>(h);
+            p.idx = *reinterpret_cast<int*>(h + 8);
+            if (!p.soa || p.idx < 0 || p.idx > (1 << 22)) return false;
+            auto arr = [&](size_t off) { return *reinterpret_cast<uint8_t**>(p.soa + off); };
+            p.invm = reinterpret_cast<double*>(arr(kIpInvM))[p.idx];
+            const float* ii = reinterpret_cast<float*>(arr(kIpInvI) + p.idx * 12);
+            const float* sc = reinterpret_cast<float*>(arr(kIpCond) + p.idx * 12);
+            const double* cm = reinterpret_cast<double*>(arr(kIpCom)) + p.idx * 3;
+            const double* rm = reinterpret_cast<double*>(arr(kIpRom)) + p.idx * 4;
+            const double* bd = reinterpret_cast<double*>(arr(kIpBounds)) + p.idx * 6;
+            for (int k = 0; k < 3; ++k) p.invi[k] = ii[k], p.s[k] = sc[k], p.com[k] = cm[k];
+            for (int k = 0; k < 4; ++k) p.rom[k] = rm[k];
+            for (int k = 0; k < 6; ++k) p.bounds[k] = bd[k];
+            const uint8_t* fl = arr(kIpFlags) + p.idx * 16;
+            p.flags = *reinterpret_cast<const uint16_t*>(fl + 8);
+            p.dirty = fl[10];
+            p.state = fl[11];
+            const uint8_t* cl = arr(kIpConstraints) + p.idx * 16;
+            const uint64_t* cons = *reinterpret_cast<uint64_t* const*>(cl);
+            p.nconstraints = *reinterpret_cast<const int*>(cl + 8);
+            for (int k = 0; k < p.nconstraints && p.njoints < 12; ++k)
+            {
+                IpJoint& j = p.j[p.njoints++];
+                j.handle = cons[k];
+                j.container = *reinterpret_cast<uint64_t*>(j.handle + 8);
+                j.joint = joint_type && *reinterpret_cast<uint64_t*>(j.container + 8) == joint_type;
+                if (!j.joint) continue;
+                j.index = *reinterpret_cast<int*>(j.handle + 0x18);
+                const uint64_t* pair = reinterpret_cast<uint64_t*>(*reinterpret_cast<uint64_t*>(j.container + 0xf8) + size_t(j.index) * 16);
+                j.side = pair[0] == h ? 0 : 1;
+                j.other = pair[1 - j.side];
+                const double* t = reinterpret_cast<double*>(*reinterpret_cast<uint64_t*>(j.container + 0xe8) + size_t(j.index) * 0x300 + 0x20 + j.side * 0x60);
+                for (int c = 0; c < 3; ++c) j.conn[c] = t[c];
+            }
+            p.ok = true;
+            return true;
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            return false;
+        }
+    }
+    // FBodyInstance -> its physics proxy -> the particle handle {SOA*, index}: two pointer hops whose offsets the probe
+    // finds once, from a weapon whose mass it knows (the handle's InvM must be 1 / GetMass).
+    int g_ip_off_bi = -1, g_ip_off_proxy = -1;
+    uint64_t ip_try_hops(uint64_t bi, int a, int b)
+    {
+        __try
+        {
+            uint64_t proxy = *reinterpret_cast<uint64_t*>(bi + a);
+            if (proxy < 0x10000 || (proxy & 7)) return 0;
+            uint64_t h = *reinterpret_cast<uint64_t*>(proxy + b);
+            if (h < 0x10000 || (h & 7)) return 0;
+            uint64_t soa = *reinterpret_cast<uint64_t*>(h);
+            int idx = *reinterpret_cast<int*>(h + 8);
+            if (soa < 0x10000 || (soa & 7) || idx < 0 || idx > (1 << 22)) return 0;
+            return h;
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            return 0;
+        }
+    }
+    double ip_try_invm(uint64_t h)
+    {
+        __try
+        {
+            uint64_t soa = *reinterpret_cast<uint64_t*>(h);
+            int idx = *reinterpret_cast<int*>(h + 8);
+            return reinterpret_cast<double*>(*reinterpret_cast<uint64_t*>(soa + kIpInvM))[idx];
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            return -1.0;
+        }
+    }
+    uint64_t ip_handle_of(UObject* comp, double mass_check)
+    {
+        if (!comp) return 0;
+        uint8_t* bi = value_ptr<uint8_t>(comp, STR("BodyInstance"));
+        if (!bi) return 0;
+        const uint64_t b = reinterpret_cast<uint64_t>(bi);
+        if (g_ip_off_bi >= 0) return ip_try_hops(b, g_ip_off_bi, g_ip_off_proxy);
+        if (mass_check <= 0.0) return 0;
+        for (int a = 0; a < 0x400; a += 8)
+        {
+            if (!readable(bi + a, 8)) break;
+            uint64_t proxy = *reinterpret_cast<uint64_t*>(bi + a);
+            if (!readable(reinterpret_cast<void*>(proxy), 0x200)) continue;
+            for (int o = 0; o < 0x200; o += 8)
+            {
+                uint64_t h = ip_try_hops(b, a, o);
+                if (!h) continue;
+                double invm = ip_try_invm(h);
+                if (invm > 0.0 && std::abs(invm * mass_check - 1.0) < 0.02)
+                {
+                    g_ip_off_bi = a, g_ip_off_proxy = o;
+                    HSVR_LOG("InertiaProbe: particle handle found at BodyInstance+0x%x -> proxy+0x%x (InvM %.4f, mass %.3f kg)", a, o, invm, mass_check);
+                    return h;
+                }
+            }
+        }
+        return 0;
+    }
+
+    // pose_hold_solver_inertia: the held item's inverse inertia as the solver turns it (1/(kg cm^2), item frame = its BaseMesh
+    // body's, about its centre of mass): the particle's InvI x InvIConditioning (Chaos inertia conditioning) in its mass frame,
+    // rotated by RotationOfMass. The hold's drives are acceleration drives that the solver multiplies by this inertia about each
+    // of its axes (bs_drive_joint), so converting with it makes turn, cap and pull exactly what flat_drive asks. Read at most
+    // each 0.5 s per item (it changes only when joints or shapes on the item change); nullptr when it can't be read.
+    struct SolverInertia
+    {
+        UObject* base = nullptr;
+        double at = -10.0;
+        bool ok = false;
+        bool told_bad = false;
+        double m[3][3]{};
+    };
+    SolverInertia g_solver_ii[4];
+    const SolverInertia* solver_inertia(UObject* base)
+    {
+        if (!base || !hsvr::config().pose_hold_solver_inertia) return nullptr;
+        double now = hsvr::now_seconds();
+        SolverInertia* e = nullptr;
+        for (SolverInertia& c : g_solver_ii)
+            if (c.base == base) e = &c;
+        if (!e)
+        {
+            e = &g_solver_ii[0];
+            for (SolverInertia& c : g_solver_ii)
+                if (c.at < e->at) e = &c;
+            *e = SolverInertia{};
+            e->base = base;
+        }
+        if (now - e->at < 0.5) return e->ok ? e : nullptr;
+        e->at = now;
+        bool was = e->ok;
+        e->ok = false;
+        Call gm(base, STR("GetMass"));
+        double mass = gm.run() ? gm.number() : 0.0;
+        uint64_t h = ip_handle_of(base, mass);
+        IpParticle p;
+        if (!h || !ip_read_raw(h, p, 0) || !(p.invm > 0.0) || (mass > 0.0 && std::abs(p.invm * mass - 1.0) > 0.05)) return nullptr;
+        double d[3];
+        for (int k = 0; k < 3; ++k)
+        {
+            d[k] = double(p.invi[k]) * double(p.s[k]);
+            if (!(d[k] > 0.0) || !std::isfinite(d[k])) return nullptr;
+        }
+        // The reads are raw memory at this build's offsets, so a wrong read must not reach the drives: the unconditioned inertia
+        // has to match the engine's own GetInertiaTensor (same principal values, sorted, within 2x), the conditioning factors
+        // must be what conditioning can give (it only raises inertia: 0.02-1 on the inverse), and each conditioned value must lie
+        // between 0.2x the engine's smallest principal value and 20x its largest. Anything else falls back to the mod's estimate.
+        auto bad = [&](const char* why) -> const SolverInertia* {
+            if (!e->told_bad)
+                HSVR_LOG("Hold: %ls solver inertia read rejected (%s): using the mod's estimate", base->GetName().c_str(), why);
+            e->told_bad = true;
+            return nullptr;
+        };
+        {
+            Call it(base, STR("GetInertiaTensor"));
+            it.run();
+            hsvr::Vec3 I = it.vec();
+            double eng[3] = {I.x, I.y, I.z}, raw[3], cond[3];
+            for (int k = 0; k < 3; ++k)
+            {
+                raw[k] = 1.0 / (std::max)(1e-12, double(p.invi[k]));
+                cond[k] = 1.0 / d[k];
+                if (!(p.s[k] >= 0.02f && p.s[k] <= 1.0001f)) return bad("conditioning factor");
+            }
+            std::sort(eng, eng + 3);
+            std::sort(raw, raw + 3);
+            double most = eng[2];
+            for (int k = 0; k < 3; ++k)
+            {
+                if (!(eng[k] > 0.0) || !(raw[k] > 0.5 * eng[k] && raw[k] < 2.0 * eng[k])) return bad("not the engine's inertia");
+                if (!(cond[k] > 0.2 * eng[0] && cond[k] < 20.0 * most)) return bad("out of 0.2-20x");
+            }
+        }
+        // RotationOfMass (x, y, z, w): mass frame -> body frame. inv = R diag(d) R^T.
+        hsvr::Quat q{p.rom[0], p.rom[1], p.rom[2], p.rom[3]};
+        q = q.normalized();
+        hsvr::Vec3 ax[3] = {q.rotate(hsvr::Vec3{1, 0, 0}), q.rotate(hsvr::Vec3{0, 1, 0}), q.rotate(hsvr::Vec3{0, 0, 1})};
+        auto c = [](const hsvr::Vec3& v, int i) { return i == 0 ? v.x : i == 1 ? v.y : v.z; };
+        for (int i = 0; i < 3; ++i)
+            for (int j = 0; j < 3; ++j)
+                e->m[i][j] = d[0] * c(ax[0], i) * c(ax[0], j) + d[1] * c(ax[1], i) * c(ax[1], j) + d[2] * c(ax[2], i) * c(ax[2], j);
+        e->ok = true;
+        e->told_bad = false; // a later bad read is logged again
+        if (!was)
+            HSVR_LOG("Hold: %ls turns with the solver's inertia: principal %.0f / %.0f / %.0f kg cm^2 (conditioning x%.2f / x%.2f / x%.2f)",
+                     base->GetName().c_str(), 1.0 / d[0], 1.0 / d[1], 1.0 / d[2], 1.0 / (std::max)(1e-9, double(p.s[0])),
+                     1.0 / (std::max)(1e-9, double(p.s[1])), 1.0 / (std::max)(1e-9, double(p.s[2])));
+        return e;
+    }
+    // u^T inv u for the current hold's item (g_ii_base), or -1 when the solver's inertia isn't known.
+    double solver_ii_along(const hsvr::Vec3& u)
+    {
+        const SolverInertia* e = solver_inertia(g_ii_base);
+        if (!e) return -1.0;
+        double v[3] = {u.x, u.y, u.z}, r = 0.0;
+        for (int i = 0; i < 3; ++i)
+            for (int j = 0; j < 3; ++j) r += v[i] * e->m[i][j] * v[j];
+        return r;
+    }
+    void inertia_probe_tick()
+    {
+        using namespace hsvr;
+        static UObject* last_weapon[2]{};
+        static double last_t[2]{-1.0, -1.0};
+        static bool told_missing = false;
+        const double t = now_seconds();
+        const uint64_t exe = reinterpret_cast<uint64_t>(GetModuleHandleW(nullptr));
+        uint64_t joint_type = 0;
+        if (readable(reinterpret_cast<void*>(exe + kIpJointTypeName), 8)) joint_type = *reinterpret_cast<uint64_t*>(exe + kIpJointTypeName);
+        for (int side = 0; side < 2; ++side)
+        {
+            const JointHand& jh = g_jh[side][0];
+            UObject* weapon = (jh.con && !gone(jh.weapon)) ? jh.weapon : nullptr;
+            if (!weapon) { last_weapon[side] = nullptr; continue; }
+            if (weapon == last_weapon[side] && t - last_t[side] < 1.0) continue;
+            const bool fresh = weapon != last_weapon[side];
+            last_weapon[side] = weapon, last_t[side] = t;
+            UObject* base = object_property(weapon, STR("BaseMesh"));
+            if (!base) continue;
+            double mass = 0.0;
+            {
+                Call gm(base, STR("GetMass"));
+                if (gm.run()) mass = gm.number();
+            }
+            uint64_t h = ip_handle_of(base, mass);
+            if (!h)
+            {
+                if (!told_missing) told_missing = true, HSVR_LOG("InertiaProbe: no particle handle found for %ls (mass %.3f kg)", weapon->GetName().c_str(), mass);
+                continue;
+            }
+            IpParticle p;
+            if (!ip_read_raw(h, p, joint_type))
+            {
+                HSVR_LOG("InertiaProbe: %s %ls: reading its particle failed", side ? "right" : "left", weapon->GetName().c_str());
+                continue;
+            }
+            // Known joints' other ends: the hold spheres (this and the other hand, own and second-hand joints).
+            uint64_t known[2][2]{};
+            for (int s2 = 0; s2 < 2; ++s2)
+                for (int k = 0; k < 2; ++k)
+                    if (g_jh[s2][k].sphere && !gone(g_jh[s2][k].sphere)) known[s2][k] = ip_handle_of(g_jh[s2][k].sphere, 0.0);
+            const Quat q = Quat{p.rom[0], p.rom[1], p.rom[2], p.rom[3]}.normalized();
+            const Quat qi = q.inverse();
+            const Vec3 com{p.com[0], p.com[1], p.com[2]};
+            // E from the bounds: the local box re-boxed in the mass frame (inverse) and, for comparison, unrotated.
+            Vec3 lo{1e30, 1e30, 1e30}, hi{-1e30, -1e30, -1e30};
+            for (int c = 0; c < 8; ++c)
+            {
+                Vec3 v{p.bounds[(c & 1) ? 3 : 0], p.bounds[(c & 2) ? 4 : 1], p.bounds[(c & 4) ? 5 : 2]};
+                Vec3 m = qi.rotate(v - com);
+                lo = Vec3{(std::min)(lo.x, m.x), (std::min)(lo.y, m.y), (std::min)(lo.z, m.z)};
+                hi = Vec3{(std::max)(hi.x, m.x), (std::max)(hi.y, m.y), (std::max)(hi.z, m.z)};
+            }
+            Vec3 eb = (hi - lo) * 0.5;
+            Vec3 e = eb;
+            std::vector<std::string> joints;
+            char buf[512];
+            for (int k = 0; k < p.njoints; ++k)
+            {
+                const IpJoint& j = p.j[k];
+                if (!j.joint)
+                {
+                    snprintf(buf, sizeof(buf), "%d: not a joint", k);
+                    joints.push_back(buf);
+                    continue;
+                }
+                Vec3 m = qi.rotate(Vec3{j.conn[0], j.conn[1], j.conn[2]} - com);
+                e = Vec3{(std::max)(e.x, std::abs(m.x)), (std::max)(e.y, std::abs(m.y)), (std::max)(e.z, std::abs(m.z))};
+                const char* who = "?";
+                if (j.other && j.other == known[side][0]) who = "this hand's hold sphere";
+                else if (j.other && j.other == known[1 - side][0]) who = "other hand's hold sphere";
+                else if (j.other && (j.other == known[side][1] || j.other == known[1 - side][1])) who = "a second-hand hold sphere";
+                else if (!j.other) who = "nothing (world)";
+                const double oinvm = j.other ? ip_try_invm(j.other) : 0.0;
+                snprintf(buf, sizeof(buf), "%d: joint #%d side %d, other %s (InvM %.4g), connector (%.1f, %.1f, %.1f) item, (%.1f, %.1f, %.1f) from CoM in the mass frame",
+                         k, j.index, j.side, who, oinvm, j.conn[0], j.conn[1], j.conn[2], m.x, m.y, m.z);
+                joints.push_back(buf);
+            }
+            // The engine's formula (CalculateInertiaConditioning, exe 1ca4170) on those extents.
+            const double M = p.invm > 0 ? 1.0 / p.invm : 0.0;
+            const double maxe = (std::max)(e.x, (std::max)(e.y, e.z));
+            const double R = 2.0 * (std::min)(maxe / 20.0, 1.0);
+            auto pred = [&](double invi, double a, double b) {
+                double ep = (std::max)(a, b);
+                double v = M * invi * ep * ep;
+                return v > 0 ? (std::min)(1.0, R / v) : 1.0;
+            };
+            const double ps[3] = {pred(p.invi[0], e.y, e.z), pred(p.invi[1], e.x, e.z), pred(p.invi[2], e.x, e.y)};
+            // Inertia about the item's own axes (X/Y across, Z along): raw and as the solver has it (conditioned).
+            auto about = [&](const Vec3& a, bool cond) {
+                Vec3 m = qi.rotate(a);
+                double inv = m.x * m.x * p.invi[0] * (cond ? p.s[0] : 1.0f) + m.y * m.y * p.invi[1] * (cond ? p.s[1] : 1.0f) +
+                             m.z * m.z * p.invi[2] * (cond ? p.s[2] : 1.0f);
+                return inv > 0 ? 1.0 / inv : 0.0;
+            };
+            const Vec3 I_mod = bs_joint_inertia(base);
+            const double rx = about(Vec3{1, 0, 0}, false), ry = about(Vec3{0, 1, 0}, false), rz = about(Vec3{0, 0, 1}, false);
+            const double cx = about(Vec3{1, 0, 0}, true), cy = about(Vec3{0, 1, 0}, true), cz = about(Vec3{0, 0, 1}, true);
+            HSVR_LOG("InertiaProbe: %s %ls%s: M %.3f kg (GetMass %.3f), InvI %.4g/%.4g/%.4g (I %.0f/%.0f/%.0f kg cm^2), s read %.4f/%.4f/%.4f, "
+                     "s by formula %.4f/%.4f/%.4f; dirty %u, state %u, flags 0x%x; CoM (%.1f, %.1f, %.1f), RotOfMass (%.3f, %.3f, %.3f, %.3f); "
+                     "bounds (%.1f, %.1f, %.1f)-(%.1f, %.1f, %.1f), half in the mass frame %.1f/%.1f/%.1f; E %.1f/%.1f/%.1f (R %.2f); "
+                     "about item X/Y/Z: raw %.0f/%.0f/%.0f, solver %.0f/%.0f/%.0f kg cm^2, mod's %.0f/%.0f/%.0f -> solver/mod %.2f/%.2f/%.2f, raw/mod %.2f/%.2f/%.2f; "
+                     "%d constraints",
+                     side ? "right" : "left", weapon->GetName().c_str(), fresh ? " (picked up)" : "", M, mass, p.invi[0], p.invi[1], p.invi[2],
+                     p.invi[0] > 0 ? 1.0 / p.invi[0] : 0.0, p.invi[1] > 0 ? 1.0 / p.invi[1] : 0.0, p.invi[2] > 0 ? 1.0 / p.invi[2] : 0.0,
+                     p.s[0], p.s[1], p.s[2], ps[0], ps[1], ps[2], p.dirty, p.state, p.flags, p.com[0], p.com[1], p.com[2], q.x, q.y, q.z, q.w,
+                     p.bounds[0], p.bounds[1], p.bounds[2], p.bounds[3], p.bounds[4], p.bounds[5], eb.x, eb.y, eb.z, e.x, e.y, e.z, R,
+                     rx, ry, rz, cx, cy, cz, I_mod.x, I_mod.y, I_mod.z, cx / I_mod.x, cy / I_mod.y, cz / I_mod.z, rx / I_mod.x, ry / I_mod.y, rz / I_mod.z,
+                     p.nconstraints);
+            for (const std::string& jl : joints) HSVR_LOG("InertiaProbe:   %s %ls constraint %s", side ? "right" : "left", weapon->GetName().c_str(), jl.c_str());
+        }
+    }
+
     // 1 / effective mass (1/kg) of a point r (cm, item frame, from its centre of mass) along n (item frame, unit).
     double bs_point_inv_mass(double mass, const hsvr::Vec3& I, const hsvr::Vec3& r, const hsvr::Vec3& n)
     {
         hsvr::Vec3 c = hsvr::cross(r, n);
+        double l2 = hsvr::dot(c, c);
+        double si = l2 > 1e-12 ? solver_ii_along(c * (1.0 / std::sqrt(l2))) : -1.0;
+        if (si > 0.0) return 1.0 / (std::max)(0.01, mass) + si * l2;
         return 1.0 / (std::max)(0.01, mass) + c.x * c.x / I.x + c.y * c.y / I.y + c.z * c.z / I.z;
     }
 
@@ -25867,7 +26389,7 @@ namespace
         TierLoad tier; // the held weapon's tier against his strength
         int side = -1;
         double turn_strength = 1.0; // x the most turn the arm puts into its weapon (flat_item_weight)
-        double turn_kind = 1.0;     // his per-kind turn (pose_kind_*_turn_*, <= 1): x the hand's whole turn cap, the weight it holds up too
+        double turn_kind = 1.0;     // his per-kind turn (pose_kind_*_turn_*, 0.01-4): x the hand's whole turn cap, the weight it holds up too
         double turn_damp = 1.0;     // x the turn's damping alone (pose_kind_*_stop_*)
         // pose_kind_*_lag_* / _trail_*: x the pull's stiffness alone (his hand, drawn on the grip, behind your controller) and x the
         // turn's stiffness alone (the weapon's angle behind your controller's). Neither touches a damping or a cap.
@@ -26105,7 +26627,11 @@ namespace
         // turn x the WHOLE turn cap (flat_drive). Until Dec 13 it went on the heavy-weapon cut, which only scales what is left after
         // the weapon's weight about the grip: a medium Willie's 1H mace (ladder log) had a cap of 8.4 N m = 6.9 for its weight + 1.5
         // left x the cut, so turn x0.91 moved the cap 2% and every "weaker wrist / more trail / droop more" note did nearly nothing.
-        f.turn_kind = (std::min)(1.0, (std::max)(0.01, t));
+        // Above 1 allowed since Dec 14 (up to x10 since Dec 18: tuning medium Willie back to his pre-fix trail needed more than x4 on
+        // heavy 1H weapons, as the old hold ran 3-10x over its settings): with the hold drive honest (inertia-conditioning fix), a min Willie's arm turned
+        // 2-3x weaker than flat's (mace held out 62 deg below vs flat's 26, size-independent in flat); stiffness alone was stopped
+        // by this cap. A per-kind, per-size value above 1 is his arm being stronger than the model's for that weapon at that size.
+        f.turn_kind = (std::min)(10.0, (std::max)(0.01, t));
         static const void* logged[2] = {nullptr, nullptr};
         static double logged_v[2] = {0.0, 0.0};
         int side = f.side;
@@ -26278,7 +26804,10 @@ namespace
     double item_inertia_about(const hsvr::Vec3& I, const hsvr::Vec3& err_l, const hsvr::Quat* jii)
     {
         using namespace hsvr;
-        auto inv = [&](const Vec3& e) { return e.x * e.x / I.x + e.y * e.y / I.y + e.z * e.z / I.z; };
+        auto inv = [&](const Vec3& e) {
+            double si = solver_ii_along(e); // the solver's own inertia when known (pose_hold_solver_inertia)
+            return si > 0.0 ? si : e.x * e.x / I.x + e.y * e.y / I.y + e.z * e.z / I.z;
+        };
         double ii;
         if (jii)
         {
@@ -26365,6 +26894,14 @@ namespace
     // pose_grab_load_flat: a loose object's weight on his hand (N, world), eased over pose_grab_load_force_s. (A held body hangs on the
     // game's joint as flat's arm spring instead, body_flat_spring: reading that joint's force back on a posed hand swung the hand,
     // lift rounds 4-5.)
+    // The physics step a joint's GetConstraintForce is per: the frame's world delta split into substeps of at most 5 ms, at most 16
+    // (3 at 72 fps, 4 at 60, 7 at 30). The joint gives the LAST substep's impulse, so N = force / 100 / this step, not / the frame
+    // (lift round 3; weight ladder Dec 14: still holds read 1/N of the weight when divided by the frame).
+    double physics_substep_s(double fdt)
+    {
+        if (!(fdt > 1e-4)) fdt = 1.0 / 72.0;
+        return fdt / (std::min)(16, (std::max)(1, (int)std::ceil(fdt / 0.005 - 1e-6)));
+    }
     hsvr::Vec3 g_grab_force_lp[2];
     double g_grab_force_t[2] = {-1.0, -1.0}, g_grab_substep[2] = {0.005, 0.005};
     double g_grab_flat_sag_cm[2] = {0.0, 0.0}, g_grab_force_n[2] = {0.0, 0.0}; // test measures
@@ -26373,10 +26910,8 @@ namespace
         using namespace hsvr;
         UObject* pawn = g_pose.pawn;
         double now = now_seconds();
-        double fdt = pawn ? world_delta_seconds(pawn) : -1.0;
-        if (!(fdt > 1e-4)) fdt = 1.0 / 72.0;
-        // The physics step the game's joint forces are per (substeps of at most 5 ms; lift round 3: N = force / (substep x 100)).
-        g_grab_substep[side] = fdt / (std::min)(16, (std::max)(1, (int)std::ceil(fdt / 0.005 - 1e-6)));
+        // The physics step the game's joint forces are per (lift round 3: N = force / (substep x 100)).
+        g_grab_substep[side] = physics_substep_s(pawn ? world_delta_seconds(pawn) : -1.0);
         Vec3 F{0.0, 0.0, -kg * 9.81};
         double dt = now - g_grab_force_t[side];
         if (g_grab_force_t[side] < 0.0 || !(dt > 0.0) || dt > 0.5) g_grab_force_lp[side] = F;
@@ -26779,15 +27314,17 @@ namespace
                          whole * 9.81 / (std::max)(1.0, k) * 100.0, length(g.ctl_p - hp), g.ctl_p.z - hp.z, past, length(x1 - held));
         }
     }
-    // What one of the hold's joints carries, as GetConstraintForce gives it (the game's own unit: an impulse per physics step,
-    // kg cm/s and kg cm^2/s; stamina_calibration.md 1.2), and in N / N m over this frame's step for the log.
+    // What one of the hold's joints carries, as GetConstraintForce gives it (the game's own unit: an impulse per physics substep,
+    // kg cm/s and kg cm^2/s; stamina_calibration.md 1.2), and in N / N m over that substep (physics_substep_s). Until Dec 14 this
+    // divided by the whole frame, so N and N m read 1/3 (72 fps) to 1/7 (30 fps) of the real load: the arm cap (arm_part) almost
+    // never bit, and the HoldSpike gate and every logged N / N m were low by that much and changed with frame rate.
     struct JointLoad
     {
         double lin = 0.0, ang = 0.0; // game units
         double force_n = 0.0, torque_nm = 0.0;
         bool ok = false;
     };
-    JointLoad joint_load(UObject* con, double dt)
+    JointLoad joint_load(UObject* con)
     {
         JointLoad l;
         if (!con) return l;
@@ -26796,7 +27333,7 @@ namespace
         l.ok = true;
         l.lin = hsvr::length(f.vec(STR("OutLinearForce")));
         l.ang = hsvr::length(f.vec(STR("OutAngularForce")));
-        double step = (std::max)(1.0 / 240.0, dt);
+        const double step = physics_substep_s(g_pose.pawn ? world_delta_seconds(g_pose.pawn) : -1.0);
         l.force_n = l.lin / 100.0 / step;
         l.torque_nm = l.ang / 1e4 / step;
         return l;
@@ -26818,6 +27355,122 @@ namespace
 
     // What each hand's hold joint(s) carried last physics step, for that hand's stamina (flat-arm hold).
     JointLoad g_hold_load[2];
+    // pose_stamina_rigid (Matthew 2026-12-18 "Charge like flat's rigid grip"): the load flat's hand joint, a rigid lock, would carry
+    // to move the held weapon along the path your controller asks for (the hold's target before the swing cap), in the game's
+    // GetConstraintForce units so the game's hand rule reads it as it reads its own joint. Dec 14 replay rounds 4-6 (flat weapon
+    // paths played through the VR hold): the VR hold, a capped spring, carries what the weapon's motion physically needs; flat's
+    // rigid lock carries 1.2-1.9x that, most of it in one-tick spikes where a swing reverses, which is where flat's cost comes from.
+    struct RigidTrack
+    {
+        UObject* weapon = nullptr;
+        double t = -1.0, dt = 0.0; // last tick's time and the frame before it
+        int n = 0;
+        hsvr::Vec3 c, v, w; // last centre of mass (cm), its velocity (cm/s), spin (rad/s), world
+        hsvr::Quat q;
+        JointLoad last;     // the last load worked out (whole, before a two-hand split)
+    };
+    RigidTrack g_rigid_track[2];
+    JointLoad g_rigid_load[2];
+    double g_rigid_t[2] = {-1.0, -1.0};
+    void rigid_grip_load(int side, int second, UObject* base, UObject* weapon, double mass, const hsvr::Vec3& pivot, const hsvr::Vec3& com_l,
+                         const hsvr::Vec3& tpos, const hsvr::Quat& trot)
+    {
+        using namespace hsvr;
+        RigidTrack& r = g_rigid_track[side];
+        const double now = now_seconds(), dt = now - r.t;
+        // In the frame the controllers are placed in (the view's anchor and turn yaw, stereo_tracking_to_world): a snap turn or the
+        // room following his body moves the world target in one frame without his arm doing anything (review of candidate
+        // 298230d5: ~30 cm in a frame, ~10 stamina per snap turn). His actor's own frame isn't it: his body eases round over about a
+        // second after a snap while the controllers turn at once (round 9: 59,000-79,000 for two ticks a turn). Yaw only, so
+        // gravity stays straight down. Without a view (tests on made-up controllers): his actor, and a turn restarts the track.
+        UObject* pawn = g_pose.pawn;
+        Vec3 base_p{};
+        Quat yaw{0.0, 0.0, 0.0, 1.0};
+        double anchor_yaw = 0.0;
+        if (stereo_view_anchor(base_p, anchor_yaw))
+            yaw = quat_from_yaw_deg(anchor_yaw);
+        else if (pawn)
+        {
+            Call rc(pawn, STR("K2_GetActorRotation"));
+            rc.run();
+            yaw = quat_from_yaw_deg(rc.vec().y);
+            base_p = actor_location(pawn);
+        }
+        static double last_turn[2] = {0.0, 0.0};
+        double turned = std::fabs(g_turn_yaw - last_turn[side]);
+        if (turned > 180.0) turned = 360.0 - turned;
+        last_turn[side] = g_turn_yaw;
+        const Quat yi = yaw.inverse(), q_b = (yi * trot).normalized();
+        const Vec3 tp_b = yi.rotate(tpos - base_p);
+        const Vec3 c = tp_b + q_b.rotate(com_l), grip = tp_b + q_b.rotate(pivot);
+        JointLoad l;
+        if (r.weapon != weapon || r.t < 0.0 || !(dt > 1e-4) || dt > 0.1 || turned > 5.0) // a snap turn: not arm work
+        {
+            JointLoad keep = r.weapon == weapon ? r.last : JointLoad{};
+            r = RigidTrack{}, r.weapon = weapon, r.last = keep;
+        }
+        else
+        {
+            Quat d = (q_b * r.q.inverse()).normalized();
+            const Vec3 v = (c - r.c) * (1.0 / dt), w = scaled_axis(d) * (1.0 / dt);
+            // A step no arm makes (lost tracking, a jump the controller filter let through): past 40 m/s at the centre of mass or
+            // 60 rad/s of turn (flat's hardest swings: tip ~58 m/s, turn p90 ~35 rad/s) the target jumped; start the track again.
+            if (length(v) > 4000.0 || length(w) > 60.0)
+            {
+                r = RigidTrack{}, r.weapon = weapon;
+                r.t = now, r.c = c, r.q = q_b;
+                g_rigid_load[side] = l, g_rigid_t[side] = now;
+                if (second >= 0) g_rigid_load[second] = l, g_rigid_t[second] = now;
+                return;
+            }
+            // Velocities are per frame, so their change spans half of each of the two frames. When the two frames differ a lot (a
+            // hitch: round 7, a 30 ms frame then a 13 ms one), the controller target's step over the long frame doesn't line up with
+            // the short one and the difference is not an acceleration (the mace read 45x its hardest swing for two ticks, 44 stamina):
+            // that tick keeps the last load.
+            const bool even = r.dt > 0.0 && (std::max)(dt, r.dt) <= 1.5 * (std::min)(dt, r.dt);
+            if (r.n >= 1 && !even)
+                l = r.last;
+            else if (r.n >= 1)
+            {
+                const double span = 0.5 * (dt + r.dt);
+                const Vec3 a = (v - r.v) * (1.0 / span), alpha = (w - r.w) * (1.0 / span);
+                // Force on the weapon (N): mass x (acceleration - gravity); cm -> m.
+                const Vec3 F = (a - Vec3{0.0, 0.0, -980.0}) * (mass / 100.0);
+                // Torque about the grip (N m): the weapon's own turn (inertia about its centre of mass, its frame) plus the force's lever.
+                Call it(base, STR("GetInertiaTensor"));
+                it.run();
+                const Vec3 I = it.vec() * 1e-4; // kg cm^2 -> kg m^2, principal values in its frame
+                const Quat qi = q_b.inverse();
+                const Vec3 wl = qi.rotate(w), al = qi.rotate(alpha);
+                const Vec3 Iw{I.x * wl.x, I.y * wl.y, I.z * wl.z};
+                const Vec3 tl = Vec3{I.x * al.x, I.y * al.y, I.z * al.z} + cross(wl, Iw);
+                const Vec3 T = q_b.rotate(tl) + cross((c - grip) * 0.01, F);
+                const double sub = physics_substep_s(g_pose.pawn ? world_delta_seconds(g_pose.pawn) : -1.0);
+                l.ok = true;
+                l.force_n = length(F), l.torque_nm = length(T);
+                l.lin = l.force_n * 100.0 * sub, l.ang = l.torque_nm * 1e4 * sub; // the game's units (impulse per substep)
+                r.last = l;
+            }
+            r.v = v, r.w = w, ++r.n;
+        }
+        r.dt = r.t >= 0.0 && dt > 1e-4 && dt <= 0.1 ? dt : 0.0;
+        r.t = now, r.c = c, r.q = q_b;
+        // Two hands: each hand's lock carries part; counted half each (the game charges both hands).
+        if (second >= 0)
+        {
+            l.lin *= 0.5, l.ang *= 0.5, l.force_n *= 0.5, l.torque_nm *= 0.5;
+            g_rigid_load[second] = l, g_rigid_t[second] = now;
+        }
+        g_rigid_load[side] = l, g_rigid_t[side] = now;
+        for (int sd : {side, second})
+            if (sd >= 0) g_trace_rigid[sd][0] = l.lin, g_trace_rigid[sd][1] = l.ang, g_trace_rigid_t[sd] = now;
+    }
+    void trace_hold_load(int side, const JointLoad& raw, const JointLoad& capped)
+    {
+        g_trace_hold_raw[side][0] = raw.lin, g_trace_hold_raw[side][1] = raw.ang;
+        g_trace_hold_cap[side][0] = capped.lin, g_trace_hold_cap[side][1] = capped.ang;
+        g_trace_hold_t[side] = hsvr::now_seconds();
+    }
     double g_hold_arm_caps[2][2] = {{0.0, 0.0}, {0.0, 0.0}}; // that hand's arm drive caps this tick: pull N, turn N m (0 = none)
     double g_flat_k[2] = {-1.0, -1.0}, g_flat_m[2] = {-1.0, -1.0}; // test measures: the last flat-arm K (1/s^2), arm mass at the hand (kg)
     double g_flat_pull[2] = {-1.0, -1.0}; // test measure: the whole-arm pull's softest axis (N/m)
@@ -27002,8 +27655,10 @@ namespace
     // dragged the item with hundreds of N; the flat arm's joint carries what the arm would carry.
     void drain_stamina_flat(int side, UObject* pawn, UObject* weapon, const hsvr::Config& cfg)
     {
-        if (!pawn || cfg.pose_stamina_scale <= 0.0) return;
-        const JointLoad& l = g_hold_load[side];
+        const bool rigid = cfg.pose_stamina_rigid && !is_fist(weapon);
+        if (!pawn || (!rigid && cfg.pose_stamina_scale <= 0.0)) return; // the rigid path doesn't use the scale
+        if (rigid && !(hsvr::now_seconds() - g_rigid_t[side] < 0.1)) g_rigid_load[side] = JointLoad{}; // not held on the rigid path this tick
+        const JointLoad& l = rigid ? g_rigid_load[side] : g_hold_load[side];
         bool has_mr = false;
         double mr = number_var(pawn, STR("Muscle Rate"), has_mr);
         double strength = has_mr ? map_range(mr, 0.0, 3.0, 1.0, 0.1) : 1.0;
@@ -27051,7 +27706,8 @@ namespace
         //   pull / turn caps). A load already at those caps (a heavy weapon's weight, or a swing the arm gives all it has) gets nothing
         //   more, so the burn can never outgrow his arm; and as stamina weakens the arm, its caps and the burn fall, never rise.
         double cap_k = 1.0, slow = 1.0;
-        if (!fist && cfg.pose_swing_cap && cfg.pose_stamina_cap_power > 0.0 && has_mr && mr < cfg.pose_swing_cap_free_from_mr)
+        // Rigid path: what you asked the weapon to do is already counted, cap or not, so no give-back.
+        if (!rigid && !fist && cfg.pose_swing_cap && cfg.pose_stamina_cap_power > 0.0 && has_mr && mr < cfg.pose_swing_cap_free_from_mr)
         {
             slow = (std::clamp)(g_swing_cap_slow[g_two.active && g_two.weapon == weapon ? g_two.main : side], 0.05, 1.0);
             if (slow < 1.0) cap_k = std::pow(1.0 / slow, cfg.pose_stamina_cap_power);
@@ -27065,7 +27721,9 @@ namespace
             if (tmax > 0.0 && l.torque_nm > 1e-9 && l.torque_nm * cap_k > tmax) ang = (std::max)(l.ang, l.ang * tmax / l.torque_nm), bounded = true;
         }
         const double given_k = l.lin + l.ang > 1e-9 ? (lin + ang) / (l.lin + l.ang) : 1.0; // what the give-back added, after his arm's bound
-        double burn = game >= cfg.pose_stamina_gate ? game * given_k * cfg.pose_stamina_scale * tl.stamina : 0.0;
+        // Rigid path: the game's own gate (10) and no extra scale.
+        const double gate = rigid ? 10.0 : cfg.pose_stamina_gate, scale = rigid ? 1.0 : cfg.pose_stamina_scale;
+        double burn = game >= gate ? game * given_k * scale * tl.stamina : 0.0;
         const TCHAR* name = side == 0 ? STR("L Hand Stamina Burn Rate") : STR("R Hand Stamina Burn Rate");
         bool ok = set_variable(pawn, name, burn, nullptr, nullptr);
         static double last_line[2] = {0.0, 0.0};
@@ -27075,12 +27733,13 @@ namespace
             last_line[side] = now;
             bool has_swing = false;
             double swing = number_var(pawn, side == 0 ? STR("Stamina Burn Swing L") : STR("Stamina Burn Swing R"), has_swing);
-            HSVR_LOG("Stamina: %s hand (flat arm%s%s): bar %.1f, burn %.2f%s = joint %.0f + %.0f (%s; %.0f N, %.1f N m) x %.3g%s x Muscle Rate %s%.2f -> %.2f x twist %.2f%s "
+            HSVR_LOG("Stamina: %s hand (flat arm%s%s%s): bar %.1f, burn %.2f%s = joint %.0f + %.0f (%s; %.0f N, %.1f N m) x %.3g%s x Muscle Rate %s%.2f -> %.2f x twist %.2f%s "
                      "(gate %.0f) x %.1f x weapon tier %.2f x swing cap %.2f (slowed to %.2f: x%.2f%s), joint read / tuning gain %.2f; game's swing burn %.2f a second, Stamina Burn %.2f, Aim Swing Speed %.0f",
-                     side == 0 ? "left" : "right", fist ? ", fist" : "", g_hold_load_two ? ", two hands" : "", read_number_variable(pawn, STR("Stamina")), burn,
+                     side == 0 ? "left" : "right", fist ? ", fist" : "", g_hold_load_two ? ", two hands" : "", rigid ? ", rigid grip load" : "",
+                     read_number_variable(pawn, STR("Stamina")), burn,
                      ok ? "" : " (NOT WRITTEN: variable not found)", l.lin, l.ang, l.ok ? "read" : "NOT READ", l.force_n, l.torque_nm, sel,
                      fist ? (rigidity < 0.0 ? " (Hands Rigidity (Gauntlets) NOT FOUND)" : " (rigidity x fisting)") : "", has_mr ? "" : "(not found) ", mr, strength, tw,
-                     has_tw ? "" : " (twist dots not found)", cfg.pose_stamina_gate, cfg.pose_stamina_scale, tl.stamina, given_k, slow, cap_k, bounded ? ", bounded by his arm's caps" : "", gain, has_swing ? swing : -1.0,
+                     has_tw ? "" : " (twist dots not found)", gate, scale, tl.stamina, given_k, slow, cap_k, bounded ? ", bounded by his arm's caps" : "", gain, has_swing ? swing : -1.0,
                      read_number_variable(pawn, STR("Stamina Burn")), read_number_variable(pawn, STR("Aim Swing Speed")));
         }
     }
@@ -27259,6 +27918,9 @@ namespace
         HoldState& h = g_hold[side];
         Vec3 target_pos = target_pos_in;
         Quat target_rot = target_rot_in;
+        if (cfg.pose_stamina_rigid && !is_fist(weapon))
+            rigid_grip_load(side, g_two.active && g_two.weapon == weapon && g_two.second != side ? g_two.second : -1, base, weapon, mass, pivot,
+                            rot.inverse().rotate(com - pos), target_pos_in, target_rot_in);
         swing_cap(side, pawn, base, weapon, mass, pivot, com, pos, rot, target_pos, target_rot, cfg);
         JointHand& m = g_jh[side][0];
         Vec3 pivot_world = pos + rot.rotate(pivot);
@@ -27335,7 +27997,7 @@ namespace
             g_turn_cap[side] = fd.rot_max, g_turn_full[side] = fd.rot_full, g_turn_need[side] = fa.hold_need;
             m.stretch_cm = length(stretch);
             bs_drive_joint(m, mass, I, com_l, m.made_at, m.joint_in_item, fd.pos_k, fd.pos_c, fd.pos_max, fd.rot_k, fd.rot_c, fd.rot_max, slide_c, err_l, &pk, &pc);
-            JointLoad jl = joint_load(m.con, h.dt);
+            JointLoad jl = joint_load(m.con);
             {
                 // HoldSpike (Dec 10 5:50 AM playtest, giga "drains fastest"): the joint has read up to 10-27x the turn its drive may
                 // make (rot_max), one tick at a time, and the game's stamina rule charges it x100. Each such tick, with what moved.
@@ -27361,6 +28023,7 @@ namespace
                 last_t[side] = now, last_rot[side] = rot, last_target[side] = target_rot;
             }
             g_hold_load[side] = arm_part(jl, fd.pos_max, fd.rot_max);
+            trace_hold_load(side, jl, g_hold_load[side]);
             g_hold_arm_caps[side][0] = fd.pos_max, g_hold_arm_caps[side][1] = fd.rot_max;
             g_hold_load_two = false;
             out.turns = true;
@@ -27655,9 +28318,11 @@ namespace
         out.turns = true;
         if (flat)
         {
-            JointLoad l1 = joint_load(m.con, h.dt), l2 = joint_load(o.con, h.dt);
+            JointLoad l1 = joint_load(m.con), l2 = joint_load(o.con);
             g_hold_load[side] = arm_part(l1, fd1.pos_max, fd1.rot_max);
             g_hold_load[s2] = arm_part(l2, fd2.pos_max, fd2.rot_max);
+            trace_hold_load(side, l1, g_hold_load[side]);
+            trace_hold_load(s2, l2, g_hold_load[s2]);
             g_hold_arm_caps[side][0] = fd1.pos_max, g_hold_arm_caps[side][1] = fd1.rot_max;
             g_hold_arm_caps[s2][0] = fd2.pos_max, g_hold_arm_caps[s2][1] = fd2.rot_max;
             g_hold_load_two = true;
@@ -40191,12 +40856,14 @@ namespace
         Call dc(j, STR("SetDisableCollision"));
         dc.first_flag(true);
         dc.run();
+        if (hsvr::config().pose_free_joint_at_com) free_joint_at_com(j, a);
         Call join(j, STR("SetConstrainedComponents"));
         join.object(STR("Component1"), a);
         join.name(STR("BoneName1"), FName());
         join.object(STR("Component2"), b);
         join.name(STR("BoneName2"), bone_b);
         join.run();
+        if (hsvr::config().pose_free_joint_at_com) free_joint_frame2_at_com(j, b, bone_b);
         return j;
     }
 
@@ -40370,7 +41037,7 @@ namespace
                     // body nearest any of those spots
                     const std::vector<hsvr::Vec3>& ats = found_at[fi];
                     wchar_t w[64];
-                    std::swprintf(w, 64, L" @%.0f-%.0f cm", hsvr::length(ats.front() - a), hsvr::length(ats.back() - a));
+                    std::swprintf(w, 64, L" at %.0f-%.0f cm", hsvr::length(ats.front() - a), hsvr::length(ats.back() - a));
                     text += w;
                     if (class_name_starts(o, STR("SkeletalMeshComponent")) || class_name_starts(o, STR("PoseableMeshComponent")))
                     {
@@ -48965,6 +49632,17 @@ namespace
                 HSVR_LOG("Script: hsvr.squeeze %d %.2f", side, v);
                 continue;
             }
+            if (entry.command.rfind("hsvr.turn_yaw ", 0) == 0)
+            {
+                // Test: a snap turn of <deg> (as the right stick's snap mode does), e.g. to check a held weapon's stamina ignores it.
+                double deg = atof(entry.command.c_str() + 14);
+                double y = std::fmod(g_turn_yaw + deg, 360.0);
+                if (y > 180.0) y -= 360.0;
+                if (y < -180.0) y += 360.0;
+                g_turn_yaw = y;
+                HSVR_LOG("Script: hsvr.turn_yaw %.1f (turn yaw now %.1f)", deg, y);
+                continue;
+            }
             if (entry.command.rfind("hsvr.stick ", 0) == 0)
             {
                 double fx = -9.0, fy = 0.0;
@@ -49522,17 +50200,18 @@ namespace
                     HSVR_LOG("Script: hsvr.head_replay: could not read %s", file);
                 continue;
             }
-            if (entry.command.rfind("hsvr.ctl_replay ", 0) == 0)
+            if (entry.command.rfind("hsvr.ctl_replay ", 0) == 0 || entry.command.rfind("hsvr.weapon_replay ", 0) == 0)
             {
+                const bool weapon = entry.command.rfind("hsvr.weapon_replay ", 0) == 0;
                 char file[512] = {0};
                 double blend = 0.5;
-                int got = sscanf(entry.command.c_str() + 16, "%511s %lf", file, &blend);
+                int got = sscanf(entry.command.c_str() + (weapon ? 19 : 16), "%511s %lf", file, &blend);
                 if (got >= 1 && std::string(file) == "off")
                 {
                     g_ctl_track.on = false;
-                    HSVR_LOG("Script: hsvr.ctl_replay off");
+                    HSVR_LOG("Script: hsvr.%s off", weapon ? "weapon_replay" : "ctl_replay");
                 }
-                else if (got >= 1 && ctl_track_load(file, blend))
+                else if (got >= 1 && ctl_track_load(file, blend) && ((g_ctl_track.weapon = weapon), true))
                     HSVR_LOG("Script: hsvr.ctl_replay %s: %d rows, %.2f s, eased in over %.2f s", file, (int)g_ctl_track.rows.size(),
                              g_ctl_track.rows.back()[0] - g_ctl_track.rows.front()[0], g_ctl_track.blend);
                 else
