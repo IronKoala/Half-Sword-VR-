@@ -497,6 +497,12 @@ namespace hsvr
             double game_hold_ms = 0.0, game_hold_max_ms = 0.0;     // waiting for the frame before to be begun
             uint64_t end_same = 0, end_early = 0, end_late = 0;    // picture's pose time vs its display time
             uint64_t end_unknown = 0, extra_ends = 0, begin_failed = 0;
+            uint64_t held_late = 0; // new pictures not sent because their own frame was already ended (see end_frame)
+            uint64_t hold_gave_up = 0;
+            double late_offset_ms_sum = 0.0; // how far after its own display time a late picture's frame is
+            uint64_t late_offset_count = 0;
+            bool held_last = false;          // the last new picture was held back (not counted, kept across lines)
+            int hold_cooldown = 0;           // pictures left before holding back is tried again
             double horizon_ms_sum = 0.0;                           // display time minus now, at the pose latch
             uint64_t horizon_count = 0;
             double end_margin_ms_sum = 0.0, end_margin_min_ms = 1e9; // display time minus now, at xrEndFrame
@@ -2817,9 +2823,42 @@ float PSDepth(VSOut i) : SV_Depth
             if (!submit && !separate) return;
             PaceRecord frame;
             if (submit && !pace_begun(frame)) submit = false;
-            const bool render = submit && frame.should_render;
             bool have_item = fetched.have_item;
             PresentItem& item = fetched.item;
+            // A new picture whose own frame was already ended. A frame record ended without its own picture (after a
+            // long hitch in a fight, Dec 13 and Dec 14 sessions) left every later picture going out on the frame after
+            // its own, shown later than it was drawn for, until a level load happened to line them up again (Dec 14:
+            // 230 to 973 s, 0 of 360 pictures on their own frame every 10 s). This picture is not sent; the open frame
+            // stays for the next picture, which is its own, and the headset shows the last frame once more.
+            // If the next picture is late as well, holding back did not line them up (something other than one used-up
+            // frame): stop holding back for a while rather than drop more pictures.
+            if (submit && fetched.fresh && item.pose.paced && item.pose.predicted_time != 0 &&
+                item.pose.predicted_time < frame.time - std::max<int64_t>(frame.period, 1000000) / 2)
+            {
+                std::lock_guard<std::mutex> lock(g_pace.m);
+                g_pace.late_offset_ms_sum += (double)(frame.time - item.pose.predicted_time) / 1e6;
+                ++g_pace.late_offset_count;
+                if (!cfg.xr_pace_hold_late) g_pace.held_last = false; // off: measured only
+                else if (g_pace.hold_cooldown > 0) --g_pace.hold_cooldown;
+                else if (g_pace.held_last)
+                {
+                    g_pace.held_last = false;
+                    g_pace.hold_cooldown = 600;
+                    ++g_pace.hold_gave_up;
+                }
+                else
+                {
+                    submit = false;
+                    g_pace.held_last = true;
+                    ++g_pace.held_late;
+                }
+            }
+            else if (submit && fetched.fresh)
+            {
+                std::lock_guard<std::mutex> lock(g_pace.m);
+                g_pace.held_last = false;
+            }
+            const bool render = submit && frame.should_render;
 
             XrCompositionLayerProjectionView views[2]{{XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}, {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}};
             XrCompositionLayerDepthInfoKHR depth_info[2]{{XR_TYPE_COMPOSITION_LAYER_DEPTH_INFO_KHR}, {XR_TYPE_COMPOSITION_LAYER_DEPTH_INFO_KHR}};
@@ -3408,13 +3447,16 @@ float PSDepth(VSOut i) : SV_Depth
                          p.game_waits ? p.game_hold_ms / p.game_waits : 0.0, p.game_hold_max_ms, (unsigned long long)p.game_skips,
                          (unsigned long long)p.present_waits, (unsigned long long)p.pump_waits, (unsigned long long)p.begin_failed);
                 HSVR_LOG("Pacing: %llu picture(s) out; drawn for their own display time %llu, for a later one %llu, an earlier one %llu, unknown %llu; "
-                         "extra ends to catch up %llu; eyes located %.1f ms ahead of display (avg); display time minus now at xrEndFrame avg %.1f / min %.1f ms",
+                         "extra ends to catch up %llu, late pictures held back to catch up %llu (gave up %llu, late by avg %.1f ms); eyes located %.1f ms ahead of display (avg); display time minus now at xrEndFrame avg %.1f / min %.1f ms",
                          (unsigned long long)ends, (unsigned long long)p.end_same, (unsigned long long)p.end_early, (unsigned long long)p.end_late,
-                         (unsigned long long)p.end_unknown, (unsigned long long)p.extra_ends, p.horizon_count ? p.horizon_ms_sum / p.horizon_count : 0.0,
+                         (unsigned long long)p.end_unknown, (unsigned long long)p.extra_ends, (unsigned long long)p.held_late,
+                         (unsigned long long)p.hold_gave_up, p.late_offset_count ? p.late_offset_ms_sum / p.late_offset_count : 0.0, p.horizon_count ? p.horizon_ms_sum / p.horizon_count : 0.0,
                          p.end_margin_count ? p.end_margin_ms_sum / p.end_margin_count : 0.0, p.end_margin_count ? p.end_margin_min_ms : 0.0);
                 p.game_waits = p.game_skips = p.present_waits = p.pump_waits = p.begin_failed = 0;
                 p.game_wait_ms = p.game_wait_max_ms = p.game_hold_ms = p.game_hold_max_ms = 0.0;
-                p.end_same = p.end_early = p.end_late = p.end_unknown = p.extra_ends = 0;
+                p.end_same = p.end_early = p.end_late = p.end_unknown = p.extra_ends = p.held_late = p.hold_gave_up = 0;
+                p.late_offset_ms_sum = 0.0;
+                p.late_offset_count = 0;
                 p.horizon_ms_sum = 0.0;
                 p.horizon_count = 0;
                 p.end_margin_ms_sum = 0.0;

@@ -347,6 +347,7 @@ namespace hsvr
         flag("xr_depth", c.xr_depth);
         flag("xr_frame_synthesis", c.xr_frame_synthesis);
         flag("xr_frame_synthesis_relaxed", c.xr_frame_synthesis_relaxed);
+        flag("xr_pace_hold_late", c.xr_pace_hold_late);
         {
             // Older name: only read when it is in the file, never added.
             auto it = kv.find("require_steamvr_running");

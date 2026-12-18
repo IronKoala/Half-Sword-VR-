@@ -29,6 +29,7 @@ LAYOUT = [
         ('xr_bundled_layers', '1 = load the frame generation that comes with the mod (OFXR-Bridge, in Mods\\HalfSwordVR\\xr_layers); 0 = leave it out.'),
         ('xr_depth', "1 = send the game's depth to SteamVR with each frame (better reprojection, needed for the mod's own spacewarp); 0 = picture only."),
         ('xr_frame_synthesis', "1 = when SteamVR offers frame synthesis (its spacewarp), send what it needs with each frame. Needs xr_depth=1."),
+        ('xr_pace_hold_late', "1 = hold back one picture whose headset frame was already used up, so later pictures aren't one frame late."),
         ('xr_frame_synthesis_relaxed', '1 = also let the game run at a lower rate while SteamVR fills in frames; 0 = SteamVR decides.'),
         ('require_steamvr_running', 'Older name of vr_auto (only read when present; 0 = same as vr_auto=0).'),
     ]),
