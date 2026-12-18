@@ -1,0 +1,12 @@
+# refit r2, on top of ini-r1 (min only, --at min=0.14,giga=0.77): r1 stiffness x2.5-3.2 hit the turn cap; take the min turn
+# to its 1 ceiling (cap +10-14%) and add stiffness x1.67.
+mace1h min turn -20%
+axe1h min turn -20%
+axe2h min turn -20%
+mace2h min turn -20%
+polearm min turn -20%
+mace1h min droop -40%
+axe1h min droop -40%
+axe2h min droop -40%
+mace2h min droop -40%
+polearm min droop -40%
