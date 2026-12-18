@@ -26952,10 +26952,11 @@ namespace
     struct RigidTrack
     {
         UObject* weapon = nullptr;
-        double t = -1.0;
+        double t = -1.0, dt = 0.0; // last tick's time and the frame before it
         int n = 0;
         hsvr::Vec3 c, v, w; // last centre of mass (cm), its velocity (cm/s), spin (rad/s), world
         hsvr::Quat q;
+        JointLoad last;     // the last load worked out (whole, before a two-hand split)
     };
     RigidTrack g_rigid_track[2];
     JointLoad g_rigid_load[2];
@@ -26974,9 +26975,17 @@ namespace
         {
             Quat d = (trot * r.q.inverse()).normalized();
             const Vec3 v = (c - r.c) * (1.0 / dt), w = scaled_axis(d) * (1.0 / dt);
-            if (r.n >= 1)
+            // Velocities are per frame, so their change spans half of each of the two frames. When the two frames differ a lot (a
+            // hitch: round 7, a 30 ms frame then a 13 ms one), the controller target's step over the long frame doesn't line up with
+            // the short one and the difference is not an acceleration (the mace read 45x its hardest swing for two ticks, 44 stamina):
+            // that tick keeps the last load.
+            const bool even = r.dt > 0.0 && (std::max)(dt, r.dt) <= 1.5 * (std::min)(dt, r.dt);
+            if (r.n >= 1 && !even)
+                l = r.last;
+            else if (r.n >= 1)
             {
-                const Vec3 a = (v - r.v) * (1.0 / dt), alpha = (w - r.w) * (1.0 / dt);
+                const double span = 0.5 * (dt + r.dt);
+                const Vec3 a = (v - r.v) * (1.0 / span), alpha = (w - r.w) * (1.0 / span);
                 // Force on the weapon (N): mass x (acceleration - gravity); cm -> m.
                 const Vec3 F = (a - Vec3{0.0, 0.0, -980.0}) * (mass / 100.0);
                 // Torque about the grip (N m): the weapon's own turn (inertia about its centre of mass, its frame) plus the force's lever.
@@ -26992,9 +27001,11 @@ namespace
                 l.ok = true;
                 l.force_n = length(F), l.torque_nm = length(T);
                 l.lin = l.force_n * 100.0 * sub, l.ang = l.torque_nm * 1e4 * sub; // the game's units (impulse per substep)
+                r.last = l;
             }
             r.v = v, r.w = w, ++r.n;
         }
+        r.dt = r.t >= 0.0 && dt > 1e-4 && dt <= 0.1 ? dt : 0.0;
         r.t = now, r.c = c, r.q = trot;
         // Two hands: each hand's lock carries part; counted half each (the game charges both hands).
         if (second >= 0)
