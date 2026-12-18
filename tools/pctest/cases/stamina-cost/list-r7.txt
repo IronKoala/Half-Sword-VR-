@@ -1,0 +1,25 @@
+# round 7 (Dec 18): pose_stamina_rigid (code default 1) with his ini as is: flat weapon paths replayed in VR (2 runs) + the VR hold/single/flurry cases (2 runs).
+r7a__replay_med_mace1h_waggle|steps-replay_med_mace1h_waggle.txt|test_room_foes=0
+r7a__replay_med_mace1h_sweep|steps-replay_med_mace1h_sweep.txt|test_room_foes=0
+r7a__replay_med_arming_waggle|steps-replay_med_arming_waggle.txt|test_room_foes=0
+r7a__replay_med_arming_sweep|steps-replay_med_arming_sweep.txt|test_room_foes=0
+r7a__replay_min_arming_waggle|steps-replay_min_arming_waggle.txt|test_room_foes=0
+r7a__replay_min_arming_sweep|steps-replay_min_arming_sweep.txt|test_room_foes=0
+r7a__replay_giga_arming_waggle|steps-replay_giga_arming_waggle.txt|test_room_foes=0
+r7a__replay_giga_arming_sweep|steps-replay_giga_arming_sweep.txt|test_room_foes=0
+r7b__replay_med_mace1h_waggle|steps-replay_med_mace1h_waggle.txt|test_room_foes=0
+r7b__replay_med_mace1h_sweep|steps-replay_med_mace1h_sweep.txt|test_room_foes=0
+r7b__replay_med_arming_waggle|steps-replay_med_arming_waggle.txt|test_room_foes=0
+r7b__replay_med_arming_sweep|steps-replay_med_arming_sweep.txt|test_room_foes=0
+r7b__replay_min_arming_waggle|steps-replay_min_arming_waggle.txt|test_room_foes=0
+r7b__replay_min_arming_sweep|steps-replay_min_arming_sweep.txt|test_room_foes=0
+r7b__replay_giga_arming_waggle|steps-replay_giga_arming_waggle.txt|test_room_foes=0
+r7b__replay_giga_arming_sweep|steps-replay_giga_arming_sweep.txt|test_room_foes=0
+r7fix1__vr_min_arming|steps-vr_min_arming.txt|test_room_foes=0
+r7fix1__vr_med_arming|steps-vr_med_arming.txt|test_room_foes=0
+r7fix1__vr_med_mace1h|steps-vr_med_mace1h.txt|test_room_foes=0
+r7fix1__vr_giga_arming|steps-vr_giga_arming.txt|test_room_foes=0
+r7fix2__vr_min_arming|steps-vr_min_arming.txt|test_room_foes=0
+r7fix2__vr_med_arming|steps-vr_med_arming.txt|test_room_foes=0
+r7fix2__vr_med_mace1h|steps-vr_med_mace1h.txt|test_room_foes=0
+r7fix2__vr_giga_arming|steps-vr_giga_arming.txt|test_room_foes=0

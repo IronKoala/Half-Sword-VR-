@@ -1,0 +1,17 @@
+# replay round 5: stage B again (1 run), trace now logs the mod's hold joint per tick (holdR raw + capped); compare_replay.py vs the r4a flat logs.
+r5his__replay_med_mace1h_waggle|steps-replay_med_mace1h_waggle.txt|test_room_foes=0
+r5his__replay_med_mace1h_sweep|steps-replay_med_mace1h_sweep.txt|test_room_foes=0
+r5his__replay_med_arming_waggle|steps-replay_med_arming_waggle.txt|test_room_foes=0
+r5his__replay_med_arming_sweep|steps-replay_med_arming_sweep.txt|test_room_foes=0
+r5his__replay_min_arming_waggle|steps-replay_min_arming_waggle.txt|test_room_foes=0
+r5his__replay_min_arming_sweep|steps-replay_min_arming_sweep.txt|test_room_foes=0
+r5his__replay_giga_arming_waggle|steps-replay_giga_arming_waggle.txt|test_room_foes=0
+r5his__replay_giga_arming_sweep|steps-replay_giga_arming_sweep.txt|test_room_foes=0
+r5r3a__replay_med_mace1h_waggle|steps-replay_med_mace1h_waggle.txt|test_room_foes=0;pose_stamina_arm_cap=0;pose_stamina_scale=1;pose_stamina_gate=10
+r5r3a__replay_med_mace1h_sweep|steps-replay_med_mace1h_sweep.txt|test_room_foes=0;pose_stamina_arm_cap=0;pose_stamina_scale=1;pose_stamina_gate=10
+r5r3a__replay_med_arming_waggle|steps-replay_med_arming_waggle.txt|test_room_foes=0;pose_stamina_arm_cap=0;pose_stamina_scale=1;pose_stamina_gate=10
+r5r3a__replay_med_arming_sweep|steps-replay_med_arming_sweep.txt|test_room_foes=0;pose_stamina_arm_cap=0;pose_stamina_scale=1;pose_stamina_gate=10
+r5r3a__replay_min_arming_waggle|steps-replay_min_arming_waggle.txt|test_room_foes=0;pose_stamina_arm_cap=0;pose_stamina_scale=1;pose_stamina_gate=10
+r5r3a__replay_min_arming_sweep|steps-replay_min_arming_sweep.txt|test_room_foes=0;pose_stamina_arm_cap=0;pose_stamina_scale=1;pose_stamina_gate=10
+r5r3a__replay_giga_arming_waggle|steps-replay_giga_arming_waggle.txt|test_room_foes=0;pose_stamina_arm_cap=0;pose_stamina_scale=1;pose_stamina_gate=10
+r5r3a__replay_giga_arming_sweep|steps-replay_giga_arming_sweep.txt|test_room_foes=0;pose_stamina_arm_cap=0;pose_stamina_scale=1;pose_stamina_gate=10
