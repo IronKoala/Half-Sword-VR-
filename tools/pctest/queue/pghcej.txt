@@ -113,3 +113,19 @@ ROUND 6 (11:50Z): analysis + game listing reading only, NO test games, NO instal
    and where it is made: made_at / joint_in_item). Say whether both joints report GetConstraintForce about the same point on the
    weapon. Quote listing lines privately; in the repo only plain words.
 Push round6.md, report. Keep polling.
+
+ROUND 7 (Dec 18 13:10Z): Matthew chose "Charge like flat's rigid grip" (card 2026-12-18 12:43Z). pose_stamina_rigid (code default 1)
+is on claude/project-thread-pghcej. NO INSTALL (batch install rules). One game at a time; never while his Half Sword is open.
+1. LOCAL test branch: git checkout -B test-pghcej-r7 origin/candidate; git merge --no-edit origin/claude/project-thread-pghcej
+   (>= the "charge a held weapon what flat's rigid grip would carry" commit). Build (-m:4). Record SHA1; stage
+   HSVR-Private\main.dll.pghcej-r7-<commit8>.
+2. Run stamina-cost\list-r7.txt (24 cases) with that dll, his ini as -BaseIni (no overrides: the rigid rule ignores his x3/gate 0).
+   Check the Stamina: lines say "rigid grip load" and the trace has "rigidR lin=... ang=...".
+3. Per replay cell: py -I tools\replay\compare_replay.py <r4a flat log> <r7a log> <r7b log> --from 0.5 --to 4.5 --inertia <arming
+   0.0445 / mace1h 0.1018>. Table: stamina left flat (r4a) vs r7a/r7b vs round 4 'his'; burn_int; rig_ang vs flat ang (mean, p90, peak);
+   hand_burn VR vs flat. Plus the list-fix cases: hold / single / flurry stamina left and burn (hold and single must stay ~free).
+4. Real controller noise: from his newest playtest replay capture that has a one-hand sword or mace held (HSVR-Private playtest
+   folders), cut ~8 s where he holds still then swings (tools\replay\ctl_track.py <replay.csv> <out.csv> --from S --to S) and run one
+   VR case (copy steps-vr_med_arming.txt's set-up, then hsvr.ctl_replay <track> 0.5 for 8 s with hsvr.stamina_trace 0.001) on the
+   r7 dll with pose_stamina_rigid=1 and once with =0. Report burn while still vs while swinging (noise must not make holding cost).
+5. docs/research/pghcej/round7.md, push, report. Keep polling.
