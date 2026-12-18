@@ -1,0 +1,11 @@
+case | new dll 6eb2a3f2 (runs) | old dll 4e1a98b7
+armor_own_off_on | FAIL FAIL FAIL  | FAIL 
+armor_strip_standing | pass pass pass  | pass 
+armor_strip_down | FAIL FAIL FAIL  | FAIL 
+armor_shirt_off_on | FAIL FAIL FAIL  | FAIL 
+disarm_standing | pass pass  | FAIL 
+disarm_yield | FAIL pass  | pass 
+disarm_palm | pass pass  | pass 
+helmet_on_over | pass pass  | pass 
+helmet_on_over_off | pass  | pass 
+armet_one_hold | FAIL  | FAIL 
