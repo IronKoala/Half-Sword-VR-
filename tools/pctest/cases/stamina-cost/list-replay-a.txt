@@ -1,0 +1,9 @@
+# replay stage A: flat waggle/sweep with weapon poses traced (new build). 1 run; then weapon_to_ctl.py per case.
+a__flat2_med_mace1h_waggle|steps-flat2_med_mace1h_waggle.txt|test_room_foes=0
+a__flat2_med_mace1h_sweep|steps-flat2_med_mace1h_sweep.txt|test_room_foes=0
+a__flat2_med_arming_waggle|steps-flat2_med_arming_waggle.txt|test_room_foes=0
+a__flat2_med_arming_sweep|steps-flat2_med_arming_sweep.txt|test_room_foes=0
+a__flat2_min_arming_waggle|steps-flat2_min_arming_waggle.txt|test_room_foes=0
+a__flat2_min_arming_sweep|steps-flat2_min_arming_sweep.txt|test_room_foes=0
+a__flat2_giga_arming_waggle|steps-flat2_giga_arming_waggle.txt|test_room_foes=0
+a__flat2_giga_arming_sweep|steps-flat2_giga_arming_sweep.txt|test_room_foes=0

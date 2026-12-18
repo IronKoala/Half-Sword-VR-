@@ -1,0 +1,25 @@
+# stamina-cost (Dec 13): flat vs VR stamina burn for hold still / single cuts / flurry; run with -BaseIni his ini. 2 runs.
+r1__flat_min_arming|steps-flat_min_arming.txt|test_room_foes=0
+r1__flat_min_mace1h|steps-flat_min_mace1h.txt|test_room_foes=0
+r1__flat_med_arming|steps-flat_med_arming.txt|test_room_foes=0
+r1__flat_med_mace1h|steps-flat_med_mace1h.txt|test_room_foes=0
+r1__flat_giga_arming|steps-flat_giga_arming.txt|test_room_foes=0
+r1__flat_giga_mace1h|steps-flat_giga_mace1h.txt|test_room_foes=0
+r1__vr_min_arming|steps-vr_min_arming.txt|test_room_foes=0
+r1__vr_min_mace1h|steps-vr_min_mace1h.txt|test_room_foes=0
+r1__vr_med_arming|steps-vr_med_arming.txt|test_room_foes=0
+r1__vr_med_mace1h|steps-vr_med_mace1h.txt|test_room_foes=0
+r1__vr_giga_arming|steps-vr_giga_arming.txt|test_room_foes=0
+r1__vr_giga_mace1h|steps-vr_giga_mace1h.txt|test_room_foes=0
+r2__flat_min_arming|steps-flat_min_arming.txt|test_room_foes=0
+r2__flat_min_mace1h|steps-flat_min_mace1h.txt|test_room_foes=0
+r2__flat_med_arming|steps-flat_med_arming.txt|test_room_foes=0
+r2__flat_med_mace1h|steps-flat_med_mace1h.txt|test_room_foes=0
+r2__flat_giga_arming|steps-flat_giga_arming.txt|test_room_foes=0
+r2__flat_giga_mace1h|steps-flat_giga_mace1h.txt|test_room_foes=0
+r2__vr_min_arming|steps-vr_min_arming.txt|test_room_foes=0
+r2__vr_min_mace1h|steps-vr_min_mace1h.txt|test_room_foes=0
+r2__vr_med_arming|steps-vr_med_arming.txt|test_room_foes=0
+r2__vr_med_mace1h|steps-vr_med_mace1h.txt|test_room_foes=0
+r2__vr_giga_arming|steps-vr_giga_arming.txt|test_room_foes=0
+r2__vr_giga_mace1h|steps-vr_giga_mace1h.txt|test_room_foes=0
