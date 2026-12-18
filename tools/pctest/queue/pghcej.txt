@@ -5,13 +5,13 @@ divided by the physics SUBSTEP (frame / ceil(frame/5 ms)), not the frame, so N a
 
 PC RULES (every round): never run tests or builds while Matthew's own Half Sword is open (check processes; SteamVR/B&S don't
 block). Only ONE test game at a time across all threads: check for other HalfSword test processes first and wait while one runs.
-No from-scratch builds, no unbounded -m: reuse an existing build folder (copy/hardlink an idle C:\dev\hsvr-* tree, e.g.
-C:\dev\hsvr-c6c8qm, to C:\dev\hsvr-pghcej; if deps\RE-UE4SS is a junction remove it non-recursively) and cap msbuild at -m:4.
+No from-scratch builds, no unbounded -m: reuse an existing build folder (copy/hardlink an idle C:\HalfSword\VR\dev\hsvr-* tree, e.g.
+C:\HalfSword\VR\dev\hsvr-c6c8qm, to C:\HalfSword\VR\dev\hsvr-pghcej; if deps\RE-UE4SS is a junction remove it non-recursively) and cap msbuild at -m:4.
 Back up the current save before each test run and restore exactly that one. His ini read-only: every run uses -BaseIni <his ini>.
 
 ROUND 1: A/B, no install.
 1. Build the branch tip (claude/project-thread-pghcej; >= 92505710). Record dll SHA1. Stage HSVR-Private\main.dll.pghcej-<commit8>.
-2. Run tools\pctest\cases\stamina-cost\list-fix.txt on one free copy (run-suite.ps1 -Copy C:\HSTest\<X> -BaseIni <his ini>)
+2. Run tools\pctest\cases\stamina-cost\list-fix.txt on one free copy (run-suite.ps1 -Copy C:\HalfSword\VR\tests\<X> -BaseIni <his ini>)
    TWICE: -Dll = the installed dll (expect SHA1 522994A9, c6c8qm d79aaf18; if different, use what is installed and say so), then
    -Dll = the new build. Then once tools\pctest\cases\stamina-cost\list-trace.txt VR cases only (trace_vr_*) on the new build.
 3. Table per case x dll: hold/single/flurry burn_int, burn_max, stamina, hold_n_r, Aim_Swing_Speed, tip speed, fps. Plus from
@@ -49,7 +49,7 @@ ROUND 2 (08:40Z): the mace drop is the arm cap (arm_part) clipping the now-corre
 installed hold drive is really 5-10x stronger than written (weight thread cg7trt found Chaos inertia conditioning from the mod's
 collision-only joints at his root; their fix d1885aaa/cdfeb627 puts those joints at the item's centre of mass and converts the
 drives with the solver's inertia, so the drive's real cap = written). Only the combination is meaningful. NO INSTALL this round.
-1. In C:\dev\hsvr-pghcej make a LOCAL test branch (do not push it): git checkout -B test-pghcej-cg7trt origin/claude/project-thread-pghcej;
+1. In C:\HalfSword\VR\dev\hsvr-pghcej make a LOCAL test branch (do not push it): git checkout -B test-pghcej-cg7trt origin/claude/project-thread-pghcej;
    git merge --no-edit origin/claude/project-thread-cg7trt (expect >= cdfeb627). If it conflicts, abort and report the files.
    Build (-m:4). Stage HSVR-Private\main.dll.pghcej+cg7trt-<commit8>; record SHA1.
 2. On one free copy, his ini as -BaseIni, with that combo dll: run stamina-cost\list-fix.txt, then stamina-cost\list-fix-nocap.txt

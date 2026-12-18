@@ -7,12 +7,12 @@
 #
 #   py gen.py                          -> list-base.txt (3 runs)
 #   VARIANT="pose_kind_mace1h_trail_med=0.8" TAG=m8 py gen.py   -> list-m8.txt
-#   REPO=C:\dev\hsvr-cg7trt sets where the swing tracks are read from on the PC (default below).
+#   REPO=C:\HalfSword\VR\dev\hsvr-cg7trt sets where the swing tracks are read from on the PC (default below).
 # From Git Bash run with MSYS_NO_PATHCONV=1.
 import os
 here = os.path.dirname(os.path.abspath(__file__))
 cases = os.path.dirname(here)
-REPO = os.environ.get("REPO", r"C:\dev\hsvr-cg7trt")
+REPO = os.environ.get("REPO", r"C:\HalfSword\VR\dev\hsvr-cg7trt")
 KN = "passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight "
 W = {  # stand-ins confirmed by held mass in the Dec 10 stop-weight round
     "knife": "/Game/Assets/Weapons/Blueprints/Built_Weapons/Tools/BP_Weapon_Tool_Knife_A.BP_Weapon_Tool_Knife_A_C",

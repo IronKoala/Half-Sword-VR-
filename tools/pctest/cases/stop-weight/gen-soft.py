@@ -30,7 +30,7 @@ def steps2(size, weapon):
         elif "passport_set Weight" in l: l = f"0.7:hsvr.passport_set Weight {v}"
         elif "passport_set Height" in l: l = f"0.7:hsvr.passport_set Height {v}"
         elif "give_weapon" in l: l = "3.5:hsvr.give_weapon " + W[weapon]
-        elif "ctl_replay C:" in l: l = l.replace(r"C:\dev\hsvr-weak", r"C:\dev\hsvr-wt")
+        elif "ctl_replay C:" in l: l = l.replace(r"C:\HalfSword\VR\dev\hsvr-weak", r"C:\HalfSword\VR\dev\hsvr-wt")
         elif l.startswith("21.5:hsvr.expect two_spin_max"):
             out.append(l)
             l = ("21.5:hsvr.expect over2_deg_r >= -1 (record) overswing 2H: median deg past the hands after a sharp stop\n"

@@ -1,6 +1,6 @@
 ﻿# fyu1tc round 2: leg injuries, flat vs VR (measurement, nothing installed)
 
-Built commit **b8b2c0de** (branch claude/project-thread-fyu1tc), main.dll SHA1 **9C0CB049** (9C0CB049690D1247427AADE1942DC5DA93CF0851). Test copy C:\HSTest\fyu1tc, tools\pctest\run-suite.ps1 -Copy, list tools\pctest\cases\leg-injury\list.txt.
+Built commit **b8b2c0de** (branch claude/project-thread-fyu1tc), main.dll SHA1 **9C0CB049** (9C0CB049690D1247427AADE1942DC5DA93CF0851). Test copy C:\HalfSword\VR\tests\fyu1tc, tools\pctest\run-suite.ps1 -Copy, list tools\pctest\cases\leg-injury\list.txt.
 Raw results: HSVR-Private\fyu1tc\round-2\ (copy of suite-fyu1tc-r2-2026-12-11T144733Z).
 
 ## What it shows (sampled t+0/2/4/8/14/20/30/44 s; full tables below)

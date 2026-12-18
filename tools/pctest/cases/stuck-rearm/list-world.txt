@@ -1,9 +1,9 @@
 # Thread c6c8qm round 2: a sword lodged in no body (the floor) with the hold's stretch stop off as before (pose_stuck_world_stop=0)
 # or kept on (new default). Three downward stabs a case. Read: "Stuck:" lines + "Stab: stuck tick" (hitting body, hold lag) and the
 # deep recording's r_lag_cm.
-old_floor_1|C:/dev/hsvr-c6c8qm/tools/pctest/cases/stuck-rearm/steps-floor_stab.txt|stab_log=1;log_body_hits=1;test_room_foes=0;log_frames=1;pose_stuck_world_stop=0
-old_floor_2|C:/dev/hsvr-c6c8qm/tools/pctest/cases/stuck-rearm/steps-floor_stab.txt|stab_log=1;log_body_hits=1;test_room_foes=0;log_frames=1;pose_stuck_world_stop=0
-old_floor_3|C:/dev/hsvr-c6c8qm/tools/pctest/cases/stuck-rearm/steps-floor_stab.txt|stab_log=1;log_body_hits=1;test_room_foes=0;log_frames=1;pose_stuck_world_stop=0
-new_floor_1|C:/dev/hsvr-c6c8qm/tools/pctest/cases/stuck-rearm/steps-floor_stab.txt|stab_log=1;log_body_hits=1;test_room_foes=0;log_frames=1
-new_floor_2|C:/dev/hsvr-c6c8qm/tools/pctest/cases/stuck-rearm/steps-floor_stab.txt|stab_log=1;log_body_hits=1;test_room_foes=0;log_frames=1
-new_floor_3|C:/dev/hsvr-c6c8qm/tools/pctest/cases/stuck-rearm/steps-floor_stab.txt|stab_log=1;log_body_hits=1;test_room_foes=0;log_frames=1
+old_floor_1|C:/HalfSword/VR/dev/hsvr-c6c8qm/tools/pctest/cases/stuck-rearm/steps-floor_stab.txt|stab_log=1;log_body_hits=1;test_room_foes=0;log_frames=1;pose_stuck_world_stop=0
+old_floor_2|C:/HalfSword/VR/dev/hsvr-c6c8qm/tools/pctest/cases/stuck-rearm/steps-floor_stab.txt|stab_log=1;log_body_hits=1;test_room_foes=0;log_frames=1;pose_stuck_world_stop=0
+old_floor_3|C:/HalfSword/VR/dev/hsvr-c6c8qm/tools/pctest/cases/stuck-rearm/steps-floor_stab.txt|stab_log=1;log_body_hits=1;test_room_foes=0;log_frames=1;pose_stuck_world_stop=0
+new_floor_1|C:/HalfSword/VR/dev/hsvr-c6c8qm/tools/pctest/cases/stuck-rearm/steps-floor_stab.txt|stab_log=1;log_body_hits=1;test_room_foes=0;log_frames=1
+new_floor_2|C:/HalfSword/VR/dev/hsvr-c6c8qm/tools/pctest/cases/stuck-rearm/steps-floor_stab.txt|stab_log=1;log_body_hits=1;test_room_foes=0;log_frames=1
+new_floor_3|C:/HalfSword/VR/dev/hsvr-c6c8qm/tools/pctest/cases/stuck-rearm/steps-floor_stab.txt|stab_log=1;log_body_hits=1;test_room_foes=0;log_frames=1

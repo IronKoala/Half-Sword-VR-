@@ -1,6 +1,6 @@
 ﻿# fyu1tc round 4: leg give-way fix, list-r3 (test only, no install)
 
-Built commit **1dc20ac6** (branch claude/project-thread-fyu1tc), main.dll SHA1 **EC4DC3DA** (EC4DC3DAA6E1F8795B95CE9EB0B27FB856B1DAB7). Test copy C:\HSTest\fyu1tc, tools\pctest\run-suite.ps1 -Copy, list tools\pctest\cases\leg-injury\list-r3.txt.
+Built commit **1dc20ac6** (branch claude/project-thread-fyu1tc), main.dll SHA1 **EC4DC3DA** (EC4DC3DAA6E1F8795B95CE9EB0B27FB856B1DAB7). Test copy C:\HalfSword\VR\tests\fyu1tc, tools\pctest\run-suite.ps1 -Copy, list tools\pctest\cases\leg-injury\list-r3.txt.
 Raw results: HSVR-Private\fyu1tc\round-4\ (copy of suite-fyu1tc-r4-2026-12-12T040636Z).
 
 ## What it shows

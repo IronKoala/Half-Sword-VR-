@@ -1,6 +1,6 @@
 ﻿# fyu1tc round 7: held-pelvis check for the never-Fallen timeout (test only)
 
-Built commit **fd82a109** (branch claude/project-thread-fyu1tc), main.dll SHA1 **D4AF5273** (D4AF52739769B4A43E2FF824352A027B7D06365B). Test copy C:\HSTest\fyu1tc, tools\pctest\run-suite.ps1 -Copy, list tools\pctest\cases\leg-injury\list-r6.txt.
+Built commit **fd82a109** (branch claude/project-thread-fyu1tc), main.dll SHA1 **D4AF5273** (D4AF52739769B4A43E2FF824352A027B7D06365B). Test copy C:\HalfSword\VR\tests\fyu1tc, tools\pctest\run-suite.ps1 -Copy, list tools\pctest\cases\leg-injury\list-r6.txt.
 Raw results: HSVR-Private\fyu1tc\round-7\ (copy of suite-fyu1tc-r7-2026-12-12T044637Z).
 
 ## What it shows

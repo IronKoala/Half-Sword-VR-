@@ -301,7 +301,7 @@ def main():
         if line and not line.startswith("#"):
             name, path, along = [p.strip() for p in line.split("|")]
             paths[name] = path
-    tracks = sys.argv[2] if len(sys.argv) > 2 else r"C:\dev\hsvr-2h0303\tools\pctest\lists\two-hand\tracks"
+    tracks = sys.argv[2] if len(sys.argv) > 2 else r"C:\HalfSword\VR\dev\hsvr-2h0303\tools\pctest\lists\two-hand\tracks"
     rp = []
     for name, weapon, track, along, turn, lag in REPLAYS:
         steps = HEAD.format(path=paths[weapon]) + TAKE_ALONG.format(along=along) + REPLAY.format(track=tracks + "\\" + track, turn=turn, lag=lag)
