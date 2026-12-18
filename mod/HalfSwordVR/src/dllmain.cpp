@@ -26967,14 +26967,39 @@ namespace
         using namespace hsvr;
         RigidTrack& r = g_rigid_track[side];
         const double now = now_seconds(), dt = now - r.t;
-        const Vec3 c = tpos + trot.rotate(com_l), grip = tpos + trot.rotate(pivot);
+        // In his body's frame (position from his actor, yaw only), as the controllers are: a snap turn, a recenter or a capsule
+        // correction moves the world target in one frame without his arm doing anything (review of candidate 298230d5: ~30 cm in a
+        // frame, ~10 stamina per snap turn). Yaw only, so gravity stays straight down.
+        UObject* pawn = g_pose.pawn;
+        Vec3 base_p{};
+        Quat yaw{0.0, 0.0, 0.0, 1.0};
+        if (pawn)
+        {
+            Call rc(pawn, STR("K2_GetActorRotation"));
+            rc.run();
+            yaw = quat_from_yaw_deg(rc.vec().y);
+            base_p = actor_location(pawn);
+        }
+        const Quat yi = yaw.inverse(), q_b = (yi * trot).normalized();
+        const Vec3 tp_b = yi.rotate(tpos - base_p);
+        const Vec3 c = tp_b + q_b.rotate(com_l), grip = tp_b + q_b.rotate(pivot);
         JointLoad l;
         if (r.weapon != weapon || r.t < 0.0 || !(dt > 1e-4) || dt > 0.1)
             r = RigidTrack{}, r.weapon = weapon;
         else
         {
-            Quat d = (trot * r.q.inverse()).normalized();
+            Quat d = (q_b * r.q.inverse()).normalized();
             const Vec3 v = (c - r.c) * (1.0 / dt), w = scaled_axis(d) * (1.0 / dt);
+            // A step no arm makes (lost tracking, a jump the controller filter let through): past 40 m/s at the centre of mass or
+            // 60 rad/s of turn (flat's hardest swings: tip ~58 m/s, turn p90 ~35 rad/s) the target jumped; start the track again.
+            if (length(v) > 4000.0 || length(w) > 60.0)
+            {
+                r = RigidTrack{}, r.weapon = weapon;
+                r.t = now, r.c = c, r.q = q_b;
+                g_rigid_load[side] = l, g_rigid_t[side] = now;
+                if (second >= 0) g_rigid_load[second] = l, g_rigid_t[second] = now;
+                return;
+            }
             // Velocities are per frame, so their change spans half of each of the two frames. When the two frames differ a lot (a
             // hitch: round 7, a 30 ms frame then a 13 ms one), the controller target's step over the long frame doesn't line up with
             // the short one and the difference is not an acceleration (the mace read 45x its hardest swing for two ticks, 44 stamina):
@@ -26992,11 +27017,11 @@ namespace
                 Call it(base, STR("GetInertiaTensor"));
                 it.run();
                 const Vec3 I = it.vec() * 1e-4; // kg cm^2 -> kg m^2, principal values in its frame
-                const Quat qi = trot.inverse();
+                const Quat qi = q_b.inverse();
                 const Vec3 wl = qi.rotate(w), al = qi.rotate(alpha);
                 const Vec3 Iw{I.x * wl.x, I.y * wl.y, I.z * wl.z};
                 const Vec3 tl = Vec3{I.x * al.x, I.y * al.y, I.z * al.z} + cross(wl, Iw);
-                const Vec3 T = trot.rotate(tl) + cross((c - grip) * 0.01, F);
+                const Vec3 T = q_b.rotate(tl) + cross((c - grip) * 0.01, F);
                 const double sub = physics_substep_s(g_pose.pawn ? world_delta_seconds(g_pose.pawn) : -1.0);
                 l.ok = true;
                 l.force_n = length(F), l.torque_nm = length(T);
@@ -27006,7 +27031,7 @@ namespace
             r.v = v, r.w = w, ++r.n;
         }
         r.dt = r.t >= 0.0 && dt > 1e-4 && dt <= 0.1 ? dt : 0.0;
-        r.t = now, r.c = c, r.q = trot;
+        r.t = now, r.c = c, r.q = q_b;
         // Two hands: each hand's lock carries part; counted half each (the game charges both hands).
         if (second >= 0)
         {
@@ -27207,8 +27232,8 @@ namespace
     // dragged the item with hundreds of N; the flat arm's joint carries what the arm would carry.
     void drain_stamina_flat(int side, UObject* pawn, UObject* weapon, const hsvr::Config& cfg)
     {
-        if (!pawn || cfg.pose_stamina_scale <= 0.0) return;
         const bool rigid = cfg.pose_stamina_rigid && !is_fist(weapon);
+        if (!pawn || (!rigid && cfg.pose_stamina_scale <= 0.0)) return; // the rigid path doesn't use the scale
         if (rigid && !(hsvr::now_seconds() - g_rigid_t[side] < 0.1)) g_rigid_load[side] = JointLoad{}; // not held on the rigid path this tick
         const JointLoad& l = rigid ? g_rigid_load[side] : g_hold_load[side];
         bool has_mr = false;
@@ -49180,6 +49205,17 @@ namespace
                 float v = sp == std::string::npos ? -1.0f : (float)atof(entry.command.c_str() + sp + 1);
                 g_fake_squeeze[side].store(v);
                 HSVR_LOG("Script: hsvr.squeeze %d %.2f", side, v);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.turn_yaw ", 0) == 0)
+            {
+                // Test: a snap turn of <deg> (as the right stick's snap mode does), e.g. to check a held weapon's stamina ignores it.
+                double deg = atof(entry.command.c_str() + 14);
+                double y = std::fmod(g_turn_yaw + deg, 360.0);
+                if (y > 180.0) y -= 360.0;
+                if (y < -180.0) y += 360.0;
+                g_turn_yaw = y;
+                HSVR_LOG("Script: hsvr.turn_yaw %.1f (turn yaw now %.1f)", deg, y);
                 continue;
             }
             if (entry.command.rfind("hsvr.stick ", 0) == 0)
