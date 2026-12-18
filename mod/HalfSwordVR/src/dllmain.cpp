@@ -25565,8 +25565,8 @@ namespace
         }
         // The reads are raw memory at this build's offsets, so a wrong read must not reach the drives: the unconditioned inertia
         // has to match the engine's own GetInertiaTensor (same principal values, sorted, within 2x), the conditioning factors
-        // must be what conditioning can give (it only raises inertia: 0.02-1 on the inverse), and the result must lie within
-        // 0.2-20x of the engine's largest value. Anything else falls back to the mod's estimate.
+        // must be what conditioning can give (it only raises inertia: 0.02-1 on the inverse), and each conditioned value must lie
+        // between 0.2x the engine's smallest principal value and 20x its largest. Anything else falls back to the mod's estimate.
         auto bad = [&](const char* why) -> const SolverInertia* {
             if (!e->told_bad)
                 HSVR_LOG("Hold: %ls solver inertia read rejected (%s): using the mod's estimate", base->GetName().c_str(), why);
@@ -25602,6 +25602,7 @@ namespace
             for (int j = 0; j < 3; ++j)
                 e->m[i][j] = d[0] * c(ax[0], i) * c(ax[0], j) + d[1] * c(ax[1], i) * c(ax[1], j) + d[2] * c(ax[2], i) * c(ax[2], j);
         e->ok = true;
+        e->told_bad = false; // a later bad read is logged again
         if (!was)
             HSVR_LOG("Hold: %ls turns with the solver's inertia: principal %.0f / %.0f / %.0f kg cm^2 (conditioning x%.2f / x%.2f / x%.2f)",
                      base->GetName().c_str(), 1.0 / d[0], 1.0 / d[1], 1.0 / d[2], 1.0 / (std::max)(1e-9, double(p.s[0])),
