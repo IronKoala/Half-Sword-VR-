@@ -2,7 +2,12 @@
 # py -I saturation.py <results folder> [<results folder> ...]  -> markdown on stdout
 # Window per case: from "hsvr.two_reset" (else the "weapon in the right hand" expect) to the first measured result
 # (one_gap_r_mid / two_hold_lag_mean). In it, per case:
-#   torque@cap  % of "Hold: <hand> point held" lines whose torque is "(at its cap)" (the turn drive's strength cap, cap N m)
+#   torque@cap  % of the window's "Hold: right <weapon> (...cap C N m ... carried F N, T N m)" lines whose TRUE turn torque
+#               (3 x T: the joint reads the last of 3 substeps at ~72 fps, as hold_ratio.py) is at least 0.95 x C. Dec 18: the
+#               old count of "(at its cap)" texts read 0% on the honest hold (the joint hold never prints it), while hold_ratio.py
+#               showed true/cap p50 1.0-1.4 on the heavy 1H cells.
+#   true/cap    median of those 3 x T / C. Two-hand windows log "Hold: <weapon> (flat arms, two hands ...)" lines with no cap,
+#               so their torque@cap and true/cap read nan (hold_ratio.py reads the one-hand lines around the window instead).
 #   force@cap   % of those lines whose hand force is "(at its cap)" (the pull's force cap)
 #   edge        mean "% into the wrist's edge" of the "(flat arm ...)" lines (the wrist's angle limit)
 #   swingcap    capped ticks / window ticks, from the "SwingCap: ... N tick(s) capped" lines (window ticks = seconds / mean hold dt)
@@ -18,6 +23,7 @@ def cases(roots):
                 if "__" in d and os.path.isfile(os.path.join(dp, d, "HalfSwordVR.log")):
                     yield d.split("__", 1)[1], os.path.join(dp, d, "HalfSwordVR.log")
 
+HOLD = re.compile(r"Hold: right (\S+) \(.*?cap ([\d.]+) N m.*?carried [\d.]+ N, ([\d.]+) N m")
 T = lambda l: float(re.match(r"\[\s*([\d.]+)\]", l).group(1)) if re.match(r"\[\s*([\d.]+)\]", l) else None
 
 def one(log):
@@ -29,7 +35,9 @@ def one(log):
     if e is None: return None
     W = L[s:e]
     held = [l for l in W if re.search(r"Hold: (left|right) point held", l)]
-    tq = sum(1 for l in held if re.search(r"torque [\d.]+ N m \(at its cap\)", l))
+    tr = [3.0 * float(m.group(3)) / float(m.group(2)) for l in W for m in [HOLD.search(l)]
+          if m and "Fists" not in m.group(1) and float(m.group(2)) > 0]
+    tq = sum(1 for x in tr if x >= 0.95)
     fc = sum(1 for l in held if re.search(r"hand force [\d.]+ N \(at its cap\)", l))
     dts = [float(m.group(1)) for l in held for m in [re.search(r"dt ([\d.]+)", l)] if m]
     flat = [l for l in W if "(flat arm" in l]
@@ -48,7 +56,7 @@ def one(log):
     body = [l for l in L[:e] if "Strength: body size" in l]
     gain = [m.group(1) for l in flat for m in [re.search(r"x ([\d.]+) tuning gain for his size", l)] if m]
     body_s = re.sub(r"^.*body size: ", "", body[-1]) if body else "-"
-    return dict(tq=100 * tq / len(held) if held else float("nan"), fc=100 * fc / len(held) if held else float("nan"),
+    return dict(tq=100 * tq / len(tr) if tr else float("nan"), tr=statistics.median(tr) if tr else float("nan"), fc=100 * fc / len(held) if held else float("nan"),
                 edge=statistics.mean(edge) if edge else float("nan"), sc=100 * capped / ticks if ticks else float("nan"),
                 kt=statistics.median(kt) if kt else float("nan"), kc=statistics.median(kc) if kc else float("nan"),
                 kind=kind_s, kcap=kcap_s, body=body_s, gain=gain[-1] if gain else "-", n_hold=len(held))
@@ -60,7 +68,7 @@ for cell, log in cases(sys.argv[1:]):
 SIZES = ["min", "med", "giga"]
 order = lambda c: (c.endswith("_2h"), SIZES.index(c.split("_")[0]) if c.split("_")[0] in SIZES else 9, c)
 med = lambda rs, k: statistics.median([r[k] for r in rs if r[k] == r[k]]) if any(r[k] == r[k] for r in rs) else float("nan")
-print("| cell | n | torque@cap % | force@cap % | wrist edge % | swing cap clamped % | turn K N m/rad | turn cap N m | verdict | Kind | swing cap kind | size gain | body |")
+print("| cell | n | torque@cap % | true/cap p50 | force@cap % | wrist edge % | swing cap clamped % | turn K N m/rad | turn cap N m | verdict | Kind | swing cap kind | size gain | body |")
 print("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
 for c in sorted(R, key=order):
     rs = R[c]
@@ -71,4 +79,4 @@ for c in sorted(R, key=order):
     if fc >= 25: lim.append("force cap")
     if ed >= 25: lim.append("wrist edge")
     verdict = " + ".join(lim) if lim else "stiffness"
-    print(f"| {c} | {len(rs)} | {tq:.0f} | {fc:.0f} | {ed:.0f} | {sc:.0f} | {med(rs,'kt'):.1f} | {med(rs,'kc'):.1f} | {verdict} | {rs[-1]['kind']} | {rs[-1]['kcap']} | x{rs[-1]['gain']} | {rs[-1]['body']} |")
+    print(f"| {c} | {len(rs)} | {tq:.0f} | {med(rs,'tr'):.2f} | {fc:.0f} | {ed:.0f} | {sc:.0f} | {med(rs,'kt'):.1f} | {med(rs,'kc'):.1f} | {verdict} | {rs[-1]['kind']} | {rs[-1]['kcap']} | x{rs[-1]['gain']} | {rs[-1]['body']} |")

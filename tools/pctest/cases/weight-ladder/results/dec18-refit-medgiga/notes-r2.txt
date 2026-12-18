@@ -1,0 +1,25 @@
+# refit med/giga r2, on ini-r1. r1's trail-stiffness notes moved trail ~0-30% of the way: the true turn torque sits at
+# the turn cap (hold_ratio.py true/cap p50 1.0-1.4 on heavy 1H, 0.7-0.95 on 2H). saturation.py's torque@cap reads 0% on the honest
+# hold (no '(at its cap)' text), so r1 wrongly took these cells as stiffness-set. r2: turn (1H) / turn_two (2H) by trail r1/today,
+# X = 1 - today/r1; the tool holds turn at <= 4. Not on knife/arming (stiffness-set: true/cap p50 0.04-0.08).
+# order: med notes first, then giga, so the giga end is solved against the new med value (else the 4.0 end clamp caps giga at ~2.1)
+axe1h med turn -61%   # med_axe1h_1h: trail r1 47.2 vs today 18.6
+axe2h med turn -72%   # med_axe2h_1h: trail r1 93.2 vs today 25.9
+axe2h med turn_two -53%   # med_axe2h_2h: trail r1 81.9 vs today 38.9
+sword2h med turn -49%   # med_bastard_1h: trail r1 35.2 vs today 17.9
+sword2h med turn_two -52%   # med_bastard_2h: trail r1 24.5 vs today 11.7
+mace1h med turn -65%   # med_mace1h_1h: trail r1 68.0 vs today 23.8
+mace2h med turn -69%   # med_mace2h_1h: trail r1 62.8 vs today 19.3
+mace2h med turn_two -49%   # med_mace2h_2h: trail r1 72.1 vs today 36.7
+polearm med turn -48%   # med_pollaxe_1h: trail r1 128.6 vs today 66.3
+polearm med turn_two -28%   # med_pollaxe_2h: trail r1 104.8 vs today 75.1
+axe1h giga turn -70%   # giga_axe1h_1h: trail r1 32.8 vs today 9.7
+axe2h giga turn -73%   # giga_axe2h_1h: trail r1 89.4 vs today 23.8
+axe2h giga turn_two -18%   # giga_axe2h_2h: trail r1 63.2 vs today 52.0
+sword2h giga turn -69%   # giga_bastard_1h: trail r1 31.5 vs today 9.7
+sword2h giga turn_two -59%   # giga_bastard_2h: trail r1 42.0 vs today 17.4
+mace1h giga turn -80%   # giga_mace1h_1h: trail r1 52.1 vs today 10.5
+mace2h giga turn -69%   # giga_mace2h_1h: trail r1 53.9 vs today 16.9
+mace2h giga turn_two -17%   # giga_mace2h_2h: trail r1 50.4 vs today 41.8
+polearm giga turn -45%   # giga_pollaxe_1h: trail r1 95.4 vs today 52.8
+polearm giga turn_two -34%   # giga_pollaxe_2h: trail r1 133.0 vs today 87.4

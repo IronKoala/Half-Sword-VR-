@@ -1,0 +1,10 @@
+16:43:43Z counted 0/5, left 5
+chunk 1: fix-live2__med_mace1h_1h, fix-live2__med_mace2h_1h, fix-live2__giga_axe2h_1h, fix-live2__giga_mace2h_1h, fix-live2__giga_pollaxe_1h
+  fix-live2__med_mace1h_1h                 shared  pass      pass 19 fail 0   28 s spawn 722 442 fps 71.9
+  fix-live2__med_mace2h_1h                 shared  pass      pass 19 fail 0   33 s spawn 433 708 fps 72
+  fix-live2__giga_axe2h_1h                 shared  pass      pass 19 fail 0   33 s spawn 433 708 fps 72
+  fix-live2__giga_mace2h_1h                shared  pass      pass 19 fail 0   33 s spawn 460 477 fps 71.9
+  fix-live2__giga_pollaxe_1h               shared  pass      pass 19 fail 0   33 s spawn 722 442 fps 72
+  all done in 3 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec18-refit-medgiga\r5b\chunk1\results.csv
+16:46:58Z counted 5/5, left 0
+quiet ladder done

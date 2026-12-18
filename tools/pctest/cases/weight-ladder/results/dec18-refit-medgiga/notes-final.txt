@@ -1,0 +1,4 @@
+# ini-final = ini-r5 + one interpolation, no round of its own (the full ladder, 3 runs a cell, measures it):
+# giga mace2h_1h swings between too much and too little: turn 3.78 -> trail 12.6 (r3), 2.95 -> 21.0 (r4), 3.56 -> 13.0 (r5).
+# Today is 16.9; log-interpolating r4/r5 gives turn ~3.25.
+mace2h giga turn +10%   # 3.56 -> 3.24

@@ -1,0 +1,7 @@
+cell | lag today | trail today | lag/trail r5 | last vs today lag/trail
+giga_axe2h_1h | 3.6 | 23.8 | 3.5/19.9 | 0.97/0.84 <-- off
+giga_mace2h_1h | 3.3 | 16.9 | 3.1/13.0 | 0.94/0.77 <-- off
+giga_pollaxe_1h | 4.3 | 52.8 | 5.1/52.3 | 1.19/0.99 <-- off
+med_mace1h_1h | 4.7 | 23.8 | 4.1/20.9 | 0.87/0.88
+med_mace2h_1h | 6.1 | 19.3 | 5.7/14.0 | 0.93/0.73 <-- off
+med/giga cells off >15%: 4

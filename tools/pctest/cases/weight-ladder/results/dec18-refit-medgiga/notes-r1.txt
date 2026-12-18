@@ -1,0 +1,32 @@
+# refit med/giga r1 (Dec 18, Matthew picked (b)): back to today's trail/lag. ref = dec14-drive-fix fix-live (installed hold),
+# cur = dec18-ladder-r3 B (new dll, ini-r3). X = 1 - ref/cur, only where |cur/ref - 1| > 15%. No cell is turn-cap bound
+# (torque@cap 0% everywhere, saturation-B.txt), so no turn notes. Kind per cell read from the cells' Kind: lines.
+sword1h giga trail -36%   # giga_arming_1h: trail 10.2 vs today 6.5
+axe1h giga trail -73%   # giga_axe1h_1h: trail 35.7 vs today 9.7
+axe2h giga trail -71%   # giga_axe2h_1h: trail 81.1 vs today 23.8
+axe2h giga trail_two -24%   # giga_axe2h_2h: trail 68.1 vs today 52.0
+sword2h giga trail -64%   # giga_bastard_1h: trail 27.2 vs today 9.7
+sword2h giga trail_two -52%   # giga_bastard_2h: trail 36.4 vs today 17.4
+dagger giga trail -16%   # giga_knife_1h: trail 5.7 vs today 4.8
+mace1h giga trail -81%   # giga_mace1h_1h: trail 56.0 vs today 10.5
+mace2h giga trail -77%   # giga_mace2h_1h: trail 72.9 vs today 16.9
+mace2h giga trail_two -18%   # giga_mace2h_2h: trail 51.2 vs today 41.8
+polearm giga trail -37%   # giga_pollaxe_1h: trail 84.2 vs today 52.8
+polearm giga lag +26%   # giga_pollaxe_1h: lag 3.4 vs today 4.3
+polearm giga trail_two -31%   # giga_pollaxe_2h: trail 125.8 vs today 87.4
+sword1h med trail -56%   # med_arming_1h: trail 21.6 vs today 9.4
+axe1h med trail -59%   # med_axe1h_1h: trail 45.1 vs today 18.6
+axe1h med lag -18%   # med_axe1h_1h: lag 4.9 vs today 4.0
+axe2h med trail -69%   # med_axe2h_1h: trail 84.9 vs today 25.9
+axe2h med trail_two -50%   # med_axe2h_2h: trail 77.9 vs today 38.9
+axe2h med lag_two -18%   # med_axe2h_2h: lag 16.5 vs today 13.6
+sword2h med trail -50%   # med_bastard_1h: trail 35.7 vs today 17.9
+sword2h med lag -14%   # med_bastard_1h: lag 4.2 vs today 3.6
+sword2h med trail_two -56%   # med_bastard_2h: trail 26.4 vs today 11.7
+dagger med trail -37%   # med_knife_1h: trail 7.9 vs today 5.0
+mace1h med trail -66%   # med_mace1h_1h: trail 70.3 vs today 23.8
+mace2h med trail -75%   # med_mace2h_1h: trail 75.8 vs today 19.3
+mace2h med lag -15%   # med_mace2h_1h: lag 7.2 vs today 6.1
+mace2h med trail_two -47%   # med_mace2h_2h: trail 68.6 vs today 36.7
+polearm med trail -39%   # med_pollaxe_1h: trail 108.5 vs today 66.3
+polearm med trail_two -33%   # med_pollaxe_2h: trail 111.6 vs today 75.1
