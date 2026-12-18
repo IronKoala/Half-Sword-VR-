@@ -1,0 +1,7 @@
+15:48:41Z counted 0/2, left 2
+chunk 1: armor__helmet_on_over_off, armor__armet_one_hold
+  armor__helmet_on_over_off                shared  pass      pass 8 fail 0   12 s spawn 433 708 fps 71.9
+  armor__armet_one_hold                    shared  FAIL      pass 3 fail 1   19 s spawn 460 477 fps 72
+  all done in 1 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec18-review-fix\new-rest\chunk1\results.csv
+15:50:11Z counted 2/2, left 0
+quiet ladder done

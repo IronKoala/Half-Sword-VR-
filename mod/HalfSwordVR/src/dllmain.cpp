@@ -8572,6 +8572,26 @@ namespace
         move.three(STR("NewLocation"), c.x, c.y, c.z);
         move.run();
     }
+    // After the join: the joint's other end (Frame2) on b's own centre of mass too. The joint is free and only switches off the
+    // pair's collision, but the physics' inertia conditioning counts every joint end's distance from its body's centre of mass, so
+    // an end left at a's centre would raise b's (his bone's, a foe's piece's) inertia instead. With both ends at their own centres
+    // the pair adds no conditioning to either body: each turns as it would with no such joint (as the game has it).
+    void free_joint_frame2_at_com(UObject* j, UObject* b, FName bone_b)
+    {
+        if (!j || !b) return;
+        Call cm(b, STR("GetCenterOfMass"));
+        cm.name(STR("BoneName"), bone_b);
+        if (!cm.run()) return;
+        const hsvr::Vec3 c = cm.vec();
+        const bool bone = !(bone_b == FName()) && bone_b.ToString() != STR("None");
+        const hsvr::Vec3 o = bone ? socket_location(b, bone_b) : component_location(b);
+        const hsvr::Quat q = bone ? socket_rotation(b, bone_b) : component_rotation(b);
+        const hsvr::Vec3 local = q.inverse().rotate(c - o);
+        Call rp(j, STR("SetConstraintReferencePosition"));
+        rp.byte_any({STR("Frame"), STR("frame")}, 1); // EConstraintFrame::Frame2
+        rp.three_any({STR("RefPosition"), STR("RefPos")}, local.x, local.y, local.z);
+        rp.run();
+    }
 
     // A new constraint component of his, at his root, joining nothing yet.
     UObject* new_constraint(UObject* pawn, UClass* cls)
@@ -8674,6 +8694,7 @@ namespace
             join.object(STR("Component2"), mesh);
             join.name(STR("BoneName2"), bone);
             join.run();
+            if (hsvr::config().pose_free_joint_at_com) free_joint_frame2_at_com(j, mesh, bone);
             g_arm_ignore[side].joints.push_back(j);
             g_arm_ignore[side].bones.push_back(bone);
             names += bone.ToString() + STR(" ");
@@ -25626,6 +25647,7 @@ namespace
         UObject* base = nullptr;
         double at = -10.0;
         bool ok = false;
+        bool told_bad = false;
         double m[3][3]{};
     };
     SolverInertia g_solver_ii[4];
@@ -25658,6 +25680,36 @@ namespace
         {
             d[k] = double(p.invi[k]) * double(p.s[k]);
             if (!(d[k] > 0.0) || !std::isfinite(d[k])) return nullptr;
+        }
+        // The reads are raw memory at this build's offsets, so a wrong read must not reach the drives: the unconditioned inertia
+        // has to match the engine's own GetInertiaTensor (same principal values, sorted, within 2x), the conditioning factors
+        // must be what conditioning can give (it only raises inertia: 0.02-1 on the inverse), and the result must lie within
+        // 0.2-20x of the engine's largest value. Anything else falls back to the mod's estimate.
+        auto bad = [&](const char* why) -> const SolverInertia* {
+            if (!e->told_bad)
+                HSVR_LOG("Hold: %ls solver inertia read rejected (%s): using the mod's estimate", base->GetName().c_str(), why);
+            e->told_bad = true;
+            return nullptr;
+        };
+        {
+            Call it(base, STR("GetInertiaTensor"));
+            it.run();
+            hsvr::Vec3 I = it.vec();
+            double eng[3] = {I.x, I.y, I.z}, raw[3], cond[3];
+            for (int k = 0; k < 3; ++k)
+            {
+                raw[k] = 1.0 / (std::max)(1e-12, double(p.invi[k]));
+                cond[k] = 1.0 / d[k];
+                if (!(p.s[k] >= 0.02f && p.s[k] <= 1.0001f)) return bad("conditioning factor");
+            }
+            std::sort(eng, eng + 3);
+            std::sort(raw, raw + 3);
+            double most = eng[2];
+            for (int k = 0; k < 3; ++k)
+            {
+                if (!(eng[k] > 0.0) || !(raw[k] > 0.5 * eng[k] && raw[k] < 2.0 * eng[k])) return bad("not the engine's inertia");
+                if (!(cond[k] > 0.2 * eng[0] && cond[k] < 20.0 * most)) return bad("out of 0.2-20x");
+            }
         }
         // RotationOfMass (x, y, z, w): mass frame -> body frame. inv = R diag(d) R^T.
         hsvr::Quat q{p.rom[0], p.rom[1], p.rom[2], p.rom[3]};
@@ -40809,6 +40861,7 @@ namespace
         join.object(STR("Component2"), b);
         join.name(STR("BoneName2"), bone_b);
         join.run();
+        if (hsvr::config().pose_free_joint_at_com) free_joint_frame2_at_com(j, b, bone_b);
         return j;
     }
 
