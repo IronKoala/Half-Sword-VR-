@@ -31,6 +31,10 @@ TWO = ["bastard", "axe2h", "mace2h", "pollaxe"]
 CELLS = [(s, w, 1) for s in SIZES for w in ONE] + [("med", "pollaxe", 1), ("giga", "pollaxe", 1)] + [(s, w, 2) for s in SIZES for w in TWO]
 t1 = open(os.path.join(cases, "damp-sweep", "steps-med_arming_1h.txt"), encoding="utf-8").read().splitlines()
 t2 = open(os.path.join(cases, "weight", "steps-med_ls2h.txt"), encoding="utf-8").read().splitlines()
+# ONLINE=1: the left hand reaches for the weapon where it actually hangs (hsvr.arm_move 7 <cm> 1, from the held weapon's grip
+# point and axis), as a player reaches for the handle he sees. Without it the left hand goes to the line through the right
+# controller, so a heavy weapon lagging the right hand by 10 cm (min Willie, 2H axe, Dec 18) reads as a missed grab.
+online = os.environ.get("ONLINE", "") == "1"
 def steps(size, weapon, hands):
     v = SIZES[size]
     out = []
@@ -56,8 +60,10 @@ def steps(size, weapon, hands):
             out.append(l)
             l = ("21.5:hsvr.expect over2_deg_r >= -1 (record) overswing 2H: median deg past the hands after a sharp stop\n"
                  "21.5:hsvr.expect over2_max_r >= -1 (record) overswing 2H: most deg")
+        if online and "hsvr.arm_move 7 " in l and not l.rstrip().endswith(" 1"):
+            l = l.rstrip() + " 1"
         out.append(l)
-    name = f"steps-{size}_{weapon}_{hands}h.txt"
+    name = f"steps-{size}_{weapon}_{hands}h{'_on' if online and hands == 2 else ''}.txt"
     open(os.path.join(here, name), "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
     return name
 variant = os.environ.get("VARIANT", "")
