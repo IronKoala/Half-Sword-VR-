@@ -1,0 +1,8 @@
+# refit r2, on top of ini-r1 (r1's stiffness kept), min end only (--at min=0.14,giga=0.77), turn may exceed 1 since 388479e6.
+# r1 droop sat at the turn cap (true torque ~ cap ~ its weight about the grip). Cap ratio needed ~ cos(target)/cos(r1 droop),
+# +15% margin; swings: true-at-cap x the tip ratio (mace1h 13/11.4, axe1h 15/9.9).
+mace1h min turn -29%    # x1.4: droop 46.7 -> 36 (x1.18) and tip x1.14
+axe1h min turn -33%     # x1.5: tip 9.9 -> 15
+axe2h min turn -33%     # x1.5: droop 53.2 -> 37.6 (x1.32)
+mace2h min turn -23%    # x1.3: droop 41.8 -> 31.5 (x1.14)
+polearm min turn -50%   # x2.0: droop 67.4 -> 46.5 (x1.79)

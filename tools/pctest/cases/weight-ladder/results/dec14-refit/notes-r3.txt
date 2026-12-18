@@ -1,0 +1,12 @@
+# refit r3, on top of ini-r2, min end only (--at min=0.14,giga=0.77).
+# r2: droop mace1h 32.5 / mace2h 26.5 on target; axe2h 45.3 (target 37.6), pollaxe 56.9 (46.5). Turn no longer caps swings
+# (true/cap p50 0.74-0.91) but the hand itself hangs 11-24 cm below the controller (base 4-10 cm, B 11-25): the pull. That
+# limits the grip's speed in a swing and puts the 2H axe 17 cm from the second hand. So: pull stiffness x2 (lag -50%) on the
+# heavy kinds, and a little more turn on axe2h / polearm.
+mace1h min lag -50%
+axe1h min lag -50%
+axe2h min lag -50%
+mace2h min lag -50%
+polearm min lag -50%
+axe2h min turn -23%      # x1.3: droop 45 -> 38
+polearm min turn -29%    # x1.4: droop 57 -> 46.5
