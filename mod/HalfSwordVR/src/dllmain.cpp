@@ -3429,6 +3429,7 @@ namespace
     // Each hand's hold joint as read this tick (game units, like the flat hand joint's GetConstraintForce), before and after the
     // arm cap (arm_part), and when; for the stamina trace's per-tick flat vs VR comparison.
     double g_trace_hold_raw[2][2] = {}, g_trace_hold_cap[2][2] = {}, g_trace_hold_t[2] = {-1.0, -1.0};
+    double g_trace_rigid[2][2] = {}, g_trace_rigid_t[2] = {-1.0, -1.0}; // pose_stamina_rigid's load (game units), lin / ang
     // Test aid hsvr.ctl_replay <track file> [blend s] / off: both pretend controllers play back Matthew's own recorded motion,
     // in his body's frame (position from the actor, yaw only), looped. A track is a replay capture cut down by
     // tools/replay/ctl_track.py (t, actor x y z yaw, then each hand's controller x y z qx qy qz qw, world). Made for two-hand
@@ -7676,6 +7677,12 @@ namespace
             {
                 snprintf(buf, sizeof(buf), "hold%s lin=%.1f ang=%.1f capped=%.1f,%.1f; ", sd == 0 ? "L" : "R", g_trace_hold_raw[sd][0],
                          g_trace_hold_raw[sd][1], g_trace_hold_cap[sd][0], g_trace_hold_cap[sd][1]);
+                line += buf;
+            }
+        for (int sd = 0; sd < 2; ++sd)
+            if (now - g_trace_rigid_t[sd] < 0.1)
+            {
+                snprintf(buf, sizeof(buf), "rigid%s lin=%.1f ang=%.1f; ", sd == 0 ? "L" : "R", g_trace_rigid[sd][0], g_trace_rigid[sd][1]);
                 line += buf;
             }
         snprintf(buf, sizeof(buf), "R Down=%d; R_Thrusting=%d; ", bool_property(pawn, STR("R Down")) ? 1 : 0, bool_property(pawn, STR("R_Thrusting")) ? 1 : 0);
@@ -26937,6 +26944,68 @@ namespace
 
     // What each hand's hold joint(s) carried last physics step, for that hand's stamina (flat-arm hold).
     JointLoad g_hold_load[2];
+    // pose_stamina_rigid (Matthew 2026-12-18 "Charge like flat's rigid grip"): the load flat's hand joint, a rigid lock, would carry
+    // to move the held weapon along the path your controller asks for (the hold's target before the swing cap), in the game's
+    // GetConstraintForce units so the game's hand rule reads it as it reads its own joint. Dec 14 replay rounds 4-6 (flat weapon
+    // paths played through the VR hold): the VR hold, a capped spring, carries what the weapon's motion physically needs; flat's
+    // rigid lock carries 1.2-1.9x that, most of it in one-tick spikes where a swing reverses, which is where flat's cost comes from.
+    struct RigidTrack
+    {
+        UObject* weapon = nullptr;
+        double t = -1.0;
+        int n = 0;
+        hsvr::Vec3 c, v, w; // last centre of mass (cm), its velocity (cm/s), spin (rad/s), world
+        hsvr::Quat q;
+    };
+    RigidTrack g_rigid_track[2];
+    JointLoad g_rigid_load[2];
+    double g_rigid_t[2] = {-1.0, -1.0};
+    void rigid_grip_load(int side, int second, UObject* base, UObject* weapon, double mass, const hsvr::Vec3& pivot, const hsvr::Vec3& com_l,
+                         const hsvr::Vec3& tpos, const hsvr::Quat& trot)
+    {
+        using namespace hsvr;
+        RigidTrack& r = g_rigid_track[side];
+        const double now = now_seconds(), dt = now - r.t;
+        const Vec3 c = tpos + trot.rotate(com_l), grip = tpos + trot.rotate(pivot);
+        JointLoad l;
+        if (r.weapon != weapon || r.t < 0.0 || !(dt > 1e-4) || dt > 0.1)
+            r = RigidTrack{}, r.weapon = weapon;
+        else
+        {
+            Quat d = (trot * r.q.inverse()).normalized();
+            const Vec3 v = (c - r.c) * (1.0 / dt), w = scaled_axis(d) * (1.0 / dt);
+            if (r.n >= 1)
+            {
+                const Vec3 a = (v - r.v) * (1.0 / dt), alpha = (w - r.w) * (1.0 / dt);
+                // Force on the weapon (N): mass x (acceleration - gravity); cm -> m.
+                const Vec3 F = (a - Vec3{0.0, 0.0, -980.0}) * (mass / 100.0);
+                // Torque about the grip (N m): the weapon's own turn (inertia about its centre of mass, its frame) plus the force's lever.
+                Call it(base, STR("GetInertiaTensor"));
+                it.run();
+                const Vec3 I = it.vec() * 1e-4; // kg cm^2 -> kg m^2, principal values in its frame
+                const Quat qi = trot.inverse();
+                const Vec3 wl = qi.rotate(w), al = qi.rotate(alpha);
+                const Vec3 Iw{I.x * wl.x, I.y * wl.y, I.z * wl.z};
+                const Vec3 tl = Vec3{I.x * al.x, I.y * al.y, I.z * al.z} + cross(wl, Iw);
+                const Vec3 T = trot.rotate(tl) + cross((c - grip) * 0.01, F);
+                const double sub = physics_substep_s(g_pose.pawn ? world_delta_seconds(g_pose.pawn) : -1.0);
+                l.ok = true;
+                l.force_n = length(F), l.torque_nm = length(T);
+                l.lin = l.force_n * 100.0 * sub, l.ang = l.torque_nm * 1e4 * sub; // the game's units (impulse per substep)
+            }
+            r.v = v, r.w = w, ++r.n;
+        }
+        r.t = now, r.c = c, r.q = trot;
+        // Two hands: each hand's lock carries part; counted half each (the game charges both hands).
+        if (second >= 0)
+        {
+            l.lin *= 0.5, l.ang *= 0.5, l.force_n *= 0.5, l.torque_nm *= 0.5;
+            g_rigid_load[second] = l, g_rigid_t[second] = now;
+        }
+        g_rigid_load[side] = l, g_rigid_t[side] = now;
+        for (int sd : {side, second})
+            if (sd >= 0) g_trace_rigid[sd][0] = l.lin, g_trace_rigid[sd][1] = l.ang, g_trace_rigid_t[sd] = now;
+    }
     void trace_hold_load(int side, const JointLoad& raw, const JointLoad& capped)
     {
         g_trace_hold_raw[side][0] = raw.lin, g_trace_hold_raw[side][1] = raw.ang;
@@ -27128,7 +27197,9 @@ namespace
     void drain_stamina_flat(int side, UObject* pawn, UObject* weapon, const hsvr::Config& cfg)
     {
         if (!pawn || cfg.pose_stamina_scale <= 0.0) return;
-        const JointLoad& l = g_hold_load[side];
+        const bool rigid = cfg.pose_stamina_rigid && !is_fist(weapon);
+        if (rigid && !(hsvr::now_seconds() - g_rigid_t[side] < 0.1)) g_rigid_load[side] = JointLoad{}; // not held on the rigid path this tick
+        const JointLoad& l = rigid ? g_rigid_load[side] : g_hold_load[side];
         bool has_mr = false;
         double mr = number_var(pawn, STR("Muscle Rate"), has_mr);
         double strength = has_mr ? map_range(mr, 0.0, 3.0, 1.0, 0.1) : 1.0;
@@ -27176,7 +27247,8 @@ namespace
         //   pull / turn caps). A load already at those caps (a heavy weapon's weight, or a swing the arm gives all it has) gets nothing
         //   more, so the burn can never outgrow his arm; and as stamina weakens the arm, its caps and the burn fall, never rise.
         double cap_k = 1.0, slow = 1.0;
-        if (!fist && cfg.pose_swing_cap && cfg.pose_stamina_cap_power > 0.0 && has_mr && mr < cfg.pose_swing_cap_free_from_mr)
+        // Rigid path: what you asked the weapon to do is already counted, cap or not, so no give-back.
+        if (!rigid && !fist && cfg.pose_swing_cap && cfg.pose_stamina_cap_power > 0.0 && has_mr && mr < cfg.pose_swing_cap_free_from_mr)
         {
             slow = (std::clamp)(g_swing_cap_slow[g_two.active && g_two.weapon == weapon ? g_two.main : side], 0.05, 1.0);
             if (slow < 1.0) cap_k = std::pow(1.0 / slow, cfg.pose_stamina_cap_power);
@@ -27190,7 +27262,9 @@ namespace
             if (tmax > 0.0 && l.torque_nm > 1e-9 && l.torque_nm * cap_k > tmax) ang = (std::max)(l.ang, l.ang * tmax / l.torque_nm), bounded = true;
         }
         const double given_k = l.lin + l.ang > 1e-9 ? (lin + ang) / (l.lin + l.ang) : 1.0; // what the give-back added, after his arm's bound
-        double burn = game >= cfg.pose_stamina_gate ? game * given_k * cfg.pose_stamina_scale * tl.stamina : 0.0;
+        // Rigid path: the game's own gate (10) and no extra scale.
+        const double gate = rigid ? 10.0 : cfg.pose_stamina_gate, scale = rigid ? 1.0 : cfg.pose_stamina_scale;
+        double burn = game >= gate ? game * given_k * scale * tl.stamina : 0.0;
         const TCHAR* name = side == 0 ? STR("L Hand Stamina Burn Rate") : STR("R Hand Stamina Burn Rate");
         bool ok = set_variable(pawn, name, burn, nullptr, nullptr);
         static double last_line[2] = {0.0, 0.0};
@@ -27200,12 +27274,13 @@ namespace
             last_line[side] = now;
             bool has_swing = false;
             double swing = number_var(pawn, side == 0 ? STR("Stamina Burn Swing L") : STR("Stamina Burn Swing R"), has_swing);
-            HSVR_LOG("Stamina: %s hand (flat arm%s%s): bar %.1f, burn %.2f%s = joint %.0f + %.0f (%s; %.0f N, %.1f N m) x %.3g%s x Muscle Rate %s%.2f -> %.2f x twist %.2f%s "
+            HSVR_LOG("Stamina: %s hand (flat arm%s%s%s): bar %.1f, burn %.2f%s = joint %.0f + %.0f (%s; %.0f N, %.1f N m) x %.3g%s x Muscle Rate %s%.2f -> %.2f x twist %.2f%s "
                      "(gate %.0f) x %.1f x weapon tier %.2f x swing cap %.2f (slowed to %.2f: x%.2f%s), joint read / tuning gain %.2f; game's swing burn %.2f a second, Stamina Burn %.2f, Aim Swing Speed %.0f",
-                     side == 0 ? "left" : "right", fist ? ", fist" : "", g_hold_load_two ? ", two hands" : "", read_number_variable(pawn, STR("Stamina")), burn,
+                     side == 0 ? "left" : "right", fist ? ", fist" : "", g_hold_load_two ? ", two hands" : "", rigid ? ", rigid grip load" : "",
+                     read_number_variable(pawn, STR("Stamina")), burn,
                      ok ? "" : " (NOT WRITTEN: variable not found)", l.lin, l.ang, l.ok ? "read" : "NOT READ", l.force_n, l.torque_nm, sel,
                      fist ? (rigidity < 0.0 ? " (Hands Rigidity (Gauntlets) NOT FOUND)" : " (rigidity x fisting)") : "", has_mr ? "" : "(not found) ", mr, strength, tw,
-                     has_tw ? "" : " (twist dots not found)", cfg.pose_stamina_gate, cfg.pose_stamina_scale, tl.stamina, given_k, slow, cap_k, bounded ? ", bounded by his arm's caps" : "", gain, has_swing ? swing : -1.0,
+                     has_tw ? "" : " (twist dots not found)", gate, scale, tl.stamina, given_k, slow, cap_k, bounded ? ", bounded by his arm's caps" : "", gain, has_swing ? swing : -1.0,
                      read_number_variable(pawn, STR("Stamina Burn")), read_number_variable(pawn, STR("Aim Swing Speed")));
         }
     }
@@ -27384,6 +27459,9 @@ namespace
         HoldState& h = g_hold[side];
         Vec3 target_pos = target_pos_in;
         Quat target_rot = target_rot_in;
+        if (cfg.pose_stamina_rigid && !is_fist(weapon))
+            rigid_grip_load(side, g_two.active && g_two.weapon == weapon && g_two.second != side ? g_two.second : -1, base, weapon, mass, pivot,
+                            rot.inverse().rotate(com - pos), target_pos_in, target_rot_in);
         swing_cap(side, pawn, base, weapon, mass, pivot, com, pos, rot, target_pos, target_rot, cfg);
         JointHand& m = g_jh[side][0];
         Vec3 pivot_world = pos + rot.rotate(pivot);

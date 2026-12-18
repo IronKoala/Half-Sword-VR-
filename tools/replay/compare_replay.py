@@ -4,7 +4,8 @@
 Reads the stamina trace (hsvr.stamina_trace) of one flat log and one or more VR logs of the same weapon path and prints, per log:
 the hand joint's raw load (flat: the game's PhysicsConstraint R Hand, "jointR"; VR: the mod's hold joint before the arm cap,
 "holdR", and after it), the weapon's turn rate and angular acceleration (from its traced pose), and the game's own stamina terms
-(R Hand Stamina Burn Rate, Stamina Burn Swing R, Stamina Burn, Aim Swing Speed). Means and p90 over the first trace stretch, plus
+(R Hand Stamina Burn Rate, Stamina Burn Swing R, Stamina Burn, Aim Swing Speed). VR with pose_stamina_rigid also logs
+"rigidR" (rig_lin / rig_ang): the rigid-grip load the stamina rule reads, in the same units as flat's jointR. Means and p90 over the first trace stretch, plus
 the VR / flat ratio of each mean. Raw joint units are the game's (what its hand burn reads): the same for both sides.
 
 Usage: compare_replay.py <flat log> <vr log> [<vr log> ...] [--from S] [--to S] [--inertia KGM2]
@@ -19,6 +20,7 @@ T = re.compile(r"StaminaTrace: ([0-9.]+) ")
 JOINT = re.compile(r"jointR lin=([-0-9.]+) ang=([-0-9.]+);")
 HOLD = re.compile(r"holdR lin=([-0-9.]+) ang=([-0-9.]+) capped=([-0-9.]+),([-0-9.]+);")
 WEAPON = re.compile(r"weapon=([-0-9.,]+);")
+RIGID = re.compile(r"rigidR lin=([-0-9.]+) ang=([-0-9.]+);")
 VARS = {"hand_burn": "R Hand Stamina Burn Rate", "swing_r": "Stamina Burn Swing R", "burn": "Stamina Burn", "aim": "Aim Swing Speed",
         "stamina": "Stamina"}
 
@@ -47,6 +49,9 @@ def ticks(path):
                 r["lin"], r["ang"], r["lin_cap"], r["ang_cap"] = (float(h.group(i)) for i in range(1, 5))
             elif j:
                 r["lin"], r["ang"] = float(j.group(1)), float(j.group(2))
+            rg = RIGID.search(body)
+            if rg:
+                r["rig_lin"], r["rig_ang"] = float(rg.group(1)), float(rg.group(2))
             w = WEAPON.search(body)
             if w:
                 v = [float(x) for x in w.group(1).split(",")]
@@ -104,7 +109,7 @@ def main():
     ap.add_argument("--to", dest="t1", type=float, default=1e9)
     ap.add_argument("--inertia", type=float, default=0.0)
     a = ap.parse_args()
-    keys = ["lin", "ang", "lin_cap", "ang_cap", "turn", "alpha", "hand_burn", "swing_r", "burn", "aim"]
+    keys = ["lin", "ang", "lin_cap", "ang_cap", "rig_lin", "rig_ang", "turn", "alpha", "hand_burn", "swing_r", "burn", "aim"]
     if a.inertia > 0.0:
         keys += ["ang_nm", "ia_nm"]
     flat_means = {}

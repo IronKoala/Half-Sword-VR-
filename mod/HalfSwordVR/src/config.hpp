@@ -490,6 +490,11 @@ namespace hsvr
         // speed, fat, temperature and armour factors and regenerates as usual.
         bool pose_stamina_game_rule = true; // hold burn = the game's own factors x pose_stamina_scale (no size-gain discount, no tier x)
         bool pose_stamina_arm_cap = true; // hold burn reads at most what the arm's drive may apply (its pull / turn caps)
+        // Matthew 2026-12-18 "Charge like flat's rigid grip": a held weapon's hand burn is read off the load a rigid hand-to-weapon
+        // lock (flat's hand joint) would carry to move it as your controller asks (mass x acceleration against gravity, inertia x turn
+        // change, about the grip), then the game's own rule: x0.01 x Muscle Rate x twist, gate 10, no scale, no give-back, no arm cap.
+        // 0 = the hold joint's own load with pose_stamina_scale / gate / cap give-back / arm cap (before Dec 18). Fists unchanged.
+        bool pose_stamina_rigid = true;
         double pose_stamina_cap_power = 3.0; // while the swing cap holds a weaker Willie: hold burn x (1 / pose_swing_cap_scale)^this (0 = off)
         double pose_stamina_scale = 4.0; // Matthew 2026-11-21: 12 was far too much in play (one swing emptied the bar), back to 4
         // The game keeps a hand burn only from 10 up. Its hand joint is spiky (flat runs 2026-11-21: 30%
