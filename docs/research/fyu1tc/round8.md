@@ -1,6 +1,6 @@
 ﻿# fyu1tc round 8: rebuild with o8841z + y9gdi5, test, install gate
 
-Built commit **71a0a786** (branch claude/project-thread-fyu1tc), main.dll SHA1 **C64B8FCA** (C64B8FCA9FA6279DC3F5B177068651315861B992). Test copy C:\HSTest\fyu1tc, tools\pctest\run-suite.ps1 -Copy, list tools\pctest\cases\leg-injury\list-r6.txt.
+Built commit **71a0a786** (branch claude/project-thread-fyu1tc), main.dll SHA1 **C64B8FCA** (C64B8FCA9FA6279DC3F5B177068651315861B992). Test copy C:\HalfSword\VR\tests\fyu1tc, tools\pctest\run-suite.ps1 -Copy, list tools\pctest\cases\leg-injury\list-r6.txt.
 Raw results: HSVR-Private\fyu1tc\round-8\ (copy of suite-fyu1tc-r8-2026-12-12T050009Z).
 
 ## Install: NOT done (gate failed)

@@ -22,7 +22,7 @@ ROUND 1: EVIDENCE (no install).
    it reaches, cooldown; (b) what damage a kick deals and where (the body-hit-by-limbs block; Kick Power); (c) EVERY place
    that plays a bone crack / crunch / snap sound (sound cue names) and the condition that fires it, especially any that
    could fire on the KICKER's own knee/leg (joint over its limit, leg dislocation, leg damage from own kick, Kick Rate).
-3. Rig test with the CURRENTLY INSTALLED dll (66CA423D), copy C:\HSTest\A (or any free copy), Half Sword closed:
+3. Rig test with the CURRENTLY INSTALLED dll (66CA423D), copy C:\HalfSword\VR\tests\A (or any free copy), Half Sword closed:
    run-suite.ps1 -List tools\pctest\cases\kick\list-r1.txt. Also, if hsvr.body_trace / contact_log help, add them.
    Per case: foe moved / health / consciousness / fallen after each kick, leg_contacts, foot_hits, his own leg health,
    and from the case log every "Kick:" and "Body contact" line with [kicking leg] verbatim, plus any crack/dislocation line.

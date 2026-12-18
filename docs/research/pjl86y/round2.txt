@@ -1,7 +1,7 @@
 pjl86y ROUND 2 - build + test, NOT installed. PC session, 2026-12-11.
 Built commit 91003869 (branch tip "Crossbow: a squeeze takes the nearest of the bolt quiver, a belt scabbard and what hangs on his slots")
-in C:\dev\hsvr-pjl86y, Game__Shipping__Win64, /m:4, no warnings-as-errors issues. main.dll SHA1 0235478C (full 0235478ce9621cf3095bb0a62b0b83ab762b1d6f).
-Test copy C:\HSTest\pjl86y (new-testcopy.ps1, his live save GameProgress.sav 29C8A837 = has Shield_Buckler_3 in sheath slot 5).
+in C:\HalfSword\VR\dev\hsvr-pjl86y, Game__Shipping__Win64, /m:4, no warnings-as-errors issues. main.dll SHA1 0235478C (full 0235478ce9621cf3095bb0a62b0b83ab762b1d6f).
+Test copy C:\HalfSword\VR\tests\pjl86y (new-testcopy.ps1, his live save GameProgress.sav 29C8A837 = has Shield_Buckler_3 in sheath slot 5).
 Results copied in private\pjl86y\round-2\ (crossbow\, two_crossbow\, console txts, main.dll/pdb.pjl86y-91003869). His install/ini/save untouched.
 
 RESULTS

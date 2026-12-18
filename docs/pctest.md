@@ -116,6 +116,23 @@ Judge scripts that read a run folder's `HalfSwordVR.log` work on a case folder a
   else in `private\` (install backups, playtest copies, builds) is touched.
 - Worked examples (steps with waits): `HSVR-Private\pctest-check\wait\`.
 
+## Folders on the PC (since 2026-12-18)
+
+Everything for Half Sword mods lives under `C:\HalfSword`; the old paths (`C:\dev`, `C:\HSTest`,
+`Documents\Codex\HSVR-Private`) are gone, with no junctions left behind.
+
+| Folder | What |
+| --- | --- |
+| `C:\HalfSword\VR\repo` | main clone of this repo (its `deps\RE-UE4SS` is what thread checkouts junction to) |
+| `C:\HalfSword\VR\dev\hsvr-<thread>` | thread checkouts and build folders |
+| `C:\HalfSword\VR\tests\<name>` | test copies of the game (new-testcopy.ps1, run-suite.ps1 -Copy) |
+| `C:\HalfSword\VR\private` | "HSVR-Private": install ledger and backups, run results, playtest copies (never in the repo) |
+| `C:\HalfSword\VR\misc` | older loose results and reference material |
+| `C:\HalfSword\FirstPersonView`, `C:\HalfSword\WeaponConverter` | the separate flat mods, not part of this repo |
+| `C:\HalfSword\Tools` | shared tools (whisper for playtest transcripts and others) |
+
+The installed mod stays in the game: `C:\Games\Steam\steamapps\common\Half Sword\HalfswordUE5\Binaries\Win64\ue4ss\Mods\HalfSwordVR`.
+
 ## Test copies: background and parallel runs (2026-11-23)
 
 Matthew 2026-11-23: "When I'm at my computer, I only want one test running in the background. That way I
@@ -126,7 +143,7 @@ simultaneously." Tests run on the worst picture settings, and nothing may change
 and would copy and put back HIS save; the runner stops at once if the mod does not say where the game saves
 or names a folder outside the copy.
 
-- `tools/pctest/new-testcopy.ps1 -Name A` makes `C:\HSTest\A`:
+- `tools/pctest/new-testcopy.ps1 -Name A` makes `C:\HalfSword\VR\tests\A`:
   - `game\`: his install, files of 50 MB and more hard-linked (paks, exe; no disk used, read only), the rest
     copied, the `ue4ss` folder (mod dll, ini, log, commands, replays) always a real copy.
   - `user\`: the game's `-UserDir=` (checked in the shipping exe: an absolute path is used as is, and
@@ -135,7 +152,7 @@ or names a folder outside the copy.
     window, and `testcopy-Engine.ini` (render-only lines; the file lists what was left out and why).
   - `-Refresh` after an install or a game update (copies his mod folder, save and settings again, links
     the updated big files again).
-- `run-suite.ps1 -Copy C:\HSTest\A -List ... -Dll ...` runs a list in that copy. No `-Master`: the copy's
+- `run-suite.ps1 -Copy C:\HalfSword\VR\tests\A -List ... -Dll ...` runs a list in that copy. No `-Master`: the copy's
   own files are the master backup. Only a game running from THIS copy stops it: his own game and other
   copies don't. The test game never shows a window or takes the keyboard (see "Focus" below); while his
   game runs it gets lower processor priority.
