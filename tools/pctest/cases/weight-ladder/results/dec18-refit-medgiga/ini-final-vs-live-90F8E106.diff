@@ -1,0 +1,206 @@
+7,9c7,9
+< pose_kind_axe1h_lag_big=1
+< pose_kind_axe1h_lag_med=0.8
+< pose_kind_axe1h_lag_small=0.8
+---
+> pose_kind_axe1h_lag_big=0.8631
+> pose_kind_axe1h_lag_med=0.9756
+> pose_kind_axe1h_lag_small=1.987
+19,21c19,21
+< pose_kind_axe1h_trail_big=1
+< pose_kind_axe1h_trail_med=-1
+< pose_kind_axe1h_trail_small=1
+---
+> pose_kind_axe1h_trail_big=3.456
+> pose_kind_axe1h_trail_med=4.065
+> pose_kind_axe1h_trail_small=2.553
+25,27c25,27
+< pose_kind_axe1h_turn_big=1
+< pose_kind_axe1h_turn_med=0.9091
+< pose_kind_axe1h_turn_small=0.8696
+---
+> pose_kind_axe1h_turn_big=1.457
+> pose_kind_axe1h_turn_med=9.091
+> pose_kind_axe1h_turn_small=0.5645
+37,42c37,42
+< pose_kind_axe2h_lag_big=0.7
+< pose_kind_axe2h_lag_med=0.5367
+< pose_kind_axe2h_lag_small=1
+< pose_kind_axe2h_lag_two_big=0.85
+< pose_kind_axe2h_lag_two_med=0.6749
+< pose_kind_axe2h_lag_two_small=0.8
+---
+> pose_kind_axe2h_lag_big=0.4186
+> pose_kind_axe2h_lag_med=1.073
+> pose_kind_axe2h_lag_small=2
+> pose_kind_axe2h_lag_two_big=0.7336
+> pose_kind_axe2h_lag_two_med=0.823
+> pose_kind_axe2h_lag_two_small=0.7335
+49,60c49,60
+< pose_kind_axe2h_trail_big=0.667
+< pose_kind_axe2h_trail_med=0.849
+< pose_kind_axe2h_trail_small=0.87
+< pose_kind_axe2h_trail_two_big=0.85
+< pose_kind_axe2h_trail_two_med=0.928
+< pose_kind_axe2h_trail_two_small=0.87
+< pose_kind_axe2h_turn_big=0.9538
+< pose_kind_axe2h_turn_med=0.8935
+< pose_kind_axe2h_turn_small=0.8696
+< pose_kind_axe2h_turn_two_big=1
+< pose_kind_axe2h_turn_two_med=0.9091
+< pose_kind_axe2h_turn_two_small=0.8333
+---
+> pose_kind_axe2h_trail_big=3.003
+> pose_kind_axe2h_trail_med=5.828
+> pose_kind_axe2h_trail_small=2.017
+> pose_kind_axe2h_trail_two_big=0.5681
+> pose_kind_axe2h_trail_two_med=3.043
+> pose_kind_axe2h_trail_two_small=0.5175
+> pose_kind_axe2h_turn_big=3.376
+> pose_kind_axe2h_turn_med=8.511
+> pose_kind_axe2h_turn_small=0.8402
+> pose_kind_axe2h_turn_two_big=0.2559
+> pose_kind_axe2h_turn_two_med=9.091
+> pose_kind_axe2h_turn_two_small=0.3043
+79,81c79,81
+< pose_kind_dagger_trail_big=1
+< pose_kind_dagger_trail_med=1
+< pose_kind_dagger_trail_small=0.7692
+---
+> pose_kind_dagger_trail_big=0.432
+> pose_kind_dagger_trail_med=4.668
+> pose_kind_dagger_trail_small=0.392
+97,99c97,99
+< pose_kind_mace1h_lag_big=1
+< pose_kind_mace1h_lag_med=0.973
+< pose_kind_mace1h_lag_small=0.864
+---
+> pose_kind_mace1h_lag_big=0.7347
+> pose_kind_mace1h_lag_med=1.474
+> pose_kind_mace1h_lag_small=1.951
+109,111c109,111
+< pose_kind_mace1h_trail_big=1
+< pose_kind_mace1h_trail_med=0.884
+< pose_kind_mace1h_trail_small=0.826
+---
+> pose_kind_mace1h_trail_big=9.828
+> pose_kind_mace1h_trail_med=4.483
+> pose_kind_mace1h_trail_small=1.915
+115,117c115,117
+< pose_kind_mace1h_turn_big=1
+< pose_kind_mace1h_turn_med=0.9091
+< pose_kind_mace1h_turn_small=0.9091
+---
+> pose_kind_mace1h_turn_big=3.536
+> pose_kind_mace1h_turn_med=6.728
+> pose_kind_mace1h_turn_small=0.6193
+127,129c127,129
+< pose_kind_mace2h_lag_big=0.7
+< pose_kind_mace2h_lag_med=0.6327
+< pose_kind_mace2h_lag_small=0.87
+---
+> pose_kind_mace2h_lag_big=0.4963
+> pose_kind_mace2h_lag_med=1.006
+> pose_kind_mace2h_lag_small=1.923
+139,150c139,150
+< pose_kind_mace2h_trail_big=0.7
+< pose_kind_mace2h_trail_med=1
+< pose_kind_mace2h_trail_small=1
+< pose_kind_mace2h_trail_two_big=1
+< pose_kind_mace2h_trail_two_med=-1
+< pose_kind_mace2h_trail_two_small=0.8
+< pose_kind_mace2h_turn_big=0.9188
+< pose_kind_mace2h_turn_med=0.9091
+< pose_kind_mace2h_turn_small=0.9091
+< pose_kind_mace2h_turn_two_big=1
+< pose_kind_mace2h_turn_two_med=0.9091
+< pose_kind_mace2h_turn_two_small=0.9091
+---
+> pose_kind_mace2h_trail_big=1.907
+> pose_kind_mace2h_trail_med=8.163
+> pose_kind_mace2h_trail_small=1.489
+> pose_kind_mace2h_trail_two_big=0.8822
+> pose_kind_mace2h_trail_two_med=1.673
+> pose_kind_mace2h_trail_two_small=0.606
+> pose_kind_mace2h_turn_big=1.808
+> pose_kind_mace2h_turn_med=7.092
+> pose_kind_mace2h_turn_small=0.539
+> pose_kind_mace2h_turn_two_big=1.667
+> pose_kind_mace2h_turn_two_med=2.257
+> pose_kind_mace2h_turn_two_small=0.6108
+158,160c158,160
+< pose_kind_polearm_lag_big=1
+< pose_kind_polearm_lag_med=-1
+< pose_kind_polearm_lag_small=1
+---
+> pose_kind_polearm_lag_big=0.7827
+> pose_kind_polearm_lag_med=2
+> pose_kind_polearm_lag_small=2
+170,181c170,181
+< pose_kind_polearm_trail_big=1
+< pose_kind_polearm_trail_med=-1
+< pose_kind_polearm_trail_small=1
+< pose_kind_polearm_trail_two_big=1.5
+< pose_kind_polearm_trail_two_med=-1
+< pose_kind_polearm_trail_two_small=1
+< pose_kind_polearm_turn_big=1
+< pose_kind_polearm_turn_med=0.9091
+< pose_kind_polearm_turn_small=1
+< pose_kind_polearm_turn_two_big=1
+< pose_kind_polearm_turn_two_med=-1
+< pose_kind_polearm_turn_two_small=1
+---
+> pose_kind_polearm_trail_big=4.842
+> pose_kind_polearm_trail_med=1.639
+> pose_kind_polearm_trail_small=4.774
+> pose_kind_polearm_trail_two_big=2.127
+> pose_kind_polearm_trail_two_med=1.799
+> pose_kind_polearm_trail_two_small=0.8393
+> pose_kind_polearm_turn_big=10
+> pose_kind_polearm_turn_med=1.748
+> pose_kind_polearm_turn_small=3.005
+> pose_kind_polearm_turn_two_big=0.9083
+> pose_kind_polearm_turn_two_med=3.02
+> pose_kind_polearm_turn_two_small=0.6166
+200,202c200,202
+< pose_kind_sword1h_trail_big=1
+< pose_kind_sword1h_trail_med=1.026
+< pose_kind_sword1h_trail_small=0.8738
+---
+> pose_kind_sword1h_trail_big=3.087
+> pose_kind_sword1h_trail_med=4.4
+> pose_kind_sword1h_trail_small=0.4621
+218,220c218,220
+< pose_kind_sword2h_lag_big=1
+< pose_kind_sword2h_lag_med=0.981
+< pose_kind_sword2h_lag_small=1.25
+---
+> pose_kind_sword2h_lag_big=0.8941
+> pose_kind_sword2h_lag_med=1.141
+> pose_kind_sword2h_lag_small=1.17
+230,241c230,241
+< pose_kind_sword2h_trail_big=1
+< pose_kind_sword2h_trail_med=-1
+< pose_kind_sword2h_trail_small=1.25
+< pose_kind_sword2h_trail_two_big=0.909
+< pose_kind_sword2h_trail_two_med=1
+< pose_kind_sword2h_trail_two_small=1
+< pose_kind_sword2h_turn_big=1
+< pose_kind_sword2h_turn_med=0.9091
+< pose_kind_sword2h_turn_small=1
+< pose_kind_sword2h_turn_two_big=1
+< pose_kind_sword2h_turn_two_med=0.9091
+< pose_kind_sword2h_turn_two_small=1
+---
+> pose_kind_sword2h_trail_big=2.244
+> pose_kind_sword2h_trail_med=4.178
+> pose_kind_sword2h_trail_small=0.7049
+> pose_kind_sword2h_trail_two_big=1.42
+> pose_kind_sword2h_trail_two_med=3.072
+> pose_kind_sword2h_trail_two_small=0.612
+> pose_kind_sword2h_turn_big=1.113
+> pose_kind_sword2h_turn_med=10
+> pose_kind_sword2h_turn_small=0.3503
+> pose_kind_sword2h_turn_two_big=1.94
+> pose_kind_sword2h_turn_two_med=5.749
+> pose_kind_sword2h_turn_two_small=0.4462

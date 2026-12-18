@@ -1,0 +1,8 @@
+# refit med/giga r5, on ini-r4, only the 5 cells still > 15% off after r4 that respond to turn (the 4 no-response cells left:
+# giga axe2h_2h, giga pollaxe_2h, med pollaxe_1h, giga knife). g from r3 -> r4 (turn and stiffness moved together there, so g
+# is the pair's response), turn x (trail r4 / today)^(1/g).
+mace1h med turn +45%    # med_mace1h_1h: trail 19.5 vs today 23.8 (0.82), g 0.53, turn 9.76 -> 6.7 (overshot)
+mace2h med turn +41%    # med_mace2h_1h: trail 15.6 vs today 19.3 (0.81), g 0.63, turn 10 -> 7.1 (overshot)
+axe2h giga turn +70%    # giga_axe2h_1h: trail 14.0 vs today 23.8 (0.59), g 1.0, turn 8.51 -> 5.0 (overshot)
+mace2h giga turn -17%   # giga_mace2h_1h: trail 21.0 vs today 16.9 (1.24), g 2.06 held to 1.2, turn 2.95 -> 3.54 (r4 lowered it too far)
+polearm giga lag -32%   # giga_pollaxe_1h: lag 5.2 vs today 4.3 (1.21), pull x1.46 (trail 53.3 vs 52.8 on target)

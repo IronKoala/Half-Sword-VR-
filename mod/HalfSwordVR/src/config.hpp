@@ -700,7 +700,9 @@ namespace hsvr
         bool pose_hold_self_collision = true;
         // 1: the mod's collision-only joints (held item vs his arm, capsule, armour) are made at the item's centre of mass, not
         // at his root. Chaos's inertia conditioning counts every joint point on a body, and at his root they made a held weapon
-        // turn as if 7-11x heavier across its handle (Dec 14 probe), so the hold drive was 5-10x stronger than set. 0 = old.
+        // turn as if 7-11x heavier across its handle (Dec 14 probe), so the hold drive was 5-10x stronger than set. The joint's
+        // other end goes on that body's own centre of mass too (his bone, a foe's piece), so the pair adds nothing to either
+        // body's inertia; both are one fix and share this key. 0 = old (both ends at his root).
         bool pose_free_joint_at_com = true;
         // 1: the hold's drives are converted with the held item's inertia as the physics solver has it (its particle's
         // conditioned inverse inertia, read each 0.5 s), not the mod's estimate (largest principal value taken as across: 2-4x

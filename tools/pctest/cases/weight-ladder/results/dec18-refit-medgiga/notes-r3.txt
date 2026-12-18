@@ -1,0 +1,31 @@
+# refit med/giga r3, on ini-r2. Per cell, the trail's measured response g = ln(trail before/after) / ln(lever after/before)
+# (turn: r1 -> r2; trail stiffness for knife/arming: B -> r2), then lever x (trail r2 / today)^(1/g), g held to 0.3-1.2.
+# Skipped where g < 0.15 (the lever did not move it). Lag: cells > 15% over today, pull x (lag/today)^2. Order: med, then giga.
+# lag factors held to x2 (n 1 per cell; r1 -> r2 lag moved 10.1 -> 13.3 on med axe2h_1h with no lag change)
+# giga_axe2h_2h: turn response g 0.06 (no move), skipped
+# giga_knife_1h: trail response g 0.10 (no move), skipped
+# giga_pollaxe_2h: turn response g 0.09 (no move), skipped
+# med_pollaxe_1h: turn response g -0.05 (no move), skipped
+# med_pollaxe_2h: lag 15.4 under today 19.9 (x0.77), left
+sword1h med trail -47%   # med_arming_1h: trail 13.5 vs today 9.4, g 0.57, x1.88 (now 2.33)
+axe1h med turn -55%   # med_axe1h_1h: trail 28.6 vs today 18.6, g 0.53, x2.24 (now 2.33)
+axe2h med turn -37%   # med_axe2h_1h: trail 36.5 vs today 25.9, g 0.74, x1.59 (now 3.19)
+axe2h med lag -50%   # med_axe2h_1h: lag 13.3 vs today 8.5, x2.45
+axe2h med turn_two -70%   # med_axe2h_2h: trail 61.4 vs today 38.9, g 0.38, x3.31 (now 1.93)
+sword2h med turn -73%   # med_bastard_1h: trail 28.0 vs today 17.9, g 0.34, x3.73 (now 1.78)
+sword2h med turn_two -46%   # med_bastard_2h: trail 16.4 vs today 11.7, g 0.55, x1.85 (now 1.89)
+dagger med trail -66%   # med_knife_1h: trail 6.9 vs today 5.0, g 0.30, x2.93 (now 1.59)
+mace1h med turn -40%   # med_mace1h_1h: trail 33.6 vs today 23.8, g 0.67, x1.67 (now 2.60)
+mace1h med lag -34%   # med_mace1h_1h: lag 5.8 vs today 4.7, x1.52
+mace2h med turn -53%   # med_mace2h_1h: trail 30.7 vs today 19.3, g 0.61, x2.14 (now 2.93)
+mace2h med lag -26%   # med_mace2h_1h: lag 7.1 vs today 6.1, x1.35
+mace2h med turn_two -21%   # med_mace2h_2h: trail 43.8 vs today 36.7, g 0.74, x1.27 (now 1.78)
+polearm med lag -50%   # med_pollaxe_1h: lag 13.4 vs today 7.8, x2.95
+polearm med turn_two -54%   # med_pollaxe_2h: trail 94.9 vs today 75.1, g 0.30, x2.17 (now 1.39)
+sword1h giga trail -56%   # giga_arming_1h: trail 8.7 vs today 6.5, g 0.36, x2.27 (now 1.58)
+axe2h giga turn -24%   # giga_axe2h_1h: trail 29.9 vs today 23.8, g 0.84, x1.31 (now 3.44)
+sword2h giga turn_two -24%   # giga_bastard_2h: trail 21.4 vs today 17.4, g 0.76, x1.31 (now 2.34)
+mace1h giga turn -58%   # giga_mace1h_1h: trail 20.3 vs today 10.5, g 0.76, x2.39 (now 3.33)
+mace2h giga turn -22%   # giga_mace2h_1h: trail 20.7 vs today 16.9, g 0.82, x1.28 (now 2.95)
+mace2h giga turn_two -39%   # giga_mace2h_2h: trail 48.5 vs today 41.8, g 0.30, x1.64 (now 1.16)
+polearm giga turn -57%   # giga_pollaxe_1h: trail 74.7 vs today 52.8, g 0.41, x2.33 (now 1.75)
