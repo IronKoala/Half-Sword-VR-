@@ -34,6 +34,10 @@ namespace hsvr
         // 1 = also ask SteamVR to let the game run at a lower rate while frame synthesis fills in (more time per frame,
         // like a locked half-rate spacewarp). 0 = SteamVR decides.
         bool xr_frame_synthesis_relaxed = false;
+        // 1 = a new picture whose own headset frame was already used up (one frame ended without its picture, e.g. after
+        // a long hitch) is held back once so the next picture goes out on its own frame again. Without it pictures can
+        // stay one frame late until a level load (Dec 14). 0 = off (counted in the log's Pacing lines only).
+        bool xr_pace_hold_late = false;
         // Older name of the same switch: require_steamvr_running=0 is the same as vr_auto=0.
         bool require_steamvr_running = true;
         // Unknown game build warning (game_build.cpp): 1 = check which Half Sword build runs (Steam build id, else the exe's
