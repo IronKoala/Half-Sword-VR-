@@ -134,18 +134,26 @@ if ini_before and ini_after:
     o += [f"- {r}" for r in his_rows]
 else:
     o.append("His ini: not compared (no --ini-before/--ini-after given).")
+# Only switches that really ship OFF (their key's default in code at --to is false/0); commits also write "Switch:" for
+# rollback hints on keys that ship on, which belong elsewhere.
+defaults_b = hpp_defaults(show(full_b, HPP))
+off = []
+for sw in switch:
+    m = re.match(r"\s*(\w+)\s*=", sw)
+    if m and defaults_b.get(m.group(1), "").strip().lower().rstrip("f") in ("false", "0", "0.0") and sw not in off:
+        off.append(sw)
 o += ["", "## Off by default (the rig can't test these yet)", ""]
-o += [f"- {s}" for s in switch] if switch else ["- none"]
+o += [f"- {s}" for s in off] if off else ["- none"]
 o += ["", "## What to watch while you play", ""]
 o += [f"- {w}" for w in watch] if watch else ["- (no Watch: lines in the batch's commits: write them before installing)"]
 if gate:
     gp = os.path.join(gate, "gate.md") if os.path.isdir(gate) else gate
     first = open(gp, encoding="utf-8").readline().strip() if os.path.isfile(gp) else "gate.md not found"
-    o += ["", "## Checks", "", f"- Release gate: {first.lstrip('# ')} ({gp})"]
+    o += ["", "## Checks", "", f"- {first.lstrip('# ')} ({gp})"]
 if review:
     first = open(review, encoding="utf-8").readline().strip() if os.path.isfile(review) else "review file not found"
     if not gate: o += ["", "## Checks", ""]
-    o.append(f"- Independent review: {first.lstrip('# ')} ({review})")
+    o.append(f"- Independent {first.lstrip('# ')} ({review})")
 text = "\n".join(o) + "\n"
 if out:
     open(out, "w", encoding="utf-8", newline="\n").write(text)
