@@ -1,0 +1,57 @@
+# skipped fix-live2__min_axe2h_2h: second hand never took it
+# skipped fix-live2__min_mace2h_2h: second hand never took it
+# skipped fix-live3__min_axe2h_2h: second hand never took it
+# skipped fix-live3__min_mace2h_2h: second hand never took it
+# skipped fix-live1__min_axe2h_2h: second hand never took it
+# skipped fix-live1__min_mace2h_2h: second hand never took it
+cell | kg | lag cm | trail deg | trail fast deg | overswing deg | follow | n
+min_arming_1h | 1.56 | 9.3 | 42.0 | 65.2 | 34.3 | 1.17 | 3
+min_axe1h_1h | 1.28 | 13.0 | 61.5 | 108.8 | 8.9 | 1.01 | 3
+min_axe2h_1h | 3.31 | 28.7 | 105.8 | 129.5 | 20.1 | 0.81 | 3
+min_bastard_1h | 1.87 | 15.2 | 55.7 | 101.2 | 40.5 | 1.13 | 3
+min_knife_1h | 0.61 | 5.5 | 20.3 | 31.3 | 12.2 | 1.06 | 3
+min_mace1h_1h | 1.68 | 15.0 | 93.8 | 120.7 | 76.9 | 0.86 | 3
+min_mace2h_1h | 2.26 | 17.0 | 73.0 | 117.8 | 31.3 | 0.99 | 3
+med_arming_1h | 1.56 | 3.4 | 22.1 | 32.6 | 6.6 | 1.15 | 3
+med_axe1h_1h | 1.28 | 5.0 | 45.6 | 82.1 | 28.6 | 1.30 | 3
+med_axe2h_1h | 3.31 | 9.4 | 85.4 | 128.6 | 32.3 | 1.07 | 3
+med_bastard_1h | 1.87 | 4.4 | 38.1 | 52.4 | 33.4 | 1.37 | 3
+med_knife_1h | 0.61 | 2.7 | 8.0 | 16.4 | 2.4 | 1.02 | 3
+med_mace1h_1h | 1.68 | 4.8 | 68.5 | 110.1 | 22.4 | 1.13 | 3
+med_mace2h_1h | 2.26 | 7.2 | 74.9 | 89.4 | 31.2 | 1.10 | 3
+med_pollaxe_1h | 3.73 | 7.6 | 113.5 | 150.5 | 54.1 | 0.51 | 3
+giga_arming_1h | 1.56 | 2.6 | 10.3 | 19.1 | 4.9 | 1.03 | 3
+giga_axe1h_1h | 1.28 | 2.7 | 35.0 | 58.7 | 34.1 | 1.37 | 3
+giga_axe2h_1h | 3.31 | 4.2 | 79.3 | 119.9 | 59.9 | 1.13 | 3
+giga_bastard_1h | 1.87 | 2.8 | 27.8 | 37.2 | 16.6 | 1.25 | 3
+giga_knife_1h | 0.61 | 2.4 | 5.8 | 14.1 | 2.4 | 0.99 | 3
+giga_mace1h_1h | 1.68 | 3.0 | 54.2 | 81.4 | 38.3 | 1.34 | 3
+giga_mace2h_1h | 2.26 | 3.3 | 73.5 | 82.1 | 50.5 | 1.31 | 3
+giga_pollaxe_1h | 3.73 | 3.8 | 89.8 | 122.7 | 20.4 | 0.66 | 3
+min_bastard_2h | 1.87 | 15.5 | 46.9 | 40.5 | 0.0 | 1.13 | 3
+min_pollaxe_2h | 3.73 | 20.6 | 114.2 | 90.8 | 8.8 | 0.48 | 3
+med_axe2h_2h | 3.31 | 15.1 | 83.3 | 69.6 | 24.2 | 1.10 | 3
+med_bastard_2h | 1.87 | 13.2 | 26.3 | 25.0 | 6.5 | 0.98 | 3
+med_mace2h_2h | 2.26 | 14.2 | 69.9 | 64.6 | 0.0 | 1.19 | 3
+med_pollaxe_2h | 3.73 | 17.3 | 109.8 | 86.0 | 51.4 | 0.88 | 3
+giga_axe2h_2h | 3.31 | 10.9 | 64.6 | 54.1 | 10.5 | 1.24 | 3
+giga_bastard_2h | 1.87 | 11.0 | 42.3 | 39.5 | 5.6 | 1.00 | 3
+giga_mace2h_2h | 2.26 | 10.0 | 51.2 | 44.5 | 12.9 | 1.10 | 3
+giga_pollaxe_2h | 3.73 | 15.3 | 117.8 | 96.8 | 45.4 | 1.09 | 3
+
+spec checks: 20 pass, 15 fail
+  FAIL min_arming_1h (follow 1.17) should keep up less than min_knife_1h (follow 1.06): 1H sword > dagger
+  FAIL min_bastard_2h (follow 1.13) should keep up less than med_bastard_2h (follow 0.98): a min Willie finds it heavier than a med one
+  FAIL med_arming_1h (follow 1.15) should keep up less than med_knife_1h (follow 1.02): 1H sword > dagger
+  FAIL med_axe1h_1h (follow 1.30) should keep up less than med_arming_1h (follow 1.15): 1H axe > 1H sword
+  FAIL med_axe2h_2h (follow 1.10) should keep up less than med_bastard_2h (follow 0.98): 2H axe > longsword
+  FAIL med_mace2h_2h (follow 1.19) should keep up less than med_axe2h_2h (follow 1.10): 2H mace/hammer > 2H axe
+  FAIL med_arming_1h (follow 1.15) should keep up less than giga_arming_1h (follow 1.03): a med Willie finds it heavier than a giga one
+  FAIL med_bastard_1h (follow 1.37) should keep up less than giga_bastard_1h (follow 1.25): a med Willie finds it heavier than a giga one
+  FAIL med_mace2h_2h (follow 1.19) should keep up less than giga_mace2h_2h (follow 1.10): a med Willie finds it heavier than a giga one
+  FAIL giga_axe1h_1h (follow 1.37) should keep up less than giga_arming_1h (follow 1.03): 1H axe > 1H sword
+  FAIL giga_axe2h_2h (follow 1.24) should keep up less than giga_bastard_2h (follow 1.00): 2H axe > longsword
+  FAIL med_arming_1h should be about 1:1 (<=3 cm, <10 deg) but is 3.4 cm / 22.1 deg: medium: daggers, small swords 1:1
+  FAIL giga_arming_1h should be about 1:1 (<=3 cm, <10 deg) but is 2.6 cm / 10.3 deg: giga: all 1H weapons 1:1
+  FAIL giga_axe1h_1h should be about 1:1 (<=3 cm, <10 deg) but is 2.7 cm / 35.0 deg: giga: all 1H weapons 1:1
+  FAIL giga_mace1h_1h should be about 1:1 (<=3 cm, <10 deg) but is 3.0 cm / 54.2 deg: giga: all 1H weapons 1:1

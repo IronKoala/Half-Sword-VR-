@@ -1,13 +1,14 @@
 # Apply playtest feel notes to the per-kind values of his ini, one cell at a time (thread "Stabilize weapon weight tuning").
 # A note is (kind, size, param, change): size min / med / giga; param lag, trail, stop, turn, lag_two, trail_two, stop_two
 # (x the matching pose_kind_<kind>_<param>_<small|med|big>) or cap, cap_two (pose_kind_<kind>_cap[_two]_<...>).
-# change: "+X%" more lag / trail / overshoot (value / (1 + X)), "-X%" for a cap (value x (1 - X)).
+# change: "+X%" more lag / trail / overshoot / droop (value / (1 + X)), "-X%" less (value / (1 - X)); a cap note is the cap's own
+# change (value x (1 +- X)).
 # Before a min or giga value changes, the medium value is pinned (_med set to what a medium Willie gets now), so a min note
 # never moves medium and a medium note never moves min or giga: each cell of the ladder moves alone.
 # Usage: python3 -I apply_kind_notes.py <ini in> <ini out> <notes file: one "kind size param change" a line, # comments>
 #        [--gain lag=2.5,trail=3,stop=3] [--turn-kinds mace1h,mace2h,axe1h,axe2h,sword2h,polearm]
 # --turn-kinds: for these kinds a trail note goes on turn (one hand) / turn_two (two hands), the turn's strength cap, as
-# "+X%" = value / (1 + X), never above 1. The Dec 13 ladder logs (saturation.md) showed their turn sits at that cap for most of
+# "+X%" = value / (1 + X), at most 4 (the mod reads 0.01-4; above 1 since Dec 14). The Dec 13 ladder logs (saturation.md) showed their turn sits at that cap for most of
 # a swing (maces/axes 50-86% one hand, medium/giga 2H 98-100%), where the trail stiffness barely moves anything. Since Dec 13
 # turn scales the whole cap (migrate_turn_whole_cap.py converts an older ini first).
 # --gain: the weapon ladder (Dec 13) showed a stiffness step moves the measured feel far less than the step itself (trail keys
@@ -101,9 +102,15 @@ for raw in open(notes, encoding="utf-8"):
     capped = param.startswith("cap") or param.startswith("turn")
     if not capped and not x_raw_droop:
         x *= gain.get(param[:-4] if param.endswith("_two") else param, 1.0)
-    new = now[size] * (1 - x) if param.startswith("cap") else now[size] / (1 + x)
-    if capped:
-        new = min(1.0, new)
+    # Sign: a cap note is the cap's own change ("-20%" = x0.8, "+20%" = x1.2). Any other note is more (+) or less (-) of what he
+    # feels: "+X%" = value / (1 + X), "-X%" = value / (1 - X) ("droop -50%" = twice as stiff, half the droop).
+    neg = change.strip().startswith("-")
+    if param.startswith("cap"):
+        new = now[size] * (1 - x if neg else 1 + x)
+    else:
+        new = now[size] / (1 - min(0.95, x) if neg else 1 + x)
+    if param.startswith("turn"):  # x his arm's whole turn: the mod reads 0.01-4 (above 1 since Dec 14)
+        new = min(4.0, new)
     want = dict(now)
     want[size] = new
     # Solve the three stored values so each spot gets want[]: _med = medium; _small / _big from the min / giga spot on the log line
@@ -113,8 +120,8 @@ for raw in open(notes, encoding="utf-8"):
         return math.exp(math.log(m_) + (math.log(max(0.01, v)) - math.log(m_)) / t)
     t_min, t_giga = (am - pos["min"]) / am, (pos["giga"] - am) / (1 - am)
     lo_n, hi_n = end(want["min"], t_min), end(want["giga"], t_giga)
-    if capped:
-        lo_n, hi_n, m_ = min(1.0, lo_n), min(1.0, hi_n), min(1.0, m_)
+    if param.startswith("turn"):
+        lo_n, hi_n, m_ = min(4.0, lo_n), min(4.0, hi_n), min(4.0, m_)
     lo_n, hi_n = max(0.01, lo_n), max(0.01, hi_n)
     if pos["min"] == 0.0 and pos["giga"] == 1.0:   # old behaviour exactly: only the asked key (and the _med pin) are written
         if mid <= 0:

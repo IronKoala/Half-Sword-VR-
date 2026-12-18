@@ -1,0 +1,29 @@
+Inertia conditioning on (as shipped) vs off; dll 847DF933, ini 90F8E106; true = reading x 3 (3 substeps at 72 fps)
+
+## Droop cells (still hold, last two thirds of each run): median over runs
+cell | side | deg off | weight/rot_k deg | true torque N m | weight torque N m | rot_max N m | k_eff/rot_k
+med_axe2h_1h | on | 7 | 30 | 12.0 | 12.0 | 11.3 | 5.58
+med_axe2h_1h | off | 61 | 17 | 5.7 | 6.5 | 7.2 | 0.24
+med_mace1h_1h | on | 1 | 18 | 8.1 | 7.0 | 7.8 | 9.77
+med_mace1h_1h | off | 80 | 5 | 1.8 | 2.0 | 7.3 | 0.06
+med_mace2h_1h | on | 2 | 18 | 6.9 | 7.8 | 8.1 | 7.94
+med_mace2h_1h | off | 78 | 5 | 1.8 | 2.1 | 6.0 | 0.05
+med_pollaxe_1h | on | 11 | 39 | 27.4 | 19.1 | 17.4 | 6.94
+med_pollaxe_1h | off | 80 | 18 | 6.3 | 8.4 | 10.9 | 0.17
+min_axe2h_1h | on | 32 | 120 | 12.1 | 9.6 | 8.4 | 5.46
+min_axe2h_1h | off | 74 | 59 | 3.9 | 4.3 | 5.3 | 0.67
+min_mace1h_1h | on | 11 | 102 | 7.0 | 6.9 | 6.4 | 9.55
+min_mace1h_1h | off | 85 | 17 | 1.2 | 1.2 | 4.0 | 0.18
+min_mace2h_1h | on | 8 | 70 | 8.4 | 7.7 | 7.4 | 10.21
+min_mace2h_1h | off | 82 | 16 | 1.5 | 1.9 | 5.0 | 0.17
+min_pollaxe_1h | on | 41 | 115 | 15.9 | 8.6 | 8.4 | 5.26
+min_pollaxe_1h | off | 87 | 61 | 3.6 | 5.2 | 7.5 | 0.47
+
+## Swing cells: Hold lines (every 0.5 s) and HoldSpike ticks, true = reading x 3
+cell | side | Hold true/rot_max p50 p90 | HoldSpike ticks | spike true/rot_max p50 max
+med_axe1h_1h | on | 1.24 6.20 | 609 | 8.6 20.2
+med_axe1h_1h | off | 0.42 0.69 | 0 | -
+med_mace2h_1h | on | 2.62 11.03 | 716 | 10.5 19.2
+med_mace2h_1h | off | 0.46 0.73 | 0 | -
+min_axe2h_1h | on | 1.32 7.48 | 528 | 9.0 19.1
+min_axe2h_1h | off | 0.71 1.17 | 0 | -

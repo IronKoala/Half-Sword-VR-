@@ -1,0 +1,36 @@
+cell | B tip m/s (p90 x1.3, n) | r1 tip m/s (p90 x1.3, n) | r2 tip m/s (p90 x1.3, n) | r3 tip m/s (p90 x1.3, n) | flat ref tip m/s (fresh, side; rough)
+min_arming_1h | 18.1 (42) | - | - | - | -
+min_axe1h_1h | 10.7 (25) | 9.9 (9) | 11.3 (13) | 12.5 (14) | -
+min_axe2h_1h | 11.4 (23) | - | - | - | -
+min_bastard_1h | 19.1 (44) | - | - | - | -
+min_knife_1h | 12.7 (33) | - | - | - | -
+min_mace1h_1h | 9.4 (16) | 11.4 (9) | 11.1 (9) | 12.6 (8) | -
+min_mace2h_1h | 10.1 (22) | - | - | - | -
+med_arming_1h | 19.2 (42) | - | - | - | -
+med_axe1h_1h | 15.1 (41) | - | - | - | -
+med_axe2h_1h | 13.1 (22) | - | - | - | -
+med_bastard_1h | 23.0 (48) | - | - | - | -
+med_knife_1h | 12.9 (33) | - | - | - | -
+med_mace1h_1h | 15.6 (26) | - | - | - | -
+med_mace2h_1h | 13.9 (24) | - | - | - | -
+med_pollaxe_1h | 10.7 (23) | - | - | - | -
+giga_arming_1h | 19.2 (42) | - | - | - | -
+giga_axe1h_1h | 17.2 (41) | - | - | - | -
+giga_axe2h_1h | 16.5 (32) | - | - | - | -
+giga_bastard_1h | 23.8 (40) | - | - | - | -
+giga_knife_1h | 12.9 (34) | - | - | - | -
+giga_mace1h_1h | 16.1 (33) | - | - | - | -
+giga_mace2h_1h | 14.6 (34) | - | - | - | -
+giga_pollaxe_1h | 11.2 (22) | - | - | - | -
+min_axe2h_2h | 8.1 (8) | 6.6 (4) | 7.2 (4) | 8.2 (6) | -
+min_bastard_2h | 17.9 (29) | - | - | - | -
+min_mace2h_2h | 9.0 (14) | 6.0 (4) | 6.6 (5) | 6.2 (5) | -
+min_pollaxe_2h | 6.0 (2) | - | - | - | -
+med_axe2h_2h | 11.8 (20) | - | - | - | -
+med_bastard_2h | 22.2 (35) | - | - | - | -
+med_mace2h_2h | 11.6 (24) | - | - | - | -
+med_pollaxe_2h | 11.2 (11) | - | - | - | -
+giga_axe2h_2h | 14.6 (27) | - | - | - | -
+giga_bastard_2h | 22.4 (31) | - | - | - | -
+giga_mace2h_2h | 13.9 (31) | - | - | - | -
+giga_pollaxe_2h | 16.4 (39) | - | - | - | -

@@ -1,0 +1,4 @@
+cell | kg | lag cm | trail deg | trail fast deg | overswing deg | follow | n | lag vs base | trail vs base | follow vs base
+min_axe2h_1h | 3.31 | 26.2 | 89.2 | 118.8 | 13.5 | 0.88 | 3 | +24% | +83% | -9%  <-- moved
+med_axe1h_1h | 1.28 | 5.5 | 88.6 | 120.6 | 64.9 | 1.09 | 3 | +38% | +473% | -4%  <-- moved
+med_mace2h_1h | 2.26 | 7.3 | 120.6 | 115.3 | 61.0 | 1.18 | 3 | +22% | +444% | +0%  <-- moved

@@ -1,0 +1,21 @@
+cell | kg | lag cm | trail deg | trail fast deg | overswing deg | follow | n | lag vs base | trail vs base | follow vs base
+min_axe2h_2h | 3.31 | 20.1 | 89.2 | 69.3 | 23.2 | 0.69 | 3
+min_bastard_2h | 1.87 | 15.5 | 47.0 | 40.5 | 0.0 | 1.16 | 3 | +0% | +0% | +2%
+min_mace2h_2h | 2.26 | 16.8 | 73.4 | 61.6 | 3.1 | 0.95 | 3
+min_pollaxe_2h | 3.73 | 20.7 | 127.9 | 72.2 | 13.5 | 0.43 | 3 | +1% | +12% | -10%
+med_axe2h_2h | 3.31 | 15.9 | 77.3 | 68.0 | 3.4 | 1.09 | 3 | +5% | -7% | -1%
+med_bastard_2h | 1.87 | 13.4 | 26.6 | 25.1 | 7.7 | 0.97 | 3 | +1% | +1% | -1%
+med_mace2h_2h | 2.26 | 12.4 | 66.9 | 60.0 | 0.0 | 1.16 | 3 | -13% | -4% | -3%
+med_pollaxe_2h | 3.73 | 16.2 | 113.0 | 86.9 | 29.3 | 0.63 | 3 | -7% | +3% | -28%  <-- moved
+giga_axe2h_2h | 3.31 | 11.2 | 69.1 | 55.5 | 12.6 | 1.19 | 3 | +3% | +7% | -4%
+giga_bastard_2h | 1.87 | 11.0 | 42.5 | 39.6 | 5.2 | 0.99 | 3 | -0% | +0% | -1%
+giga_mace2h_2h | 2.26 | 10.0 | 51.4 | 44.7 | 5.0 | 1.09 | 3 | +0% | +1% | -1%
+giga_pollaxe_2h | 3.73 | 15.7 | 112.7 | 83.6 | 70.6 | 1.35 | 3 | +3% | -4% | +24%  <-- moved
+
+spec checks: 8 pass, 6 fail
+  FAIL min_mace2h_2h (follow 0.95) should keep up less than min_axe2h_2h (follow 0.69): 2H mace/hammer > 2H axe
+  FAIL min_bastard_2h (follow 1.16) should keep up less than med_bastard_2h (follow 0.97): a min Willie finds it heavier than a med one
+  FAIL med_axe2h_2h (follow 1.09) should keep up less than med_bastard_2h (follow 0.97): 2H axe > longsword
+  FAIL med_mace2h_2h (follow 1.16) should keep up less than med_axe2h_2h (follow 1.09): 2H mace/hammer > 2H axe
+  FAIL med_mace2h_2h (follow 1.16) should keep up less than giga_mace2h_2h (follow 1.09): a med Willie finds it heavier than a giga one
+  FAIL giga_axe2h_2h (follow 1.19) should keep up less than giga_bastard_2h (follow 0.99): 2H axe > longsword

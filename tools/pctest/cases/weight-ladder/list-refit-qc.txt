@@ -1,0 +1,9 @@
+# refit r1 quick check: min droop x4, min axe1h/mace1h swings, min 2H grabs; his ini + notes-r1
+droop1__min_axe2h_1h|steps-droop-min_axe2h_1h.txt|dev_overswing=1
+droop1__min_mace2h_1h|steps-droop-min_mace2h_1h.txt|dev_overswing=1
+droop1__min_pollaxe_1h|steps-droop-min_pollaxe_1h.txt|dev_overswing=1
+droop1__min_mace1h_1h|steps-droop-min_mace1h_1h.txt|dev_overswing=1
+fix-live1__min_axe1h_1h|steps-min_axe1h_1h.txt|dev_overswing=1
+fix-live1__min_mace1h_1h|steps-min_mace1h_1h.txt|dev_overswing=1
+fix-live1__min_axe2h_2h|steps-min_axe2h_2h.txt|dev_overswing=1
+fix-live1__min_mace2h_2h|steps-min_mace2h_2h.txt|dev_overswing=1

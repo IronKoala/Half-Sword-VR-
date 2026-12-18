@@ -1,0 +1,53 @@
+13:22:11Z counted 0/36, left 36
+chunk 1: online1__min_bastard_2h, online1__min_axe2h_2h, online1__min_mace2h_2h, online1__min_pollaxe_2h, online1__med_bastard_2h, online1__med_axe2h_2h, online1__med_mace2h_2h, online1__med_pollaxe_2h
+  online1__min_bastard_2h                  shared  pass      pass 19 fail 0   27 s spawn 433 708 fps 71.9
+  online1__min_axe2h_2h                    shared  pass      pass 19 fail 0   33 s spawn 923 927 fps 72
+  online1__min_mace2h_2h                   shared  pass      pass 19 fail 0   33 s spawn 1010 708 fps 71.9
+  online1__min_pollaxe_2h                  shared  pass      pass 19 fail 0   33 s spawn 945 490 fps 72
+  online1__med_bastard_2h                  shared  pass      pass 19 fail 0   33 s spawn 460 477 fps 71.9
+  online1__med_axe2h_2h                    shared  pass      pass 19 fail 0   33 s spawn 482 958 fps 72
+  online1__med_mace2h_2h                   shared  pass      pass 19 fail 0   33 s spawn 433 708 fps 72
+  online1__med_pollaxe_2h                  shared  pass      pass 19 fail 0   33 s spawn 923 927 fps 70.5
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec18-ladder-r3\online-2h\A\chunk1\results.csv
+13:27:06Z counted 8/36, left 28
+chunk 2: online1__giga_bastard_2h, online1__giga_axe2h_2h, online1__giga_mace2h_2h, online1__giga_pollaxe_2h, online2__min_bastard_2h, online2__min_axe2h_2h, online2__min_mace2h_2h, online2__min_pollaxe_2h
+  online1__giga_bastard_2h                 shared  pass      pass 19 fail 0   27 s spawn 460 477 fps 71.6
+  online1__giga_axe2h_2h                   shared  pass      pass 19 fail 0   33 s spawn 1010 708 fps 71.9
+  online1__giga_mace2h_2h                  shared  pass      pass 19 fail 0   33 s spawn 923 927 fps 72
+  online1__giga_pollaxe_2h                 shared  pass      pass 19 fail 0   33 s spawn 482 958 fps 71.8
+  online2__min_bastard_2h                  shared  pass      pass 19 fail 0   33 s spawn 460 477 fps 72
+  online2__min_axe2h_2h                    shared  pass      pass 19 fail 0   34 s spawn 433 708 fps 71.6
+  online2__min_mace2h_2h                   shared  pass      pass 19 fail 0   33 s spawn 433 708 fps 66.6
+  online2__min_pollaxe_2h                  shared  pass      pass 19 fail 0   33 s spawn 722 1001 fps 71.7
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec18-ladder-r3\online-2h\A\chunk2\results.csv
+13:32:04Z counted 16/36, left 20
+chunk 3: online2__med_bastard_2h, online2__med_axe2h_2h, online2__med_mace2h_2h, online2__med_pollaxe_2h, online2__giga_bastard_2h, online2__giga_axe2h_2h, online2__giga_mace2h_2h, online2__giga_pollaxe_2h
+  online2__med_bastard_2h                  shared  pass      pass 19 fail 0   27 s spawn 433 708 fps 71.3
+  online2__med_axe2h_2h                    shared  pass      pass 19 fail 0   34 s spawn 722 442 fps 71.9
+  online2__med_mace2h_2h                   shared  pass      pass 19 fail 0   34 s spawn 722 1001 fps 72
+  online2__med_pollaxe_2h                  shared  pass      pass 19 fail 0   33 s spawn 460 477 fps 72
+  online2__giga_bastard_2h                 shared  pass      pass 19 fail 0   32 s spawn 722 1001 fps 72
+  online2__giga_axe2h_2h                   shared  pass      pass 19 fail 0   34 s spawn 433 708 fps 72
+  online2__giga_mace2h_2h                  shared  pass      pass 19 fail 0   33 s spawn 923 927 fps 72
+  online2__giga_pollaxe_2h                 shared  pass      pass 19 fail 0   33 s spawn 722 1001 fps 71.9
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec18-ladder-r3\online-2h\A\chunk3\results.csv
+13:37:02Z counted 24/36, left 12
+chunk 4: online3__min_bastard_2h, online3__min_axe2h_2h, online3__min_mace2h_2h, online3__min_pollaxe_2h, online3__med_bastard_2h, online3__med_axe2h_2h, online3__med_mace2h_2h, online3__med_pollaxe_2h
+  online3__min_bastard_2h                  shared  pass      pass 19 fail 0   27 s spawn 482 958 fps 68.3
+  online3__min_axe2h_2h                    shared  pass      pass 19 fail 0   33 s spawn 722 1001 fps 72
+  online3__min_mace2h_2h                   shared  pass      pass 19 fail 0   33 s spawn 945 490 fps 72
+  online3__min_pollaxe_2h                  shared  pass      pass 19 fail 0   33 s spawn 482 958 fps 72
+  online3__med_bastard_2h                  shared  pass      pass 19 fail 0   33 s spawn 1010 708 fps 72
+  online3__med_axe2h_2h                    shared  pass      pass 19 fail 0   34 s spawn 722 442 fps 71.9
+  online3__med_mace2h_2h                   shared  pass      pass 19 fail 0   33 s spawn 1010 708 fps 72
+  online3__med_pollaxe_2h                  shared  pass      pass 19 fail 0   34 s spawn 923 927 fps 71.9
+  all done in 5 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec18-ladder-r3\online-2h\A\chunk4\results.csv
+13:41:58Z counted 32/36, left 4
+chunk 5: online3__giga_bastard_2h, online3__giga_axe2h_2h, online3__giga_mace2h_2h, online3__giga_pollaxe_2h
+  online3__giga_bastard_2h                 shared  pass      pass 19 fail 0   27 s spawn 482 958 fps 71.9
+  online3__giga_axe2h_2h                   shared  pass      pass 19 fail 0   33 s spawn 460 477 fps 71.9
+  online3__giga_mace2h_2h                  shared  pass      pass 19 fail 0   33 s spawn 482 958 fps 72
+  online3__giga_pollaxe_2h                 shared  pass      pass 19 fail 0   33 s spawn 482 958 fps 72
+  all done in 3 min; results C:\dev\hsvr-cg7trt\tools\pctest\cases\weight-ladder\results\dec18-ladder-r3\online-2h\A\chunk5\results.csv
+13:44:40Z counted 36/36, left 0
+quiet ladder done
