@@ -64,6 +64,8 @@ Sword is open.
    py -I tools\pctest\cases\release-gate\gate.py C:\Users\matth\Documents\Codex\HSVR-Private\gate-<sha8>
    ```
 
+   If the batch also changes his ini (`--ini-after` below), give `-BaseIni` the NEW ini, so the gate checks what he will play.
+
    - `PASS` (exit 0): go on.
    - `CHANGED` (exit 2): a weight-ladder cell moved past the noise band. Go on only if the batch holds a weight/hold change
      that meant to move it (and ran the full ladder); say so in the change list. Otherwise treat it as FAIL.
