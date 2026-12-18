@@ -2,7 +2,7 @@ param(
   [Parameter(Mandatory = $true)][string]$List,   # same list format as run-suite.ps1
   [Parameter(Mandatory = $true)][string]$Dll,    # the test build's main.dll
   [int]$Slots = 2,                               # test copies used while he is away (A, B, ...)
-  [string]$Root = "C:\HSTest",
+  [string]$Root = "C:\HalfSword\VR\tests",
   [int]$Chunk = 8,                               # cases handed to a copy at a time (small = even sharing)
   [int]$IdleMinutes = 10,                        # no keyboard/mouse for this long and his game closed = he is away
   [double]$MinFps = 65,
@@ -24,7 +24,7 @@ param(
 $ErrorActionPreference = "Stop"
 $here = Split-Path $MyInvocation.MyCommand.Path -Parent
 . "$here\bg.ps1"
-$priv = "C:\Users\matth\Documents\Codex\HSVR-Private"
+$priv = "C:\HalfSword\VR\private"
 if (-not $Out) { $Out = "$priv\parallel-" + [IO.Path]::GetFileNameWithoutExtension($List) + "-" + (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHHmmss") + "Z" }
 New-Item -ItemType Directory -Force $Out | Out-Null
 $baseSnap = ""

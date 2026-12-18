@@ -31,7 +31,7 @@
 9.85:hsvr.if_free 0 hsvr.squeeze 0 1
 10:hsvr.expect two_hand = 1 second hand took it
 10.2:hsvr.expect stamina > 90 (record) the bar before his flurry
-10.2:hsvr.ctl_replay C:\dev\hsvr-weak\tools\pctest\cases\weight\greatsword-dec07-2h.csv 0.5
+10.2:hsvr.ctl_replay C:\HalfSword\VR\dev\hsvr-weak\tools\pctest\cases\weight\greatsword-dec07-2h.csv 0.5
 11.3:hsvr.hold_rebase 1
 11.5:hsvr.two_reset
 12.5:hsvr.expect stamina >= 0 (record) the bar 2 s into his flurry

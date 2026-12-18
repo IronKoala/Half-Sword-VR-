@@ -17,7 +17,7 @@ mid=1 now turns about whichever of the main grip and the hands' midpoint is near
 ## Round 1: midpoint always
 
 Test build: branch claude/project-thread-3m2zu7 7d548cf4 (de05ad7d mid-point cap + the turn point's distance to the centre as
-`swing_cap_r_l/r` and in the SwingCap line), main.dll SHA1 8D680C98E64C8D06FD013A91D250CA444A62C5CE. Test copy C:\HSTest\pjl86y.
+`swing_cap_r_l/r` and in the SwingCap line), main.dll SHA1 8D680C98E64C8D06FD013A91D250CA444A62C5CE. Test copy C:\HalfSword\VR\tests\pjl86y.
 Min Willie (Muscle Rate -1), pollaxe (3.73 kg). Runs: HSVR-Private\suite-list-2026-12-12T161830Z (all 8 cases) and
 suite-list-rerun-2026-12-12T162729Z (game-grip cases again). Other copies ran at the same time, so most cases are SLOW (25-68 fps);
 the reads below are cap values from the mod's own maths, which fps does not change.

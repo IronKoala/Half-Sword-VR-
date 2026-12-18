@@ -20,7 +20,7 @@
 8.5:hsvr.squeeze 1 1
 9.0:hsvr.expect drawing_r = 1 the right hand is drawing it across
 9.1:hsvr.mark
-9.2:hsvr.ctl_replay C:\dev\hsvr-7g77uv\tools\pctest\cases\dec08-markers\tracks\draw-cross-r.csv 0.1
+9.2:hsvr.ctl_replay C:\HalfSword\VR\dev\hsvr-7g77uv\tools\pctest\cases\dec08-markers\tracks\draw-cross-r.csv 0.1
 10.5:hsvr.expect draws_free = 1 his own cross draw brings it out
 10.5:hsvr.expect draw_most_out < 1000 (record) furthest out before the game freed it (knight sword: 56-58 of its 62 cm slide)
 10.6:hsvr.expect held_r = 1 the sword in his right hand

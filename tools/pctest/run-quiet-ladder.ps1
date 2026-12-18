@@ -7,7 +7,7 @@ param(
   [int]$Chunk = 8,                                 # cases per launch
   [int]$QuietSeconds = 60,                         # no compiler for this long before a chunk starts
   [int]$OtherGames = 1,                            # this many other Half Swords may run (one other game left cases at ~70 fps; three fell to 5-60)
-  [string]$Mine = "",                              # wildcard of own test copies whose games are not "busy" (two own drivers side by side), e.g. C:\HSTest\WL*
+  [string]$Mine = "",                              # wildcard of own test copies whose games are not "busy" (two own drivers side by side), e.g. C:\HalfSword\VR\tests\WL*
   [string]$GameArgs = ""                           # run-suite.ps1 -GameArgs: more arguments on the game's command line (experiments)
 )
 # Runs a ladder on a busy PC (Dec 13: other sessions' builds pushed most cases below 65 fps = SLOW, not counted).

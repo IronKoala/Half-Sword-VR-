@@ -46,7 +46,7 @@
 14.5:hsvr.expect swing_cap_r_r >= -1 (record) cm turn point to centre, hands toward the butt
 14.5:hsvr.expect swing_cap_w_r >= -1 (record) cap turn rad/s, hands toward the butt
 14.6:hsvr.expect stamina > 50 (record) the bar before his flurry
-14.6:hsvr.ctl_replay C:\dev\hsvr-wt\tools\pctest\cases\weight\greatsword-dec07-2h.csv 0.5
+14.6:hsvr.ctl_replay C:\HalfSword\VR\dev\hsvr-wt\tools\pctest\cases\weight\greatsword-dec07-2h.csv 0.5
 15.7:hsvr.hold_rebase 1
 15.9:hsvr.two_reset
 17:hsvr.expect swing_cap_w_r >= -1 (record) swing cap turn rad/s at 17 s

@@ -21,7 +21,7 @@
 9.6:hsvr.if_free 0 hsvr.arm_move 7 55
 9.85:hsvr.if_free 0 hsvr.squeeze 0 1
 10:hsvr.expect two_hand = 1 second hand took it
-10.2:hsvr.ctl_replay C:\dev\hsvr-2h0303\tools\pctest\lists\two-hand\tracks\polearm.csv 0.5
+10.2:hsvr.ctl_replay C:\HalfSword\VR\dev\hsvr-2h0303\tools\pctest\lists\two-hand\tracks\polearm.csv 0.5
 11.3:hsvr.hold_rebase 1
 11.5:hsvr.two_reset
 21.5:hsvr.expect two_hand = 1 his motion: still held in both hands

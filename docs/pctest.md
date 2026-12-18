@@ -126,7 +126,7 @@ simultaneously." Tests run on the worst picture settings, and nothing may change
 and would copy and put back HIS save; the runner stops at once if the mod does not say where the game saves
 or names a folder outside the copy.
 
-- `tools/pctest/new-testcopy.ps1 -Name A` makes `C:\HSTest\A`:
+- `tools/pctest/new-testcopy.ps1 -Name A` makes `C:\HalfSword\VR\tests\A`:
   - `game\`: his install, files of 50 MB and more hard-linked (paks, exe; no disk used, read only), the rest
     copied, the `ue4ss` folder (mod dll, ini, log, commands, replays) always a real copy.
   - `user\`: the game's `-UserDir=` (checked in the shipping exe: an absolute path is used as is, and
@@ -135,7 +135,7 @@ or names a folder outside the copy.
     window, and `testcopy-Engine.ini` (render-only lines; the file lists what was left out and why).
   - `-Refresh` after an install or a game update (copies his mod folder, save and settings again, links
     the updated big files again).
-- `run-suite.ps1 -Copy C:\HSTest\A -List ... -Dll ...` runs a list in that copy. No `-Master`: the copy's
+- `run-suite.ps1 -Copy C:\HalfSword\VR\tests\A -List ... -Dll ...` runs a list in that copy. No `-Master`: the copy's
   own files are the master backup. Only a game running from THIS copy stops it: his own game and other
   copies don't. The test game never shows a window or takes the keyboard (see "Focus" below); while his
   game runs it gets lower processor priority.

@@ -25,7 +25,7 @@ Built commit **e729320a**, main.dll SHA1 8EE1600AA67DEC7F4EC297B5947FFC84339B254
   - The game's hold reads `broken 0` all the while, so it does not keep the part near him.
   - His own forearm stays 24 cm from the stump, and he is not pulled.
   - Not compared with a flat arm cut (none run).
-- **Frame rate:** another thread's test game (C:\HSTest\H) was running for most of the run, and 7 cases were under 65 fps.
+- **Frame rate:** another thread's test game (C:\HalfSword\VR\tests\H) was running for most of the run, and 7 cases were under 65 fps.
   - I re-ran those 7 in their own launches. thigh_cut_2/3 and ko_capsule were counted (69.5 / 66.5 / 72 fps).
   - calf_cut_2/3 and thigh_cut_1 were slow again (44-56 fps) but passed every check both times.
   - Round 17's flat cases, where the copy also simulates, ran at 72 fps. So a simulating copy is not by itself expensive.

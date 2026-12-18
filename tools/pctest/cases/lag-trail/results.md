@@ -2,7 +2,7 @@
 
 Builds: split 61029e6 (main.dll SHA1 3A0D14F6) for the A/B; merged tip ff19288 (= lag/trail + b96ejq per-kind speed cap,
 SHA1 EAD319CB, CRC 835606B4) for the smoke and matched runs and the install. Baseline dll: 0235478C (5fd8fcc), and for the
-matched 2H pair the then-installed 341DF955 (b96ejq 09e864a). Test copy C:\HSTest\pjl86y, min Willie, replayed Dec 7
+matched 2H pair the then-installed 341DF955 (b96ejq 09e864a). Test copy C:\HalfSword\VR\tests\pjl86y, min Willie, replayed Dec 7
 greatsword flurries (steps-min_arming_1h.txt, steps-min_bastard_2h*.txt). Kind lines: arming sword = sword 1H, bastard sword = sword 2H.
 
 SLOW = the game ran under 65 fps (other test copies were running at the same time); shown in brackets and not used for pass/fail.

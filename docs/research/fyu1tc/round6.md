@@ -1,6 +1,6 @@
 ﻿# fyu1tc round 6: no get-up on the stump (fix + install)
 
-Built commit **33150462** (branch claude/project-thread-fyu1tc), main.dll SHA1 **983627DA** (983627DA8E2C268AF2FDF9D665F9090FE1E6167A). Test copy C:\HSTest\fyu1tc, tools\pctest\run-suite.ps1 -Copy, list tools\pctest\cases\leg-injury\list-r6.txt.
+Built commit **33150462** (branch claude/project-thread-fyu1tc), main.dll SHA1 **983627DA** (983627DA8E2C268AF2FDF9D665F9090FE1E6167A). Test copy C:\HalfSword\VR\tests\fyu1tc, tools\pctest\run-suite.ps1 -Copy, list tools\pctest\cases\leg-injury\list-r6.txt.
 Raw results: HSVR-Private\fyu1tc\round-6\ (copy of suite-fyu1tc-r6-2026-12-12T043222Z).
 
 ## Install: NOT done

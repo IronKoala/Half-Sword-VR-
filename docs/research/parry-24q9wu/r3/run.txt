@@ -1,4 +1,4 @@
-out C:\Users\matth\Documents\Codex\HSVR-Private\suite-list-r3-2026-12-11T150836Z
+out C:\HalfSword\VR\private\suite-list-r3-2026-12-11T150836Z
 test dll 6f4ecbdb50ef3e4a6e1e6b72201f157a21e58e49
 game window: offscreen
 launch 1 (shared): test room after 22 s
@@ -37,4 +37,4 @@ restored main.dll: True
 restored HalfSwordVR.ini: True
 restored GameProgress.sav: True
 restored Settings.sav: True
-all done in 11 min; results C:\Users\matth\Documents\Codex\HSVR-Private\suite-list-r3-2026-12-11T150836Z\results.csv
+all done in 11 min; results C:\HalfSword\VR\private\suite-list-r3-2026-12-11T150836Z\results.csv

@@ -1,5 +1,5 @@
 param(
-  [string]$Private = "C:\Users\matth\Documents\Codex\HSVR-Private",
+  [string]$Private = "C:\HalfSword\VR\private",
   [double]$KeepGB = 20,          # runner results folders in $Private add up to at most this (0 = no cap)
   [int]$KeepNewest = 10,         # the newest this many results folders always stay
   [double]$KeepHours = 48,       # a results folder written in the last this many hours always stays (running or just read)
