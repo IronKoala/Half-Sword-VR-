@@ -1,6 +1,6 @@
 # Mark the build in his game as "last good" after he says it played well (safe installs, docs/safe-installs.md step 4).
 #
-#   powershell -NoProfile -ExecutionPolicy Bypass -File tools\install\mark-good.ps1 [-Note "Dec 14 playtest: good"] [-Repo C:\dev\<checkout>]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File tools\install\mark-good.ps1 [-Note "Dec 14 playtest: good"] [-Repo C:\HalfSword\VR\dev\<checkout>]
 #
 # Finds the ledger row (install / adopt / rollback) whose dll AND ini match what is live now, writes installs\last-good.txt
 # ("<sha> <folder>"), which rollback.ps1 restores by default, and adds a "good" ledger row. With -Repo it also pushes an

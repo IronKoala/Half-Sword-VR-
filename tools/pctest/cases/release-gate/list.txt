@@ -1,7 +1,7 @@
 # RELEASE GATE (safe installs, Matthew 2026-12-14 "Might as well do all 6"): the core regression list every batch candidate
 # passes before it goes into his game. About 20 minutes on one test copy. See docs/safe-installs.md.
 #
-#   powershell -NoProfile -ExecutionPolicy Bypass -File tools\pctest\run-suite.ps1 -Copy C:\HSTest\<X> -List tools\pctest\cases\release-gate\list.txt `
+#   powershell -NoProfile -ExecutionPolicy Bypass -File tools\pctest\run-suite.ps1 -Copy C:\HalfSword\VR\tests\<X> -List tools\pctest\cases\release-gate\list.txt `
 #     -Dll <candidate main.dll> -BaseIni "<his installed HalfSwordVR.ini>" -Out <HSVR-Private>\gate-<sha>
 #   py -I tools\pctest\cases\release-gate\gate.py <that Out folder>
 #

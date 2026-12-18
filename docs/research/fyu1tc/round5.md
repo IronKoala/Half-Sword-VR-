@@ -1,6 +1,6 @@
 ﻿# fyu1tc round 5: rebuild with pavise merge, quick check, INSTALLED
 
-Built commit **937734dd** (branch claude/project-thread-fyu1tc), main.dll SHA1 **F26D6D9E** (F26D6D9E10B03E1214AF81E42F9BAAC6B15785E6). Test copy C:\HSTest\fyu1tc, tools\pctest\run-suite.ps1 -Copy, list tools\pctest\cases\leg-injury\list-r5-quick.txt.
+Built commit **937734dd** (branch claude/project-thread-fyu1tc), main.dll SHA1 **F26D6D9E** (F26D6D9E10B03E1214AF81E42F9BAAC6B15785E6). Test copy C:\HalfSword\VR\tests\fyu1tc, tools\pctest\run-suite.ps1 -Copy, list tools\pctest\cases\leg-injury\list-r5-quick.txt.
 Raw results: HSVR-Private\fyu1tc\round-5\ (copy of suite-fyu1tc-r5-2026-12-12T042431Z).
 
 ## Install (done 2026-12-12)

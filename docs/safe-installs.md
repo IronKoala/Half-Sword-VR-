@@ -57,11 +57,11 @@ Sword is open.
 2. **Gate** on one test copy, from a checkout of the candidate tip:
 
    ```
-   powershell -NoProfile -ExecutionPolicy Bypass -File tools\pctest\run-suite.ps1 -Copy C:\HSTest\<X> `
+   powershell -NoProfile -ExecutionPolicy Bypass -File tools\pctest\run-suite.ps1 -Copy C:\HalfSword\VR\tests\<X> `
      -List tools\pctest\cases\release-gate\list.txt -Dll <build>\main.dll `
      -BaseIni "C:\Games\Steam\steamapps\common\Half Sword\HalfswordUE5\Binaries\Win64\ue4ss\Mods\HalfSwordVR\HalfSwordVR.ini" `
-     -Out C:\Users\matth\Documents\Codex\HSVR-Private\gate-<sha8>
-   py -I tools\pctest\cases\release-gate\gate.py C:\Users\matth\Documents\Codex\HSVR-Private\gate-<sha8>
+     -Out C:\HalfSword\VR\private\gate-<sha8>
+   py -I tools\pctest\cases\release-gate\gate.py C:\HalfSword\VR\private\gate-<sha8>
    ```
 
    If the batch also changes his ini (`--ini-after` below), give `-BaseIni` the NEW ini, so the gate checks what he will play.

@@ -1,6 +1,6 @@
 # Shared by install.ps1, rollback.ps1, mark-good.ps1 (safe installs, docs/safe-installs.md). Dot-source it.
 $ErrorActionPreference = "Stop"
-$Priv     = "C:\Users\matth\Documents\Codex\HSVR-Private"
+$Priv     = "C:\HalfSword\VR\private"
 $Game     = "C:\Games\Steam\steamapps\common\Half Sword"
 $ModDir   = "$Game\HalfswordUE5\Binaries\Win64\ue4ss\Mods\HalfSwordVR"
 $LiveDll  = "$ModDir\dlls\main.dll"
@@ -15,10 +15,10 @@ $LockFile = "$Installs\install.lock"
 function Get-Sha1([string]$f) { if (Test-Path $f) { (Get-FileHash $f -Algorithm SHA1).Hash.ToUpper() } else { "" } }
 function UtcStamp { (Get-Date).ToUniversalTime().ToString("yyyyMMddTHHmmssZ") }
 
-# His own Half Sword (not a test copy under C:\HSTest) open = hands off his files.
+# His own Half Sword (not a test copy under C:\HalfSword\VR\tests) open = hands off his files.
 function Assert-HisGameClosed {
   $his = @(Get-CimInstance Win32_Process | Where-Object {
-      ($_.Name -like "HalfswordUE5*" -and -not ($_.ExecutablePath -and $_.ExecutablePath -like "C:\HSTest\*")) })
+      ($_.Name -like "HalfswordUE5*" -and -not ($_.ExecutablePath -and $_.ExecutablePath -like "C:\HalfSword\VR\tests\*")) })
   if ($his) { throw "his game is running (pid $(($his | ForEach-Object ProcessId) -join ',')): nothing touched. Never install while he plays." }
 }
 

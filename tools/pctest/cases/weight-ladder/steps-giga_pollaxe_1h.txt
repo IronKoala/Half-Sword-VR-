@@ -20,7 +20,7 @@
 3.5:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 0
 5:hsvr.weapon_dump 1
 5.5:hsvr.expect held_r = 1 weapon in the right hand
-6:hsvr.ctl_replay C:\dev\hsvr-cg7trt\tools\pctest\cases\weight\greatsword-dec07-1h.csv 0.5
+6:hsvr.ctl_replay C:\HalfSword\VR\dev\hsvr-cg7trt\tools\pctest\cases\weight\greatsword-dec07-1h.csv 0.5
 7.3:hsvr.two_reset
 7.3:hsvr.spin_reset 1
 9:hsvr.expect stamina >= 0 (record) the bar 3 s into his swing

@@ -3,7 +3,7 @@
 - date: 2026-12-18 (runs 14:20Z-15:02Z)
 - build: 6bfa8542 (main, installed 12-14 08:02Z), dll sha1 A92B5C317D4E5C65C58A34B95A6AA56A3D4CFFC6
 - base ini: his live HalfSwordVR.ini, sha1 90F8E1067A1794585C6490B2AB0660A0667E0482 (-BaseIni, read only)
-- copy: C:\HSTest\F (not refreshed: same build, only save backups / OFXR files differ from his install)
+- copy: C:\HalfSword\VR\tests\F (not refreshed: same build, only save backups / OFXR files differ from his install)
 - runs: run1 19.9 min, run2 20.7 min (one run-suite launch set each, failures re-run alone)
 - note: a test game of another thread ran on copy E during run1, so the CPU was shared then (trail_walk fresh fell to 25 fps in run1, foe_vr_hits 62.7 fps SLOW in run2; foe_vr_hits passed in run1)
 - baseline.json: the four ladder cells below (median of both runs)
@@ -12,7 +12,7 @@
 
 ### Release gate: PASS
 
-- run folder: C:\Users\matth\Documents\Codex\HSVR-Private\gate-proof-6bfa8542
+- run folder: C:\HalfSword\VR\private\gate-proof-6bfa8542
 - dll sha1: a92b5c317d4e5c65c58a34b95a6aa56a3d4cffc6
 - cases: 27 listed, 27 pass lines
 

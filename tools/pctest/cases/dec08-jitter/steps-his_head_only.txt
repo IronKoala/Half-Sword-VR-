@@ -16,7 +16,7 @@
 10.5:hsvr.sheathe_spawn 1
 11:hsvr.arm_move 1
 11.5:hsvr.slot_state
-12:hsvr.head_replay C:/Users/matth/Documents/Codex/HSVR-Private/body-tracks/head_still_4144.csv
+12:hsvr.head_replay C:/HalfSword/VR/private/body-tracks/head_still_4144.csv
 14:hsvr.slot_jitter_reset
 26:hsvr.expect slot_seen_mean >= 0 (record) slotted items SEEN turning on him, mean (rad/s)
 26:hsvr.expect slot_seen_max >= 0 (record) worst seen (rad/s)
