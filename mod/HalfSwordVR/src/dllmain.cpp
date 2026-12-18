@@ -26509,10 +26509,11 @@ namespace
         // turn x the WHOLE turn cap (flat_drive). Until Dec 13 it went on the heavy-weapon cut, which only scales what is left after
         // the weapon's weight about the grip: a medium Willie's 1H mace (ladder log) had a cap of 8.4 N m = 6.9 for its weight + 1.5
         // left x the cut, so turn x0.91 moved the cap 2% and every "weaker wrist / more trail / droop more" note did nearly nothing.
-        // Above 1 allowed since Dec 14 (up to x4): with the hold drive honest (inertia-conditioning fix), a min Willie's arm turned
+        // Above 1 allowed since Dec 14 (up to x10 since Dec 18: tuning medium Willie back to his pre-fix trail needed more than x4 on
+        // heavy 1H weapons, as the old hold ran 3-10x over its settings): with the hold drive honest (inertia-conditioning fix), a min Willie's arm turned
         // 2-3x weaker than flat's (mace held out 62 deg below vs flat's 26, size-independent in flat); stiffness alone was stopped
         // by this cap. A per-kind, per-size value above 1 is his arm being stronger than the model's for that weapon at that size.
-        f.turn_kind = (std::min)(4.0, (std::max)(0.01, t));
+        f.turn_kind = (std::min)(10.0, (std::max)(0.01, t));
         static const void* logged[2] = {nullptr, nullptr};
         static double logged_v[2] = {0.0, 0.0};
         int side = f.side;
