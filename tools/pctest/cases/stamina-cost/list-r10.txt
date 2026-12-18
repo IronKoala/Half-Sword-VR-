@@ -1,0 +1,6 @@
+# round 10: snap turns while holding (rigid on/off) + 2 mace replays + mace fix case, after the controller-frame fix.
+r10__snap_rigid|steps-vr_med_mace1h_snapturn.txt|test_room_foes=0
+r10__snap_old|steps-vr_med_mace1h_snapturn.txt|test_room_foes=0;pose_stamina_rigid=0
+r10a__replay_med_mace1h_waggle|steps-replay_med_mace1h_waggle.txt|test_room_foes=0
+r10a__replay_med_mace1h_sweep|steps-replay_med_mace1h_sweep.txt|test_room_foes=0
+r10fix__vr_med_mace1h|steps-vr_med_mace1h.txt|test_room_foes=0
