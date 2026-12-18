@@ -150,3 +150,11 @@ ROUND 9 (Dec 18 ~14:30Z): review fixes (rigid load in the body's frame; jump res
    changes by 30 deg; burn_int / stamina left for snap_rigid vs snap_old; any rigidR ang tick > 2,000 during snap_rigid (there
    should be none: the weapon is held still). Replays + fix cases: stamina left vs round 8 (should match within run noise).
 3. docs/research/pghcej/round9.md, push, report. Keep polling.
+
+ROUND 10 (Dec 18 ~14:50Z): snap-turn fix take 2 (controller frame + restart on a turn step). NO INSTALL. Keep it short (the batch
+gate runs on copy F; use copy E, one game at a time).
+1. test-pghcej-r7: merge origin/claude/project-thread-pghcej (>= "track in the controllers' own frame") and origin/candidate. Build (-m:4).
+   If the build fails, report the errors at once.
+2. Run stamina-cost\list-r10.txt (5 cases). snap_rigid: max rigidR ang over the whole hold, and the ticks around each turn (should
+   stay near the still-hold level, ~200); burn_int vs snap_old. Mace replays + fix case: stamina left vs round 9.
+3. Append to docs/research/pghcej/round9.md as "Round 10", push, report. Keep polling.

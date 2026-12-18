@@ -27324,25 +27324,37 @@ namespace
         using namespace hsvr;
         RigidTrack& r = g_rigid_track[side];
         const double now = now_seconds(), dt = now - r.t;
-        // In his body's frame (position from his actor, yaw only), as the controllers are: a snap turn, a recenter or a capsule
-        // correction moves the world target in one frame without his arm doing anything (review of candidate 298230d5: ~30 cm in a
-        // frame, ~10 stamina per snap turn). Yaw only, so gravity stays straight down.
+        // In the frame the controllers are placed in (the view's anchor and turn yaw, stereo_tracking_to_world): a snap turn or the
+        // room following his body moves the world target in one frame without his arm doing anything (review of candidate
+        // 298230d5: ~30 cm in a frame, ~10 stamina per snap turn). His actor's own frame isn't it: his body eases round over about a
+        // second after a snap while the controllers turn at once (round 9: 59,000-79,000 for two ticks a turn). Yaw only, so
+        // gravity stays straight down. Without a view (tests on made-up controllers): his actor, and a turn restarts the track.
         UObject* pawn = g_pose.pawn;
         Vec3 base_p{};
         Quat yaw{0.0, 0.0, 0.0, 1.0};
-        if (pawn)
+        double anchor_yaw = 0.0;
+        if (stereo_view_anchor(base_p, anchor_yaw))
+            yaw = quat_from_yaw_deg(anchor_yaw);
+        else if (pawn)
         {
             Call rc(pawn, STR("K2_GetActorRotation"));
             rc.run();
             yaw = quat_from_yaw_deg(rc.vec().y);
             base_p = actor_location(pawn);
         }
+        static double last_turn[2] = {0.0, 0.0};
+        double turned = std::fabs(g_turn_yaw - last_turn[side]);
+        if (turned > 180.0) turned = 360.0 - turned;
+        last_turn[side] = g_turn_yaw;
         const Quat yi = yaw.inverse(), q_b = (yi * trot).normalized();
         const Vec3 tp_b = yi.rotate(tpos - base_p);
         const Vec3 c = tp_b + q_b.rotate(com_l), grip = tp_b + q_b.rotate(pivot);
         JointLoad l;
-        if (r.weapon != weapon || r.t < 0.0 || !(dt > 1e-4) || dt > 0.1)
-            r = RigidTrack{}, r.weapon = weapon;
+        if (r.weapon != weapon || r.t < 0.0 || !(dt > 1e-4) || dt > 0.1 || turned > 5.0) // a snap turn: not arm work
+        {
+            JointLoad keep = r.weapon == weapon ? r.last : JointLoad{};
+            r = RigidTrack{}, r.weapon = weapon, r.last = keep;
+        }
         else
         {
             Quat d = (q_b * r.q.inverse()).normalized();
