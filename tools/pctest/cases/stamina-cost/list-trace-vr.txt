@@ -1,0 +1,9 @@
+# stamina-cost trace (Dec 13 step 2): per-tick hand burn / joint, 4 s flurry, flat vs VR; -BaseIni his ini; 2 runs.
+r1__trace_vr_med_mace1h|steps-trace_vr_med_mace1h.txt|test_room_foes=0
+r1__trace_vr_med_arming|steps-trace_vr_med_arming.txt|test_room_foes=0
+r1__trace_vr_min_arming|steps-trace_vr_min_arming.txt|test_room_foes=0
+r1__trace_vr_giga_arming|steps-trace_vr_giga_arming.txt|test_room_foes=0
+r2__trace_vr_med_mace1h|steps-trace_vr_med_mace1h.txt|test_room_foes=0
+r2__trace_vr_med_arming|steps-trace_vr_med_arming.txt|test_room_foes=0
+r2__trace_vr_min_arming|steps-trace_vr_min_arming.txt|test_room_foes=0
+r2__trace_vr_giga_arming|steps-trace_vr_giga_arming.txt|test_room_foes=0
