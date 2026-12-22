@@ -45756,6 +45756,18 @@ namespace
         UObject* pm = player ? object_property(player, STR("Mesh")) : nullptr;
         UObject* fm = g_photo_duel.foe ? object_property(g_photo_duel.foe, STR("Mesh")) : nullptr;
         if (!pm || !fm) return;
+        // The game window's own HUD (blood and pain screens over the whole picture) is left out of the footage.
+        {
+            std::vector<UObject*> huds;
+            find_all_of(STR("UI_HUD_C"), huds);
+            for (UObject* h : huds)
+                if (h && h->GetName().rfind(STR("Default__"), 0) != 0)
+                {
+                    Call c(h, STR("SetRenderOpacity"));
+                    c.number(STR("InOpacity"), 0.0);
+                    c.run();
+                }
+        }
         hsvr::Vec3 a = socket_location(pm, pelvis_bone), b = socket_location(fm, pelvis_bone);
         hsvr::Vec3 mid{(a.x + b.x) * 0.5, (a.y + b.y) * 0.5, (a.z + b.z) * 0.5 + 20.0};
         double dx = b.x - a.x, dy = b.y - a.y, dl = std::hypot(dx, dy);
