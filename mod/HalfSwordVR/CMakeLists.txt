@@ -12,6 +12,7 @@ add_library(${TARGET} SHARED
     src/log.cpp
     src/stereo_device.cpp
     src/vr_present.cpp
+    src/tuner.cpp
     src/wheel.cpp
     src/xr_loader.cpp)
 target_include_directories(${TARGET} PRIVATE src ${CMAKE_CURRENT_SOURCE_DIR}/../third_party)

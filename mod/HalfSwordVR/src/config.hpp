@@ -1683,6 +1683,14 @@ namespace hsvr
         double wheel_distance_m = 0.55; // how far in front of your eyes it opens (m)
         double wheel_size_m = 0.50;     // its width (m)
         int wheel_pixels = 768;         // its layer's resolution (pixels; read when VR starts); the picture is the game's own wheel
+        // The live weapon tuning editor (tuner.hpp; Matthew 2026-12-22): tuner_input 1 = hold both stick clicks for
+        // tuner_open_hold_s to open or close a panel that edits the held weapon kind's pose_kind_* values live (written to this
+        // file). While it is open the sticks and A/B/X/Y go to the editor. 0 = off.
+        int tuner_input = 1;
+        double tuner_open_hold_s = 0.6;
+        double tuner_distance_m = 0.6;  // how far in front of your eyes it opens (m)
+        double tuner_left_m = 0.22;     // how far to the left of straight ahead (m), to keep your swings clear
+        double tuner_width_m = 0.40;    // its width (m)
         // Slow motion: the game's SloMo key (F) toggles its slow motion (Slomo Timeline: time slows to 0.75..0.25 by his
         // Body Skill, stamina drains faster, it ends by itself at stamina 0.5 or consciousness 50). Control: 0 = off, 1 = a short tap (under kick_tap_s) of right A (since the
         // kick took the right stick click, 2026-12-07), 2 = right stick click (the old way).

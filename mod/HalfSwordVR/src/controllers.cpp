@@ -652,10 +652,28 @@ namespace hsvr
         HSVR_LOG("Controllers: headset system %s hand tracking", supported ? "supports" : "does not support");
     }
 
-    ControllerState controllers_state()
+    static std::atomic<bool> g_buttons_captured{false};
+    void controllers_capture_buttons(bool captured) { g_buttons_captured.store(captured); }
+
+    ControllerState controllers_state_raw()
     {
         std::lock_guard<std::mutex> lock(g_state_mutex);
         return g_state;
+    }
+
+    ControllerState controllers_state()
+    {
+        ControllerState s = controllers_state_raw();
+        if (g_buttons_captured.load())
+        {
+            // The tuning editor has the sticks and the face buttons: the game sees them at rest (poses, triggers and grips stay).
+            for (HandState& h : s.hand)
+            {
+                h.stick_x = h.stick_y = 0.0f;
+                h.stick_click = h.primary = h.secondary = false;
+            }
+        }
+        return s;
     }
 
     void controllers_hit(int hand, const float* key_t, const float* key_v, int keys, double seconds, float volume)

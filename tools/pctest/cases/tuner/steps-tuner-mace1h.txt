@@ -1,0 +1,41 @@
+# tuner: medium Willie, 1H mace in the right hand; open the editor, change wrist stiffness, check the ini, put it back
+0.5:hsvr.fake_head_drop 0
+0.6:hsvr.fake_look 0
+0.7:hsvr.pawn_set Muscle Rate 0.5
+0.7:hsvr.passport_set Weight 0.5
+0.7:hsvr.passport_set Height 0.5
+0.8:hsvr.player_event Set Character Height
+0.9:hsvr.pawn_call Event Gain Muscle
+0.9:hsvr.player_immortal
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2.5:hsvr.arm_move 1
+2.6:hsvr.pawn_call Event Clear Sheathed Weapon Slots
+3:hsvr.squeeze 1 1
+3.5:hsvr.give_weapon passport /Game/Blueprints/DataAssets/Equipment/FreeMode/DA_FreeMode_Inventory_Tier_Knight.DA_FreeMode_Inventory_Tier_Knight 4
+5.5:hsvr.expect held_r = 1 weapon in the right hand
+6:hsvr.tuner open
+6.5:hsvr.tuner shot C:\HalfSword\VR\dev\hsvr-tuner-shots\1-open.bmp
+7:hsvr.tuner right
+7.1:hsvr.tuner right
+7.2:hsvr.tuner right
+7.3:hsvr.tuner shot C:\HalfSword\VR\dev\hsvr-tuner-shots\2-changed.bmp
+8:hsvr.tuner flush
+9:hsvr.tuner down
+9.1:hsvr.tuner down
+9.2:hsvr.tuner a
+9.3:hsvr.tuner right
+9.4:hsvr.tuner shot C:\HalfSword\VR\dev\hsvr-tuner-shots\3-strength.bmp
+10:hsvr.tuner flush
+11:hsvr.tuner up
+11.1:hsvr.tuner up
+11.2:hsvr.tuner b
+11.3:hsvr.tuner flush
+11.5:hsvr.tuner shot C:\HalfSword\VR\dev\hsvr-tuner-shots\4-putback.bmp
+12:hsvr.tuner up
+12.1:hsvr.tuner up
+12.2:hsvr.tuner up
+12.3:hsvr.tuner right
+12.4:hsvr.tuner shot C:\HalfSword\VR\dev\hsvr-tuner-shots\5-kind.bmp
+13:hsvr.tuner close
+14:hsvr.expect held_r = 1 still held

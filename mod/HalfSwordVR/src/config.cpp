@@ -1077,6 +1077,11 @@ namespace hsvr
         num("wheel_distance_m", c.wheel_distance_m);
         num("wheel_size_m", c.wheel_size_m);
         integer("wheel_pixels", c.wheel_pixels);
+        integer("tuner_input", c.tuner_input);
+        num("tuner_open_hold_s", c.tuner_open_hold_s);
+        num("tuner_distance_m", c.tuner_distance_m);
+        num("tuner_left_m", c.tuner_left_m);
+        num("tuner_width_m", c.tuner_width_m);
         integer("slowmo_input", c.slowmo_input);
         integer("surrender_input", c.surrender_input);
         flag("pose_player_no_kneel", c.pose_player_no_kneel);

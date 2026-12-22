@@ -66,8 +66,11 @@ namespace hsvr
     // After the system is known: whether the headset system says it can track hands.
     void controllers_system_hand_tracking(bool supported);
 
-    // Latest state (copy).
+    // Latest state (copy). While the tuning editor has them (controllers_capture_buttons), the sticks and face buttons read
+    // as at rest here; controllers_state_raw is the state as read.
     ControllerState controllers_state();
+    ControllerState controllers_state_raw();
+    void controllers_capture_buttons(bool captured);
     // Asks for a buzz on a hand (0 left, 1 right), strength 0..1, sent with the next input update.
     // The strongest request since the last update wins.
     void controllers_buzz(int hand, float amplitude);

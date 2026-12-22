@@ -53,6 +53,7 @@
 #include "controllers.hpp"
 #include "cpu_threads.hpp"
 #include "wheel.hpp"
+#include "tuner.hpp"
 #include "engine_slot.hpp"
 #include "game_build.hpp"
 #include "input_watch.hpp"
@@ -26591,11 +26592,28 @@ namespace
     // the turn's damping, turn x the turn's strength cap (never above 1; turn_two in two hands). Where the turn sits at its strength
     // cap (the Dec 13 ladder: maces and axes 50-86% of a one-hand swing, medium/giga two-handed 98-100%) the trail is set by turn,
     // and the trail stiffness barely shows; light swords and knives are the other way round.
-    void flat_kind_tuning(FlatArm& f, UObject* pawn, UObject* weapon, const hsvr::Config& cfg, bool two)
+    void flat_kind_tuning(FlatArm& f, UObject* pawn, UObject* weapon, const hsvr::Config& cfg, bool two, double mass = 0.0)
     {
         if (!cfg.pose_kind_tuning || !weapon || is_fist(weapon)) return; // fists / empty hand: flat's own arm
         int k = weapon_kind(weapon);
-        if (k <= 0 || k > 8) return;
+        // What the live tuning editor (tuner.hpp) shows: this hand's weapon, its kind and the factors below.
+        hsvr::TunerLive live;
+        live.valid = true;
+        live.side = f.side;
+        live.kind = (k > 0 && k <= 8) ? k : 0;
+        live.two = two;
+        live.size_a = (std::min)(1.0, (std::max)(0.0, (body_size_factor(pawn) - 0.58) / (1.75 - 0.58)));
+        live.mass_kg = mass;
+        live.at = hsvr::now_seconds();
+        {
+            std::wstring wn = weapon->GetName();
+            wcsncpy_s(live.name, wn.c_str(), _TRUNCATE);
+        }
+        if (k <= 0 || k > 8)
+        {
+            hsvr::tuner_note_live(live);
+            return;
+        }
         const double* v = cfg.pose_kind[k];
         double size = body_size_factor(pawn);
         double a = (std::min)(1.0, (std::max)(0.0, (size - 0.58) / (1.75 - 0.58)));
@@ -26612,6 +26630,8 @@ namespace
         if (two) s = lerp(v[6], v[7], v[13]), r = lerp(v[17], v[18], v[20]), d = lerp(v[8], v[9], v[14]), t = lerp(v[21], v[22], v[23]);
         else s = lerp(v[0], v[1], v[10]), r = lerp(v[15], v[16], v[19]), d = lerp(v[2], v[3], v[11]), t = lerp(v[4], v[5], v[12]);
         s = (std::max)(0.01, s), r = (std::max)(0.01, r), d = (std::max)(0.01, d);
+        live.lag = s, live.trail = r, live.stop = d, live.turn = (std::min)(10.0, (std::max)(0.01, t));
+        hsvr::tuner_note_live(live);
         // Touching a foe or his weapon: flat's own spring (f.contact eases the size gain to pose_contact_gain); so does this.
         double keep = 1.0 - (std::min)(1.0, (std::max)(0.0, (std::max)(f.contact, f.stuck)));
         s = std::exp(std::log(s) * keep), r = std::exp(std::log(r) * keep), d = std::exp(std::log(d) * keep),
@@ -27599,7 +27619,11 @@ namespace
         const bool two = g_two.active && g_two.weapon == weapon && g_two.bs_valid && g_pose.hand_valid[g_two.second];
         const double* v = cfg.pose_kind_cap[k];
         double lo = two ? v[2] : v[0], hi = two ? v[3] : v[1], mid = two ? v[5] : v[4];
-        if (lo == 1.0 && hi == 1.0 && (mid <= 0.0 || mid == 1.0)) return 1.0;
+        if (lo == 1.0 && hi == 1.0 && (mid <= 0.0 || mid == 1.0))
+        {
+            hsvr::tuner_note_cap(side, 1.0);
+            return 1.0;
+        }
         const double a = (std::min)(1.0, (std::max)(0.0, (body_size_factor(pawn) - 0.58) / (1.75 - 0.58)));
         const double am = (std::min)(0.95, (std::max)(0.05, cfg.pose_kind_med_at));
         lo = (std::max)(0.05, lo), hi = (std::max)(0.05, hi);
@@ -27618,6 +27642,7 @@ namespace
             logged[side] = weapon, logged_v[side] = r;
             HSVR_LOG("Kind: %s hand, %ls (%s): swing cap x%.2f", side == 0 ? "left" : "right", weapon->GetName().c_str(), two ? "two hands" : "one hand", r);
         }
+        hsvr::tuner_note_cap(side, r);
         return r;
     }
     bool g_hold_load_two = false; // the hand's load came from a two-hand hold
@@ -27956,7 +27981,7 @@ namespace
         {
             FlatArm fa = flat_arm(pawn, side, cfg, !is_fist(weapon), weapon);
             flat_item_weight(fa, weapon, mass, (std::max)(I.x, (std::max)(I.y, I.z)), length(com_l - pivot), cfg);
-            flat_kind_tuning(fa, pawn, weapon, cfg, false);
+            flat_kind_tuning(fa, pawn, weapon, cfg, false, mass);
             if (cfg.pose_hold_flat_weight_at_grip)
             {
                 // Its weight's turn about his grip (gravity is world -Z): m g x its centre's sideways distance from the grip.
@@ -28153,8 +28178,8 @@ namespace
                 bool two_apart = length(g_two.bs_local - pivot) > cfg.pose_hold_flat_weight_two_cm;
                 flat_item_weight(fa1, weapon, mass, Ic, length(com_l - pivot), cfg, two_apart);
                 flat_item_weight(fa2, weapon, mass, Ic, length(com_l - pivot), cfg, two_apart);
-                flat_kind_tuning(fa1, pawn, weapon, cfg, true);
-                flat_kind_tuning(fa2, pawn, weapon, cfg, true);
+                flat_kind_tuning(fa1, pawn, weapon, cfg, true, mass);
+                flat_kind_tuning(fa2, pawn, weapon, cfg, true, mass);
                 // A pole arm in both hands, wide apart: both arms' drive x pose_two_hand_far_strength (Matthew 2026-12-07, medium
                 // Willie: "it needs to be about 10% easier to wield pole arms ... the two-handed sword was perfectly fine"). Pull and
                 // turn, spring, damper and their caps alike, as a stronger arm has them; swords (one grip) are left as they are.
@@ -49684,6 +49709,11 @@ namespace
                 HSVR_LOG("Script: hsvr.wheel_hover %d %d", hand, slot);
                 continue;
             }
+            if (entry.command.rfind("hsvr.tuner ", 0) == 0)
+            {
+                hsvr::tuner_script(entry.command.substr(11));
+                continue;
+            }
             if (entry.command.rfind("hsvr.rstick_y ", 0) == 0)
             {
                 g_fake_rstick_y.store(atof(entry.command.c_str() + 14));
@@ -52415,12 +52445,14 @@ namespace
             // Like the jump: the controllers count while the headset has the game (OpenXR focus), whatever window has the desktop's
             // keyboard (a test copy's window took it in the 2026-12-08 run and the wheel refused every press).
             wheel_tick(cfg, shared.menu_up.load() || shared.game_paused.load());
+            hsvr::tuner_tick(cfg, shared.menu_up.load() || shared.game_paused.load());
             return;
         }
         menu_buttons(cfg, GetForegroundWindow());
         jump_slowmo_buttons(cfg);
         surrender_button(cfg, shared.menu_up.load() || shared.game_paused.load());
         wheel_tick(cfg, shared.menu_up.load() || shared.game_paused.load());
+        hsvr::tuner_tick(cfg, shared.menu_up.load() || shared.game_paused.load());
         if (recenter)
         {
             shared.recenter_requested.store(true);
