@@ -12,7 +12,7 @@ param(
   [switch]$NoConfirm,                              # don't re-run failed cases in their own launch
   [string]$BadSpawn = "468,1",                     # spawn point(s) to roll again, "x,y;x,y" (30 cm), "" = none
   [ValidateSet("offscreen", "min", "shown")][string]$Window = "offscreen",  # the game's window: never shown (-RenderOffScreen; it still
-                                                   # renders), minimized without the keyboard, or shown without the keyboard (docs/pctest.md, "Focus")
+                                                   # renders), minimized without the keyboard, or a real window on a hidden desktop, to film (docs/pctest.md, "Focus")
   [string]$GameArgs = ""                           # more arguments for the game (experiments, e.g. -nullrhi)
   ,[string]$BaseIni = ""                           # every case's ini starts from this file (e.g. his installed HalfSwordVR.ini, read only) instead of
                                                    # the copy's own: a copy's ini drifts (Dec 13: copies B/C/F had no kind tuning, B/F swing cap 1 vs
@@ -281,7 +281,7 @@ function Run-Launch($group, [string]$run) {
   if ($Window -eq "offscreen") { $cmdArgs += "-RenderOffScreen" }
   if ($GameArgs) { $cmdArgs += $GameArgs }
   $show = $(if ($Window -eq "shown") { [HsvrPc.Bg]::SW_SHOWNOACTIVATE } else { [HsvrPc.Bg]::SW_SHOWMINNOACTIVE })
-  $gamePid = [HsvrPc.Bg]::Start($exe, "`"$exe`" " + ($cmdArgs -join " "), (Split-Path $exe -Parent), $show, $false)
+  $gamePid = [HsvrPc.Bg]::Start($exe, "`"$exe`" " + ($cmdArgs -join " "), (Split-Path $exe -Parent), $show, $false, ($Window -eq "shown"))
   [HsvrPc.Bg]::Watch($gamePid)
   $script:mine[$gamePid] = $t0.AddSeconds(-2)
   $left = @()

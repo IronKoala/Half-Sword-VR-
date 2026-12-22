@@ -167,8 +167,12 @@ Now (`bg.ps1`): the runner starts the shipping exe directly with CreateProcess +
 PowerShells with CREATE_NO_WINDOW. A process that was never activated cannot take the foreground (the game does
 import SetForegroundWindow / SetActiveWindow, not AttachThreadInput).
 - `-Window offscreen` (default, both scripts): adds `-RenderOffScreen`: no window at all; the game still renders
-  (GPU used as before) and simulates normally. `-Window min`: minimized, not activated. `-Window shown`: shown, not
-  activated.
+  (GPU used as before) and simulates normally. `-Window min`: minimized, not activated. `-Window shown`: a real window, but
+  on a desktop of its own ("HsvrTest", CreateDesktop), so it is never on his monitor and cannot take the keyboard.
+  Before 2026-12-22 it opened on his desktop, and the game took the front from his browser for up to 48 s a launch.
+- Filming: `run-suite.ps1 ... -Window shown` with `record-window.ps1 -Copy <same copy> -Out <folder> [-Fps 15]
+  [-Seconds 60] [-LeftEye]` started beside it. A grabber that looks for the window on his desktop finds nothing.
+  Check 2026-12-22 on copy F: 521 frames in 45 s, case at 70 fps, 0.0 s in front, 0.0 s on screen.
 - `-GameArgs "..."`: more game arguments. `-nullrhi` is ignored by this shipping build (D3D12 still loads, same
   VRAM and GPU use), so there is no headless mode.
 - Every launch logs `launch N focus: in front X s (...), on screen Y s` in run.txt (50 ms foreground poll).

@@ -42,9 +42,22 @@ public static class Bg {
   public const short SW_HIDE = 0, SW_SHOWNOACTIVATE = 4, SW_SHOWMINNOACTIVE = 7;
   const uint CREATE_NO_WINDOW = 0x08000000, STARTF_USESHOWWINDOW = 1;
 
+  // A desktop of its own, never the one on his monitor: windows there render, but cannot be seen or take the keyboard.
+  // It lives as long as this process or a program on it does. Shared by every runner; record-window.ps1 films from it.
+  public const string HiddenDesktop = "HsvrTest";
+  [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+  static extern IntPtr CreateDesktopW(string name, IntPtr dev, IntPtr mode, uint flags, uint access, IntPtr sa);
+  static IntPtr hidden;
+  static string HiddenDesktopPath() {
+    if (hidden == IntPtr.Zero) hidden = CreateDesktopW(HiddenDesktop, IntPtr.Zero, IntPtr.Zero, 0, 0x10000000 /* GENERIC_ALL */, IntPtr.Zero);
+    if (hidden == IntPtr.Zero) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(), "CreateDesktop " + HiddenDesktop);
+    return "WinSta0\\" + HiddenDesktop;
+  }
+
   // Starts a program that is never activated. noWindow: a console program gets no console window at all.
-  public static int Start(string app, string cmdLine, string dir, short show, bool noWindow) {
+  public static int Start(string app, string cmdLine, string dir, short show, bool noWindow, bool hiddenDesktop = false) {
     var si = new STARTUPINFO(); si.cb = Marshal.SizeOf(si); si.dwFlags = (int)STARTF_USESHOWWINDOW; si.wShowWindow = show;
+    if (hiddenDesktop) si.lpDesktop = HiddenDesktopPath();
     PROCESS_INFORMATION pi;
     if (!CreateProcessW(app, new StringBuilder(cmdLine), IntPtr.Zero, IntPtr.Zero, false, noWindow ? CREATE_NO_WINDOW : 0, IntPtr.Zero, dir, ref si, out pi))
       throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(), "CreateProcess " + app);
