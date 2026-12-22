@@ -564,6 +564,15 @@ namespace hsvr
         flag("foe_point_beat_hands", c.foe_point_beat_hands);
         flag("foe_answers_cuts", c.foe_answers_cuts);
         flag("foe_hold_attack", c.foe_hold_attack);
+        num("foe_reach_body_cm", c.foe_reach_body_cm);
+        flag("foe_riposte_reach", c.foe_riposte_reach);
+        num("foe_riposte_close_s", c.foe_riposte_close_s);
+        flag("foe_press", c.foe_press);
+        num("foe_press_idle_s", c.foe_press_idle_s);
+        num("foe_press_open_s", c.foe_press_open_s);
+        num("foe_press_low_cm", c.foe_press_low_cm);
+        num("foe_press_gap_s", c.foe_press_gap_s);
+        num("foe_press_combo", c.foe_press_combo);
         num("foe_hold_speed_min", c.foe_hold_speed_min);
         num("foe_hold_speed_max", c.foe_hold_speed_max);
         num("foe_hold_hurt_s", c.foe_hold_hurt_s);

@@ -624,6 +624,23 @@ namespace hsvr
         // A blow of yours that met his weapon or hands and never his body: he counter-attacks with this chance (B&S Medium ~0.85,
         // "riposte from guard"). 0 = only the old parry riposte (Parry Rate >= 0.25 x skill).
         double foe_riposte_block_chance = 0.85;
+        // His reach, pelvis to pelvis: his weapon's length (tip to hand) plus this for his arm and both bodies (cm).
+        double foe_reach_body_cm = 80.0;
+        // 1 = a riposte decided while you are out of his reach (his step off your line often carries him out of it, Dec 21) waits:
+        // he closes in, his body driven at you as for his step, and strikes once in reach; dropped after foe_riposte_close_s.
+        // 0 = his swing starts at once wherever you are.
+        bool foe_riposte_reach = true;
+        double foe_riposte_close_s = 2.0;
+        // 1 = foes press you (Matthew 2026-12-22): within his reach and not already attacking or stepping, he strikes first once you
+        // have not swung at him for foe_press_idle_s x (1.5 - his Weapon Skill), or after foe_press_open_s when your weapon hand is
+        // low (below your pelvis + foe_press_low_cm); at most one attack start every foe_press_gap_s. When his swing ends with you
+        // still in reach he chains another with chance skill x foe_press_combo. 0 = only the game's own attack timing.
+        bool foe_press = true;
+        double foe_press_idle_s = 1.2;
+        double foe_press_open_s = 0.35;
+        double foe_press_low_cm = 10.0;
+        double foe_press_gap_s = 1.2;
+        double foe_press_combo = 0.5;
         // His own swing meets your weapon while he strikes (B&S Medium, first block): recoil (his attack dropped and he guards for
         // foe_recoil_s) / abort (attack dropped) / else chain straight into a new swing. 0/0 = always chain.
         double foe_blocked_recoil = 0.15;
