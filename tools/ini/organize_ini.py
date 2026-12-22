@@ -543,6 +543,8 @@ LAYOUT = [
         ('foe_point_side_cm', 'How far he sprints sideways off your point\'s line (cm; 0 = only the game\'s slow circle strafe).'),
         ('foe_point_beat_hands', '1 = his weapon hand is raised while he beats your point aside, so his sweep moves his weapon.'),
         ('foe_side_accel', 'How hard a foe can turn into his sidestep (MaxAcceleration, cm/s2) while stepping off a blade\'s line; the game\'s own is 200 (0 = keep it).'),
+        ('foe_side_body_speed', 'How fast a foe\'s body is driven along his sidestep or back-step (cm/s; the game alone moves his body only as fast as it chases his capsule, 0-46 of 80 cm in Dec 21 tests; 0 = off).'),
+        ('foe_side_body_accel', 'The most that drive may speed his body up (cm/s2).'),
         ('foe_side_reask_s', 'How often a foe\'s sidestep spot is asked of his path following again (s; 0 = every tick).'),
         ('foe_answers_cuts', '1 = cuts and swings are answered like your point: several at once by his skill out of parry, step off the blade\'s line, bob and weave (a knight does all three); 0 = one roll: lean + parry, a slip, or a parry.'),
         ('pose_vr_blade_space_cm', 'Your blade held this near a foe\'s body (cm) is a threat to him even when still: he backs off and guards (0 = off).'),

@@ -558,6 +558,8 @@ namespace hsvr
         num("foe_point_side_s", c.foe_point_side_s);
         num("foe_point_side_cm", c.foe_point_side_cm);
         num("foe_side_accel", c.foe_side_accel);
+        num("foe_side_body_speed", c.foe_side_body_speed);
+        num("foe_side_body_accel", c.foe_side_body_accel);
         num("foe_side_reask_s", c.foe_side_reask_s);
         flag("foe_point_beat_hands", c.foe_point_beat_hands);
         flag("foe_answers_cuts", c.foe_answers_cuts);

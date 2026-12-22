@@ -582,6 +582,15 @@ namespace hsvr
         // His MaxAcceleration (cm/s2) while he steps off a blade's line; the game gives Willies 200, too little to turn a walk
         // into a sideways step before the blade lands (rig Dec 14: 1-16 cm in the first 0.3 s). 0 = the game's own.
         double foe_side_accel = 1500.0;
+        // His ragdoll is what you see and what your blade meets, and the game moves it only by chasing his capsule: the capsule is
+        // leashed to within Capsule Max Dislocation of his pelvis, recomputed every tick as 0.1 x his capsule speed (10 cm standing,
+        // ~16 cm at his 156-168 cm/s armoured sidestep), so the capsule's sprint drags the body only as fast as the physics handles
+        // and his legs carry it (Dec 21 test: capsule speed 150-180 cm/s toward the spot while body and capsule moved 0-46 of
+        // 80 cm in 0.8 s, least when he was out of stamina or braced on his guard). For the step (and the back-step) his whole
+        // body is driven along it at foe_side_body_speed (cm/s, slowing near the spot), at most foe_side_body_accel (cm/s2), so it
+        // covers the step; 0 = off (the game's own walk only).
+        double foe_side_body_speed = 250.0;
+        double foe_side_body_accel = 3000.0;
         // How often his sidestep's spot is asked of his path following again (s; 0 = every tick, so his own path loop can't take it back).
         double foe_side_reask_s = 0.0;
         // While he beats your point aside his weapon hand is raised (the AI's own Activate R/L Hand), so the sweep moves

@@ -1,4 +1,4 @@
-param(
+﻿param(
   [Parameter(Mandatory = $true)][string]$List,     # one case a line: name|steps file|extra ini keys (k=v;k=v), '#' = comment
   [Parameter(Mandatory = $true)][string]$Dll,      # the test build's main.dll
   [string]$Master = "",                            # old way (no -Copy): backup tag, private\{main.dll,ini,save,settings}.bak-<tag> = what is installed now
@@ -149,7 +149,9 @@ function Assert-Alone {
         $path = $p.ExecutablePath
         if (-not $path) { $path = (Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue).Path }
         if (-not $path -and $p.CommandLine) { $path = ($p.CommandLine -replace '^\s*"?([^"]+?\.exe).*$', '$1') }
-        if ($path -and -not ($path -like "C:\HSTest\*")) { throw "HIS GAME started mid-run: $($p.Name) pid $($p.ProcessId) ($path); stopping" }
+        # Another test copy beside this one (C:\HalfSword\VR\tests\B while this runs A: Dec 21 another thread's run read as his) is not his.
+        $copiesRoot = (Split-Path $Copy -Parent).TrimEnd('\') + "\*"
+        if ($path -and -not ($path -like "C:\HSTest\*") -and -not ($path -like $copiesRoot)) { throw "HIS GAME started mid-run: $($p.Name) pid $($p.ProcessId) ($path); stopping" }
       }
       continue
     }

@@ -38788,6 +38788,7 @@ namespace
         // sprint before it (so it is left as it was), and where he stood.
         bool side_on = false, side_was_sprinting = false, side_was_dodging = false, side_fast_done = false;
         double side_next = 0.0, side_log_t = 0.0, side_acc0 = -1.0; // side_acc0: his MaxAcceleration before the step (-1 = not taken)
+        double side_push_max = 0.0; // the most foe_side_body_* drove his body this step (cm/s2)
         hsvr::Vec3 side_to, side_from, side_pelvis0; // side_pelvis0: his ragdoll pelvis when the step began
         // What the blow did (foe_blow_touch/_bone): when your blade first met his weapon or his hands/forearms behind it, and
         // first touched the rest of his body (s after the blow was seen coming, -1 = not), that bone, and his health then.
@@ -39128,7 +39129,7 @@ namespace
                                 g.side_acc0 = -1.0;
                             }
                             g.side_on = true, g.side_next = 0.0, g.side_from = f, g.side_fast_done = false, g.side_log_t = 0.0;
-                            g.side_pelvis0 = foe_pelvis(foe);
+                            g.side_pelvis0 = foe_pelvis(foe), g.side_push_max = 0.0;
                             g.side_to = {f.x + px * sgn * cfg.foe_point_side_cm, f.y + py * sgn * cfg.foe_point_side_cm, f.z};
                             // Back-step from your thrust: straight away from you instead.
                             if (g.point_mask & 8) g.side_to = {f.x + dx / dl * cfg.foe_back_step_cm, f.y + dy / dl * cfg.foe_back_step_cm, f.z};
@@ -39229,6 +39230,39 @@ namespace
                             if (g.side_acc0 < 0.0 && a >= 0.0) g.side_acc0 = a;
                             if (a >= 0.0 && a < cfg.foe_side_accel) set_named_number(mv, STR("MaxAcceleration"), cfg.foe_side_accel);
                         }
+                    // His body along the step (foe_side_body_speed): the capsule above only leads his ragdoll by Capsule Max
+                    // Dislocation (0.1 x its speed, ~16 cm), so drive the ragdoll itself, every body below the pelvis alike (no tilt),
+                    // up to the speed wanted along the step and slowing over its last part; only along the step, never against it.
+                    if (cfg.foe_side_body_speed > 0.0 && cfg.foe_side_body_accel > 0.0)
+                        if (UObject* fm = object_property(foe, STR("Mesh")))
+                        {
+                            static const FName pelvis_b(STR("pelvis"), FNAME_Add);
+                            double sx = g.side_to.x - g.side_from.x, sy = g.side_to.y - g.side_from.y, sl = std::hypot(sx, sy);
+                            if (sl > 1.0)
+                            {
+                                sx /= sl, sy /= sl;
+                                hsvr::Vec3 pv = foe_pelvis(foe);
+                                double left = sl - ((pv.x - g.side_pelvis0.x) * sx + (pv.y - g.side_pelvis0.y) * sy);
+                                Call vq(fm, STR("GetPhysicsLinearVelocity"));
+                                vq.name(STR("BoneName"), pelvis_b);
+                                hsvr::Vec3 bv = vq.run() ? vq.vec() : hsvr::Vec3{};
+                                double along = bv.x * sx + bv.y * sy;
+                                double want = left > 2.0 ? (std::min)(cfg.foe_side_body_speed, left * 6.0) : 0.0;
+                                double a = std::clamp((want - along) * 15.0, 0.0, cfg.foe_side_body_accel);
+                                if (a > 0.0)
+                                {
+                                    Call wake(fm, STR("WakeAllRigidBodies"));
+                                    wake.run();
+                                    Call af(fm, STR("AddForceToAllBodiesBelow"));
+                                    af.three(STR("Force"), sx * a, sy * a, 0.0);
+                                    af.name(STR("BoneName"), pelvis_b);
+                                    af.flag(STR("bAccelChange"), true);
+                                    af.flag(STR("bIncludeSelf"), true);
+                                    af.run();
+                                    g.side_push_max = (std::max)(g.side_push_max, a);
+                                }
+                            }
+                        }
                     if (now >= g.side_next) // asked again now and then: his own path loop may have asked for another spot
                     {
                         int r = ai_move_to(ai, g.side_to, 10.0);
@@ -39309,8 +39343,9 @@ namespace
                     hsvr::Vec3 pv = foe_pelvis(foe);
                     double pmoved = sl > 1.0 ? ((pv.x - g.side_pelvis0.x) * sx + (pv.y - g.side_pelvis0.y) * sy) / sl : 0.0;
                     g_point_side_cm += moved;
-                    HSVR_LOG("Guard: %ls's %s your %s line done: %.0f cm toward the %s spot (%.0f cm away; pelvis %.0f cm)", foe->GetName().c_str(), g.back ? "step back from" : "step off",
-                             g.act == 4 ? "point's" : "blade's", moved, g.back ? "back" : "side", sl, pmoved);
+                    HSVR_LOG("Guard: %ls's %s your %s line done: %.0f cm toward the %s spot (%.0f cm away; pelvis %.0f cm; body driven up to %.0f cm/s2)", foe->GetName().c_str(),
+                             g.back ? "step back from" : "step off", g.act == 4 ? "point's" : "blade's", moved, g.back ? "back" : "side", sl, pmoved, g.side_push_max);
+                    g.side_push_max = 0.0;
                 }
             }
             bool slip = now < g.slip_until;
@@ -45707,6 +45742,33 @@ namespace
                  g_case.replay_marked ? "; replay marked at the first failure" : "");
         g_case.name.clear();
     }
+    // Test footage: "hsvr.photo_duel <cm> <up> [side]": the test camera follows the fight, <cm> to one side (side 1 = your right,
+    // -1 = left) of the midpoint between your pelvis and the nearest foe's, <up> above it, looking at that midpoint, every tick
+    // (so a foe's step or riposte stays in the picture); "hsvr.photo_duel off" or "hsvr.photo_cam off" ends it.
+    struct PhotoDuel { bool on = false; double cm = 250.0, up = 40.0, side = 1.0; UObject* foe = nullptr; } g_photo_duel;
+    void photo_duel_tick()
+    {
+        if (!g_photo_duel.on) return;
+        if (!hsvr::shared().photo_on.load()) { g_photo_duel.on = false; return; }
+        static const FName pelvis_bone(STR("pelvis"), FNAME_Add);
+        UObject* player = nullptr;
+        find_pawn_mesh(&player);
+        UObject* pm = player ? object_property(player, STR("Mesh")) : nullptr;
+        UObject* fm = g_photo_duel.foe ? object_property(g_photo_duel.foe, STR("Mesh")) : nullptr;
+        if (!pm || !fm) return;
+        hsvr::Vec3 a = socket_location(pm, pelvis_bone), b = socket_location(fm, pelvis_bone);
+        hsvr::Vec3 mid{(a.x + b.x) * 0.5, (a.y + b.y) * 0.5, (a.z + b.z) * 0.5 + 20.0};
+        double dx = b.x - a.x, dy = b.y - a.y, dl = std::hypot(dx, dy);
+        if (dl < 1.0) return;
+        // Your right, looking at him: (dy, -dx).
+        hsvr::Vec3 at{mid.x + g_photo_duel.side * g_photo_duel.cm * dy / dl, mid.y - g_photo_duel.side * g_photo_duel.cm * dx / dl, mid.z + g_photo_duel.up};
+        hsvr::Vec3 d = mid - at;
+        hsvr::shared().photo_x.store(at.x);
+        hsvr::shared().photo_y.store(at.y);
+        hsvr::shared().photo_z.store(at.z);
+        hsvr::shared().photo_yaw.store(std::atan2(d.y, d.x) * 57.29577951308232);
+        hsvr::shared().photo_pitch.store(std::atan2(d.z, std::sqrt(d.x * d.x + d.y * d.y)) * 57.29577951308232);
+    }
     void script_immortal_tick()
     {
         static double last = -10.0;
@@ -47301,6 +47363,34 @@ namespace
                 hsvr::shared().photo_on.store(true);
                 HSVR_LOG("Script: hsvr.photo_cam %d %.0f %.0f %.0f: camera at (%.0f, %.0f, %.0f) yaw %.0f pitch %.0f, looking at (%.0f, %.0f, %.0f)", side, cm, deg, up,
                          at.x, at.y, at.z, yaw, pitch, hand.x, hand.y, hand.z);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.photo_duel ", 0) == 0)
+            {
+                if (entry.command == "hsvr.photo_duel off") { g_photo_duel.on = false; hsvr::shared().photo_on.store(false); continue; }
+                double cm = 250.0, up = 40.0, side = 1.0;
+                sscanf(entry.command.c_str() + 16, "%lf %lf %lf", &cm, &up, &side);
+                UObject* player = nullptr;
+                find_pawn_mesh(&player);
+                std::vector<UObject*> willies;
+                find_all_of(STR("Willie_BP_C"), willies);
+                static const FName pelvis_bone(STR("pelvis"), FNAME_Add);
+                UObject* pmesh = player ? object_property(player, STR("Mesh")) : nullptr;
+                hsvr::Vec3 pp = pmesh ? socket_location(pmesh, pelvis_bone) : hsvr::Vec3{};
+                double best = 1e30;
+                UObject* foe = nullptr;
+                for (UObject* w : willies)
+                {
+                    if (!w || w == player || w->GetName().rfind(STR("Default__"), 0) == 0 || !room_alive(w, willies)) continue;
+                    UObject* fm = object_property(w, STR("Mesh"));
+                    double dd = fm ? hsvr::length(socket_location(fm, pelvis_bone) - pp) : 1e29;
+                    if (dd < best) best = dd, foe = w;
+                }
+                if (!foe) { HSVR_LOG("Script: hsvr.photo_duel: no live foe"); continue; }
+                g_photo_duel = PhotoDuel{true, cm, up, side < 0.0 ? -1.0 : 1.0, foe};
+                hsvr::shared().photo_on.store(true);
+                photo_duel_tick();
+                HSVR_LOG("Script: hsvr.photo_duel %.0f %.0f %.0f: following you and %ls", cm, up, side, foe->GetName().c_str());
                 continue;
             }
             if (entry.command.rfind("hsvr.third_person ", 0) == 0)
@@ -52391,7 +52481,7 @@ namespace
             { HSVR_SUB("tick:apply_picture_settings"); apply_picture_settings(cfg); }
             { HSVR_SUB("tick:keep_clouds_correct"); keep_clouds_correct(cfg); }
             { HSVR_SUB("tick:keep_light_samples"); keep_light_samples(cfg); }
-            { HSVR_SUB("tick:run_dev_script"); run_dev_script(cfg); script_immortal_tick(); }
+            { HSVR_SUB("tick:run_dev_script"); run_dev_script(cfg); script_immortal_tick(); photo_duel_tick(); }
             { HSVR_SUB("tick:test_room_tick"); test_room_tick(cfg); }
             { HSVR_SUB("tick:build_note"); build_note_tick(cfg); }
         }
