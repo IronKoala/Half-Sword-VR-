@@ -541,6 +541,9 @@ namespace hsvr
         flag("pose_no_shiver", c.pose_no_shiver);
         flag("pose_vr_stance", c.pose_vr_stance);
         flag("foe_aim_weak_spots", c.foe_aim_weak_spots);
+        flag("foe_aim_around_guard", c.foe_aim_around_guard);
+        num("foe_aim_open_cm", c.foe_aim_open_cm);
+        num("foe_aim_pull_undo", c.foe_aim_pull_undo);
         num("pose_vr_stance_deg", c.pose_vr_stance_deg);
         num("pose_vr_stance_still_cms", c.pose_vr_stance_still_cms);
         flag("pose_vr_blade_space_guard_off", c.pose_vr_blade_space_guard_off);

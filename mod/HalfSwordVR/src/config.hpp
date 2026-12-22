@@ -535,6 +535,12 @@ namespace hsvr
         // that bone (Willie_BP Armor Bones Weights Floats). Thrusts and polearm/half-sword swings are untouched (the game
         // aims those straight ahead or sideways, not at a bone). Works on every foe, against him or another Willie.
         bool foe_aim_weak_spots = true;
+        // 1 = his swing goes around your blade: the game pulls his strike toward your blade by Threat Level, so with your guard up
+        // half his swings met your weapon (Dec 22). The spot he aims at is moved foe_aim_open_cm further from your blade and that
+        // pull is undone. 0 = the game's pull.
+        bool foe_aim_around_guard = false; // off: both versions tried (full undo, shift only) cut him less in tests (44 and 54 vs 83)
+        double foe_aim_open_cm = 25.0;
+        double foe_aim_pull_undo = 0.0; // share of the game's pull toward your blade undone (1 = all: halved his cuts in tests)
         double pose_vr_stance_deg = 30.0;
         // Round 7 (2026-12-10): flat's stance is the attack button held with the aim centred, i.e. the weapon held still
         // out in front, wherever its point is; the blade-at-his-chest rule above gave 4% of a VR guard vs flat's 100%.
