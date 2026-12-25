@@ -1083,6 +1083,9 @@ namespace hsvr
         num("tuner_left_m", c.tuner_left_m);
         num("tuner_width_m", c.tuner_width_m);
         integer("slowmo_input", c.slowmo_input);
+        integer("ofxr_menu_input", c.ofxr_menu_input);
+        num("ofxr_menu_hold_s", c.ofxr_menu_hold_s);
+        num("ofxr_menu_pointer_speed", c.ofxr_menu_pointer_speed);
         integer("surrender_input", c.surrender_input);
         flag("pose_player_no_kneel", c.pose_player_no_kneel);
         flag("pose_capsule_floor_clamp", c.pose_capsule_floor_clamp);

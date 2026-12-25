@@ -53,6 +53,7 @@
 #include "controllers.hpp"
 #include "cpu_threads.hpp"
 #include "wheel.hpp"
+#include "ofxr_menu.hpp"
 #include "tuner.hpp"
 #include "engine_slot.hpp"
 #include "game_build.hpp"
@@ -52435,7 +52436,9 @@ namespace
         DWORD front_process = 0;
         if (HWND front = GetForegroundWindow()) GetWindowThreadProcessId(front, &front_process);
         bool game_front = front_process == GetCurrentProcessId();
-        input_mode_tick(cfg, game_front, shared.menu_up.load());
+        hsvr::ofxr_menu_tick(cfg);
+        const bool ofxr_busy = hsvr::ofxr_menu_busy(); // its clicks are not the game's: no switch to mouse and keyboard, no wheel, no editor
+        input_mode_tick(cfg, game_front, shared.menu_up.load() || ofxr_busy);
         keep_mouse_in_window(cfg, game_front ? GetForegroundWindow() : nullptr);
         if (!game_front)
         {
@@ -52444,15 +52447,15 @@ namespace
             surrender_button(cfg, shared.menu_up.load() || shared.game_paused.load());
             // Like the jump: the controllers count while the headset has the game (OpenXR focus), whatever window has the desktop's
             // keyboard (a test copy's window took it in the 2026-12-08 run and the wheel refused every press).
-            wheel_tick(cfg, shared.menu_up.load() || shared.game_paused.load());
-            hsvr::tuner_tick(cfg, shared.menu_up.load() || shared.game_paused.load());
+            wheel_tick(cfg, shared.menu_up.load() || shared.game_paused.load() || ofxr_busy);
+            hsvr::tuner_tick(cfg, shared.menu_up.load() || shared.game_paused.load() || ofxr_busy);
             return;
         }
         menu_buttons(cfg, GetForegroundWindow());
         jump_slowmo_buttons(cfg);
         surrender_button(cfg, shared.menu_up.load() || shared.game_paused.load());
-        wheel_tick(cfg, shared.menu_up.load() || shared.game_paused.load());
-        hsvr::tuner_tick(cfg, shared.menu_up.load() || shared.game_paused.load());
+        wheel_tick(cfg, shared.menu_up.load() || shared.game_paused.load() || ofxr_busy);
+        hsvr::tuner_tick(cfg, shared.menu_up.load() || shared.game_paused.load() || ofxr_busy);
         if (recenter)
         {
             shared.recenter_requested.store(true);

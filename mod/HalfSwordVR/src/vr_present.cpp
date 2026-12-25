@@ -2,6 +2,7 @@
 
 #include "controllers.hpp"
 #include "wheel.hpp"
+#include "ofxr_menu.hpp"
 #include "tuner.hpp"
 
 #include "config.hpp"
@@ -3282,7 +3283,7 @@ float PSDepth(VSOut i) : SV_Depth
                     DXGI_SWAP_CHAIN_DESC scd{};
                     swapchain->GetDesc(&scd);
                     HWND game_window = scd.OutputWindow;
-                    bool active = cfg.ui_pointer && want_ui && menu_showing && game_window && g.ui_copy_width > 0;
+                    bool active = cfg.ui_pointer && want_ui && menu_showing && game_window && g.ui_copy_width > 0 && !ofxr_menu_busy();
                     int hit_hand = -1;
                     float hit_u = 0, hit_v = 0;
                     ControllerState cs = controllers_state();

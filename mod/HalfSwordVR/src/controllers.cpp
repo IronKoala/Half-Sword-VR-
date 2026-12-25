@@ -33,6 +33,7 @@ namespace hsvr
         XrAction g_thumb_touch = XR_NULL_HANDLE;
         XrAction g_marker = XR_NULL_HANDLE; // bug-marker button (only on layouts with a spare one: Steam Frame left D-pad Left)
         XrAction g_surrender = XR_NULL_HANDLE; // the game's G, surrender (only on layouts with a spare button: Steam Frame left D-pad Right)
+        XrAction g_bumper = XR_NULL_HANDLE; // the bumpers, above the triggers (Steam Frame only): both held = OFXR's menu (ofxr_menu.hpp)
         std::atomic<bool> g_frame_active{false}; // left hand's current layout is the Steam Frame one
         bool g_ext_frame = false;           // XR_VALVE_frame_controller_interaction enabled (Steam Frame layout)
         const char* kFrameExt = "XR_VALVE_frame_controller_interaction";
@@ -334,6 +335,7 @@ namespace hsvr
         make_action(xr, XR_ACTION_TYPE_BOOLEAN_INPUT, "thumb_touch", "Thumb resting", g_thumb_touch);
         make_action(xr, XR_ACTION_TYPE_BOOLEAN_INPUT, "bug_marker", "Bug marker (replay)", g_marker);
         make_action(xr, XR_ACTION_TYPE_BOOLEAN_INPUT, "surrender", "Surrender (hold, the game's G)", g_surrender);
+        make_action(xr, XR_ACTION_TYPE_BOOLEAN_INPUT, "bumper", "Bumper (hold both: OFXR menu)", g_bumper);
 
         const char* grip = "/input/grip/pose";
         const char* aim = "/input/aim/pose";
@@ -412,7 +414,13 @@ namespace hsvr
             std::vector<Binding> full_s = full, core_s = core;
             full_s.push_back({&g_surrender, "/input/dpad_right/click", nullptr});
             core_s.push_back({&g_surrender, "/input/dpad_right/click", nullptr});
-            if (!suggest(xr, fp, full_s) && !suggest(xr, fp, core_s))
+            // The bumpers are their own inputs, apart from the trigger and the grip (SteamVR's frame_controller_profile.json).
+            std::vector<Binding> full_b = full_s, core_b = core_s;
+            full_b.push_back({&g_bumper, "/input/bumper/click", "/input/bumper/click"});
+            core_b.push_back({&g_bumper, "/input/bumper/click", "/input/bumper/click"});
+            if (suggest(xr, fp, full_b) || suggest(xr, fp, core_b))
+                HSVR_LOG("Controllers: Steam Frame bumpers bound (both held open OFXR's menu)");
+            else if (!suggest(xr, fp, full_s) && !suggest(xr, fp, core_s))
             {
                 HSVR_LOG("Controllers: Steam Frame layout with the surrender button (left D-pad Right) refused; trying it without");
                 if (!suggest(xr, fp, full) && !suggest(xr, fp, core)) HSVR_LOG("Controllers: Steam Frame layout refused; SteamVR will remap the Touch layout instead");
@@ -553,6 +561,7 @@ namespace hsvr
             hand.menu = read_bool(xr, session, g_menu, h);
             hand.marker = read_bool(xr, session, g_marker, h);
             hand.surrender = read_bool(xr, session, g_surrender, h);
+            hand.bumper = read_bool(xr, session, g_bumper, h);
             hand.trigger_touch = read_bool(xr, session, g_trigger_touch, h);
             hand.thumb_touch = read_bool(xr, session, g_thumb_touch, h);
             // Sensor curls (as Matthew's framework, ik/fingers.rs): the thumb resting on a control is
@@ -652,8 +661,12 @@ namespace hsvr
         HSVR_LOG("Controllers: headset system %s hand tracking", supported ? "supports" : "does not support");
     }
 
-    static std::atomic<bool> g_buttons_captured{false};
-    void controllers_capture_buttons(bool captured) { g_buttons_captured.store(captured); }
+    static std::atomic<unsigned> g_buttons_captured{0};
+    void controllers_capture_buttons(CaptureOwner who, bool captured)
+    {
+        if (captured) g_buttons_captured.fetch_or(who);
+        else g_buttons_captured.fetch_and(~(unsigned)who);
+    }
 
     ControllerState controllers_state_raw()
     {
@@ -666,7 +679,7 @@ namespace hsvr
         ControllerState s = controllers_state_raw();
         if (g_buttons_captured.load())
         {
-            // The tuning editor has the sticks and the face buttons: the game sees them at rest (poses, triggers and grips stay).
+            // The tuning editor or OFXR's menu has the sticks and the face buttons: the game sees them at rest (poses, triggers and grips stay).
             for (HandState& h : s.hand)
             {
                 h.stick_x = h.stick_y = 0.0f;

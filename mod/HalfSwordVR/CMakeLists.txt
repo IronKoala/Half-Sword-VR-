@@ -10,6 +10,7 @@ add_library(${TARGET} SHARED
     src/game_build.cpp
     src/input_watch.cpp
     src/log.cpp
+    src/ofxr_menu.cpp
     src/stereo_device.cpp
     src/vr_present.cpp
     src/tuner.cpp

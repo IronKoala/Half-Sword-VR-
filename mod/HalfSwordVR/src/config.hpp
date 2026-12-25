@@ -1691,6 +1691,12 @@ namespace hsvr
         double tuner_distance_m = 0.6;  // how far in front of your eyes it opens (m)
         double tuner_left_m = 0.22;     // how far to the left of straight ahead (m), to keep your swings clear
         double tuner_width_m = 0.40;    // its width (m)
+        // OFXR-Bridge's in-headset menu from the controllers (ofxr_menu.hpp; Matthew 2026-12-25): ofxr_menu_input 1 = hold both
+        // bumpers (not the triggers) for ofxr_menu_hold_s to open or close it. While it is open the right stick moves its
+        // pointer, A clicks, the left stick scrolls and B closes. Steam Frame controllers only. 0 = off (F10 as before).
+        int ofxr_menu_input = 1;
+        double ofxr_menu_hold_s = 0.5;
+        double ofxr_menu_pointer_speed = 900.0; // pointer speed at full stick (menu pixels a second; the menu is 1024 wide)
         // Slow motion: the game's SloMo key (F) toggles its slow motion (Slomo Timeline: time slows to 0.75..0.25 by his
         // Body Skill, stamina drains faster, it ends by itself at stamina 0.5 or consciousness 50). Control: 0 = off, 1 = a short tap (under kick_tap_s) of right A (since the
         // kick took the right stick click, 2026-12-07), 2 = right stick click (the old way).

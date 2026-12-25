@@ -43,6 +43,28 @@ game process before its layers load, unless the variable is already set. The OFX
 `OFXR_BRIDGE_PROFILE_DIR`, so OFXR's per-game profile (the settings its F10 menu changes: mode,
 multiplier, foveated rendering) lives in `xr_layers\ofxr\profile\` instead of `%LOCALAPPDATA%`.
 
+## OFXR's menu from the controllers (`ofxr_menu_input=1`)
+
+Hold **both bumpers** on the Steam Frame controllers for `ofxr_menu_hold_s` (0.5 s) to open OFXR's menu in the
+headset, and again to close it. The bumpers are the buttons above the triggers; triggers and grips take no part
+(`/input/bumper/click`, its own input in SteamVR's `frame_controller_profile.json`, bound to its own action).
+
+| In the menu | |
+|---|---|
+| Right stick | moves the pointer (`ofxr_menu_pointer_speed`) |
+| Right A | click; held = drag a slider |
+| Left stick up/down | scroll |
+| Right B, or both bumpers | close |
+
+OFXR's menu itself takes only keyboard and mouse, and only while the game window has the desktop's keyboard. So
+`src/ofxr_menu.cpp` brings the game window to the front, posts OFXR's F10 to that window alone, and sends mouse
+moves, clicks and wheel only while the menu is up and the game window is in front. The sticks and A/B/X/Y are
+hidden from the game meanwhile; triggers and grips are not, so a held weapon stays held. If the runtime refuses the
+bumper inputs the layout is bound without them, as before. Log lines start with `OFXR menu:`.
+
+`tools/ofxr_menu_test` runs it against OFXR's own menu input code with a stand-in runtime (no headset or game).
+Not covered there: Windows turning sent mouse events into raw input, and the menu's picture in the headset.
+
 ## Eye-tracked foveated DLSS (OFXR's companion layer)
 
 `XR_APILAYER_OFXRBridge_foveated.json` loads OFXR's `XR_APILAYER_OFXR_foveated.dll` inside the main OFXR

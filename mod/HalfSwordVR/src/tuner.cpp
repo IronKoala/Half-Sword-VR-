@@ -405,7 +405,7 @@ namespace hsvr
         {
             if (st.open == open) return;
             st.open = open;
-            controllers_capture_buttons(open);
+            controllers_capture_buttons(kCaptureTuner, open);
             if (open)
             {
                 place(cfg);
