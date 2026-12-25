@@ -1,4 +1,4 @@
-# A light rock (about 7 kg) held while the controller reaches 54-70 cm out, past his arm: the past-reach pull must not shake it.
+# A light rock (about 7 kg) held while the controller reaches 54-70 cm out, past his arm: it stays near the end of his arm and in his hand (does not measure shaking).
 0.5:hsvr.wait room_ready = 1 20 0 room revealed
 0.8:hsvr.player_immortal
 1.0:hsvr.squeeze 0 1

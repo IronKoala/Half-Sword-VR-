@@ -1527,7 +1527,7 @@ namespace hsvr
         bool pose_grab_flat_wrist = true;        // the held body's turn on flat's wrist drive, not locked to his posed hand
         double pose_grab_flat_wrist_nm = 7.7;    // that wrist, N m per rad (fresh, test-room size)
         double pose_grab_flat_reach_k = 20000.0; // N/m on what hangs past his reach from his shoulder (flat's straight arm holds it)
-        // A heavy loose object past his reach is held by that pull up to his grip's strength (off: at most twice the arm's stiffness).
+        // A heavy loose object past his reach is held by that pull up to his grip's strength, softer at low frame rates; one-piece objects only (off: at most twice the arm's stiffness).
         bool pose_grab_flat_reach_object = true;
         // The flat game's grip slip, on that load: once his grip T (tonus x body tonus x 5 x consciousness x pain x muscle) is under
         // 500 (hurt, tired), a load needing more force than T slips out in 1 / (10 (1 - T/500)) s. A fresh Willie never slips.

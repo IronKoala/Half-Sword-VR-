@@ -1,4 +1,4 @@
-# A 5 kg rock at the right hand, controller still at chest height for 5 s.
+# A 7 kg rock (stays inside his reach: the past-reach pull must not act) at the right hand, controller still at chest height for 5 s.
 0.5:hsvr.wait room_ready = 1 20 0 room revealed
 0.8:hsvr.player_immortal
 1.0:hsvr.squeeze 0 1
