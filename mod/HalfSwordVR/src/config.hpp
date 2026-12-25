@@ -654,6 +654,9 @@ namespace hsvr
         double foe_back_off_cooldown_s = 8.0;     // then not again for this long
         double pose_stamina_force_cap_n = 250.0;  // playtest 2026-11-21: clean holds p90 60 N, real swings 36-216 N, snags up to 1019 N
         double pose_stamina_torque_cap_nm = 30.0; // clean holds p90 26.5 N m, swings 8-32, snags up to 290
+        // Falchion blade B (65, 70 and 80 cm): the game left the "can go in" tag off its point, so it could never stab. 1 = a
+        // weapon in his hand gets the missing tag; the game still judges each thrust. 0 = as the game ships it.
+        bool weapon_fix_blade_point = true;
         // Every other hit of a held weapon on a person gets his arm's mass behind it (kg, times his
         // strength), at the speed the struck point closes on the surface (from hit_assist_min_cms).
         bool hit_assist = true;
