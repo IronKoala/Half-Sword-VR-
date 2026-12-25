@@ -1,0 +1,43 @@
+# Heavy pavise, strapped on the left forearm, the left hand closed on its handle: the hand is the game's own closed hand for a
+# pavise (its grip type, Anim_Hands_HammerGrip), not fingers wrapped by the mod (Matthew 2026-12-25). One picture per SNAP
+# (user\Saved\Screenshots of the test copy), armour hidden.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.8:hsvr.player_immortal
+1:hsvr.squeeze 0 1
+1.5:hsvr.squeeze 0 0
+2.5:hsvr.clear_belt
+3:hsvr.give_weapon loadout left /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Heavy.Shield_Pavise_Heavy_C
+3.5:hsvr.arm_move 1
+4.5:hsvr.wait mount_off_l >= 0 2 0 strapped on the left forearm
+5.55:hsvr.trigger 0 1
+5.6:hsvr.squeeze 0 1
+6.5:hsvr.expect mount_handle_l = 1 the fist is on a handle of the strapped shield
+7.5:hsvr.expect item_wrap_l = 0 the mod does not pose the fingers
+7.7:hsvr.expect finger_tips_l >= 0 (record) fingertips from the hand, cm
+7.9:hsvr.finger_dump 0
+8:hsvr.hide armor 1
+8.2:hsvr.photo_cam 0 22 70 0
+8.9:hsvr.expect mount_handle_l = 1 SNAP inside
+8.95:shot
+9.4:hsvr.photo_cam 0 22 100 -8
+10.1:hsvr.expect mount_handle_l = 1 SNAP palm
+10.15:shot
+10.6:hsvr.photo_cam 0 22 40 14
+11.3:hsvr.expect mount_handle_l = 1 SNAP high
+11.35:shot
+11.8:hsvr.photo_cam 0 22 70 -16
+12.5:hsvr.expect mount_handle_l = 1 SNAP below
+12.55:shot
+13.0:hsvr.photo_cam 0 24 180 8
+13.7:hsvr.expect mount_handle_l = 1 SNAP behind
+13.75:shot
+14.2:hsvr.photo_cam 0 45 60 10
+14.9:hsvr.expect mount_handle_l = 1 SNAP far
+14.95:shot
+15.4:hsvr.photo_cam off
+15.5:hsvr.finger_dump 0
+15.7:hsvr.squeeze 0 0
+15.7:hsvr.trigger 0 0
+16.7:hsvr.expect mount_off_l >= 0 let go: still strapped
+17.4:quit

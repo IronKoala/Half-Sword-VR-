@@ -2280,9 +2280,11 @@ namespace
     double g_anim_grip_time[2] = {-1e9, -1e9};
     int g_anim_grip_two = -1;               // the second hand's, while two hands hold (g_two.second)
     int g_anim_grip_two_side = -1;
-    void set_anim_grip(int side, int g)
+    double g_anim_grip_keep[2] = {0.1, 0.1}; // shown this long after it was last asked for (s)
+    void set_anim_grip(int side, int g, double keep = 0.1)
     {
         g_anim_grip[side] = g;
+        g_anim_grip_keep[side] = keep;
         g_anim_grip_time[side] = hsvr::now_seconds();
     }
     // The body pose written inside his animation update (pose_in_anim_update), right before the arm
@@ -2407,7 +2409,7 @@ namespace
         for (int side = 0; side < 2; ++side)
         {
             if (!prop[side]) continue;
-            int g = side == g_anim_grip_two_side ? g_anim_grip_two : (now - g_anim_grip_time[side] < 0.1 ? g_anim_grip[side] : -1);
+            int g = side == g_anim_grip_two_side ? g_anim_grip_two : (now - g_anim_grip_time[side] < g_anim_grip_keep[side] ? g_anim_grip[side] : -1);
             // A fist: the shape chosen for it (pose_fist_shape). The animation's own fist needs 'Hand
             // Active' (0 in VR), so the hand would stay open (playtest 2026-11-19 21:10).
             if (g_fist_side[side].load() && !g_fist_open[side].load() && !fingers_tracked_on(side))
@@ -14336,6 +14338,14 @@ namespace
         // forearm: the game's own scenes, L (0.18, 0, -4.67) and R (-3.05, 0, -1.54), both P-45 (shield_grips.md).
         {L"Shield_Tagre", "big strap", {{0.18, 0, -4.67, -45, 0, 0}, {-3.05, 0, -1.54, -45, 0, 0}}},
     };
+    // The finger shape the game itself shows on a pavise (its "Grip <S> Hand Default": light 6, heavy left 7, the rest 8; every
+    // shield grip type closes the hand with Anim_Hands_HammerGrip). -1: not a pavise.
+    int pavise_hand_grip(UObject* shield, int side)
+    {
+        if (!shield || !class_name_starts(shield, STR("Shield_Pavise"))) return -1;
+        const double g = read_number_variable(shield, side == 0 ? STR("Grip L Hand Default") : STR("Grip R Hand Default"));
+        return g >= 6.0 && g <= 8.0 ? (int)g : 6;
+    }
     const PaviseSpec* pavise_spec(UObject* item)
     {
         if (!item || !class_name_starts(item, STR("Shield_"))) return nullptr;
@@ -15790,7 +15800,12 @@ namespace
             mount_beside(arm, pawn, in_hand[arm]);
             // Each tick: the game's own grab search takes what it hit out of the list again.
             if (hsvr::config().pose_mount_head_ignore) own_ignore(pawn, m.weapon, true);
-            if (m.gripped) set_anim_grip(arm, (int)(std::max)(0.0, hsvr::config().pose_shield_hand_grip_type));
+            if (m.gripped)
+            {
+                const int own = pavise_hand_grip(m.weapon, arm);
+                // Kept through a hitch: nothing is laid over a pavise's hand, so it would be seen to open. Letting go sets -1.
+                set_anim_grip(arm, own >= 0 ? own : (int)(std::max)(0.0, hsvr::config().pose_shield_hand_grip_type), own >= 0 ? 0.4 : 0.1);
+            }
             const double now = hsvr::now_seconds();
             if (now - m.last_log >= 1.0)
             {
@@ -20733,8 +20748,11 @@ namespace
                         !h.free.forearm && !g_wrap[side].on && !(g_two.active && g_two.weapon == weapon) && g_pose.mesh;
             hsvr::Vec3 grip_w, blade_w;
             // The handle of the shield strapped on this forearm, the hand closed on it (pose_mount_fist_grip): a bar round its line.
+            // Not on a pavise: there the hand is the game's own closed hand (pavise_hand_grip; Matthew 2026-12-25: "Just reuse the
+            // game's vanilla closed hand pose instead of trying to make a new one").
             const Mount& mt = g_mount[side];
-            if (cfg.pose_wrap && cfg.pose_wrap_mount_handle && mt.weapon && mt.gripped && !mt.handle.empty() && !gone(mt.weapon) && !g_wrap[side].on)
+            if (cfg.pose_wrap && cfg.pose_wrap_mount_handle && mt.weapon && mt.gripped && !mt.handle.empty() && !gone(mt.weapon) && !g_wrap[side].on &&
+                pavise_hand_grip(mt.weapon, side) < 0)
             {
                 UObject* bm = mt.base ? mt.base : object_property(mt.weapon, STR("BaseMesh"));
                 const Handle* hd = nullptr;
