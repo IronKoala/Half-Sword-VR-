@@ -2570,6 +2570,7 @@ namespace
     // (test: on flat's arm spring, his drawn hand's latch point (Pos1) off the held spot (Pos2): most since hsvr.mark from 0.3 s after
     // the grab, and now, cm)
     std::atomic<double> g_grab_latch[2] = {0.0, 0.0}, g_grab_latch_now[2] = {0.0, 0.0};
+    std::atomic<double> g_grab_past[2] = {0.0, 0.0}, g_grab_past_now[2] = {0.0, 0.0}; // held spot past his straight arm (cm): worst since 0.3 s into the hold, now
     std::atomic<double> g_grab_close[2] = {0.0, 0.0}; // (test: most the held bone came closer to his hand bone than at the seat, cm: the snap to you)
     std::atomic<int> g_count_neck_snaps{0}, g_count_joint_breaks{0}; // joint_break_tick's snaps / all breaks (hsvr.expect neck_snaps, joint_breaks)
     std::atomic<int> g_count_sheathe_back{0}, g_count_sheathe_seated{0}; // test: hsvr.expect sheathe_backs / sheathes_seated
@@ -27203,6 +27204,7 @@ namespace
         Vec3 vt{0, 0, 0};
         if (l.comp == comp && l.t > 0.0 && now - l.t > 1e-4 && now - l.t < 0.2)
             vt = r0.inverse().rotate(((x1 - l.x1) - (want - l.want)) * (1.0 / (now - l.t)));
+        double tick = l.comp == comp && l.t > 0.0 ? std::clamp(now - l.t, 1.0 / 90.0, 0.05) : 0.05; // s between two anchor updates
         l.x1 = x1, l.want = want, l.t = now, l.comp = comp;
         // Flat's arm stiffness on a load (lift round 3: ~869 N/m for a fresh test-room Willie), x his size against that Willie's,
         // x what his arm has now (tonus products, All Body Tonus and stamina, as the flat game's drives scale).
@@ -27254,7 +27256,14 @@ namespace
             double pull = (std::min)((std::max)(0.0, cfg.pose_grab_flat_reach_k) * past * 0.01, cap); // N (past in cm)
             // And the anchor moves no further than the spot is past his reach (at most twice the arm's stiffness out there): at the cap
             // alone the anchor went up to 132 cm toward his shoulder at 916 N/m, and two hands could still pin a body against him.
-            want = want + normalized(sh - held) * (std::min)(pull / k * 100.0, past); // cm
+            double shift = (std::min)(pull / k * 100.0, past); // cm
+            // A loose object doesn't fight his legs, and twice the arm's stiffness let a 46 kg cellar stone hang 11 cm past his straight arm
+            // held still and up to 49 cm swung, his drawn arm stretching after it (2026-12-25). So its pull may grow up to the grip cap.
+            // The anchor moves once a tick, so this spring runs about a tick and a half late: stiffer than the drive's damping can take
+            // (k_reach x 1.5 tick = half of c) it would shake a light object, whose damping is small.
+            if (!body && cfg.pose_grab_flat_reach_object)
+                shift = (std::max)(shift, (std::min)(pull, c / (3.0 * tick) * past * 0.01) / k * 100.0);
+            want = want + normalized(sh - held) * shift;
         }
         tgt = r0.inverse().rotate(x1 - want);
         for (const TCHAR* fn : {STR("SetLinearXLimit"), STR("SetLinearYLimit"), STR("SetLinearZLimit")})
@@ -27334,6 +27343,8 @@ namespace
             g_grab_latch_now[side].store(gap);
             double since = body ? g_body_grab[side].since : g_obj_spring[side].soft_at;
             if (now - since >= 0.3 && gap > g_grab_latch[side].load()) g_grab_latch[side].store(gap);
+            g_grab_past_now[side].store(past);
+            if (now - since >= 0.3 && past > g_grab_past[side].load()) g_grab_past[side].store(past);
         }
         static double log_at[2] = {-10.0, -10.0};
         if (now - log_at[side] >= 0.5)
@@ -45770,7 +45781,7 @@ namespace
         g_watch_speed.store(0.0);
         g_carry_log_until.store(0.0);
         g_count_letgo.store(0);
-        g_count_neck_snaps.store(0); for (int gs = 0; gs < 2; ++gs) { g_grab_sink[gs].store(0.0); g_grab_palm_in[gs].store(0.0); g_grab_off[gs].store(0.0); g_grab_yank[gs].store(0.0); g_grab_speed[gs].store(0.0); g_grab_close[gs].store(0.0); g_grab_trail[gs].store(0.0); g_grab_latch[gs].store(0.0); }
+        g_count_neck_snaps.store(0); for (int gs = 0; gs < 2; ++gs) { g_grab_sink[gs].store(0.0); g_grab_palm_in[gs].store(0.0); g_grab_off[gs].store(0.0); g_grab_yank[gs].store(0.0); g_grab_speed[gs].store(0.0); g_grab_close[gs].store(0.0); g_grab_trail[gs].store(0.0); g_grab_latch[gs].store(0.0); g_grab_past[gs].store(0.0); }
         g_count_joint_breaks.store(0);
         g_count_steps.store(0);
         body_stats_reset();
@@ -46547,6 +46558,8 @@ namespace
         else if (w == "grab_close_l" || w == "grab_close_r") value = g_grab_close[w.back() == 'l' ? 0 : 1].load();
         else if (w == "grab_trail_l" || w == "grab_trail_r") value = g_grab_trail[w.back() == 'l' ? 0 : 1].load();
         else if (w == "grab_latch_l" || w == "grab_latch_r") value = g_grab_latch[w.back() == 'l' ? 0 : 1].load();
+        else if (w == "grab_past_l" || w == "grab_past_r") value = g_grab_past[w.back() == 'l' ? 0 : 1].load();
+        else if (w == "grab_past_now_l" || w == "grab_past_now_r") value = g_grab_past_now[w.back() == 'l' ? 0 : 1].load();
         else if (w == "grab_latch_now_l" || w == "grab_latch_now_r") value = g_grab_latch_now[w.back() == 'l' ? 0 : 1].load();
         else if (w == "grab_off_l" || w == "grab_off_r" || w == "grab_sink_l" || w == "grab_sink_r" || w == "grab_palm_in_l" || w == "grab_palm_in_r")
             value = (w[5] == 'o' ? g_grab_off : w[5] == 's' ? g_grab_sink : g_grab_palm_in)[w.back() == 'l' ? 0 : 1].load();
@@ -47468,7 +47481,7 @@ namespace
                 g_burn_int = g_burn_max = 0.0;
                 g_move_view_dz_max = g_move_ffr_max = g_move_speed_max = g_move_foot_float_max = 0.0;
                 g_count_letgo.store(0);
-                g_count_neck_snaps.store(0); for (int gs = 0; gs < 2; ++gs) { g_grab_sink[gs].store(0.0); g_grab_palm_in[gs].store(0.0); g_grab_off[gs].store(0.0); g_grab_yank[gs].store(0.0); g_grab_speed[gs].store(0.0); g_grab_close[gs].store(0.0); g_grab_trail[gs].store(0.0); g_grab_latch[gs].store(0.0); }
+                g_count_neck_snaps.store(0); for (int gs = 0; gs < 2; ++gs) { g_grab_sink[gs].store(0.0); g_grab_palm_in[gs].store(0.0); g_grab_off[gs].store(0.0); g_grab_yank[gs].store(0.0); g_grab_speed[gs].store(0.0); g_grab_close[gs].store(0.0); g_grab_trail[gs].store(0.0); g_grab_latch[gs].store(0.0); g_grab_past[gs].store(0.0); }
                 g_count_joint_breaks.store(0);
                 g_count_steps.store(0);
                 body_stats_reset();

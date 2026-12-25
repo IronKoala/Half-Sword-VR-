@@ -1,0 +1,11 @@
+# Cellar loose stones ("cinder block"), Matthew 2026-12-25: are props picked up right?
+brick_floor_AA|steps-floor_AA.txt|test_room_foes=1
+brick_floor_AD|steps-floor_AD.txt|test_room_foes=1
+brick_hand_AA|steps-hand_AA.txt|test_room_foes=1
+brick_hand_AD|steps-hand_AD.txt|test_room_foes=1
+still_AD|steps-still_AD.txt|test_room_foes=1
+still_rock22|steps-still_rock22.txt|test_room_foes=1
+still_rock5|steps-still_rock5.txt|test_room_foes=1
+two_AD|steps-two_AD.txt|test_room_foes=1
+far_rock1|steps-far_rock1.txt|test_room_foes=1
+far_rock5|steps-far_rock5.txt|test_room_foes=1

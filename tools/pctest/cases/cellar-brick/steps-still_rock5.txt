@@ -1,0 +1,15 @@
+# A 5 kg rock at the right hand, controller still at chest height for 5 s.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+2.0:hsvr.arm_move 1
+2.6:hsvr.spawn /Game/Blueprints/Procedural/Clutter/BP_Physical_Clutter_Spawner.BP_Physical_Clutter_Spawner_C mesh /Game/Assets/Environments/Natural/Purgatory/Rocks/Meshes/SM_Environment_Purgatory_Rock_Small_C_001.SM_Environment_Purgatory_Rock_Small_C_001 scale 0.205
+2.62:hsvr.squeeze 1 1
+7.5:hsvr.expect grabbed_r = 1 still in the hand
+7.55:hsvr.expect grab_past_now_r < 8 no further than the end of his straight arm (cm past it)
+7.6:hsvr.replay_mark
+8.0:hsvr.squeeze 1 0
+13.0:quit
