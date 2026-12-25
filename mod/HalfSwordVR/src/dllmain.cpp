@@ -29381,6 +29381,84 @@ namespace
         double hit_buzz = 0.0;
     };
     HitFrame g_hitf;
+
+    // The number in a point's tag ("sTip090" -> 90), or -1 without that tag.
+    int point_tag_number(const RawArray* tags, const TCHAR* prefix)
+    {
+        const size_t n = std::wcslen(prefix);
+        for (int32_t i = 0; tags && tags->Data && i < tags->Num; ++i)
+        {
+            std::wstring s = reinterpret_cast<const FName*>(tags->Data)[i].ToString();
+            if (s.size() > n && s.rfind(prefix, 0) == 0) return _wtoi(s.c_str() + n);
+        }
+        return -1;
+    }
+
+    // A weapon's points, read where the game reads them: at every hit it clears the weapon's Tips list and fills it again from the
+    // parts tagged "Tip" under the collision component that was hit. The list itself is empty until the weapon's first hit.
+    std::vector<UObject*> weapon_points(UObject* weapon)
+    {
+        std::vector<UObject*> points;
+        RawArray* bodies = weapon ? value_ptr<RawArray>(weapon, STR("Collision Components Array")) : nullptr;
+        for (int32_t b = 0; bodies && bodies->Data && b < bodies->Num; ++b)
+        {
+            UObject* body = static_cast<UObject*>(bodies->Data[b]);
+            if (!body) continue;
+            Call kids(body, STR("GetChildrenComponents"));
+            kids.flag(STR("bIncludeAllDescendants"), true);
+            FProperty* cp = kids.param(STR("Children"));
+            if (!kids.run() || !cp) continue;
+            const RawArray* arr = reinterpret_cast<const RawArray*>(kids.buffer.data() + cp->GetOffset_Internal());
+            for (int32_t i = 0; arr->Data && i < arr->Num; ++i)
+                if (UObject* tip = static_cast<UObject*>(arr->Data[i]); tip && has_tag(tip, STR("ComponentTags"), STR("Tip")))
+                    if (std::find(points.begin(), points.end(), tip) == points.end()) points.push_back(tip);
+            cp->DestroyValue(kids.buffer.data() + cp->GetOffset_Internal()); // the list the engine allocated for us
+        }
+        return points;
+    }
+
+    // A sharp blade point the game forgot to mark "Piercing" (weapon_fix_blade_point). The game lets a weapon go into a body only
+    // if the point nearest the hit carries that tag. Falchion blade B in 65, 70 and 80 cm has it on the blunt marker halfway down
+    // the edge (sTip000) but not on its own point (sTip090); every other falchion, messer and sword blade, B 45 and B 50 included,
+    // has it on the point. So a perfect thrust bounced off (playtest 2026-12-25, marker 1: tip align 1.00, cutting rate 81 x
+    // impulse 219 = 17739 of the 10000 needed, Piercing 0). The tag is added to that point, and the game judges the thrust.
+    // Points that are sharp but have no edge (flail spikes, spear wings, guards) are left alone: there it looks meant.
+    // Returns how many points the weapon has (0: not put together yet).
+    int fix_blade_points(UObject* weapon)
+    {
+        const std::vector<UObject*> points = weapon_points(weapon);
+        for (UObject* tip : points)
+        {
+            RawArray* tags = value_ptr<RawArray>(tip, STR("ComponentTags"));
+            const int point = point_tag_number(tags, STR("sTip")), edge = point_tag_number(tags, STR("sEdge"));
+            if (point < 60 || edge < 60) continue;
+            if (has_tag(tip, STR("ComponentTags"), STR("Piercing")) || has_tag(tip, STR("ComponentTags"), STR("NoStab"))) continue;
+            // The engine's own array type and allocator (UE4SS resolves GMalloc), so the game can free it as its own.
+            reinterpret_cast<TArray<FName>*>(tags)->Add(FName(STR("Piercing"), FNAME_Add));
+            HSVR_LOG("Stab: %ls: its point %ls (sharpness %d, edge %d) had no Piercing tag, so it could never go in; added", weapon->GetName().c_str(),
+                     tip->GetName().c_str(), point, edge);
+        }
+        return static_cast<int>(points.size());
+    }
+
+    // At once for each weapon that comes into his hand, then every 2 s while he holds it (the game can rebuild a held weapon's
+    // parts, which brings the untagged point back); every 0.5 s while it has no points yet.
+    void fix_held_blade_points()
+    {
+        static UObject* seen[2] = {nullptr, nullptr};
+        static double next_look[2] = {0.0, 0.0};
+        static bool tracked = track_freed(&seen[0]) && track_freed(&seen[1]);
+        (void)tracked;
+        const bool on = hsvr::config().weapon_fix_blade_point;
+        const double now = hsvr::now_seconds();
+        for (int side = 0; side < 2; ++side)
+        {
+            UObject* w = on ? g_hitf.weapon[side] : nullptr;
+            if (w && (w != seen[side] || now >= next_look[side])) next_look[side] = now + (fix_blade_points(w) > 0 ? 2.0 : 0.5);
+            seen[side] = w;
+        }
+    }
+
     void hit_frame_refresh()
     {
         static bool tracked = track_freed(&g_hitf.pawn) && track_freed(&g_hitf.weapon[0]) && track_freed(&g_hitf.weapon[1]);
@@ -29392,6 +29470,7 @@ namespace
         g_hitf.pawn = g_inj.down_now ? nullptr : live_posed_pawn();
         g_hitf.weapon[0] = g_hitf.pawn ? object_property(g_hitf.pawn, STR("Weapon L")) : nullptr;
         g_hitf.weapon[1] = g_hitf.pawn ? object_property(g_hitf.pawn, STR("Weapon R")) : nullptr;
+        fix_held_blade_points();
     }
     bool hit_is_his_item(UObject* x)
     {
@@ -41958,6 +42037,20 @@ namespace
         }
         const TCHAR* setup_name = left ? STR("Set Up Left Hand Weapon") : STR("Set Up Right Hand Weapon");
         // "passport <inventory data asset> <index>": hand him a fully built weapon from that list.
+        // "... head=<blueprint path>": the same weapon with another blade or head (e.g. .../Modular_Falchion_Blade_B_65.Modular_Falchion_Blade_B_65).
+        UClass* head = nullptr;
+        if (size_t at = path.find(" head="); at != std::string::npos)
+        {
+            std::wstring want(path.begin() + at + 6, path.end());
+            path.resize(at);
+            load_asset_object(want);
+            head = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, (want + STR("_C")).c_str());
+            if (!head)
+            {
+                HSVR_LOG("Script: hsvr.give_weapon: no head %ls", want.c_str());
+                return;
+            }
+        }
         std::wstring passport_asset;
         int passport_index = 0;
         if (path.rfind("passport ", 0) == 0)
@@ -42050,6 +42143,7 @@ namespace
                             uint8_t* at = parameters + p->GetOffset_Internal() + m->GetOffset_Internal();
                             if (m->GetClass().GetName() == STR("ClassProperty"))
                             {
+                                if (head && m->GetName().rfind(STR("HeadModule_"), 0) == 0) *reinterpret_cast<UObject**>(at) = head;
                                 UObject* c = *reinterpret_cast<UObject**>(at);
                                 HSVR_LOG("Script:   %ls = %ls", m->GetName().c_str(), c ? c->GetFullName().c_str() : STR("None"));
                             }
@@ -48375,15 +48469,12 @@ namespace
                 if (from_tip)
                 {
                     UObject* wr = object_property(player, STR("Weapon R"));
-                    RawArray* tips = wr ? value_ptr<RawArray>(wr, STR("Tips")) : nullptr;
                     double best = 0.0;
-                    if (tips && tips->Data)
-                        for (int32_t i = 0; i < tips->Num; ++i)
-                            if (UObject* t = static_cast<UObject*>(tips->Data[i]))
-                            {
-                                Vec3 d = component_location(t) - base_at;
-                                best = (std::max)(best, d.x * f.x + d.y * f.y);
-                            }
+                    for (UObject* t : weapon_points(wr)) // not Tips: empty until the weapon's first hit, so he was put 25 cm away
+                    {
+                        Vec3 d = component_location(t) - base_at;
+                        best = (std::max)(best, d.x * f.x + d.y * f.y);
+                    }
                     ahead = best + 15.0 + cm; // his chest is about 15 cm in front of his pelvis line
                 }
                 Vec3 at = base_at + f * ahead;

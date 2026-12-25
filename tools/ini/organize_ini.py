@@ -644,6 +644,7 @@ LAYOUT = [
         ('stab_yank_cm', 'A stuck blade comes out when your hand is this far back out past its grip, or his body there is moved this far (cm; 0 = never)...'),
         ('stab_yank_s', '...for this long (s).'),
         ('pose_hold_stuck_force_scale', 'Hold strength while the weapon is stuck in a body (share).'),
+        ('weapon_fix_blade_point', 'Falchions whose point the game forgot to mark as able to go in can stab (0 = as the game ships them: they bounce off).'),
         ('hit_assist', "Your arm's mass behind every other hit."),
         ('hit_arm_mass_kg', 'Arm mass behind a hit (kg, x his strength).'),
         ('hit_assist_min_cms', 'Hit assist from this closing speed (cm/s).'),
