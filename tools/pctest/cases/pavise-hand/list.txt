@@ -1,0 +1,4 @@
+# The hand on a strapped pavise's handle (Matthew 2026-12-25: reuse the game's own closed hand). Look at the pictures.
+light_l|steps-light_l.txt|test_room_foes=0;screen_percentage=100
+heavy_l|steps-heavy_l.txt|test_room_foes=0;screen_percentage=100
+light_r|steps-light_r.txt|test_room_foes=0;screen_percentage=100

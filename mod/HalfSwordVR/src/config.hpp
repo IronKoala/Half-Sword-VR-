@@ -1343,7 +1343,7 @@ namespace hsvr
         // A held weapon whose blade comes out of the fist (push dagger): the fingers wrap its own collision (its bar), not the
         // game's dagger grip shape, which closes 31 deg off the bar (Matthew 2026-12-08). 0 = the game's grip shape.
         bool pose_wrap_fist_blade = true;
-        // The handle of a shield strapped on that forearm (the pavise's top handle, upright handle, strap): the fingers wrap it,
+        // The handle of a targe strapped on that forearm: the fingers wrap it (a pavise's: always the game's own closed hand),
         // measured as a bar of pose_wrap_mount_handle_r_cm round the handle's line, from your curls where they touch nothing.
         // 0 = the game's grip shape pose_shield_hand_grip_type (a fixed sword-grip curl: it fit a min-size hand, not a medium one;
         // Dec 9 playtest).

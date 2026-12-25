@@ -14,7 +14,7 @@
 5.55:hsvr.trigger 0 1
 5.6:hsvr.squeeze 0 1
 6.5:hsvr.expect mount_handle_l = 1 the fist is on a handle of the strapped shield
-7.5:hsvr.expect item_wrap_l = 1 the fingers wrap the handle (measured)
+7.5:hsvr.expect item_wrap_l = 0 the hand is the game's own closed hand, not posed by the mod (2026-12-25)
 7.55:hsvr.expect item_wrap_in_hand_l >= 0 (record) 1 = the bar is held in the hand, fingers kept
 7.6:hsvr.expect item_wrap_touch_l >= 0 (record) fingers touching the handle
 7.7:hsvr.expect finger_tips_l >= 0 (record) fingertips from the hand, cm
