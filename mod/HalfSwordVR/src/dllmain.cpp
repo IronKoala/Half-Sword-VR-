@@ -27260,8 +27260,10 @@ namespace
             // A loose object doesn't fight his legs, and twice the arm's stiffness let a 46 kg cellar stone hang 11 cm past his straight arm
             // held still and up to 49 cm swung, his drawn arm stretching after it (2026-12-25). So its pull may grow up to the grip cap.
             // The anchor moves once a tick, so this spring runs about a tick and a half late: stiffer than the drive's damping can take
-            // (k_reach x 1.5 tick = half of c) it would shake a light object, whose damping is small.
-            if (!body && cfg.pose_grab_flat_reach_object)
+            // (k_reach x 1.5 tick = half of c) it could shake a light object, whose damping is small. So at half the frame rate the pull is
+            // half as stiff and the stone hangs further out (36 fps: 6-17 cm, the old rule 18).
+            // Only for an object in one piece: a long board's 1 kg end with the rest built onto it is not tested, and keeps the old rule.
+            if (!body && m_bone > 0.9 * whole && cfg.pose_grab_flat_reach_object)
                 shift = (std::max)(shift, (std::min)(pull, c / (3.0 * tick) * past * 0.01) / k * 100.0);
             want = want + normalized(sh - held) * shift;
         }

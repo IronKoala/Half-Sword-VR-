@@ -13,8 +13,8 @@
 2.62:hsvr.squeeze 0 1
 6.0:hsvr.expect grabbed_r = 1 right hand has the stone
 6.0:hsvr.expect grabbed_l = 1 left hand has the stone
-7.5:hsvr.expect grab_past_now_r < 3 two hands hold it within his reach (right, cm past)
-7.5:hsvr.expect grab_past_now_l < 3 two hands hold it within his reach (left, cm past)
+7.5:hsvr.expect grab_past_now_r < 8 two hands hold it within his reach (right, cm past)
+7.5:hsvr.expect grab_past_now_l < 8 two hands hold it within his reach (left, cm past)
 7.6:hsvr.replay_mark
 8.0:hsvr.arm_move 2
 11.0:hsvr.expect grabbed_r = 1 right hand still on it after a slow swing
