@@ -29412,6 +29412,7 @@ namespace
             for (int32_t i = 0; arr->Data && i < arr->Num; ++i)
                 if (UObject* tip = static_cast<UObject*>(arr->Data[i]); tip && has_tag(tip, STR("ComponentTags"), STR("Tip")))
                     if (std::find(points.begin(), points.end(), tip) == points.end()) points.push_back(tip);
+            cp->DestroyValue(kids.buffer.data() + cp->GetOffset_Internal()); // the list the engine allocated for us
         }
         return points;
     }
@@ -29440,33 +29441,21 @@ namespace
         return static_cast<int>(points.size());
     }
 
-    // Once for each weapon that comes into his hand, and again if it gets more collision parts (it is put together in steps).
-    // A weapon with no points yet, or none at all, is looked at twice a second.
+    // At once for each weapon that comes into his hand, then every 2 s while he holds it (the game can rebuild a held weapon's
+    // parts, which brings the untagged point back); every 0.5 s while it has no points yet.
     void fix_held_blade_points()
     {
-        static UObject* done[2] = {nullptr, nullptr};
-        static int32_t parts[2] = {0, 0};
-        static int points[2] = {0, 0};
-        static double looked[2] = {-10.0, -10.0};
-        static bool tracked = track_freed(&done[0]) && track_freed(&done[1]);
+        static UObject* seen[2] = {nullptr, nullptr};
+        static double next_look[2] = {0.0, 0.0};
+        static bool tracked = track_freed(&seen[0]) && track_freed(&seen[1]);
         (void)tracked;
         const bool on = hsvr::config().weapon_fix_blade_point;
         const double now = hsvr::now_seconds();
         for (int side = 0; side < 2; ++side)
         {
-            UObject* w = g_hitf.weapon[side];
-            if (!on || !w)
-            {
-                done[side] = nullptr;
-                continue;
-            }
-            RawArray* bodies = value_ptr<RawArray>(w, STR("Collision Components Array"));
-            const int32_t n = bodies ? bodies->Num : 0;
-            if (w == done[side] && n == parts[side] && (points[side] > 0 || now - looked[side] < 0.5)) continue;
-            points[side] = fix_blade_points(w);
-            done[side] = w;
-            parts[side] = n;
-            looked[side] = now;
+            UObject* w = on ? g_hitf.weapon[side] : nullptr;
+            if (w && (w != seen[side] || now >= next_look[side])) next_look[side] = now + (fix_blade_points(w) > 0 ? 2.0 : 0.5);
+            seen[side] = w;
         }
     }
 
