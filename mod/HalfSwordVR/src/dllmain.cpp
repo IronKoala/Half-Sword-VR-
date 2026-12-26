@@ -2485,6 +2485,10 @@ namespace
     bool g_player_hold = false;
     hsvr::Vec3 g_player_hold_at{};
     std::atomic<double> g_carry_log_until{0.0};       // test aid hsvr.carry_log <s>: every-tick carry lines until then
+    // Tests: when each foe's weapon last cut you (cutting rate >= 20 on your body, FoeBlade), for foe_offence_tick's swing tally.
+    std::unordered_map<UObject*, double> g_foe_cut_t;
+    // When the mod last started an attack of his (riposte, press, combo), so a swing that follows is put down to it.
+    std::unordered_map<UObject*, double> g_foe_mine_t;
     double blade_length(UObject* w);
     bool scabbard_segment(UObject* scab, double len, double& z0, double& z1);
     double scabbard_length(UObject* scab);
@@ -30458,6 +30462,7 @@ namespace
             hsvr::Vec3 d = socket_location(fm, pelvis) - socket_location(pm, pelvis);
             gap = std::sqrt(d.x * d.x + d.y * d.y);
         }
+        if (foe && num(cut) >= 20.0) g_foe_cut_t[foe] = hsvr::now_seconds();
         HSVR_LOG_EVERY(0.05, "FoeBlade: %ls.%ls on your %ls: cut %.2f stab %.2f (edge align %.3f, tip align %.3f, cutting rate %.2f, just parried %.2f, edge sharp %.1f); "
                              "velocity %.0f, impulse %.0f (weapon's own %.0f, contact %.0f); foe %ls %.0f cm away",
                        item->GetName().c_str(), comp->GetName().c_str(), bone.ToString().c_str(), num(cut), num(stab), stab_var(item, STR("Edge Alignment")),
@@ -38381,6 +38386,7 @@ namespace
     // call are EX_InstanceVariable (0x01), that property's address, EX_EndFunctionParms (0x16). The first call that
     // reads so gives its place (g_foe_aim_next); a second place reading so would make the aim ambiguous: then OFF.
     long long g_foe_aim_next = -1;
+    double g_aim_around = 0.0; // tests: foe_aim_around
     bool g_foe_aim_ambiguous = false;
     UFunction* g_foe_aim_ug = nullptr;           // ExecuteUbergraph_AI_BP once seen
     UFunction* g_foe_aim_not[64] = {};           // other callers already ruled out (cheap reject)
@@ -38531,12 +38537,37 @@ namespace
             if ((r -= w[i]) < 0.0) { pick = i; break; }
         Vec3 spot = socket_location(mesh, names[pick]);
         Vec3 now = was + inv.rotate(spot - him);
+        // Around your guard (foe_aim_around_guard; Matthew 2026-12-22): the game next lerps this point (its right/up as
+        // (Y, -Z)) toward Threat Direction, where your blade is, by Threat Level, so with your blade up his strike runs into
+        // it (Dec 22 tests: half his swings met your weapon). The spot is moved foe_aim_open_cm further from your blade, and
+        // the point given back is the one that lerp turns into that spot.
+        char around[96] = "";
+        if (hsvr::config().foe_aim_around_guard)
+            if (FProperty* tp = prop_chain(ai, STR("Threat Direction")))
+            {
+                double td[3] = {0.0, 0.0, 0.0};
+                read_three(reinterpret_cast<uint8_t*>(ai) + tp->GetOffset_Internal(), tp, td);
+                double L = std::clamp(read_number_variable(ai, STR("Threat Level")), 0.0, 0.8);
+                double sx = now.y, sy = -now.z; // the spot as the game's 2-D aim
+                double ox = sx - td[0], oy = sy - td[1], od = std::hypot(ox, oy);
+                if (od > 1e-3 && od < 60.0) sx += ox / od * hsvr::config().foe_aim_open_cm, sy += oy / od * hsvr::config().foe_aim_open_cm;
+                if (L > 0.0 || od < 60.0)
+                {
+                    // Undoing the pull in full (sx - td L) / (1 - L) halved his cuts (Dec 22: 44 vs 83 in 12 runs): only the
+                    // foe_aim_pull_undo share of it is undone.
+                    double u = std::clamp(hsvr::config().foe_aim_pull_undo, 0.0, 1.0), Lu = L * u;
+                    double px = (sx - td[0] * Lu) / (1.0 - Lu), py = (sy - td[1] * Lu) / (1.0 - Lu);
+                    now.y = px, now.z = -py;
+                    snprintf(around, sizeof around, "; around your blade (%.0f cm from it, Threat Level %.2f)", od, L);
+                    g_aim_around += 1.0;
+                }
+            }
         out[0] = now.x, out[1] = now.y, out[2] = now.z;
         char ab[160];
         snprintf(ab, sizeof ab, "head %.1f neck %.1f chest %.1f arms %.1f/%.1f thighs %.1f/%.1f", armour[0], armour[1], armour[2], armour[3], armour[4],
                  armour[5], armour[6]);
-        HSVR_LOG("FoeAim: %ls swings at %ls's %ls (%.0f%%; armour kg %s): aim moved right %.0f up %.0f cm", foe ? foe->GetName().c_str() : STR("?"),
-                 target->GetName().c_str(), spots[pick].bone, 100.0 * w[pick] / total, ab, now.y - was.y, now.z - was.z);
+        HSVR_LOG("FoeAim: %ls swings at %ls's %ls (%.0f%%; armour kg %s): aim moved right %.0f up %.0f cm%s", foe ? foe->GetName().c_str() : STR("?"),
+                 target->GetName().c_str(), spots[pick].bone, 100.0 * w[pick] / total, ab, now.y - was.y, now.z - was.z, around);
     }
 
     void install_foe_aim()
@@ -38924,6 +38955,8 @@ namespace
         // sprint before it (so it is left as it was), and where he stood.
         bool side_on = false, side_was_sprinting = false, side_was_dodging = false, side_fast_done = false;
         double side_next = 0.0, side_log_t = 0.0, side_acc0 = -1.0; // side_acc0: his MaxAcceleration before the step (-1 = not taken)
+        double side_push_max = 0.0; // the most foe_side_body_* drove his body this step (cm/s2)
+        bool side_reached = false;  // his pelvis got within 5 cm of the step's end: the step is over (it used to run its full foe_point_side_s)
         hsvr::Vec3 side_to, side_from, side_pelvis0; // side_pelvis0: his ragdoll pelvis when the step began
         // What the blow did (foe_blow_touch/_bone): when your blade first met his weapon or his hands/forearms behind it, and
         // first touched the rest of his body (s after the blow was seen coming, -1 = not), that bone, and his health then.
@@ -38933,6 +38966,8 @@ namespace
         // foe_hold_attack: this blow he chose to attack into instead of holding (act 5); back: his step goes straight back from
         // your point (point_mask 8) instead of to the side; block_riposte: he countered off your blow on his guard.
         bool back = false, block_riposte = false;
+        // foe_riposte_reach: a riposte decided while you were out of his reach waits until close_until while he closes in.
+        double close_until = 0.0, close_t0 = 0.0, close_next = 0.0, close_push_max = 0.0;
     };
     // When each foe near you last lost health (foe_hold_hurt_s: B&S never holds his attack for 0.75 s after being damaged).
     struct FoeHurt { double health = -1.0, t = -100.0; };
@@ -38954,6 +38989,75 @@ namespace
     double g_attack_into = 0.0, g_holds = 0.0, g_back_steps = 0.0, g_block_ripostes = 0.0; // tests: foe_attack_into, foe_holds, foe_back_steps, foe_block_ripostes
     double g_swing_recoil = 0.0, g_swing_abort = 0.0, g_swing_chain = 0.0;               // tests: foe_swing_recoil, foe_swing_abort, foe_swing_chain
     std::unordered_map<UObject*, FoeGuard> g_guard; // by foe pawn
+    double g_riposte_closes = 0.0, g_riposte_dropped = 0.0, g_riposte_now = 0.0;   // tests: foe_riposte_closes, foe_riposte_dropped, foe_riposte_now
+    double g_presses = 0.0, g_press_openings = 0.0, g_combos = 0.0;                 // tests: foe_presses, foe_press_openings, foe_combos
+    // His body driven along (dx, dy) (a unit vector) with left_cm still to go: every body below his pelvis alike (no tilt), up to
+    // foe_side_body_speed and slowing over the last part, at most foe_side_body_accel; only along it, never against it. The
+    // game moves his ragdoll only by chasing his capsule, leashed within ~0.1 x its speed (Capsule Max Dislocation), so a
+    // sprint of the capsule alone barely moves him (Dec 21). Returns the acceleration given (cm/s2).
+    double foe_body_drive(UObject* foe, double dx, double dy, double left_cm)
+    {
+        const hsvr::Config& cfg = hsvr::config();
+        if (!(cfg.foe_side_body_speed > 0.0) || !(cfg.foe_side_body_accel > 0.0)) return 0.0;
+        UObject* fm = object_property(foe, STR("Mesh"));
+        if (!fm) return 0.0;
+        static const FName pelvis_b(STR("pelvis"), FNAME_Add);
+        Call vq(fm, STR("GetPhysicsLinearVelocity"));
+        vq.name(STR("BoneName"), pelvis_b);
+        hsvr::Vec3 bv = vq.run() ? vq.vec() : hsvr::Vec3{};
+        double along = bv.x * dx + bv.y * dy;
+        double want = left_cm > 2.0 ? (std::min)(cfg.foe_side_body_speed, left_cm * 6.0) : 0.0;
+        double a = std::clamp((want - along) * 15.0, 0.0, cfg.foe_side_body_accel);
+        if (a <= 0.0) return 0.0;
+        Call wake(fm, STR("WakeAllRigidBodies"));
+        wake.run();
+        Call af(fm, STR("AddForceToAllBodiesBelow"));
+        af.three(STR("Force"), dx * a, dy * a, 0.0);
+        af.name(STR("BoneName"), pelvis_b);
+        af.flag(STR("bAccelChange"), true);
+        af.flag(STR("bIncludeSelf"), true);
+        af.run();
+        return a;
+    }
+    // His pelvis to yours, flat (cm); -1 when either is missing.
+    double foe_player_gap(UObject* foe, hsvr::Vec3* dir = nullptr)
+    {
+        static const FName pelvis_b(STR("pelvis"), FNAME_Add);
+        UObject* player = nullptr;
+        UObject* pm = find_pawn_mesh(&player);
+        UObject* fm = object_property(foe, STR("Mesh"));
+        if (!pm || !fm) return -1.0;
+        hsvr::Vec3 a = socket_location(pm, pelvis_b), b = socket_location(fm, pelvis_b);
+        double dx = a.x - b.x, dy = a.y - b.y, d = std::hypot(dx, dy);
+        if (dir && d > 1e-3) *dir = hsvr::Vec3{dx / d, dy / d, 0.0};
+        return d;
+    }
+    // How far apart (pelvis to pelvis) he can hit you from: his weapon's length (tip to his hand) plus foe_reach_body_cm for his
+    // arm and both bodies; 0 weapon when he holds none.
+    double foe_reach_cm(UObject* foe)
+    {
+        UObject* w = object_property(foe, STR("Weapon R"));
+        if (!w) w = object_property(foe, STR("Weapon L"));
+        return hsvr::config().foe_reach_body_cm + (w ? blade_length(w) : 0.0);
+    }
+    // A riposte he has decided on: at once when you are within his reach (foe_riposte_reach 0: always at once), else he
+    // closes in first (foe_offence_tick) and strikes when he gets there, within foe_riposte_close_s. True when it started now.
+    bool foe_riposte(UObject* foe, UObject* ai, FoeGuard& g)
+    {
+        const hsvr::Config& cfg = hsvr::config();
+        double gap = cfg.foe_riposte_reach ? foe_player_gap(foe) : -1.0, reach = foe_reach_cm(foe);
+        if (gap < 0.0 || gap <= reach)
+        {
+            set_variable(ai, STR("Change Attack Rate"), 1.0);
+            g_foe_mine_t[foe] = hsvr::now_seconds();
+            g_riposte_now += 1.0;
+            return true;
+        }
+        double now = hsvr::now_seconds();
+        g.close_until = now + cfg.foe_riposte_close_s, g.close_t0 = now, g.close_next = 0.0, g.close_push_max = 0.0;
+        HSVR_LOG("Guard: %ls's riposte waits: you are %.0f cm off, his reach %.0f cm: he closes in first", foe->GetName().c_str(), gap, reach);
+        return false;
+    }
     // Tests only (hsvr.foe_front): when a foe was last put in place with his body's physics off. A step asked for while
     // his body is still settling measures the placement, not his feet (rig r2/r3: 3 of 4 back-steps began 33-35 ms
     // after a placement, one was placed again mid-step).
@@ -39264,7 +39368,7 @@ namespace
                                 g.side_acc0 = -1.0;
                             }
                             g.side_on = true, g.side_next = 0.0, g.side_from = f, g.side_fast_done = false, g.side_log_t = 0.0;
-                            g.side_pelvis0 = foe_pelvis(foe);
+                            g.side_pelvis0 = foe_pelvis(foe), g.side_push_max = 0.0, g.side_reached = false;
                             g.side_to = {f.x + px * sgn * cfg.foe_point_side_cm, f.y + py * sgn * cfg.foe_point_side_cm, f.z};
                             // Back-step from your thrust: straight away from you instead.
                             if (g.point_mask & 8) g.side_to = {f.x + dx / dl * cfg.foe_back_step_cm, f.y + dy / dl * cfg.foe_back_step_cm, f.z};
@@ -39339,8 +39443,9 @@ namespace
                     // The beat's hold on his aim ends here: left on for its last 0.1 s it dropped, after his very next
                     // tick, the attack this starts.
                     if (auto df = g_defend.find(ai); df != g_defend.end() && df->second.parry) df->second.until = df->second.parry_until = 0.0;
-                    if (read_number_variable(ai, STR("Attack Sequence")) == 0.0) set_variable(ai, STR("Change Attack Rate"), 1.0), g_ripostes += 1.0;
-                    HSVR_LOG("Guard: %ls's beat done (%.2f s): he strikes", foe->GetName().c_str(), now - g.start);
+                    bool at_once = true;
+                    if (read_number_variable(ai, STR("Attack Sequence")) == 0.0) at_once = foe_riposte(foe, ai, g), g_ripostes += 1.0;
+                    HSVR_LOG("Guard: %ls's beat done (%.2f s): %s", foe->GetName().c_str(), now - g.start, at_once ? "he strikes" : "he closes in to strike");
                 }
             }
             // Stepping off your point's line: his circle strafe held for foe_point_side_s, and his sprint to the side spot.
@@ -39350,7 +39455,7 @@ namespace
             {
                 UObject* ai = object_property(foe, STR("Controller"));
                 bool down = bool_property(foe, STR("Fallen")) || bool_property(foe, STR("Downed"));
-                if (ai && !down && now - g.start < cfg.foe_point_side_s)
+                if (ai && !down && now - g.start < cfg.foe_point_side_s && !g.side_reached)
                 {
                     set_bool_property(ai, STR("Sprinting"), true);
                     set_bool_property(foe, STR("Dodging"), true);
@@ -39365,6 +39470,17 @@ namespace
                             if (g.side_acc0 < 0.0 && a >= 0.0) g.side_acc0 = a;
                             if (a >= 0.0 && a < cfg.foe_side_accel) set_named_number(mv, STR("MaxAcceleration"), cfg.foe_side_accel);
                         }
+                    // His body along the step (foe_body_drive): the capsule above only leads his ragdoll by ~16 cm.
+                    {
+                        double sx = g.side_to.x - g.side_from.x, sy = g.side_to.y - g.side_from.y, sl = std::hypot(sx, sy);
+                        if (sl > 1.0)
+                        {
+                            hsvr::Vec3 pv = foe_pelvis(foe);
+                            double left = sl - ((pv.x - g.side_pelvis0.x) * sx + (pv.y - g.side_pelvis0.y) * sy) / sl;
+                            if (left <= 5.0) g.side_reached = true;
+                            g.side_push_max = (std::max)(g.side_push_max, foe_body_drive(foe, sx / sl, sy / sl, left));
+                        }
+                    }
                     if (now >= g.side_next) // asked again now and then: his own path loop may have asked for another spot
                     {
                         int r = ai_move_to(ai, g.side_to, 10.0);
@@ -39445,8 +39561,9 @@ namespace
                     hsvr::Vec3 pv = foe_pelvis(foe);
                     double pmoved = sl > 1.0 ? ((pv.x - g.side_pelvis0.x) * sx + (pv.y - g.side_pelvis0.y) * sy) / sl : 0.0;
                     g_point_side_cm += moved;
-                    HSVR_LOG("Guard: %ls's %s your %s line done: %.0f cm toward the %s spot (%.0f cm away; pelvis %.0f cm)", foe->GetName().c_str(), g.back ? "step back from" : "step off",
-                             g.act == 4 ? "point's" : "blade's", moved, g.back ? "back" : "side", sl, pmoved);
+                    HSVR_LOG("Guard: %ls's %s your %s line done: %.0f cm toward the %s spot (%.0f cm away; pelvis %.0f cm; body driven up to %.0f cm/s2)", foe->GetName().c_str(),
+                             g.back ? "step back from" : "step off", g.act == 4 ? "point's" : "blade's", moved, g.back ? "back" : "side", sl, pmoved, g.side_push_max);
+                    g.side_push_max = 0.0;
                 }
             }
             bool slip = now < g.slip_until;
@@ -39494,10 +39611,10 @@ namespace
                         if (read_number_variable(ai, STR("Attack Sequence")) == 0.0 && roll01() < cfg.foe_riposte_block_chance)
                         {
                             if (auto df = g_defend.find(ai); df != g_defend.end()) df->second.until = df->second.parry_until = 0.0;
-                            set_variable(ai, STR("Change Attack Rate"), 1.0);
+                            bool at_once = foe_riposte(foe, ai, g);
                             g.block_riposte = true;
                             g_block_ripostes += 1.0, g_ripostes += 1.0;
-                            HSVR_LOG("Guard: %ls ripostes off your blow on his guard: his swing starts now", foe->GetName().c_str());
+                            HSVR_LOG("Guard: %ls ripostes off your blow on his guard: %s", foe->GetName().c_str(), at_once ? "his swing starts now" : "he closes in first");
                         }
                 HSVR_LOG("Guard: blow at %ls %s (%s): met his weapon/hands %s, his body %s%s%ls; health %.1f -> %.1f", foe->GetName().c_str(), what,
                          g.act == 5 ? "he attacked into it" : g.act == 4 ? point_answer_text(g.point_mask) : g.cut_answers ? cut_answer_text(g.point_mask)
@@ -39515,13 +39632,14 @@ namespace
                     bool rolled = parried && !g.block_riposte && ai && roll01() < skill * cfg.pose_vr_riposte_chance && !bool_property(foe, STR("Fallen"));
                     double seq = ai ? read_number_variable(ai, STR("Attack Sequence")) : -1.0;
                     bool riposte = rolled && seq == 0.0;
+                    bool at_once = true;
                     if (riposte)
                     {
-                        set_variable(ai, STR("Change Attack Rate"), 1.0);
+                        at_once = foe_riposte(foe, ai, g);
                         g_ripostes += 1.0;
                     }
                     HSVR_LOG("Guard: %ls's parry: Parry Rate peak %.2f (%s)%s", foe->GetName().c_str(), g.rate_peak, parried ? "parried" : "too late",
-                             riposte ? ", ripostes: his swing starts now" : !parried ? "" : g.block_riposte ? ", riposte already made off the block" : rolled ? ", no riposte: his attack already under way" : ", no riposte (roll)");
+                             riposte ? (at_once ? ", ripostes: his swing starts now" : ", ripostes: he closes in first") : !parried ? "" : g.block_riposte ? ", riposte already made off the block" : rolled ? ", no riposte: his attack already under way" : ", no riposte (roll)");
                 }
                 g.act = 0;
             }
@@ -39565,12 +39683,160 @@ namespace
         HSVR_LOG_EVERY(0.5, "Threat: blade held %.0f cm from %ls's body line: Threat Level %.2f (Attack Intent %.2f, AI Threat %s)",
                        d, foe->GetName().c_str(), level, intent, threat ? "on" : "off");
     }
+    // Foes on the attack (Matthew 2026-12-22: "make the enemies better at combat", items 1 and 3), every tick after the guard:
+    //  - a riposte that waits (foe_riposte): he closes in, his body driven at you as for his step, and strikes once you are within
+    //    his reach; dropped after foe_riposte_close_s;
+    //  - pressing (foe_press): a foe on his feet with his AI on, within his reach, not mid-attack and not stepping, strikes on his own
+    //    when you have not swung at him for foe_press_idle_s x (1.5 - his skill), or after foe_press_open_s when your weapon hand is
+    //    low (below your pelvis + foe_press_low_cm: an opening); at most one attack start every foe_press_gap_s;
+    //  - combos: when his swing ends with you still in reach, he chains another at once with chance skill x foe_press_combo.
+    struct FoePress
+    {
+        double seq = 0.0, attack_t = -100.0;
+        int chain = 0;
+        // The swing under way (tests): when it began, whether the mod started it, the gap then and the least since.
+        double sw_t = -1.0, sw_gap0 = 0.0, sw_gap_min = 1e9;
+        bool sw_mine = false;
+    };
+    double g_swings_game = 0.0, g_swings_mine = 0.0, g_swing_hits_game = 0.0, g_swing_hits_mine = 0.0; // tests: foe_swings_*, foe_swing_hits_*
+    std::unordered_map<UObject*, FoePress> g_press;
+    void foe_offence_tick(UObject* pawn)
+    {
+        const hsvr::Config& cfg = hsvr::config();
+        double now = hsvr::now_seconds();
+        static bool tracked = on_freed([] { erase_gone_keys(g_press); });
+        (void)tracked;
+        // Waiting ripostes.
+        for (auto& [foe, g] : g_guard)
+        {
+            if (g.close_until <= 0.0 || !object_alive(foe)) continue;
+            UObject* ai = object_property(foe, STR("Controller"));
+            bool down = bool_property(foe, STR("Fallen")) || bool_property(foe, STR("Downed"));
+            if (!ai || down || bool_property(ai, STR("DED")) || now > g.close_until)
+            {
+                g.close_until = 0.0;
+                g_riposte_dropped += 1.0;
+                HSVR_LOG("Guard: %ls's riposte dropped: %s", foe->GetName().c_str(), down ? "he is down" : "he could not close in time");
+                continue;
+            }
+            if (g.side_on) // his step off your line first: the time to close in counts from its end
+            {
+                g.close_until = now + cfg.foe_riposte_close_s, g.close_t0 = now;
+                continue;
+            }
+            hsvr::Vec3 dir{};
+            double gap = foe_player_gap(foe, &dir), reach = foe_reach_cm(foe);
+            if (gap < 0.0) continue;
+            if (gap <= reach)
+            {
+                g.close_until = 0.0;
+                bool started = read_number_variable(ai, STR("Attack Sequence")) == 0.0;
+                if (started) set_variable(ai, STR("Change Attack Rate"), 1.0), g_riposte_closes += 1.0, g_foe_mine_t[foe] = now;
+                HSVR_LOG("Guard: %ls closed in (%.2f s, %.0f cm, reach %.0f, body driven up to %.0f cm/s2): %s", foe->GetName().c_str(), now - g.close_t0, gap, reach,
+                         g.close_push_max, started ? "he ripostes now" : "his attack already under way");
+                continue;
+            }
+            g.close_push_max = (std::max)(g.close_push_max, foe_body_drive(foe, dir.x, dir.y, gap - (reach - 20.0)));
+            if (now >= g.close_next)
+            {
+                g.close_next = now + 0.2;
+                hsvr::Vec3 f = actor_location(foe);
+                double go = gap - (reach - 25.0);
+                ai_move_to(ai, {f.x + dir.x * go, f.y + dir.y * go, f.z}, 10.0);
+            }
+        }
+        if (!pawn) return; // (with foe_press 0 the swings are still tallied, for tests)
+        // Your weapon hand low: an opening.
+        static const FName pelvis_b(STR("pelvis"), FNAME_Add), hand_b(STR("hand_r"), FNAME_Add);
+        UObject* pm = object_property(pawn, STR("Mesh"));
+        bool low = pm && socket_location(pm, hand_b).z < socket_location(pm, pelvis_b).z + cfg.foe_press_low_cm;
+        static std::vector<UObject*> ais;
+        static double ais_t = -10.0;
+        if (now - ais_t > 0.5)
+        {
+            ais_t = now;
+            ais.clear();
+            find_all_of(STR("AI_BP_C"), ais);
+        }
+        for (UObject* ai : ais)
+        {
+            if (!ai || !object_alive(ai) || ai->GetName().rfind(STR("Default__"), 0) == 0 || bool_property(ai, STR("DED"))) continue;
+            Call gp(ai, STR("K2_GetPawn"));
+            gp.run();
+            UObject* foe = gp.object_result();
+            if (!foe || foe == pawn || bool_property(foe, STR("Fallen")) || bool_property(foe, STR("Downed"))) continue;
+            if (read_number_variable(foe, STR("Health")) <= 0.0 || read_number_variable(foe, STR("Consciousness")) < 30.0) continue;
+            FoePress& p = g_press[foe];
+            double seq = read_number_variable(ai, STR("Attack Sequence"));
+            double prev = p.seq;
+            p.seq = seq;
+            // His attack began (his own, a riposte or ours). A swing that ends within 0.4 s of its start was no real swing (the
+            // game's attack step flickers when an attack is started): it neither counts as one nor earns a combo.
+            double swing_s = now - p.attack_t;
+            if (prev == 0.0 && seq != 0.0) p.attack_t = now;
+            {
+                double gnow = foe_player_gap(foe);
+                if (prev == 0.0 && seq != 0.0)
+                {
+                    auto mi = g_foe_mine_t.find(foe);
+                    p.sw_t = now, p.sw_gap0 = gnow, p.sw_gap_min = gnow, p.sw_mine = mi != g_foe_mine_t.end() && now - mi->second < 0.5;
+                }
+                else if (seq != 0.0 && p.sw_t >= 0.0 && gnow >= 0.0) p.sw_gap_min = (std::min)(p.sw_gap_min, gnow);
+                else if (prev != 0.0 && seq == 0.0 && p.sw_t >= 0.0)
+                {
+                    auto ci = g_foe_cut_t.find(foe);
+                    bool hit = ci != g_foe_cut_t.end() && ci->second >= p.sw_t - 0.05;
+                    double dur = now - p.sw_t;
+                    (p.sw_mine ? g_swings_mine : g_swings_game) += 1.0;
+                    if (hit) (p.sw_mine ? g_swing_hits_mine : g_swing_hits_game) += 1.0;
+                    HSVR_LOG("Swing: %ls's %s swing: %.2f s, you %.0f cm off at its start, %.0f at the closest (reach %.0f): %s", foe->GetName().c_str(),
+                             p.sw_mine ? "mod-started" : "own", dur, p.sw_gap0, p.sw_gap_min, foe_reach_cm(foe), hit ? "it cut you" : "no cut");
+                    p.sw_t = -1.0;
+                }
+            }
+            if (!cfg.foe_press) continue;
+            auto gi = g_guard.find(foe);
+            FoeGuard* g = gi == g_guard.end() ? nullptr : &gi->second;
+            if (g && (g->side_on || g->close_until > 0.0 || g->act == 5)) continue;
+            double gap = foe_player_gap(foe), reach = foe_reach_cm(foe);
+            if (gap < 0.0 || gap > reach) continue;
+            double skill = std::clamp(read_number_variable(foe, STR("Weapon Skill (Temp)")), 0.0, 1.0);
+            // His swing just ended with you in reach: a combo.
+            if (prev != 0.0 && seq == 0.0)
+            {
+                // At most 1 + 2 x skill swings chained after the first (a knight: 3).
+                if (swing_s >= 0.4 && p.chain < (int)(1.0 + 2.0 * skill) && cfg.foe_press_combo > 0.0 && foe_hurt_since(foe) > cfg.foe_hold_hurt_s &&
+                    roll01() < skill * cfg.foe_press_combo)
+                {
+                    set_variable(ai, STR("Change Attack Rate"), 1.0);
+                    g_foe_mine_t[foe] = now;
+                    p.chain += 1;
+                    g_combos += 1.0;
+                    HSVR_LOG("Press: %ls chains another swing (combo %d, skill %.2f, %.0f cm)", foe->GetName().c_str(), p.chain + 1, skill, gap);
+                }
+                else if (swing_s >= 0.4) p.chain = 0;
+                continue;
+            }
+            if (seq != 0.0 || now - p.attack_t < cfg.foe_press_gap_s) continue;
+            double since_blow = g ? now - g->last_blow : 1e9;
+            double wait = low ? cfg.foe_press_open_s : cfg.foe_press_idle_s * (1.5 - skill);
+            if (since_blow < wait || now - p.attack_t < wait) continue;
+            set_variable(ai, STR("Change Attack Rate"), 1.0);
+            g_foe_mine_t[foe] = now;
+            p.attack_t = now, p.chain = 0;
+            g_presses += 1.0;
+            if (low) g_press_openings += 1.0;
+            HSVR_LOG("Press: %ls attacks first (%s, %.1f s since your last blow at him, %.0f cm, reach %.0f, skill %.2f)", foe->GetName().c_str(),
+                     low ? "your weapon hand is low" : "you held off", (std::min)(since_blow, 99.0), gap, reach, skill);
+        }
+    }
     void vr_parry_after_tick(UObject* pawn)
     {
         using hsvr::Vec3;
         const hsvr::Config& cfg = hsvr::config();
         if (!cfg.pose_vr_parry || !pawn) return;
         foe_guard_tick();
+        foe_offence_tick(pawn);
         double now = hsvr::now_seconds();
         // Each held blade's grip and tip now and their speeds (from the last tick).
         struct Blade { Vec3 grip, tip, v_grip, v_tip; double t = 0.0; bool moving = false; };
@@ -45858,6 +46124,45 @@ namespace
                  g_case.replay_marked ? "; replay marked at the first failure" : "");
         g_case.name.clear();
     }
+    // Test footage: "hsvr.photo_duel <cm> <up> [side]": the test camera follows the fight, <cm> to one side (side 1 = your right,
+    // -1 = left) of the midpoint between your pelvis and the nearest foe's, <up> above it, looking at that midpoint, every tick
+    // (so a foe's step or riposte stays in the picture); "hsvr.photo_duel off" or "hsvr.photo_cam off" ends it.
+    struct PhotoDuel { bool on = false; double cm = 250.0, up = 40.0, side = 1.0; UObject* foe = nullptr; } g_photo_duel;
+    void photo_duel_tick()
+    {
+        if (!g_photo_duel.on) return;
+        if (!hsvr::shared().photo_on.load()) { g_photo_duel.on = false; return; }
+        static const FName pelvis_bone(STR("pelvis"), FNAME_Add);
+        UObject* player = nullptr;
+        find_pawn_mesh(&player);
+        UObject* pm = player ? object_property(player, STR("Mesh")) : nullptr;
+        UObject* fm = g_photo_duel.foe ? object_property(g_photo_duel.foe, STR("Mesh")) : nullptr;
+        if (!pm || !fm) return;
+        // The game window's own HUD (blood and pain screens over the whole picture) is left out of the footage.
+        {
+            std::vector<UObject*> huds;
+            find_all_of(STR("UI_HUD_C"), huds);
+            for (UObject* h : huds)
+                if (h && h->GetName().rfind(STR("Default__"), 0) != 0)
+                {
+                    Call c(h, STR("SetRenderOpacity"));
+                    c.number(STR("InOpacity"), 0.0);
+                    c.run();
+                }
+        }
+        hsvr::Vec3 a = socket_location(pm, pelvis_bone), b = socket_location(fm, pelvis_bone);
+        hsvr::Vec3 mid{(a.x + b.x) * 0.5, (a.y + b.y) * 0.5, (a.z + b.z) * 0.5 + 20.0};
+        double dx = b.x - a.x, dy = b.y - a.y, dl = std::hypot(dx, dy);
+        if (dl < 1.0) return;
+        // Your right, looking at him: (dy, -dx).
+        hsvr::Vec3 at{mid.x + g_photo_duel.side * g_photo_duel.cm * dy / dl, mid.y - g_photo_duel.side * g_photo_duel.cm * dx / dl, mid.z + g_photo_duel.up};
+        hsvr::Vec3 d = mid - at;
+        hsvr::shared().photo_x.store(at.x);
+        hsvr::shared().photo_y.store(at.y);
+        hsvr::shared().photo_z.store(at.z);
+        hsvr::shared().photo_yaw.store(std::atan2(d.y, d.x) * 57.29577951308232);
+        hsvr::shared().photo_pitch.store(std::atan2(d.z, std::sqrt(d.x * d.x + d.y * d.y)) * 57.29577951308232);
+    }
     void script_immortal_tick()
     {
         static double last = -10.0;
@@ -46322,6 +46627,17 @@ namespace
         if (w == "foe_point_sides") { value = g_point_sides; return true; } // foe_point_answers
         if (w == "foe_cut_sides") { value = g_cut_sides; return true; } // foe_answers_cuts
         if (w == "foe_cut_multi") { value = g_cut_multi; return true; } // foe_answers_cuts
+        if (w == "foe_riposte_closes") { value = g_riposte_closes; return true; } // ripostes made after closing in
+        if (w == "foe_riposte_dropped") { value = g_riposte_dropped; return true; }
+        if (w == "foe_riposte_now") { value = g_riposte_now; return true; }       // ripostes started at once (in reach)
+        if (w == "foe_swings_game") { value = g_swings_game; return true; }
+        if (w == "foe_swings_mine") { value = g_swings_mine; return true; }
+        if (w == "foe_swing_hits_game") { value = g_swing_hits_game; return true; }
+        if (w == "foe_swing_hits_mine") { value = g_swing_hits_mine; return true; }
+        if (w == "foe_aim_around") { value = g_aim_around; return true; }
+        if (w == "foe_presses") { value = g_presses; return true; }               // foe_press: attacks he started on his own
+        if (w == "foe_press_openings") { value = g_press_openings; return true; }
+        if (w == "foe_combos") { value = g_combos; return true; }
         if (w == "foe_attack_into") { value = g_attack_into; return true; } // foe_hold_attack: blows he attacked into
         if (w == "foe_holds") { value = g_holds; return true; }             // foe_hold_attack: blows he held and guarded
         if (w == "foe_back_steps") { value = g_back_steps; return true; }   // foe_back_step_cm
@@ -47454,6 +47770,34 @@ namespace
                 hsvr::shared().photo_on.store(true);
                 HSVR_LOG("Script: hsvr.photo_cam %d %.0f %.0f %.0f: camera at (%.0f, %.0f, %.0f) yaw %.0f pitch %.0f, looking at (%.0f, %.0f, %.0f)", side, cm, deg, up,
                          at.x, at.y, at.z, yaw, pitch, hand.x, hand.y, hand.z);
+                continue;
+            }
+            if (entry.command.rfind("hsvr.photo_duel ", 0) == 0)
+            {
+                if (entry.command == "hsvr.photo_duel off") { g_photo_duel.on = false; hsvr::shared().photo_on.store(false); continue; }
+                double cm = 250.0, up = 40.0, side = 1.0;
+                sscanf(entry.command.c_str() + 16, "%lf %lf %lf", &cm, &up, &side);
+                UObject* player = nullptr;
+                find_pawn_mesh(&player);
+                std::vector<UObject*> willies;
+                find_all_of(STR("Willie_BP_C"), willies);
+                static const FName pelvis_bone(STR("pelvis"), FNAME_Add);
+                UObject* pmesh = player ? object_property(player, STR("Mesh")) : nullptr;
+                hsvr::Vec3 pp = pmesh ? socket_location(pmesh, pelvis_bone) : hsvr::Vec3{};
+                double best = 1e30;
+                UObject* foe = nullptr;
+                for (UObject* w : willies)
+                {
+                    if (!w || w == player || w->GetName().rfind(STR("Default__"), 0) == 0 || !room_alive(w, willies)) continue;
+                    UObject* fm = object_property(w, STR("Mesh"));
+                    double dd = fm ? hsvr::length(socket_location(fm, pelvis_bone) - pp) : 1e29;
+                    if (dd < best) best = dd, foe = w;
+                }
+                if (!foe) { HSVR_LOG("Script: hsvr.photo_duel: no live foe"); continue; }
+                g_photo_duel = PhotoDuel{true, cm, up, side < 0.0 ? -1.0 : 1.0, foe};
+                hsvr::shared().photo_on.store(true);
+                photo_duel_tick();
+                HSVR_LOG("Script: hsvr.photo_duel %.0f %.0f %.0f: following you and %ls", cm, up, side, foe->GetName().c_str());
                 continue;
             }
             if (entry.command.rfind("hsvr.third_person ", 0) == 0)
@@ -52546,7 +52890,7 @@ namespace
             { HSVR_SUB("tick:apply_picture_settings"); apply_picture_settings(cfg); }
             { HSVR_SUB("tick:keep_clouds_correct"); keep_clouds_correct(cfg); }
             { HSVR_SUB("tick:keep_light_samples"); keep_light_samples(cfg); }
-            { HSVR_SUB("tick:run_dev_script"); run_dev_script(cfg); script_immortal_tick(); }
+            { HSVR_SUB("tick:run_dev_script"); run_dev_script(cfg); script_immortal_tick(); photo_duel_tick(); }
             { HSVR_SUB("tick:test_room_tick"); test_room_tick(cfg); }
             { HSVR_SUB("tick:build_note"); build_note_tick(cfg); }
         }

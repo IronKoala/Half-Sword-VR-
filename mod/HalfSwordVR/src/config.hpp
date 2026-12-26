@@ -535,6 +535,12 @@ namespace hsvr
         // that bone (Willie_BP Armor Bones Weights Floats). Thrusts and polearm/half-sword swings are untouched (the game
         // aims those straight ahead or sideways, not at a bone). Works on every foe, against him or another Willie.
         bool foe_aim_weak_spots = true;
+        // 1 = his swing goes around your blade: the game pulls his strike toward your blade by Threat Level, so with your guard up
+        // half his swings met your weapon (Dec 22). The spot he aims at is moved foe_aim_open_cm further from your blade and that
+        // pull is undone. 0 = the game's pull.
+        bool foe_aim_around_guard = false; // off: both versions tried (full undo, shift only) cut him less in tests (44 and 54 vs 83)
+        double foe_aim_open_cm = 25.0;
+        double foe_aim_pull_undo = 0.0; // share of the game's pull toward your blade undone (1 = all: halved his cuts in tests)
         double pose_vr_stance_deg = 30.0;
         // Round 7 (2026-12-10): flat's stance is the attack button held with the aim centred, i.e. the weapon held still
         // out in front, wherever its point is; the blade-at-his-chest rule above gave 4% of a VR guard vs flat's 100%.
@@ -582,6 +588,15 @@ namespace hsvr
         // His MaxAcceleration (cm/s2) while he steps off a blade's line; the game gives Willies 200, too little to turn a walk
         // into a sideways step before the blade lands (rig Dec 14: 1-16 cm in the first 0.3 s). 0 = the game's own.
         double foe_side_accel = 1500.0;
+        // His ragdoll is what you see and what your blade meets, and the game moves it only by chasing his capsule: the capsule is
+        // leashed to within Capsule Max Dislocation of his pelvis, recomputed every tick as 0.1 x his capsule speed (10 cm standing,
+        // ~16 cm at his 156-168 cm/s armoured sidestep), so the capsule's sprint drags the body only as fast as the physics handles
+        // and his legs carry it (Dec 21 test: capsule speed 150-180 cm/s toward the spot while body and capsule moved 0-46 of
+        // 80 cm in 0.8 s, least when he was out of stamina or braced on his guard). For the step (and the back-step) his whole
+        // body is driven along it at foe_side_body_speed (cm/s, slowing near the spot), at most foe_side_body_accel (cm/s2), so it
+        // covers the step; 0 = off (the game's own walk only).
+        double foe_side_body_speed = 250.0;
+        double foe_side_body_accel = 3000.0;
         // How often his sidestep's spot is asked of his path following again (s; 0 = every tick, so his own path loop can't take it back).
         double foe_side_reask_s = 0.0;
         // While he beats your point aside his weapon hand is raised (the AI's own Activate R/L Hand), so the sweep moves
@@ -615,6 +630,23 @@ namespace hsvr
         // A blow of yours that met his weapon or hands and never his body: he counter-attacks with this chance (B&S Medium ~0.85,
         // "riposte from guard"). 0 = only the old parry riposte (Parry Rate >= 0.25 x skill).
         double foe_riposte_block_chance = 0.85;
+        // His reach, pelvis to pelvis: his weapon's length (tip to hand) plus this for his arm and both bodies (cm).
+        double foe_reach_body_cm = 80.0;
+        // 1 = a riposte decided while you are out of his reach (his step off your line often carries him out of it, Dec 21) waits:
+        // he closes in, his body driven at you as for his step, and strikes once in reach; dropped after foe_riposte_close_s.
+        // 0 = his swing starts at once wherever you are.
+        bool foe_riposte_reach = true;
+        double foe_riposte_close_s = 2.0;
+        // 1 = foes press you (Matthew 2026-12-22): within his reach and not already attacking or stepping, he strikes first once you
+        // have not swung at him for foe_press_idle_s x (1.5 - his Weapon Skill), or after foe_press_open_s when your weapon hand is
+        // low (below your pelvis + foe_press_low_cm); at most one attack start every foe_press_gap_s. When his swing ends with you
+        // still in reach he chains another with chance skill x foe_press_combo. 0 = only the game's own attack timing.
+        bool foe_press = true;
+        double foe_press_idle_s = 1.2;
+        double foe_press_open_s = 0.35;
+        double foe_press_low_cm = 10.0;
+        double foe_press_gap_s = 1.2;
+        double foe_press_combo = 0.5;
         // His own swing meets your weapon while he strikes (B&S Medium, first block): recoil (his attack dropped and he guards for
         // foe_recoil_s) / abort (attack dropped) / else chain straight into a new swing. 0/0 = always chain.
         double foe_blocked_recoil = 0.15;
