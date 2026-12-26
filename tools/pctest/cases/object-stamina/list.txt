@@ -3,3 +3,4 @@ stone|steps-stone.txt|test_room_foes=1
 # (the setting off, for comparison; its burn checks fail on purpose) stone_off|steps-stone.txt|test_room_foes=1;pose_stamina_objects=0
 rock1|steps-rock1.txt|test_room_foes=1
 stone_12|steps-stone12.txt|test_room_foes=1
+stone_drag|steps-stone_drag.txt|test_room_foes=1

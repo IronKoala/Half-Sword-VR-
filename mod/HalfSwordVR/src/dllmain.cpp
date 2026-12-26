@@ -16293,6 +16293,7 @@ namespace
         FName bone;
         bool seated = false;
         hsvr::Quat rel; // the object's turn in his hand when he took it (pose_stamina_objects)
+        double carried = 0.0, carried_t = -1.0; // the share of its weight his arm carries, 0..1 (smoothed 0.15 s)
     };
     ObjSpring g_obj_spring[2];
     bool obj_flat_spring_on(int side) { return g_obj_spring[side].on && g_obj_spring[side].softened && g_obj_spring[side].comp; }
@@ -16341,7 +16342,7 @@ namespace
         }
         return bone;
     }
-    // Loose armour's bodies are filled hulls: a breastplate worn at 7.4 kg is 35 kg on the floor even at the game's Mass Scale 0.25, and
+    // Loose armour's bodies are filled hulls: a breastplate worn at 7.4 kg is 35 kg loose (its bodies run at scale 1, not the game's Mass Scale 0.25), and
     // "it's a lot heavier than usual and it's difficult to move around" (Matthew 2026-12-26). Once in your hand it weighs what the game
     // counts for it when worn (its Bone Weights, which Recalculate Weight adds onto Overall Weight).
     void armor_real_weight(UObject* comp)
@@ -27520,7 +27521,7 @@ namespace
         return hold == 2 && g_body_grab[side].on && g_body_grab[side].softened;
     }
     void object_stamina(int side, UObject* pawn, const hsvr::Config& cfg, UObject* comp, FName bone, const hsvr::Vec3& held, const hsvr::Vec3& want,
-                        const hsvr::Quat& hand_q, double mass, double cap_n);
+                        const hsvr::Quat& hand_q, double mass, double cap_n, double pull_n);
     void body_flat_spring(int side, UObject* pawn, const hsvr::Config& cfg, UObject* comp, FName bone, bool body)
     {
         using namespace hsvr;
@@ -27633,7 +27634,8 @@ namespace
             want = want + normalized(sh - held) * shift;
         }
         if (!body && cfg.pose_stamina_objects)
-            object_stamina(side, pawn, cfg, comp, bone, held, ctl_want, hq, whole, k_grip_t_healthy * (std::min)(1.0, arm) / (0.005 * 100.0));
+            object_stamina(side, pawn, cfg, comp, bone, held, ctl_want, hq, whole, k_grip_t_healthy * (std::min)(1.0, arm) / (0.005 * 100.0),
+                           k * length(want - held) * 0.01);
         tgt = r0.inverse().rotate(x1 - want);
         for (const TCHAR* fn : {STR("SetLinearXLimit"), STR("SetLinearYLimit"), STR("SetLinearZLimit")})
         {
@@ -28177,7 +28179,7 @@ namespace
     // burned nothing. Charged like a weapon instead (pose_stamina_rigid): what a rigid grip would carry to move it as your controller does,
     // at most what his grip can pull (cap_n), half for each hand when both hold it.
     void object_stamina(int side, UObject* pawn, const hsvr::Config& cfg, UObject* comp, FName bone, const hsvr::Vec3& held, const hsvr::Vec3& want,
-                        const hsvr::Quat& hand_q, double mass, double cap_n)
+                        const hsvr::Quat& hand_q, double mass, double cap_n, double pull_n)
     {
         using namespace hsvr;
         ObjSpring& os = g_obj_spring[side];
@@ -28194,7 +28196,15 @@ namespace
         rigid_grip_load(side, -1, comp, comp, mass, grip_l, com_l, want - tq.rotate(grip_l), tq);
         JointLoad& l = g_rigid_load[side];
         double share = l.force_n > cap_n && cap_n > 0.0 ? cap_n / l.force_n : 1.0;
-        if (obj_flat_spring_on(1 - side) && g_obj_spring[1 - side].comp == comp) share *= 0.5;
+        const bool both = obj_flat_spring_on(1 - side) && g_obj_spring[1 - side].comp == comp;
+        if (both) share *= 0.5;
+        // What rests on the floor or hangs on a hinge isn't lifted: the charge goes by how much of its weight his arm's spring pulls with
+        // (hanging free it stretches until it carries all of it).
+        const double now = now_seconds(), w = mass * 9.81 * (both ? 0.5 : 1.0);
+        const double part = std::clamp(pull_n / (std::max)(1.0, w), 0.0, 1.0);
+        os.carried += (part - os.carried) * (os.carried_t < 0.0 ? 1.0 : 1.0 - std::exp(-(now - os.carried_t) / 0.15));
+        os.carried_t = now;
+        share *= os.carried;
         l.lin *= share, l.ang *= share, l.force_n *= share, l.torque_nm *= share;
         drain_stamina_flat(side, pawn, comp, cfg);
     }
