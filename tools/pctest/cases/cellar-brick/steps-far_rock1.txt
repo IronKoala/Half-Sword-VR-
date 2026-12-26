@@ -1,0 +1,20 @@
+# A light rock (about 1 kg) held while the controller reaches 54-70 cm out, past his arm: it stays near the end of his arm and in his hand (does not measure shaking).
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+2.0:hsvr.arm_move 1
+2.6:hsvr.spawn /Game/Blueprints/Procedural/Clutter/BP_Physical_Clutter_Spawner.BP_Physical_Clutter_Spawner_C mesh /Game/Assets/Environments/Natural/Purgatory/Rocks/Meshes/SM_Environment_Purgatory_Rock_Small_C_001.SM_Environment_Purgatory_Rock_Small_C_001 scale 0.106
+2.62:hsvr.squeeze 1 1
+5.0:hsvr.expect grabbed_r = 1 in the hand
+5.1:hsvr.arm_move 6
+7.0:hsvr.mark
+11.0:hsvr.expect grab_past_r < 15 most it went past his straight arm (cm)
+11.0:hsvr.expect grab_latch_r < 6 his drawn hand stayed on it (cm)
+11.1:hsvr.expect grabbed_r = 1 still in the hand
+11.2:hsvr.replay_mark
+11.5:hsvr.squeeze 1 0
+12.5:hsvr.expect grabbed_r = 0 let go
+14.0:quit

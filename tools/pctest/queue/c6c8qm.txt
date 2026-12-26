@@ -4,8 +4,8 @@ strike; "cost me my sword"). Findings to HSVR-Private\stuck-hammer\ (private). I
 
 PC RULES (every round): never run tests or builds while Matthew's own Half Sword is open (check processes; SteamVR/B&S don't
 block). Only ONE test game at a time across all threads: check for other HalfSword test processes first and wait while one runs.
-No from-scratch builds, no unbounded -m: reuse an existing build folder (e.g. copy/hardlink an idle C:\dev\hsvr-* build tree to
-C:\dev\hsvr-c6c8qm) and cap msbuild at -m:4. Back up the current save before each test run and restore exactly that one.
+No from-scratch builds, no unbounded -m: reuse an existing build folder (e.g. copy/hardlink an idle C:\HalfSword\VR\dev\hsvr-* build tree to
+C:\HalfSword\VR\dev\hsvr-c6c8qm) and cap msbuild at -m:4. Back up the current save before each test run and restore exactly that one.
 
 ROUND 1: EVIDENCE + RIG (no install).
 1. Playtest log of Dec 13 18:24 (the private playtest-2026-12-13-1824 copy; rec s = log t - 71.67; Abyss door notes in
@@ -18,7 +18,7 @@ ROUND 1: EVIDENCE + RIG (no install).
    because the item was > 40 cm out, and the sword then hung 0.8-2.2 m out hammering. Also say whether anything other than
    the hold spring (e.g. a mod velocity set, the drawn-hand ride, a yank) moved the sword out that far right after release.
 2. Build the branch tip (claude/project-thread-c6c8qm). Run tools\pctest\cases\stuck-rearm\list.txt on a free copy
-   (run-suite.ps1 -Copy C:\HSTest\<X>). Then python tools\pctest\cases\stuck-rearm\sum_rearm.py <run folder>, and
+   (run-suite.ps1 -Copy C:\HalfSword\VR\tests\<X>). Then python tools\pctest\cases\stuck-rearm\sum_rearm.py <run folder>, and
    tools\pctest\cases\stuck-wound\sum_wound.py <run folder> (stuck-joint force must not rise vs old: rearm only acts after release).
    Quote every "Stuck:" line of one old and one new case.
 3. Write docs/research/c6c8qm/round1.md (plain words + tables), push to the branch, report to the thread. Keep polling this

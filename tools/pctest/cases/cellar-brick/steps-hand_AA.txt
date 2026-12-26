@@ -1,0 +1,30 @@
+# The same stone (AA) put at the right hand at chest height, taken, then slow and fast swings.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.8:hsvr.player_immortal
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+1.9:hsvr.expect held_r = 0 right hand empty
+2.0:hsvr.arm_move 1
+2.6:hsvr.spawn /Game/Blueprints/Procedural/Clutter/BP_Physical_Clutter_Spawner.BP_Physical_Clutter_Spawner_C mesh /Game/Assets/Environments/Modules/Cellar/Meshes/SM_Env_Module_Cellar_Bricks_AA_001.SM_Env_Module_Cellar_Bricks_AA_001
+2.62:hsvr.squeeze 1 1
+6.0:hsvr.expect grabbed_r = 1 the game's grab has the stone
+6.1:hsvr.arm_move 1
+7.6:hsvr.expect grabbed_r = 1 still in the hand, lifted to chest height
+7.7:hsvr.expect grab_past_now_r < 10 hangs at the end of his straight arm (cm past it)
+7.8:hsvr.expect grab_latch_r < 6 his drawn hand stayed on the stone (cm)
+8.0:hsvr.arm_move 2
+11.0:hsvr.expect grabbed_r = 1 still in the hand after a slow swing
+11.1:hsvr.expect grab_past_r < 30 most it hung past his straight arm, slow swing (cm)
+11.2:hsvr.expect grab_latch_r < 6 his drawn hand stayed on the stone, slow swing (cm)
+11.5:hsvr.mark
+11.5:hsvr.arm_move 3
+15.5:hsvr.expect grabbed_r = 1 still in the hand after fast swings
+15.6:hsvr.expect grab_past_r < 30 most it hung past his straight arm, fast swings (cm)
+15.7:hsvr.expect grab_latch_r < 6 his drawn hand stayed on the stone, fast swings (cm)
+15.8:hsvr.arm_move 1
+17.0:hsvr.replay_mark
+17.2:hsvr.squeeze 1 0
+18.0:hsvr.expect grabbed_r = 0 let go
+19.0:quit

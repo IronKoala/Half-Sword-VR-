@@ -1,0 +1,7 @@
+# Falchion blade B 65/70/80 has no Piercing tag on its point (game data): thrusts must bounce with the fix off and go in with it on.
+b65_on_1|steps-thrust_b65.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+b65_off_1|steps-thrust_b65.txt|stab_log=1;test_room_foes=1;test_room_tier=0;weapon_fix_blade_point=0
+b65_on_2|steps-thrust_b65.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+b65_off_2|steps-thrust_b65.txt|stab_log=1;test_room_foes=1;test_room_tier=0;weapon_fix_blade_point=0
+b80_on_1|steps-thrust_b80.txt|stab_log=1;test_room_foes=1;test_room_tier=0
+longsword_1|steps-thrust_sword.txt|stab_log=1;test_room_foes=1;test_room_tier=0

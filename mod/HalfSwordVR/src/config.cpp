@@ -789,6 +789,7 @@ namespace hsvr
         num("pose_draw_step_cm", c.pose_draw_step_cm);
         flag("pose_draw_swivel", c.pose_draw_swivel);
         flag("pose_draw_scabbard_free", c.pose_draw_scabbard_free);
+        flag("weapon_fix_blade_point", c.weapon_fix_blade_point);
         flag("hit_assist", c.hit_assist);
         num("hit_arm_mass_kg", c.hit_arm_mass_kg);
         num("hit_assist_min_cms", c.hit_assist_min_cms);
@@ -999,6 +1000,7 @@ namespace hsvr
         num("pose_grab_flat_damping", c.pose_grab_flat_damping);
         num("pose_grab_flat_let_go_cm", c.pose_grab_flat_let_go_cm);
         num("pose_grab_flat_reach_k", c.pose_grab_flat_reach_k);
+        flag("pose_grab_flat_reach_object", c.pose_grab_flat_reach_object);
         flag("pose_grab_flat_wrist", c.pose_grab_flat_wrist);
         num("pose_grab_flat_wrist_nm", c.pose_grab_flat_wrist_nm);
         flag("pose_grab_body_flat_slip", c.pose_grab_body_flat_slip);
@@ -1091,7 +1093,15 @@ namespace hsvr
         num("wheel_distance_m", c.wheel_distance_m);
         num("wheel_size_m", c.wheel_size_m);
         integer("wheel_pixels", c.wheel_pixels);
+        integer("tuner_input", c.tuner_input);
+        num("tuner_open_hold_s", c.tuner_open_hold_s);
+        num("tuner_distance_m", c.tuner_distance_m);
+        num("tuner_left_m", c.tuner_left_m);
+        num("tuner_width_m", c.tuner_width_m);
         integer("slowmo_input", c.slowmo_input);
+        integer("ofxr_menu_input", c.ofxr_menu_input);
+        num("ofxr_menu_hold_s", c.ofxr_menu_hold_s);
+        num("ofxr_menu_pointer_speed", c.ofxr_menu_pointer_speed);
         integer("surrender_input", c.surrender_input);
         flag("pose_player_no_kneel", c.pose_player_no_kneel);
         flag("pose_capsule_floor_clamp", c.pose_capsule_floor_clamp);

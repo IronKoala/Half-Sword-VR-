@@ -27,6 +27,7 @@ namespace hsvr
         bool menu = false;
         bool marker = false;    // the bug-marker button (Steam Frame left D-pad Left; no other layout has one)
         bool surrender = false; // the surrender button, the game's G (Steam Frame left D-pad Right; no other layout has one)
+        bool bumper = false;    // the button above the trigger, not the trigger (Steam Frame /input/bumper; no other layout has one)
         bool trigger_touch = false; // index finger on the trigger (touch sensor)
         bool thumb_touch = false;   // thumb on the stick, a face button or the thumb rest (touch sensors)
         // Finger curls, thumb .. little, 0 open .. 1 closed.
@@ -66,8 +67,13 @@ namespace hsvr
     // After the system is known: whether the headset system says it can track hands.
     void controllers_system_hand_tracking(bool supported);
 
-    // Latest state (copy).
+    // Latest state (copy). While the tuning editor or OFXR's menu has them (controllers_capture_buttons), the sticks and face buttons read
+    // as at rest here; controllers_state_raw is the state as read.
     ControllerState controllers_state();
+    ControllerState controllers_state_raw();
+    // Who has them: each holds and lets go of its own bit.
+    enum CaptureOwner : unsigned { kCaptureTuner = 1, kCaptureOfxrMenu = 2 };
+    void controllers_capture_buttons(CaptureOwner who, bool captured);
     // Asks for a buzz on a hand (0 left, 1 right), strength 0..1, sent with the next input update.
     // The strongest request since the last update wins.
     void controllers_buzz(int hand, float amplitude);

@@ -2,6 +2,8 @@
 
 #include "controllers.hpp"
 #include "wheel.hpp"
+#include "ofxr_menu.hpp"
+#include "tuner.hpp"
 
 #include "config.hpp"
 #include "engine_rhi.hpp"
@@ -381,7 +383,7 @@ namespace hsvr
         };
 
         constexpr int kRing = 8;
-        constexpr int kSrvPerFrame = 3; // 0 scene, 1 flat UI (the weapon wheel is cut from it), 2 the engine's eye depth
+        constexpr int kSrvPerFrame = 4; // 0 scene, 1 flat UI (the weapon wheel is cut from it), 2 the engine's eye depth, 3 the tuning editor
 
         struct Gfx
         {
@@ -432,6 +434,16 @@ namespace hsvr
             // The weapon wheel (wheel.hpp): the game's own wheel widget, cut out of the flat UI copy into this swapchain.
             XrSwap wheel;
             bool wheel_ok = false;
+            // The live weapon tuning editor (tuner.hpp): its picture, drawn on the CPU, uploaded into tuner_tex when it changes.
+            XrSwap tuner;
+            bool tuner_ok = false;
+            Com<ID3D12Resource> tuner_tex, tuner_upload;
+            uint8_t* tuner_mapped = nullptr;
+            D3D12_PLACED_SUBRESOURCE_FOOTPRINT tuner_fp{};
+            D3D12_RESOURCE_STATES tuner_state = D3D12_RESOURCE_STATE_COPY_DEST;
+            uint64_t tuner_generation = 0;
+            bool tuner_has_picture = false;
+            std::vector<uint32_t> tuner_pixels;
             // Copy of the window's back buffer (flat UI) that we can sample.
             Com<ID3D12Resource> ui_copy;
             DXGI_FORMAT ui_copy_format = DXGI_FORMAT_UNKNOWN;
@@ -1430,6 +1442,7 @@ float PSDepth(VSOut i) : SV_Depth
         }
 
         void idle_pump_thread();
+        bool create_tuner_texture();
 
         // First Present from the game: find its D3D12 queue and create the OpenXR session on it.
         // ---- stand-in window pictures ----------------------------------------------------------
@@ -1690,6 +1703,7 @@ float PSDepth(VSOut i) : SV_Depth
                 int ws = (std::max)(128, (std::min)(2048, config().wheel_pixels));
                 g.wheel_ok = create_xr_swapchain(g.wheel, ws, ws, "weapon wheel"); // without it VR goes on, no wheel
             }
+            g.tuner_ok = create_xr_swapchain(g.tuner, kTunerWidth, kTunerHeight, "tuning editor") && create_tuner_texture();
             g.ready = true;
             std::thread(idle_pump_thread).detach();
             return true;
@@ -2777,6 +2791,102 @@ float PSDepth(VSOut i) : SV_Depth
             if (shot) g_capture.fence_value = g.fence_counter;
         }
 
+        // The tuning editor's picture: a texture the blit samples and an upload buffer the CPU picture is copied through.
+        bool create_tuner_texture()
+        {
+            D3D12_HEAP_PROPERTIES heap{};
+            heap.Type = D3D12_HEAP_TYPE_DEFAULT;
+            D3D12_RESOURCE_DESC rd{};
+            rd.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+            rd.Width = kTunerWidth;
+            rd.Height = kTunerHeight;
+            rd.DepthOrArraySize = 1;
+            rd.MipLevels = 1;
+            rd.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+            rd.SampleDesc.Count = 1;
+            rd.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
+            if (FAILED(g.device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &rd, D3D12_RESOURCE_STATE_COPY_DEST, nullptr,
+                                                         IID_PPV_ARGS(g.tuner_tex.put()))))
+            {
+                HSVR_LOG("Tuner: could not make its texture");
+                return false;
+            }
+            g.tuner_state = D3D12_RESOURCE_STATE_COPY_DEST;
+            UINT64 total = 0;
+            g.device->GetCopyableFootprints(&rd, 0, 1, 0, &g.tuner_fp, nullptr, nullptr, &total);
+            D3D12_HEAP_PROPERTIES up{};
+            up.Type = D3D12_HEAP_TYPE_UPLOAD;
+            D3D12_RESOURCE_DESC bd{};
+            bd.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+            bd.Width = total;
+            bd.Height = 1;
+            bd.DepthOrArraySize = 1;
+            bd.MipLevels = 1;
+            bd.Format = DXGI_FORMAT_UNKNOWN;
+            bd.SampleDesc.Count = 1;
+            bd.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+            if (FAILED(g.device->CreateCommittedResource(&up, D3D12_HEAP_FLAG_NONE, &bd, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
+                                                         IID_PPV_ARGS(g.tuner_upload.put()))))
+            {
+                HSVR_LOG("Tuner: could not make its upload buffer");
+                return false;
+            }
+            D3D12_RANGE none{0, 0};
+            void* mapped = nullptr;
+            if (FAILED(g.tuner_upload->Map(0, &none, &mapped)) || !mapped) return false;
+            g.tuner_mapped = static_cast<uint8_t*>(mapped);
+            return true;
+        }
+
+        // The tuning editor's layer: a new picture (if the game thread drew one) copied up, then blitted into its swapchain.
+        // Inside end_frame's command list. True when an image was acquired (released after the list is submitted).
+        bool draw_tuner(XrCompositionLayerQuad& quad)
+        {
+            TunerFrame tf;
+            tuner_take_frame(tf, g.tuner_generation, g.tuner_pixels);
+            if (!tf.open) return false;
+            if (tf.generation != g.tuner_generation && g.tuner_pixels.size() == (size_t)kTunerWidth * kTunerHeight)
+            {
+                const UINT pitch = g.tuner_fp.Footprint.RowPitch;
+                for (int y = 0; y < kTunerHeight; ++y)
+                    memcpy(g.tuner_mapped + g.tuner_fp.Offset + (size_t)y * pitch, g.tuner_pixels.data() + (size_t)y * kTunerWidth, (size_t)kTunerWidth * 4);
+                transition(g.tuner_tex.get(), g.tuner_state, D3D12_RESOURCE_STATE_COPY_DEST);
+                D3D12_TEXTURE_COPY_LOCATION dst{};
+                dst.pResource = g.tuner_tex.get();
+                dst.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+                dst.SubresourceIndex = 0;
+                D3D12_TEXTURE_COPY_LOCATION src{};
+                src.pResource = g.tuner_upload.get();
+                src.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+                src.PlacedFootprint = g.tuner_fp;
+                g.cmd->CopyTextureRegion(&dst, 0, 0, 0, &src, nullptr);
+                transition(g.tuner_tex.get(), D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+                g.tuner_state = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+                g.tuner_generation = tf.generation;
+                g.tuner_has_picture = true;
+            }
+            if (!g.tuner_has_picture) return false;
+            transition(g.tuner_tex.get(), g.tuner_state, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+            g.tuner_state = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+            D3D12_GPU_DESCRIPTOR_HANDLE srv = write_srv(3, g.tuner_tex.get(), DXGI_FORMAT_R8G8B8A8_UNORM);
+            g.cmd->SetPipelineState(g.pipeline.get());
+            BlitConstants c{};
+            c.uv_rect[0] = 0.0f, c.uv_rect[1] = 0.0f, c.uv_rect[2] = 1.0f, c.uv_rect[3] = 1.0f;
+            c.params[0] = is_srgb_format(g.xr_format) ? 1.0f : 0.0f; // the picture is sRGB-coded colour
+            c.cursor[0] = -1.0f;
+            c.cursor2[0] = -1.0f;
+            if (!blit_to_swapchain(g.tuner, srv, c)) return false;
+            quad.layerFlags = 0; // opaque
+            quad.space = g_local_space.load();
+            quad.eyeVisibility = XR_EYE_VISIBILITY_BOTH;
+            quad.subImage.swapchain = g.tuner.handle;
+            quad.subImage.imageRect = {{0, 0}, {g.tuner.width, g.tuner.height}};
+            quad.pose.orientation = {tf.pose.qx, tf.pose.qy, tf.pose.qz, tf.pose.qw};
+            quad.pose.position = {tf.pose.px, tf.pose.py, tf.pose.pz};
+            quad.size = {tf.width_m, tf.width_m * (float)kTunerHeight / (float)kTunerWidth};
+            return true;
+        }
+
         // The weapon wheel: the square of the flat UI copy where the game draws its own wheel (UI_WeaponSelection, opened by the
         // game thread) into its swapchain, and its quad layer. Inside end_frame's command list. True when an image was acquired
         // (released after the list is submitted).
@@ -2868,8 +2978,9 @@ float PSDepth(VSOut i) : SV_Depth
             XrCompositionLayerProjection projection{XR_TYPE_COMPOSITION_LAYER_PROJECTION};
             XrCompositionLayerQuad quad{XR_TYPE_COMPOSITION_LAYER_QUAD};
             XrCompositionLayerQuad wheel_quad{XR_TYPE_COMPOSITION_LAYER_QUAD};
-            const XrCompositionLayerBaseHeader* layers[3]{};
-            bool wheel_acquired = false;
+            XrCompositionLayerQuad tuner_quad{XR_TYPE_COMPOSITION_LAYER_QUAD};
+            const XrCompositionLayerBaseHeader* layers[4]{};
+            bool wheel_acquired = false, tuner_acquired = false;
             uint32_t layer_count = 0;
             bool eyes_acquired[2]{false, false};
             bool ui_acquired = false;
@@ -3172,7 +3283,7 @@ float PSDepth(VSOut i) : SV_Depth
                     DXGI_SWAP_CHAIN_DESC scd{};
                     swapchain->GetDesc(&scd);
                     HWND game_window = scd.OutputWindow;
-                    bool active = cfg.ui_pointer && want_ui && menu_showing && game_window && g.ui_copy_width > 0;
+                    bool active = cfg.ui_pointer && want_ui && menu_showing && game_window && g.ui_copy_width > 0 && !ofxr_menu_busy();
                     int hit_hand = -1;
                     float hit_u = 0, hit_v = 0;
                     ControllerState cs = controllers_state();
@@ -3302,6 +3413,12 @@ float PSDepth(VSOut i) : SV_Depth
                     wheel_acquired = draw_wheel(wf, ui_srv, ui_is_float, cfg, wheel_quad);
                     if (wheel_acquired) layers[layer_count++] = reinterpret_cast<const XrCompositionLayerBaseHeader*>(&wheel_quad);
                 }
+                // ---- the tuning editor: its own layer, on top ----
+                if (render && g.tuner_ok)
+                {
+                    tuner_acquired = draw_tuner(tuner_quad);
+                    if (tuner_acquired) layers[layer_count++] = reinterpret_cast<const XrCompositionLayerBaseHeader*>(&tuner_quad);
+                }
 
                 if (want_monitor && have_back_buffer) draw_monitor_picture(cfg, swapchain, have_item ? &item : nullptr, scene, scene_srv, ui_srv);
 
@@ -3360,6 +3477,7 @@ float PSDepth(VSOut i) : SV_Depth
                 }
                 if (ui_acquired) release_swapchain(g.ui);
                 if (wheel_acquired) release_swapchain(g.wheel);
+                if (tuner_acquired) release_swapchain(g.tuner);
             }
 
             if (!submit) return;

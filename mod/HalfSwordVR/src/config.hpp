@@ -686,6 +686,9 @@ namespace hsvr
         double foe_back_off_cooldown_s = 8.0;     // then not again for this long
         double pose_stamina_force_cap_n = 250.0;  // playtest 2026-11-21: clean holds p90 60 N, real swings 36-216 N, snags up to 1019 N
         double pose_stamina_torque_cap_nm = 30.0; // clean holds p90 26.5 N m, swings 8-32, snags up to 290
+        // Falchion blade B (65, 70 and 80 cm): the game left the "can go in" tag off its point, so it could never stab. 1 = a
+        // weapon in his hand gets the missing tag; the game still judges each thrust. 0 = as the game ships it.
+        bool weapon_fix_blade_point = true;
         // Every other hit of a held weapon on a person gets his arm's mass behind it (kg, times his
         // strength), at the speed the struck point closes on the surface (from hit_assist_min_cms).
         bool hit_assist = true;
@@ -1372,7 +1375,7 @@ namespace hsvr
         // A held weapon whose blade comes out of the fist (push dagger): the fingers wrap its own collision (its bar), not the
         // game's dagger grip shape, which closes 31 deg off the bar (Matthew 2026-12-08). 0 = the game's grip shape.
         bool pose_wrap_fist_blade = true;
-        // The handle of a shield strapped on that forearm (the pavise's top handle, upright handle, strap): the fingers wrap it,
+        // The handle of a targe strapped on that forearm: the fingers wrap it (a pavise's: always the game's own closed hand),
         // measured as a bar of pose_wrap_mount_handle_r_cm round the handle's line, from your curls where they touch nothing.
         // 0 = the game's grip shape pose_shield_hand_grip_type (a fixed sword-grip curl: it fit a min-size hand, not a medium one;
         // Dec 9 playtest).
@@ -1556,6 +1559,8 @@ namespace hsvr
         bool pose_grab_flat_wrist = true;        // the held body's turn on flat's wrist drive, not locked to his posed hand
         double pose_grab_flat_wrist_nm = 7.7;    // that wrist, N m per rad (fresh, test-room size)
         double pose_grab_flat_reach_k = 20000.0; // N/m on what hangs past his reach from his shoulder (flat's straight arm holds it)
+        // A heavy loose object past his reach is held by that pull up to his grip's strength, softer at low frame rates; one-piece objects only (off: at most twice the arm's stiffness).
+        bool pose_grab_flat_reach_object = true;
         // The flat game's grip slip, on that load: once his grip T (tonus x body tonus x 5 x consciousness x pain x muscle) is under
         // 500 (hurt, tired), a load needing more force than T slips out in 1 / (10 (1 - T/500)) s. A fresh Willie never slips.
         bool pose_grab_body_flat_slip = true;
@@ -1715,6 +1720,20 @@ namespace hsvr
         double wheel_distance_m = 0.55; // how far in front of your eyes it opens (m)
         double wheel_size_m = 0.50;     // its width (m)
         int wheel_pixels = 768;         // its layer's resolution (pixels; read when VR starts); the picture is the game's own wheel
+        // The live weapon tuning editor (tuner.hpp; Matthew 2026-12-22): tuner_input 1 = hold both stick clicks for
+        // tuner_open_hold_s to open or close a panel that edits the held weapon kind's pose_kind_* values live (written to this
+        // file). While it is open the sticks and A/B/X/Y go to the editor. 0 = off.
+        int tuner_input = 1;
+        double tuner_open_hold_s = 0.6;
+        double tuner_distance_m = 0.6;  // how far in front of your eyes it opens (m)
+        double tuner_left_m = 0.22;     // how far to the left of straight ahead (m), to keep your swings clear
+        double tuner_width_m = 0.40;    // its width (m)
+        // OFXR-Bridge's in-headset menu from the controllers (ofxr_menu.hpp; Matthew 2026-12-25): ofxr_menu_input 1 = hold both
+        // bumpers (not the triggers) for ofxr_menu_hold_s to open or close it. While it is open the right stick moves its
+        // pointer, A clicks, the left stick scrolls and B closes. Steam Frame controllers only. 0 = off (F10 as before).
+        int ofxr_menu_input = 1;
+        double ofxr_menu_hold_s = 0.5;
+        double ofxr_menu_pointer_speed = 900.0; // pointer speed at full stick (menu pixels a second; the menu is 1024 wide)
         // Slow motion: the game's SloMo key (F) toggles its slow motion (Slomo Timeline: time slows to 0.75..0.25 by his
         // Body Skill, stamina drains faster, it ends by itself at stamina 0.5 or consciousness 50). Control: 0 = off, 1 = a short tap (under kick_tap_s) of right A (since the
         // kick took the right stick click, 2026-12-07), 2 = right stick click (the old way).

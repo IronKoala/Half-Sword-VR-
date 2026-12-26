@@ -1,8 +1,8 @@
-﻿param(
+param(
   [Parameter(Mandatory = $true)][string]$List,     # one case a line: name|steps file|extra ini keys (k=v;k=v), '#' = comment
   [Parameter(Mandatory = $true)][string]$Dll,      # the test build's main.dll
   [string]$Master = "",                            # old way (no -Copy): backup tag, private\{main.dll,ini,save,settings}.bak-<tag> = what is installed now
-  [string]$Copy = "",                              # a test copy (new-testcopy.ps1, e.g. C:\HSTest\A): his install, ini and save are never touched
+  [string]$Copy = "",                              # a test copy (new-testcopy.ps1, e.g. C:\HalfSword\VR\tests\A): his install, ini and save are never touched
   [double]$MinFps = 65,                            # -Copy: a case whose game fell below this (Perf lines) counts as SLOW, not pass/fail
   [int]$MaxFps = 72,                               # -Copy: t.MaxFPS for the test game (72 = the headset's rate; 0 = no cap)
   [string]$Out = "",                               # results folder (default private\suite-<list name>-<UTC time>)
@@ -28,7 +28,7 @@
 # so a failure that only comes from sharing a launch shows up as "shared-only".
 $ErrorActionPreference = "Stop"
 . (Join-Path (Split-Path $MyInvocation.MyCommand.Path -Parent) "bg.ps1")
-$priv = "C:\Users\matth\Documents\Codex\HSVR-Private"
+$priv = "C:\HalfSword\VR\private"
 $userDir = ""
 if ($Copy) {
   # A test copy: its own game folder, mod folder and -UserDir (save and settings). Nothing of his is read
@@ -59,7 +59,7 @@ $files = @(
 function Get-CopyGames { @(Get-CimInstance Win32_Process | Where-Object { $_.Name -like "HalfswordUE5*" -and $_.ExecutablePath -and $_.ExecutablePath.StartsWith($game + "\", [StringComparison]::OrdinalIgnoreCase) }) }
 # His own game: a Half Sword that does not run from a test copy.
 # He is using the PC for games: his own Half Sword (not from a test copy) or SteamVR is running.
-function His-GameRuns { [bool](Get-CimInstance Win32_Process | Where-Object { $_.Name -like "vrserver*" -or $_.Name -like "vrcompositor*" -or ($_.Name -like "HalfswordUE5*" -and -not ($_.ExecutablePath -and $_.ExecutablePath -like "C:\HSTest\*")) }) }
+function His-GameRuns { [bool](Get-CimInstance Win32_Process | Where-Object { $_.Name -like "vrserver*" -or $_.Name -like "vrcompositor*" -or ($_.Name -like "HalfswordUE5*" -and -not ($_.ExecutablePath -and $_.ExecutablePath -like "C:\HalfSword\VR\tests\*")) }) }
 $vrGames = "HalfswordUE5*","SaintsAndSinners*","TWD*","Boneworks*","BONELAB*","VRChat*","Beat Saber*","HLA*","hlvr*","Pavlov*"
 $bad = @()
 foreach ($b in ($BadSpawn -split ";")) { if ($b -match "^\s*(-?\d+)\s*,\s*(-?\d+)\s*$") { $bad += , @([int]$matches[1], [int]$matches[2]) } }
@@ -143,15 +143,13 @@ function Assert-Alone {
       if ($p.ExecutablePath -and $p.ExecutablePath.StartsWith($game + "\", [StringComparison]::OrdinalIgnoreCase)) { throw "FOREIGN GAME in $game mid-run: pid $($p.ProcessId)" }
       # His own Half Sword (not from a test copy) stops the run before its next launch: while he plays, nothing runs (install/test
       # rule 1). 2026-12-11 13:27Z his game started during 57ijhu r4 and this kept launching test games for 12 more minutes.
-      # (A game's first moments can report no path (r5: another thread's C:\HSTest\pjl86y game read as his): the path comes from the
+      # (A game's first moments can report no path (r5: another thread's C:\HalfSword\VR\tests\pjl86y game read as his): the path comes from the
       # process or its command line, and a game with neither is looked at again on the next check rather than taken as his.)
       if ($p.Name -like "HalfSwordUE5*") {
         $path = $p.ExecutablePath
         if (-not $path) { $path = (Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue).Path }
         if (-not $path -and $p.CommandLine) { $path = ($p.CommandLine -replace '^\s*"?([^"]+?\.exe).*$', '$1') }
-        # Another test copy beside this one (C:\HalfSword\VR\tests\B while this runs A: Dec 21 another thread's run read as his) is not his.
-        $copiesRoot = (Split-Path $Copy -Parent).TrimEnd('\') + "\*"
-        if ($path -and -not ($path -like "C:\HSTest\*") -and -not ($path -like $copiesRoot)) { throw "HIS GAME started mid-run: $($p.Name) pid $($p.ProcessId) ($path); stopping" }
+        if ($path -and -not ($path -like "C:\HalfSword\VR\tests\*")) { throw "HIS GAME started mid-run: $($p.Name) pid $($p.ProcessId) ($path); stopping" }
       }
       continue
     }

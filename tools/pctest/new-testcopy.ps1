@@ -1,6 +1,6 @@
 param(
   [Parameter(Mandatory = $true)][string]$Name,   # A, B, C ...: one copy per test instance
-  [string]$Root = "C:\HSTest",
+  [string]$Root = "C:\HalfSword\VR\tests",
   [switch]$Refresh,                              # copy his mod folder, save and settings again (after an install or a game update)
   [switch]$Away                                  # he said he is away: SteamVR left open does not stop it (his Half Sword still does)
 )
