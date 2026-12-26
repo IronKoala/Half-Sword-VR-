@@ -18,7 +18,7 @@
 7.0:hsvr.arm_floor 45 -15 15
 8.0:hsvr.arm_floor 45 25 15
 9.0:hsvr.arm_floor 45 -15 15
-10.0:hsvr.expect burn_int < 40 4 s of dragging it on the floor (burned)
+10.0:hsvr.expect burn_int < 5 4 s of dragging it on the floor (burned)
 10.0:hsvr.expect stamina > 90 the bar stays up
 10.1:hsvr.squeeze 1 0
 11.0:quit

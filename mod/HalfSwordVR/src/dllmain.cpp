@@ -16342,7 +16342,34 @@ namespace
         }
         return bone;
     }
-    // Loose armour's bodies are filled hulls: a breastplate worn at 7.4 kg is 35 kg loose (its bodies run at scale 1, not the game's Mass Scale 0.25), and
+    // Which body of a many-bodied piece a grab with no bone name joined: the engine takes its own root body (the first its physics asset
+    // lists), not always the lowest bone. A breastplate's hung 32-35 cm under the hand at any weight: the spot was measured on spine_02 while
+    // the joint held a body higher up (2026-12-26). The joint puts its point on that body in your hand, so it is the body whose point is nearest.
+    FName grab_latched_body(int side, UObject* pawn, UObject* comp, FName bone)
+    {
+        const FName low = grab_body_bone(comp, bone);
+        if (low == bone) return bone;
+        UObject* joint = object_property(pawn, side == 0 ? STR("PhysicsConstraint L Hand") : STR("PhysicsConstraint R Hand"));
+        UObject* mesh = object_property(pawn, STR("Mesh"));
+        if (!joint || !mesh) return low;
+        const std::string hand = side == 0 ? "hand_l" : "hand_r";
+        const hsvr::Vec3 hp = socket_location(mesh, bone_fname(hand));
+        const hsvr::Quat hq = socket_rotation(mesh, bone_fname(hand));
+        FName best = low;
+        double best_cm = 1e9;
+        std::wstring all;
+        for (const FName& b : physics_body_bones(comp))
+        {
+            LatchPoints lp;
+            if (!(body_part_mass(comp, b) > 0.0) || !latch_points(joint, comp, b, lp)) continue;
+            const double cm = length(hp + hq.rotate(lp.pos1) - lp.held);
+            all += (all.empty() ? STR("") : STR(", ")) + b.ToString() + STR(" ") + std::to_wstring((int)std::lround(cm));
+            if (cm < best_cm) best_cm = cm, best = b;
+        }
+        HSVR_LOG("Object grab: no bone named; its bodies' points from the hand's (cm, in the asset's order): %ls -> %ls", all.c_str(), best.ToString().c_str());
+        return best;
+    }
+    // Loose armour's bodies are filled hulls: a breastplate worn at 9.2 kg is 35 kg loose (its bodies run at scale 1, not the game's Mass Scale 0.25), and
     // "it's a lot heavier than usual and it's difficult to move around" (Matthew 2026-12-26). Once in your hand it weighs what the game
     // counts for it when worn (its Bone Weights, which Recalculate Weight adds onto Overall Weight).
     void armor_real_weight(UObject* comp)
@@ -18940,7 +18967,7 @@ namespace
                     if (!os.on || os.comp != og.component)
                     {
                         os = ObjSpring{};
-                        os.on = true, os.since = now, os.comp = og.component, os.bone = grab_body_bone(og.component, og.bone);
+                        os.on = true, os.since = now, os.comp = og.component, os.bone = grab_latched_body(side, pawn, og.component, og.bone);
                         armor_real_weight(og.component);
                         HSVR_LOG("Object grab: %s hand holds %ls bone %ls on the game's latch%s", hand, og.component->GetName().c_str(), os.bone.ToString().c_str(),
                                  os.bone == og.bone ? "" : " (the grab named no bone: its root body)");
@@ -27521,7 +27548,7 @@ namespace
         return hold == 2 && g_body_grab[side].on && g_body_grab[side].softened;
     }
     void object_stamina(int side, UObject* pawn, const hsvr::Config& cfg, UObject* comp, FName bone, const hsvr::Vec3& held, const hsvr::Vec3& want,
-                        const hsvr::Quat& hand_q, double mass, double cap_n, double pull_n);
+                        const hsvr::Quat& hand_q, double mass, double cap_n, double lift_n);
     void body_flat_spring(int side, UObject* pawn, const hsvr::Config& cfg, UObject* comp, FName bone, bool body)
     {
         using namespace hsvr;
@@ -27635,7 +27662,7 @@ namespace
         }
         if (!body && cfg.pose_stamina_objects)
             object_stamina(side, pawn, cfg, comp, bone, held, ctl_want, hq, whole, k_grip_t_healthy * (std::min)(1.0, arm) / (0.005 * 100.0),
-                           k * length(want - held) * 0.01);
+                           k * (std::max)(0.0, want.z - held.z) * 0.01);
         tgt = r0.inverse().rotate(x1 - want);
         for (const TCHAR* fn : {STR("SetLinearXLimit"), STR("SetLinearYLimit"), STR("SetLinearZLimit")})
         {
@@ -28179,7 +28206,7 @@ namespace
     // burned nothing. Charged like a weapon instead (pose_stamina_rigid): what a rigid grip would carry to move it as your controller does,
     // at most what his grip can pull (cap_n), half for each hand when both hold it.
     void object_stamina(int side, UObject* pawn, const hsvr::Config& cfg, UObject* comp, FName bone, const hsvr::Vec3& held, const hsvr::Vec3& want,
-                        const hsvr::Quat& hand_q, double mass, double cap_n, double pull_n)
+                        const hsvr::Quat& hand_q, double mass, double cap_n, double lift_n)
     {
         using namespace hsvr;
         ObjSpring& os = g_obj_spring[side];
@@ -28198,10 +28225,10 @@ namespace
         double share = l.force_n > cap_n && cap_n > 0.0 ? cap_n / l.force_n : 1.0;
         const bool both = obj_flat_spring_on(1 - side) && g_obj_spring[1 - side].comp == comp;
         if (both) share *= 0.5;
-        // What rests on the floor or hangs on a hinge isn't lifted: the charge goes by how much of its weight his arm's spring pulls with
+        // What rests on the floor or hangs on a hinge isn't lifted: the charge goes by how much of its weight his arm's spring pulls up with
         // (hanging free it stretches until it carries all of it).
         const double now = now_seconds(), w = mass * 9.81 * (both ? 0.5 : 1.0);
-        const double part = std::clamp(pull_n / (std::max)(1.0, w), 0.0, 1.0);
+        const double part = std::clamp(lift_n / (std::max)(1.0, w), 0.0, 1.0);
         os.carried += (part - os.carried) * (os.carried_t < 0.0 ? 1.0 : 1.0 - std::exp(-(now - os.carried_t) / 0.15));
         os.carried_t = now;
         share *= os.carried;
