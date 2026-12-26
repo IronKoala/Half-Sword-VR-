@@ -1003,6 +1003,7 @@ namespace hsvr
         num("pose_grab_flat_reach_k", c.pose_grab_flat_reach_k);
         flag("pose_grab_flat_reach_object", c.pose_grab_flat_reach_object);
         flag("pose_stamina_objects", c.pose_stamina_objects);
+        flag("pose_armor_real_weight", c.pose_armor_real_weight);
         flag("pose_grab_flat_wrist", c.pose_grab_flat_wrist);
         num("pose_grab_flat_wrist_nm", c.pose_grab_flat_wrist_nm);
         flag("pose_grab_body_flat_slip", c.pose_grab_body_flat_slip);

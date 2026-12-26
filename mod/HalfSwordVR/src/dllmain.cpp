@@ -27,6 +27,7 @@
 #include <unordered_set>
 #include <unordered_map>
 #include <string>
+#include <set>
 #include <vector>
 
 #include <DynamicOutput/DynamicOutput.hpp>
@@ -13710,6 +13711,12 @@ namespace
         std::vector<Other> others;         // the wearer's collision it starts in
         std::vector<UObject*> joints;      // no-collide pairs
         double since = -1.0, last_log = -1.0;
+        // A piece of several bodies (a breastplate: 8): a pair switches off only its root body, so the others went on colliding with him and
+        // the plate stuck round his body while his hand moved away (50-130 cm off the controller, 2026-12-26). Those pieces don't answer
+        // the channels of his collision until every body is off him; what they answered before is kept here.
+        struct Muted { UObject* part; uint8_t channel, was; };
+        std::vector<Muted> muted;
+        std::vector<std::pair<UObject*, FName>> bodies; // the bodies of those pieces
     };
     TakeOff g_take_off[2];
     std::atomic<double> g_take_far[2] = {0.0, 0.0}; // test: worst palm-to-piece gap 0.5-2.5 s after a take-off (cm)
@@ -13720,12 +13727,36 @@ namespace
             t.joints.erase(std::remove_if(t.joints.begin(), t.joints.end(), [](UObject* o) { return gone(o); }), t.joints.end());
             if (gone(t.piece) || gone(t.owner) || gone(t.comp)) t.piece = t.owner = t.comp = nullptr;
             t.parts.erase(std::remove_if(t.parts.begin(), t.parts.end(), [](UObject* o) { return gone(o); }), t.parts.end());
+            t.muted.erase(std::remove_if(t.muted.begin(), t.muted.end(), [](const TakeOff::Muted& m) { return gone(m.part); }), t.muted.end());
+            t.bodies.erase(std::remove_if(t.bodies.begin(), t.bodies.end(), [](const auto& q) { return gone(q.first); }), t.bodies.end());
             t.others.erase(std::remove_if(t.others.begin(), t.others.end(), [](const TakeOff::Other& o) { return gone(o.comp); }), t.others.end());
         }
     });
+    void take_off_channel(UObject* part, uint8_t channel, uint8_t response)
+    {
+        Call r(part, STR("SetCollisionResponseToChannel"));
+        r.byte(STR("Channel"), channel);
+        r.byte(STR("NewResponse"), response);
+        r.run();
+    }
+    // Any body of a many-bodied piece still within 35 cm (centre to centre) of his trunk or legs?
+    bool take_off_round_him(const TakeOff& t)
+    {
+        UObject* omesh = t.owner && object_alive(t.owner) ? object_property(t.owner, STR("Mesh")) : nullptr;
+        if (!omesh) return false;
+        for (const char* n : {"pelvis", "spine_03", "spine_05", "head", "thigh_l", "thigh_r", "calf_l", "calf_r"})
+        {
+            const hsvr::Vec3 at = socket_location(omesh, bone_fname(n));
+            for (const auto& q : t.bodies)
+                if (object_alive(q.first) && length(socket_location(q.first, q.second) - at) < 35.0) return true;
+        }
+        return false;
+    }
     void take_off_end(int side, const char* why)
     {
         TakeOff& t = g_take_off[side];
+        for (const TakeOff::Muted& m : t.muted)
+            if (m.part && !gone(m.part) && object_alive(m.part)) take_off_channel(m.part, m.channel, m.was);
         for (UObject* j : t.joints)
             if (j && !gone(j) && object_alive(j))
             {
@@ -13806,6 +13837,35 @@ namespace
                 for (UObject* p : t.parts)
                     for (const TakeOff::Other& o : t.others)
                         if (UObject* j = no_collision_pair(pawn, cls, p, o.comp, o.bone)) t.joints.push_back(j), ++n;
+        if (cfg.armor_take_ignore)
+            for (UObject* p : t.parts)
+            {
+                if (!func_chain(p, STR("SetAllMassScale"))) continue; // a static mesh: one body, its pairs do it
+                std::vector<FName> bones = physics_body_bones(p);
+                if (bones.size() < 2) continue;
+                for (const FName& b : bones) t.bodies.push_back({p, b});
+                std::set<uint8_t> channels;
+                for (const TakeOff::Other& o : t.others)
+                {
+                    Call ot(o.comp, STR("GetCollisionObjectType"));
+                    if (!ot.run()) continue;
+                    FProperty* rv = ot.param(STR("ReturnValue"));
+                    uint8_t ch = rv ? *(ot.buffer.data() + rv->GetOffset_Internal()) : 0;
+                    if (ch > 1) channels.insert(ch); // never the world's (0 static, 1 dynamic)
+                }
+                for (uint8_t ch : channels)
+                {
+                    Call rd(p, STR("GetCollisionResponseToChannel"));
+                    rd.byte(STR("Channel"), ch);
+                    if (!rd.run()) continue;
+                    FProperty* rv = rd.param(STR("ReturnValue"));
+                    uint8_t was = rv ? *(rd.buffer.data() + rv->GetOffset_Internal()) : 0;
+                    if (was != 2) continue;
+                    t.muted.push_back({p, ch, was});
+                    take_off_channel(p, ch, 0);
+                }
+            }
+        if (!t.muted.empty()) HSVR_LOG("Armour: the piece has %zu bodies: it passes through people (%zu channel(s)) until it is off him", t.bodies.size(), t.muted.size());
         HSVR_LOG("Armour: %s hand's taken-off %ls: %zu part(s) of it, %zu of the wearer's bodies/pieces; %d no-collide pair(s) until it is clear (armor_take_ignore %d)",
                  side == 0 ? "left" : "right", piece->GetName().c_str(), t.parts.size(), t.others.size(), n, (int)cfg.armor_take_ignore);
     }
@@ -13871,7 +13931,7 @@ namespace
         if (logging)
             HSVR_LOG("Armour: %s hand's taken-off %ls %.1f s on: %.1f cm from the palm (held %d); nearest of the wearer %ls %.1f cm; touching: %ls", side == 0 ? "left" : "right",
                      t.piece->GetName().c_str(), age, palm_gap, (int)held, nearest_what.c_str(), nearest < 1e8 ? nearest : -1.0, touching.empty() ? STR("nothing") : touching.c_str());
-        if (!t.joints.empty())
+        if (!t.joints.empty() && !(!t.muted.empty() && age < 15.0 && take_off_round_him(t)))
         {
             if (nearest > cfg.pose_drop_ignore_clear_cm)
             {
@@ -16233,6 +16293,7 @@ namespace
         FName bone;
         bool seated = false;
         hsvr::Quat rel; // the object's turn in his hand when he took it (pose_stamina_objects)
+        double carried = 0.0, carried_t = -1.0; // the share of its weight his arm carries, 0..1 (smoothed 0.15 s)
     };
     ObjSpring g_obj_spring[2];
     bool obj_flat_spring_on(int side) { return g_obj_spring[side].on && g_obj_spring[side].softened && g_obj_spring[side].comp; }
@@ -16280,6 +16341,58 @@ namespace
             if (p.ReturnValue != FName() && body_part_mass(comp, p.ReturnValue) > 0.0) return p.ReturnValue;
         }
         return bone;
+    }
+    // Which body of a many-bodied piece a grab with no bone name joined: the engine takes its own root body (the first its physics asset
+    // lists), not always the lowest bone. A breastplate's hung 32-35 cm under the hand at any weight: the spot was measured on spine_02 while
+    // the joint held a body higher up (2026-12-26). The joint puts its point on that body in your hand, so it is the body whose point is nearest.
+    FName grab_latched_body(int side, UObject* pawn, UObject* comp, FName bone)
+    {
+        const FName low = grab_body_bone(comp, bone);
+        if (low == bone) return bone;
+        UObject* joint = object_property(pawn, side == 0 ? STR("PhysicsConstraint L Hand") : STR("PhysicsConstraint R Hand"));
+        UObject* mesh = object_property(pawn, STR("Mesh"));
+        if (!joint || !mesh) return low;
+        const std::string hand = side == 0 ? "hand_l" : "hand_r";
+        const hsvr::Vec3 hp = socket_location(mesh, bone_fname(hand));
+        const hsvr::Quat hq = socket_rotation(mesh, bone_fname(hand));
+        FName best = low;
+        double best_cm = 1e9;
+        std::wstring all;
+        for (const FName& b : physics_body_bones(comp))
+        {
+            LatchPoints lp;
+            if (!(body_part_mass(comp, b) > 0.0) || !latch_points(joint, comp, b, lp)) continue;
+            const double cm = length(hp + hq.rotate(lp.pos1) - lp.held);
+            all += (all.empty() ? STR("") : STR(", ")) + b.ToString() + STR(" ") + std::to_wstring((int)std::lround(cm));
+            if (cm < best_cm) best_cm = cm, best = b;
+        }
+        HSVR_LOG("Object grab: no bone named; its bodies' points from the hand's (cm, in the asset's order): %ls -> %ls", all.c_str(), best.ToString().c_str());
+        return best;
+    }
+    // Loose armour's bodies are filled hulls: a breastplate worn at 9.2 kg is 35 kg loose (its bodies run at scale 1, not the game's Mass Scale 0.25), and
+    // "it's a lot heavier than usual and it's difficult to move around" (Matthew 2026-12-26). Once in your hand it weighs what the game
+    // counts for it when worn (its Bone Weights, which Recalculate Weight adds onto Overall Weight).
+    void armor_real_weight(UObject* comp)
+    {
+        if (!hsvr::config().pose_armor_real_weight || !func_chain(comp, STR("SetAllMassScale"))) return;
+        Call oc(comp, STR("GetOwner"));
+        oc.run();
+        UObject* piece = oc.object_result();
+        if (!piece || !is_a(piece, STR("BP_Armor_Master_C")) || !func_chain(piece, STR("Recalculate Weight"))) return;
+        set_variable(piece, STR("Overall Weight"), 0.0, nullptr, nullptr);
+        Call(piece, STR("Recalculate Weight")).run();
+        const double worn = read_number_variable(piece, STR("Overall Weight")), loose = body_part_mass(comp, FName());
+        if (!(worn > 0.1) || !(loose > worn * 1.05)) return;
+        // Its bodies often run at scale 1, not the game's 0.25 (35.2 kg loose at 1), so the scale is set to 1 and measured, not read.
+        auto set_scale = [&](double k) {
+            Call ms(comp, STR("SetAllMassScale"));
+            ms.number(STR("InMassScale"), k);
+            ms.run();
+        };
+        set_scale(1.0);
+        const double full = body_part_mass(comp, FName());
+        if (full > 0.0) set_scale(worn / full);
+        HSVR_LOG("Armour: %ls in your hand: %.1f kg loose, %.1f kg worn; now %.1f kg", piece->GetName().c_str(), loose, worn, body_part_mass(comp, FName()));
     }
     bool disarm_active(int side);
     bool bone_parent_axis(UObject* mesh, const char* bone_text, hsvr::Vec3& axis);
@@ -18854,7 +18967,8 @@ namespace
                     if (!os.on || os.comp != og.component)
                     {
                         os = ObjSpring{};
-                        os.on = true, os.since = now, os.comp = og.component, os.bone = grab_body_bone(og.component, og.bone);
+                        os.on = true, os.since = now, os.comp = og.component, os.bone = grab_latched_body(side, pawn, og.component, og.bone);
+                        armor_real_weight(og.component);
                         HSVR_LOG("Object grab: %s hand holds %ls bone %ls on the game's latch%s", hand, og.component->GetName().c_str(), os.bone.ToString().c_str(),
                                  os.bone == og.bone ? "" : " (the grab named no bone: its root body)");
                     }
@@ -27434,7 +27548,7 @@ namespace
         return hold == 2 && g_body_grab[side].on && g_body_grab[side].softened;
     }
     void object_stamina(int side, UObject* pawn, const hsvr::Config& cfg, UObject* comp, FName bone, const hsvr::Vec3& held, const hsvr::Vec3& want,
-                        const hsvr::Quat& hand_q, double mass, double cap_n);
+                        const hsvr::Quat& hand_q, double mass, double cap_n, double lift_n);
     void body_flat_spring(int side, UObject* pawn, const hsvr::Config& cfg, UObject* comp, FName bone, bool body)
     {
         using namespace hsvr;
@@ -27547,7 +27661,8 @@ namespace
             want = want + normalized(sh - held) * shift;
         }
         if (!body && cfg.pose_stamina_objects)
-            object_stamina(side, pawn, cfg, comp, bone, held, ctl_want, hq, whole, k_grip_t_healthy * (std::min)(1.0, arm) / (0.005 * 100.0));
+            object_stamina(side, pawn, cfg, comp, bone, held, ctl_want, hq, whole, k_grip_t_healthy * (std::min)(1.0, arm) / (0.005 * 100.0),
+                           k * (std::max)(0.0, want.z - held.z) * 0.01);
         tgt = r0.inverse().rotate(x1 - want);
         for (const TCHAR* fn : {STR("SetLinearXLimit"), STR("SetLinearYLimit"), STR("SetLinearZLimit")})
         {
@@ -27642,9 +27757,9 @@ namespace
             else
                 HSVR_LOG("Object grab: %s hand on flat's arm spring: %.0f N/m (x%.2f arm, size x%.2f), damping %.0f N s/m; %ls %.2f kg, with what it is built onto %.1f kg "
                          "(weight %.0f N -> %.0f cm sag on this hand alone); his hand %.1f cm (down %.1f) off your controller; held spot %.1f cm past his reach; "
-                         "his drawn hand's latch point %.1f cm off the held spot",
+                         "his drawn hand's latch point %.1f cm off the held spot; his arm carries %.0f%% of its weight (stamina)",
                          L ? "left" : "right", k, arm, body_size_factor(pawn), c, comp->GetName().c_str(), m_bone, whole, whole * 9.81,
-                         whole * 9.81 / (std::max)(1.0, k) * 100.0, length(g.ctl_p - hp), g.ctl_p.z - hp.z, past, length(x1 - held));
+                         whole * 9.81 / (std::max)(1.0, k) * 100.0, length(g.ctl_p - hp), g.ctl_p.z - hp.z, past, length(x1 - held), g_obj_spring[side].carried * 100.0);
         }
     }
     // What one of the hold's joints carries, as GetConstraintForce gives it (the game's own unit: an impulse per physics substep,
@@ -28091,7 +28206,7 @@ namespace
     // burned nothing. Charged like a weapon instead (pose_stamina_rigid): what a rigid grip would carry to move it as your controller does,
     // at most what his grip can pull (cap_n), half for each hand when both hold it.
     void object_stamina(int side, UObject* pawn, const hsvr::Config& cfg, UObject* comp, FName bone, const hsvr::Vec3& held, const hsvr::Vec3& want,
-                        const hsvr::Quat& hand_q, double mass, double cap_n)
+                        const hsvr::Quat& hand_q, double mass, double cap_n, double lift_n)
     {
         using namespace hsvr;
         ObjSpring& os = g_obj_spring[side];
@@ -28108,7 +28223,15 @@ namespace
         rigid_grip_load(side, -1, comp, comp, mass, grip_l, com_l, want - tq.rotate(grip_l), tq);
         JointLoad& l = g_rigid_load[side];
         double share = l.force_n > cap_n && cap_n > 0.0 ? cap_n / l.force_n : 1.0;
-        if (obj_flat_spring_on(1 - side) && g_obj_spring[1 - side].comp == comp) share *= 0.5;
+        const bool both = obj_flat_spring_on(1 - side) && g_obj_spring[1 - side].comp == comp;
+        if (both) share *= 0.5;
+        // What rests on the floor or hangs on a hinge isn't lifted: the charge goes by how much of its weight his arm's spring pulls up with
+        // (hanging free it stretches until it carries all of it).
+        const double now = now_seconds(), w = mass * 9.81 * (both ? 0.5 : 1.0);
+        const double part = std::clamp(lift_n / (std::max)(1.0, w), 0.0, 1.0);
+        os.carried += (part - os.carried) * (os.carried_t < 0.0 ? 1.0 : 1.0 - std::exp(-(now - os.carried_t) / 0.15));
+        os.carried_t = now;
+        share *= os.carried;
         l.lin *= share, l.ang *= share, l.force_n *= share, l.torque_nm *= share;
         drain_stamina_flat(side, pawn, comp, cfg);
     }

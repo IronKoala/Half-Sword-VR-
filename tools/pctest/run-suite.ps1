@@ -14,6 +14,8 @@ param(
   [ValidateSet("offscreen", "min", "shown")][string]$Window = "offscreen",  # the game's window: never shown (-RenderOffScreen; it still
                                                    # renders), minimized without the keyboard, or shown without the keyboard (docs/pctest.md, "Focus")
   [string]$GameArgs = ""                           # more arguments for the game (experiments, e.g. -nullrhi)
+  ,[switch]$KeepPriority                           # the test game stays at normal priority though SteamVR runs (SteamVR idle, nobody playing: other
+                                                   # builds on the PC starved a below-normal game to 0-50 fps, Dec 26). His own Half Sword still lowers it.
   ,[string]$BaseIni = ""                           # every case's ini starts from this file (e.g. his installed HalfSwordVR.ini, read only) instead of
                                                    # the copy's own: a copy's ini drifts (Dec 13: copies B/C/F had no kind tuning, B/F swing cap 1 vs
                                                    # his 0.8), so a weight round measured a hold he doesn't play. A snapshot goes to <Out>\base.ini.
@@ -305,7 +307,7 @@ function Run-Launch($group, [string]$run) {
       $where = $m.Groups[1].Value.Trim()
       if (-not $where.StartsWith($userDir + "\", [StringComparison]::OrdinalIgnoreCase)) { throw "the test game saves in '$where', not in ${userDir}: stopped before anything ran" }
       # While he plays, his game gets the processor first.
-      if (His-GameRuns) { foreach ($p in @(Get-MineAlive)) { try { $p.PriorityClass = "BelowNormal" } catch {} } }
+      if ($(if ($KeepPriority) { @(Get-CimInstance Win32_Process | Where-Object { $_.Name -like "HalfswordUE5*" -and -not ($_.ExecutablePath -and $_.ExecutablePath -like "C:\HalfSword\VR\tests\*") }).Count -gt 0 } else { His-GameRuns })) { foreach ($p in @(Get-MineAlive)) { try { $p.PriorityClass = "BelowNormal" } catch {} } }
     }
     $at = Wait-Log "TestRoom: \d+ passive foe" 0 150
     if ($at -lt 0) { throw "no test room after 150 s" }
