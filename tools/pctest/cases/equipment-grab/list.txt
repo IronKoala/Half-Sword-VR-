@@ -1,0 +1,3 @@
+# Your own armour off into your hand (Matthew 2026-12-26)
+off_helmet|steps-off_helmet.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+off_breastplate|steps-off_breastplate.txt|test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar

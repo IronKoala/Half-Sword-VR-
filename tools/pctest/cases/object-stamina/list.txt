@@ -1,0 +1,4 @@
+# A loose object in the hand tires and trains him as a weapon does (pose_stamina_objects), Matthew 2026-12-26
+stone|steps-stone.txt|test_room_foes=1
+# (the setting off, for comparison; its burn checks fail on purpose) stone_off|steps-stone.txt|test_room_foes=1;pose_stamina_objects=0
+rock1|steps-rock1.txt|test_room_foes=1

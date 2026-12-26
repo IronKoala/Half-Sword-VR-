@@ -7286,6 +7286,7 @@ namespace
     double g_swing_v[2] = {0.0, 0.0};
     FProperty* g_swing_proxy = nullptr;
     bool g_swing_looked = false;
+    bool obj_flat_spring_on(int side);
     void swing_speed_before_tick(UObject* pawn)
     {
         using namespace hsvr;
@@ -7380,6 +7381,8 @@ namespace
             else g_swing_v[side] = 0.0;
             g_swing_rel[side] = rel;
             bool holds = object_property(pawn, side == 0 ? STR("Weapon L") : STR("Weapon R")) != nullptr;
+            // A loose object in the hand swings too: Matthew's 46 kg cellar stone left Aim Swing Speed at 0 however he swung it (2026-12-26).
+            if (cfg.pose_stamina_objects && obj_flat_spring_on(side)) holds = true;
             g_swing_holds[side] = holds && g_pose.hand_valid[side] && !body_jumped;
             if (holds) fastest = (std::max)(fastest, g_swing_v[side]), any_holds = true;
         }
@@ -15986,6 +15989,8 @@ namespace
         double since = -1.0, soft_at = -1.0, far_since = -1.0, far_base = -1.0, last_log = -10.0;
         UObject* comp = nullptr;
         FName bone;
+        bool seated = false;
+        hsvr::Quat rel; // the object's turn in his hand when he took it (pose_stamina_objects)
     };
     ObjSpring g_obj_spring[2];
     bool obj_flat_spring_on(int side) { return g_obj_spring[side].on && g_obj_spring[side].softened && g_obj_spring[side].comp; }
@@ -16012,6 +16017,27 @@ namespace
         out.r0 = (bq * quat_from_axes(px, py, cross(px, py))).normalized();
         out.held = socket_location(comp, bone) + bq.rotate(pos2);
         return std::isfinite(out.held.x);
+    }
+    // The bone a grab with no bone name is on. Taking your own armour or helmet off, the game joins your hand to the piece's skeletal mesh
+    // with no bone, and the engine then uses its root body: the first bone, parents first, that has a body (a helmet's Head). Read as "no
+    // bone", the held spot was measured from the mesh's origin at his feet, 166 cm off, and his arm was pulled there, up to 133 cm off your
+    // controller: "when I try to take my helmet off, my arm disappears" (playtest 2026-12-26).
+    FName grab_body_bone(UObject* comp, FName bone)
+    {
+        if (!comp || bone != FName() || !func_chain(comp, STR("GetBoneMass"))) return bone;
+        UFunction* num_fn = func_chain(comp, STR("GetNumBones"));
+        UFunction* name_fn = func_chain(comp, STR("GetBoneName"));
+        if (!num_fn || !name_fn) return bone; // a static mesh: its one body is at its origin
+        NumBonesParams count{};
+        comp->ProcessEvent(num_fn, &count);
+        for (int32_t i = 0; i < count.ReturnValue && i < 400; ++i)
+        {
+            BoneNameParams p{};
+            p.BoneIndex = i;
+            comp->ProcessEvent(name_fn, &p);
+            if (p.ReturnValue != FName() && body_part_mass(comp, p.ReturnValue) > 0.0) return p.ReturnValue;
+        }
+        return bone;
     }
     bool disarm_active(int side);
     bool bone_parent_axis(UObject* mesh, const char* bone_text, hsvr::Vec3& axis);
@@ -18586,8 +18612,9 @@ namespace
                     if (!os.on || os.comp != og.component)
                     {
                         os = ObjSpring{};
-                        os.on = true, os.since = now, os.comp = og.component, os.bone = og.bone;
-                        HSVR_LOG("Object grab: %s hand holds %ls bone %ls on the game's latch", hand, og.component->GetName().c_str(), og.bone.ToString().c_str());
+                        os.on = true, os.since = now, os.comp = og.component, os.bone = grab_body_bone(og.component, og.bone);
+                        HSVR_LOG("Object grab: %s hand holds %ls bone %ls on the game's latch%s", hand, og.component->GetName().c_str(), os.bone.ToString().c_str(),
+                                 os.bone == og.bone ? "" : " (the grab named no bone: its root body)");
                     }
                     UObject* joint = object_property(pawn, L ? STR("PhysicsConstraint L Hand") : STR("PhysicsConstraint R Hand"));
                     // At once, not after the game's 0.2 s reel as a body: the reel's locked joint on his posed hand caught a 15.5 kg board
@@ -27164,6 +27191,8 @@ namespace
         int hold = g_body_hold_test.load() != -99 ? g_body_hold_test.load() : hsvr::config().pose_grab_body_hold;
         return hold == 2 && g_body_grab[side].on && g_body_grab[side].softened;
     }
+    void object_stamina(int side, UObject* pawn, const hsvr::Config& cfg, UObject* comp, FName bone, const hsvr::Vec3& held, const hsvr::Vec3& want,
+                        const hsvr::Quat& hand_q, double mass, double cap_n);
     void body_flat_spring(int side, UObject* pawn, const hsvr::Config& cfg, UObject* comp, FName bone, bool body)
     {
         using namespace hsvr;
@@ -27182,6 +27211,7 @@ namespace
         Quat hq = socket_rotation(mesh, bone_fname("hand" + sx));
         Vec3 x1 = hp + hq.rotate(pos1);                                                       // the joint's point on his drawn hand
         Vec3 want = g.ctl_t > 0.0 && now - g.ctl_t < 0.2 ? g.ctl_p + g.ctl_q.rotate(pos1) : x1; // ... where your controller puts it
+        const Vec3 ctl_want = want;
         const Quat r0 = lp.r0;
         // Past his reach: flat's straight arm holds the body at its end (its joints, not its drives). A stiff spring on what hangs past
         // his reach from his shoulder (pose_grab_flat_reach_k), folded into the anchor: want += toward the shoulder x (k_reach / k) x past.
@@ -27230,6 +27260,9 @@ namespace
             m_bone = body_part_mass(comp, bone);
             if (!(m_bone > 0.0 && m_bone < 2000.0)) m_bone = 0.0;
             whole = m_bone;
+            // A piece of armour is several bodies on one mesh (a breastplate: 4.4-9.8 kg a piece, 38.5 kg in all): all of it hangs on his hand.
+            double all = bone != FName() ? body_part_mass(comp, FName()) : 0.0;
+            if (all > whole && all < 2000.0) whole = all;
             Call oc(comp, STR("GetOwner"));
             oc.run();
             if (UObject* owner = oc.object_result())
@@ -27271,6 +27304,8 @@ namespace
                 shift = (std::max)(shift, (std::min)(pull, c / (3.0 * tick) * past * 0.01) / k * 100.0);
             want = want + normalized(sh - held) * shift;
         }
+        if (!body && cfg.pose_stamina_objects)
+            object_stamina(side, pawn, cfg, comp, bone, held, ctl_want, hq, whole, k_grip_t_healthy * (std::min)(1.0, arm) / (0.005 * 100.0));
         tgt = r0.inverse().rotate(x1 - want);
         for (const TCHAR* fn : {STR("SetLinearXLimit"), STR("SetLinearYLimit"), STR("SetLinearZLimit")})
         {
@@ -27750,7 +27785,7 @@ namespace
         // The game's Muscle Rate rule (strength above) orders sizes the way flat does.
         double gain = fist || cfg.pose_stamina_game_rule ? 1.0 : (std::max)(1.0, g_flat_gain[side]);
         double game = (l.lin + l.ang) / gain * sel * strength * tw;
-        TierLoad tl = fist || cfg.pose_stamina_game_rule ? TierLoad{} : tier_load(pawn, weapon, cfg); // (old rule: a weapon above his tier tires him faster)
+        TierLoad tl = fist || cfg.pose_stamina_game_rule || weapon == g_obj_spring[side].comp ? TierLoad{} : tier_load(pawn, weapon, cfg); // (old rule: a weapon above his tier tires him faster)
         // The swing cap's own slowdown (pose_swing_cap_scale under 1, Matthew 2026-12-10 "20% under flat"; its cold term, 885fjl; its
         // stamina term, Matthew 2026-12-10 13:34Z) is a feel choice, not a weaker arm: a swing at it should cost what flat's arm pays at
         // flat's speed (Matthew 2026-12-11: "The stamina system should accommodate the new swing cap system"; 2026-12-12 "Burn like
@@ -27807,6 +27842,34 @@ namespace
 
 
 
+
+    // pose_stamina_objects: "I'm not certain how I can swing the cinder block around to gain muscle in VR. It doesn't appear to be burning my
+    // stamina" (Matthew 2026-12-26). The game trains him by stamina burn, and burn comes from the load on his hand's joint, mostly its
+    // turning part, kept only from 10 up. The soft wrist objects hang on here carries almost no turning load (46 kg stone: about 5), so it
+    // burned nothing. Charged like a weapon instead (pose_stamina_rigid): what a rigid grip would carry to move it as your controller does,
+    // at most what his grip can pull (cap_n), half for each hand when both hold it.
+    void object_stamina(int side, UObject* pawn, const hsvr::Config& cfg, UObject* comp, FName bone, const hsvr::Vec3& held, const hsvr::Vec3& want,
+                        const hsvr::Quat& hand_q, double mass, double cap_n)
+    {
+        using namespace hsvr;
+        ObjSpring& os = g_obj_spring[side];
+        const Vec3 bp = socket_location(comp, bone);
+        const Quat bq = socket_rotation(comp, bone);
+        if (!os.seated) os.seated = true, os.rel = (hand_q.inverse() * bq).normalized();
+        Call cm(comp, STR("GetCenterOfMass"));
+        cm.name(STR("BoneName"), bone);
+        if (!cm.run()) return;
+        const Quat bi = bq.inverse();
+        const Vec3 com_l = bi.rotate(cm.vec() - bp), grip_l = bi.rotate(held - bp);
+        const WrapGrab& g = g_wrap[side];
+        const Quat tq = ((g.ctl_t > 0.0 && now_seconds() - g.ctl_t < 0.2 ? g.ctl_q : hand_q) * os.rel).normalized();
+        rigid_grip_load(side, -1, comp, comp, mass, grip_l, com_l, want - tq.rotate(grip_l), tq);
+        JointLoad& l = g_rigid_load[side];
+        double share = l.force_n > cap_n && cap_n > 0.0 ? cap_n / l.force_n : 1.0;
+        if (obj_flat_spring_on(1 - side) && g_obj_spring[1 - side].comp == comp) share *= 0.5;
+        l.lin *= share, l.ang *= share, l.force_n *= share, l.torque_nm *= share;
+        drain_stamina_flat(side, pawn, comp, cfg);
+    }
 
     // Swing speed cap. The flat game's own arm moves a weapon's grip at most V x (1 + 0.05 x Muscle Rate) / (1 + m / M) and turns it
     // at most W x (1 + 0.11 x Muscle Rate) / (1 + (I / I0)^0.4), with m the weapon's mass, I its inertia about the game's grip,
@@ -47166,7 +47229,8 @@ namespace
         else if (w == "mount_rides_l" || w == "mount_rides_r") value = g_mount_ride[w.back() == 'l' ? 0 : 1].t; // drawn forearm on it, 0..1
         else if (w == "food") value = read_number_variable(pawn, STR("Nutrients Due"));
         else if (w == "liquid") value = read_number_variable(pawn, STR("Body Liquid"));
-        else if (w == "burn_int") value = g_burn_int;
+        else if (w == "burn_int" || w == "growth_due_e6" || w == "aim_swing") // growth_due: muscle earned, not yet added (one branch: compiler limit)
+            value = w == "burn_int" ? g_burn_int : w == "aim_swing" ? read_number_variable(pawn, STR("Aim Swing Speed")) : 1e6 * read_number_variable(pawn, STR("Muscle Growth Due"));
         else if (w == "burn_max") value = g_burn_max;
         else if (w == "cap_slow_r") value = g_swing_cap_slow[1]; // the swing cap's own terms' actual slowdown (scale x cold x stamina), right hand (1 = none)
         else if (w == "game_aim_x" || w == "game_aim_y" || w == "game_aim_len")
