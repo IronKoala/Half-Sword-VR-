@@ -1,0 +1,65 @@
+# Light pavise strapped on the right forearm: it sits in one place, hand open, closed on its handle, let go, gripped again with the
+# wrist rolled either way (Matthew 2026-12-26: "whenever I go to grip, the Pavis moves like closer to my forearm. And then when I
+# let go, it moves away ... The position that it sits in ... when I grab the handle ... that's the position I want it to stay at
+# always"). mount_slide = its place off the strap's own (cm), mount_off = the shield off its place, mount_snap_cm = its biggest
+# one-tick move on the forearm since the grip, mount_palm = the palm off the handle's line. Pictures open, gripped, let go.
+0.5:hsvr.wait room_ready = 1 20 0 room revealed
+0.6:hsvr.fake_head_drop 0
+0.8:hsvr.player_immortal
+1:hsvr.squeeze 1 1
+1.5:hsvr.squeeze 1 0
+2.5:hsvr.clear_belt
+3:hsvr.give_weapon loadout right /Game/Assets/Weapons/Blueprints/Built_Weapons/Shield_Pavise_Light.Shield_Pavise_Light_C
+3.5:hsvr.arm_move 1
+4.5:hsvr.wait mount_off_r >= 0 2 0 strapped on the right forearm
+4.6:hsvr.hide armor 1
+4.7:hsvr.photo_cam 1 40 70 0
+5.5:hsvr.expect mount_slide_r >= 5.0 open, before any grip: already at the gripped place, cm
+5.5:hsvr.expect mount_slide_r <= 5.8 open: at the gripped place, cm
+5.5:hsvr.expect mount_off_r < 1 open: on its place, cm
+5.6:shot
+6.1:hsvr.trigger 1 1
+6.15:hsvr.squeeze 1 1
+7.2:hsvr.expect mount_handle_r = 1 the fist is on a handle
+7.2:hsvr.expect mount_slide_r >= 5.0 gripped: same place, cm
+7.2:hsvr.expect mount_slide_r <= 5.8 gripped: same place, cm
+7.2:hsvr.expect mount_snap_cm_r < 0.3 gripping did not move it, cm
+7.2:hsvr.expect mount_palm_r < 1 the handle is in the palm, cm
+7.2:hsvr.expect mount_off_r < 1 gripped: on its place, cm
+7.3:hsvr.finger_dump 1
+7.4:shot
+8.0:hsvr.photo_cam 1 24 100 -8
+8.6:shot
+9.0:hsvr.photo_cam 1 40 70 0
+9.4:hsvr.squeeze 1 0
+9.4:hsvr.trigger 1 0
+10.3:hsvr.expect mount_handle_r = 0 let go
+10.3:hsvr.expect mount_slide_r >= 5.0 let go: same place, cm
+10.3:hsvr.expect mount_slide_r <= 5.8 let go: same place, cm
+10.3:hsvr.expect mount_snap_cm_r < 0.3 letting go did not move it, cm
+10.3:hsvr.expect mount_off_r < 1 let go: on its place, cm
+10.4:shot
+10.8:hsvr.hand_roll 1 50
+12.0:hsvr.trigger 1 1
+12.05:hsvr.squeeze 1 1
+13.0:hsvr.expect mount_handle_r = 1 gripped again, wrist rolled 50
+13.0:hsvr.expect mount_snap_cm_r < 0.3 wrist rolled 50: gripping did not move it, cm
+13.0:hsvr.expect mount_palm_r < 1 wrist rolled 50: the handle is in the palm, cm
+13.1:hsvr.squeeze 1 0
+13.1:hsvr.trigger 1 0
+13.6:hsvr.hand_roll 1 -50
+14.8:hsvr.trigger 1 1
+14.85:hsvr.squeeze 1 1
+15.8:hsvr.expect mount_handle_r = 1 gripped again, wrist rolled -50
+15.8:hsvr.expect mount_snap_cm_r < 0.3 wrist rolled -50: gripping did not move it, cm
+15.8:hsvr.expect mount_palm_r < 1 wrist rolled -50: the handle is in the palm, cm
+15.9:hsvr.hand_roll 1 0
+16.0:hsvr.arm_move 3
+18.5:hsvr.expect mount_slide_r <= 5.8 fast swings, gripped: same place, cm
+18.5:hsvr.expect mount_snap_cm_r >= 0 (record) fast swings: its place against the forearm in one tick, cm (turns count)
+18.6:hsvr.arm_move 1
+19.0:hsvr.squeeze 1 0
+19.0:hsvr.trigger 1 0
+20.0:hsvr.expect mount_slide_r >= 5.0 at the end: same place, cm
+20.0:hsvr.expect mount_off_r < 1 at the end: on its place, cm
+20.4:quit

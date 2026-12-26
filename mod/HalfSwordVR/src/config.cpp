@@ -730,6 +730,7 @@ namespace hsvr
         flag("pose_mount_wrist_lock", c.pose_mount_wrist_lock);
         num("pose_mount_wrist_lock_s", c.pose_mount_wrist_lock_s);
         flag("pose_mount_hand_on_handle", c.pose_mount_hand_on_handle);
+        flag("pose_mount_stay", c.pose_mount_stay);
         num("pose_mount_locked_cm", c.pose_mount_locked_cm);
         num("pose_mount_locked_deg", c.pose_mount_locked_deg);
         flag("pose_mount_arm_rides", c.pose_mount_arm_rides);

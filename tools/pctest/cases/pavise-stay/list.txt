@@ -1,0 +1,4 @@
+# A strapped pavise sits in one place, hand open or closed (Matthew 2026-12-26).
+light_l|steps-light_l.txt|test_room_foes=0;screen_percentage=100
+heavy_l|steps-heavy_l.txt|test_room_foes=0;screen_percentage=100
+light_r|steps-light_r.txt|test_room_foes=0;screen_percentage=100

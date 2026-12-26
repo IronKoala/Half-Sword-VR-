@@ -41,5 +41,5 @@
 13.7:hsvr.replay_mark
 13.8:hsvr.squeeze 1 0
 13.8:hsvr.trigger 1 0
-14.8:hsvr.expect mount_strap_off_r < 6 let go: back on the strap's place, cm
+14.8:hsvr.expect mount_strap_off_r < 6 let go: where it sat gripped (pose_mount_stay), cm
 15.2:quit
