@@ -1,0 +1,4 @@
+take_ctl_off|steps-helmet_take_ctl.txt|helmet_view=0;helmet_eyes_lined=0;test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+own_orig_off|../armor/steps-armor_own_off_on.txt|helmet_view=0;helmet_eyes_lined=0;test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+take_ctl_on|steps-helmet_take_ctl.txt|helmet_view=0;helmet_eyes_lined=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+own_orig_on|../armor/steps-armor_own_off_on.txt|helmet_view=0;helmet_eyes_lined=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar

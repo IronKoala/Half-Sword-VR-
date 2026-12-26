@@ -1,0 +1,16 @@
+# Each eye's own helmet (helmet_eyes_lined): the closed sallet Matthew wore on 2026-12-26 (the eye slits crossed into an X), then a
+# barbute, then off again. Pictures of both eyes side by side: with the key on, the slits sit at the same place in both.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.7:hsvr.fake_head_pose 2
+0.8:hsvr.player_immortal
+2.0:hsvr.wear /Game/Assets/Armor/Blueprints/Modular_Armor/BP_Armor_Modular_Core_Head_Sallet_Solid_A_004.BP_Armor_Modular_Core_Head_Sallet_Solid_A_004_C
+2.4:hsvr.expect worn >= 1 helmet on
+4.5:hsvr.expect eyes_lined >= 1 lined up for each eye
+4.6:hsvr.helmet_probe
+5.0:shot
+6.5:shot
+8.0:hsvr.wear /Game/Assets/Armor/Blueprints/Modular_Armor/BP_Armor_Modular_Core_Head_Barbute_B_001.BP_Armor_Modular_Core_Head_Barbute_B_001_C
+10.5:hsvr.expect eyes_lined >= 1 the next helmet too
+10.6:hsvr.helmet_probe
+11.0:shot
+12.5:shot

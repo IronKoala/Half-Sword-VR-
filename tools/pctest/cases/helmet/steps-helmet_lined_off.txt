@@ -1,0 +1,15 @@
+# The same with helmet_eyes_lined=0: the old picture (the slits cross).
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.7:hsvr.fake_head_pose 2
+0.8:hsvr.player_immortal
+2.0:hsvr.wear /Game/Assets/Armor/Blueprints/Modular_Armor/BP_Armor_Modular_Core_Head_Sallet_Solid_A_004.BP_Armor_Modular_Core_Head_Sallet_Solid_A_004_C
+2.4:hsvr.expect worn >= 1 helmet on
+4.5:hsvr.expect eyes_lined = 0 one helmet for both eyes
+4.6:hsvr.helmet_probe
+5.0:shot
+6.5:shot
+8.0:hsvr.wear /Game/Assets/Armor/Blueprints/Modular_Armor/BP_Armor_Modular_Core_Head_Barbute_B_001.BP_Armor_Modular_Core_Head_Barbute_B_001_C
+10.5:hsvr.expect eyes_lined = 0 one helmet for both eyes
+10.6:hsvr.helmet_probe
+11.0:shot
+12.5:shot

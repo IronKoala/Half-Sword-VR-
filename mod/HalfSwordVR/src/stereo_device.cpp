@@ -19,6 +19,7 @@ namespace hsvr
     {
         AnchorProvider g_anchor_provider = nullptr;
         LatchCallback g_latch_callback = nullptr;
+        ViewCallback g_view_callback = nullptr;
         std::atomic<uint64_t> g_game_frame{1};
         double g_delta_seconds = 1.0 / 90.0;
 
@@ -261,8 +262,13 @@ namespace hsvr
             {
                 uint64_t latched_before = g_view.game_frame;
                 latch_frame(ViewRotation, ViewLocation);
-                if (!g_view.valid) return;
+                if (!g_view.valid)
+                {
+                    if (g_view_callback) g_view_callback(-1);
+                    return;
+                }
                 if (g_view.game_frame != latched_before && g_latch_callback) g_latch_callback();
+                if (g_view_callback) g_view_callback(ViewIndex == 0 || ViewIndex == 1 ? ViewIndex : -1);
                 Config cfg = config();
                 const XrEyeRaw eye = eye_for_view(ViewIndex);
                 double cm_per_metre = (WorldToMeters > 1.0f ? (double)WorldToMeters : 100.0) * cfg.world_scale;
@@ -386,6 +392,11 @@ namespace hsvr
         g_latch_callback = callback;
     }
 
+    void stereo_set_view_callback(ViewCallback callback)
+    {
+        g_view_callback = callback;
+    }
+
     void stereo_begin_game_frame(double delta_seconds)
     {
         g_game_frame.fetch_add(1);
@@ -452,6 +463,23 @@ namespace hsvr
         head.qy = a.qy;
         head.qz = a.qz;
         head.qw = a.qw;
+        return true;
+    }
+
+    bool stereo_latched_eyes(XrPoseRaw (&eyes)[2])
+    {
+        if (!g_view.valid || !g_view.pose.valid) return false;
+        for (int e = 0; e < 2; ++e)
+        {
+            const XrEyeRaw& a = g_view.pose.eye[e];
+            eyes[e].px = a.px;
+            eyes[e].py = a.py;
+            eyes[e].pz = a.pz;
+            eyes[e].qx = a.qx;
+            eyes[e].qy = a.qy;
+            eyes[e].qz = a.qz;
+            eyes[e].qw = a.qw;
+        }
         return true;
     }
 
