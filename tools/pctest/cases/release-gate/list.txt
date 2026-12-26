@@ -21,7 +21,6 @@ sh_two_hand_r|../sheathe/steps-sh_two_hand_r.txt
 # ---- strapped pavise --------------------------------------------------------------------------------------------------------
 spawn_strapped_heavy|../dec07-pavise/steps-spawn_strapped_heavy.txt
 sm_grip_heavy_l|../shield-mount/steps-sm_grip_heavy_l.txt
-bash_heavy_r|../pavise-bash/steps-bash_heavy_r.txt
 # ---- weight-ladder slice (record-only numbers; gate.py compares with the baseline) -----------------------------------------
 gate__med_arming_1h|steps-wl-med_arming_1h.txt|dev_overswing=1
 gate__min_mace1h_1h|steps-wl-min_mace1h_1h.txt|dev_overswing=1
@@ -54,3 +53,4 @@ door_pat|../door-fist/steps-door_pat.txt
 # wheel_holster_r|../wheel/steps-wheel_holster_r.txt                      rig: same empty belt: "EXPECT FAIL: slot_r1 = 1 (is 0)"; back in once a gate copy's save has a belt loadout
 # trail_walk|../walk-trail/steps-walk_trail.txt                           real on 6bfa8542, never passed: "EXPECT FAIL: lag_r < 12 (is 30.6)"; also gets a 2.45 kg billhook, not the sword
 # sm_two_hand_light_l|../shield-mount/steps-sm_two_hand_light_l.txt    fails on the installed build 9b3c7cad too (4 of 5 runs, 12-25): "two_hand = 1 (is 0)" or "mount_off_l >= 0 (is -1)"; to be looked into
+# bash_heavy_r|../pavise-bash/steps-bash_heavy_r.txt                  flaky on the installed build b2dbe2c7: "foe_dist < 300 (is 407.9)" after three punches, 1 of 3 alone (Dec 25); passed 2 of 3
