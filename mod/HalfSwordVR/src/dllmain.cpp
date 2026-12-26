@@ -3644,6 +3644,7 @@ namespace
     }
     bool mount_on_handle(int side);
     bool mount_handle_line(int side, hsvr::Vec3& a, hsvr::Vec3& b); // that handle's line, world cm
+    bool mount_home_hand(int side, hsvr::Quat& rel);                // the fist on that handle, off the forearm (pose_mount_stay)
     hsvr::Vec3 hand_grip_axis(int side);
     hsvr::Quat slerp_q(const hsvr::Quat& a, const hsvr::Quat& b, double u);
     hsvr::Vec3 scaled_axis(hsvr::Quat q);
@@ -4689,7 +4690,15 @@ namespace
                 // fingers move around"). The shield slides along to keep the handle in the palm (mount tick).
                 Quat Wh_lock = Wh;
                 Vec3 ha, hb2;
-                if (cfg.pose_mount_hand_on_handle && mount_handle_line(side, ha, hb2) && length(hb2 - ha) > 0.5)
+                Quat home_rel;
+                const bool home = mount_home_hand(side, home_rel); // the shield stays where it sits: always the same fist, on its handle
+                if (home)
+                {
+                    HSVR_LOG("Wrist: %s fist goes %.0f deg onto the handle where the shield sits", side == 0 ? "left" : "right",
+                             length(scaled_axis((home_rel * (Wl_at.inverse() * Wh).normalized().inverse()).normalized())) * 57.2958);
+                    Wh_lock = (Wl_at * home_rel).normalized();
+                }
+                else if (cfg.pose_mount_hand_on_handle && mount_handle_line(side, ha, hb2) && length(hb2 - ha) > 0.5)
                 {
                     Vec3 bar = normalized(hb2 - ha);
                     Vec3 grip = normalized(Wh.rotate(hand_grip_axis(side)));
@@ -5369,6 +5378,7 @@ namespace
     // What this view doesn't see: the right eye the lined-up pieces, every other view the copies.
     void helmet_eyes_view(int view)
     {
+        gc_sync(); // what was freed since the frame's last ProcessEvent
         static std::vector<uint64_t> ours; // entries of ours in the controller's list
         if (g_eye_copies.empty() && ours.empty()) return;
         bool weak = false;
@@ -6152,7 +6162,11 @@ namespace
         // A new map or a new life: everything kept about the old pawn's weapons and holds goes.
         if (g_pose.pawn && pawn != g_pose.pawn) forget_level_objects();
         if (pawn && pawn == g_pose.pawn) late_restore(); // the head pieces back on his body (pose_helmet_late)
-        else g_late_moved.clear();
+        else
+        {
+            g_late_moved.clear();
+            for (EyeCopy& e : g_eye_copies) e.lined = false;
+        }
         g_head_used.valid = false;
         bool willie = is_willie_pawn(pawn);
         UObject* driver = willie ? object_property(pawn, STR("DriverSkeleton")) : nullptr;
@@ -14694,6 +14708,11 @@ namespace
         hsvr::Vec3 slide{0.0, 0.0, 0.0};      // more shield-frame move, carried by moving the anchor (eased: no jump)
         hsvr::Vec3 slide_goal{0.0, 0.0, 0.0}; // where slide eases to (handle into the palm; back to 0 total when the hand opens)
         double slide_last = -1.0;
+        // pose_mount_stay: where the shield sits for good, the handle by the hand in the palm of a fist closed on it. shift is
+        // set to it as it is strapped on, and neither closing the hand nor opening it moves the shield.
+        bool home = false;
+        std::string home_handle;
+        hsvr::Quat home_hand; // that fist, off the forearm bone
         bool unstuck = false; // its "Static Mesh Collision Disabled (Unstuck)" as last seen
         double last_log = -1e9;
     };
@@ -14831,6 +14850,13 @@ namespace
     // Test: the biggest one-tick move of the shield's place on the forearm beyond the forearm's own move (cm): a snap.
     double g_mount_step[2] = {0.0, 0.0};
     hsvr::Vec3 g_mount_prev_place[2], g_mount_prev_socket[2];
+    bool mount_home_hand(int side, hsvr::Quat& rel)
+    {
+        const Mount& m = g_mount[side];
+        if (!m.weapon || !m.home || m.handle != m.home_handle) return false;
+        rel = m.home_hand;
+        return true;
+    }
     bool mount_on_handle(int side) { return g_mount[side].weapon && g_mount[side].gripped && !g_mount[side].handle.empty(); }
     void mount_target_pose(int arm, const Mount& m, hsvr::Vec3& p, hsvr::Quat& q);
     // The handle's line where the shield is PLACED on his forearm (its drive's target, strap place + slide), not where the
@@ -14935,6 +14961,13 @@ namespace
         mount_socket_now(side, m, sp, sq);
         mount_pose_on(side, bare, sp, sq, p, q);
         return hsvr::length(component_location(m.base) - p);
+    }
+    // Test: his palm to the line of the handle his fist is on, cm (-1 = on none).
+    double mount_palm_cm(int side)
+    {
+        hsvr::Vec3 a, b;
+        if (!mount_handle_line(side, a, b)) return -1.0;
+        return to_segment(hand_grab_point(g_mount[side].mesh, side), a, b);
     }
     double mount_slide_cm(int side) { return g_mount[side].weapon ? hsvr::length(g_mount[side].shift + g_mount[side].slide) : -1.0; }
     bool is_mounted(UObject* w) { return w && (w == g_mount[0].weapon || w == g_mount[1].weapon); }
@@ -15451,6 +15484,120 @@ namespace
         return true;
     }
 
+    // The handle by the hand: the nearest handle that is not a strap (Matthew 2026-12-06, light pavise on the left
+    // forearm: "grab ... the handle that's right next to the player character's hand. It's like half a centimeter
+    // away"; and 11-23 19:00Z: "grab main handle, the one that's right by my hand"). b4e74d6 (11-24) took the
+    // upright handle first whenever it was within 16 cm: his 12 grips on 12-06 22:13 local all went to it, 11.4-12.4
+    // cm from the palm, the shield slid 12 cm along the arm and the hand turned onto the wrong axis. No handle is
+    // preferred by name now: the nearest one wins, and every handle's distance is logged so a test can prove it.
+    // palm: in the shield's frame. -1 = none.
+    int mount_hand_handle(UObject* w, const PaviseSpec* spec, int side, const std::vector<Handle>& hs, const hsvr::Vec3& palm, double& t, double& d, std::string& seen)
+    {
+        int hi = -1;
+        for (int i = 0; i < (int)hs.size(); ++i)
+        {
+            std::vector<Handle> one{hs[i]};
+            double tt = 0.0, dd = 1e9;
+            nearest_handle(one, palm, tt, dd);
+            char b[96];
+            snprintf(b, sizeof b, "%s%s %.1f cm", seen.empty() ? "" : ", ", hs[i].name.c_str(), dd);
+            seen += b;
+            // Straps are the arm's, not the hand's: the one it is strapped on by (spec->strap) and any the game's own grip
+            // for this hand doesn't put the fist on. The targe has no handle, only straps: its hand strap (left: upright
+            // strap; right: narrow and upright, the game's own grip) is its handle. Every strap left out (130305d) let the
+            // targe's hand close on nothing, an open hand on the shield (test 2026-12-11: no handle, fingertips 17.3 cm).
+            if (hs[i].name.find("strap") != std::string::npos)
+            {
+                bool hand_strap = !(spec && spec->strap && hs[i].name == spec->strap);
+                if (hand_strap)
+                {
+                    const std::wstring cls = shield_class(w);
+                    bool game = false;
+                    for (const ShieldFitting& f : k_shield_fittings)
+                        if (cls == f.shield && hs[i].name == f.name) game = side == 1 ? f.game_r : f.game_l;
+                    hand_strap = game;
+                }
+                if (!hand_strap) continue;
+            }
+            if (hi < 0 || dd < d) hi = i, t = tt, d = dd;
+        }
+        return hi;
+    }
+
+    // pose_mount_stay: where a strapped shield sits, hand open or closed. The fist that closes on its handle is always the same
+    // one: from a straight wrist, the hand rolled about the forearm as far as that brings its grip line toward the handle (up to
+    // k_roll), then bent the least that lays it along it, then turned about the handle by k_flex, the wrist bend he grips with:
+    // his 8 grips in the 2026-12-26 playtest had it at 20-27 deg on the heavy pavise (one 6), 20 and 39 on the light, and the
+    // shield came 4.5-5.4 cm (heavy) and 5.3-7.3 (light) off the strap's place; without it, only 2.5-3. The shield then sits so that handle is in that fist's palm. All of it
+    // from his bones and the shield's measured handles, in the forearm bone's frame, so how the hand is held as it is
+    // strapped on does not matter.
+    void mount_find_home(int arm, Mount& m)
+    {
+        using namespace hsvr;
+        const Config& cfg = config();
+        m.home = false;
+        if (!cfg.pose_mount_stay || cfg.pose_mount_fist_grip != 1 || !cfg.pose_mount_hand_on_handle || !cfg.pose_mount_wrist_lock || !m.spec) return;
+        static const FName lowers[2] = {bone_fname("lowerarm_l"), bone_fname("lowerarm_r")}, hands[2] = {bone_fname("hand_l"), bone_fname("hand_r")};
+        static const FName sockets[2] = {bone_fname("shield_l_socket"), bone_fname("shield_r_socket")};
+        const Vec3 lp = socket_location(m.mesh, lowers[arm]), hp = socket_location(m.mesh, hands[arm]);
+        const Quat lq = socket_rotation(m.mesh, lowers[arm]), hq = socket_rotation(m.mesh, hands[arm]);
+        Vec3 wrist = lq.inverse().rotate(hp - lp);
+        const double len = length(wrist);
+        if (len < 5.0) return;
+        const Vec3 axis = wrist * (1.0 / len);
+        if (g_pose.arm[arm].valid) wrist = axis * g_pose.arm[arm].lower_length; // not a stretched arm's
+        const Vec3 palm_in_hand = hq.inverse().rotate(hand_grab_point(m.mesh, arm) - hp);
+        const Vec3 sp = lq.inverse().rotate(socket_location(m.mesh, sockets[arm]) - lp);
+        const Quat sq = (lq.inverse() * socket_rotation(m.mesh, sockets[arm])).normalized();
+        Mount bare = m;
+        bare.shift = bare.slide = Vec3{0.0, 0.0, 0.0};
+        Vec3 bp;
+        Quat bq;
+        mount_pose_on(arm, bare, sp, sq, bp, bq); // the strap's own place, on the forearm bone
+        const std::vector<Handle>& hs = item_handles(m.weapon, m.base);
+        double t = 0.0, d = 1e9;
+        std::string seen;
+        const int hi = mount_hand_handle(m.weapon, m.spec, arm, hs, bq.inverse().rotate(wrist + palm_in_hand - bp), t, d, seen);
+        if (hi < 0) return;
+        const Vec3 a = bp + bq.rotate(hs[hi].a), b = bp + bq.rotate(hs[hi].b), ab = b - a;
+        if (length(ab) < 0.5) return;
+        Vec3 bar = normalized(ab);
+        const Vec3 line = hand_grip_axis(arm);
+        constexpr int k_roll = 35;
+        int roll = 0;
+        double best = -1.0;
+        for (int r = -k_roll; r <= k_roll; ++r)
+        {
+            const double c = std::fabs(dot(quat_axis_angle(axis, r / 57.2958).rotate(line), bar));
+            if (c > best + 1e-9) best = c, roll = r;
+        }
+        const Quat rolled = quat_axis_angle(axis, roll / 57.2958);
+        const Vec3 grip = rolled.rotate(line);
+        if (dot(grip, bar) < 0.0) bar = bar * -1.0;
+        const Vec3 n = cross(grip, bar);
+        const double sn = length(n), bend = std::atan2(sn, dot(grip, bar));
+        const Quat flat = sn > 1e-6 ? (quat_axis_angle(n * (1.0 / sn), bend) * rolled).normalized() : rolled;
+        // Which way: the one that turns the forearm toward the hand bone's +Z (his grips; the same on both arms).
+        constexpr double k_flex = 22.0 / 57.2958;
+        const Quat one = (quat_axis_angle(bar, k_flex) * flat).normalized(), other = (quat_axis_angle(bar, -k_flex) * flat).normalized();
+        const Quat hand = dot(one.rotate(Vec3{0, 0, 1}), axis) >= dot(other.rotate(Vec3{0, 0, 1}), axis) ? one : other;
+        const Vec3 palm = wrist + hand.rotate(palm_in_hand);
+        const double u = std::clamp(dot(palm - a, ab) / dot(ab, ab), 0.0, 1.0);
+        const Vec3 off = bq.inverse().rotate(palm - (a + ab * u));
+        // Not where no fist of that arm comes near a handle (computed: heavy pavise on the right arm 17 cm, tower 42, targe on the
+        // right 10 with the wrist bent 66 deg): a pavise then stays on the strap's place, the targe slides to the hand as before.
+        constexpr double k_far = 8.0;
+        const bool ok = length(off) <= k_far;
+        HSVR_LOG("Pavise: %ls on the %s forearm %s with its %s in the fist: (%.1f, %.1f, %.1f) = %.1f cm from the strap's own place, wrist rolled %d deg and bent %.0f",
+                 m.weapon->GetName().c_str(), arm == 0 ? "left" : "right", ok ? "sits" : "would NOT sit", hs[hi].name.c_str(), off.x, off.y, off.z, length(off), roll,
+                 bend * 57.2958);
+        if (!ok) return;
+        m.home = true;
+        m.home_handle = hs[hi].name;
+        m.home_hand = hand;
+        m.shift = off;
+    }
+
     // Out of hand <side> (Set Up <S> Hand Weapon(None): that hand's joint goes) and mounted on forearm <arm>.
     // False when no joint could be made (then it is loose).
     bool mount_on(int arm, int side, UObject* pawn, UObject* mesh, UObject* w, UObject* base, const PaviseSpec* spec)
@@ -15475,6 +15622,7 @@ namespace
         m.pawn = pawn;
         m.spec = spec;
         m.unstuck = bool_property(w, STR("Static Mesh Collision Disabled (Unstuck)"));
+        mount_find_home(arm, m);
         if (!join_mount(arm, m))
         {
             unmount_loose(arm, "no joint could be made");
@@ -15546,48 +15694,36 @@ namespace
             Quat pq = bq;
             if (g_mount_slide_placed && cfg.pose_mount_fist_grip == 1 && m.spec && m.mesh) mount_target_pose(side, m, pp, pq);
             Vec3 local_palm = pq.inverse().rotate(palm - pp);
-            // The handle by the hand: the nearest handle that is not a strap (Matthew 2026-12-06, light pavise on the left
-            // forearm: "grab ... the handle that's right next to the player character's hand. It's like half a centimeter
-            // away"; and 11-23 19:00Z: "grab main handle, the one that's right by my hand"). b4e74d6 (11-24) took the
-            // upright handle first whenever it was within 16 cm: his 12 grips on 12-06 22:13 local all went to it, 11.4-12.4
-            // cm from the palm, the shield slid 12 cm along the arm and the hand turned onto the wrong axis. No handle is
-            // preferred by name now: the nearest one wins, and every handle's distance is logged so a test can prove it.
-            int hi = -1;
             std::string seen;
-            for (int i = 0; i < (int)hs.size(); ++i)
-            {
-                std::vector<Handle> one{hs[i]};
-                double tt = 0.0, dd = 1e9;
-                nearest_handle(one, local_palm, tt, dd);
-                char b[96];
-                snprintf(b, sizeof b, "%s%s %.1f cm", seen.empty() ? "" : ", ", hs[i].name.c_str(), dd);
-                seen += b;
-                // Straps are the arm's, not the hand's: the one it is strapped on by (m.spec->strap) and any the game's own grip
-                // for this hand doesn't put the fist on. The targe has no handle, only straps: its hand strap (left: upright
-                // strap; right: narrow and upright, the game's own grip) is its handle. Every strap left out (130305d) let the
-                // targe's hand close on nothing, an open hand on the shield (test 2026-12-11: no handle, fingertips 17.3 cm).
-                if (hs[i].name.find("strap") != std::string::npos)
-                {
-                    bool hand_strap = !(m.spec && m.spec->strap && hs[i].name == m.spec->strap);
-                    if (hand_strap)
+            int hi = mount_hand_handle(w, m.spec, side, hs, local_palm, t, d, seen);
+            if (m.home && cfg.pose_mount_fist_grip == 1)
+                for (int i = 0; i < (int)hs.size(); ++i)
+                    if (hs[i].name == m.home_handle)
                     {
-                        const std::wstring cls = shield_class(w);
-                        bool game = false;
-                        for (const ShieldFitting& f : k_shield_fittings)
-                            if (cls == f.shield && hs[i].name == f.name) game = side == 1 ? f.game_r : f.game_l;
-                        hand_strap = game;
+                        // It sits with this handle where the fist closes: the hand goes to it, the shield does not move.
+                        std::vector<Handle> one{hs[i]};
+                        hi = i;
+                        nearest_handle(one, local_palm, t, d);
+                        break;
                     }
-                    if (!hand_strap) continue;
-                }
-                if (hi < 0 || dd < d) hi = i, t = tt, d = dd;
-            }
             HSVR_LOG("Pavise: %s hand closes by %ls on its own forearm: palm at (%.1f, %.1f, %.1f) on it; to each fitting: %s; nearest handle: %s", hand,
                      w->GetName().c_str(), local_palm.x, local_palm.y, local_palm.z, seen.c_str(), hi >= 0 ? hs[hi].name.c_str() : "none");
             g_mount_pick[side] = MountPick{hi >= 0 ? hs[hi].name : std::string(), hi >= 0 ? d : -1.0};
             // Taken within pose_mount_forward_cm, the shield sliding along the forearm by that little so the handle sits in
             // the palm (Matthew 2026-11-28 3:35 PM, heavy pavise: the fist closed on a bar 4.5 cm off and bent round air).
             bool forward = cfg.pose_mount_fist_grip == 1 && hi >= 0 && d <= cfg.pose_mount_forward_cm;
-            if (forward)
+            const bool stays = cfg.pose_mount_stay && cfg.pose_mount_fist_grip == 1 && class_name_starts(w, STR("Shield_Pavise")); // never slides to the hand
+            if (m.home && cfg.pose_mount_fist_grip == 1 && hi >= 0 && hs[hi].name == m.home_handle)
+            {
+                g_mount_step[side] = 0.0;
+                m.gripped = true;
+                m.handle = m.home_handle;
+                controllers_buzz(side, 0.3f);
+                HSVR_LOG("Pavise: %s hand closes on the %s of %ls on its own forearm: %.1f cm from the palm, the hand goes onto it, the shield stays where it sits", hand,
+                         m.handle.c_str(), w->GetName().c_str(), d);
+                return true;
+            }
+            if (forward && !stays)
             {
                 Vec3 ab = hs[hi].b - hs[hi].a;
                 Vec3 on_local = hs[hi].a + ab * t;
@@ -15602,7 +15738,14 @@ namespace
                          hand, m.handle.c_str(), w->GetName().c_str(), d, length(local_palm - on_local));
                 return true;
             }
-            if (hi < 0 || d > cfg.pose_mount_handle_cm)
+            if (stays && forward)
+            {
+                // No handle this arm's fist reaches where the shield sits (the heavy pavise on the right arm): it never slides to
+                // the hand, the fist closes beside it.
+                HSVR_LOG("Pavise: %s hand closes by %ls on its forearm, %.1f cm from the %s: none sits in the fist there, the shield stays and the hand closes on the strap",
+                         hand, w->GetName().c_str(), d, hs[hi].name.c_str());
+            }
+            else if (hi < 0 || d > cfg.pose_mount_handle_cm)
             {
                 HSVR_LOG("Pavise: %s hand closes by %ls on its forearm: no handle within %.0f cm of the palm (nearest %s %.1f cm): it closes on the strap", hand,
                          w->GetName().c_str(), cfg.pose_mount_handle_cm, hi >= 0 ? hs[hi].name.c_str() : "none", d);
@@ -15716,7 +15859,9 @@ namespace
         if (!g_mount[side].gripped) return false;
         g_mount[side].gripped = false;
         // Off the handle: eased back to the strap's own place on the forearm (no teleport).
-        g_mount[side].slide_goal = g_mount[side].shift * -1.0;
+        // With pose_mount_stay it sits in the same place open or closed (Matthew 2026-12-26: "The position that it sits in ... when I
+        // grab the handle with it strapped to my forearm, that's the position I want it to stay at always").
+        if (!g_mount[side].home) g_mount[side].slide_goal = g_mount[side].shift * -1.0;
         std::string was = g_mount[side].handle.empty() ? std::string("strap") : g_mount[side].handle;
         g_mount[side].handle.clear();
         set_anim_grip(side, -1);
@@ -15845,7 +15990,7 @@ namespace
                 const double ks = tau > 0.0 ? 1.0 - std::exp(-dts / tau) : 1.0;
                 // The hand on a handle (its fist turned onto the handle's line and locked to the forearm): the handle kept in
                 // the palm. Set once at the grip, the palm moved off it as the fist turned onto the line.
-                if (hsvr::config().pose_mount_hand_on_handle && mount_on_handle(arm))
+                if (!m.home && hsvr::config().pose_mount_hand_on_handle && mount_on_handle(arm))
                 {
                     hsvr::Vec3 ha, hb;
                     if (mount_handle_line(arm, ha, hb))
@@ -36897,6 +37042,7 @@ namespace
     }
     void on_view_latch()
     {
+        gc_sync();
         helmet_on_latch();
         order_latch();
     }
@@ -41368,7 +41514,11 @@ namespace
         };
         for (auto it = g_eye_copies.begin(); it != g_eye_copies.end();)
         {
-            if (want && pawn == g_eye_pawn && it->copy && eye_piece_on(it->real) && worn(it->real))
+            auto mesh_of = [](UObject* c) {
+                UObject* m = object_property(c, STR("SkeletalMesh"));
+                return m ? m : object_property(c, STR("SkeletalMeshAsset"));
+            };
+            if (want && pawn == g_eye_pawn && it->copy && eye_piece_on(it->real) && worn(it->real) && mesh_of(it->copy) == mesh_of(it->real))
             {
                 ++it;
                 continue;
@@ -47404,7 +47554,9 @@ namespace
         else if (w == "mount_drawn_gap_l" || w == "mount_drawn_gap_r") value = g_mount_drawn_gap[w.back() == 'l' ? 0 : 1]; // visible forearm's socket off the shield, before drawing it on (cm)
         else if (w == "mount_drawn_after_l" || w == "mount_drawn_after_r") value = g_mount_drawn_after[w.back() == 'l' ? 0 : 1]; // the same after (cm)
         else if (w == "mount_strap_off_l" || w == "mount_strap_off_r") value = mount_strap_off_cm(w.back() == 'l' ? 0 : 1); // cm off the strap's own place (no slide), -1 = none
-        else if (w == "mount_slide_l" || w == "mount_slide_r") value = mount_slide_cm(w.back() == 'l' ? 0 : 1); // cm its place slid from the strap's own, -1 = none
+        else if (w == "mount_slide_l" || w == "mount_slide_r" || w == "mount_palm_l" || w == "mount_palm_r") // (one branch: the compiler's nesting limit)
+            value = w[6] == 'p' ? mount_palm_cm(w.back() == 'l' ? 0 : 1)   // palm to the handle its fist is on, cm, -1 = none
+                                : mount_slide_cm(w.back() == 'l' ? 0 : 1); // cm its place slid from the strap's own, -1 = none
         else if (w == "mount_lag_l" || w == "mount_lag_r") value = mount_lag_cm(w.back() == 'l' ? 0 : 1); // cm off where your forearm puts it, -1 = none
         else if (w == "mount_rides_l" || w == "mount_rides_r") value = g_mount_ride[w.back() == 'l' ? 0 : 1].t; // drawn forearm on it, 0..1
         else if (w == "food") value = read_number_variable(pawn, STR("Nutrients Due"));
