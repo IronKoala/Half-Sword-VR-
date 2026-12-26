@@ -1,5 +1,5 @@
 # The 46 kg cellar stone (Matthew 2026-12-26: "I'm not certain how I can swing the cinder block around to gain muscle in VR. It doesn't
-# appear to be burning my stamina"): held still 4 s, swung slowly 6 s, swung hard 8 s. Swinging burns stamina and earns muscle.
+# appear to be burning my stamina"): held still 4 s, swung slowly 6 s, swung hard 8 s (4.4 m/s). Swinging burns stamina and earns muscle.
 0.5:hsvr.wait room_ready = 1 20 0 room revealed
 0.8:hsvr.player_immortal
 1.0:hsvr.squeeze 0 1
@@ -7,6 +7,7 @@
 1.4:hsvr.squeeze 0 0
 1.4:hsvr.squeeze 1 0
 2.0:hsvr.arm_move 1
+2.1:hsvr.burn_watch
 2.6:hsvr.spawn /Game/Blueprints/Procedural/Clutter/BP_Physical_Clutter_Spawner.BP_Physical_Clutter_Spawner_C mesh /Game/Assets/Environments/Modules/Cellar/Meshes/SM_Env_Module_Cellar_Bricks_AD_001.SM_Env_Module_Cellar_Bricks_AD_001
 2.62:hsvr.squeeze 1 1
 4.5:hsvr.expect grabbed_r = 1 in the hand
@@ -19,7 +20,7 @@
 14.7:hsvr.expect burn_int >= 0 slow swing 6 s: burned (record)
 14.7:hsvr.expect stamina >= 0 bar after the slow swing (record)
 14.7:hsvr.expect growth_due_e6 > -99999 muscle earned so far (record)
-14.8:hsvr.arm_move 3
+14.8:hsvr.arm_move 21 8
 14.9:hsvr.mark
 18.9:hsvr.expect aim_swing >= 0 the game's swing speed, 4 s in (record)
 18.9:hsvr.expect stamina < 95 hard swings burn stamina: bar 4 s in

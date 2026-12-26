@@ -6,6 +6,7 @@
 1.4:hsvr.squeeze 0 0
 1.4:hsvr.squeeze 1 0
 2.0:hsvr.arm_move 1
+2.1:hsvr.burn_watch
 2.6:hsvr.spawn /Game/Blueprints/Procedural/Clutter/BP_Physical_Clutter_Spawner.BP_Physical_Clutter_Spawner_C mesh /Game/Assets/Environments/Natural/Purgatory/Rocks/Meshes/SM_Environment_Purgatory_Rock_Small_C_001.SM_Environment_Purgatory_Rock_Small_C_001 scale 0.106
 2.62:hsvr.squeeze 1 1
 4.5:hsvr.expect grabbed_r = 1 in the hand
@@ -18,7 +19,7 @@
 14.7:hsvr.expect burn_int >= 0 slow swing 6 s: burned (record)
 14.7:hsvr.expect stamina >= 0 bar after the slow swing (record)
 14.7:hsvr.expect growth_due_e6 > -99999 muscle earned so far (record)
-14.8:hsvr.arm_move 3
+14.8:hsvr.arm_move 21 8
 14.9:hsvr.mark
 18.9:hsvr.expect aim_swing >= 0 the game's swing speed, 4 s in (record)
 18.9:hsvr.expect stamina >= 0 hard swings stamina: bar 4 s in
