@@ -1176,6 +1176,7 @@ namespace hsvr
         flag("hide_own_head", c.hide_own_head);
         integer("helmet_view", c.helmet_view);
         num("helmet_window_cm", c.helmet_window_cm);
+        flag("helmet_eyes_lined", c.helmet_eyes_lined);
         flag("visor_raise", c.visor_raise);
         num("visor_grab_cm", c.visor_grab_cm);
         num("visor_max_deg_sallet", c.visor_max_deg_sallet);
