@@ -27,6 +27,7 @@
 #include <unordered_set>
 #include <unordered_map>
 #include <string>
+#include <set>
 #include <vector>
 
 #include <DynamicOutput/DynamicOutput.hpp>
@@ -13710,6 +13711,12 @@ namespace
         std::vector<Other> others;         // the wearer's collision it starts in
         std::vector<UObject*> joints;      // no-collide pairs
         double since = -1.0, last_log = -1.0;
+        // A piece of several bodies (a breastplate: 8): a pair switches off only its root body, so the others went on colliding with him and
+        // the plate stuck round his body while his hand moved away (50-130 cm off the controller, 2026-12-26). Those pieces don't answer
+        // the channels of his collision until every body is off him; what they answered before is kept here.
+        struct Muted { UObject* part; uint8_t channel, was; };
+        std::vector<Muted> muted;
+        std::vector<std::pair<UObject*, FName>> bodies; // the bodies of those pieces
     };
     TakeOff g_take_off[2];
     std::atomic<double> g_take_far[2] = {0.0, 0.0}; // test: worst palm-to-piece gap 0.5-2.5 s after a take-off (cm)
@@ -13720,12 +13727,36 @@ namespace
             t.joints.erase(std::remove_if(t.joints.begin(), t.joints.end(), [](UObject* o) { return gone(o); }), t.joints.end());
             if (gone(t.piece) || gone(t.owner) || gone(t.comp)) t.piece = t.owner = t.comp = nullptr;
             t.parts.erase(std::remove_if(t.parts.begin(), t.parts.end(), [](UObject* o) { return gone(o); }), t.parts.end());
+            t.muted.erase(std::remove_if(t.muted.begin(), t.muted.end(), [](const TakeOff::Muted& m) { return gone(m.part); }), t.muted.end());
+            t.bodies.erase(std::remove_if(t.bodies.begin(), t.bodies.end(), [](const auto& q) { return gone(q.first); }), t.bodies.end());
             t.others.erase(std::remove_if(t.others.begin(), t.others.end(), [](const TakeOff::Other& o) { return gone(o.comp); }), t.others.end());
         }
     });
+    void take_off_channel(UObject* part, uint8_t channel, uint8_t response)
+    {
+        Call r(part, STR("SetCollisionResponseToChannel"));
+        r.byte(STR("Channel"), channel);
+        r.byte(STR("NewResponse"), response);
+        r.run();
+    }
+    // Any body of a many-bodied piece still within 35 cm (centre to centre) of his trunk or legs?
+    bool take_off_round_him(const TakeOff& t)
+    {
+        UObject* omesh = t.owner && object_alive(t.owner) ? object_property(t.owner, STR("Mesh")) : nullptr;
+        if (!omesh) return false;
+        for (const char* n : {"pelvis", "spine_03", "spine_05", "head", "thigh_l", "thigh_r", "calf_l", "calf_r"})
+        {
+            const hsvr::Vec3 at = socket_location(omesh, bone_fname(n));
+            for (const auto& q : t.bodies)
+                if (object_alive(q.first) && length(socket_location(q.first, q.second) - at) < 35.0) return true;
+        }
+        return false;
+    }
     void take_off_end(int side, const char* why)
     {
         TakeOff& t = g_take_off[side];
+        for (const TakeOff::Muted& m : t.muted)
+            if (m.part && !gone(m.part) && object_alive(m.part)) take_off_channel(m.part, m.channel, m.was);
         for (UObject* j : t.joints)
             if (j && !gone(j) && object_alive(j))
             {
@@ -13806,6 +13837,35 @@ namespace
                 for (UObject* p : t.parts)
                     for (const TakeOff::Other& o : t.others)
                         if (UObject* j = no_collision_pair(pawn, cls, p, o.comp, o.bone)) t.joints.push_back(j), ++n;
+        if (cfg.armor_take_ignore)
+            for (UObject* p : t.parts)
+            {
+                if (!func_chain(p, STR("SetAllMassScale"))) continue; // a static mesh: one body, its pairs do it
+                std::vector<FName> bones = physics_body_bones(p);
+                if (bones.size() < 2) continue;
+                for (const FName& b : bones) t.bodies.push_back({p, b});
+                std::set<uint8_t> channels;
+                for (const TakeOff::Other& o : t.others)
+                {
+                    Call ot(o.comp, STR("GetCollisionObjectType"));
+                    if (!ot.run()) continue;
+                    FProperty* rv = ot.param(STR("ReturnValue"));
+                    uint8_t ch = rv ? *(ot.buffer.data() + rv->GetOffset_Internal()) : 0;
+                    if (ch > 1) channels.insert(ch); // never the world's (0 static, 1 dynamic)
+                }
+                for (uint8_t ch : channels)
+                {
+                    Call rd(p, STR("GetCollisionResponseToChannel"));
+                    rd.byte(STR("Channel"), ch);
+                    if (!rd.run()) continue;
+                    FProperty* rv = rd.param(STR("ReturnValue"));
+                    uint8_t was = rv ? *(rd.buffer.data() + rv->GetOffset_Internal()) : 0;
+                    if (was != 2) continue;
+                    t.muted.push_back({p, ch, was});
+                    take_off_channel(p, ch, 0);
+                }
+            }
+        if (!t.muted.empty()) HSVR_LOG("Armour: the piece has %zu bodies: it passes through people (%zu channel(s)) until it is off him", t.bodies.size(), t.muted.size());
         HSVR_LOG("Armour: %s hand's taken-off %ls: %zu part(s) of it, %zu of the wearer's bodies/pieces; %d no-collide pair(s) until it is clear (armor_take_ignore %d)",
                  side == 0 ? "left" : "right", piece->GetName().c_str(), t.parts.size(), t.others.size(), n, (int)cfg.armor_take_ignore);
     }
@@ -13871,7 +13931,7 @@ namespace
         if (logging)
             HSVR_LOG("Armour: %s hand's taken-off %ls %.1f s on: %.1f cm from the palm (held %d); nearest of the wearer %ls %.1f cm; touching: %ls", side == 0 ? "left" : "right",
                      t.piece->GetName().c_str(), age, palm_gap, (int)held, nearest_what.c_str(), nearest < 1e8 ? nearest : -1.0, touching.empty() ? STR("nothing") : touching.c_str());
-        if (!t.joints.empty())
+        if (!t.joints.empty() && !(!t.muted.empty() && age < 15.0 && take_off_round_him(t)))
         {
             if (nearest > cfg.pose_drop_ignore_clear_cm)
             {
@@ -16280,6 +16340,31 @@ namespace
             if (p.ReturnValue != FName() && body_part_mass(comp, p.ReturnValue) > 0.0) return p.ReturnValue;
         }
         return bone;
+    }
+    // Loose armour's bodies are filled hulls: a breastplate worn at 7.4 kg is 35 kg on the floor even at the game's Mass Scale 0.25, and
+    // "it's a lot heavier than usual and it's difficult to move around" (Matthew 2026-12-26). Once in your hand it weighs what the game
+    // counts for it when worn (its Bone Weights, which Recalculate Weight adds onto Overall Weight).
+    void armor_real_weight(UObject* comp)
+    {
+        if (!hsvr::config().pose_armor_real_weight || !func_chain(comp, STR("SetAllMassScale"))) return;
+        Call oc(comp, STR("GetOwner"));
+        oc.run();
+        UObject* piece = oc.object_result();
+        if (!piece || !is_a(piece, STR("BP_Armor_Master_C")) || !func_chain(piece, STR("Recalculate Weight"))) return;
+        set_variable(piece, STR("Overall Weight"), 0.0, nullptr, nullptr);
+        Call(piece, STR("Recalculate Weight")).run();
+        const double worn = read_number_variable(piece, STR("Overall Weight")), loose = body_part_mass(comp, FName());
+        if (!(worn > 0.1) || !(loose > worn * 1.05)) return;
+        // Its bodies often run at scale 1, not the game's 0.25 (35.2 kg loose at 1), so the scale is set to 1 and measured, not read.
+        auto set_scale = [&](double k) {
+            Call ms(comp, STR("SetAllMassScale"));
+            ms.number(STR("InMassScale"), k);
+            ms.run();
+        };
+        set_scale(1.0);
+        const double full = body_part_mass(comp, FName());
+        if (full > 0.0) set_scale(worn / full);
+        HSVR_LOG("Armour: %ls in your hand: %.1f kg loose, %.1f kg worn; now %.1f kg", piece->GetName().c_str(), loose, worn, body_part_mass(comp, FName()));
     }
     bool disarm_active(int side);
     bool bone_parent_axis(UObject* mesh, const char* bone_text, hsvr::Vec3& axis);
@@ -18855,6 +18940,7 @@ namespace
                     {
                         os = ObjSpring{};
                         os.on = true, os.since = now, os.comp = og.component, os.bone = grab_body_bone(og.component, og.bone);
+                        armor_real_weight(og.component);
                         HSVR_LOG("Object grab: %s hand holds %ls bone %ls on the game's latch%s", hand, og.component->GetName().c_str(), os.bone.ToString().c_str(),
                                  os.bone == og.bone ? "" : " (the grab named no bone: its root body)");
                     }
