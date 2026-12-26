@@ -27757,9 +27757,9 @@ namespace
             else
                 HSVR_LOG("Object grab: %s hand on flat's arm spring: %.0f N/m (x%.2f arm, size x%.2f), damping %.0f N s/m; %ls %.2f kg, with what it is built onto %.1f kg "
                          "(weight %.0f N -> %.0f cm sag on this hand alone); his hand %.1f cm (down %.1f) off your controller; held spot %.1f cm past his reach; "
-                         "his drawn hand's latch point %.1f cm off the held spot",
+                         "his drawn hand's latch point %.1f cm off the held spot; his arm carries %.0f%% of its weight (stamina)",
                          L ? "left" : "right", k, arm, body_size_factor(pawn), c, comp->GetName().c_str(), m_bone, whole, whole * 9.81,
-                         whole * 9.81 / (std::max)(1.0, k) * 100.0, length(g.ctl_p - hp), g.ctl_p.z - hp.z, past, length(x1 - held));
+                         whole * 9.81 / (std::max)(1.0, k) * 100.0, length(g.ctl_p - hp), g.ctl_p.z - hp.z, past, length(x1 - held), g_obj_spring[side].carried * 100.0);
         }
     }
     // What one of the hold's joints carries, as GetConstraintForce gives it (the game's own unit: an impulse per physics substep,
