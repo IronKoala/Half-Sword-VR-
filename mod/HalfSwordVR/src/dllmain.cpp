@@ -5378,6 +5378,7 @@ namespace
     // What this view doesn't see: the right eye the lined-up pieces, every other view the copies.
     void helmet_eyes_view(int view)
     {
+        gc_sync(); // what was freed since the frame's last ProcessEvent
         static std::vector<uint64_t> ours; // entries of ours in the controller's list
         if (g_eye_copies.empty() && ours.empty()) return;
         bool weak = false;
@@ -6161,7 +6162,11 @@ namespace
         // A new map or a new life: everything kept about the old pawn's weapons and holds goes.
         if (g_pose.pawn && pawn != g_pose.pawn) forget_level_objects();
         if (pawn && pawn == g_pose.pawn) late_restore(); // the head pieces back on his body (pose_helmet_late)
-        else g_late_moved.clear();
+        else
+        {
+            g_late_moved.clear();
+            for (EyeCopy& e : g_eye_copies) e.lined = false;
+        }
         g_head_used.valid = false;
         bool willie = is_willie_pawn(pawn);
         UObject* driver = willie ? object_property(pawn, STR("DriverSkeleton")) : nullptr;
@@ -36974,6 +36979,7 @@ namespace
     }
     void on_view_latch()
     {
+        gc_sync();
         helmet_on_latch();
         order_latch();
     }
@@ -41445,7 +41451,11 @@ namespace
         };
         for (auto it = g_eye_copies.begin(); it != g_eye_copies.end();)
         {
-            if (want && pawn == g_eye_pawn && it->copy && eye_piece_on(it->real) && worn(it->real))
+            auto mesh_of = [](UObject* c) {
+                UObject* m = object_property(c, STR("SkeletalMesh"));
+                return m ? m : object_property(c, STR("SkeletalMeshAsset"));
+            };
+            if (want && pawn == g_eye_pawn && it->copy && eye_piece_on(it->real) && worn(it->real) && mesh_of(it->copy) == mesh_of(it->real))
             {
                 ++it;
                 continue;
