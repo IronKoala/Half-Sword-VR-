@@ -1,3 +1,0 @@
-# One helmet per eye (thread "Fix the crossed eye opening in helmets", Dec 26)
-helmet_lined_on|steps-helmet_lined.txt|helmet_view=0;helmet_eyes_lined=1
-helmet_lined_off|steps-helmet_lined_off.txt|helmet_view=0;helmet_eyes_lined=0
