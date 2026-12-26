@@ -100,12 +100,12 @@ def ladder(root):
                 if m:
                     e[m.group(1)] = float(m.group(2))
             if e.get("held_r", 0) < 1 or (cell.endswith("_2h") and e.get("two_hand", 0) < 1):
-                cells.setdefault(cell, {"not_held": True}); continue
+                cells.setdefault(cell, {"runs": []})["not_held"] = True; continue  # a held run of it elsewhere (its own-launch rerun) still counts
             keys = KEYS2 if cell.endswith("_2h") else KEYS1
             cells.setdefault(cell, {"runs": []})["runs"].append({k: e[x] for k, x in keys.items() if x in e and e[x] >= 0})
     out = {}
     for c, v in cells.items():
-        if v.get("not_held"):
+        if not v["runs"]:
             out[c] = {"not_held": True}; continue
         out[c] = {k: statistics.median([r[k] for r in v["runs"] if k in r]) for k in ("lag", "trail", "follow") if any(k in r for r in v["runs"])}
     return out
