@@ -15576,7 +15576,10 @@ namespace
         const Vec3 palm = wrist + hand.rotate(palm_in_hand);
         const double u = std::clamp(dot(palm - a, ab) / dot(ab, ab), 0.0, 1.0);
         const Vec3 off = bq.inverse().rotate(palm - (a + ab * u));
-        const bool ok = length(off) <= cfg.pose_mount_forward_cm;
+        // Not where no fist of that arm comes near a handle (computed: heavy pavise on the right arm 17 cm, tower 42, targe on the
+        // right 10 with the wrist bent 66 deg): a pavise then stays on the strap's place, the targe slides to the hand as before.
+        constexpr double k_far = 8.0;
+        const bool ok = length(off) <= k_far;
         HSVR_LOG("Pavise: %ls on the %s forearm %s with its %s in the fist: (%.1f, %.1f, %.1f) = %.1f cm from the strap's own place, wrist rolled %d deg and bent %.0f",
                  m.weapon->GetName().c_str(), arm == 0 ? "left" : "right", ok ? "sits" : "would NOT sit", hs[hi].name.c_str(), off.x, off.y, off.z, length(off), roll,
                  bend * 57.2958);
@@ -15701,6 +15704,7 @@ namespace
             // Taken within pose_mount_forward_cm, the shield sliding along the forearm by that little so the handle sits in
             // the palm (Matthew 2026-11-28 3:35 PM, heavy pavise: the fist closed on a bar 4.5 cm off and bent round air).
             bool forward = cfg.pose_mount_fist_grip == 1 && hi >= 0 && d <= cfg.pose_mount_forward_cm;
+            const bool stays = cfg.pose_mount_stay && cfg.pose_mount_fist_grip == 1 && class_name_starts(w, STR("Shield_Pavise")); // never slides to the hand
             if (m.home && cfg.pose_mount_fist_grip == 1 && hi >= 0 && hs[hi].name == m.home_handle)
             {
                 g_mount_step[side] = 0.0;
@@ -15711,7 +15715,7 @@ namespace
                          m.handle.c_str(), w->GetName().c_str(), d);
                 return true;
             }
-            if (forward && !cfg.pose_mount_stay)
+            if (forward && !stays)
             {
                 Vec3 ab = hs[hi].b - hs[hi].a;
                 Vec3 on_local = hs[hi].a + ab * t;
@@ -15726,7 +15730,7 @@ namespace
                          hand, m.handle.c_str(), w->GetName().c_str(), d, length(local_palm - on_local));
                 return true;
             }
-            if (cfg.pose_mount_stay && cfg.pose_mount_fist_grip == 1 && forward)
+            if (stays && forward)
             {
                 // No handle this arm's fist reaches where the shield sits (the heavy pavise on the right arm): it never slides to
                 // the hand, the fist closes beside it.
