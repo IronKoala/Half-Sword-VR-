@@ -1,0 +1,6 @@
+# The crossed eye opening: the fix on and off, the raised visors, and your own helmet taken off and put on again
+helmet_lined_on|steps-helmet_lined.txt|helmet_view=0;helmet_eyes_lined=1
+visor_raise_sallet_d|steps-visor_raise_sallet_d.txt|helmet_view=0;helmet_eyes_lined=1
+visor_raise_armet|steps-visor_raise_armet.txt|helmet_view=0;helmet_eyes_lined=1
+helmet_lined_take|steps-helmet_lined_take.txt|helmet_view=0;helmet_eyes_lined=1;test_room_map=/Game/Maps/Arenas/Map_Arena_Cellar
+helmet_lined_off|steps-helmet_lined_off.txt|helmet_view=0;helmet_eyes_lined=0

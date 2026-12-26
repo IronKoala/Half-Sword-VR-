@@ -30,6 +30,11 @@ namespace hsvr
     // per frame, before the frame is drawn): the game glue can still move things to match it.
     using LatchCallback = void (*)();
     void stereo_set_latch_callback(LatchCallback callback);
+    // Called on the game thread for each view the engine sets up, before it collects what is hidden from
+    // that view (ULocalPlayer::CalcSceneView: the projection first, then BuildHiddenComponentList): 0 = left
+    // eye, 1 = right eye, -1 = anything else (the shared view, or no headset pose this frame).
+    using ViewCallback = void (*)(int view_index);
+    void stereo_set_view_callback(ViewCallback callback);
 
     // Called once per engine tick on the game thread, before the frame is drawn.
     void stereo_begin_game_frame(double delta_seconds);
@@ -40,6 +45,8 @@ namespace hsvr
     // The headset (the point between the eyes, eye 0's orientation, in tracking space) exactly as this frame's
     // views were set up from it (located at the latch). Game thread. False until a frame has been latched.
     bool stereo_latched_head(XrPoseRaw& head);
+    // The two eyes in tracking space, from the same latch.
+    bool stereo_latched_eyes(XrPoseRaw (&eyes)[2]);
     // Where the view is anchored this frame (the point between the eyes at the recenter pose) and
     // the heading "straight ahead" maps to. Game thread. False until a frame has been placed.
     bool stereo_view_anchor(Vec3& anchor, double& base_yaw);

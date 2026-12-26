@@ -1,0 +1,35 @@
+# The armour case armor_own_off_on with each eye's own helmet: the copy goes with the helmet when it is taken off, and comes back.
+# Your own helmet: right hand on your head, grip + trigger 0.5 s takes it off into the hand; trigger again 0.5 s puts it back on.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+0.7:hsvr.fake_head_pose 2
+1.0:hsvr.squeeze 0 1
+1.0:hsvr.squeeze 1 1
+1.4:hsvr.squeeze 0 0
+1.4:hsvr.squeeze 1 0
+1.9:hsvr.expect held_r = 0 right hand empty (the test room starts him with a crossbow)
+2.0:hsvr.wear /Game/Assets/Armor/Blueprints/Modular_Armor/BP_Armor_Modular_Core_Head_Barbute_B_001.BP_Armor_Modular_Core_Head_Barbute_B_001_C
+2.4:hsvr.expect worn >= 1 helmet on (record the count)
+# Grip closed out in front first: a squeeze at the head can take a pavise off his back (run 9dc5dc2).
+2.5:hsvr.wait eyes_lined >= 1 3 0 lined up for each eye
+2.5:hsvr.arm_move 1
+2.9:hsvr.squeeze 1 1
+3.0:hsvr.expect grabbed_r = 0 grip closed on nothing
+3.0:hsvr.expect held_r = 0 hand still empty
+3.1:hsvr.arm_park head
+3.2:hsvr.wait hand_speed_r < 5 3 0.2 hand at the head
+3.5:hsvr.expect held_r = 0 still empty at the head
+3.6:hsvr.trigger 1 1
+3.8:hsvr.expect carried_r = 0 not yet after 0.2 s
+3.9:hsvr.wait carried_r = 1 1.5 0 helmet in the hand after 0.5 s
+5.6:hsvr.expect eyes_copies = 0 no copy left behind
+5.7:shot
+6.2:hsvr.expect grabbed_r = 1 the hand holds it
+6.3:hsvr.trigger 1 0
+7.0:hsvr.trigger 1 1
+7.2:hsvr.expect carried_r = 1 still in the hand after 0.2 s
+7.3:hsvr.wait carried_r = 0 3 0 put back on
+10.5:hsvr.expect worn >= 1 helmet worn again (record the count)
+10.55:hsvr.wait eyes_lined >= 1 3 0 lined up again
+10.58:shot
+10.6:hsvr.trigger 1 0

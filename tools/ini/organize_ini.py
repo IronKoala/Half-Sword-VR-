@@ -95,6 +95,7 @@ LAYOUT = [
         ('hide_own_gore_from', 'Gore skeleton hidden from this bone up (empty = not hidden).'),
         ('helmet_view', 'Your worn helmet in your view: 0 = Realistic (drawn; blocks your view like a real one, you look out through its eye slits), 1 = Invisible (everything on your head not drawn in your view), 2 = see-through (faded, see helmet_fade_see_through), 3 = clear window (parts near your eyes not drawn). Others always see it; it always protects you.'),
         ('helmet_window_cm', "helmet_view 3: helmet parts closer than this to your eyes aren't drawn (cm; 5-9). Food at your mouth that close is cut too."),
+        ('helmet_eyes_lined', '1 = each eye sees your helmet lined up on that eye, so the eye slits are one opening. 0 = one helmet for both eyes: the slits sit so close that the two views cross into an X. helmet_view 0 and 3.'),
         ('visor_raise', 'Raise your visor by hand: squeeze the grip with an empty hand on the front of your visor and lift it; it stays where you leave it (1 = on).'),
         ('visor_grab_cm', 'How near the front of your visor your palm must be to take it (cm).'),
         ('visor_max_deg_sallet', "Most a sallet's visor opens (deg; the game's own value is 50)."),
