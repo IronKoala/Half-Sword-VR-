@@ -6,7 +6,7 @@
 # the flat path starts at 5.95 as it did in flat). Run with -BaseIni his ini.
 import gen
 KNIGHT = gen.KNIGHT
-TRACKS = "C:/Users/matth/Documents/Codex/HSVR-Private/stamina-cost-dec14/tracks"
+TRACKS = "C:/HalfSword/VR/private/stamina-cost-dec14/tracks"
 cells = [("med", "mace1h"), ("med", "arming"), ("min", "arming"), ("giga", "arming")]
 patterns = ["waggle", "sweep"]
 

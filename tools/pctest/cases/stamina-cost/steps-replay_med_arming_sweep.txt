@@ -15,7 +15,7 @@
 3.5:hsvr.wait held_r = 1 3 0 weapon in the right hand
 3.8:hsvr.pawn_set Temperature 0
 3.9:hsvr.burn_watch
-5.45:hsvr.weapon_replay C:/Users/matth/Documents/Codex/HSVR-Private/stamina-cost-dec14/tracks/med_arming_sweep.csv 0.4
+5.45:hsvr.weapon_replay C:/HalfSword/VR/private/stamina-cost-dec14/tracks/med_arming_sweep.csv 0.4
 5.8:hsvr.pawn_set Stamina 100
 5.85:hsvr.mark
 5.9:hsvr.arm_trace 0.05

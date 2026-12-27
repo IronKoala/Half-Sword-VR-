@@ -116,6 +116,23 @@ Judge scripts that read a run folder's `HalfSwordVR.log` work on a case folder a
   else in `private\` (install backups, playtest copies, builds) is touched.
 - Worked examples (steps with waits): `HSVR-Private\pctest-check\wait\`.
 
+## Folders on the PC (since 2026-12-18)
+
+Everything for Half Sword mods lives under `C:\HalfSword`; the old paths (`C:\dev`, `C:\HSTest`,
+`Documents\Codex\HSVR-Private`) are gone, with no junctions left behind.
+
+| Folder | What |
+| --- | --- |
+| `C:\HalfSword\VR\repo` | main clone of this repo (its `deps\RE-UE4SS` is what thread checkouts junction to) |
+| `C:\HalfSword\VR\dev\hsvr-<thread>` | thread checkouts and build folders |
+| `C:\HalfSword\VR\tests\<name>` | test copies of the game (new-testcopy.ps1, run-suite.ps1 -Copy) |
+| `C:\HalfSword\VR\private` | "HSVR-Private": install ledger and backups, run results, playtest copies (never in the repo) |
+| `C:\HalfSword\VR\misc` | older loose results and reference material |
+| `C:\HalfSword\FirstPersonView`, `C:\HalfSword\WeaponConverter` | the separate flat mods, not part of this repo |
+| `C:\HalfSword\Tools` | shared tools (whisper for playtest transcripts and others) |
+
+The installed mod stays in the game: `C:\Games\Steam\steamapps\common\Half Sword\HalfswordUE5\Binaries\Win64\ue4ss\Mods\HalfSwordVR`.
+
 ## Test copies: background and parallel runs (2026-11-23)
 
 Matthew 2026-11-23: "When I'm at my computer, I only want one test running in the background. That way I
