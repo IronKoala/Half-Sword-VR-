@@ -9,7 +9,8 @@
 1.9:hsvr.expect held_r = 0 right hand empty (the test room starts him with a crossbow)
 2.0:hsvr.arm_move 1
 2.5:hsvr.hand_to_scenery 1 20 auto_complex
-3.5:hsvr.hand_to_scenery 1 3 auto_complex
+3.0:hsvr.expect hand_floor_r < 250 his hand is not lifted onto something (record)
+3.5:hsvr.hand_to_scenery 1 3 same
 4.5:hsvr.squeeze 1 1
 5.2:hsvr.expect scenery_r = 1 the wall is held with the hand in front of it
 5.3:hsvr.squeeze 1 0
