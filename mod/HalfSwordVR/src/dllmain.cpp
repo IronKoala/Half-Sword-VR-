@@ -9323,6 +9323,7 @@ namespace
     // charged both as effort: bar 100 -> 0 in 0.1 s on 2 of 3 halberd spawns (playtest 2026-12-31, 419.2 and 523.4 s; the third
     // never joined the left hand and cost nothing). Game build 27793175 (Dec 30) made it common: the join asks that the arm he sees
     // lies within 30 degrees of the driven one, 10 before. Not with mouse and keyboard, where the grips are the game's.
+    UObject* g_offhand_block_on[2] = {nullptr, nullptr}; // whose search the mod shut (compared only): enter_plain_game opens it again
     void block_offhand_search_before_tick(UObject* pawn)
     {
         if (!hsvr::config().pose_hold_block_offhand_search) return;
@@ -9341,6 +9342,7 @@ namespace
             const bool owns_grips = hsvr::config().pose_grip_hold && !g_kbm.load();
             if (!held && !owns_grips) continue;
             bool block_ok = set_bool_property(pawn, block_name[other], true);
+            if (block_ok) g_offhand_block_on[other] = pawn;
             bool search_ok = set_bool_property(pawn, search_name[other], false);
             if (!reported[other])
             {
@@ -38607,6 +38609,14 @@ namespace
             bool c = set_bool_property(pawn, not_att, false);
             HSVR_LOG("Input: mouse and keyboard: %s hand's %ls re-seated by the game's own seating (firmly attached %s, soft attach distance %s, soft not attached %s)",
                      side == 0 ? "left" : "right", w->GetName().c_str(), a ? "set" : "NOT FOUND", b ? "set" : "NOT FOUND", c ? "set" : "NOT FOUND");
+        }
+        // The game's off-hand search, shut by the mod, opens again: the game clears its own block only through the delay its own
+        // event starts, so left shut he could not take a weapon in two hands with the mouse on this character.
+        for (int side = 0; side < 2; ++side)
+        {
+            if (g_offhand_block_on[side] == pawn)
+                set_bool_property(pawn, side == 0 ? STR("Block L OffHand Grab") : STR("Block R OffHand Grab"), false);
+            g_offhand_block_on[side] = nullptr;
         }
         // The leg guard's no-collide pairs and channel changes between his legs and loose items: the game's own again.
         for (auto& [item, g] : g_leg_guard) leg_guard_drop(item, g, "mouse and keyboard");
