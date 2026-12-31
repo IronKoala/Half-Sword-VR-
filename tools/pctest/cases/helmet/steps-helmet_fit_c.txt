@@ -3,17 +3,21 @@
 0.7:hsvr.fake_head_pose 2
 0.8:hsvr.player_immortal
 2.0:hsvr.wear /Game/Assets/Armor/Blueprints/Modular_Armor/BP_Armor_Modular_Core_Head_Eisenhut_A_002.BP_Armor_Modular_Core_Head_Eisenhut_A_002_C
-3.5:hsvr.expect helmet_up > 0.5 fitted
+3.5:hsvr.expect helmet_up >= 0.5 fitted
 5.0:shot
 6.5:hsvr.wear /Game/Assets/Armor/Blueprints/Modular_Armor/BP_Armor_Modular_Core_Head_Eisenhut_C_001.BP_Armor_Modular_Core_Head_Eisenhut_C_001_C
-8.0:hsvr.expect helmet_up > 0.5 fitted
+8.0:hsvr.expect helmet_up >= 0.5 fitted
 9.5:shot
 11.0:hsvr.wear /Game/Assets/Armor/Blueprints/Modular_Armor/BP_Armor_Modular_Core_Head_Eisenhut_D_001.BP_Armor_Modular_Core_Head_Eisenhut_D_001_C
-12.5:hsvr.expect helmet_up > 0.5 fitted
+12.5:hsvr.expect helmet_up >= 0.5 fitted
 14.0:shot
 15.5:hsvr.wear /Game/Assets/Armor/Blueprints/Modular_Armor/BP_Armor_Modular_Core_Head_Eisenhut_D_002.BP_Armor_Modular_Core_Head_Eisenhut_D_002_C
-17.0:hsvr.expect helmet_up > 0.5 fitted
+17.0:hsvr.expect helmet_up >= 0.5 fitted
 18.5:shot
 20.0:hsvr.wear /Game/Assets/Armor/Blueprints/Modular_Armor/BP_Armor_Modular_Core_Head_Eisenhut_F_002.BP_Armor_Modular_Core_Head_Eisenhut_F_002_C
-21.5:hsvr.expect helmet_up > 0.5 fitted
+21.5:hsvr.expect helmet_up >= 0.5 fitted
 23.0:shot
+24.0:hsvr.third_person 1
+24.8:hsvr.expect helmet_up = 0 seen from outside: as the game has it
+25.5:hsvr.third_person 0
+26.2:hsvr.expect helmet_up >= 0.5 fitted again

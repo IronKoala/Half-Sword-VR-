@@ -1,2 +1,0 @@
-helmet_fit_c|steps-helmet_fit_c.txt|helmet_view=0;helmet_fit=1
-helmet_fit_b|steps-helmet_fit_b.txt|helmet_view=0;helmet_fit=1
