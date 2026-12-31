@@ -1,13 +1,23 @@
-# Dec 31 playtest: clicking the button that starts a fight froze the menu on his face, fixed to his head, for ~0.8 s (four of four
-# tavern -> fight clicks). The tavern's pawn has a body, so only the game's pointer kept the menu on the panel, and the click hides
-# the pointer before the level goes. judge.py reads the log: the flat picture may not go "over the eyes" before the new fighter.
+# Dec 31 playtest: clicking the button that starts a fight froze the menu on his face, fixed to his head, for ~0.8 s (every one of
+# six tavern -> fight clicks). The tavern's pawn has a body, so only the game's pointer kept the menu on the panel, and the click
+# hides the pointer before the level goes. judge.py reads the log: the flat picture may not go "over the eyes" before the new
+# fighter. The pretend headset draws no panel, so there read move_menu_on_eyes: the same decision, seconds of it with no fighter.
+# His own loadout spawns too (a two-handed flail in the test save): the spawn may not cost stamina. The fencer's button turns free mode on (the tavern reloads); the jester's starts the fight, twice.
 0.5:hsvr.wait room_ready = 1 6 0 room revealed
 1.0:hsvr.mark
 1.0:open /Game/Maps/Map_Hub_Tavern_Frank
-6.0:hsvr.widget_call UI_Hub_Tavern_C BndEvt__UI_Hub_Tavern_Button_Jester_K2Node_ComponentBoundEvent_2_OnButtonClickedEvent__DelegateSignature
-8.0:hsvr.widget_call UI_Jester_FreeMode_C BndEvt__UI_Jester_FreeMode_Button_1_K2Node_ComponentBoundEvent_6_OnButtonClickedEvent__DelegateSignature
-15.0:open /Game/Maps/Map_Hub_Tavern_Frank
-20.0:hsvr.widget_call UI_Hub_Tavern_C BndEvt__UI_Hub_Tavern_Button_Jester_K2Node_ComponentBoundEvent_2_OnButtonClickedEvent__DelegateSignature
-22.0:hsvr.widget_call UI_Jester_FreeMode_C BndEvt__UI_Jester_FreeMode_Button_1_K2Node_ComponentBoundEvent_6_OnButtonClickedEvent__DelegateSignature
-29.0:open /Game/Maps/Menus/Map_Menu_Startup
-35.0:hsvr.expect stamina >= -1 (record) end
+6.0:hsvr.widget_call UI_Hub_Tavern_C BndEvt__UI_Hub_Tavern_Button_Fencer_K2Node_ComponentBoundEvent_5_OnButtonClickedEvent__DelegateSignature
+7.5:hsvr.widget_call UI_Dialog_Widget_Fencer_Progression_C BndEvt__UI_Dialog_Widget_Fencer_Progression_Button_K2Node_ComponentBoundEvent_11_OnButtonClickedEvent__DelegateSignature
+13.0:hsvr.widget_call UI_Hub_Tavern_C BndEvt__UI_Hub_Tavern_Button_Jester_K2Node_ComponentBoundEvent_2_OnButtonClickedEvent__DelegateSignature
+14.4:hsvr.burn_watch
+14.5:hsvr.widget_call UI_Jester_FreeMode_C BndEvt__UI_Jester_FreeMode_Button_1_K2Node_ComponentBoundEvent_6_OnButtonClickedEvent__DelegateSignature
+21.0:hsvr.expect move_menu_on_eyes < 0.05 s of the menu fixed to his view, first fight (his playtest: 0.8 s)
+21.0:hsvr.expect burn_int < 15 points of the bar the first spawn cost (installed: 60-100)
+21.1:hsvr.mark
+22.0:open /Game/Maps/Map_Hub_Tavern_Frank
+27.0:hsvr.widget_call UI_Hub_Tavern_C BndEvt__UI_Hub_Tavern_Button_Jester_K2Node_ComponentBoundEvent_2_OnButtonClickedEvent__DelegateSignature
+28.5:hsvr.widget_call UI_Jester_FreeMode_C BndEvt__UI_Jester_FreeMode_Button_1_K2Node_ComponentBoundEvent_6_OnButtonClickedEvent__DelegateSignature
+35.0:hsvr.expect move_menu_on_eyes < 0.05 s of the menu fixed to his view, second fight
+35.0:hsvr.expect burn_int < 15 points of the bar the second spawn cost
+36.0:open /Game/Maps/Menus/Map_Menu_Startup
+41.0:hsvr.expect move_menu_on_eyes < 0.05 s of the menu fixed to his view, back to the main menu
