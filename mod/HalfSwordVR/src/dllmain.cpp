@@ -4967,29 +4967,6 @@ namespace
         double loc[3], rot[3];
     };
     std::vector<MovedPiece> g_late_moved;
-    // ---- Each eye's own helmet (helmet_eyes_lined) -----------------------------------------------
-    // Each worn head piece has an only-you-see copy. When this frame's eyes are known, the piece is moved
-    // onto the left eye and its copy onto the right one, by what that eye is off the point between them,
-    // and each eye's view hides the other one (the player controller's HiddenPrimitiveComponents, which the
-    // engine reads again for every view). `lined` = done for the frame being drawn; otherwise every
-    // view hides the copy and shows the piece.
-    struct EyeCopy
-    {
-        UObject* real; // null once freed
-        UObject* copy;
-        bool lined;
-    };
-    std::vector<EyeCopy> g_eye_copies;
-    UObject* g_eye_pawn = nullptr;
-    bool g_eye_tracked = on_freed([] {
-        for (EyeCopy& e : g_eye_copies)
-        {
-            if (gone(e.real)) e.real = nullptr;
-            if (gone(e.copy)) e.copy = nullptr;
-            if (!e.real || !e.copy) e.lined = false;
-        }
-        if (gone(g_eye_pawn)) g_eye_pawn = nullptr;
-    });
     struct LateStats
     {
         double worst_cm = 0, worst_deg = 0, sum_cm = 0, after_worst = 0, view_worst = 0, view_worst_deg = 0;
@@ -5176,6 +5153,57 @@ namespace
             }
         }
     }
+    // ---- How each helmet sits on your eyes (helmet_fit) --------------------------------------------
+    // The game's helmets are cut for his face, not for a camera: with the view where his eyes are, the eye slits of nearly every
+    // helmet lie 0.5-2 cm below the eyes. Seen from above, a slit 3 cm away slopes down to that eye's own side, so the two
+    // eyes' slits cross into an X. With the slit at eye height both eyes see it level and it is one opening. Drawn for you
+    // only: the late move puts it on and late_restore takes it off again.
+    struct HelmetFit
+    {
+        const TCHAR* mesh;
+        double up_cm;     // raised by this, in the mesh's own size
+        double down_deg;  // nosed down by this about the point between the eyes
+    };
+    const HelmetFit kHelmetFits[] = {
+#include "helmet_fit_table.inc"
+    };
+    // The helmets were measured with the eyes here from the head bone (forward, up), at size 1.
+    constexpr double kFitEyeForward = 9.9 / 0.971, kFitEyeUp = 8.5 / 0.971;
+
+    // The fit of the helmet you wear (a hood's only with no helmet over it); null: drawn as the game has it. Only while you look
+    // out of his head: from outside, the helmet sits on him as the game has it.
+    const HelmetFit* helmet_fit_worn(const hsvr::Config& cfg)
+    {
+        if (!cfg.helmet_fit || cfg.anchor != "head" || hsvr::shared().third_person.load()) return nullptr;
+        const HelmetFit* found = nullptr;
+        const bool helmet = std::any_of(g_head_wear.begin(), g_head_wear.end(), [](const HeadWear& w) { return w.comp && w.slot == 2; });
+        for (const HeadWear& w : g_head_wear)
+        {
+            if (!w.comp || (helmet && w.slot != 2)) continue;
+            UObject* mesh = object_property(w.comp, STR("SkeletalMesh"));
+            if (!mesh) mesh = object_property(w.comp, STR("SkeletalMeshAsset"));
+            if (!mesh) continue;
+            const std::wstring name = mesh->GetName();
+            for (const HelmetFit& f : kHelmetFits)
+                if (name == f.mesh) found = &f;
+        }
+        return found;
+    }
+
+    // Where the head bone goes for what you wear on your head, from your headset's place and turn: the head lock's spot, or
+    // the fit's. The one rule for the late move, the raised visor and the hand that takes the visor.
+    void helmet_spot(const hsvr::Config& cfg, const HelmetFit* fit, const hsvr::Vec3& w, const hsvr::Quat& r, hsvr::Vec3& bone, hsvr::Quat& rot)
+    {
+        using namespace hsvr;
+        bone = w - r.rotate(Vec3{cfg.eye_forward_cm, 0.0, cfg.eye_up_cm});
+        rot = (r * g_pose.head_offset).normalized();
+        if (!fit) return;
+        const double size = g_helmet ? component_scale_z(g_helmet) : 1.0;
+        const Quat nose = r * quat_axis_angle(Vec3{0.0, 1.0, 0.0}, (fit->down_deg + cfg.helmet_fit_down_deg) * kDegToRad);
+        bone = w - nose.rotate(Vec3{kFitEyeForward * size, 0.0, (kFitEyeUp - fit->up_cm) * size - cfg.helmet_fit_up_cm});
+        rot = (nose * g_pose.head_offset).normalized();
+    }
+
     // The head bone on your headset (where the late move puts it): place and rotation in the world.
     bool visor_head_frame(const hsvr::Config& cfg, hsvr::Vec3& bone, hsvr::Quat& rot)
     {
@@ -5184,8 +5212,7 @@ namespace
         Vec3 w;
         Quat r;
         if (!head_pose_world(cfg, controllers_state(), w, r)) return false;
-        bone = w - r.rotate(Vec3{cfg.eye_forward_cm, 0.0, cfg.eye_up_cm});
-        rot = (r * g_pose.head_offset).normalized();
+        helmet_spot(cfg, helmet_fit_worn(cfg), w, r, bone, rot);
         return true;
     }
     double visor_max(const hsvr::Config& cfg) { return g_visor.shape && g_visor.shape->armet ? cfg.visor_max_deg_armet : cfg.visor_max_deg_sallet; }
@@ -5320,7 +5347,6 @@ namespace
 
     void late_restore()
     {
-        for (EyeCopy& e : g_eye_copies) e.lined = false;
         for (auto& m : g_late_moved)
         {
             Call c(m.comp, STR("K2_SetRelativeLocationAndRotation"));
@@ -5331,79 +5357,6 @@ namespace
             c.run();
         }
         g_late_moved.clear();
-    }
-
-    // A piece taken off is destroyed (detached) well before it is freed.
-    bool eye_piece_on(UObject* real)
-    {
-        return real && !gone(real) && object_property(real, STR("AttachParent")) != nullptr;
-    }
-
-    // The head pieces are on the view's head spot: put each on the left eye and its copy on the right one.
-    void helmet_eyes_line(const hsvr::Config& cfg)
-    {
-        using namespace hsvr;
-        if (!cfg.helmet_eyes_lined || g_eye_copies.empty() || shared().photo_on.load()) return;
-        XrPoseRaw eyes[2];
-        Vec3 at[2];
-        Quat rot[2];
-        if (!stereo_latched_eyes(eyes)) return;
-        for (int e = 0; e < 2; ++e)
-            if (!stereo_tracking_to_world(eyes[e], at[e], rot[e])) return;
-        const Vec3 half = (at[1] - at[0]) * 0.5; // from the point between the eyes to the right one
-        if (length(half) > 6.0) return;           // not a pair of eyes
-        for (EyeCopy& e : g_eye_copies)
-        {
-            if (!e.copy || !eye_piece_on(e.real)) continue;
-            // Only a piece the late move put on the view: anything else is put back by nobody.
-            if (std::none_of(g_late_moved.begin(), g_late_moved.end(), [&](const MovedPiece& m) { return m.comp == e.real; })) continue;
-            const Vec3 middle = component_location(e.real);
-            const Quat turn = component_rotation(e.real);
-            set_component_transform(e.real, middle - half, turn, true);
-            set_component_transform(e.copy, middle + half, turn, true); // attached to the piece: placed after it
-            e.lined = true;
-        }
-    }
-
-    void* hidden_list(UObject* pc, bool& weak)
-    {
-        FProperty* p = pc ? prop_chain(pc, STR("HiddenPrimitiveComponents")) : nullptr;
-        if (!p || p->GetClass().GetName() != STR("ArrayProperty")) return nullptr;
-        FProperty* inner = static_cast<FArrayProperty*>(p)->GetInner();
-        if (!inner || inner->GetSize() != 8) return nullptr;
-        weak = inner->GetClass().GetName() == STR("WeakObjectProperty");
-        if (!weak && inner->GetClass().GetName() != STR("ObjectProperty")) return nullptr;
-        return reinterpret_cast<uint8_t*>(pc) + p->GetOffset_Internal();
-    }
-
-    // What this view doesn't see: the right eye the lined-up pieces, every other view the copies.
-    void helmet_eyes_view(int view)
-    {
-        gc_sync(); // what was freed since the frame's last ProcessEvent
-        static std::vector<uint64_t> ours; // entries of ours in the controller's list
-        if (g_eye_copies.empty() && ours.empty()) return;
-        bool weak = false;
-        void* at = hidden_list(find_player_controller(), weak);
-        if (!at) return;
-        auto* list = reinterpret_cast<TArray<uint64_t>*>(at); // the engine's own array type and allocator
-        for (int32_t i = list->Num() - 1; i >= 0; --i)
-            if (std::find(ours.begin(), ours.end(), (*list)[i]) != ours.end()) list->RemoveAt(i);
-        ours.clear();
-        for (const EyeCopy& e : g_eye_copies)
-        {
-            UObject* hide = view == 1 && e.lined ? e.real : e.copy;
-            if (!hide || gone(hide)) continue;
-            uint64_t entry = 0;
-            if (weak)
-            {
-                FWeakObjectPtr w(hide);
-                static_assert(sizeof w == sizeof entry);
-                std::memcpy(&entry, &w, sizeof entry);
-            }
-            else entry = reinterpret_cast<uint64_t>(hide);
-            list->Add(entry);
-            ours.push_back(entry);
-        }
     }
 
     void helmet_on_latch()
@@ -5425,6 +5378,17 @@ namespace
         // Where the head bone belongs on the view's headset pose (as the head lock puts it).
         Vec3 want = w - r.rotate(Vec3{cfg.eye_forward_cm, 0.0, cfg.eye_up_cm});
         Quat want_rot = (r * g_pose.head_offset).normalized();
+        const Vec3 plain = want; // where the head lock has the head bone: the drift below is measured from it
+        const Quat plain_rot = want_rot;
+        const HelmetFit* fit = helmet_fit_worn(cfg);
+        helmet_spot(cfg, fit, w, r, want, want_rot);
+        static const HelmetFit* said_fit = nullptr;
+        if (fit != said_fit)
+        {
+            said_fit = fit;
+            if (fit) HSVR_LOG("Helmet: %ls is drawn %.2f cm higher and nosed down %.0f deg, so its opening is at your eyes", fit->mesh, fit->up_cm, fit->down_deg);
+            else HSVR_LOG("Helmet: no fit for what you wear, drawn as the game has it");
+        }
         Quat dr = (r * g_head_used.rot.inverse()).normalized();
         double view_cm = length(w - g_head_used.at), view_deg = 2.0 * std::acos((std::min)(1.0, std::fabs(dr.w))) * kRadToDeg;
         late_restore();
@@ -5452,7 +5416,8 @@ namespace
             Vec3 bone = socket_location(ref, bone_fname("head"));
             Quat bone_rot = socket_rotation(ref, bone_fname("head"));
             Quat d = (want_rot * bone_rot.inverse()).normalized();
-            double cm = length(want - bone), deg = 2.0 * std::acos((std::min)(1.0, std::fabs(d.w))) * kRadToDeg;
+            Quat drift = (plain_rot * bone_rot.inverse()).normalized();
+            double cm = length(plain - bone), deg = 2.0 * std::acos((std::min)(1.0, std::fabs(drift.w))) * kRadToDeg;
             off_cm = (std::max)(off_cm, cm);
             off_deg = (std::max)(off_deg, deg);
             if (cm > 20.0 || deg > 45.0) continue; // not a frame's drift: leave it on the body
@@ -5483,7 +5448,6 @@ namespace
         }
         if (g_visor.comp && g_visor.deg > 0.05 && std::none_of(g_late_moved.begin(), g_late_moved.end(), [](const MovedPiece& m) { return m.comp == g_visor.comp; }))
             HSVR_LOG_EVERY(1.0, "Visor: raised %.0f deg but not drawn raised: the late move left it on his body (too far off the view's head spot)", g_visor.deg);
-        helmet_eyes_line(cfg);
         auto& st = g_late_stats;
         st.worst_cm = (std::max)(st.worst_cm, off_cm);
         st.worst_deg = (std::max)(st.worst_deg, off_deg);
@@ -6163,11 +6127,7 @@ namespace
         // A new map or a new life: everything kept about the old pawn's weapons and holds goes.
         if (g_pose.pawn && pawn != g_pose.pawn) forget_level_objects();
         if (pawn && pawn == g_pose.pawn) late_restore(); // the head pieces back on his body (pose_helmet_late)
-        else
-        {
-            g_late_moved.clear();
-            for (EyeCopy& e : g_eye_copies) e.lined = false;
-        }
+        else g_late_moved.clear();
         g_head_used.valid = false;
         bool willie = is_willie_pawn(pawn);
         UObject* driver = willie ? object_property(pawn, STR("DriverSkeleton")) : nullptr;
@@ -37165,7 +37125,7 @@ namespace
     }
     void on_view_latch()
     {
-        gc_sync();
+        gc_sync(); // what was freed since the frame's last ProcessEvent: the worn pieces are read below
         helmet_on_latch();
         order_latch();
     }
@@ -41415,107 +41375,6 @@ namespace
                      cfg.helmet_fade_metallic, cfg.helmet_fade_roughness);
     }
 
-    // An only-you-see copy of a worn head piece: same mesh, attached to it and leader-posed by it (so it
-    // follows it), no collision, no shadow. Its materials are the mesh's own until the caller sets them.
-    UObject* add_head_copy(UObject* pawn, UObject* real, UObject* mesh, UClass* cls, bool& set)
-    {
-        Call add(pawn, STR("AddComponentByClass"));
-        add.object(STR("Class"), cls);
-        add.flag(STR("bManualAttachment"), true);
-        if (FProperty* t = add.param(STR("RelativeTransform")))
-        {
-            uint8_t* at = add.buffer.data() + t->GetOffset_Internal();
-            UScriptStruct* type = struct_type(t);
-            if (FProperty* r = struct_member(type, STR("Rotation")))
-                if (FProperty* w = struct_member(struct_type(r), STR("W")))
-                {
-                    uint8_t* wat = at + r->GetOffset_Internal() + w->GetOffset_Internal();
-                    if (w->GetClass().GetName() == STR("DoubleProperty")) *reinterpret_cast<double*>(wat) = 1.0;
-                    else *reinterpret_cast<float*>(wat) = 1.0f;
-                }
-            if (FProperty* sc = struct_member(type, STR("Scale3D"))) write_three(at + sc->GetOffset_Internal(), sc, 1.0, 1.0, 1.0);
-        }
-        // Deferred: no collision is set before it is registered or has a mesh, so it never gets physics
-        // bodies (a primitive with collision off creates no physics state). This is not what stopped his
-        // held weapons at the head (131f922 says it was): that also happens with no copy at all (run
-        // headcontact2, 2026-11-22); see pose_hold_ignore_own_helmet.
-        add.flag(STR("bDeferredFinish"), true);
-        if (!add.run() || !add.object_result())
-        {
-            HSVR_LOG("Helmet: could not add a copy for %ls", real->GetName().c_str());
-            return nullptr;
-        }
-        UObject* c = add.object_result();
-        {
-            Call prof(c, STR("SetCollisionProfileName"));
-            prof.name(STR("InCollisionProfileName"), FName(STR("NoCollision"), FNAME_Add));
-            prof.flag(STR("bUpdateOverlaps"), false);
-            prof.run();
-            Call ce0(c, STR("SetCollisionEnabled"));
-            ce0.byte(STR("NewType"), 0);
-            ce0.run();
-            Call all(c, STR("SetCollisionResponseToAllChannels"));
-            all.byte(STR("NewResponse"), 0); // ECR_Ignore
-            all.run();
-            Call ov(c, STR("SetGenerateOverlapEvents"));
-            ov.first_flag(false);
-            ov.run();
-            if (FProperty* step = prop_chain(c, STR("CanCharacterStepUpOn"))) *(reinterpret_cast<uint8_t*>(c) + step->GetOffset_Internal()) = 0; // ECB_No
-        }
-        set = false;
-        for (const TCHAR* fn : {STR("SetSkeletalMeshAsset"), STR("SetSkinnedAssetAndUpdate"), STR("SetSkeletalMesh")})
-        {
-            Call sm(c, fn);
-            if (!sm.fn) continue;
-            for (const TCHAR* pn : {STR("NewMesh"), STR("NewAsset"), STR("InSkeletalMesh")}) sm.object(pn, mesh);
-            sm.run();
-            set = true;
-            break;
-        }
-        {
-            Call fin(pawn, STR("FinishAddComponent"));
-            fin.object(STR("Component"), c);
-            fin.flag(STR("bManualAttachment"), true);
-            if (FProperty* t = fin.param(STR("RelativeTransform")))
-            {
-                uint8_t* at = fin.buffer.data() + t->GetOffset_Internal();
-                UScriptStruct* type = struct_type(t);
-                if (FProperty* r = struct_member(type, STR("Rotation")))
-                    if (FProperty* w = struct_member(struct_type(r), STR("W")))
-                    {
-                        uint8_t* wat = at + r->GetOffset_Internal() + w->GetOffset_Internal();
-                        if (w->GetClass().GetName() == STR("DoubleProperty")) *reinterpret_cast<double*>(wat) = 1.0;
-                        else *reinterpret_cast<float*>(wat) = 1.0f;
-                    }
-                if (FProperty* sc = struct_member(type, STR("Scale3D"))) write_three(at + sc->GetOffset_Internal(), sc, 1.0, 1.0, 1.0);
-            }
-            fin.run();
-        }
-        Call at_call(c, STR("K2_AttachToComponent"));
-        at_call.object(STR("Parent"), real);
-        at_call.name(STR("SocketName"), FName(STR("None"), FNAME_Add));
-        at_call.byte(STR("LocationRule"), 2); // SnapToTarget
-        at_call.byte(STR("RotationRule"), 2);
-        at_call.byte(STR("ScaleRule"), 2);
-        at_call.flag(STR("bWeldSimulatedBodies"), false);
-        at_call.run();
-        Call lp(c, STR("SetLeaderPoseComponent"));
-        lp.object(STR("NewLeaderBoneComponent"), real);
-        lp.flag(STR("bForceUpdate"), true);
-        lp.flag(STR("bFollowerShouldTickPose"), false);
-        lp.run();
-        Call ce(c, STR("SetCollisionEnabled"));
-        ce.byte(STR("NewType"), 0);
-        ce.run();
-        Call cs(c, STR("SetCastShadow"));
-        cs.first_flag(false);
-        cs.run();
-        Call only(c, STR("SetOnlyOwnerSee"));
-        only.first_flag(true);
-        only.run();
-        return c;
-    }
-
     // Returns false when the fade can't be made (material missing): the caller then just hides the helmet.
     bool helmet_fade_update(const hsvr::Config& cfg, bool first_person, UObject* pawn)
     {
@@ -41568,9 +41427,100 @@ namespace
             UObject* mesh = object_property(real, STR("SkeletalMesh"));
             if (!mesh) mesh = object_property(real, STR("SkeletalMeshAsset"));
             if (!mesh) continue;
+            Call add(pawn, STR("AddComponentByClass"));
+            add.object(STR("Class"), cls);
+            add.flag(STR("bManualAttachment"), true);
+            if (FProperty* t = add.param(STR("RelativeTransform")))
+            {
+                uint8_t* at = add.buffer.data() + t->GetOffset_Internal();
+                UScriptStruct* type = struct_type(t);
+                if (FProperty* r = struct_member(type, STR("Rotation")))
+                    if (FProperty* w = struct_member(struct_type(r), STR("W")))
+                    {
+                        uint8_t* wat = at + r->GetOffset_Internal() + w->GetOffset_Internal();
+                        if (w->GetClass().GetName() == STR("DoubleProperty")) *reinterpret_cast<double*>(wat) = 1.0;
+                        else *reinterpret_cast<float*>(wat) = 1.0f;
+                    }
+                if (FProperty* sc = struct_member(type, STR("Scale3D"))) write_three(at + sc->GetOffset_Internal(), sc, 1.0, 1.0, 1.0);
+            }
+            // Deferred: no collision is set before it is registered or has a mesh, so it never gets physics
+            // bodies (a primitive with collision off creates no physics state). This is not what stopped his
+            // held weapons at the head (131f922 says it was): that also happens with no copy at all (run
+            // headcontact2, 2026-11-22); see pose_hold_ignore_own_helmet.
+            add.flag(STR("bDeferredFinish"), true);
+            if (!add.run() || !add.object_result())
+            {
+                HSVR_LOG("Helmet fade: could not add a copy for %ls", real->GetName().c_str());
+                continue;
+            }
+            UObject* c = add.object_result();
+            {
+                Call prof(c, STR("SetCollisionProfileName"));
+                prof.name(STR("InCollisionProfileName"), FName(STR("NoCollision"), FNAME_Add));
+                prof.flag(STR("bUpdateOverlaps"), false);
+                prof.run();
+                Call ce0(c, STR("SetCollisionEnabled"));
+                ce0.byte(STR("NewType"), 0);
+                ce0.run();
+                Call all(c, STR("SetCollisionResponseToAllChannels"));
+                all.byte(STR("NewResponse"), 0); // ECR_Ignore
+                all.run();
+                Call ov(c, STR("SetGenerateOverlapEvents"));
+                ov.first_flag(false);
+                ov.run();
+                if (FProperty* step = prop_chain(c, STR("CanCharacterStepUpOn"))) *(reinterpret_cast<uint8_t*>(c) + step->GetOffset_Internal()) = 0; // ECB_No
+            }
             bool set = false;
-            UObject* c = add_head_copy(pawn, real, mesh, cls, set);
-            if (!c) continue;
+            for (const TCHAR* fn : {STR("SetSkeletalMeshAsset"), STR("SetSkinnedAssetAndUpdate"), STR("SetSkeletalMesh")})
+            {
+                Call sm(c, fn);
+                if (!sm.fn) continue;
+                for (const TCHAR* pn : {STR("NewMesh"), STR("NewAsset"), STR("InSkeletalMesh")}) sm.object(pn, mesh);
+                sm.run();
+                set = true;
+                break;
+            }
+            {
+                Call fin(pawn, STR("FinishAddComponent"));
+                fin.object(STR("Component"), c);
+                fin.flag(STR("bManualAttachment"), true);
+                if (FProperty* t = fin.param(STR("RelativeTransform")))
+                {
+                    uint8_t* at = fin.buffer.data() + t->GetOffset_Internal();
+                    UScriptStruct* type = struct_type(t);
+                    if (FProperty* r = struct_member(type, STR("Rotation")))
+                        if (FProperty* w = struct_member(struct_type(r), STR("W")))
+                        {
+                            uint8_t* wat = at + r->GetOffset_Internal() + w->GetOffset_Internal();
+                            if (w->GetClass().GetName() == STR("DoubleProperty")) *reinterpret_cast<double*>(wat) = 1.0;
+                            else *reinterpret_cast<float*>(wat) = 1.0f;
+                        }
+                    if (FProperty* sc = struct_member(type, STR("Scale3D"))) write_three(at + sc->GetOffset_Internal(), sc, 1.0, 1.0, 1.0);
+                }
+                fin.run();
+            }
+            Call at_call(c, STR("K2_AttachToComponent"));
+            at_call.object(STR("Parent"), real);
+            at_call.name(STR("SocketName"), FName(STR("None"), FNAME_Add));
+            at_call.byte(STR("LocationRule"), 2); // SnapToTarget
+            at_call.byte(STR("RotationRule"), 2);
+            at_call.byte(STR("ScaleRule"), 2);
+            at_call.flag(STR("bWeldSimulatedBodies"), false);
+            at_call.run();
+            Call lp(c, STR("SetLeaderPoseComponent"));
+            lp.object(STR("NewLeaderBoneComponent"), real);
+            lp.flag(STR("bForceUpdate"), true);
+            lp.flag(STR("bFollowerShouldTickPose"), false);
+            lp.run();
+            Call ce(c, STR("SetCollisionEnabled"));
+            ce.byte(STR("NewType"), 0);
+            ce.run();
+            Call cs(c, STR("SetCastShadow"));
+            cs.first_flag(false);
+            cs.run();
+            Call only(c, STR("SetOnlyOwnerSee"));
+            only.first_flag(true);
+            only.run();
             Call nm(c, STR("GetNumMaterials"));
             nm.run();
             int n = (std::max)(1, nm.integer());
@@ -41617,80 +41567,6 @@ namespace
         }
         fade_set_params(cfg, true);
         return true;
-    }
-
-    // Each eye's own helmet (helmet_eyes_lined): the copies made, matched to what is worn, once a second.
-    void helmet_eyes_update(const hsvr::Config& cfg, bool first_person, UObject* pawn)
-    {
-        static UClass* cls = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, STR("/Script/Engine.SkeletalMeshComponent"));
-        bool weak = false;
-        bool want = first_person && pawn && cls && cfg.helmet_eyes_lined && cfg.pose_helmet_late && (cfg.helmet_view == 0 || cfg.helmet_view == 3);
-        if (want && !hidden_list(find_player_controller(), weak))
-        {
-            static bool said = false;
-            if (!said) HSVR_LOG("Helmet eyes: the controller's hidden list wasn't found; one helmet for both eyes");
-            said = true;
-            want = false; // without it both eyes would see both
-        }
-        auto worn = [&](UObject* real) {
-            return std::any_of(g_head_wear.begin(), g_head_wear.end(), [&](const HeadWear& w) { return w.comp == real; });
-        };
-        for (auto it = g_eye_copies.begin(); it != g_eye_copies.end();)
-        {
-            auto mesh_of = [](UObject* c) {
-                UObject* m = object_property(c, STR("SkeletalMesh"));
-                return m ? m : object_property(c, STR("SkeletalMeshAsset"));
-            };
-            if (want && pawn == g_eye_pawn && it->copy && eye_piece_on(it->real) && worn(it->real) && mesh_of(it->copy) == mesh_of(it->real))
-            {
-                ++it;
-                continue;
-            }
-            if (it->copy && !gone(it->copy) && object_alive(it->copy))
-            {
-                Call d(it->copy, STR("K2_DestroyComponent"));
-                d.object(STR("Object"), it->copy);
-                d.run();
-            }
-            it = g_eye_copies.erase(it);
-        }
-        if (!want) return;
-        g_eye_pawn = pawn;
-        for (const HeadWear& w : g_head_wear)
-        {
-            if (!eye_piece_on(w.comp)) continue;
-            if (std::any_of(g_eye_copies.begin(), g_eye_copies.end(), [&](const EyeCopy& e) { return e.real == w.comp; })) continue;
-            UObject* mesh = object_property(w.comp, STR("SkeletalMesh"));
-            if (!mesh) mesh = object_property(w.comp, STR("SkeletalMeshAsset"));
-            if (!mesh) continue;
-            bool set = false;
-            UObject* c = add_head_copy(pawn, w.comp, mesh, cls, set);
-            if (!c) continue;
-            g_eye_copies.push_back({w.comp, c, false});
-            HSVR_LOG("Helmet eyes: %ls gets a copy for the right eye (mesh %s); each eye sees it lined up on that eye", mesh->GetName().c_str(), set ? "set" : "NOT set");
-        }
-        // The same materials as the piece (its own blood and damage are in them; the game may swap them later).
-        auto material = [](UObject* comp, int i) {
-            Call gm(comp, STR("GetMaterial"));
-            put_int(gm, STR("ElementIndex"), i);
-            gm.run();
-            return gm.object_result();
-        };
-        for (const EyeCopy& e : g_eye_copies)
-        {
-            Call nm(e.real, STR("GetNumMaterials"));
-            nm.run();
-            const int n = nm.integer();
-            for (int i = 0; i < n && i < 16; ++i)
-            {
-                UObject* m = material(e.real, i);
-                if (!m || m == material(e.copy, i)) continue;
-                Call sm(e.copy, STR("SetMaterial"));
-                put_int(sm, STR("ElementIndex"), i);
-                sm.object(STR("Material"), m);
-                sm.run();
-            }
-        }
     }
 
     // ---- A held weapon and his own helmet (pose_hold_ignore_own_helmet) ----------------------------
@@ -42027,7 +41903,6 @@ namespace
         see_fp = willie && pawn == g_helmet_pawn && cfg.anchor == "head" && !hsvr::shared().third_person.load() && hsvr::shared().stereo_installed.load();
         helmet_view_update(cfg, see_fp);
         helmet_fade_update(cfg, see_fp, pawn);
-        helmet_eyes_update(cfg, see_fp, pawn);
         UObject* parts[N] = {nullptr, nullptr};
         if (willie)
         {
@@ -47334,9 +47209,12 @@ namespace
         else if (w == "visor_proxy_deg") value = g_visor.proxy ? g_visor.proxy_deg : -1.0; // its hit collision turned (deg), -1 not found
         else if (w == "take_far_l" || w == "take_far_r") value = g_take_far[w.back() == 'l' ? 0 : 1].load(); // worst palm gap of a taken-off piece, 0.5-2.5 s on (cm)
         else if (w == "take_touch_l" || w == "take_touch_r") value = (double)g_take_touch[w.back() == 'l' ? 0 : 1].load(); // samples it touched its wearer then
+        else if (w == "helmet_up" || w == "helmet_down") // the worn helmet's fit on your eyes: raised (cm) / nosed down (deg); 0 none or off
+        {
+            const HelmetFit* f = helmet_fit_worn(hsvr::config());
+            value = !f ? 0.0 : w == "helmet_up" ? f->up_cm : f->down_deg;
+        }
         else if (w == "worn") value = (double)armour_worn(pawn).size(); // your worn pieces (panties not counted)
-        else if (w == "eyes_lined") value = (double)std::count_if(g_eye_copies.begin(), g_eye_copies.end(), [](const EyeCopy& e) { return e.lined; }); // head pieces drawn lined up for each eye
-        else if (w == "eyes_copies") value = (double)g_eye_copies.size();
         else if (w == "player_health") value = read_number_variable(pawn, STR("Health"));
         else if (w == "player_cons") value = read_number_variable(pawn, STR("Consciousness"));
         else if (w == "foe_worn" || w == "foe_fallen" || w == "foe_yields" || w == "foe_armed" || w == "foe_armed_r" || w == "foe_health" || w == "foe_cons" || w == "foe_dist" || w == "foe_pelvis_z")
@@ -49933,13 +49811,6 @@ namespace
                     hsvr::Vec3 l = local(at), f = hr.inverse().rotate(r.rotate(hsvr::Vec3{1, 0, 0}));
                     HSVR_LOG("Probe helmet: eye %d at (%.2f, %.2f, %.2f) in the head frame, looking (%.2f, %.2f, %.2f)", e, l.x, l.y, l.z, f.x, f.y, f.z);
                 }
-                for (const EyeCopy& e : g_eye_copies)
-                    if (e.copy && e.real)
-                    {
-                        hsvr::Vec3 a = component_location(e.real), b = component_location(e.copy);
-                        HSVR_LOG("Probe helmet: %ls lined up %d, the right eye's copy (%.2f, %.2f, %.2f) cm from the left eye's in the head frame", e.real->GetName().c_str(), e.lined ? 1 : 0,
-                                 hr.inverse().rotate(b - a).x, hr.inverse().rotate(b - a).y, hr.inverse().rotate(b - a).z);
-                    }
                 for (const TCHAR* cam : {STR("First Person Camera"), STR("Camera Scene FP"), STR("CameraBoomFP")})
                     if (UObject* c = object_property(pawn, cam))
                     {
@@ -53516,7 +53387,6 @@ class HalfSwordVR : public CppUserModBase
         {
             hsvr::stereo_set_anchor_provider(&provide_anchor);
             hsvr::stereo_set_latch_callback(&on_view_latch);
-            hsvr::stereo_set_view_callback(&helmet_eyes_view);
             hsvr::vr_install_present_hook();
         }
         Hook::RegisterProcessEventPreCallback(&capsule_before_tick, {false, false, STR("HalfSwordVR"), STR("CapsuleBefore")});

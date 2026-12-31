@@ -1,0 +1,26 @@
+# What each eye sees out of a worn helmet (helmet_fit): a bare-headed picture first, then one with each helmet on. tools/helmet/openings.py
+# compares them: what differs is helmet. Straight ahead both eyes must have an opening, at the same height.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.7:hsvr.fake_head_pose 2
+0.8:hsvr.player_immortal
+2.5:shot
+4.0:hsvr.wear /Game/Assets/Armor/Blueprints/Modular_Armor/BP_Armor_Modular_Core_Head_Sallet_Solid_A_004.BP_Armor_Modular_Core_Head_Sallet_Solid_A_004_C
+4.4:hsvr.expect worn >= 1 helmet on
+5.5:hsvr.expect helmet_up > 1 fitted
+7.0:shot
+8.5:hsvr.wear /Game/Assets/Armor/Blueprints/Modular_Armor/BP_Armor_Modular_Core_Head_Sallet_Solid_A_001.BP_Armor_Modular_Core_Head_Sallet_Solid_A_001_C
+8.9:hsvr.expect worn >= 1 helmet on
+10.0:hsvr.expect helmet_up > 0.5 fitted
+11.5:shot
+13.0:hsvr.wear /Game/Assets/Armor/Blueprints/Modular_Armor/BP_Armor_Modular_Core_Head_Sallet_Solid_C_002.BP_Armor_Modular_Core_Head_Sallet_Solid_C_002_C
+13.4:hsvr.expect worn >= 1 helmet on
+14.5:hsvr.expect helmet_up > 0.5 fitted
+16.0:shot
+17.5:hsvr.wear /Game/Assets/Armor/Blueprints/Modular_Armor/BP_Armor_Modular_Core_Head_Sallet_Solid_B_004.BP_Armor_Modular_Core_Head_Sallet_Solid_B_004_C
+17.9:hsvr.expect worn >= 1 helmet on
+19.0:hsvr.expect helmet_up > 0.2 fitted
+20.5:shot
+22.0:hsvr.wear /Game/Assets/Armor/Blueprints/Modular_Armor/BP_Armor_Modular_Core_Head_Barbute_B_001.BP_Armor_Modular_Core_Head_Barbute_B_001_C
+22.4:hsvr.expect worn >= 1 helmet on
+23.5:hsvr.expect helmet_up > 1 fitted
+25.0:shot
