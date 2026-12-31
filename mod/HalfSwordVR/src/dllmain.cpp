@@ -9316,6 +9316,11 @@ namespace
     // a one-tick shove across the blade (kick tests 13-14). The mod owns grips, so just before his
     // tick the gate is kept shut for a free other hand while the mod holds a weapon. A hand that holds
     // or grabs something itself is left alone.
+    // Shut before the weapon is there too, and over a hand with only its fist: a fight that starts with a two-handed weapon
+    // sets it up, searches and joins the left hand to it within one tick, 0.3 s before the mod's hold has it (the right hand
+    // waits on the game's reel). Two rigid joints on hands that follow the controllers then fought over the weapon and the game
+    // charged both as effort: bar 100 -> 0 in 0.1 s on 2 of 3 halberd spawns (playtest 2026-12-31, 419.2 and 523.4 s; the third
+    // never joined the left hand and cost nothing). Not with mouse and keyboard, where the grips are the game's.
     void block_offhand_search_before_tick(UObject* pawn)
     {
         if (!hsvr::config().pose_hold_block_offhand_search) return;
@@ -9326,17 +9331,20 @@ namespace
         static bool reported[2] = {false, false};
         for (int side = 0; side < 2; ++side)
         {
-            UObject* weapon = g_hold[side].weapon;
-            if (!weapon || object_property(pawn, weapon_name[side]) != weapon) continue;
             int other = 1 - side;
-            if (object_property(pawn, weapon_name[other]) || bool_property(pawn, grabbed_name[other])) continue;
+            UObject* others = object_property(pawn, weapon_name[other]);
+            if ((others && !is_fist(others)) || bool_property(pawn, grabbed_name[other])) continue;
+            UObject* weapon = g_hold[side].weapon;
+            const bool held = weapon && object_property(pawn, weapon_name[side]) == weapon;
+            const bool owns_grips = hsvr::config().pose_grip_hold && !g_kbm.load();
+            if (!held && !owns_grips) continue;
             bool block_ok = set_bool_property(pawn, block_name[other], true);
             bool search_ok = set_bool_property(pawn, search_name[other], false);
             if (!reported[other])
             {
                 reported[other] = true;
-                HSVR_LOG("Hold: the game's %s off-hand search kept off while the %s hand holds a weapon (%ls %s, %ls %s)", other == 0 ? "left" : "right",
-                         side == 0 ? "left" : "right", block_name[other], block_ok ? "set" : "NOT FOUND", search_name[other], search_ok ? "cleared" : "NOT FOUND");
+                HSVR_LOG("Hold: the game's %s off-hand search kept off (%ls %s, %ls %s)", other == 0 ? "left" : "right",
+                         block_name[other], block_ok ? "set" : "NOT FOUND", search_name[other], search_ok ? "cleared" : "NOT FOUND");
             }
         }
     }
@@ -51848,8 +51856,10 @@ namespace
         auto& shared = hsvr::shared();
         shared.game_paused.store(game.paused);
         shared.game_wants_pointer.store(game.wants_pointer);
-        // No character yet means the intro or the main menu.
-        shared.menu_up.store(game.paused || !pawn || !pawn_mesh);
+        // No fighter means the intro, the main menu or the tavern. The tavern's stand-in (NewBlueprint_C) has a body too, so only the
+        // game's pointer kept its menu on the panel: a click that starts a fight hides the pointer ~0.8 s before the level goes, and
+        // the menu picture was laid over the eyes as the HUD, fixed to his view (playtest 2026-12-31, all 4 tavern -> fight clicks).
+        shared.menu_up.store(game.paused || !pawn || !pawn_mesh || !is_willie_pawn(pawn));
         hsvr::input_watch_tick(game);
 
         // A few times per run, write down what is on screen: once early (intro), a few seconds

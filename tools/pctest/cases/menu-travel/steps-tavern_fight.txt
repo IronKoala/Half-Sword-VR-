@@ -1,0 +1,13 @@
+# Dec 31 playtest: clicking the button that starts a fight froze the menu on his face, fixed to his head, for ~0.8 s (four of four
+# tavern -> fight clicks). The tavern's pawn has a body, so only the game's pointer kept the menu on the panel, and the click hides
+# the pointer before the level goes. judge.py reads the log: the flat picture may not go "over the eyes" before the new fighter.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+1.0:hsvr.mark
+1.0:open /Game/Maps/Map_Hub_Tavern_Frank
+6.0:hsvr.widget_call UI_Hub_Tavern_C BndEvt__UI_Hub_Tavern_Button_Jester_K2Node_ComponentBoundEvent_2_OnButtonClickedEvent__DelegateSignature
+8.0:hsvr.widget_call UI_Jester_FreeMode_C BndEvt__UI_Jester_FreeMode_Button_1_K2Node_ComponentBoundEvent_6_OnButtonClickedEvent__DelegateSignature
+15.0:open /Game/Maps/Map_Hub_Tavern_Frank
+20.0:hsvr.widget_call UI_Hub_Tavern_C BndEvt__UI_Hub_Tavern_Button_Jester_K2Node_ComponentBoundEvent_2_OnButtonClickedEvent__DelegateSignature
+22.0:hsvr.widget_call UI_Jester_FreeMode_C BndEvt__UI_Jester_FreeMode_Button_1_K2Node_ComponentBoundEvent_6_OnButtonClickedEvent__DelegateSignature
+29.0:open /Game/Maps/Menus/Map_Menu_Startup
+35.0:hsvr.expect stamina >= -1 (record) end
