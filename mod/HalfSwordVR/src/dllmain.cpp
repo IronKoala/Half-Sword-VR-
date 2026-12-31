@@ -27321,13 +27321,27 @@ namespace
     // pose_grab_load_flat: a loose object's weight on his hand (N, world), eased over pose_grab_load_force_s. (A held body hangs on the
     // game's joint as flat's arm spring instead, body_flat_spring: reading that joint's force back on a posed hand swung the hand,
     // lift rounds 4-5.)
-    // The physics step a joint's GetConstraintForce is per: the frame's world delta split into substeps of at most 5 ms, at most 16
-    // (3 at 72 fps, 4 at 60, 7 at 30). The joint gives the LAST substep's impulse, so N = force / 100 / this step, not / the frame
-    // (lift round 3; weight ladder Dec 14: still holds read 1/N of the weight when divided by the frame).
+    // The physics step a joint's GetConstraintForce is per: the frame's world delta split into substeps of at most MaxSubstepDeltaTime,
+    // at most MaxSubsteps (3 at 72 fps, 4 at 60, 7 at 30). The joint gives the LAST substep's impulse, so N = force / 100 / this step,
+    // not / the frame (lift round 3; weight ladder Dec 14: still holds read 1/N of the weight when divided by the frame).
+    // Both limits are the game's own (UPhysicsSettings, its DefaultEngine.ini), read once: build 26820056 had 5 ms x 16, build 27793175
+    // has 5 ms x 8. The engine drops the frame time past their product (FChaosScene::SetUpForFrame, ChaosScene.cpp:344: dt = min(dt,
+    // MaxSubsteps x MaxSubstepDeltaTime)), so a step is never longer than MaxSubstepDeltaTime.
     double physics_substep_s(double fdt)
     {
+        struct Limits { double step = 0.005; int count = 8; };
+        static const Limits lim = [] {
+            Limits l;
+            UObject* ps = UObjectGlobals::StaticFindObject<UObject*>(nullptr, nullptr, STR("/Script/Engine.Default__PhysicsSettings"));
+            const double step = read_number_variable(ps, STR("MaxSubstepDeltaTime")), count = read_number_variable(ps, STR("MaxSubsteps"));
+            const bool ok = step > 0.0 && count >= 1.0;
+            if (ok) l.step = step, l.count = (int)count;
+            HSVR_LOG("Physics step: at most %.4f s, %d a frame (%s)", l.step, l.count, ok ? "the game's PhysicsSettings" : "PhysicsSettings NOT read: built-in values");
+            return l;
+        }();
         if (!(fdt > 1e-4)) fdt = 1.0 / 72.0;
-        return fdt / (std::min)(16, (std::max)(1, (int)std::ceil(fdt / 0.005 - 1e-6)));
+        fdt = (std::min)(fdt, lim.step * lim.count);
+        return fdt / (std::min)(lim.count, (std::max)(1, (int)std::ceil(fdt / lim.step - 1e-6)));
     }
     hsvr::Vec3 g_grab_force_lp[2];
     double g_grab_force_t[2] = {-1.0, -1.0}, g_grab_substep[2] = {0.005, 0.005};
