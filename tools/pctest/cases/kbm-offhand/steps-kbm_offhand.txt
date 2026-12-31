@@ -1,0 +1,15 @@
+# Review of 83dba819: the mod shuts the game's off-hand search under the controllers, and only the game's own event opens it again,
+# so after a switch to mouse and keyboard he could not take a weapon in two hands. The two-handed flail he spawned with at the switch, then a halberd.
+0.5:hsvr.wait room_ready = 1 6 0 room revealed
+0.8:hsvr.player_immortal
+0.9:hsvr.watch_vars offhand,searching
+1.0:hsvr.squeeze 1 0
+1.0:hsvr.squeeze 0 0
+3.0:hsvr.expect move_offhand_shut_l = 1 controllers: the game's search is kept shut
+3.5:hsvr.input_mode keyboard
+5.0:hsvr.expect input_kbm = 1 on mouse and keyboard
+5.0:hsvr.expect move_offhand_shut_l = 0 mouse and keyboard: open again
+5.5:hsvr.give_weapon /Game/Assets/Weapons/Blueprints/Built_Weapons/Reforged/ModularWeaponBP_Halberd_B.ModularWeaponBP_Halberd_B_C
+8.0:hsvr.expect move_offhand_shut_l = 0 with a halberd in the right hand: still open
+10.0:hsvr.input_mode controllers
+12.0:hsvr.expect move_offhand_shut_l = 1 back on the controllers: shut again
