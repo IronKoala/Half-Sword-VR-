@@ -1935,12 +1935,12 @@ namespace hsvr
         // candidates. Others always see it and it always protects you.
         int helmet_view = 0;
         double helmet_window_cm = 7.0;
-        // 1 = each of your eyes sees your worn helmet lined up on that eye. The eye slits are cut 2-4 cm in
-        // front of the eyes, and your eyes are 6-7 cm apart: drawn as one object, each eye saw the slits
-        // from 3.5 cm off centre, so the two views crossed into an X (closed sallet: the eyes shared 1.6 %
-        // of the view, 32 % showed to one eye only; Matthew 2026-12-26). Drawn for each eye, both see the
-        // opening as from the middle of his face and it fuses into one. helmet_view 0 and 3.
-        bool helmet_eyes_lined = true;
+        // 1 = your helmet is drawn with its eye opening at the height of your eyes, each helmet by its own
+        // measure (helmet_fit_table.inc). As the game has them the slits lie 0.5-2 cm below your eyes, and
+        // the two eyes see them slope apart: an X, or solid metal (Matthew 2026-12-26 and 2026-12-31).
+        bool helmet_fit = true;
+        double helmet_fit_up_cm = 0.0;    // added to every helmet's own: higher
+        double helmet_fit_down_deg = 0.0; // added to every helmet's own: nose down
         // Raise and lower your visor by hand: squeeze the grip with an empty hand on the front of your
         // visor and lift it (or push it down); it stays where you leave it. visor_grab_cm: how near the
         // visor's front your palm must be. Most it opens: sallet visors visor_max_deg_sallet (the game's
