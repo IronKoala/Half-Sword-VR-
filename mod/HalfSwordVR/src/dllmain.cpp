@@ -5186,7 +5186,7 @@ namespace
             if (!mesh) continue;
             const std::wstring name = mesh->GetName();
             for (const HelmetFit& f : kHelmetFits)
-                if (name == f.mesh) found = &f;
+                if (_wcsicmp(name.c_str(), f.mesh) == 0) found = &f; // the engine may show a name in another case
         }
         return found;
     }
