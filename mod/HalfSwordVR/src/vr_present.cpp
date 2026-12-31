@@ -3039,7 +3039,7 @@ float PSDepth(VSOut i) : SV_Depth
                 // "pointer showing: yes, game wants a pointer: no"). Every menu already shows by the game's own word: paused or no
                 // character (menu_up), bShowMouseCursor (game_pointer), or an after-fight/death screen; in that session no panel
                 // ever came up on the Windows pointer alone.
-                bool menu_showing = shared().menu_up.load() || game_pointer || screen_widget;
+                bool menu_showing = shared().menu_showing(game_pointer);
                 bool toggled = shared().ui_toggled.load();
                 // The End key puts the whole flat picture on the panel during play too; a menu always brings the panel up.
                 bool panel_on = menu_showing || toggled;

@@ -784,8 +784,8 @@ namespace hsvr
         double pose_two_hand_auto_slide_cm = 0.0; // (off: Matthew 2026-11-24 00:08Z "do it just like Blade and Sorcery", trigger-only slide) B&S two hands on a haft: a hand this far from its spot along the shaft follows your hand without the trigger (0 = off)
         // The held weapon never collides with the hand holding it (as with the forearm).
         bool pose_hold_ignore_hand = true;
-        // Keeps the game's off-hand search ("R/L Offhand Searching Grip") off while the mod holds a
-        // weapon; its re-seat shoved longswords about once a second.
+        // Keeps the game's off-hand search ("R/L Offhand Searching Grip") off for a hand with no
+        // weapon of its own; its re-seat shoved longswords about once a second, and at a spawn it drained the stamina.
         bool pose_hold_block_offhand_search = true;
         // The slide: hold the trigger while holding a weapon and that hand slides along it, within its
         // grip zone (stops half a hand inside the guard and the pommel end). Rate (1/s) at a light and

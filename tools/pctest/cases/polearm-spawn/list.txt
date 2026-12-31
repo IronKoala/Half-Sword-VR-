@@ -1,0 +1,8 @@
+# Dec 31: a polearm spawn must not cost stamina, whatever pose his arms are in
+pole_front|steps-front.txt
+pole_circle|steps-circle.txt
+pole_up60|steps-up60.txt
+pole_up40|steps-up40.txt
+pole_down40|steps-down40.txt
+pole_swing|steps-swing.txt
+pole_reach|steps-reach.txt

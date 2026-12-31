@@ -623,6 +623,7 @@ namespace
     // test (hsvr.expect move_*), cleared by hsvr.mark: the view's biggest height change in a frame (cm), the highest
     // Free Fall Rate (the game screams past 0.25), the fastest walk (cm/s)
     double g_move_view_dz_max = 0.0, g_move_ffr_max = 0.0, g_move_speed_max = 0.0;
+    double g_move_menu_on_eyes = 0.0; // test: seconds since hsvr.mark with no fighter while the menu's picture would lie over the eyes, not on the panel
     double g_move_foot_float_max = 0.0; // test: a foot's posed floor above the floor traced under it, cm (hsvr.expect move_foot_float_max)
     void crouch_push_log(UObject* pawn, UObject* mesh);
     void item_watch_tick(UObject* pawn);
@@ -9276,6 +9277,12 @@ namespace
     // a one-tick shove across the blade (kick tests 13-14). The mod owns grips, so just before his
     // tick the gate is kept shut for a free other hand while the mod holds a weapon. A hand that holds
     // or grabs something itself is left alone.
+    // Shut before the weapon is there too, and over a hand with only its fist: a fight that starts with a two-handed weapon
+    // sets it up, searches and joins the left hand to it within one tick, 0.3 s before the mod's hold has it (the right hand
+    // waits on the game's reel). Two rigid joints on hands that follow the controllers then fought over the weapon and the game
+    // charged both as effort: bar 100 -> 0 in 0.1 s on 2 of 3 halberd spawns (playtest 2026-12-31, 419.2 and 523.4 s; the third
+    // never joined the left hand and cost nothing). Game build 27793175 (Dec 30) made it common: the join asks that the arm he sees
+    // lies within 30 degrees of the driven one, 10 before. Not with mouse and keyboard, where the grips are the game's.
     void block_offhand_search_before_tick(UObject* pawn)
     {
         if (!hsvr::config().pose_hold_block_offhand_search) return;
@@ -9286,17 +9293,20 @@ namespace
         static bool reported[2] = {false, false};
         for (int side = 0; side < 2; ++side)
         {
-            UObject* weapon = g_hold[side].weapon;
-            if (!weapon || object_property(pawn, weapon_name[side]) != weapon) continue;
             int other = 1 - side;
-            if (object_property(pawn, weapon_name[other]) || bool_property(pawn, grabbed_name[other])) continue;
+            UObject* others = object_property(pawn, weapon_name[other]);
+            if ((others && !is_fist(others)) || bool_property(pawn, grabbed_name[other])) continue;
+            UObject* weapon = g_hold[side].weapon;
+            const bool held = weapon && object_property(pawn, weapon_name[side]) == weapon;
+            const bool owns_grips = hsvr::config().pose_grip_hold && !g_kbm.load();
+            if (!held && !owns_grips) continue;
             bool block_ok = set_bool_property(pawn, block_name[other], true);
             bool search_ok = set_bool_property(pawn, search_name[other], false);
             if (!reported[other])
             {
                 reported[other] = true;
-                HSVR_LOG("Hold: the game's %s off-hand search kept off while the %s hand holds a weapon (%ls %s, %ls %s)", other == 0 ? "left" : "right",
-                         side == 0 ? "left" : "right", block_name[other], block_ok ? "set" : "NOT FOUND", search_name[other], search_ok ? "cleared" : "NOT FOUND");
+                HSVR_LOG("Hold: the game's %s off-hand search kept off (%ls %s, %ls %s)", other == 0 ? "left" : "right",
+                         block_name[other], block_ok ? "set" : "NOT FOUND", search_name[other], search_ok ? "cleared" : "NOT FOUND");
             }
         }
     }
@@ -46801,6 +46811,7 @@ namespace
         UObject* pawn = nullptr;
         find_pawn_mesh(&pawn);
         UObject* movement = pawn ? object_property(pawn, STR("CharacterMovement")) : nullptr;
+        if (w == "move_menu_on_eyes") { value = g_move_menu_on_eyes; return true; }
         if (w == "move_max_walk") { if (!movement) return false; value = read_number_variable(movement, STR("MaxWalkSpeed")); }
         else if (w == "move_mod_max_walk") value = g_move_speed_cms; // the MaxWalkSpeed the mod set last, cm/s
         else if (w == "move_speed_max") value = g_move_speed_max;       // fastest walk since hsvr.mark, cm/s
@@ -48236,7 +48247,7 @@ namespace
             if (entry.command == "hsvr.mark")
             {
                 g_burn_int = g_burn_max = 0.0;
-                g_move_view_dz_max = g_move_ffr_max = g_move_speed_max = g_move_foot_float_max = 0.0;
+                g_move_view_dz_max = g_move_ffr_max = g_move_speed_max = g_move_foot_float_max = g_move_menu_on_eyes = 0.0;
                 g_count_letgo.store(0);
                 g_count_neck_snaps.store(0); for (int gs = 0; gs < 2; ++gs) { g_grab_sink[gs].store(0.0); g_grab_palm_in[gs].store(0.0); g_grab_off[gs].store(0.0); g_grab_yank[gs].store(0.0); g_grab_speed[gs].store(0.0); g_grab_close[gs].store(0.0); g_grab_trail[gs].store(0.0); g_grab_latch[gs].store(0.0); g_grab_past[gs].store(0.0); }
                 g_count_joint_breaks.store(0);
@@ -51733,8 +51744,16 @@ namespace
         auto& shared = hsvr::shared();
         shared.game_paused.store(game.paused);
         shared.game_wants_pointer.store(game.wants_pointer);
-        // No character yet means the intro or the main menu.
-        shared.menu_up.store(game.paused || !pawn || !pawn_mesh);
+        // No fighter means the intro, the main menu or the tavern. The tavern's stand-in (NewBlueprint_C) has a body too, so only the
+        // game's pointer kept its menu on the panel: a click that starts a fight hides the pointer ~0.8 s before the level goes, and
+        // the menu picture was laid over the eyes as the HUD, fixed to his view (playtest 2026-12-31, all 6 tavern -> fight clicks).
+        shared.menu_up.store(game.paused || !pawn || !pawn_mesh || !is_willie_pawn(pawn));
+        {
+            static double last = -1.0;
+            const double now = hsvr::now_seconds();
+            if (last >= 0.0 && !(pawn && is_willie_pawn(pawn)) && !shared.menu_showing(game.wants_pointer)) g_move_menu_on_eyes += now - last;
+            last = now;
+        }
         hsvr::input_watch_tick(game);
 
         // A few times per run, write down what is on screen: once early (intro), a few seconds
