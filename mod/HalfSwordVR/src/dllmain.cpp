@@ -46822,6 +46822,7 @@ namespace
         find_pawn_mesh(&pawn);
         UObject* movement = pawn ? object_property(pawn, STR("CharacterMovement")) : nullptr;
         if (w == "move_menu_on_eyes") { value = g_move_menu_on_eyes; return true; }
+        if (w == "move_offhand_shut_l") { value = pawn && bool_property(pawn, STR("Block L OffHand Grab")) ? 1.0 : 0.0; return pawn != nullptr; } // the game may not search with his left hand
         if (w == "move_max_walk") { if (!movement) return false; value = read_number_variable(movement, STR("MaxWalkSpeed")); }
         else if (w == "move_mod_max_walk") value = g_move_speed_cms; // the MaxWalkSpeed the mod set last, cm/s
         else if (w == "move_speed_max") value = g_move_speed_max;       // fastest walk since hsvr.mark, cm/s
